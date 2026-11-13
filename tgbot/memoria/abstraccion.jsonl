@@ -1,0 +1,4 @@
+{"t": 1794526521.611793, "subidas": [], "reglas": ["SI algo es manzana ENTONCES es fruta", "SI algo es fruta ENTONCES puede comer"]}
+{"t": 1794527136.6702695, "subidas": [], "reglas": ["SI todo A es B ENTONCES todo C que es A es B", "SI todo A es B Y todo C es A ENTONCES todo C es B"]}
+{"t": 1794528942.407208, "subidas": [], "reglas": ["SI A es B Y C es B ENTONCES A es C"]}
+{"t": 1794530748.1637998, "subidas": [], "reglas": ["SI todo A es B Y todo C es B ENTONCES no se puede concluir que todo A es C"]}

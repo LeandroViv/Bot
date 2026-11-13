@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="es-AR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>WebLLM en tu compu</title>
+<style>
+body{background:#0b0d12;color:#eef1f6;font-family:system-ui;margin:0;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+h1{font-size:17px;margin:4px 0}.sub{font-size:12px;color:#8b93a1;text-align:center;max-width:560px;line-height:1.5}
+button{font-size:16px;padding:14px 30px;border-radius:999px;border:0;background:#f6b73c;color:#241a05;font-weight:700;cursor:pointer}
+button:disabled{opacity:.4}
+#bar{width:100%;max-width:560px;height:8px;background:#1b2029;border-radius:9px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#f6b73c;transition:width .3s}
+#log{width:100%;max-width:560px;font-size:12px;background:#161a21;border-radius:10px;padding:10px;white-space:pre-wrap;max-height:180px;overflow:auto;font-family:ui-monospace,Menlo,monospace}
+#resp{font-size:15px;max-width:560px;text-align:center;line-height:1.5}
+input{width:100%;max-width:560px;font:inherit;font-size:14px;color:#eef1f6;background:#141821;border:1px solid #252b36;border-radius:12px;padding:12px}
+</style></head><body>
+<h1>WebLLM — el modelo EN tu navegador</h1>
+<div class="sub">Baja un modelo chico y lo corre en tu GPU. La primera vez tarda (descarga ~500 MB); despues queda en cache.</div>
+<button id="cargar">Cargar modelo</button>
+<div id="bar"><i></i></div>
+<div id="log">esperando…</div>
+<input id="preg" placeholder="Escribi algo y Enter..." disabled>
+<div id="resp"></div>
+<script type="module">
+const $=id=>document.getElementById(id);
+const log=m=>{$('log').textContent+=m+"\n";$('log').scrollTop=1e6;};
+let engine=null;
+$('cargar').onclick=async()=>{
+  $('cargar').disabled=true; log("cargando WebLLM...");
+  try{
+    const webllm=await import("https://esm.run/@mlc-ai/web-llm");
+    const t0=performance.now();
+    engine=await webllm.CreateMLCEngine("Llama-3.2-1B-Instruct-q4f16_1-MLC",
+      {initProgressCallback:p=>{
+        const pct=Math.round((p.progress||0)*100);
+        $('bar').firstElementChild.style.width=pct+"%";
+        if(p.text) log(p.text.slice(0,110));
+      }});
+    log("LISTO en "+((performance.now()-t0)/1000).toFixed(1)+"s");
+    $('preg').disabled=false; $('preg').focus();
+  }catch(e){ log("FALLO: "+e.message); $('cargar').disabled=false; }
+};
+$('preg').addEventListener('keydown',async e=>{
+  if(e.key!=="Enter"||!e.target.value.trim()) return;
+  const txt=e.target.value.trim(); e.target.value=""; $('resp').textContent="…";
+  const t0=performance.now();
+  try{
+    const r=await engine.chat.completions.create({
+      messages:[{role:"system",content:"Sos argentino, contestas corto en rioplatense."},{role:"user",content:txt}],
+      max_tokens:120});
+    $('resp').textContent=r.choices[0].message.content+"  ["+((performance.now()-t0)/1000).toFixed(1)+"s]";
+  }catch(err){ $('resp').textContent="fallo: "+err.message; }
+});
+</script></body></html>

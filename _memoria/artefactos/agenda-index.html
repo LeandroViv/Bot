@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agenda</title>
+<style>
+ :root{--bg:#0b0d12;--card:#141821;--card2:#1b2029;--line:#252b36;--fg:#eef1f6;
+       --dim:#8b93a1;--ok:#5ddc7a;--warn:#f0c04a;--err:#ef6a5e;--acc:#f6b73c;--acc2:#e8a52c;
+       --ev:#5b9dff;--ev2:#3d7fe0;--fr:#5a6472;--fr2:#454d59}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      min-height:100vh;padding:12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+ .top{width:100%;max-width:900px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+ .marca{display:flex;align-items:center;gap:10px}
+ .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(180deg,var(--acc),var(--acc2));
+       display:grid;place-items:center;color:#241a05;font-weight:800;font-size:18px}
+ .marca h1{font-size:16px;margin:0;font-weight:650}
+ .marca p{font-size:11.5px;margin:2px 0 0;color:var(--dim)}
+ .pill{font-size:10.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+       background:var(--card);color:var(--dim);text-decoration:none;white-space:nowrap}
+ .pill.ok{color:var(--ok);border-color:rgba(93,220,122,.35)}
+ .pill.err{color:var(--err);border-color:rgba(239,106,94,.35)}
+
+ .card{width:100%;max-width:900px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+ .barra{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;flex-wrap:wrap}
+ .titulo{font-size:15px;font-weight:650;text-transform:capitalize}
+ .nav{display:flex;gap:6px;align-items:center}
+ .btn{font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);
+      background:var(--card2);color:var(--fg);cursor:pointer}
+ .btn.acc{background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;border:0;font-weight:650}
+ .btn.act{background:rgba(246,183,60,.18);border-color:var(--acc)}
+ .btn:active{transform:scale(.97)}
+
+ /* --- grilla semanal --- */
+ .semana{display:grid;grid-template-columns:44px repeat(7,1fr);border-top:1px solid var(--line)}
+ .hcol{padding:7px 2px;text-align:center;font-size:10.5px;color:var(--dim);text-transform:uppercase;
+       letter-spacing:.3px;border-bottom:1px solid var(--line)}
+ .hcol b{display:block;font-size:15px;color:var(--fg);font-weight:650;margin-top:2px}
+ .hcol.hoy b{color:var(--acc)}
+ .hcol.hoy{background:rgba(246,183,60,.07)}
+ .cuerpo-sem{position:relative;display:grid;grid-template-columns:44px repeat(7,1fr)}
+ .horas{display:flex;flex-direction:column}
+ .hora{height:44px;font-size:9.5px;color:var(--dim);text-align:right;padding-right:5px;transform:translateY(-6px)}
+ .col{position:relative;border-left:1px solid var(--line);min-height:100%}
+ .col.hoy{background:rgba(246,183,60,.05)}
+ .lineah{position:absolute;left:0;right:0;height:1px;background:var(--line);opacity:.5}
+ .bloque{position:absolute;left:2px;right:2px;border-radius:6px;padding:3px 5px;font-size:10.5px;
+         overflow:hidden;cursor:pointer;line-height:1.25}
+ .bloque.ev{background:linear-gradient(180deg,var(--ev),var(--ev2));color:#06101f;font-weight:600}
+ .bloque.ev.hecho{opacity:.5;text-decoration:line-through}
+ .bloque.fr{background:repeating-linear-gradient(45deg,var(--fr),var(--fr) 6px,var(--fr2) 6px,var(--fr2) 12px);
+            color:#e8ecf2;opacity:.85;font-weight:500}
+ .bloque .hh{font-size:9px;opacity:.85;display:block}
+
+ .leyenda{display:flex;gap:14px;padding:8px 14px;font-size:11px;color:var(--dim);flex-wrap:wrap;
+          border-top:1px solid var(--line)}
+ .leyenda i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+ .leyenda .a{background:linear-gradient(180deg,var(--ev),var(--ev2))}
+ .leyenda .b{background:repeating-linear-gradient(45deg,var(--fr),var(--fr) 3px,var(--fr2) 3px,var(--fr2) 6px)}
+
+ /* --- form --- */
+ .form{width:100%;max-width:900px;display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+ .form input,.form textarea{font:inherit;font-size:13px;color:var(--fg);background:var(--card);
+   border:1px solid var(--line);border-radius:10px;padding:10px;outline:none;width:100%}
+ .form input:focus,.form textarea:focus{border-color:rgba(246,183,60,.5)}
+ .form textarea{grid-column:1/-1;resize:vertical;min-height:40px;font-family:inherit}
+ .form .ancho{grid-column:1/-1}
+ .form button{font:inherit;font-size:14px;font-weight:650;padding:11px;border-radius:11px;border:0;
+   background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;cursor:pointer}
+ #log{width:100%;max-width:900px;font-size:10.5px;color:#5a6472;white-space:pre-wrap;
+      font-family:ui-monospace,Menlo,monospace;max-height:60px;overflow:auto}
+ .vacio{font-size:12.5px;color:var(--dim);text-align:center;padding:14px}
+ @media(max-width:560px){ .form{grid-template-columns:1fr 1fr} }
+</style></head><body>
+
+<div class="top">
+  <div class="marca">
+    <div class="logo">A</div>
+    <div><h1>Agenda</h1><p>Semana, eventos y franjas fijas</p></div>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <a class="pill" href="/api/ics" download="agenda.ics">⬇ .ics</a>
+    <span class="pill" id="pEstado">cargando…</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="barra">
+    <div class="nav">
+      <button class="btn" id="prev">‹</button>
+      <button class="btn" id="hoy">hoy</button>
+      <button class="btn" id="sig">›</button>
+    </div>
+    <div class="titulo" id="tituloSem"></div>
+    <div class="nav">
+      <button class="btn act" id="vSemana">semana</button>
+      <button class="btn" id="vDia">día</button>
+    </div>
+  </div>
+  <div class="semana" id="cabecera"></div>
+  <div class="cuerpo-sem" id="grilla"></div>
+  <div class="leyenda">
+    <span><i class="a"></i>evento con hora</span>
+    <span><i class="b"></i>franja fija (semana a semana)</span>
+  </div>
+</div>
+
+<div class="form">
+  <input id="fFecha" type="date" title="fecha">
+  <input id="fHora" type="time" title="desde">
+  <input id="fHasta" type="time" title="hasta">
+  <input id="fTitulo" type="text" placeholder="¿Qué hay que hacer?" style="grid-column:4/-1">
+  <textarea id="fNota" placeholder="Nota (opcional)"></textarea>
+  <button class="ancho" id="agregar">Agregar</button>
+</div>
+
+<div id="log"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const log=m=>{ $('log').textContent+=m+"\n"; $('log').scrollTop=1e6; };
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DIA=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const D3=["dom","lun","mar","mié","jue","vie","sáb"];
+let eventos=[], franjas=[], vista=new Date(), modo="semana", sel=null;
+const PXH=44;                 // pixeles por hora
+const H0=6, H1=24;            // rango visible
+
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const dSem=f=>{ const g=new Date(f+"T12:00:00").getDay(); return g===0?7:g; };
+const min=h=>{ if(!h) return null; const [a,b]=h.split(":").map(Number); return a*60+b; };
+const lunes=d=>{ const x=new Date(d); x.setHours(12,0,0,0); const w=(x.getDay()+6)%7; x.setDate(x.getDate()-w); return x; };
+const esc=s=>String(s).replace(/</g,"&lt;");
+
+async function cargar(){
+  try{
+    const [re,rf]=await Promise.all([fetch("/api/eventos"),fetch("/api/franjas")]);
+    eventos=await re.json(); franjas=await rf.json();
+    $('pEstado').className="pill ok";
+    $('pEstado').textContent=eventos.length+" evento"+(eventos.length===1?"":"s")+
+      (franjas.length?" · "+franjas.length+" franjas":"");
+  }catch(e){ log("no pude cargar: "+e.message); $('pEstado').className="pill err"; $('pEstado').textContent="sin conexión"; }
+  pintar();
+}
+
+function diasVista(){
+  if(modo==="dia") return [new Date(sel+"T12:00:00")];
+  const L=lunes(vista); return Array.from({length:7},(_,i)=>{ const d=new Date(L); d.setDate(L.getDate()+i); return d; });
+}
+
+function pintar(){
+  const dias=diasVista();
+  const hoyIso=iso(new Date());
+  // titulo
+  if(modo==="dia"){
+    const f=new Date(sel+"T12:00:00");
+    $('tituloSem').textContent=DIA[f.getDay()]+" "+f.getDate()+" de "+MES[f.getMonth()];
+  }else{
+    const a=dias[0], b=dias[6];
+    $('tituloSem').textContent = a.getMonth()===b.getMonth()
+      ? a.getDate()+" – "+b.getDate()+" de "+MES[a.getMonth()]+" "+a.getFullYear()
+      : a.getDate()+" "+MES[a.getMonth()]+" – "+b.getDate()+" "+MES[b.getMonth()];
+  }
+  // cabecera
+  $('cabecera').innerHTML='<div class="hcol"></div>'+dias.map(d=>{
+    const f=iso(d), esHoy=f===hoyIso;
+    return `<div class="hcol ${esHoy?'hoy':''}">${D3[d.getDay()]}<b>${d.getDate()}</b></div>`;
+  }).join("");
+  // horas (columna izquierda)
+  let horas="";
+  for(let h=H0;h<H1;h++) horas+=`<div class="hora">${String(h).padStart(2,"0")}:00</div>`;
+  // columnas con lineas + bloques
+  let cols="";
+  dias.forEach(d=>{
+    const f=iso(d), esHoy=f===hoyIso;
+    let inner="";
+    for(let h=H0;h<=H1;h++) inner+=`<div class="lineah" style="top:${(h-H0)*PXH}px"></div>`;
+    // franjas fijas del dia
+    franjas.filter(x=>x.dias.includes(dSem(f))).forEach(x=>{
+      const a=min(x.desde), b=min(x.hasta);
+      if(a==null||b==null||b<=a) return;
+      inner+=bloque(x.nombre, a, b, "fr", x.desde, x.hasta, "");
+    });
+    // eventos del dia
+    eventos.filter(e=>e.fecha===f).forEach(e=>{
+      let a=min(e.hora), b=min(e.hasta);
+      if(a==null){ a=9*60; b=a+30; }              // sin hora: 9:00
+      if(b==null) b=a+60;
+      if(b<=a) b=a+30;
+      const cl="ev"+(e.hecho?" hecho":"");
+      inner+=bloque(e.titulo, a, b, cl, e.hora, e.hasta, e.id);
+    });
+    cols+=`<div class="col ${esHoy?'hoy':''}">${inner}</div>`;
+  });
+  $('grilla').innerHTML=`<div class="horas" style="height:${(H1-H0)*PXH}px">${horas}</div>${cols}`;
+  $('grilla').style.height=((H1-H0)*PXH)+"px";
+  // click en bloques de evento: marcar/borrar
+  $('grilla').querySelectorAll('.bloque.ev[data-id]').forEach(el=>{
+    el.onclick=async ev=>{
+      ev.stopPropagation();
+      const id=el.dataset.id, e=eventos.find(x=>x.id===id);
+      if(ev.shiftKey){
+        if(!confirm("¿Borrar «"+e.titulo+"»?")) return;
+        await fetch("/api/eventos",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+      }else{
+        await fetch("/api/eventos",{method:"PATCH",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({id,hecho:!e.hecho})});
+      }
+      cargar();
+    };
+    el.title="click: marcar hecho · shift+click: borrar";
+  });
+  // click en una columna: prellenar la fecha
+  $('grilla').querySelectorAll('.col').forEach((el,i)=>{
+    el.onclick=()=>{ const f=iso(dias[i]); $('fFecha').value=f; };
+  });
+}
+
+function bloque(titulo, a, b, cl, h1, h2, id){
+  const top=(a/60-H0)*PXH, alto=Math.max(18,(b-a)/60*PXH-2);
+  if(top+alto<0) return "";
+  const hh=(h1?h1+(h2?"–"+h2:""):"");
+  return `<div class="bloque ${cl}" ${id?`data-id="${id}"`:""} style="top:${top}px;height:${alto}px">
+    <span class="hh">${hh}</span>${esc(titulo)}</div>`;
+}
+
+// navegacion
+$('prev').onclick=()=>{ if(modo==="dia"){ const d=new Date(sel+"T12:00:00"); d.setDate(d.getDate()-1); sel=iso(d); } else { vista.setDate(vista.getDate()-7); } pintar(); };
+$('sig').onclick =()=>{ if(modo==="dia"){ const d=new Date(sel+"T12:00:00"); d.setDate(d.getDate()+1); sel=iso(d); } else { vista.setDate(vista.getDate()+7); } pintar(); };
+$('hoy').onclick =()=>{ vista=new Date(); sel=iso(new Date()); $('fFecha').value=sel; pintar(); };
+$('vSemana').onclick=()=>{ modo="semana"; $('vSemana').classList.add('act'); $('vDia').classList.remove('act'); pintar(); };
+$('vDia').onclick   =()=>{ modo="dia"; sel=sel||iso(new Date()); $('vDia').classList.add('act'); $('vSemana').classList.remove('act'); pintar(); };
+
+$('agregar').onclick=async()=>{
+  const fecha=$('fFecha').value, hora=$('fHora').value, hasta=$('fHasta').value,
+        titulo=$('fTitulo').value.trim(), nota=$('fNota').value.trim();
+  if(!fecha||!titulo){ log("falta fecha o título"); return; }
+  try{
+    const r=await fetch("/api/eventos",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({fecha,hora,hasta,titulo,nota})});
+    if(!r.ok){ log("el servidor dijo: "+r.status); return; }
+    $('fTitulo').value=""; $('fNota').value=""; $('fHora').value=""; $('fHasta').value="";
+    sel=fecha; vista=new Date(fecha+"T12:00:00"); await cargar();
+  }catch(e){ log("no pude agregar: "+e.message); }
+};
+
+sel=iso(new Date()); $('fFecha').value=sel;
+cargar();
+</script></body></html>

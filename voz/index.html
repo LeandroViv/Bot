@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Vera · llamada de voz</title>
+<style>
+ :root{
+  --bg:#0b0d12; --card:#141821; --card2:#1b2029; --line:#252b36;
+  --fg:#eef1f6; --dim:#8b93a1; --ok:#5ddc7a; --warn:#f0c04a; --err:#ef6a5e;
+  --acc:#f6b73c; --acc2:#e8a52c;
+ }
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px;gap:12px}
+ .top{width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+ .marca{display:flex;align-items:center;gap:10px}
+ .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(180deg,var(--acc),var(--acc2));
+       display:grid;place-items:center;color:#241a05;font-weight:800;font-size:17px}
+ .marca h1{font-size:16px;margin:0;font-weight:650}
+ .marca p{font-size:11.5px;margin:2px 0 0;color:var(--dim)}
+ .pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+ .pill{font-size:10.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);
+       background:var(--card);color:var(--dim);display:flex;align-items:center;gap:5px;white-space:nowrap}
+ .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--dim)}
+ .pill.ok{color:var(--ok);border-color:rgba(93,220,122,.35)} .pill.ok .dot{background:var(--ok)}
+ .pill.warn{color:var(--warn);border-color:rgba(240,192,74,.35)} .pill.warn .dot{background:var(--warn)}
+ .pill.err{color:var(--err);border-color:rgba(239,106,94,.35)} .pill.err .dot{background:var(--err)}
+
+ .card{width:100%;max-width:620px;background:var(--card);border:1px solid var(--line);
+       border-radius:18px;padding:16px}
+ .stage{display:flex;flex-direction:column;align-items:center;gap:8px}
+ .avatar-wrap{position:relative;width:104px;height:104px;display:grid;place-items:center;margin:2px 0}
+ .ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(246,183,60,.35);opacity:0}
+ .hablando .ring{animation:pulso 1.6s ease-out infinite}
+ .hablando .ring.r2{animation-delay:.8s}
+ @keyframes pulso{0%{transform:scale(.72);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+ .avatar{width:82px;height:82px;border-radius:50%;background:linear-gradient(180deg,#2a3140,#1c212b);
+         border:1px solid var(--line);display:grid;place-items:center;font-size:30px;font-weight:700;
+         color:var(--acc);transition:box-shadow .2s}
+ .escuchando .avatar{box-shadow:0 0 0 3px rgba(93,220,122,.35)}
+ .pensando .avatar{box-shadow:0 0 0 3px rgba(240,192,74,.35)}
+ .hablando .avatar{box-shadow:0 0 0 3px rgba(246,183,60,.45)}
+ .nombre{font-size:17px;font-weight:650;margin:2px 0 0}
+ .sub{font-size:12px;color:var(--dim);margin:0}
+ .estado{font-size:13.5px;color:var(--ok);min-height:20px;display:flex;align-items:center;gap:7px;margin-top:2px}
+ .estado .dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:latido 1.2s infinite}
+ .estado.err{color:var(--err)} .estado.warn{color:var(--warn)} .estado.dim{color:var(--dim)}
+ @keyframes latido{0%,100%{opacity:.35}50%{opacity:1}}
+ .onda{display:flex;gap:4px;align-items:flex-end;height:26px;margin:2px 0}
+ .onda i{width:4px;height:6px;background:var(--line);border-radius:2px;transition:background .15s}
+ .hablando .onda i,.escuchando .onda i{background:var(--acc)}
+ .hablando .onda i:nth-child(odd){animation:barra .5s ease-in-out infinite alternate}
+ .escuchando .onda i:nth-child(even){animation:barra .5s ease-in-out infinite alternate}
+ @keyframes barra{from{height:6px}to{height:24px}}
+ .timer{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+
+ .acciones{display:flex;gap:10px;justify-content:center;margin-top:6px}
+ .btn{width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--card2);
+      color:var(--fg);display:grid;place-items:center;cursor:pointer}
+ .btn:disabled{opacity:.35;cursor:default}
+ .btn svg{width:22px;height:22px}
+ .btn.principal{width:66px;height:66px;background:linear-gradient(180deg,var(--acc),var(--acc2));
+                color:#241a05;border:0}
+ .btn.principal svg{width:27px;height:27px}
+ .btn.rojo{background:rgba(239,106,94,.15);border-color:rgba(239,106,94,.45);color:var(--err)}
+ .btn.off{background:rgba(239,106,94,.12);border-color:rgba(239,106,94,.4);color:var(--err)}
+
+ .medidas{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+ .celda{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;text-align:center}
+ .celda .k{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px}
+ .celda .v{font-size:15px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
+
+ .chat{width:100%;max-width:620px;background:var(--card);border:1px solid var(--line);border-radius:18px;
+       padding:12px;max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:9px}
+ .chat:empty::after{content:"La charla aparece acá.";color:var(--dim);font-size:12.5px}
+ .lin{max-width:88%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+ .lin.ag{background:var(--card2);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:5px}
+ .lin.yo{background:rgba(246,183,60,.13);border:1px solid rgba(246,183,60,.28);align-self:flex-end;
+         border-bottom-right-radius:5px}
+ .lin .quien{display:block;font-size:10px;color:var(--dim);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+
+ .escribir{width:100%;max-width:620px;display:flex;gap:8px}
+ .escribir input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--fg);background:var(--card);
+   border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none}
+ .escribir input:focus{border-color:rgba(246,183,60,.5)}
+ .escribir button{font:inherit;font-size:13.5px;font-weight:650;padding:0 18px;border-radius:12px;border:0;
+   background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;cursor:pointer}
+ .nota{font-size:11px;color:var(--dim);text-align:center;max-width:620px;line-height:1.55}
+
+ /* --- Pantalla de LLAMADA ENTRANTE (ring + atender) --- */
+ .llamada{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
+   align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;
+   background:radial-gradient(900px 500px at 50% -10%,#1b2333,#0b0d12)}
+ .llamada.oculto{display:none}
+ .llamada .av{width:124px;height:124px;border-radius:50%;position:relative;
+   background:linear-gradient(180deg,#2a3140,#1c212b);border:1px solid var(--line);
+   display:grid;place-items:center;font-size:46px;font-weight:800;color:var(--acc)}
+ .llamada.sonando .av::after{content:"";position:absolute;inset:-12px;border-radius:50%;
+   border:2px solid rgba(246,183,60,.45);animation:pulso 1.7s ease-out infinite}
+ .llamada h2{font-size:23px;margin:0;font-weight:700}
+ .llamada .quien{font-size:13px;color:var(--dim);margin:4px 0 0}
+ .llamada .st{font-size:14px;color:var(--acc);margin-top:8px;animation:latido 1.4s infinite}
+ .llamada .acc{display:flex;gap:44px;margin-top:20px}
+ .llamada .rbtn{width:72px;height:72px;border-radius:50%;border:0;display:grid;place-items:center;
+   cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+ .llamada .rbtn svg{width:30px;height:30px}
+ .llamada .atender{background:#2ecc71;color:#04120a}
+ .llamada .rechazar{background:#ef6a5e;color:#1a0704}
+ .llamada .etq{font-size:11px;color:var(--dim);margin-top:8px}
+ .llamada .ring2{display:none}
+ #log{width:100%;max-width:620px;font-size:10.5px;color:#5a6472;white-space:pre-wrap;
+      font-family:ui-monospace,Menlo,monospace;max-height:80px;overflow:auto}
+</style></head><body>
+
+<!-- Pantalla de LLAMADA ENTRANTE: suena el ring y atendés tocando Atender -->
+<div class="llamada oculto" id="llamada">
+  <div class="av">V</div>
+  <div>
+    <h2>Vera</h2>
+    <p class="quien">Llamada entrante…</p>
+    <div class="st" id="llamadaSt">●  sonando</div>
+  </div>
+  <div class="acc">
+    <div>
+      <button class="rbtn rechazar" id="rechazar" title="Rechazar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/><path d="M2 2l20 20"/></svg>
+      </button>
+      <div class="etq">Rechazar</div>
+    </div>
+    <div>
+      <button class="rbtn atender" id="atender" title="Atender">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+      </button>
+      <div class="etq">Atender</div>
+    </div>
+  </div>
+</div>
+
+<div class="top">
+  <div class="marca">
+    <div class="logo">V</div>
+    <div>
+      <h1>Vera · llamada de voz</h1>
+      <p>Hablás, te escucha, contesta con voz — y la podés interrumpir</p>
+    </div>
+  </div>
+  <div class="pills">
+    <span class="pill" id="pOido"><span class="dot"></span><span id="pOidoT">oído…</span></span>
+    <span class="pill" id="pVoz"><span class="dot"></span><span id="pVozT">voz…</span></span>
+  </div>
+</div>
+
+<div class="card stage" id="stage">
+  <div class="avatar-wrap">
+    <div class="ring"></div><div class="ring r2"></div>
+    <div class="avatar" id="avatar">V</div>
+  </div>
+  <p class="nombre">Vera</p>
+  <p class="sub">Asistente de voz · Piper</p>
+  <div class="estado dim" id="estado"><span class="dot"></span><span id="estadoT">tocá Hablar para empezar</span></div>
+  <div class="onda"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="timer" id="timer">00:00</div>
+  <div class="acciones">
+    <button class="btn" id="mic" title="Silenciar micrófono" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/><path d="M8 22h8"/></svg>
+    </button>
+    <button class="btn principal" id="principal" title="Hablar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+    </button>
+    <button class="btn" id="cortar" title="Cortar la voz del agente" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M22 9l-5 6M17 9l5 6"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="medidas">
+  <div class="celda"><div class="k">Oído</div><div class="v" id="mOido">—</div></div>
+  <div class="celda"><div class="k">Cerebro</div><div class="v" id="mCerebro">—</div></div>
+  <div class="celda"><div class="k">Voz</div><div class="v" id="mVoz">—</div></div>
+  <div class="celda"><div class="k">Total</div><div class="v" id="mTotal">—</div></div>
+</div>
+
+<div class="chat" id="chat"></div>
+
+<div class="escribir">
+  <input id="texto" placeholder="o escribí lo que querés decirle…" autocomplete="off">
+  <button id="enviar">Enviar</button>
+</div>
+
+<div class="nota">
+  El <b>oído</b> usa el reconocimiento del navegador (instantáneo y gratis; es lo que
+  permite el <b>barge-in</b>). La <b>voz</b> la genera Piper en el servidor. El cerebro
+  es un modelo gratis.
+</div>
+<div class="fila" style="display:flex;gap:8px;justify-content:center;font-size:12px;color:#8b93a1;flex-wrap:wrap"><label>voz <select id="vozsel" style="background:#161a21;color:#eef1f6;border:1px solid #2a3140;border-radius:8px;padding:6px 8px"><option value="navegador">navegador (instantanea)</option></select></label>
+<button id="probarRing" style="font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid #2a3140;background:#161a21;color:#f6b73c;cursor:pointer">☎ probar llamada entrante</button></div>
+<div id="log"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
+const ahora=()=>performance.now();
+let activo=false, mudo=false, hablando=false, pensando=false;
+const QS=new URLSearchParams(location.search);
+let rec=null, timer=null, audio=null;
+let med={oido:0,cerebro:0,voz:0};
+let historial=[];
+
+function pintar(cl, txt, tipo=""){
+  $('stage').className="card stage "+(cl||"");
+  $('estado').className="estado "+(tipo||"dim");
+  $('estadoT').textContent=txt;
+}
+function pill(el, txtEl, txt, tipo){ el.className="pill"+(tipo?" "+tipo:""); txtEl.textContent=txt; }
+function chat(quien, txt){
+  const d=document.createElement('div');
+  d.className="lin "+(quien==="yo"?"yo":"ag");
+  const q=document.createElement('span'); q.className="quien"; q.textContent=quien==="yo"?"Vos":"Vera";
+  d.appendChild(q); d.appendChild(document.createTextNode(txt));
+  $('chat').appendChild(d); $('chat').scrollTop=1e6;
+}
+
+// ---------------- VOZ ----------------
+// Por defecto usa la voz del NAVEGADOR (instantanea, sin viaje al servidor).
+// El selector permite cambiar a Piper (mejor calidad, mas lento).
+let voces=[], vozEs=null, motorVoz="navegador";
+
+function cargarVoces(){
+  voces=window.speechSynthesis? (speechSynthesis.getVoices()||[]) : [];
+  vozEs = voces.find(v=>/^es[-_]AR/i.test(v.lang)) ||
+          voces.find(v=>/^es[-_]MX/i.test(v.lang)) ||
+          voces.find(v=>/^es/i.test(v.lang)) || null;
+  const sel=$('vozsel');
+  if(sel && vozEs){
+    // llena el selector con las voces en espanol disponibles
+    sel.innerHTML='<option value="navegador">navegador (instantanea)</option>'+
+      voces.filter(v=>/^es/i.test(v.lang)).map(v=>`<option value="${v.name}">${v.name}</option>`).join('')+
+      '<option value="piper">Piper (mejor voz)</option>';
+  }
+}
+if(window.speechSynthesis){ cargarVoces(); speechSynthesis.onvoiceschanged=cargarVoces; }
+
+function decir(txt){
+  return new Promise(async res=>{
+    const t=ahora();
+    const sel=$('vozsel');
+    let eleccion = sel? sel.value : 'navegador';
+    // ANDROID: el TTS del navegador dentro del webview de Telegram suele fallar
+    // o quedar mudo. Ahi usamos Piper (voz del servidor, siempre suena).
+    if(ES_ANDROID || ES_WEBVIEW){ eleccion='piper'; }
+    if(eleccion==='piper'){ return decirPiper(txt, t, res); }
+    // voz del navegador
+    if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
+    let terminado=false;
+    const terminar=()=>{ if(terminado) return; terminado=true; hablando=false; med.voz=(ahora()-t)/1000; medir(); res(); };
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(txt);
+      const elegida = (eleccion && eleccion!=='navegador') ? voces.find(v=>v.name===eleccion) : vozEs;
+      if(elegida) u.voice=elegida;
+      u.lang = elegida? elegida.lang : 'es-AR';
+      u.rate=1.05; u.pitch=1.0;
+      u.onstart=()=>{ hablando=true; pintar("hablando","hablando…"); };
+      u.onend=terminar;
+      u.onerror=terminar;
+      // Chrome a veces no dispara onend: red de seguridad por tiempo.
+      const estimado = Math.min(60000, 2500 + txt.length * 90);
+      setTimeout(terminar, estimado);
+      setTimeout(()=>{ try{ speechSynthesis.resume(); }catch(e){} speechSynthesis.speak(u); }, 60);
+    }catch(e){ log('voz navegador fallo: '+e.message); terminar(); }
+  });
+}
+
+// Un contexto de audio que se "desbloquea" con un toque (tocar Atender/Hablar).
+// Una vez desbloqueado, Web Audio suena cuando quiera en Android.
+let vozCtx=null;
+function desbloquearVoz(){
+  try{
+    if(!vozCtx) vozCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(vozCtx.state==="suspended") vozCtx.resume();
+    // un buffer mudo, DENTRO del gesto, para desbloquear.
+    const b=vozCtx.createBuffer(1,1,22050);
+    const s=vozCtx.createBufferSource(); s.buffer=b; s.connect(vozCtx.destination); s.start(0);
+  }catch(e){}
+  return vozCtx;
+}
+
+// Parsea un WAV PCM (mono, 16 bits) a un AudioBuffer, SIN decodeAudioData
+// (que en Android falla intermitentemente). Devuelve el AudioBuffer o null.
+function wavAAudioBuffer(ctx, buf){
+  try{
+    const v=new DataView(buf);
+    if(v.getUint32(0,false)!==0x52494646) return null;   // "RIFF"
+    // busco el chunk "data" (salteando fmt y otros)
+    let off=12;
+    while(off+8 <= buf.byteLength){
+      const id=v.getUint32(off,false);
+      const tam=v.getUint32(off+4,true);
+      if(id===0x64617461){                              // "data"
+        const n=Math.floor(tam/2);                      // 16 bits -> 2 bytes
+        // sample rate: la leo del fmt (offset 24) si esta; si no, 22050.
+        let sr=22050;
+        try{ sr=v.getUint32(24,true)||22050; }catch(e){}
+        const ab=ctx.createBuffer(1, n, sr);
+        const canal=ab.getChannelData(0);
+        const base=off+8;
+        for(let i=0;i<n;i++){
+          canal[i]=v.getInt16(base+i*2,true)/32768;
+        }
+        return ab;
+      }
+      off += 8 + tam + (tam%2);                         // chunks alineados a 2
+    }
+    return null;
+  }catch(e){ log("wav parse fallo: "+e.message); return null; }
+}
+
+function decirPiper(txt, t, res){
+  let terminado=false;
+  const terminar=()=>{
+    if(terminado) return; terminado=true;
+    hablando=false; med.voz=(ahora()-t)/1000; medir(); res();
+  };
+  fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({texto:txt})})
+    .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.arrayBuffer(); })
+    .then(async buf=>{
+      const ctx=desbloquearVoz();
+      if(ctx && ctx.state==="suspended"){ try{ await ctx.resume(); }catch(e){} }
+      // 1) Camino principal: parseo el WAV a mano y lo reproduzco con Web Audio.
+      if(ctx){
+        const ab=wavAAudioBuffer(ctx, buf);
+        if(ab){
+          try{
+            const src=ctx.createBufferSource();
+            src.buffer=ab; src.connect(ctx.destination);
+            src.onended=terminar;
+            hablando=true; pintar("hablando","hablando…");
+            src.start(0);
+            setTimeout(terminar, Math.min(60000, 4000 + txt.length*120));
+            return;
+          }catch(e){ log("voz: no pude arrancar ("+e.message+")"); }
+        }
+      }
+      // 2) Respaldo: elemento <audio> con el blob (otra via, por si falla la 1).
+      try{
+        const url=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+        const a=new Audio(url);
+        a.onplay=()=>{ hablando=true; pintar("hablando","hablando…"); };
+        a.onended=()=>{ URL.revokeObjectURL(url); terminar(); };
+        a.onerror=()=>{ URL.revokeObjectURL(url); terminar(); };
+        const p=a.play();
+        if(p&&p.catch) p.catch(()=>{ log("voz: bloqueada, espero un toque");
+          const reint=()=>{ a.play().catch(()=>terminar()); };
+          document.addEventListener("touchstart",reint,{once:true});
+          document.addEventListener("click",reint,{once:true}); });
+        setTimeout(terminar, Math.min(60000, 4000 + txt.length*120));
+      }catch(e){ log('voz fallo total: '+e.message); terminar(); }
+    })
+    .catch(e=>{ log('voz piper fallo: '+e.message); terminar(); });
+}
+
+function callar(){
+  if(window.speechSynthesis){ try{ speechSynthesis.cancel(); }catch(e){} }
+  if(audio){ try{audio.pause();}catch(e){} audio=null; }
+  hablando=false;
+}
+
+// ---------------- OIDO (navegador, CONTINUO) ----------------
+// Usa el reconocimiento del navegador en modo CONTINUO: no corta frases, y es
+// mas preciso que mandar el audio. Es instantaneo y no depende del servidor.
+// El oido del servidor queda como respaldo por si el navegador no lo soporta.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// En Android (y en la webview de Telegram) el reconocimiento del navegador es
+// poco confiable: se corta solo, pide permiso de nuevo y a veces no arranca.
+// Ahi usamos el oido del SERVIDOR (MediaRecorder -> whisper). En compu, el del
+// navegador (instantaneo y preciso).
+const ES_ANDROID = /Android/i.test(navigator.userAgent);
+const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
+let activoRec=false, silencioTimer=null, dichoAcum="";
+let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
+let hayVoz=false, silencioDesde=0, usandoServidor=false;
+
+async function arrancarMicro(){
+  // Pedir el micro UNA vez (evita el re-pedido de permiso en Android).
+  // OJO: en Android/webview hay que pedirlo DENTRO del gesto (tocar Atender),
+  // o el permiso queda pendiente y no llega el audio.
+  try{
+    streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    pill($('pOido'),$('pOidoT'),"micro ok","ok");
+  }catch(e){
+    log("sin micro: "+e.message);
+    pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
+  }
+
+  // Android / webview -> oido del servidor (mas confiable).
+  if(ES_ANDROID || ES_WEBVIEW || !SR){ await arrancarMicroServidor(); return; }
+
+  armarRec();
+  try{ rec.start(); activoRec=true; }catch(e){ log("no pude arrancar el oido: "+e.message); }
+  // Barge-in por VOLUMEN: el micro persistente mira la energia. Si hablas
+  // fuerte encima de Vera, la corta.
+  try{
+    if(!audioCtx){ audioCtx=new AudioContext(); }
+    const fuente=audioCtx.createMediaStreamSource(streamPerm);
+    const an=audioCtx.createAnalyser(); an.fftSize=1024;
+    fuente.connect(an);
+    const buf=new Uint8Array(an.fftSize);
+    const mirar=()=>{
+      if(!activo){ requestAnimationFrame(mirar); return; }
+      an.getByteTimeDomainData(buf);
+      let s=0; for(let k=0;k<buf.length;k++){ const v=(buf[k]-128)/128; s+=v*v; }
+      if(hablando && Math.sqrt(s/buf.length) > 0.16){ callar(); log("barge-in: te escuché"); }
+      requestAnimationFrame(mirar);
+    };
+    mirar();
+  }catch(e){ log("barge-in no disponible: "+e.message); }
+}
+
+function armarRec(){
+  if(rec) return;
+  const r=new SR();
+  r.lang="es-AR";
+  r.continuous=true;          // NO corta al primer silencio
+  r.interimResults=true;
+  let parcial="";
+  r.onstart=()=>{ pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
+  r.onresult=(ev)=>{
+    // Mientras Vera habla, el micro la escucha a ELLA (eco). Se ignora.
+    if(hablando){ dichoAcum=""; return; }
+    let interino="";
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const res=ev.results[i];
+      if(res.isFinal) dichoAcum += res[0].transcript + " ";
+      else interino += res[0].transcript;
+    }
+    // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
+    if(silencioTimer) clearTimeout(silencioTimer);
+    silencioTimer = setTimeout(cerrarTurno, 1400);
+  };
+  r.onerror=(e)=>{
+    if(e.error==="no-speech"||e.error==="aborted") return;
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+      pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
+      pintar("","dale permiso al micrófono","err");
+      return;
+    }
+    log("oido error: "+e.error);
+  };
+  r.onend=()=>{
+    activoRec=false;
+    // El navegador corta solo cada tanto: lo rearmo mientras siga la llamada.
+    if(activo && !pensando){ setTimeout(()=>{ try{ rec.start(); activoRec=true; }catch(e){} }, 250); }
+  };
+  rec=r;
+}
+
+function cerrarTurno(){
+  const txt=(dichoAcum||"").trim();
+  dichoAcum="";
+  if(txt && !pensando) turno(txt);
+  else if(activo && !activoRec){ try{ rec.start(); activoRec=true; }catch(e){} }
+}
+
+function pararOido(){
+  // NO se detiene el reconocedor: en Android, cada stop/start re-pide el
+  // permiso del microfono. Solo se limpia lo acumulado. El eco de Vera se
+  // ignora en onresult (mientras `hablando`).
+  if(silencioTimer){ clearTimeout(silencioTimer); silencioTimer=null; }
+  dichoAcum="";
+}
+
+// --- Oido por MediaRecorder -> Whisper LOCAL del servidor (Android) ---
+async function arrancarMicroServidor(){
+  usandoServidor=true;
+  // Reusa el stream persistente si ya esta (no re-pide permiso).
+  streamMicro = streamPerm;
+  if(!streamMicro){
+    streamMicro = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    streamPerm = streamMicro;
+  }
+  // Android deja el AudioContext dormido: reusamos el de la voz (no creamos
+  // otro, que Android limita la cantidad).
+  audioCtx=desbloquearVoz();
+  if(audioCtx.state==="suspended"){ try{ await audioCtx.resume(); }catch(e){} }
+  const fuente=audioCtx.createMediaStreamSource(streamMicro);
+  analizador=audioCtx.createAnalyser(); analizador.fftSize=1024;
+  fuente.connect(analizador);
+  const datos=new Uint8Array(analizador.fftSize);
+  const mirar=()=>{
+    if(!activo){ requestAnimationFrame(mirar); return; }
+    analizador.getByteTimeDomainData(datos);
+    let suma=0; for(let k=0;k<datos.length;k++){ const v=(datos[k]-128)/128; suma+=v*v; }
+    const rms=Math.sqrt(suma/datos.length);
+    const ahoraMs=performance.now();
+    // PACIENTE: si haces una pausa para pensar, NO corta. Espera 2.5s de
+    // silencio real (y 3.5s mientras Vera habla) antes de cerrar el turno.
+    // El umbral bajo evita que un silencio con ruido de fondo corte antes.
+    const umbral = hablando ? 0.20 : 0.02;
+    const silencioMin = hablando ? 3500 : 2500;
+    if(rms>umbral){
+      hayVoz=true; silencioDesde=0;
+      if(hablando){ callar(); log("barge-in"); }
+    }else if(hayVoz){
+      if(!silencioDesde) silencioDesde=ahoraMs;
+      if(ahoraMs-silencioDesde>silencioMin){ hayVoz=false; silencioDesde=0; cortarGrabacion(); }
+    }
+    requestAnimationFrame(mirar);
+  };
+  mirar();
+  empezarGrabacion();
+}
+
+function empezarGrabacion(){
+  if(!activo || !streamMicro || mudo) return;
+  if(medRec && medRec.state==="recording") return;
+  // Si quedo un grabador viejo, lo cierro antes (evita que dos graben juntos
+  // y mezclen los trozos -> webm corrupto -> "el oido no respondio").
+  if(medRec){ try{ medRec.onstop=null; medRec.stop(); }catch(e){} }
+  trozos=[];
+  try{ medRec=new MediaRecorder(streamMicro,{mimeType:"audio/webm;codecs=opus",audioBitsPerSecond:128000}); }
+  catch(e){ medRec=new MediaRecorder(streamMicro); }
+  medRec.ondataavailable=e=>{ if(e.data.size) trozos.push(e.data); };
+  medRec.onstop=()=>{ procesarTurno(); };
+  try{ medRec.start(250); }catch(e){ try{ medRec.start(); }catch(e2){ log("no pude grabar: "+e2.message); } }
+}
+
+function cortarGrabacion(){
+  if(medRec && medRec.state==="recording"){ try{ medRec.stop(); }catch(e){} }
+}
+
+
+async function procesarTurno(){
+  const blob=new Blob(trozos,{type:'audio/webm'}); trozos=[];
+  // Un blob muy chico es silencio: seguimos escuchando (sin trabar).
+  if(blob.size<1200){ log("audio muy corto ("+blob.size+"b), sigo escuchando"); empezarGrabacion(); return; }
+  const t=ahora();
+  // Mando el audio CRUDO (webm/opus) al servidor: NO lo decodifico en el celu
+  // (Android limita los contextos de audio y se "frenaba" cada pocos turnos).
+  if(usandoServidor){
+    try{
+      const ctl=new AbortController();
+      const to=setTimeout(()=>ctl.abort(), 25000);
+      const r=await fetch('/oido',{method:'POST',headers:{'Content-Type':'audio/webm'},body:blob,signal:ctl.signal});
+      clearTimeout(to);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const d=await r.json();
+      med.oido=(ahora()-t)/1000;
+      const txt=(d.texto||'').trim();
+      log("oido: "+(txt||"(nada)"));
+      if(txt && !pensando){ turno(txt); return; }
+      empezarGrabacion();
+      return;
+    }catch(e){ log("oido servidor fallo: "+e.message); }
+  }
+  // Pase lo que pase, NO dejamos la llamada trabada: volvemos a grabar.
+  if(activo) empezarGrabacion();
+}
+
+// ---------------- TURNO ----------------
+async function turno(texto){
+  if(pensando) return;
+  pensando=true;
+  pararOido();
+  chat("yo", texto);
+  historial.push({role:"user",content:texto});
+  pintar("pensando","pensando…","warn");
+
+  try{
+    const a=ahora();
+    let resp="";
+    try{
+      const r=await fetch("/texto",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({texto, historial:historial.slice(-8,-1)})});
+      const d=await r.json();
+      resp=(d.respuesta||"").trim();
+    }catch(e){ log("cerebro fallo: "+e.message); }
+    med.cerebro=(ahora()-a)/1000;
+
+    if(!resp){ pintar("","no pude pensar, che","err"); return; }
+    chat("ag", resp);
+    historial.push({role:"assistant",content:resp});
+    medir();
+
+    await decir(resp);
+  } finally {
+    // Pase lo que pase, se libera el turno y se vuelve a escuchar.
+    pensando=false;
+    if(activo){
+      pintar("escuchando","te escucho…","");
+      // Respiro: que el eco de Vera se apague antes de volver a escuchar.
+      setTimeout(()=>{
+        if(!activo || pensando) return;
+        if(usandoServidor){
+          // Android: volver a grabar (el oido del servidor).
+          try{ empezarGrabacion(); }catch(e){}
+        }else if(SR){
+          try{ rec.start(); activoRec=true; }catch(e){}
+        }
+      }, 500);
+    }
+  }
+}
+
+function medir(){
+  $('mOido').textContent = med.oido? med.oido.toFixed(2)+"s":"—";
+  $('mCerebro').textContent = med.cerebro? med.cerebro.toFixed(2)+"s":"—";
+  $('mVoz').textContent = med.voz? med.voz.toFixed(2)+"s":"—";
+  const t=med.oido+med.cerebro+med.voz;
+  $('mTotal').textContent = t? t.toFixed(2)+"s":"—";
+}
+
+// ---------------- LLAMADA (arranque / corte) ----------------
+// Reutilizable: la usa el boton "Hablar" y tambien "Atender" de la llamada.
+async function iniciarLlamada(saludar){
+  if(activo) return;
+  activo=true;
+  // Desbloquear el audio DENTRO del gesto (tocar Atender/Hablar). Asi despues
+  // Web Audio suena cuando quiera (Android exige el gesto).
+  desbloquearVoz();
+  try{
+    await arrancarMicro();
+  }catch(e){
+    log("no pude abrir el micro: "+e.message);
+    pintar("","no pude usar el micrófono","err"); activo=false; return;
+  }
+  $('principal').classList.add('rojo'); $('mic').disabled=false; $('cortar').disabled=false;
+  pintar("escuchando","te escucho…");
+  $('timer').textContent="00:00";
+  const ini=Date.now();
+  timer=setInterval(()=>{
+    const s=Math.floor((Date.now()-ini)/1000);
+    $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0');
+  },500);
+  if(saludar && !historial.length){
+    pintar("hablando","hola…");
+    // Saludo FRESCO: lo decide el modelo (no hay texto fijo).
+    let saludo = "Hola, ¿qué tal?";
+    try{
+      const motivo = QS.get("motivo") || "";
+      const r = await fetch("/saludo" + (motivo ? "?motivo=" + encodeURIComponent(motivo) : ""));
+      const d = await r.json();
+      if(d && d.saludo) saludo = d.saludo;
+    }catch(e){ log("no pude traer el saludo: "+e.message); }
+    chat("ag", saludo);
+    historial.push({role:"assistant", content:saludo});
+    await decir(saludo);
+    if(activo){ pintar("escuchando","te escucho…"); }
+  }
+}
+
+function terminarLlamada(){
+  activo=false; callar();
+  pararOido();
+  if(streamPerm){ try{ streamPerm.getTracks().forEach(t=>t.stop()); }catch(e){} streamPerm=null; }
+  clearInterval(timer);
+  $('principal').classList.remove('rojo'); $('mic').disabled=true; $('cortar').disabled=true;
+  pintar("","llamada cortada","dim");
+  pill($('pOido'),$('pOidoT'),"oído listo","");
+}
+
+// ---------------- LLAMADA ENTRANTE (ring + atender) ----------------
+// Simula que Vera te llama: suena un ring (generado con Web Audio, sin archivo)
+// y atendés tocando "Atender". Al atender, te saluda y arranca la charla.
+let ringCtx=null, ringTimer=null, ringando=false, ringAudio=null;
+
+function asegurarCtx(){
+  // Crea/reanuda el contexto de audio. Los webview (Telegram) lo dejan
+  // suspendido hasta un toque: por eso se reanuda en cada interaccion.
+  try{
+    if(!ringCtx) ringCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(ringCtx.state==="suspended") ringCtx.resume();
+  }catch(e){}
+  return ringCtx;
+}
+
+function sonarRing(){
+  // Preferido: el archivo ringtone.ogg que manda/sirve el servidor (suena
+  // igual que el que escuchas en el mensaje del bot). Si falla, cae al ring
+  // generado con Web Audio.
+  ringando=true;
+  try{
+    if(!ringAudio){ ringAudio=new Audio("/ringtone.ogg"); ringAudio.loop=true; ringAudio.volume=0.9; }
+    const p=ringAudio.play();
+    if(p && p.catch) p.catch(()=>sonarRingWebAudio());
+  }catch(e){ sonarRingWebAudio(); }
+  // Vibra como un telefono (si el navegador lo permite).
+  try{ if(navigator.vibrate) navigator.vibrate([600,400,600,400]); }catch(e){}
+}
+
+function sonarRingWebAudio(){
+  // Respaldo: ring de telefono con Web Audio (dos tonos 440+480 Hz).
+  if(ringCtx===null && !asegurarCtx()){ log("ring: sin audio"); return; }
+  const pulso=()=>{
+    if(!ringando) return;
+    const t0=ringCtx.currentTime;
+    const g=ringCtx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(0.16,t0+0.03);
+    g.gain.setValueAtTime(0.16,t0+0.9);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+1.0);
+    g.connect(ringCtx.destination);
+    [440,480].forEach(f=>{
+      const o=ringCtx.createOscillator(); o.type="sine"; o.frequency.value=f;
+      o.connect(g); o.start(t0); o.stop(t0+1.05);
+    });
+    ringTimer=setTimeout(pulso,2000);
+  };
+  pulso();
+}
+
+function pararRing(){
+  ringando=false;
+  if(ringTimer){ clearTimeout(ringTimer); ringTimer=null; }
+  if(ringAudio){ try{ ringAudio.pause(); ringAudio.currentTime=0; }catch(e){} }
+  try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
+}
+
+function mostrarLlamada(){
+  $('llamada').classList.remove('oculto');
+  $('llamada').classList.add('sonando');
+  $('llamadaSt').textContent="●  sonando";
+  sonarRing();
+  // Si no atienden en 30s, se corta sola (como una llamada real).
+  setTimeout(()=>{ if(ringando) rechazar(); }, 30000);
+}
+
+function rechazar(){
+  pararRing();
+  $('llamada').classList.add('oculto');
+  $('llamadaSt').textContent="●  sonando";
+  pintar("","llamada perdida","dim");
+}
+
+async function atender(){
+  pararRing();
+  $('llamada').classList.remove('sonando');
+  $('llamadaSt').textContent="●  conectando…";
+  // El toque desbloquea el audio: a partir de aca la voz sale sola.
+  await iniciarLlamada(true);
+  $('llamada').classList.add('oculto');
+}
+
+$('atender').onclick=atender;
+$('rechazar').onclick=rechazar;
+$('probarRing').onclick=()=>mostrarLlamada();
+
+// Suena el RING y despues arranca la llamada (te saluda). Para el flujo del bot:
+// entras a la Mini App, suena el ring, y cuando termina Vera te saluda.
+function reproducirRingYEntrar(){
+  if(activo || ringando) return;
+  pintar("hablando","☎ te está llamando…");
+  asegurarCtx();
+  let ya=false;
+  const entrar=async()=>{
+    if(ya) return; ya=true;
+    pararRing();
+    await iniciarLlamada(true);
+  };
+  try{
+    if(!ringAudio){ ringAudio=new Audio("/ringtone.ogg"); ringAudio.volume=0.95; }
+    ringAudio.loop=false;
+    ringAudio.currentTime=0;
+    ringando=true;
+    ringAudio.onended=entrar;
+    ringAudio.onerror=entrar;
+    const p=ringAudio.play();
+    if(p && p.catch) p.catch(()=>{ sonarRing(); setTimeout(entrar, 4000); });
+    // Red de seguridad: si el audio no dispara onended, entro igual.
+    setTimeout(entrar, 9000);
+    try{ if(navigator.vibrate) navigator.vibrate([500,300,500,300,500]); }catch(e){}
+  }catch(e){
+    sonarRing(); setTimeout(entrar, 4000);
+  }
+}
+
+// ---------------- BOTONES ----------------
+$('principal').onclick=async()=>{
+  if(!activo){ await iniciarLlamada(true); }
+  else{ terminarLlamada(); }
+};
+$('mic').onclick=()=>{
+  mudo=!mudo;
+  if(mudo){ pararOido(); }
+  else if(SR){ try{ rec.start(); activoRec=true; }catch(e){} }
+  $('mic').classList.toggle('off',mudo);
+  pintar($('stage').className.includes('hablando')?"hablando":"escuchando",
+         mudo?"micrófono en silencio":"te escucho…", mudo?"warn":"");
+};
+$('cortar').onclick=()=>{ callar(); log("cortaste la voz de Vera"); };
+$('enviar').onclick=()=>{ const t=$('texto').value.trim(); if(!t) return; $('texto').value=""; turno(t); };
+$('texto').addEventListener('keydown',e=>{ if(e.key==="Enter") $('enviar').click(); });
+
+// ---------------- arranque ----------------
+pintar("","tocá Hablar para empezar","dim");
+if(SR) pill($('pOido'),$('pOidoT'),"oído listo","ok");
+else pill($('pOido'),$('pOidoT'),"sin oído (usá el teclado)","err");
+if(QS.has("saluda")){
+  // El bot ya te mandó el mensaje (y si pusiste el tono, sonó el ring de
+  // Telegram). Aca NO repetimos el ring: arrancamos y Vera te saluda.
+  const empezar=()=>{
+    if(activo) return;
+    asegurarCtx();
+    iniciarLlamada(true);
+  };
+  // Si el audio quedo bloqueado, el primer toque lo destraba.
+  document.addEventListener("touchstart",empezar,{once:true});
+  document.addEventListener("click",empezar,{once:true});
+  setTimeout(empezar,250);
+}else if(QS.has("ring")){
+  // Modo "timbre": pantalla de llamada entrante con ring + Atender.
+  // El webview de Telegram deja el audio suspendido hasta un toque. Si al tocar
+  // el contexto estaba dormido, relanzo el ring para que suene de una.
+  const desbloquear=()=>{
+    const estaba=ringCtx && ringCtx.state;
+    asegurarCtx();
+    if(ringando && estaba!=="running"){ pararRing(); sonarRing(); }
+  };
+  document.addEventListener("touchstart",desbloquear,{once:true});
+  document.addEventListener("click",desbloquear,{once:true});
+  setTimeout(mostrarLlamada,300);
+}
+fetch("/salud").then(r=>r.json()).then(d=>{
+  if(d.voz) pill($('pVoz'),$('pVozT'),"voz Piper","ok");
+  else pill($('pVoz'),$('pVozT'),"sin voz","err");
+  if(!d.cerebro) pill($('pVoz'),$('pVozT'),"cerebro sin clave","err");
+}).catch(()=>{});
+</script></body></html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Charla por voz — todo en tu aparato</title>
+<style>
+ :root{--bg:#0f1115;--fg:#eef1f5;--dim:#8b93a1;--ok:#5ddc7a;--warn:#e8c34a;--err:#e76a5e;--acc:#5b9dff}
+ *{box-sizing:border-box}
+ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);
+      margin:0;padding:18px;display:flex;flex-direction:column;align-items:center;min-height:100vh;gap:10px}
+ h1{font-size:17px;font-weight:600;margin:6px 0 0;text-align:center}
+ .sub{font-size:12px;color:var(--dim);text-align:center;max-width:560px;line-height:1.5}
+ #estado{font-size:14px;color:var(--ok);min-height:20px;margin:6px 0;text-align:center}
+ #estado.err{color:var(--err)} #estado.warn{color:var(--warn)}
+ button{font-size:19px;padding:18px 44px;border-radius:999px;border:0;background:var(--acc);color:#08101f;
+        font-weight:700;cursor:pointer;margin:8px}
+ button.activo{background:var(--err);color:#fff}
+ button:disabled{opacity:.4;cursor:default}
+ #dicho,#resp{font-size:15px;max-width:620px;text-align:center;line-height:1.55;margin:2px 0}
+ #dicho{color:var(--dim);font-style:italic;min-height:22px}
+ #resp{min-height:22px}
+ #medidas{font-size:11.5px;color:var(--dim);white-space:pre-wrap;max-width:620px;width:100%;
+          background:#161a21;border-radius:10px;padding:10px;margin-top:6px;font-family:ui-monospace,Menlo,monospace}
+ #log{font-size:11px;color:#666;white-space:pre-wrap;max-width:620px;width:100%;margin-top:4px;
+      max-height:150px;overflow:auto;font-family:ui-monospace,Menlo,monospace}
+ .fila{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--dim)}
+ select,input{background:#161a21;color:var(--fg);border:1px solid #2a3140;border-radius:8px;padding:6px 8px;font-size:12px}
+</style></head><body>
+
+<h1>Charla por voz — corre en tu aparato</h1>
+<div class="sub">
+  El <b>oído</b> (Whisper) y la <b>voz</b> (Piper) corren dentro de tu navegador con WebGPU/WASM:
+  no gastan CPU del servidor y la voz sale al toque. Al servidor solo le pide <b>qué responder</b>.
+</div>
+
+<div id="estado" class="warn">cargando modelos… (la primera vez baja ~150 MB, después queda en caché)</div>
+<button id="btn" disabled>Hablar</button>
+<div id="dicho"></div>
+<div id="resp"></div>
+<div id="medidas">esperando…</div>
+<div id="log"></div>
+<div class="fila">
+  <label>voz <select id="vozsel">
+    <option value="es_MX-claude-high" selected>claude (la de siempre)</option>
+    <option value="es_ES-davefx-medium">davefx</option>
+    <option value="es_ES-sharvard-medium">sharvard</option>
+    <option value="es_ES-carlfm-x_low">carlfm (chica)</option>
+  </select></label>
+</div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const log=m=>{$('log').textContent+=m+"\n"; $('log').scrollTop=1e6;};
+const estado=(t,c="")=>{$('estado').textContent=t;$('estado').className=c;};
+const t=()=>performance.now();
+const SR=16000;
+
+let dev="wasm";
+let asr=null, vits=null, activo=false, grabando=false;
+let ctx=null,mic=null,proc=null,fuente=null,partes=[],silencioDesde=0,hayVoz=false;
+let med={oido:0,voz:0,cerebro:0};
+
+// ---------- arranque de modelos ----------
+async function cargar(){
+  try{ if(navigator.gpu && await navigator.gpu.requestAdapter()) dev="webgpu"; }catch(e){}
+  log("backend: "+dev+(dev==="wasm"?" (sin GPU: mas lento pero anda)":""));
+
+  // OIDO
+  const t0=t();
+  const {pipeline}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.0");
+  asr=await pipeline("automatic-speech-recognition","onnx-community/whisper-base",
+        {device:dev, dtype:dev==="webgpu"?"fp32":"q8",
+         progress_cb:p=>{ if(p.status==="progress"&&p.file&&p.file.includes("encoder")) 
+            estado(`bajando oído… ${(p.progress||0).toFixed(0)}%`,"warn"); }});
+  log(`oido listo en ${((t()-t0)/1000).toFixed(1)}s`);
+
+  // VOZ
+  const t1=t();
+  vits=await import("https://esm.sh/@diffusionstudio/vits-web@1.0.3");
+  log(`vits-web (piper) listo en ${((t()-t1)/1000).toFixed(1)}s`);
+  estado("preparando la voz… (baja el modelo la 1ra vez)","warn");
+  await vits.download($('vozsel').value);   // deja el modelo en cache
+  log("voz en cache");
+
+  estado("listo — tocá Hablar y hablá");
+  $('btn').disabled=false;
+}
+
+// ---------- micro + VAD ----------
+async function arrancar(){
+  ctx=new AudioContext({sampleRate:SR});
+  await ctx.resume();
+  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  fuente=ctx.createMediaStreamSource(mic);
+  proc=ctx.createScriptProcessor(2048,1,1);
+  proc.onaudioprocess=e=>{
+    if(!grabando) return;
+    const f=e.inputBuffer.getChannelData(0);
+    let s=0; for(let i=0;i<f.length;i++) s+=f[i]*f[i];
+    const rms=Math.sqrt(s/f.length), ahora=t();
+    if(rms>0.015){ hayVoz=true; silencioDesde=0; partes.push(new Float32Array(f)); }
+    else if(hayVoz){ partes.push(new Float32Array(f));
+      if(!silencioDesde) silencioDesde=ahora;
+      if(ahora-silencioDesde>650) finTurno(); }
+  };
+  fuente.connect(proc); proc.connect(ctx.destination);
+}
+
+// ---------- un turno ----------
+async function finTurno(){
+  grabando=false;
+  const n=partes.reduce((a,p)=>a+p.length,0);
+  const audio=new Float32Array(n); let o=0;
+  for(const p of partes){ audio.set(p,o); o+=p.length; }
+  partes=[]; hayVoz=false; silencioDesde=0;
+  if(n<SR*0.3){ grabando=true; return; }
+
+  try{
+    // OIDO
+    estado("escuchando…"); const a=t();
+    const sal=await asr(audio,{language:"es",task:"transcribe"});
+    med.oido=(t()-a)/1000;
+    const texto=(sal.text||"").trim();
+    if(!texto){ grabando=true; estado("te escucho…"); return; }
+    $('dicho').textContent="🎤 "+texto;
+
+    // CEREBRO
+    estado("pensando…"); const b=t();
+    const r=await fetch(BASE()+"/voz/texto",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({texto})});
+    const resp=(await r.json()).respuesta||"";
+    med.cerebro=(t()-b)/1000;
+    $('resp').textContent="🤖 "+resp;
+
+    // VOZ
+    const c=t();
+    const blob=await vits.predict({text:resp,voiceId:$('vozsel').value});
+    med.voz=(t()-c)/1000;
+    const url=URL.createObjectURL(blob);
+    const au=new Audio(url);
+    au.onended=()=>{ URL.revokeObjectURL(url); grabando=true; estado("te escucho…"); };
+    await au.play();
+
+    pintar(texto,resp);
+  }catch(e){
+    log("turno fallo: "+e.message);
+    grabando=true; estado("se trabó, seguimos","warn");
+  }
+}
+
+function pintar(texto,resp){
+  const total=med.oido+med.cerebro+med.voz;
+  $('medidas').textContent=
+    `oído    ${med.oido.toFixed(2)}s\n`+
+    `cerebro ${med.cerebro.toFixed(2)}s\n`+
+    `voz     ${med.voz.toFixed(2)}s\n`+
+    `────────────\n`+
+    `total   ${total.toFixed(2)}s   (${dev})`;
+}
+
+function BASE(){
+  const q=new URLSearchParams(location.search).get("srv");
+  if(q) return q.replace(/\/$/,"");
+  // el cerebro vive en la agenda (work-2); esta pagina puede venir de work-1
+  return location.origin.replace("work-1-","work-2-");
+}
+
+// ---------- botón ----------
+$('btn').onclick=async()=>{
+  if(!activo){
+    try{ await arrancar(); }catch(e){ estado("no pude usar el micrófono: "+e.message,"err"); return; }
+    activo=true; grabando=true; $('btn').textContent="Cortar"; $('btn').classList.add("activo");
+    estado("te escucho…");
+  }else{
+    activo=false; grabando=false; $('btn').textContent="Hablar"; $('btn').classList.remove("activo");
+    if(mic) mic.getTracks().forEach(x=>x.stop());
+    if(ctx) ctx.close();
+    estado("listo");
+  }
+};
+
+$('vozsel').onchange=()=>{ if(vits) vits.download($('vozsel').value).catch(()=>{}); };
+
+cargar().catch(e=>{ estado("no pude cargar: "+e.message,"err"); log(e.stack||e.message); });
+</script></body></html>

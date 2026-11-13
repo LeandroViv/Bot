@@ -1,0 +1,108 @@
+"""Analiza una muestra de voz y saca un PERFIL: dB, ritmo de palabras y
+armonicos (Hz). Se guarda con TOPE (no llena la capacidad).
+
+Uso:
+  python3 perfil_voz.py <audio.wav>          -> analiza y guarda el perfil
+  python3 perfil_voz.py --ver                -> muestra los perfiles guardados
+"""
+import json
+import os
+import sys
+import wave
+
+PERFILES = "/workspace/voz/perfiles_voz.json"
+TOPE = 20          # maximo de perfiles guardados (para no llenar capacidad)
+
+
+def _leer():
+    try:
+        return json.load(open(PERFILES, encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def _guardar(perfil):
+    l = _leer()
+    l.append(perfil)
+    # TOPE: si me pase, saco los mas viejos (FIFO).
+    if len(l) > TOPE:
+        l = l[-TOPE:]
+    os.makedirs(os.path.dirname(PERFILES), exist_ok=True)
+    # Escritura ATOMICA: si el proceso muere a mitad (reciclado), el archivo
+    # queda intacto en vez de truncado. Antes era open(...,"w") sin close(),
+    # y un corte dejaba el JSON a medias -> perfil_promedio() devolvia None
+    # y NUNCA se aplicaba el ritmo/volumen.
+    tmp = PERFILES + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(l, f, ensure_ascii=False, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, PERFILES)
+    return len(l)
+
+
+def analizar(archivo, texto=None):
+    """Saca el perfil de la voz: dB (volumen), ritmo (palabras/seg) y armonicos."""
+    import numpy as np
+    w = wave.open(archivo)
+    sr = w.getframerate()
+    a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32)
+    dur = len(a) / sr
+    # 1) VOLUMEN en dB
+    rms = np.sqrt((a ** 2).mean()) / 32768.0
+    db = 20 * np.log10(rms + 1e-9)
+    # 2) RITMO de palabras (palabras / segundo)
+    palabras = len((texto or "").split())
+    ritmo = round(palabras / dur, 2) if dur > 0 else 0
+    # 3) ARMONICOS: las 8 frecuencias mas fuertes (picos del espectro)
+    esp = np.abs(np.fft.rfft(a))
+    fr = np.fft.rfftfreq(len(a), 1.0 / sr)
+    # picos: frecuencias donde hay mas energia
+    idx = np.argsort(esp)[::-1][:60]
+    picos = sorted(set(int(fr[i]) for i in idx if 60 < fr[i] < 8000))[:8]
+    return {"archivo": os.path.basename(archivo), "dur": round(float(dur), 2),
+            "db": round(float(db), 1), "ritmo_palabras_seg": float(ritmo),
+            "armonicos_hz": [int(x) for x in picos]}
+
+
+def perfil_promedio():
+    """Promedio de los perfiles guardados: como habla el usuario (sin timbre).
+
+    Devuelve dict con db, ritmo y armonicos promedio, o None si no hay datos.
+    """
+    l = _leer()
+    if not l:
+        return None
+    import statistics as st
+    dbs = [p["db"] for p in l if "db" in p]
+    rits = [p["ritmo_palabras_seg"] for p in l if p.get("ritmo_palabras_seg")]
+    # armonicos: los mas repetidos entre todos los perfiles
+    todos = []
+    for p in l:
+        todos += p.get("armonicos_hz", [])
+    # agrupo por bandas de 100Hz y saco las mas frecuentes
+    bandas = {}
+    for f in todos:
+        b = int(f // 100) * 100
+        bandas[b] = bandas.get(b, 0) + 1
+    top = [b for b, _ in sorted(bandas.items(), key=lambda x: -x[1])[:6]]
+    return {
+        "db": round(st.mean(dbs), 1) if dbs else 0,
+        "ritmo_palabras_seg": round(st.mean(rits), 2) if rits else 0,
+        "armonicos_hz": sorted(top),
+        "n": len(l),
+    }
+
+
+if __name__ == "__main__":
+    if "--promedio" in sys.argv:
+        print(json.dumps(perfil_promedio(), ensure_ascii=False, indent=1))
+    elif "--ver" in sys.argv:
+        print(json.dumps(_leer(), ensure_ascii=False, indent=1))
+    elif len(sys.argv) > 1:
+        p = analizar(sys.argv[1])
+        n = _guardar(p)
+        print(json.dumps(p, ensure_ascii=False, indent=1))
+        print(f"(guardado, {n}/{TOPE} perfiles)")
+    else:
+        print("uso: perfil_voz.py <audio.wav> | --ver")

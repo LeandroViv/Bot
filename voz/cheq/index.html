@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>chequeo gpu</title></head>
+<body style="background:#111;color:#eee;font-family:system-ui;padding:20px"><pre id="o">…</pre>
+<script>
+const o=document.getElementById('o'); const log=m=>{o.textContent+=m+"\n";};
+(async()=>{
+  o.textContent="";
+  log("UA: "+navigator.userAgent);
+  log("WebGPU: "+(!!navigator.gpu));
+  if(navigator.gpu){
+    try{
+      const ad=await navigator.gpu.requestAdapter();
+      if(!ad){ log("adaptador: NO (sin GPU)"); }
+      else{
+        log("adaptador: SI");
+        try{ const i=ad.info||{}; log("  vendor: "+(i.vendor||"?")); log("  arch: "+(i.architecture||"?")); log("  desc: "+(i.description||"?")); }catch(e){}
+        try{ log("  maxBufferSize: "+(ad.limits.maxBufferSize/1e9).toFixed(2)+" GB"); }catch(e){}
+      }
+    }catch(e){ log("adaptador error: "+e.message); }
+  }
+  log("cores: "+navigator.hardwareConcurrency);
+  log("RAM: "+(navigator.deviceMemory||"?")+" GB");
+})();
+</script></body></html>

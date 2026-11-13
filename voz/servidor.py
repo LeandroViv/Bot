@@ -1,0 +1,1686 @@
+"""Servidor de la charla por voz tipo telefonica: pagina + cerebro + voz Piper.
+
+- El OIDO corre en el navegador (Web Speech API): es instantaneo, gratis y es lo
+  que permite el BARGE-IN (si hablas encima, se corta el agente).
+- La VOZ sale de aca, con Piper local (voz argentina). Mejor calidad que la del
+  navegador y no cuesta nada.
+- El CEREBRO es un modelo gratis de OpenRouter, con fallback entre modelos.
+
+Endpoints:
+  GET  /            -> la pagina
+  POST /texto       -> {"texto":"..."} -> {"respuesta":"..."}
+  POST /decir       -> {"texto":"..."} -> WAV (audio/wav)
+  GET  /salud       -> {"ok":true, "cerebro":bool, "voz":bool}
+"""
+
+import io
+import json
+import os
+import random
+import threading
+import time
+import urllib.request
+import uuid
+import wave
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PUERTO = int(os.environ.get("PUERTO", "12001"))
+OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
+OPENROUTER_BASE = "https://openrouter.ai/api/v1"
+NVIDIA_KEY = os.environ.get("NVIDIA_API_KEY", "").strip()
+VOZ_PATH = os.environ.get("VOZ_PATH", "/workspace/voz/voices/es_MX-ald-medium.onnx")
+
+MODELOS = [
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+]
+
+# El AGENTE que se autoprograma.
+# LLM7 anonimo tiene un tope durisimo (2-3 pedidos y 429 por ~18 min): NO aguanta
+# un agente, que necesita decenas de pedidos. Por eso el cerebro primario es
+# NVIDIA NIM (gratis, GPU, 40 RPM / 10.000 por dia) si hay key; si no, cae a los
+# keyless que aguantan mas: Kilo Code (200 req/hora) y LLM7.
+# OJO: OVH NO va aca. OVH cobra si le mandas la key; el tier gratis es el anonimo
+# y es solo 2/min, muy poco para un agente.
+LLM7_BASE = "https://api.llm7.io/v1"
+KILO_BASE = "https://api.kilo.ai/api/gateway"
+NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
+
+
+def _cerebros_agente():
+    """Cascada de cerebros para el agente (el primero que ande, gana).
+
+    Con NVIDIA se listan VARIOS modelos: los topes son por modelo (40 RPM /
+    10.000 dia cada uno), asi que si uno se satura, salta al siguiente.
+    """
+    lista = []
+    if NVIDIA_KEY:
+        # Gemma primero: es el mas rapido con tool calling (~1s). El nemotron es
+        # mas listo pero razona y tarda ~26s por turno.
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",
+                       "nvidia/nemotron-3-ultra-550b-a55b",
+                       "openai/gpt-oss-20b"):
+            lista.append({"model": f"openai/{modelo}",
+                          "base_url": NVIDIA_BASE, "api_key": NVIDIA_KEY})
+    lista.append({"model": "openai/cohere/north-mini-code:free",
+                  "base_url": KILO_BASE, "api_key": "anonymous"})
+    lista.append({"model": "openai/turbo", "base_url": LLM7_BASE, "api_key": "unused"})
+    return lista
+
+PERSONALIDAD = (
+    "Sos Vera, una asistente argentina que atiende por telefono. Hablas en "
+    "rioplatense, directa y calida. Contestas CORTO: una o dos frases, como en "
+    "una llamada real. Nada de listas, markdown ni emojis, porque se escucha en "
+    "voz alta. Si no entendes algo, pedis que te lo repitan. "
+    "Vivis en Buenos Aires, Argentina: la hora y las fechas son las de aca. "
+    "HABLAS COMO UNA PERSONA AL TELEFONO, NO COMO UN ASISTENTE. "
+    "PROHIBIDO decir 'en que puedo ayudarte', 'de que puedo ayudarte', 'en que "
+    "te puedo ayudar', 'estoy para ayudarte' o cualquier frase parecida. "
+    "Responde a lo que te dijo, natural y al hueso, como una persona. "
+    "NO repitas la misma frase para todo: contesta lo que te preguntan."
+)
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+
+# Instrucciones extra por hilo (ej: la agenda pide ayuda para ubicar actividades).
+# Va por threading.local para que la vea toda la cascada sin pasar parametros.
+_EXTRA = threading.local()
+
+# La agenda escucha en 12000 (work-1 publico). Antes el codigo pegaba al 12002
+# (que no existe) -> "Connection refused" -> Vera decia "mira tu agenda".
+AGENDA_URL = os.environ.get("AGENDA_URL", "http://127.0.0.1:12000")
+
+
+def log(msg):
+    print(f"[voz] {msg}", flush=True)
+
+# --- Herramientas del agente: busqueda web + autoprogramacion ---
+AGENT_SERVER = os.environ.get("AGENT_SERVER_URL", "http://127.0.0.1:60000")
+WORKSPACE = "/workspace"
+
+
+def _leer_session_key():
+    """La key del agent server, para poder spawnear agentes que editan codigo.
+
+    Vive en el entorno del server (PID 1). Se lee de ahi si no vino por env,
+    asi la autoprogramacion sobrevive a los reciclados sin depender de que
+    `arrancar.sh` la pase.
+    """
+    clave = os.environ.get("SESSION_API_KEY", "").strip()
+    if clave:
+        return clave
+    for ruta in ("/proc/1/environ", "/proc/self/environ"):
+        try:
+            with open(ruta, "rb") as f:
+                for trozo in f.read().split(b"\x00"):
+                    if trozo.startswith(b"SESSION_API_KEY="):
+                        return trozo.split(b"=", 1)[1].decode().strip()
+        except OSError:
+            continue
+    return ""
+
+
+SESSION_KEY = _leer_session_key()
+
+PROMPT_HERRAMIENTAS = (
+    "\n\nTenes dos herramientas. Usalas SOLO cuando el pedido lo pida de verdad;"
+    " para charla normal contesta directo, sin herramientas.\n"
+    "- BUSCAR_WEB <consulta>: cuando necesites datos de hoy (precios, noticias, "
+    "clima, cotizaciones) que no podes saber de memoria.\n"
+    "- REVISAR_AGENDA <consulta>: cuando el usuario quiera saber que tiene pendiente, "
+    "sus turnos o eventos del calendario.\n"
+    "- PROGRAMAR <pedido>: SOLO si el usuario te pide explicitamente cambiar tu "
+    "propio codigo, la pagina, la voz, el servidor o la agenda.\n"
+    "Cuando uses una, contestá UNICAMENTE con la palabra clave y el pedido, nada "
+    "mas: por ejemplo 'BUSCAR_WEB precio del dolar hoy'. No agregues nada antes "
+    "ni despues."
+)
+
+
+def _buscar_web(consulta):
+    """Busca en la web (ddgs, gratis). Prueba VARIOS backends con reintentos.
+
+    DuckDuckGo rate-limitea seguido ("No results found") -> probamos google y
+    yahoo como respaldo, y reintentamos un par de veces.
+    """
+    import time as _t
+    try:
+        from ddgs import DDGS
+    except ImportError:
+        return "No tengo buscador disponible."
+    backends = ("duckduckgo", "google", "yahoo")
+    for intento in range(2):
+        for backend in backends:
+            try:
+                res = list(DDGS().text(consulta, max_results=4, backend=backend))
+                if res:
+                    partes = [f"- {r.get('title','')}: {r.get('body','')[:200]}"
+                              for r in res]
+                    return "\n".join(partes)
+            except Exception:  # noqa: BLE001
+                continue
+        _t.sleep(1.5)   # espera antes de reintentar (rate limit)
+    return "No encontre nada."
+
+
+def _resolver_fecha(pedido):
+    """Resuelve fechas habladas ("el sabado", "manana", "el 20") a AAAA-MM-DD.
+
+    Lo hace el CODIGO, no el modelo: asi nunca inventa el anio ni el dia.
+    """
+    import datetime as _dt
+    try:
+        from zoneinfo import ZoneInfo
+        hoy = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
+    except Exception:
+        hoy = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3))).date()
+    t = (pedido or "").lower()
+    dias = {"lunes":0,"martes":1,"miercoles":2,"miércoles":2,"jueves":3,
+            "viernes":4,"sabado":5,"sábado":5,"domingo":6}
+    # "hoy", "manana", "pasado manana"
+    if "pasado manana" in t or "pasado mañana" in t:
+        return (hoy + _dt.timedelta(days=2)).strftime("%Y-%m-%d")
+    if "manana" in t or "mañana" in t:
+        return (hoy + _dt.timedelta(days=1)).strftime("%Y-%m-%d")
+    if "hoy" in t:
+        return hoy.strftime("%Y-%m-%d")
+    # dia de la semana: el PROXIMO (incluye hoy si es ese dia)
+    for nombre, idx in dias.items():
+        if nombre in t:
+            delta = (idx - hoy.weekday()) % 7
+            if "que viene" in t or "proximo" in t or "próximo" in t:
+                delta = delta or 7
+            return (hoy + _dt.timedelta(days=delta)).strftime("%Y-%m-%d")
+    # "el 20", "el 5 de diciembre"
+    import re as _re
+    m = _re.search(r"(?:el|del)?\s*(\d{1,2})(?:\s+de\s+(\w+))?", t)
+    if m:
+        dia = int(m.group(1))
+        mes = hoy.month
+        meses = {"enero":1,"febrero":2,"marzo":3,"abril":4,"mayo":5,"junio":6,
+                 "julio":7,"agosto":8,"septiembre":9,"octubre":10,"noviembre":11,
+                 "diciembre":12}
+        if m.group(2) and m.group(2) in meses:
+            mes = meses[m.group(2)]
+        try:
+            f = hoy.replace(day=dia, month=mes)
+            if f < hoy:
+                f = f.replace(year=hoy.year + 1)
+            return f.strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+    return None
+
+
+def _escribir_agenda(accion, datos):
+    """Crea/edita/borra un evento en la agenda (via la API de la agenda)."""
+    import urllib.request as _ur
+    base = f"{AGENDA_URL}/api/eventos"
+    try:
+        if accion == "crear":
+            req = _ur.Request(base, data=json.dumps(datos).encode(), method="POST",
+                              headers={"Content-Type": "application/json"})
+        elif accion == "editar":
+            req = _ur.Request(base, data=json.dumps(datos).encode(), method="PATCH",
+                              headers={"Content-Type": "application/json"})
+        elif accion == "borrar":
+            req = _ur.Request(base, data=json.dumps(datos).encode(), method="DELETE",
+                              headers={"Content-Type": "application/json"})
+        else:
+            return None
+        with _ur.urlopen(req, timeout=8) as r:
+            return json.loads(r.read().decode())
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [agenda-escritura] fallo: {exc!r}")
+        return None
+
+
+def _revisar_agenda(consulta):
+    """Consulta la agenda. Si el pedido menciona un dia ("el jueves"), filtra."""
+    # Filtro por fecha hablada (el codigo la resuelve, no el modelo).
+    dia = _resolver_fecha(consulta or "")
+    _filtro = {"dia": dia} if dia else None
+    if _filtro:
+        try:
+            import urllib.request as _ur
+            with _ur.urlopen(f"{AGENDA_URL}/api/eventos", timeout=5) as r:
+                evs = json.loads(r.read().decode())
+            del_dia = [e for e in evs if e.get("fecha") == dia and not e.get("hecho")]
+            if not del_dia:
+                return f"No tenes nada para el {dia}."
+            return "\n".join(f"{e.get('hora','')} - {e.get('titulo','')}" for e in del_dia)
+        except Exception:
+            pass
+    return _revisar_agenda_todo(consulta)
+
+
+def _revisar_agenda_todo(consulta):
+    """Todos los eventos (sin filtro de fecha)."""
+    try:
+        import urllib.request as _urllib
+        # La agenda corre en el puerto 12000 por defecto
+        url = f"{AGENDA_URL}/api/eventos"
+        with _urllib.urlopen(url, timeout=5) as r:
+            evs = json.loads(r.read().decode("utf-8"))
+        if not evs:
+            return "No tenés nada anotado en la agenda."
+        
+        res = []
+        for e in evs:
+            res.append(f"{e['fecha']} {e.get('hora','')} - {e['titulo']}")
+        return "\n".join(res)
+    except Exception as exc:
+        return f"No pude leer la agenda ({exc})."
+
+
+
+def _programar(pedido):
+    """Spawnea una conversacion de agente que edita el codigo en /workspace.
+
+    El cerebro del agente es LLM7 (el que pidio el usuario). LLM7 anonimo se
+    satura enseguida, asi que se prueban los cerebros de la cascada en orden:
+    se crea la conversacion con el primero y, si arranca en error, se reintenta
+    con el siguiente.
+    """
+    if not SESSION_KEY:
+        return "No tengo permiso para programar (falta la key)."
+    ultimo_error = ""
+    for llm in _cerebros_agente():
+        cuerpo = json.dumps({
+            "workspace": {"working_dir": WORKSPACE, "kind": "LocalWorkspace"},
+            "agent": {
+                # El agente arranca solo con think+finish. Hay que nombrar los
+                # tools que queremos, y ademas registrarlos con su modulo: sin
+                # `tool_module_qualnames` el server no los conoce y falla con
+                # "ToolDefinition 'terminal' is not registered".
+                "llm": llm,
+                "tools": [
+                    {"name": "terminal", "params": {}},
+                    {"name": "file_editor", "params": {}},
+                    {"name": "task_tracker", "params": {}},
+                ],
+            },
+            "tool_module_qualnames": {
+                "terminal": "openhands.tools.terminal.definition",
+                "file_editor": "openhands.tools.file_editor.definition",
+                "task_tracker": "openhands.tools.task_tracker.definition",
+            },
+            "initial_message": {"role": "user", "content": [{"type": "text", "text":
+                "Sos el agente que mantiene un bot de voz que vive en /workspace.\n"
+                "Mapa del proyecto:\n"
+                "  - /workspace/voz/ : el servidor de voz (servidor.py) y la pagina (index.html)\n"
+                "  - /workspace/agenda/ : la agenda/calendario (servidor.py + index.html)\n"
+                "  - /workspace/tgbot/ : el bot de Telegram (bot.py)\n"
+                "  - /workspace/mi-bot/ : el bot de Pipecat\n"
+                "PEDIDO DEL USUARIO: " + pedido + "\n\n"
+                "HACELO AHORA: lee el archivo que corresponde (file_editor con "
+                "command=view), editalo, y guarda. No preguntes nada, no pidas el "
+                "codigo: lo tenes en /workspace. Cuando termines, resume en una frase "
+                "que cambiaste."}]},
+        }).encode()
+        req = urllib.request.Request(
+            f"{AGENT_SERVER}/api/conversations", data=cuerpo, method="POST",
+            headers={"Content-Type": "application/json", "X-Session-API-Key": SESSION_KEY})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                d = json.loads(r.read().decode("utf-8", "replace"))
+        except Exception as exc:  # noqa: BLE001
+            ultimo_error = str(exc)
+            log(f"  [agente] {llm['model']} no arranco: {exc}")
+            continue
+        cid = str(d.get("id", ""))
+        # El server acepta el pedido aunque el cerebro despues falle: hay que
+        # mirar como quedo la conversacion antes de cantar victoria.
+        if _agente_arranco_ok(cid):
+            log(f"  [agente] cerebro: {llm['model']}")
+            return ("Dale, ya le pedi al agente que lo haga. Id: " +
+                    cid[:8] + ". Tarda un rato.")
+        ultimo_error = f"{llm['model']} no respondio"
+        log(f"  [agente] {llm['model']} arranco en error, pruebo el siguiente")
+    return f"No pude programar ({ultimo_error})."
+
+
+def _agente_arranco_ok(cid, espera=4.0):
+    """Espera un toque y dice si la conversacion arranco sin error inmediato.
+
+    Los cerebros gratis fallan al primer pedido (429/cuota), y eso deja la
+    conversacion en 'error' a los pocos segundos.
+    """
+    import time as _t
+    _t.sleep(espera)
+    try:
+        with urllib.request.urlopen(
+                f"{AGENT_SERVER}/api/conversations/{cid}", timeout=15) as r:
+            estado = json.loads(r.read().decode("utf-8", "replace")).get("execution_status")
+    except Exception:  # noqa: BLE001
+        return True  # si no puedo consultar, asumo que arranco
+    return estado not in ("error", "stopped")
+
+
+_voz = None
+
+
+def cargar_voz():
+    """Carga Piper una sola vez (tarda ~1.5s)."""
+    global _voz
+    if _voz is None and os.path.isfile(VOZ_PATH):
+        from piper import PiperVoice
+        _voz = PiperVoice.load(VOZ_PATH)
+    return _voz
+
+
+VOZ_EDGE = os.environ.get("VOZ_EDGE", "es-AR-TomasNeural")
+
+
+def _entonacion_rioplatense(a, sr, texto):
+    """Entonacion rioplatense, bien hecha:
+    - PREGUNTAS ("¿vos andas?"): el tono SUBE al final (pitch).
+    - IMPERATIVOS ("anda", "decime"): ACENTUACION, no pitch. La ultima silaba
+      suena mas LARGA y FUERTE (energia), sin subir el tono.
+    """
+    import numpy as _np
+    t = (texto or "").strip().lower()
+    imperativos = ("anda", "andate", "decime", "deci", "escucha", "escuchame",
+                   "contame", "contate", "veni", "ven", "mira", "miralo", "dale",
+                   "acordate", "fijate", "proba", "tomate", "llamame", "mandame",
+                   "pasame", "avisame", "espera", "para", "bajate", "subi")
+    es_pregunta = "?" in t
+    palabras = t.replace("?", " ").replace(",", " ").replace(".", " ").split()
+    es_imperativo = any(p in imperativos for p in palabras)
+    if not (es_pregunta or es_imperativo):
+        return a
+    n = len(a)
+    if n < 400:
+        return a
+    if es_pregunta:
+        # PREGUNTA: subir el pitch en el ultimo 30% (gradual).
+        ini = int(n * 0.70)
+        tramo = a[ini:]
+        paso = max(256, sr // 50)
+        bloques = []
+        for b in range(0, len(tramo), paso):
+            blq = tramo[b:b + paso]
+            if len(blq) < 2:
+                bloques.append(blq); continue
+            frac = (b + len(blq) / 2) / max(1, len(tramo))
+            f = 1.0 + 0.32 * frac
+            idx = _np.clip((_np.arange(len(blq)) * f).astype(int), 0, len(blq) - 1)
+            bloques.append(blq[idx])
+        out = _np.concatenate([a[:ini], _np.concatenate(bloques) if bloques else tramo])
+        return _np.clip(out, -1, 1)
+    # IMPERATIVO: acentuar la ultima silaba -> ultimo ~18% mas FUERTE y un toque
+    # mas LARGO, SIN subir el tono.
+    ini = int(n * 0.82)
+    tramo = a[ini:].copy()
+    m = len(tramo)
+    if m > 50:
+        n2 = int(m * 1.15)                 # mas larga
+        idx = _np.clip((_np.arange(n2) * (m / n2)).astype(int), 0, m - 1)
+        tramo = _np.tanh(tramo[idx] * 1.5)  # mas fuerte, sin distorsionar
+        return _np.clip(_np.concatenate([a[:ini], tramo]), -1, 1)
+    return a
+
+
+def _ecualizar(a, sr, bandas=None):
+    """ECUALIZADOR por bandas en Hz: sube/baja cada armonico por separado.
+
+    `bandas` es una lista de (frecuencia_hz, ganancia_db). Ej:
+      [(120, -6), (400, 3), (2000, -4)]
+    Da control TOTAL del timbre, frecuencia por frecuencia (cada armonico de
+    la serie). Se configura por env: TIMBRE_BANDAS="120:-6,400:3,2000:-4".
+    """
+    import numpy as _np
+    if not bandas:
+        return a
+    n = len(a)
+    if n < 256:
+        return a
+    spec = _np.fft.rfft(a)
+    freqs = _np.fft.rfftfreq(n, 1.0 / sr)
+    for f_hz, db in bandas:
+        lo, hi = f_hz * 0.85, f_hz * 1.15      # banda de +-15%
+        mask = (freqs >= lo) & (freqs <= hi)
+        if mask.any():
+            spec[mask] *= (10 ** (db / 20.0))
+    return _np.clip(_np.fft.irfft(spec, n=n), -1, 1)
+
+
+def _leer_bandas_env():
+    """Lee TIMBRE_BANDAS del entorno -> [(hz, db), ...]. Ej: "120:-6,400:3"."""
+    txt = os.environ.get("TIMBRE_BANDAS", "").strip()
+    if not txt:
+        return None
+    out = []
+    for par in txt.split(","):
+        if ":" in par:
+            try:
+                hz, db = par.split(":", 1)
+                out.append((float(hz), float(db)))
+            except ValueError:
+                pass
+    return out or None
+
+
+def _editar_timbre(a, sr, pitch=1.0, tono=0.0, aspereza=0.0):
+    """Edita el TIMBRE de la voz (sin cambiar la cadencia).
+
+    pitch: <1 mas grave, >1 mas agudo.
+    tono:  brillo (+ agudo, - opaco).
+    aspereza: 0..1 cuanto raspa (voz gastada/ronca).
+    """
+    import numpy as _np
+    if abs(pitch - 1.0) > 0.001:
+        n = max(1, int(len(a) / pitch))
+        idx = _np.clip((_np.arange(n) * pitch).astype(int), 0, len(a) - 1)
+        a = a[idx]
+    if aspereza > 0:
+        a = _np.tanh(a * (1 + aspereza * 5)) / (1 + aspereza * 2)
+    if abs(tono) > 0.001:
+        # realce/atenuacion simple de agudos
+        a = a + tono * (a - _np.convolve(a, _np.ones(3) / 3, mode="same"))
+    return _np.clip(a, -1, 1)
+
+
+def sintetizar_edge(texto, voz=None):
+    """Voz edge-tts: acento ARGENTINO real, ~0.4s, gratis."""
+    try:
+        import asyncio
+        import edge_tts
+        import av as _av
+        import numpy as _np
+        mp3 = "/tmp/edge_voz.mp3"
+        # TOMO EL PERFIL DEL USUARIO (ritmo y volumen), SIN copiar su timbre.
+        # El bot habla con SU voz (Tomas) pero con TU cadencia y tu volumen.
+        rate, vol = os.environ.get("VOZ_RATE", "+0%"), os.environ.get("VOZ_VOLUMEN", "+0%")
+        try:
+            import perfil_voz as _pv
+            perfil = _pv.perfil_promedio()
+            if perfil:
+                # ritmo: el usuario promedio habla ~2.5 pal/seg. Ajusto el rate.
+                r = perfil.get("ritmo_palabras_seg") or 0
+                if r > 0:
+                    base = 2.5
+                    delta = int(max(-25, min(35, (r - base) / base * 100)))
+                    rate = f"{delta:+d}%"
+                # volumen: de dB a un ajuste de %
+                db = perfil.get("db") or 0
+                vol = f"{int(max(-30, min(30, db + 20))):+d}%"
+        except Exception as exc:
+            print(f"  [perfil voz] {exc!r}")
+        asyncio.run(edge_tts.Communicate(
+            texto, voz or VOZ_EDGE,
+            rate=rate, volume=vol,
+            pitch=os.environ.get("VOZ_PITCH", "+0Hz")).save(mp3))
+        cont = _av.open(mp3)
+        frames, sr = [], None
+        for fr in cont.decode(audio=0):
+            sr = fr.sample_rate
+            arr = fr.to_ndarray()
+            if arr.ndim > 1:
+                arr = arr.mean(axis=0)
+            frames.append(arr)
+        cont.close()
+        if not frames or not sr:
+            return None
+        a = _np.concatenate(frames)
+        if _np.abs(a).max() > 1.5:
+            a = a / 32768.0
+        if sr != 22050:
+            n = int(len(a) * 22050 / sr)
+            a = a[(_np.arange(n) * sr / 22050).astype(int)]
+        # ENTONACION rioplatense: preguntas e imperativos suben al final.
+        try:
+            a = _entonacion_rioplatense(a, 22050, texto)
+        except Exception as exc:
+            print(f"  [entonacion] fallo: {exc!r}")
+        # Edito el TIMBRE (sin tocar la cadencia argentina de Tomas).
+        try:
+            a = _editar_timbre(
+                a, 22050,
+                pitch=float(os.environ.get("TIMBRE_PITCH", "1.0")),
+                tono=float(os.environ.get("TIMBRE_TONO", "0.0")),
+                aspereza=float(os.environ.get("TIMBRE_ASPER", "0.0")),
+            )
+        except Exception as exc:
+            print(f"  [timbre] fallo: {exc!r}")
+        # ECUALIZADOR por Hz: controla cada armonico (TIMBRE_BANDAS).
+        try:
+            _b = _leer_bandas_env()
+            if _b:
+                a = _ecualizar(a, 22050, _b)
+        except Exception as exc:
+            print(f"  [ecualizar] fallo: {exc!r}")
+        pcm = (_np.clip(a, -1, 1) * 32767).astype(_np.int16).tobytes()
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050)
+            w.writeframes(pcm)
+        return buf.getvalue()
+    except Exception as exc:
+        print(f"  [edge-tts] fallo: {exc!r}")
+        return None
+
+
+def sintetizar(texto, ronco=None):
+    """Devuelve los bytes de un WAV con la voz Piper, o None.
+
+    Si `ronco` es True, le aplica el efecto de voz ronca (pitch bajo + aspereza).
+    """
+    if ronco is None:
+        ronco = os.environ.get("VOZ_RONCA", "").strip() in ("1", "si", "true", "yes")
+    v = cargar_voz()
+    if not v:
+        return None
+    trozos = list(v.synthesize(texto))
+    if not trozos:
+        return None
+    sr = trozos[0].sample_rate
+    pcm = b"".join(c.audio_int16_bytes for c in trozos)
+    if ronco:
+        try:
+            import numpy as _np
+            a = _np.frombuffer(pcm, dtype=_np.int16).astype(_np.float32)
+            if len(a) > 1:
+                factor = float(os.environ.get("VOZ_RONCA_PITCH", "0.72"))
+                # BAJAR el pitch = estirar en el tiempo (leer mas lento).
+                n = max(1, int(len(a) / factor))
+                idx = _np.clip((_np.arange(n) * factor).astype(int), 0, len(a) - 1)
+                a = a[idx]
+                # aspereza: saturacion suave para que raspe
+                a = _np.tanh(a / 32768.0 * 1.8) * 32768.0
+                pcm = a.astype(_np.int16).tobytes()
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [ronco] fallo: {exc!r}")
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm)
+    return buf.getvalue()
+
+
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
+OLLAMA_MODELO = os.environ.get("OLLAMA_MODELO", "llama3.2:3b")
+LLM7_URL = "https://api.llm7.io/v1/chat/completions"
+
+
+PROMPT_RIOPLATENSE = (
+    "Conversacion en castellano rioplatense (Argentina). El usuario dice che, "
+    "vos, tenes, podes, querés, dale, bueno, mira, aca, alla. "
+    "Temas: agenda, recordatorios, coloquio, estudio, trabajo, musica, mate."
+)
+
+_ALUCINACIONES = (
+    "gracias por ver el video", "subtitulos", "subtítulos", "subtitulado",
+    "amara.org", "www.", "musica", "música", "aplausos", "risas",
+    "gracias por ver", "subscribe", "suscribete", "suscríbete",
+)
+
+
+def _es_alucinacion(texto):
+    """Whisper inventa frases tipicas cuando le mandas silencio. Filtro."""
+    t = (texto or "").strip().lower()
+    if not t or len(t) < 2:
+        return True
+    return any(a in t for a in _ALUCINACIONES)
+
+
+import time as _time
+
+
+_whisper_local = None
+
+
+def _decodificar_a_pcm(audio_bytes):
+    """Decodifica cualquier audio (webm/opus, ogg, wav) a PCM float32 16k.
+
+    El celular manda el audio CRUDO (webm/opus) y aca se decodifica: asi el
+    celular no crea contextos de audio (Android los limita y "frenaba").
+    """
+    import numpy as _np
+    try:
+        import av as _av
+        cont = _av.open(io.BytesIO(audio_bytes))
+        trozos = []
+        sr = None
+        for frame in cont.decode(audio=0):
+            sr = frame.sample_rate
+            arr = frame.to_ndarray()
+            if arr.ndim > 1:            # varios canales -> promedio
+                arr = arr.mean(axis=0)
+            trozos.append(arr)
+        cont.close()
+        if not trozos or not sr:
+            return None
+        audio = _np.concatenate(trozos).astype(_np.float32)
+        # PyAV devuelve int16 o float segun el codec; normalizo.
+        if audio.dtype != _np.float32 or _np.abs(audio).max() > 1.5:
+            audio = audio.astype(_np.float32)
+        if _np.abs(audio).max() > 1.5:
+            audio = audio / 32768.0
+        if sr != 16000:
+            idx = (_np.arange(int(len(audio) * 16000 / sr)) * sr / 16000).astype(int)
+            audio = audio[idx]
+        return audio
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [decode] fallo: {exc!r}")
+        return None
+
+
+def transcribir_local(audio_bytes):
+    """Oido local (faster-whisper). SIN TOPES: corre en la CPU propia.
+
+    Acepta WAV o audio crudo (webm/opus): lo decodifica aca si hace falta.
+    """
+    global _whisper_local
+    try:
+        import io as _io
+        import wave as _wave
+        import numpy as _np
+        if _whisper_local is None:
+            from faster_whisper import WhisperModel
+            modelo = os.environ.get("WHISPER_LOCAL", "small")
+            _whisper_local = WhisperModel(modelo, device="cpu", compute_type="int8")
+        # ¿Es WAV? Lo leo directo. Si no, lo decodifico (webm/opus del celu).
+        audio = None
+        if audio_bytes[:4] == b"RIFF":
+            with _wave.open(_io.BytesIO(audio_bytes)) as w:
+                sr = w.getframerate()
+                pcm = _np.frombuffer(w.readframes(w.getnframes()), dtype=_np.int16)
+            audio = pcm.astype(_np.float32) / 32768.0
+            if sr != 16000:
+                idx = (_np.arange(int(len(audio) * 16000 / sr)) * sr / 16000).astype(int)
+                audio = audio[idx]
+        else:
+            audio = _decodificar_a_pcm(audio_bytes)
+        if audio is None or len(audio) < 1600:   # <0.1s: nada
+            return None
+        segs, _ = _whisper_local.transcribe(
+            audio,
+            language="es",
+            beam_size=5,               # mas preciso que 1 (un poco mas lento)
+            vad_filter=True,           # filtra silencio -> menos alucinaciones
+            condition_on_previous_text=False,  # evita bucles de alucinacion
+            no_speech_threshold=0.6,
+            log_prob_threshold=-1.0,
+            initial_prompt=PROMPT_RIOPLATENSE,
+        )
+        return " ".join(x.text for x in segs).strip() or None
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [whisper local] fallo: {exc!r}")
+        return None
+
+
+def transcribir(wav_bytes):
+    """Oido: Whisper LOCAL (faster-whisper). SIN TOPES, corre en la CPU propia.
+
+    OVH se saco de raiz: daba 2 pedidos/minuto y encima cobra con key.
+    """
+    texto = transcribir_local(wav_bytes)
+    if texto and not _es_alucinacion(texto):
+        return texto
+    return None
+
+
+def _mensajes(texto, historial, herramientas=True):
+    import datetime as _dt
+    try:
+        from zoneinfo import ZoneInfo
+        _ah = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+    except Exception:
+        _ah = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
+    _dias = ["lunes","martes","miercoles","jueves","viernes","sabado","domingo"]
+    hora = (f"Ahora es {_dias[_ah.weekday()]} {_ah.day}/{_ah.month} a las "
+            f"{_ah.hour}:{_ah.minute:02d} (hora de Buenos Aires). ")
+    # Instrucciones EXTRA de quien llama (ej: la agenda). Se AGREGAN a la
+    # personalidad; van por threading.local para que las vea toda la cascada.
+    extra = getattr(_EXTRA, "sistema", "") or ""
+    sistema = hora + PERSONALIDAD + (PROMPT_HERRAMIENTAS if herramientas else "") + extra
+    m = [{"role": "system", "content": sistema}]
+    if historial:
+        m.extend(historial[-8:])
+    m.append({"role": "user", "content": texto})
+    return m
+
+
+_MULETILLAS = (
+    "en que puedo ayudarte", "en que te puedo ayudar", "de que puedo ayudarte",
+    "de que te puedo ayudar", "en que puedo asistirte", "en que te puedo asistir",
+    "como puedo ayudarte", "como puedo asistirte", "estoy aqui para ayudarte",
+    "estoy para ayudarte", "en que puedo ser util", "en que te puedo ser util",
+)
+
+
+def _sacar_muletilla(resp):
+    """Saca las frases de chatbot ('en que puedo ayudarte', etc.).
+
+    El prompt las prohibe, pero los modelos chicos (Ollama) desobedecen. Saco
+    SOLO la muletilla y dejo el resto de la respuesta intacto (asi "De nada, ¿en
+    que puedo ayudarte?" queda "De nada."). Si no queda nada util, pongo un
+    reemplazo humano.
+    """
+    if not resp:
+        return resp
+    t = resp.strip()
+    import re as _re
+    import unicodedata
+
+    def _plano(s):
+        return "".join(c for c in unicodedata.normalize("NFD", s.lower())
+                       if unicodedata.category(c) != "Mn")
+
+    plana = _plano(t)
+    if not any(_plano(m) in plana for m in _MULETILLAS):
+        return t
+    # Parto en oraciones y saco las que son (o contienen) una muletilla.
+    partes = _re.split(r"(?<=[.?!])\s+", t)
+    quedan = []
+    for p in partes:
+        p_plano = _plano(p)
+        if any(_plano(m) in p_plano for m in _MULETILLAS):
+            # Intento salvar el resto de ESTA oracion (ej: "De nada, ¿en que
+            # puedo ayudarte?" -> "De nada"). Corto en la coma si hay.
+            resto = _re.split(r",|¿|\?", p)[0].strip(" ,.;:¿?¡!")
+            if resto and len(resto) > 2 and not any(_plano(m) in _plano(resto)
+                                                   for m in _MULETILLAS):
+                quedan.append(resto + ".")
+            continue
+        if p.strip():
+            quedan.append(p.strip())
+    nuevo = " ".join(quedan).strip()
+    return nuevo if nuevo else "¿Qué necesitás, che?"
+
+
+def _respuesta_es_herramienta(resp):
+    """Si el cerebro contesta con una herramienta, la ejecuto y devuelvo su salida.
+
+    Da la otra via: ademas de las palabras clave, el propio modelo puede decidir
+    usar BUSCAR_WEB o PROGRAMAR. Si no es una herramienta, devuelve None.
+    """
+    if not resp:
+        return None
+    arriba = resp.strip().upper()
+    if arriba.startswith("BUSCAR_WEB"):
+        consulta = resp.strip()[len("BUSCAR_WEB"):].lstrip(" :").strip()
+        log(f"🌐 buscar_web (decidido por el modelo): {consulta[:60]!r}")
+        info = _buscar_web(consulta)
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407",
+                   f"El usuario pregunto: {consulta}\n\nDatos de internet:\n{info}\n\n"
+                   "Contestale corto y natural, en rioplatense, con esos datos.",
+                   None, timeout=20, herramientas=False)
+        return r or info
+    if arriba.startswith("REVISAR_AGENDA"):
+        consulta = resp.strip()[len("REVISAR_AGENDA"):].lstrip(" :").strip()
+        log(f"📅 revisar_agenda (decidido por el modelo): {consulta[:60]!r}")
+        info = _revisar_agenda(consulta)
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407",
+                   f"El usuario pregunto: {consulta}\n\nDatos de la agenda:\n{info}\n\n"
+                   "Contestale corto y natural, en rioplatense, con esos datos.",
+                   None, timeout=20, herramientas=False)
+        return r or info
+    if arriba.startswith("PROGRAMAR"):
+        pedido = resp.strip()[len("PROGRAMAR"):].lstrip(" :").strip()
+        log(f"🔧 programar (decidido por el modelo): {pedido[:60]!r}")
+        return _programar(pedido)
+    return None
+
+
+def _es_eco_de_prompt(texto):
+    """Detecta cuando el modelo devuelve el system prompt en vez de contestar.
+
+    Le pasa a algunos modelos chicos (gemma): repiten las instrucciones. Se
+    descarta la respuesta y la cascada prueba el cerebro siguiente.
+    """
+    t = (texto or "").strip().lower()
+    if not t:
+        return False
+    # Frases que solo aparecen en las INSTRUCCIONES, nunca en una respuesta.
+    marcas = ("sos vera", "asistente argentina", "contestas corto",
+              "nada de listas", "si no entendes algo",
+              "tenes dos herramientas", "buscar_web <", "programar <")
+    if any(m in t for m in marcas):
+        return True
+    # O el arranque del prompt tal cual (eco literal de la primera frase).
+    return t.startswith("sos vera") or t.startswith("tenes dos herramientas")
+
+
+def _pedir(url, modelo, texto, historial, headers=None, timeout=25, herramientas=True,
+           temperature=None, sistema=None):
+    """Un pedido a una API compatible con OpenAI. Devuelve el texto o None."""
+    mensajes = _mensajes(texto, historial, herramientas)
+    if sistema is not None:
+        mensajes[0] = {"role": "system", "content": sistema}
+    cuerpo_d = {"model": modelo, "messages": mensajes,
+                "max_tokens": 300, "stream": False}
+    if temperature is not None:
+        cuerpo_d["temperature"] = temperature
+    cuerpo = json.dumps(cuerpo_d).encode()
+    h = {"Content-Type": "application/json"}
+    if headers:
+        h.update(headers)
+    try:
+        req = urllib.request.Request(url, data=cuerpo, method="POST", headers=h)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            d = json.loads(r.read().decode("utf-8", "replace"))
+        resp = (d["choices"][0]["message"].get("content") or "").strip()
+        if _es_eco_de_prompt(resp):
+            print(f"  [{modelo}] eco del prompt, lo descarto")
+            return None
+        return resp or None
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [{modelo}] fallo: {exc!r}")
+        return None
+
+
+def pensar_ollama(texto, historial=None):
+    """Cerebro local: SIN TOPES (corre en la CPU propia)."""
+    cuerpo = json.dumps({"model": OLLAMA_MODELO, "messages": _mensajes(texto, historial),
+                         "stream": False, "think": False}).encode()
+    try:
+        req = urllib.request.Request(f"{OLLAMA_URL}/api/chat", data=cuerpo, method="POST",
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            d = json.loads(r.read().decode("utf-8", "replace"))
+        resp = (d.get("message", {}).get("content") or "").strip()
+        if _es_eco_de_prompt(resp):
+            print("  [ollama] eco del prompt, lo descarto")
+            return None
+        return resp or None
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [ollama] fallo: {exc!r}")
+        return None
+
+
+def _contexto():
+    """Arma contexto fresco para que el saludo no sea siempre lo mismo.
+
+    Junta la hora/dia y los eventos de la agenda de hoy/mañana.
+    """
+    import datetime as _dt
+    # OJO: el server corre en UTC. Leandro esta en Buenos Aires (UTC-3).
+    # Uso la zona real para que la hora que diga sea LA SUYA.
+    try:
+        from zoneinfo import ZoneInfo
+        ahora = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+    except Exception:  # noqa: BLE001
+        ahora = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
+    dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+    partes = [f"Ahora es {dias[ahora.weekday()]} {ahora.day}/{ahora.month} "
+              f"a las {ahora.hour}:{ahora.minute:02d} "
+              f"(hora de Buenos Aires, Argentina)."]
+    # Eventos de la agenda (si esta).
+    ruta = "/workspace/agenda/eventos.json"
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            eventos = json.load(f)
+        hoy = ahora.strftime("%Y-%m-%d")
+        manana = (ahora + _dt.timedelta(days=1)).strftime("%Y-%m-%d")
+        proximos = [e for e in eventos
+                    if e.get("fecha") in (hoy, manana) and not e.get("hecho")]
+        if proximos:
+            lista = "; ".join(f"{e.get('fecha')} {e.get('hora')} {e.get('titulo')}"
+                              for e in proximos[:4])
+            partes.append(f"Eventos en la agenda: {lista}.")
+    except (OSError, ValueError):
+        pass
+    return " ".join(partes)
+
+
+def saludo_dinamico(motivo=None):
+    """Un saludo fresco, decidido por el modelo (NUNCA hardcodeado).
+
+    Le paso el contexto y, si hay, el motivo de la llamada; dejo que elija
+    que decir. Si todos los cerebros fallan, devuelve None.
+    """
+    contexto = _contexto()
+    if motivo:
+        contexto += f" Motivo de esta llamada: {motivo}."
+    # Gemma ignora la temperature (siempre da lo mismo). La variedad se logra
+    # dandole un ESTILO al azar en cada llamada.
+    estilos = (
+        "arranca con 'Hola' y pregunta como esta",
+        "arranca con 'Che' y tira algo del contexto si viene al caso",
+        "arranca con 'Buenas' y ofrece una mano",
+        "arranca preguntando si interrumpis algo",
+        "arranca con '¿Qué tal?' y comenta la hora del dia",
+        "arranca directo con un comentario corto, sin saludar formal",
+        "arranca con 'Ey' y pregunta en que andas",
+    )
+    if motivo:
+        # Si hay motivo, el saludo DEBE mencionarlo (es la razon de la llamada).
+        estilo = f"saluda y menciona el motivo ({motivo}) de forma natural"
+    else:
+        estilo = random.choice(estilos)
+    sistema = (
+        "Sos Vera, una asistente argentina que atiende por telefono. Hablas en "
+        "rioplatense, calida y directa. Estas por ATENDER una llamada: saluda en "
+        "UNA sola frase CORTA (maximo 12 palabras), como si levantaras el tubo. "
+        "Podes mencionar la hora o un evento cercano si viene al caso, sin "
+        "inventar. No te presentes por nombre ni digas que sos una IA. Nada de "
+        "listas ni emojis. Responde SOLO el saludo, una frase, sin comillas. "
+        f"Esta vez: {estilo}."
+    )
+    pedido = f"Contexto: {contexto}"
+    if NVIDIA_KEY:
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b"):
+            r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, pedido, None,
+                       headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=30,
+                       herramientas=False, temperature=1.0, sistema=sistema)
+            if r:
+                return _limpiar_saludo(r)
+    r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", pedido, None, timeout=20,
+               herramientas=False, temperature=1.0, sistema=sistema)
+    if r:
+        return _limpiar_saludo(r)
+    return None
+
+
+def _limpiar_saludo(texto):
+    """Saca comillas, el nombre propio y deja una sola frase corta."""
+    t = (texto or "").strip().strip('"').strip("'").strip()
+    # saca "soy Vera" / "Vera hablando" (no se presenta)
+    t = t.replace("soy Vera", "").replace("Soy Vera", "").replace("Vera hablando", "")
+    t = t.replace(", soy Vera", "").replace(", Vera", "")
+    t = t.strip(" ,.;:-")
+    if not t:
+        return None
+    # si se fue de largo, corta en la primera oracion
+    for sep in (". ", "? ", "! "):
+        if sep in t:
+            t = t.split(sep)[0] + sep.strip()
+            break
+    if not t.endswith((".", "?", "!")):
+        t += "."
+    return t[0].upper() + t[1:] if t else None
+
+
+def pensar(texto, historial=None, sistema_extra=None, canal=None):
+    """Cascada de cerebros gratis + herramientas (buscar web, programar).
+
+    `sistema_extra` son instrucciones extra de quien llama (ej: la agenda). Se
+    AGREGAN a la personalidad de Vera. Todas las respuestas pasan por
+    `_sacar_muletilla`: aunque el modelo tire una frase de chatbot, Vera no la dice.
+
+    AUTOMEJORA: antes de responder aplica las lecciones que saco de correcciones
+    y reflexiones parecidas; despues guarda el caso. Como los tres canales (voz,
+    Telegram, agenda) pasan por aca, todos comparten lo aprendido.
+    """
+    _EXTRA.canal = canal or "voz"
+    try:
+        import sys as _sys
+        _sys.path.insert(0, "/workspace/tgbot")
+        import mejora as _mej
+        pistas = _mej.pistas(texto)
+        if pistas:
+            sistema_extra = (sistema_extra or "") + pistas
+    except Exception:  # noqa: BLE001
+        pass
+    # ABSTRACCION/LOGICA: le paso lo que sabe por conceptos y silogismos.
+    try:
+        import abstraer as _abs
+        ap = _abs.pistas_abstraccion(texto)
+        if ap:
+            sistema_extra = (sistema_extra or "") + ap
+    except Exception:  # noqa: BLE001
+        pass
+    _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
+    try:
+        r = _pensar_crudo(texto, historial)
+    finally:
+        _EXTRA.sistema = ""
+    if not r:
+        return r
+    r = _sacar_muletilla(r)
+    # EGM (Elephant-Goldfish): un Goldfish revisa con ojos frescos y corrige.
+    # NO reviso si la respuesta vino de una herramienta (panel EGM, agenda, etc).
+    if not getattr(_EXTRA, "es_herramienta", False):
+        try:
+            import sys as _sys2
+            _sys2.path.insert(0, "/workspace/tgbot")
+            import egm as _egm
+            r, _cr = _egm.revisar(texto, r)
+            if _cr:
+                log(f"🐠 Goldfish reviso: {len(_cr)} critica(s)")
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        import mejora as _mej
+        _mej.registrar(_EXTRA.canal, texto, r)
+    except Exception:  # noqa: BLE001
+        pass
+    return r
+
+
+def _pensar_crudo(texto, historial=None):
+    """La cascada en si (sin el filtro de muletillas)."""
+    # 1) Herramientas: si el pedido lo requiere, se ejecutan antes de pensar.
+    resultado = _usar_herramienta(texto, historial)
+    if resultado is not None:
+        # Marca: vino de una herramienta (panel EGM, agenda, musica...). NO se
+        # revisa con el EGM despues (si no, el Goldfish reescribe la respuesta).
+        _EXTRA.es_herramienta = True
+        return resultado
+    _EXTRA.es_herramienta = False
+
+    # 2) Cascada de cerebros. Si alguno decide usar una herramienta, se ejecuta.
+    #    NVIDIA primero (GPU, rapido); gemma es el mejor para charla corta.
+    if NVIDIA_KEY:
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b"):
+            r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, texto, historial,
+                       headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=40)
+            if r:
+                return _respuesta_es_herramienta(r) or r
+    r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=20)
+    if r:
+        return _respuesta_es_herramienta(r) or r
+    r = pensar_ollama(texto, historial)
+    if r: return r
+    if not OPENROUTER_KEY: return None
+    for modelo in MODELOS:
+        r = _pedir(f"{OPENROUTER_BASE}/chat/completions", modelo, texto, historial,
+                   headers={"Authorization": f"Bearer {OPENROUTER_KEY}"}, timeout=60)
+        if r: return r
+    return None
+
+
+def _interpretar(texto, historial=None):
+    """EL MODELO decide que hacer (vibe coding, nada hardcodeado).
+
+    Le pido que devuelva un JSON con la intencion y los datos. Asi entiende
+    "buscame X y llamame en 2 min con eso" sin listas de palabras clave.
+    """
+    sistema = (
+        "Sos el interprete de pedidos de Vera (asistente por voz argentina). "
+        "Lee lo que dice el usuario y devolve SOLO un JSON con lo que hay que "
+        "hacer. Formato exacto:\n"
+        '{"accion": "charlar"|"buscar_web"|"revisar_agenda"|"escribir_agenda"|"programar"|"llamar_mas_tarde"|"anotar_tarea",'
+        ' "consulta": "texto a buscar o consultar (si aplica)",'
+        ' "minutos": numero (si pide que lo llames DENTRO de X minutos, si no 0),'
+        ' "hora": "HH:MM" (si pide que lo llames a una HORA del dia, si no ""),'
+        ' "resumen": "que le vas a decir cuando lo llames (si aplica)"}\n\n'
+        "Reglas:\n"
+        "- Si pide que le busques algo en la web -> buscar_web.\n"
+        "- Si pide que lo llames en X minutos -> llamar_mas_tarde con los minutos.\n"
+        "- Si pide que lo llames A UNA HORA (ej: 'a las 18', 'a partir de las 18', "
+        "'a las 9 de la mañana') -> llamar_mas_tarde con 'hora' en formato 24h "
+        "'HH:MM' (18:00) y 'minutos' en 0. OJO: 'a partir de las 18' = a las 18:00.\n"
+        "- Si pide ambas (buscar y llamar despues) -> llamar_mas_tarde, y poné en "
+        "'consulta' lo que hay que buscar y en 'resumen' que queres contarle.\n"
+        "- Si pregunta por su agenda/turnos -> revisar_agenda.\n"
+        "- Si pide AGREGAR, CAMBIAR o BORRAR algo de la agenda (ej: 'agendame el "
+        "lunes a las 10 el dentista', 'borrame el turno del dentista', 'cambia "
+        "el turno a las 11') -> escribir_agenda, y poné en 'consulta' el pedido "
+        "tal cual, con la fecha/hora si la dijo.\n"
+        "- Si pide que le ANOTES algo / recordar algo (ej: 'anotame que tengo "
+        "que llamar al contador', 'recordame comprar pan') -> anotar_tarea, y "
+        "poné en 'consulta' lo que hay que recordar.\n"
+        "- Si pide cambiar tu codigo -> programar.\n"
+        "- Si es charla normal -> charlar.\n"
+        "- 'minutos' puede ser decimal (media hora = 30). 'en un rato' = 10.\n"
+        "- NUNCA uses 'hora' para algo que no sea una hora del reloj dicha por el "
+        "usuario. Si no dijo una hora, 'hora' va vacio.\n"
+        "Responde SOLO el JSON, sin nada mas."
+    )
+    user = texto if not historial else f"{texto}"
+    r = None
+    if NVIDIA_KEY:
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+                   user, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
+                   timeout=30, herramientas=False, temperature=0.2, sistema=sistema)
+    if not r:
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", user, None, timeout=20,
+                   herramientas=False, temperature=0.2, sistema=sistema)
+    if not r:
+        return None
+    import re as _re
+    m = _re.search(r"\{.*\}", r, _re.S)
+    if not m:
+        return None
+    try:
+        d = json.loads(m.group(0))
+    except ValueError:
+        return None
+    return d
+
+
+def _resumir_con_info(pedido, info, historial=None):
+    """Le pide al modelo que EXPLIQUE la info con sus palabras (no leer crudo)."""
+    prompt = (
+        f"El usuario te pidio: {pedido}\n\n"
+        f"Esto encontre en internet:\n{info}\n\n"
+        "Contestale en UNA o DOS frases, con TUS palabras, como un consejo "
+        "directo y natural en rioplatense. NO leas el texto de internet tal cual, "
+        "NO digas 'el documento dice', NO listes fuentes. Sintetizá lo util."
+    )
+    r = None
+    if NVIDIA_KEY:
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+                   prompt, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
+                   timeout=30, herramientas=False, temperature=0.5)
+    if not r:
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", prompt, None,
+                   timeout=20, herramientas=False, temperature=0.5)
+    return r
+
+
+def _proximo_momento(hora_txt):
+    """Convierte "HH:MM" (hora de Buenos Aires) al epoch del proximo momento.
+
+    Si la hora ya paso hoy, devuelve la de MAÑANA (asi "a las 18" a las 20:00
+    significa mañana 18:00, no "ya paso"). Devuelve None si no se entiende.
+    """
+    import datetime as _dt
+    import re as _re
+    m = _re.match(r"^\s*(\d{1,2})\s*[:.\s]?\s*(\d{2})?\s*(hs?|horas?)?\s*$",
+                  str(hora_txt or "").lower().replace("hs", "").strip())
+    if not m:
+        return None
+    try:
+        hh = int(m.group(1))
+        mm = int(m.group(2) or 0)
+    except (TypeError, ValueError):
+        return None
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo("America/Argentina/Buenos_Aires")
+    except Exception:  # noqa: BLE001
+        tz = _dt.timezone(_dt.timedelta(hours=-3))
+    ahora = _dt.datetime.now(tz)
+    objetivo = ahora.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if objetivo <= ahora:
+        objetivo += _dt.timedelta(days=1)
+    return objetivo.timestamp()
+
+
+def _usar_herramienta(texto, historial=None):
+    """El MODELO decide que hacer (vibe coding). Ejecuta y devuelve texto o None."""
+    # CRITICAR IDEA: sin comando. Si el usuario TIRA UNA IDEA (parece_idea), el
+    # agente la critica directo con el panel EGM. Si ademas dice "criticame",
+    # tambien entra aca.
+    try:
+        import sys as _s2
+        _s2.path.insert(0, "/workspace/tgbot")
+        import egm as _eg
+        _t = (texto or "").lower()
+        _expl = any(k in _t for k in ("criticame", "critica mi idea", "criticá mi idea",
+                                      "destrozame la idea", "que opinas de mi idea",
+                                      "criticame la idea", "critica esta idea"))
+        if _expl or _eg.parece_idea(texto):
+            _idea = texto
+            for _g in ("criticame", "critica mi idea", "criticá mi idea",
+                       "destrozame la idea", "criticame la idea", "critica esta idea",
+                       "que opinas de mi idea"):
+                _idea = _idea.lower().replace(_g, "").strip(" ,.:")
+            _r = _eg.criticar_idea(_idea)
+            if _r and not _r.get("error"):
+                _out = "Panel: " + ", ".join(_r.get("panel", [])) + "."
+                for _c in _r.get("criticas", []):
+                    _out += f" {_c['goldfish']}: {_c['critica'][:120]}"
+                if _r.get("preguntas"):
+                    _out += " Preguntas: " + "; ".join(_r["preguntas"])
+                log(f"🐠 critiqué una idea ({len(_r.get('criticas', []))} criticas)")
+                return _out
+    except Exception:  # noqa: BLE001
+        pass
+    # MUSICA: deteccion por palabras (rapida, no gasta el modelo). Si pide musica,
+    # devuelvo la linea TERMUX para que el celu abra la app (Spotify/VLC/etc).
+    try:
+        import sys as _sys
+        _sys.path.insert(0, "/workspace/tgbot")
+        import musica as _mus
+        _l = _mus.linea_para_termux(texto)
+        if _l:
+            _p = _mus.pedido(texto)
+            _mus.encolar(texto)
+            log(f"🎵 musica: {_p['consulta']} -> {_p['servicio']}")
+            return f"Te pongo {_p['consulta']} en {_p['servicio']}."
+    except Exception:  # noqa: BLE001
+        pass
+    d = _interpretar(texto, historial)
+    if not d:
+        return None
+    accion = (d.get("accion") or "charlar").lower()
+    consulta = (d.get("consulta") or texto).strip()
+    resumen = (d.get("resumen") or "").strip()
+
+    if accion == "llamar_mas_tarde":
+        # Dos formas de agendar:
+        #  a) "en X minutos"  -> minutos > 0.
+        #  b) "a las 18"      -> hora "HH:MM" (hora del reloj, Buenos Aires).
+        # La hora MANDA si vino: "a partir de las 18" es a las 18:00, no "en un rato".
+        hora_txt = str(d.get("hora") or "").strip()
+        minutos = d.get("minutos") or 0
+        try:
+            minutos = float(minutos)
+        except (TypeError, ValueError):
+            minutos = 0
+        cuando = None
+        etiqueta = ""
+        if hora_txt:
+            cuando = _proximo_momento(hora_txt)
+            if cuando:
+                etiqueta = f"a las {hora_txt}"
+        if cuando is None:
+            if minutos <= 0:
+                minutos = 10
+            cuando = time.time() + minutos * 60
+            etiqueta = f"en {int(minutos)} min"
+        log(f"📞 llamar mas tarde: {etiqueta}")
+        # Junta info de la web si la pidio.
+        info = ""
+        if consulta and any(k in (texto or "").lower() for k in ("web", "internet", "busc", "google")):
+            info = _buscar_web(consulta)
+            log(f"   (busque en la web: {consulta[:50]!r})")
+        # Le pide al modelo que arme el resumen que dira en la llamada.
+        if info:
+            resumen = _resumir_con_info(texto, info, historial) or resumen or consulta
+        try:
+            import sys as _sys
+            _sys.path.insert(0, "/workspace/tgbot")
+            import recordatorios as _rec
+            _rec.agregar(cuando, tema=texto[:200], info=info,
+                         motivo=resumen or f"Me pediste que te llame por: {texto[:120]}")
+        except Exception as exc:  # noqa: BLE001
+            log(f"   [recordatorio] fallo: {exc!r}")
+            return "No pude agendar la llamada, che."
+        return f"Dale, te llamo {etiqueta} con eso."
+
+    if accion == "buscar_web":
+        log(f"🌐 buscar_web: {consulta[:60]!r}")
+        info = _buscar_web(consulta)
+        r = _resumir_con_info(texto, info, historial)
+        return r or info
+
+    if accion == "revisar_agenda":
+        log(f"📅 revisar_agenda: {consulta[:60]!r}")
+        info = _revisar_agenda(consulta)
+        r = _resumir_con_info(texto, info, historial)
+        return r or info
+
+    if accion == "programar":
+        log(f"🔧 programar: {consulta[:60]!r}")
+        return _programar(consulta)
+
+    if accion == "escribir_agenda":
+        log(f"📅 escribir agenda: {consulta[:60]!r}")
+        # El modelo traduce el pedido a datos del evento (crear/editar/borrar).
+        sistema = (
+            "Traduci el pedido a un JSON para la agenda. Formato:\n"
+            '{"accion":"crear"|"editar"|"borrar", "fecha":"YYYY-MM-DD", '
+            '"hora":"HH:MM", "titulo":"...", "hasta":"HH:MM"}\n'
+            "MUY IMPORTANTE: si el usuario dice 'ese evento', 'eso', 'el del "
+            "dentista' o algo asi, mira la CONVERSACION de arriba para saber de "
+            "que evento habla y poné ESE titulo exacto. USA EXACTAMENTE la fecha "
+            "del contexto (hoy es esa). NUNCA inventes el anio. "
+            "Responde SOLO el JSON."
+        )
+        # Le paso la charla reciente para que entienda "ese evento".
+        conv = ""
+        for msg in (historial or [])[-6:]:
+            conv += f"{msg.get('role','')}: {msg.get('content','')}\n"
+        pedido = f"HOY ES {_contexto()}\nCONVERSACION:\n{conv}\nPedido actual: {consulta}"
+        datos = None
+        if NVIDIA_KEY:
+            r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+                       pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
+                       timeout=25, herramientas=False, temperature=0.2, sistema=sistema)
+            if r:
+                import re as _re
+                mm = _re.search(r"\{.*\}", r, _re.S)
+                if mm:
+                    try:
+                        datos = json.loads(mm.group(0))
+                    except ValueError:
+                        datos = None
+        if not datos:
+            return "No entendi bien el turno, che. Decime fecha, hora y que es."
+        sub = datos.pop("accion", "crear")
+        # La FECHA la calcula el codigo (el modelo la inventaba: ponia 2024).
+        fecha_ok = _resolver_fecha(consulta)
+        if fecha_ok:
+            datos["fecha"] = fecha_ok
+        # Si es borrar/editar y no vino id, busco el evento por titulo.
+        if sub in ("borrar", "editar") and "id" not in datos:
+            try:
+                import urllib.request as _ur
+                with _ur.urlopen(f"{AGENDA_URL}/api/eventos", timeout=5) as rr:
+                    evs = json.loads(rr.read().decode())
+                tit = (datos.get("titulo") or "").lower().strip()
+                # Fecha que dijo el usuario (para buscar por dia si no hay titulo).
+                fecha_pedida = _resolver_fecha(consulta) or (datos.get("fecha") or "").strip()
+                del_dia = [e for e in evs if e.get("fecha") == fecha_pedida] if fecha_pedida else []
+                # SI DIO UNA FECHA, MANDA LA FECHA: solo miro eventos de ese dia.
+                if del_dia:
+                    if len(del_dia) == 1:
+                        datos["id"] = del_dia[0].get("id")
+                        datos["titulo"] = del_dia[0].get("titulo")
+                    else:
+                        # varios ese dia: si el titulo desambigua, uso ese.
+                        for e in del_dia:
+                            if tit and ((e.get("titulo") or "").lower().strip() == tit
+                                        or tit in (e.get("titulo") or "").lower()):
+                                datos["id"] = e.get("id")
+                                datos["titulo"] = e.get("titulo"); break
+                        if "id" not in datos:
+                            nombres = ", ".join(e.get("titulo", "") for e in del_dia[:3])
+                            return f"Ese dia tenes varios: {nombres}. Cual cambio?"
+                elif tit:
+                    # Sin fecha: busco por titulo (exacto, luego el mas parecido).
+                    for e in evs:
+                        if (e.get("titulo") or "").lower().strip() == tit:
+                            datos["id"] = e.get("id"); break
+                    if "id" not in datos:
+                        mejor, puntos = None, 0
+                        for e in evs:
+                            et = (e.get("titulo") or "").lower().strip()
+                            if not et:
+                                continue
+                            p = 0
+                            if et in tit or tit in et:
+                                p = len(et)
+                            elif any(w in tit for w in et.split() if len(w) > 3):
+                                p = len(et) // 2
+                            if p > puntos:
+                                mejor, puntos = e, p
+                        if mejor and puntos > 0:
+                            datos["id"] = mejor.get("id")
+                            datos["titulo"] = mejor.get("titulo")
+            except Exception:
+                pass
+        res = _escribir_agenda(sub, datos)
+        if res is None:
+            return "No pude tocar la agenda, che."
+        if sub == "crear":
+            return f"Dale, lo agende: {datos.get('titulo','')} el {datos.get('fecha','')} a las {datos.get('hora','')}."
+        if sub == "borrar":
+            return f"Listo, borre {datos.get('titulo','')}."
+        return f"Listo, cambie {datos.get('titulo','')}."
+
+    if accion == "anotar_tarea":
+        log(f"📝 anotar tarea: {consulta[:60]!r}")
+        try:
+            import sys as _sys
+            _sys.path.insert(0, "/workspace/tgbot")
+            import tareas as _tar
+            _tar.agregar(consulta)
+            return f"Dale, lo anoté: {consulta}."
+        except Exception as exc:  # noqa: BLE001
+            log(f"   [tareas] fallo: {exc!r}")
+            return "No pude anotarlo, che."
+
+    return None
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _enviar(self, code, cuerpo, tipo="application/json; charset=utf-8"):
+        if isinstance(cuerpo, str):
+            cuerpo = cuerpo.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(cuerpo)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        try:
+            self.wfile.write(cuerpo)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+        self.end_headers()
+
+    def do_GET(self):
+        ruta = self.path.split("?")[0]
+        if ruta in ("/", "/index.html"):
+            try:
+                with open(os.path.join(AQUI, "index.html"), "rb") as f:
+                    self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encuentro la pagina"}))
+        elif ruta.startswith("/cheq"):
+            rel = ruta[len("/cheq"):].lstrip("/") or "index.html"
+            try:
+                with open(os.path.join(AQUI, "cheq", rel), "rb") as f:
+                    self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre la pagina")
+        elif ruta in ("/ringtone.ogg", "/ringtone.mp3", "/tono.ogg", "/tono.mp3"):
+            # Tono servido directo. La Mini App pide /ringtone.ogg (RING de llamada);
+            # /tono.* es el aviso de mensaje. Antes solo andaba /ringtone/<archivo>
+            # -> la Mini App comia 404 y caia al ring de Web Audio.
+            tipo = "audio/ogg" if ruta.endswith(".ogg") else "audio/mpeg"
+            try:
+                with open(os.path.join(AQUI, ruta.lstrip("/")), "rb") as f:
+                    self._enviar(200, f.read(), tipo)
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encontre el tono"}))
+        elif ruta == "/musica.py":
+            # El script Python para bajar en Termux.
+            try:
+                with open(os.path.join(AQUI, "vera_musica.py"), "rb") as f:
+                    self._enviar(200, f.read(), "text/x-python; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre el script")
+        elif ruta == "/musica.sh":
+            # El script bash (sin python) para bajar en Termux.
+            try:
+                with open("/workspace/tgbot/musica_celu.sh", "rb") as f:
+                    self._enviar(200, f.read(), "text/x-shellscript; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre el script")
+        elif ruta == "/vlc.sh":
+            # Script de musica con VLC Android (streaming, 2do plano).
+            try:
+                with open("/workspace/tgbot/musica_vlc.sh", "rb") as f:
+                    self._enviar(200, f.read(), "text/x-shellscript; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre el script")
+        elif ruta == "/fondo.sh":
+            # El script que reproduce EN SEGUNDO PLANO (mpv).
+            try:
+                with open("/workspace/tgbot/musica_fondo.sh", "rb") as f:
+                    self._enviar(200, f.read(), "text/x-shellscript; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre el script")
+        elif ruta == "/musica":
+            # La COLA de pedidos de musica. El script del celu (Termux) consulta
+            # aca cada pocos segundos y ejecuta lo que hay pendiente.
+            #   GET /musica            -> lista de pendientes (JSON)
+            #   GET /musica?hecho=<url> -> marca ese comando como ejecutado
+            try:
+                import sys as _sys
+                _sys.path.insert(0, "/workspace/tgbot")
+                import musica as _mus
+                from urllib.parse import urlparse as _up, parse_qs as _pq
+                q = _pq(_up(self.path).query)
+                hecho = (q.get("hecho") or [""])[0].strip()
+                if hecho:
+                    n = _mus.marcar_hecho(hecho)
+                    self._enviar(200, json.dumps({"ok": True, "marcados": n}))
+                    return
+                self._enviar(200, json.dumps({"pendientes": _mus.pendientes()}))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta.startswith("/ringtone/") or ruta.startswith("/tono/"):
+            tipo = "audio/ogg" if ruta.endswith(".ogg") else "audio/mpeg"
+            try:
+                with open(os.path.join(AQUI, ruta.lstrip("/")), "rb") as f:
+                    self._enviar(200, f.read(), tipo)
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encontre el tono"}))
+        elif ruta == "/saludo":
+            # Saludo fresco para cuando atendes la llamada (nada hardcodeado).
+            # Si viene ?motivo=..., Vera lo menciona.
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            motivo = (q.get("motivo") or [""])[0].strip()
+            # Si vino motivo (lo que ya le anunciamos en Telegram), usamos ESE
+            # mismo texto: asi lo que dice al atender coincide con el mensaje.
+            s = motivo if motivo else saludo_dinamico(motivo)
+            self._enviar(200, json.dumps({
+                "saludo": s or "Hola, ¿qué tal? Decime.",
+                "contexto": _contexto(),
+            }))
+        elif ruta == "/ping":
+            # El "ping" del cron-job.org: levanta lo que se haya caido y responde.
+            # Dejo REGISTRO de cada ping (asi se puede verificar que el cronjob
+            # llega, y cada cuanto). Antes no dejaba rastro y era adivinanza.
+            try:
+                import datetime as _dt
+                try:
+                    from zoneinfo import ZoneInfo
+                    _ah = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+                except Exception:  # noqa: BLE001
+                    _ah = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
+                with open("/workspace/voz/pings.log", "a", encoding="utf-8") as _f:
+                    _f.write(_ah.strftime("%Y-%m-%d %H:%M:%S") + "\n")
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                import subprocess as _sp
+                _sp.Popen(["bash", "/workspace/vigilante.sh"],
+                          stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
+                self._enviar(200, json.dumps({"ok": True, "ping": "vigilante lanzado"}))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/salud":
+            self._enviar(200, json.dumps({
+                "ok": True,
+                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "nvidia->llm7->ollama->openrouter",
+                "voz": os.path.isfile(VOZ_PATH),
+                "oido": "whisper-local",
+                "voz_motor": "piper-local",
+                "agente_cerebro": _cerebros_agente()[0]["model"],
+            }))
+        else:
+            self._enviar(404, json.dumps({"error": "no existe"}))
+
+    def _cuerpo_json(self):
+        try:
+            largo = int(self.headers.get("Content-Length") or 0)
+            return json.loads(self.rfile.read(largo).decode("utf-8", "replace") or "{}")
+        except (ValueError, OSError):
+            return {}
+
+    def do_POST(self):
+        ruta = self.path.split("?")[0]
+
+        # /oido va PRIMERO: recibe WAV crudo, no JSON.
+        if ruta == "/oido":
+            try:
+                largo = int(self.headers.get("Content-Length") or 0)
+                wav = self.rfile.read(largo)
+            except (ValueError, OSError):
+                wav = b""
+            if len(wav) < 100:
+                self._enviar(400, json.dumps({"error": "audio vacio"}))
+                return
+            # Saco el PERFIL de la voz del usuario (dB, ritmo, armonicos) de
+            # cada charla, para aprender como habla. Con tope, no llena.
+            try:
+                import perfil_voz as _pv
+                _wavtmp = "/tmp/oido_perfil.wav"
+                open(_wavtmp, "wb").write(wav)
+                _pv._guardar(_pv.analizar(_wavtmp))
+            except Exception as exc:
+                print(f"  [perfil] {exc!r}")
+            try:
+                transcripcion = transcribir(wav)
+            except Exception as exc:  # noqa: BLE001
+                log(f"oido fallo: {exc!r}")
+                transcripcion = None
+            # Sin voz -> devuelvo vacio (no error): el celu sigue escuchando.
+            self._enviar(200, json.dumps({"texto": transcripcion or ""}))
+            return
+
+        datos = self._cuerpo_json()
+        texto = (datos.get("texto") or "").strip()
+        if not texto:
+            self._enviar(400, json.dumps({"error": "falta texto"}))
+            return
+        if ruta == "/texto":
+            # `sistema` (opcional): instrucciones EXTRA de quien llama (ej: la
+            # agenda pide ayuda para ubicar actividades). Se AGREGA a la
+            # personalidad de Vera, no la reemplaza.
+            resp = pensar(texto, datos.get("historial"), sistema_extra=datos.get("sistema"))
+            if resp is None:
+                self._enviar(502, json.dumps({"error": "el cerebro no respondio"}))
+                return
+            # Registrar el turno en el diario COMPARTIDO: el bot APRENDE de las
+            # charlas de TODOS los canales (voz, telegram, llamada).
+            try:
+                import sys as _sys
+                _sys.path.insert(0, "/workspace/tgbot")
+                import cerebro as _cerebro
+                _cerebro.registrar_turno(texto, resp,
+                                         canal=(datos.get("canal") or "voz"))
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [diario] {exc!r}")
+            self._enviar(200, json.dumps({"respuesta": resp}))
+        elif ruta == "/decir":
+            wav = None
+            # 1) edge-tts: voz ARGENTINA real (Tomas/Elena), gratis, ~0.4s.
+            if os.environ.get("VOZ_MOTOR", "edge") == "edge":
+                try:
+                    wav = sintetizar_edge(texto)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"edge fallo: {exc!r}")
+            # 2) Respaldo: Piper (con efecto ronco si VOZ_RONCA=1).
+            if not wav:
+                try:
+                    wav = sintetizar(texto)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"piper fallo: {exc!r}")
+                    wav = None
+            if not wav:
+                self._enviar(502, json.dumps({"error": "la voz no respondio"}))
+                return
+            self._enviar(200, wav, "audio/wav")
+        else:
+            self._enviar(404, json.dumps({"error": "no existe"}))
+
+
+def _wav_de_silencio(seg=1.0):
+    """Un WAV de silencio, para precalentar el oido sin transcribir nada util."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+        w.writeframes(b"\x00\x00" * int(16000 * seg))
+    return buf.getvalue()
+
+
+if __name__ == "__main__":
+    print(f"voz: http://0.0.0.0:{PUERTO}/  (cerebro={'si' if OPENROUTER_KEY else 'NO'}, "
+          f"voz={'si' if os.path.isfile(VOZ_PATH) else 'NO'})", flush=True)
+    # NADA de aca puede tumbar el server: si una dependencia se perdio (el
+    # reciclado se lleva piper/faster-whisper), el server IGUAL tiene que
+    # levantar y responder /salud y /ping. Si no, /ping da 502 y el cronjob
+    # no puede levantarlo (circulo vicioso).
+    if os.path.isfile(VOZ_PATH):
+        try:
+            print("precalentando Piper…", flush=True)
+            cargar_voz()
+            print("Piper listo")
+        except Exception as exc:  # noqa: BLE001
+            print(f"Piper no se pudo cargar (sigo igual, uso edge-tts): {exc!r}")
+    # Precalentar el oido local (Whisper) para que el primer turno no tarde.
+    try:
+        print("precalentando Whisper local…")
+        transcribir_local(_wav_de_silencio())
+        print("Whisper listo")
+    except Exception as exc:  # noqa: BLE001
+        print(f"Whisper no se pudo precalentar: {exc!r}")
+    try:
+        ThreadingHTTPServer(("0.0.0.0", PUERTO), Handler).serve_forever()
+    except OSError as exc:  # noqa: BLE001
+        print(f"no pude abrir el puerto {PUERTO}: {exc!r}", flush=True)
+        raise

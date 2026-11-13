@@ -1,0 +1,446 @@
+"""Bot de Telegram que TE LLAMA con Vera (mensaje + boton a la Mini App).
+
+Como funciona:
+1. El bot te manda un MENSAJE NORMAL (sin adjunto): suena la notificacion de
+   Telegram, como cualquier mensaje.
+2. En el mensaje va el boton "Atender" que abre la Mini App de voz.
+3. Tocas Atender -> se abre la Mini App -> Vera te saluda y arranca la charla
+   (audio automatico y microfono, sin tocar play).
+
+NOTA: el SONIDO de la notificacion lo maneja Telegram, no el bot. Para que ese
+chat suene con un ringtone, se cambia en Telegram: Ajustes -> Notificaciones ->
+el chat de Vera -> tono personalizado.
+"""
+
+import os
+from telegram import (BotCommand, InlineKeyboardButton, InlineKeyboardMarkup,
+                      MenuButtonWebApp, Update, WebAppInfo)
+from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
+
+TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
+MINIAPP_URL = os.environ.get("MINIAPP_URL", "").strip()
+# RING de LLAMADA: el que suena en la Mini App cuando Vera te llama.
+RINGTONE = os.environ.get("RINGTONE_PATH", "/workspace/voz/ringtone.ogg")
+# TONO de MENSAJE: el aviso suave para el chat comun de Telegram (comando /tono).
+TONO = os.environ.get("TONO_PATH", "/workspace/voz/tono.ogg")
+CHAT_FILE = os.environ.get("CHAT_FILE", "/workspace/tgbot/chat_id.txt")
+# Si este proceso corre con el token del bot de MENSAJES, el chat se guarda en
+# otro archivo (asi los dos chats no se pisan).
+CHAT_MSG_FILE = "/workspace/tgbot/chat_id_msg.txt"
+
+
+def _es_bot_mensaje():
+    """True si este proceso es el bot de mensajes (no el de llamada).
+
+    Compara el token con el que corre ESTE proceso (env) contra el token del
+    bot de mensajes (archivo). Si son iguales, soy el de mensajes.
+    """
+    import bots as B
+    return bool(B.token_actual()) and B.token_actual() == B.token_mensaje()
+
+
+def _url_llamada():
+    """La Mini App que arranca y saluda al entrar."""
+    sep = "&" if "?" in MINIAPP_URL else "?"
+    return f"{MINIAPP_URL}{sep}saluda=1"
+
+
+def _teclado():
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton("\U0001F4DE Atender llamada de Vera",
+                             web_app=WebAppInfo(url=_url_llamada()))
+    ]])
+
+
+TEXTO = (
+    "\U0001F4DE *Vera te está llamando…*\n\n"
+    "Tocá *Atender* y te saluda por voz. Una vez en la llamada hablás y te "
+    "contesta sola — no hace falta tocar play ni el micrófono."
+)
+
+
+async def _mandar_llamada(update: Update):
+    """Manda el mensaje de llamada + el boton Atender."""
+    await update.message.reply_text(TEXTO, parse_mode="Markdown", reply_markup=_teclado())
+
+
+async def _mandar_llamada_con_ring(update: Update):
+    """Manda el ringtone (para 'Anadir a los sonidos') + el boton Atender."""
+    try:
+        if os.path.isfile(RINGTONE):
+            with open(RINGTONE, "rb") as f:
+                await update.message.reply_audio(
+                    audio=f, title="Ring de Vera", performer="Vera",
+                    caption=TEXTO, parse_mode="Markdown", reply_markup=_teclado())
+            return
+    except Exception as exc:  # noqa: BLE001
+        print(f"no pude mandar el ringtone: {exc!r}")
+    await _mandar_llamada(update)
+
+
+def _guardar_chat(chat):
+    """Guarda el chat_id para poder escribirle despues.
+
+    Si este proceso es el bot de MENSAJES, guarda en chat_id_msg.txt; si es el
+    de LLAMADA, en chat_id.txt. Asi los dos chats no se pisan.
+    """
+    ruta = CHAT_MSG_FILE if _es_bot_mensaje() else CHAT_FILE
+    try:
+        with open(ruta, "w") as f:
+            f.write(str(chat.id))
+        print(f"chat guardado: {chat.id} ({chat.first_name or chat.username}) -> {ruta}")
+    except OSError as exc:
+        print(f"no pude guardar el chat: {exc!r}")
+
+
+async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    _guardar_chat(update.effective_chat)
+    await _mandar_llamada(update)
+
+
+async def cmd_llamar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    _guardar_chat(update.effective_chat)
+    await _mandar_llamada(update)
+
+
+async def cmd_llamame(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/llamame -> mensaje de llamada CON el ringtone adjunto."""
+    _guardar_chat(update.effective_chat)
+    await _mandar_llamada_con_ring(update)
+
+
+async def cmd_id(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/id -> dice tu chat_id (util para mandarte mensajes)."""
+    _guardar_chat(update.effective_chat)
+    await update.message.reply_text(f"Tu chat_id es: `{update.effective_chat.id}`",
+                                    parse_mode="Markdown")
+
+
+async def cmd_tono(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/tono -> manda el TONO DE MENSAJE para ponerlo como sonido del chat.
+
+    Es DISTINTO del ring de llamada: este es el aviso suave que suena cuando
+    Vera te manda un mensaje comun (no cuando te llama).
+
+    Telegram (2026) deja AGREGAR un audio corto como sonido de notificacion:
+    se toca el audio y se elige "Anadir a los sonidos". El bot no puede
+    asignarlo por API, pero si entregar el archivo listo (<=5s, <=300KB).
+    """
+    texto = (
+        "\U0001F4AC *Tono de mensaje de Vera*\n\n"
+        "Es el aviso suave, distinto del ring de llamada.\n\n"
+        "1. Tocá el audio de arriba y elegí *Añadir a los sonidos* "
+        "(Telegram lo guarda como tono de notificación).\n"
+        "2. En el chat de Vera: tocá el nombre -> *Notificaciones* -> *Sonido* -> "
+        "elegí *Tono de mensaje de Vera*.\n\n"
+        "Desde ahí, cada vez que Vera te escriba, suena ese aviso."
+    )
+    try:
+        if os.path.isfile(TONO):
+            with open(TONO, "rb") as f:
+                await update.message.reply_audio(
+                    audio=f, title="Tono de mensaje de Vera", performer="Vera",
+                    caption=texto, parse_mode="Markdown")
+            return
+    except Exception as exc:  # noqa: BLE001
+        print(f"no pude mandar el tono: {exc!r}")
+    await update.message.reply_text(texto, parse_mode="Markdown")
+
+
+async def cmd_ring(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/ring -> manda el RING DE LLAMADA (el que suena en la Mini App)."""
+    texto = (
+        "\U0001F514 *Ring de llamada de Vera*\n\n"
+        "Es el que suena cuando Vera te LLAMA (dentro de la Mini App).\n\n"
+        "1. Tocá el audio de arriba y elegí *Añadir a los sonidos*.\n"
+        "2. En el chat de Vera: nombre -> *Notificaciones* -> *Sonido* -> "
+        "elegí *Ring de llamada de Vera*.\n\n"
+        "Así distinguís una llamada de un mensaje por el sonido."
+    )
+    try:
+        if os.path.isfile(RINGTONE):
+            with open(RINGTONE, "rb") as f:
+                await update.message.reply_audio(
+                    audio=f, title="Ring de llamada de Vera", performer="Vera",
+                    caption=texto, parse_mode="Markdown")
+            return
+    except Exception as exc:  # noqa: BLE001
+        print(f"no pude mandar el ring: {exc!r}")
+    await update.message.reply_text(texto, parse_mode="Markdown")
+
+
+async def cmd_tonos(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/tonos -> manda LOS DOS tonos juntos (ring de llamada + tono de mensaje)."""
+    await update.message.reply_text(
+        "\U0001F514\U0001F4AC *Los dos tonos de Vera*\n\n"
+        "Te mando los dos para que los guardes y distingas llamada de mensaje.")
+    await cmd_ring(update, context)
+    await cmd_tono(update, context)
+
+
+async def cmd_config(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/config <token> -> guarda el token del SEGUNDO bot (el de mensajes).
+
+    Para que suene distinto una llamada de un mensaje hacen falta dos chats, y
+    cada chat es de un bot. El bot de LLAMADA (este) manda el ring; el de
+    MENSAJE manda los avisos con el sonido normal.
+    """
+    import bots as B
+    partes = (update.message.text or "").split(maxsplit=1)
+    if len(partes) < 2:
+        estado = ("configurado" if B.hay_bot_mensaje() else "no configurado")
+        await update.message.reply_text(
+            f"Bot de mensajes: *{estado}*.\n\n"
+            "Para configurarlo: creá OTRO bot en @BotFather, y mandame:\n"
+            "`/config <token del bot de mensajes>`\n\n"
+            "Después escribile una vez a ese bot y mandale `/id` para guardar su chat.",
+            parse_mode="Markdown")
+        return
+    token = partes[1].strip()
+    if ":" not in token or len(token) < 30:
+        await update.message.reply_text("Eso no parece un token, che. Copialo completo de @BotFather.")
+        return
+    # Borro el mensaje que trae el token (que no quede en el chat).
+    try:
+        await update.message.delete()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        with open("/workspace/tgbot/token_msg.txt", "w") as f:
+            f.write(token)
+        os.chmod("/workspace/tgbot/token_msg.txt", 0o600)
+    except OSError as exc:
+        await update.message.reply_text(f"No pude guardar el token: {exc!r}")
+        return
+    # Verifico que el token sirva y saco el nombre del bot.
+    try:
+        d = B._post(token, "getMe", {})
+        nombre = (d.get("result") or {}).get("username", "?")
+        await update.message.reply_text(
+            f"Listo: bot de mensajes = @{nombre}.\n\n"
+            f"Ahora escribile a @{nombre} una vez y mandale `/id` "
+            "para que guarde tu chat de mensajes.")
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"Guardé el token pero no anduvo: {exc!r}")
+
+
+async def cmd_criticar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/criticar <idea> -> un panel de Goldfish te critica la IDEA (no a Vera).
+
+    El sistema arma criticos segun el tema (plata, salud, legal...) y te marca
+    los supuestos flojos, riesgos y preguntas sin contestar.
+    """
+    partes = (update.message.text or "").split(maxsplit=1)
+    if len(partes) < 2 or len(partes[1].strip()) < 15:
+        await update.message.reply_text(
+            "Contame tu idea (2-3 lineas) y te la critico duro:\n"
+            "`/criticar quiero hacer una app que...`", parse_mode="Markdown")
+        return
+    idea = partes[1].strip()
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    try:
+        import egm
+        r = egm.criticar_idea(idea)
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"No pude criticarla: {exc!r}")
+        return
+    if r.get("error"):
+        await update.message.reply_text(r["error"])
+        return
+    txt = "\U0001F420 *Panel:* " + ", ".join(r.get("panel", [])) + "\n\n"
+    for c in r.get("criticas", []):
+        txt += f"• *{c['goldfish']}*: {c['critica']}\n\n"
+    if r.get("preguntas"):
+        txt += "\U0001F4AC *Preguntas que tu idea no responde:*\n"
+        txt += "\n".join(f"– {p}" for p in r["preguntas"])
+    await update.message.reply_text(txt[:3900], parse_mode="Markdown")
+
+
+async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/soy_msg -> (en el bot de MENSAJES) guarda tu chat para los avisos."""
+    import bots as B
+    chat = update.effective_chat.id
+    try:
+        with open("/workspace/tgbot/chat_id_msg.txt", "w") as f:
+            f.write(str(chat))
+        await update.message.reply_text(
+            f"Chat de mensajes guardado: `{chat}`.\n\n"
+            "Ahora asignale a ESTE chat el sonido de aviso (Ajustes -> "
+            "Notificaciones -> este chat -> Sonido).", parse_mode="Markdown")
+    except OSError as exc:
+        await update.message.reply_text(f"No pude guardar: {exc!r}")
+
+
+def _parece_secreto(texto):
+    """True si el texto trae algo que NO debe ir al diario (tokens, /config).
+
+    El diario se comparte entre canales y lo lee el modelo: un token ahi es un
+    secreto filtrado. Se filtra ANTES de mandarlo al cerebro.
+    """
+    t = (texto or "").strip()
+    if t.startswith("/config") or t.startswith("/"):
+        return True
+    import re
+    # Token de bot: <digitos>:<30+ chars>
+    if re.search(r"\b\d{6,12}:[A-Za-z0-9_-]{30,}\b", t):
+        return True
+    return False
+
+
+async def al_texto(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Mensaje de TEXTO: le contesta con el MISMO cerebro que la voz."""
+    _guardar_chat(update.effective_chat)
+    import charla
+    texto = (update.message.text or "").strip()
+    if not texto:
+        return
+    # Nunca mando comandos ni tokens al cerebro (no deben quedar en el diario).
+    if _parece_secreto(texto):
+        return
+    canal = "mensaje" if _es_bot_mensaje() else "llamada"
+    # MUSICA: si pide musica, lo ENCOLO (el celu lo saca por /musica) y aviso.
+    try:
+        import musica
+        item = musica.encolar(texto)
+        if item:
+            await update.message.reply_text(
+                f"\U0001F3B5 Te pongo {item['consulta']} en {item['servicio']}.")
+            return
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        await context.bot.send_chat_action(chat_id=update.effective_chat.id,
+                                           action="typing")
+    except Exception:  # noqa: BLE001
+        pass
+    resp = charla.responder(texto, canal=canal)
+    await update.message.reply_text(resp or "No te entendi, che. Repetime.")
+
+
+async def al_voz(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Mensaje de VOZ: saca el PERFIL de tu voz Y te contesta (mismo cerebro).
+
+    El perfil (dB, ritmo, armonicos) sirve para que Vera copie tu cadencia.
+    Despues transcribe con el oido compartido y responde como cualquier charla.
+    """
+    _guardar_chat(update.effective_chat)
+    msg = update.message
+    ogg = "/tmp/tg_voz.ogg"
+    try:
+        f = await msg.voice.get_file()
+        await f.download_to_drive(ogg)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [voz tg] no pude bajar el audio: {exc!r}")
+        await msg.reply_text("No pude bajar el audio, che.")
+        return
+
+    # 1) PERFIL de la voz (dB, ritmo, armonicos) -> aprende como hablas.
+    try:
+        import sys as _sys
+        _sys.path.insert(0, "/workspace/voz")
+        import perfil_voz as _pv
+        import av as _av
+        import numpy as np
+        cont = _av.open(ogg)
+        trozos, sr = [], None
+        for fr in cont.decode(audio=0):
+            sr = fr.sample_rate
+            arr = fr.to_ndarray()
+            if arr.ndim > 1:
+                arr = arr.mean(axis=0)
+            trozos.append(arr)
+        cont.close()
+        if trozos:
+            a = np.concatenate(trozos)
+            if np.abs(a).max() > 1.5:
+                a = a / 32768.0
+            wav = "/tmp/tg_voz.wav"
+            import wave as _w, io as _io
+            buf = _io.BytesIO()
+            with _w.open(buf, "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+                w.writeframes((np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes())
+            open(wav, "wb").write(buf.getvalue())
+            _pv._guardar(_pv.analizar(wav))
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [voz tg] perfil: {exc!r}")
+
+    # 2) Transcribir con el oido compartido y CONTESTAR (mismo cerebro que la voz).
+    try:
+        import charla
+        texto = charla.transcribir(open(ogg, "rb").read())
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [voz tg] oido: {exc!r}")
+        texto = ""
+    if not texto:
+        await msg.reply_text("No te entendi el audio, che. Probá de nuevo.")
+        return
+    canal = "mensaje" if _es_bot_mensaje() else "llamada"
+    try:
+        await context.bot.send_chat_action(chat_id=update.effective_chat.id,
+                                           action="typing")
+    except Exception:  # noqa: BLE001
+        pass
+    resp = charla.responder(texto, canal=canal)
+    await msg.reply_text(f"\U0001F3A4 _{texto}_\n\n{resp or 'No te entendi, che.'}",
+                         parse_mode="Markdown")
+
+
+async def al_arrancar(app: Application):
+    """Configura el menu del bot.
+
+    El bot de LLAMADA abre la Mini App (es su funcion). El de MENSAJE NO: solo
+    charla por texto/voz, asi que le pone los comandos, no la llamada.
+    """
+    if _es_bot_mensaje():
+        try:
+            await app.bot.set_my_commands([
+                BotCommand("start", "Empezar a charlar con Vera"),
+                BotCommand("id", "Ver tu chat_id"),
+                BotCommand("tono", "Tono de MENSAJE (aviso suave)"),
+                BotCommand("tonos", "Los dos tonos"),
+            ])
+            print("bot de mensajes: comandos configurados")
+        except Exception as exc:  # noqa: BLE001
+            print(f"no pude poner los comandos: {exc!r}")
+        return
+    try:
+        await app.bot.set_chat_menu_button(
+            menu_button=MenuButtonWebApp(text="\U0001F4DE Llamar",
+                                         web_app=WebAppInfo(url=_url_llamada())))
+        print("boton de menu configurado (llamada)")
+    except Exception as exc:  # noqa: BLE001
+        print(f"no pude poner el boton de menu: {exc!r}")
+
+
+async def al_error(update, context):
+    """Un conflicto de getUpdates no debe matar el bot."""
+    print(f"error (sigo): {context.error!r}")
+
+
+def main():
+    if not TOKEN or not MINIAPP_URL:
+        raise SystemExit("Faltan TELEGRAM_TOKEN o MINIAPP_URL.")
+    app = Application.builder().token(TOKEN).post_init(al_arrancar).build()
+    app.add_handler(CommandHandler("start", cmd_start))
+    app.add_handler(CommandHandler("voz", cmd_start))
+    app.add_handler(CommandHandler("llamar", cmd_llamar))
+    app.add_handler(CommandHandler("llamame", cmd_llamame))
+    app.add_handler(CommandHandler("id", cmd_id))
+    app.add_handler(MessageHandler(filters.VOICE, al_voz))
+    app.add_handler(CommandHandler("tono", cmd_tono))
+    app.add_handler(CommandHandler("ring", cmd_ring))
+    app.add_handler(CommandHandler("tonos", cmd_tonos))
+    app.add_handler(CommandHandler("config", cmd_config))
+    app.add_handler(CommandHandler("soy_msg", cmd_soy_msg))
+    app.add_handler(CommandHandler("criticar", cmd_criticar))
+    # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.
+    # Va ULTIMO para no pisar los CommandHandler.
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, al_texto))
+    app.add_error_handler(al_error)
+    print(f"bot arriba. Llamada -> {_url_llamada()}")
+    app.run_polling(drop_pending_updates=True)
+
+
+if __name__ == "__main__":
+    main()

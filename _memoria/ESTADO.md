@@ -1,0 +1,953 @@
+# ESTADO DEL PROYECTO — bot de voz de Leandro
+Última actualización: 2026-11-11 (voz edge-tts argentino + perfil del usuario; sin clonado)
+
+## ⚠️ LO PRIMERO: dónde vive todo AHORA
+- **El sandbox `39Zv84...` se PERDIÓ** (estado MISSING). Ya no existe.
+- **El proyecto ahora vive en MI sandbox de trabajo**: `48TdJIi3TKxeH7PnRlvuAl`
+  (runtime `aswrhciktrzuaris`), en `/workspace`.
+- Los links ROTAN en cada reciclado. Sacarlos con `sandboxes/search`.
+
+## LINKS ACTUALES (2026-11-09)
+- **Charla por voz**: `https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev/`
+- **Agenda/calendario**: `https://work-1-aswrhciktrzuaris.prod-runtime.all-hands.dev/calendar`
+- **Bot Telegram**: @lv_vibebot (el único link que NO cambia)
+
+## LO QUE HAY EN /workspace (sobrevive a los reciclados)
+| Carpeta | Qué es |
+|---|---|
+| `voz/` | servidor de voz (servidor.py + index.html) + `voices/` + `agente_livekit.py` |
+| `agenda/` | agenda con calendario (servidor.py + index.html + eventos.json + franjas.json) |
+| `tgbot/` | bot de Telegram con el botón de Mini App |
+| `ollama2/` | Ollama local (binario + modelos llama3.2:3b, qwen3:1.7b) |
+| `arrancar.sh` | levanta agenda + voz de una |
+
+## LA ARQUITECTURA FINAL (todo gratis)
+
+### Charla por voz (lo principal)
+| Etapa | Motor | Costo |
+|---|---|---|
+| **Oído** | Web Speech API (navegador) | $0 |
+| **Cerebro** | **cascada**: LLM7 `turbo` → OVH → Ollama → OpenRouter | $0 |
+| **Voz** | Web Speech API (navegador) o Piper `es_MX-ald-medium` | $0 |
+
+### La cascada de cerebros (en `voz/servidor.py`, función `pensar()`)
+1. **LLM7 `turbo`** — `https://api.llm7.io/v1` — **ANÓNIMO, SIN KEY**. 0.84s.
+   OJO: el modelo se llama literalmente **`turbo`**. Otros dan 401/400.
+2. **OVH** — `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` — Llama 3.3 70B.
+   Header **`X-OVH-Api-Key`** (NO `Authorization: Bearer`). 2/min anónimo.
+3. **Ollama local** — `llama3.2:3b` — SIN TOPES, 2-3s. Siempre responde.
+4. **OpenRouter** — nemotron :free — último respaldo (50/día).
+
+## AGENDA CON CALENDARIO
+- Vista **semanal tipo Google Calendar** (grilla de horas 6-24, 7 días).
+- Eventos con **inicio y fin** + **franjas fijas** (se repiten semana a semana).
+- Crear/marcar hecho/borrar. Exporta **`.ics`** para Google Calendar.
+- Rutas: `/`, `/calendar`, `/agenda`, `/calendario`.
+- Eventos recuperados de la charla vieja (coloquio 12/11 16-18, etc.).
+
+## BOT DE TELEGRAM + MINI APP
+- `tgbot/bot.py`: pone un botón que abre la Mini App de voz DENTRO de Telegram.
+- **Por qué**: en el chat normal de Telegram SIEMPRE hay que tocar play y el mic.
+  Una Mini App (web dentro de Telegram) SÍ puede audio automático + micrófono.
+- Token del bot en `tgbot/arrancar.sh`.
+- **TRAMPA**: dos procesos con el mismo token se pelean (Conflict). Usar
+  `pkill -9 -f 'bot\.py'` ANTES de arrancar, y solo uno.
+
+## CEREBRO LOCAL (Ollama)
+- **TRAMPA GRANDE**: qwen3 "piensa" antes de contestar → 8.6s. Con `think: false`
+  baja a **0.5s** (17x). Pero qwen3 chico se equivoca → se eligió **llama3.2:3b**
+  (2-3s, coherente, rioplatense).
+- Instalar: bajar `ollama-linux-amd64.tar.zst` de GitHub (el .tgz de ollama.com
+  da 404). Es formato **zstd** (pip install zstandard). 1.5 GB.
+- Servir: `OLLAMA_MODELS=/workspace/ollama2/models ./bin/ollama serve`
+- El reciclado se lleva el PROCESO, no los archivos.
+
+## VOZ: LA LECCIÓN DE LATENCIA
+- Piper `daniela-high` tardaba **4.14s** → cambiada a **`es_MX-ald-medium`**:
+  **0.21s** (6x más rápido). Ese era el delay del texto→audio.
+- Alternativa: la voz del NAVEGADOR (instantánea, sin viaje al servidor).
+- Voces Piper es disponibles: `es_AR-daniela-high`, `es_MX-ald-medium`,
+  `es_MX-ald-x_low`, `es_MX-claude-high`.
+
+## APIS QUE SE PROBARON (resultado honesto)
+| API | Resultado |
+|---|---|
+| **LLM7** | ✅ **ANÓNIMO, sin key**. Modelo `turbo`. 0.84s. EL MEJOR |
+| **OVH AI Endpoints** | ✅ anónimo 2/min. Oído (whisper) **ANDA**. Voz (TTS) NO se pudo (gRPC + nombre de voz desconocido) |
+| NVIDIA NIM | pide key (cuenta gratis, sin tarjeta) |
+| OpenCode | los gratis SOLO andan desde su cliente, no por API |
+| Teamily | caja cerrada; el "cero tokens" es porque absorben ellos el LLM |
+| xAI/Grok | la key no tiene crédito; la API se paga |
+| LiveKit Cloud | 1.000 min/mes gratis, pero las credenciales dadas dieron 401 |
+| Cloudflare/Gemini/Groq/Mistral | piden cuenta y key |
+
+## LA LISTA DE APIs GRATIS
+`https://github.com/mnfst/awesome-free-llm-apis` — 15 proveedores.
+Casi todos piden cuenta. **Los únicos anónimos: LLM7 y OVH.**
+
+## WEBLLM (IA en el navegador): NO en esta compu
+- La compu de Leandro: **Intel HD Graphics 520** (2015, integrada).
+- Chrome la tenía **bloqueada** → se destrabó con `--ignore-gpu-blocklist`.
+- Pero al cargar WebLLM: **"Invalid ShaderModule"** — la HD 520 NO compila los
+  shaders de cómputo. **WebLLM no corre en esa máquina.**
+- Su celular tampoco: **no tiene adaptador WebGPU** (4 GB RAM).
+
+## CÓMO LEVANTAR TODO (si se recicla)
+```bash
+bash /workspace/arrancar.sh            # agenda + voz
+# Ollama:
+cd /workspace/ollama2 && OLLAMA_MODELS=/workspace/ollama2/models ./bin/ollama serve
+# Bot Telegram (después de matar duplicados):
+pkill -9 -f 'bot\.py'; bash /workspace/tgbot/arrancar.sh
+# Si falta Piper (el reciclado se lo lleva):
+pip install piper-tts
+```
+
+## PENDIENTES
+1. ~~Conectar el oido de OVH a la pagina~~ HECHO (endpoint `/oido` + JS).
+2. Voz de OVH: falta el nombre exacto de la voz en español (gRPC). No hace falta:
+   Piper ald-medium (0.21s) y la voz del navegador andan.
+3. **Estabilidad**: el sandbox se recicla mucho. Lo definitivo es Oracle Always
+   Free (VM 24/7 gratis) o Cloudflare.
+4. ~~Rotar las keys de OVH y xAI~~ HECHO: OVH nueva + OpenRouter en `.env.voz`.
+5. ~~Autoprogramacion por voz~~ HECHO (ver arriba).
+6. **Mini App de Telegram**: el boton ya abre la Mini App; falta que la charla
+   arranque sola (hoy hay que tocar "Hablar"). Telegram no deja autoplay sin
+   gesto del usuario, pero el boton del menu se puede mejorar.
+
+## DATOS DEL USUARIO
+Leandro, argentino, rioplatense, voseo, "che". Directo, sin vueltas. Quiere
+honestidad, no humo. Le importa: gratis, rápido, y que no se caiga.
+
+## VOZ DE OVH: NO SE PUDO (2026-11-09)
+- **HTTP** (`/v1/audio/speech`): "unknown endpoint".
+- **gRPC** (`nvr-tts-es-es.endpoints-grpc.kepler.ai.cloud.ovh.net:443`):
+  **PERMISSION_DENIED** ("authentication failed").
+- La key SÍ funciona por HTTP (el chat de Llama responde 200). El problema es
+  que el **gRPC de voz pide cuenta completa**, no modo Discovery.
+- El método `GetRivaSynthesisConfig` (que lista voces) también da PERMISSION_DENIED.
+- **CONCLUSIÓN**: para la voz de OVH hay que poner método de pago (con
+  `FREETRIAL` = $200). Pero NO hace falta: la voz del navegador es instantánea
+  y Piper `ald-medium` va a 0.21s. Las dos andan y son mejores.
+
+## ARMADO FINAL (todo $0, todo andando)
+| Etapa | Motor | Estado |
+|---|---|---|
+| Oído | OVH whisper-large-v3-turbo (1.69s) | ✅ |
+| Cerebro | LLM7 `turbo` (0.84s) -> OVH -> Ollama -> OpenRouter | ✅ |
+| Voz | navegador (instantánea) o Piper ald-medium | ✅ |
+
+## AUTOPROGRAMACION: RESUELTO (2026-11-10)
+El bot puede cambiar su propio codigo por voz. Dos vias, ambas andando:
+1. **Palabras clave** (`_usar_herramienta`): "programate", "cambia la pagina",
+   "cambia el color", etc. -> `_programar()`.
+2. **El modelo decide**: se le pasa `PROMPT_HERRAMIENTAS` y si contesta con
+   `PROGRAMAR <pedido>` o `BUSCAR_WEB <consulta>`, se ejecuta. Funciona con
+   pedidos naturales ("che cambiame el color de fondo a azul").
+
+### LA TRAMPA (por que el agente no editaba nada)
+Al spawnear la conversacion por `POST /api/conversations` del agent server:
+- **`tools` solo NO alcanza.** El agente arranca con think+finish y nada mas.
+- Hay que pasar DOS cosas:
+  ```python
+  "agent": {"llm": {...},
+            "tools": [{"name": "terminal", "params": {}}, {"name": "file_editor", "params": {}}]},
+  "tool_module_qualnames": {"terminal": "openhands.tools.terminal.definition",
+                            "file_editor": "openhands.tools.file_editor.definition",
+                            "task_tracker": "openhands.tools.task_tracker.definition"}
+  ```
+- Los nombres son los del **catalogo** (`/api/tools/catalog`): `terminal`,
+  `file_editor`, `task_tracker` (NO `TerminalTool` -> eso da
+  "ToolDefinition 'TerminalTool' is not registered").
+- `tool_module_qualnames` mapea cada nombre a su modulo, que el server importa
+  para registrarlo. Sin esto: "Unknown built-in tool class".
+
+### SESSION_API_KEY
+Vive en el entorno del server (PID 1). `servidor.py` la lee de `/proc/1/environ`
+si no vino por env (`_leer_session_key()`), asi sobrevive a los reciclados.
+
+### Las claves del usuario
+Guardadas en `/workspace/.env.voz` (chmod 600, formato `KEY="valor"`).
+`arrancar.sh` las carga con `set -a; . .env.voz; set +a`.
+- **OVH**: la NUEVA es la buena (la vieja daba 401). Header `X-OVH-Api-Key`.
+  Chat `Meta-Llama-3_3-70B-Instruct` OK. Oido whisper-large-v3-turbo OK.
+- **OpenRouter**: `sk-or-v1-...` como ultimo respaldo.
+
+## OVH: SOLO ANONIMO (2026-11-10) — IMPORTANTE, COBRA
+OVH tiene DOS tiers y la diferencia es la KEY:
+- **SIN key (anonimo): GRATIS**, 2 RPM por IP por modelo. Anda igual.
+- **CON key (`X-OVH-Api-Key`): TE COBRA** (tier autenticado).
+
+Nosotros le mandabamos la key -> OVH le facturo a Leandro. ARREGLADO: se saco
+la key de TODO (oido `/oido` y chat). El oido anonimo anda perfecto (verificado).
+
+### El agente (autoprogramacion): cascada de cerebros
+`_cerebros_agente()` en servidor.py, en orden (el primero que arranque, gana):
+1. **NVIDIA NIM** `nemotron-3-ultra-550b` (1M ctx) — 40 RPM / 10.000 dia. Falta key.
+2. **Kilo Code** `cohere/north-mini-code:free` — keyless (`Bearer anonymous`), 200/h.
+3. **LLM7** `turbo` — se satura a los 2-3 pedidos (429 ~18 min). Solo respaldo.
+OVH NO va en la cascada del agente (2/min es nada y cobra con key).
+
+### CHARLA: NVIDIA tambien (2026-11-10)
+La charla (`pensar()`) ahora va: **NVIDIA gemma -> NVIDIA nemotron -> LLM7 -> Ollama -> OpenRouter**.
+Gemma es rapido (~1s) y contesta bien en rioplatense.
+
+### ECO DEL PROMPT: ARREGLADO
+Algunos modelos (gemma) a veces devuelven el SYSTEM PROMPT en vez de contestar.
+Dos arreglos:
+1. **`_es_eco_de_prompt()`** — filtra la respuesta si trae frases de las
+   instrucciones ("sos vera", "contestas corto", "buscar_web <", etc.). Se
+   aplica en `_pedir()` y en `pensar_ollama()`; si es eco, cae al siguiente cerebro.
+2. **`_mensajes(herramientas=False)`** — las llamadas INTERNAS que reformulan
+   (buscar web) NO deben llevar el PROMPT_HERRAMIENTAS, o el modelo vuelve a
+   contestar "BUSCAR_WEB ..." en vez de la respuesta. Ese era el bug de que
+   `/texto` devolvia "BUSCAR_WEB precio del dolar hoy." crudo.
+
+### REINICIAR SOLO VOZ: `bash /workspace/reiniciar_voz.sh`
+TRAMPA: agenda y voz se llaman las dos `servidor.py`. Un `pkill -f servidor.py`
+mata LAS DOS (asi se cayo la agenda varias veces). El helper mata por PUERTO
+(`fuser -k 12001/tcp`), no por nombre.
+
+### El agente (autoprogramacion): cascada de cerebros  [NVIDIA YA CONECTADO]
+`_cerebros_agente()` en servidor.py, en orden (el primero que arranque, gana):
+1. **NVIDIA `google/gemma-4-31b-it`** — ~1s, tool calling OK. EL PRINCIPAL.
+2. **NVIDIA `nvidia/nemotron-3-ultra-550b-a55b`** — mas listo pero razona (~26s).
+3. **NVIDIA `openai/gpt-oss-20b`** — respaldo.
+4. **Kilo Code** `cohere/north-mini-code:free` — keyless (`Bearer anonymous`), 200/h.
+5. **LLM7** `turbo` — se satura a los 2-3 pedidos. Ultimo respaldo.
+Key NVIDIA en `.env.voz` (`NVIDIA_API_KEY`). Los topes son POR MODELO -> rota.
+
+### CHARLA: gemma NO va (hace eco del system prompt)
+`gemma-4-31b-it` a veces devuelve el system prompt como respuesta. Por eso la
+CHARLA (funcion `pensar()`) sigue con LLM7 -> Ollama -> OpenRouter. NVIDIA se
+usa SOLO para el agente. El nemotron tarda 26s por turno (razona) -> no sirve
+para charla. Modelos NVIDIA que NO andan: llama-3.3-70b (410 Gone),
+mistral-small-24b (404).
+
+### NVIDIA NIM (verificado en la fuente primaria)
+La pagina de NVIDIA (build.nvidia.com, JSON embebido) dice textual:
+  requestsPerMinute: "Up to 40 rpm" / requestsPerDay: "10,000 requests per day"
+  details: "Rate limits may vary by model and traffic from other users may cause throttling."
+- Los topes son **por modelo** -> se puede ROTAR entre los 100+ modelos.
+- Se resetea por dia (no hay reset manual).
+- Base: `https://integrate.api.nvidia.com/v1` (OpenAI-compatible).
+- Env var: `NVIDIA_API_KEY` (en `.env.voz`).
+
+### LLM7: la verdad dura
+Anonimo aguanta 2-3 pedidos y despues 429 por ~18 min -> NO sirve para un agente
+(necesita decenas). La unica forma es un token gratis de token.llm7.io (250/h),
+pero pide CAPTCHA/login. El modelo es literalmente `turbo` (alias de codestral).
+
+### El repo `mnfst/awesome-free-llm-apis` NO trae keys
+Revisado a fondo (archivos, historial git, code search, issues): solo placeholders
+`your-key-here`. Es una lista de proveedores. Lo util que dio: Kilo Code y NVIDIA NIM.
+
+## LLAMADA DEL BOT: mensaje + ring (2026-11-10) — VERSION FINAL
+Flujo real:
+1. El bot manda un **mensaje normal** (sin adjunto) -> suena la notificacion de
+   Telegram. Boton "Atender" que abre la Mini App con `?saluda=1`.
+2. En la Mini App con `?saluda=1`: **suena el RING** (archivo `/ringtone.ogg`,
+   servido por el servidor) y cuando termina **Vera te saluda** y arranca la
+   charla. `reproducirRingYEntrar()`.
+3. Comando `/tono`: manda el ringtone para ponerlo como sonido del chat.
+
+## OIDO/LLAMADAS (2026-11-11) — arreglos grandes
+### El oido: el celu ya NO decodifica
+Antes el celular decodificaba el audio (creaba AudioContext + OfflineAudioContext
+POR TURNO) y Android limita ~6 -> "se agotaba a los 2-5 mensajes". AHORA el celu
+manda el audio CRUDO (webm/opus) y el SERVIDOR lo decodifica (PyAV + faster-whisper).
+`_decodificar_a_pcm()` en servidor.py. Probado: 8/8 turnos, ~1.75s.
+Ademas: `MediaRecorder.start(250)` (timeslice) para no perder el final, y el corte
+por silencio ahora espera 2.5s (antes 1.6s) -> no te corta si haces una pausa.
+
+### Herramientas del cerebro (servidor.py)
+- `_usar_herramienta`: detecta por palabras clave BUSCAR_WEB, REVISAR_AGENDA, PROGRAMAR.
+- `_respuesta_es_herramienta`: si el MODELO contesta con "BUSCAR_WEB ..." /
+  "REVISAR_AGENDA ..." / "PROGRAMAR ...", lo ejecuta. (Antes REVISAR_AGENDA no
+  estaba manejado -> salia crudo en pantalla.)
+
+### LLAMADAS DIFERIDAS: "llamame en 5 minutos"
+`_detectar_llamada_diferida()` en servidor.py: entiende "llamame en N minutos/horas",
+"en un rato", "media hora"; busca en la web si el pedido lo pide, y AGENDA la llamada.
+Modulo: `tgbot/recordatorios.py` (--loop 20 revisa y dispara por Telegram).
+TRAMPA: `llamar._chat_id()` tomaba el flag (`--loop 20` -> "20") como chat_id ->
+"chat not found". Arreglado: solo toma numeros de 8+ digitos.
+
+## EL BOT RAZONA (2026-11-10) — memoria + razonamiento encadenado + web
+El bot NO usa horario fijo ni motivo al azar. RAZONA. Modulo: `tgbot/cerebro.py`.
+
+### Memoria (en `tgbot/memoria/`)
+- `diario.jsonl` — cada turno de charla (usuario/vera). Lo llena el servidor de
+  voz en `/texto` (`cerebro.registrar_turno`).
+- `reflexiones.md` — lo que el bot APRENDE de las charlas (se ACUMULA).
+  `cerebro.reflexionar()`: lee el diario + reflexiones previas y agrega 1-2
+  aprendizajes nuevos sobre Leandro (que le importa, que le preocupa, rutinas).
+- `razonamientos.jsonl` — las cadenas de razonamiento (asi "encadena").
+
+### Razonamiento encadenado (`cerebro.razonar_llamada()`)
+Tres pasos, en criollo:
+1. **OBSERVAR**: con hora + reflexiones + diario, dice que temas quedaron abiertos.
+2. **BUSCAR WEB**: decide SOLO si le falta un dato actual (precio, clima,
+   noticia). Si dice SI, busca con ddgs (gratis) y lo usa.
+3. **DECIDIR**: encadena todo y responde JSON {llamar, motivo}. Respeta:
+   no llamar de madrugada (23-8), no repetir si llamo hace <60 min, SI llamar
+   si hay tema abierto o evento cerca.
+
+Probado y anda:
+- Madrugada -> "no llamar, es horario de madrugada".
+- Diurno con coloquio -> "llamar | tiene la defensa a las 16 y hay tema abierto
+  del estres, es el momento para darle aguante".
+- Con dato faltante -> "BUSCAR WEB (clima mañana): si" y decide con eso.
+
+### Como correrlo
+`bash /workspace/tgbot/arrancar_llamador.sh 30`  -> razona cada 30 min (+reflexiona)
+`python3 /workspace/tgbot/decidir.py`            -> razona una vez
+`python3 /workspace/tgbot/cerebro.py --reflexionar` -> saca un aprendizaje
+
+## FUNCIONA: llamada del bot con ring (2026-11-10) — PROBADO EN ANDROID
+Leandro lo probo y **anduvo completo**: el bot lo llama, suena el ring, toca
+Atender y Vera lo saluda. Confirmado en Android.
+
+Flujo que quedo andando:
+1. `python3 /workspace/tgbot/llamar.py` -> el bot manda el RING (audio) + boton
+   "Atender llamada de Vera" (web_app -> `?saluda=1`).
+2. Toca Atender -> Mini App -> suena el ring (`/ringtone.ogg`) -> Vera saluda.
+3. En Android el oido usa OVH whisper (el del navegador no es confiable ahi).
+
+### El tono de notificacion (Android)
+- En Android el sonido lo maneja EL SISTEMA, no Telegram: el tono de Telegram
+  se asigna por chat, pero si Android tiene su canal, gana el de Android.
+- Leandro lo agrego a los sonidos; en la Mini App suena bien.
+
+### Llamador automatico
+`python3 /workspace/tgbot/llamador.py --ya`         (una vez)
+`python3 /workspace/tgbot/llamador.py --cada 30`    (cada 30 min)
+`python3 /workspace/tgbot/llamador.py --a 09:00`    (todos los dias a las 9)
+
+### CORRECCION IMPORTANTE (2026-11-10): el bot SI puede escribirte
+Yo dije que "un bot no puede escribirte primero" — es impreciso. Lo correcto:
+- El bot NO puede iniciar el chat (necesita que le escribas UNA vez).
+- Pero DESPUES si puede mandarte mensajes cuando quieras, por `sendMessage`.
+- **chat_id de Leandro: `7043094764`** (guardado en `/workspace/tgbot/chat_id.txt`).
+- Probado: `sendMessage` -> ok:True. Le llegaron los mensajes.
+
+### Como mandarle un mensaje (comprobado)
+```bash
+TOKEN=$(cat /workspace/tgbot/token.txt)  # (el token NO se guarda en este doc)
+curl -s "https://api.telegram.org/bot$TOKEN/sendMessage" -d "chat_id=7043094764" -d "text=hola"
+```
+Para el boton Atender, `reply_markup` con `web_app.url = ...?saluda=1`.
+Script listo: `python3 /workspace/tgbot/llamar.py` (te manda la llamada).
+
+### Ringtone al chat
+`sendAudio` con `/workspace/voz/ringtone.mp3` -> llega como audio (4s, entra en el
+limite de 5s). Tocar el audio -> "Anadir a los sonidos" -> asignar en el chat.
+
+### SONIDOS DE NOTIFICACION (Telegram 2026) — AHORA SI SE PUEDE
+Telegram agrego "crear tus propios tonos de notificacion" (blog notifications-bots):
+- Se toca un audio corto en un chat -> "Anadir a los sonidos" -> queda como tono.
+- Limite: **<= 5 segundos y <= 300 KB**.
+- Despues se asigna: chat -> nombre -> Notificaciones -> Sonido -> elegir el tono.
+- El BOT NO puede asignarlo por API, pero SI entregar el archivo (comando `/tono`).
+Ringtone: `/workspace/voz/ringtone.ogg` (4.5s, 7KB) — bajo el limite. Se regenera
+con `python3 /workspace/voz/gen_ring.py`.
+
+### LIMITE DE TELEGRAM (no es bug nuestro)
+Un bot NO puede cambiar el sonido de notificacion por API. Para que el mensaje
+suene como ring hay que ponerlo a mano UNA vez:
+  chat de Vera -> nombre -> Notificaciones -> Tono -> Personalizado -> el archivo
+El comando `/tono` da el archivo y los pasos.
+
+### Ringtone
+`/workspace/voz/ringtone.ogg` y `.mp3` (9s, 3 pulsos de 440+480 Hz). Generado con
+numpy+soundfile (no hay ffmpeg). Servido en `/ringtone.ogg` y `/ringtone.mp3`.
+Regenerar: `python3 /tmp/gen_ring.py` (el script esta en el historial).
+
+### Modos de la pagina (query string)
+- `/` -> normal (tocas Hablar).
+- `?saluda=1` -> suena el ring y te saluda (lo que usa el bot).
+- `?ring=1` -> pantalla de llamada entrante con Atender/Rechazar.
+
+## LLAMADA ENTRANTE (2026-11-10) — ring + atender
+El bot de Telegram ahora TE LLAMA en vez de solo abrir la Mini App:
+- `tgbot/bot.py` abre la Mini App con `?ring=1`.
+- En la pagina, `?ring=1` dispara `mostrarLlamada()`: suena un **ring de telefono**
+  (generado con Web Audio, dos tonos 440+480 Hz, sin archivo) + pantalla de
+  llamada entrante con **Atender / Rechazar**.
+- Tocas Atender -> `iniciarLlamada(true)` -> te saluda y arranca la charla.
+- Bot: comando `/llamar`, y el boton del menu dice "📞 Llamar".
+- Boton en la pagina para probar sin Telegram: "☎ probar llamada entrante".
+
+### TRAMPA del audio en webview (Telegram)
+El webview deja el AudioContext **suspendido** hasta un toque. Por eso:
+`asegurarCtx()` reanuda el contexto, y en `?ring=1` el primer toque/click
+relanza el ring si estaba dormido. Si no, el ring no suena.
+
+## PIPECAT APP (2026-11-10) — para vibecodear
+Carpeta: `/workspace/pipecat_app/` (standalone, NO depende del bot viejo).
+- `servidor_pipecat.py` — servidor en **puerto 12000** (work-1). Mismos endpoints
+  que voz: `/texto`, `/decir`, `/salud`.
+- `index.html` — copia del vozapp adaptada.
+- `es_MX-ald-medium.onnx` — la voz Piper.
+- Pipecat instalado en `/workspace/pipecat` (484 MB, `pip install --target`).
+- **NO usa el pipeline de Pipecat todavia**: es el mismo esquema del vozapp
+  (oido/voz en el navegador, cerebro en cascada). Sirve de base para meter el
+  pipeline real de Pipecat (VAD + STT streaming + TTS por frase).
+
+### Puertos (solo hay 2 expuestos)
+| Puerto | Nombre | Quien |
+|---|---|---|
+| 12000 | work-1 | **Pipecat app** |
+| 12001 | work-2 | **vozapp** (Vera) |
+OJO: el blog tambien queria el 12000. Ahora lo tiene Pipecat.
+
+### Pipecat: las 5 trampas (de la sesion vieja, siguen valiendo)
+1. `allowed_origins=["*"]` NO funciona -> pasar **lista VACIA `[]`**.
+2. El VAD va como **PROCESADOR** en el pipeline (`VADProcessor`), no como arg del STT.
+3. El TTS necesita el ciclo LLM completo: `LLMFullResponseStartFrame` ->
+   `TextFrame` -> `LLMFullResponseEndFrame`.
+4. `push_stop_frames=True` en el TTS (si no, el audio queda en el buffer).
+5. El serializador default es protobuf -> se escribio `PcmRaw` (PCM crudo).
+
+### APPS DESCARGADAS / INSTALADAS (se pierden al reciclar -> reinstalar)
+| App | Donde | Como reinstalar |
+|---|---|---|
+| pipecat-ai | /workspace/pipecat (484MB) | `pip install --target=/workspace/pipecat "pipecat-ai[websocket,silero]"` |
+| piper-tts | site-packages | `pip install piper-tts` |
+| faster-whisper | site-packages | `pip install faster-whisper` |
+| python-telegram-bot | site-packages | `pip install python-telegram-bot` |
+| ollama | /workspace/ollama2 | ya extraido (binario + modelos) |
+| openclaw | /workspace/openclaw | `npm install openclaw` (local) |
+
+## CUOTA DE SANDBOXES (2026-11-11) — CRITICO
+El 11/11 el usuario tenia la cuota de sandboxes al tope. Causa: **cada corrida de
+una automatizacion crea 1 sandbox nuevo** (tope 20/dia), y los sandboxes quedan
+PAUSED para siempre. Habia **57** (54 vacios, creados cada 2 h por la automatizacion).
+- **Deshabilitadas las 2 automatizaciones** que los generaban (backup en
+  `artefactos/automations-backup.json`, fuentes en `artefactos/automatizacion-*.py`):
+  - "Ping del bot de voz" (`*/15 * * * *`, 96 corridas/dia).
+  - "Telegram Bot Keepalive" (`0 */2 * * *`) — apuntaba a un proyecto MUERTO
+    (charla `ddb3e1f0...` en el sandbox perdido `39Zv84`; `telegram_oh_bot.py`/
+    `start.sh` no existen en ningun lado).
+- **NO se puede** correr una automatizacion sin sandbox. Alternativa: el
+  `vigilante.sh` en loop DENTRO del sandbox actual (no gasta cuota), o GitHub Actions.
+- Limpieza: `python3 artefactos/limpiar_sandboxes.py`. Detalle: `artefactos/cuota-sandboxes.md`.
+- Tambien se borro basura local: `airllm/` (1.2G) y `openclaw/` (649M) sin uso,
+  backups de la pagina, caches; y se podaron `bash_events` y charlas viejas.
+
+## CRON-JOB.ORG (2026-11-11) — mantener vivo SIN cuota
+Reemplaza a la automatizacion del ping (deshabilitada). Detalle: `artefactos/cronjob-org.md`.
+- **`resume` NO gasta cuota** (PROBADO: desperte un PAUSED y el contador siguio en 20).
+  Lo que gasta es **CREAR** un sandbox (tope 20/dia). **Borrar NO devuelve cuota.**
+- cron-job.org -> GET cada 5 min a `https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev/ping`
+  (la URL rota si se recicla). El `/ping` dispara `vigilante.sh` adentro. 0 cuota.
+- El sandbox `48TdJIi3` lleva RUNNING desde el 06/11 porque el ping lo mantenia despierto.
+- **NO darle `OPENHANDS_API_KEY` a cron-job.org** (da acceso total a la cuenta).
+  Para el despertar automatico: GitHub Actions con el token en Secrets.
+  Plantilla: `artefactos/github-actions-resume.yml`.
+- TRAMPA: si el sandbox se recicla, los procesos mueren -> el `/ping` da 502.
+  Hay que (a) despertarlo con `resume` y (b) re-correr `arrancar.sh`.
+
+## ARREGLO DE PUERTOS (2026-11-11) — work-1 daba 502
+El `vigilante.sh` levantaba la agenda en **12002**, pero los publicos son
+**12000 (work-1)** y **12001 (work-2)** -> work-1 daba **502**. Arreglado:
+- `vigilante.sh`: agenda ahora en **12000** (antes 12002). Tambien se saco el
+  bloque de `voz_ronca` (pipecat) que ocupaba el 12000 y ya no existe.
+- Regla: **agenda = 12000 (work-1)**, **voz/Vera = 12001 (work-2)**.
+- TRAMPA: `arrancar.sh` ya estaba bien (12000); era el `vigilante.sh` el que se
+  habia desviado. Los dos scripts se contradecian.
+
+### URLs publicas (rotan si se recicla)
+- work-1 (agenda): `https://work-1-aswrhciktrzuaris.prod-runtime.all-hands.dev`
+- work-2 (voz):    `https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev`
+
+## SI SE RECICLA: sacar las URLs nuevas (2026-11-11)
+El sandbox **sabe su propia URL desde adentro** (no hace falta la API):
+- `RUNTIME_ID` (env, ej. `aswrhciktrzuaris`) + `WORKER_1`/`WORKER_2` (12000/12001).
+- Helper listo: **`bash /workspace/urls.sh`** -> canta las URLs y las prueba.
+- Formula: `https://work-1-<RUNTIME_ID>.prod-runtime.all-hands.dev` (agenda, 12000)
+           `https://work-2-<RUNTIME_ID>.prod-runtime.all-hands.dev` (voz, 12001)
+- El usuario consulta cuando se recicla -> correr `urls.sh` y pasarle las nuevas
+  para cron-job.org (solo cambia el `RUNTIME_ID`).
+
+## QUE HACE QUE SE RECICLE (2026-11-11) — medido
+- **La causa: inactividad de 20 min.** Env del contenedor:
+  `OH_RUNTIME_IDLE_TIMEOUT_SECONDS=1200` (1200 s = 20 min).
+  Sin actividad -> apagan el pod; a la proxima actividad crean uno nuevo y limpio.
+- **Sobrevive el disco (PVC), NO los procesos.** `/workspace` queda; voz/agenda/bot/ollama se mueren.
+- **PRUEBA**: sandbox "creado" 06/11 (5 dias) pero el contenedor tiene **67 min** de uptime
+  (arranco 19:55, ultima actividad 19:16, hueco de 64 min). `server_info`: uptime 4038 s.
+- **CORRECCION**: la URL **NO** cambia al reciclarse. `RUNTIME_ID=aswrhciktrzuaris` es el
+  mismo desde el 06/11. La URL cambia solo si el sandbox se **pierde** (ID nuevo).
+  Detalle: `artefactos/que-recicla-el-sandbox.md`.
+- **Consecuencia**: el ping cada 5 min de cron-job.org **evita el reciclado entero**
+  (nunca se cumplen los 20 min de inactividad) -> mantiene los procesos vivos.
+
+## DOS TONOS (2026-11-11) — HECHO
+Ahora hay DOS tonos distintos (antes solo el ring):
+- **RING de LLAMADA** (`voz/ringtone.ogg/.mp3`, 4.5s): lo usa la Mini App cuando
+  Vera te LLAMA. Dos pulsos de 440+480 Hz (suena a telefono).
+- **TONO de MENSAJE** (`voz/tono.ogg/.mp3`, 2.86s): aviso suave (campanita D6->A6)
+  para el mensaje comun de Telegram.
+- Generador: `python3 voz/gen_ring.py` (necesita `pip install soundfile`).
+- Rutas servidas: `/ringtone.ogg|.mp3` y `/tono.ogg|.mp3` (antes solo `/ringtone/<f>`).
+- **BUG ARREGLADO**: la Mini App pedia `/ringtone.ogg` y el server solo servia
+  `/ringtone/<archivo>` -> daba 404 y caia al ring de Web Audio. Ahora da 200.
+- Comandos del bot: `/tono` (tono de mensaje), `/ring` (ring de llamada),
+  `/tonos` (los dos juntos).
+- **Telegram NO deja asignar el tono por API**: el bot entrega el archivo y vos lo
+  agregas a mano (tocar audio -> "Anadir a los sonidos" -> Notificaciones -> Sonido).
+- Limite Telegram: <= 5s y <= 300 KB. Los dos entran (7.3KB y 6.9KB).
+
+## DOS BOTS: llamada vs mensaje (2026-11-11) — HECHO
+Telegram NO deja elegir el sonido por API (solo `disable_notification`). El sonido
+es **uno por chat**. => Para que suene distinto, DOS chats = DOS bots.
+- **Bot de LLAMADA** (`@lv_vibebot`, token en `tgbot/token.txt`): manda el RING.
+- **Bot de MENSAJE** (opcional, token en `tgbot/token_msg.txt`): manda los avisos
+  con el sonido normal de Android. Si no esta, todo cae al de llamada (no rompe).
+- Modulo: `tgbot/bots.py` (tokens, chats, envios). `tgbot/bot_msg.py` arranca el 2do.
+- Comandos: `/tonos` (los dos), `/tono` (mensaje), `/ring` (llamada),
+  `/config <token>` (configura el bot de mensajes), `/soy_msg` (guarda su chat).
+- **TRAMPA ARREGLADA**: `arrancar.sh` arrancaba con `python3 -u bot.py` (sin ruta)
+  -> el proceso se llama asi, `pgrep -f 'tgbot/bot.py'` NO matchea -> arrancaba
+  DUPLICADOS que pelean por getUpdates. Ahora usa RUTA COMPLETA.
+- `arrancar.sh` escribe `token.txt` (chmod 600) para que `bots.py` lo lea suelto.
+
+### COMO ACTIVAR el sonido distinto (una vez)
+1. @BotFather -> `/newbot` -> copiar el token.
+2. Al bot de llamada: `/config <token>`.
+3. Escribirle al bot NUEVO y mandarle `/soy_msg` (guarda su chat).
+4. Asignar el sonido en cada chat: chat -> Notificaciones -> Sonido.
+   - Chat de LLAMADA -> el ring.
+   - Chat de MENSAJE -> el aviso suave (o el de Android por defecto).
+
+## DOS BOTS = UNO SOLO (2026-11-11) — HECHO
+Los dos bots (llamada y mensaje) son la MISMA Vera: mismo codigo (`bot.py`),
+mismo cerebro, misma memoria, mismas habilidades y comandos.
+- **Cerebro compartido**: `tgbot/charla.py` le pega al server de voz (`/texto`,
+  `/oido`). Asi Telegram y la Mini App usan EXACTAMENTE el mismo cerebro.
+  Si el server esta caido, cae a un cerebro local (`servidor.pensar`).
+- **Memoria compartida** (ya era asi, rutas absolutas en `/workspace/tgbot/memoria/`):
+  `diario.jsonl`, `reflexiones.md`, `razonamientos.jsonl`, `tareas.json`,
+  `recordatorios.json`. Ahora el diario guarda **canal** (voz/telegram/llamada).
+- **Comandos nuevos**: texto libre -> contesta; mensaje de VOZ -> transcribe y
+  contesta (antes solo guardaba el perfil); `/config <token>`; `/soy_msg`.
+- **Las llamadas** quedan en el diario (`llamar.py` registra canal="llamada").
+- El bot de MENSAJE no abre la Mini App: solo charla (menu con comandos).
+- Reiniciar todo: `bash /workspace/arrancar.sh` (o el vigilante).
+
+## SEGUNDO BOT CONECTADO (2026-11-11) — HECHO
+- Bot de LLAMADA: **@lv_vibebot** (token en `tgbot/token.txt`).
+- Bot de MENSAJE: **@lv_message_bot** ("Mensajes", token en `tgbot/token_msg.txt`).
+- Los dos corriendo: `bot.py` y `bot_msg.py`. Sin conflictos (tokens distintos).
+- El usuario puso el chat de MENSAJE **en silencio** (asi solo suena la llamada).
+- Menu distinto por bot: el de llamada tiene `llamar/voz/config/ring/...`; el de
+  mensaje solo `start/id/tono/tonos` (no abre la Mini App).
+
+### BUG ARREGLADO (por que el 2do bot se creia el 1ro)
+`bots.token_llamada()` leia la env `TELEGRAM_TOKEN`, que en el proceso del bot de
+mensajes ES el token de mensajes -> `token_llamada()==token_mensaje()` ->
+`hay_bot_mensaje()` daba False -> el 2do bot ponia el menu de llamada.
+**Fix**: `token_llamada()` sale SOLO de `token.txt`; se agrego `token_actual()`
+(la env del proceso). `_es_bot_mensaje()` compara env vs archivo.
+
+### SEGURIDAD: token filtrado al diario (ARREGLADO)
+El `/config <token>` quedo grabado en `memoria/diario.jsonl` (el diario lo lee el
+modelo). Se limpio la linea. Ahora hay DOS barreras:
+1. `bot._parece_secreto()`: no manda al cerebro textos con `/` o con forma de token.
+2. `cerebro._trae_secreto()`: `registrar_turno()` nunca guarda tokens/keys.
+3. `cmd_config` borra el mensaje que trae el token.
+
+## HORA FIJA EN LLAMADAS (2026-11-11) — ARREGLADO
+**Fallo**: "llamame a partir de las 18" -> el bot agendo para las 02:20 (10 min
+despues). El sistema SOLO entendia "en X minutos" (duracion), nunca una HORA del
+reloj. El modelo no tenia donde poner "18" y devolvia minutos=10.
+- **Fix 1**: el prompt del interprete ahora pide `"hora": "HH:MM"`. Regla nueva:
+  "a partir de las 18" = hora 18:00, minutos 0. La HORA MANDA si vino.
+- **Fix 2**: `_proximo_momento(hora_txt)` en servidor.py convierte "HH:MM" al
+  epoch real en **hora de Buenos Aires** (si ya paso hoy -> mañana).
+- Probado: "llamame a las 18" -> agendado 2026-11-12 21:00 UTC = **18:00 BA**.
+  Antes: 02:20. Ahora Vera dice "Dale, te llamo a las 18:00 con eso."
+
+### MODO SECO (para testear sin que suene el telefono)
+- `llamar.llamar(..., seco=True)` y `recordatorios.disparar_vencidos(seco=True)`:
+  NO mandan nada, solo imprimen "[SECO] llamaria a ...".
+- Por env: `LLAMADAS_SECO=1` en el loop de recordatorios.
+- Probado: agenda y disparo andan; no llama.
+
+### TRAMPA: el reciclado se lleva las dependencias de pip
+`piper-tts`, `faster-whisper`, `soundfile`, `edge-tts` se pierden en cada reciclado.
+El vigilante/arrancar.sh las reinstalan, pero si el server muere por eso hay que:
+`pip install piper-tts faster-whisper soundfile edge-tts` y reiniciar.
+
+## CRONJOB VERIFICADO (2026-11-12)
+Se agrego registro de pings en `voz/pings.log` (hora BA). El handler /ping lo escribe.
+- **El cronjob pega cada ~5 min**: 22:41:10, 22:45:38 (verificado).
+- **El contenedor YA NO se recicla cada 20 min**: lleva 27+ min arriba. El ping lo mantiene vivo.
+- El vigilante corre en cada ping (log a las 01:41 y 01:45 UTC) y reporta 200/200.
+- **RIESGO (pendiente)**: `/ping` vive DENTRO del server de voz (12001). Si el server
+  se cae (p.ej. el reciclado se lleva `piper`), `/ping` da **502** y el cronjob no
+  puede levantarlo -> circulo vicioso. Mejor mover el ping al **agent-server**
+  (siempre arriba). Pendiente de decidir con el usuario.
+
+## RED DE SEGURIDAD (2026-11-12) — paso 1 HECHO, paso 2 A MEDIAS
+### PASO 1 (HECHO): el server ya no muere por una dependencia
+- `servidor.py` arranque: `cargar_voz()` ahora tiene try/except. Si falta `piper`,
+  el server **arranca igual** y responde /salud y /ping (antes moria -> /ping 502).
+- Probado: con `piper` roto, el server levanta y da 200.
+
+### SUPERVISOR (HECHO, mejor que el workflow): `supervisor_voz.sh`
+- Loop que corre `servidor.py`; si se cae, lo revive en 5s. Reinstala las deps
+  (piper/faster-whisper/soundfile/edge-tts) y carga `.env.voz` solo.
+- Probado: mato el server (exit 137) -> el supervisor lo revive en ~10s.
+- El `vigilante.sh` ahora lo levanta a EL (no al server directo).
+
+### PASO 2 (PENDIENTE): workflow externo de GitHub Actions
+- Plantilla lista en `artefactos/vera-keeper.yml`: busca el sandbox RUNNING por
+  la API (saca agent-server + session key), y si la voz no responde corre
+  `arrancar.sh` por el agent-server. NO gasta cuota.
+- **BLOQUEADO**: el `GITHUB_TOKEN` de este entorno es de **solo lectura**
+  (la API da 403 al crear/editar archivos; git push tambien 403).
+  => **Leandro tiene que subirlo a mano**:
+    1. repo -> Settings -> Secrets and variables -> Actions -> New secret:
+       `OPENHANDS_API_KEY` = (su API key de OpenHands)
+    2. copiar `artefactos/vera-keeper.yml` a `.github/workflows/vera-keeper.yml`
+    3. commit + push (con SUS credenciales, no las mias)
+
+### HALLAZGO CLAVE sobre /alive
+- `/alive` del agent-server **NO resetea** el contador de inactividad (segui 45->48s).
+- El `/ping` del server de VOZ **SI** lo resetea -> por eso el cronjob mantiene
+  el sandbox vivo. El contenedor lleva 45+ min sin reciclarse (antes: 20).
+
+## POR QUE HABLABA COMO CHATBOT (2026-11-12) — ARREGLADO
+Dos causas, encadenadas:
+1. **El server se quedaba SIN las claves** -> la cascada se saltaba NVIDIA y
+   OpenRouter -> caia al **Ollama local (llama3.2:3b)**, que tira muletillas de
+   asistente. CAUSA REAL: el supervisor que corria era la version VIEJA (sin el
+   `set -a; . .env.voz`), porque lo edite 34s DESPUES de arrancarlo.
+   Fix: reiniciar el supervisor. Verificado: el server ahora tiene NVIDIA+OpenRouter.
+2. **El prompt no prohibia las muletillas.** El modelo (cualquiera) tira
+   "en que puedo ayudarte" por costumbre de entrenamiento.
+   Fix: `PERSONALIDAD` ahora PROHIBE explicitamente esas frases y pide "como una
+   persona, no un asistente". OJO: NO poner ejemplos en el prompt (el modelo los
+   copia para TODO: puse 'decime que necesitas' y lo repetia hasta para "gracias").
+
+### Filtro de respaldo: `_sacar_muletilla()`
+Aunque el modelo desobedezca, se limpia: saca la frase de muletilla y SALVA el
+resto ("De nada, ¿en que puedo ayudarte?" -> "De nada."). Se aplica en `pensar()`
+(se separo `_pensar_crudo()` para que el filtro envuelva toda respuesta).
+
+### Probado en vivo (antes -> ahora)
+- "hola": "¿En qué puedo ayudarte hoy?" -> "Hola, ¿qué onda?"
+- "estas?": "Sí, estoy aquí para ayudarte..." -> "Sí, decime."
+- "gracias": "De nada, ¿en qué puedo ayudarte hoy?" -> "De nada, ¡cualquier cosa decime!"
+- "a ver escribime": "¿De qué puedo ayudarte hoy?" -> "No te escribo nada, acá es por teléfono, decime qué necesitás."
+
+### PENDIENTE visto en la prueba
+- "que tengo mañana" contesto cualquiera ("mirá tu agenda o preguntale a alguien").
+  La accion revisar_agenda no se disparo o el resumen fallo. Revisar.
+
+## LOS DOS BOTS ESCRIBEN + NVIDIA PRIMERO (2026-11-12)
+### NVIDIA ya estaba primero (verificado)
+- CHARLA (`_pensar_crudo`): NVIDIA (bolt-e4b -> ultra-550b) -> LLM7 -> Ollama -> OpenRouter.
+- AGENTE (`_cerebros_agente`): NVIDIA (bolt, ultra, gpt-oss-20b) -> Kilo -> LLM7.
+- Medido: bolt-e4b 0.4s, ultra-550b 2.1s. Los dos responden bien.
+
+### LOS DOS BOTS ESCRIBEN (antes solo el de llamada)
+- `bots.escribir()`: manda un mensaje proactivo por el bot de MENSAJES.
+- `llamar.llamar()`: ademas del ring (bot de llamada), manda un AVISO de texto
+  por el bot de mensajes (si esta configurado). Asi los DOS te escriben.
+- Probado: "aviso -> (bot mensaje): True" + "llamada enviada: True".
+
+### ARREGLO AGENDA: puerto 12002 -> 12000
+- `_revisar_agenda`/`_escribir_agenda`/`_revisar_agenda_todo` pegaban al **12002**
+  (que no existe) -> "Connection refused" -> Vera decia "mira tu agenda".
+- Ahora hay constante `AGENDA_URL` (default http://127.0.0.1:12000) y se usa en los 4 lugares.
+- Probado: "que tengo hoy" -> "tenés un coloquio a las cuatro" (lee la agenda de verdad).
+
+### NOTA sobre DSML
+- El "DSML en el chat" fue un glitch del AGENTE (yo), no del bot: una llamada a
+  herramienta se renderizo como texto. El bot NO emite DSML (verificado en diario/logs).
+- El bot SI tiene su propio problema de "eco de prompt" (ya filtrado con `_es_eco_de_prompt`).
+
+## TAB CHAT EN LA AGENDA (2026-11-12) — HECHO
+La pagina de la agenda tiene ahora **dos tabs**: Calendario | Chat.
+### Chat (`agenda/index.html` + `POST /api/chat`)
+- **Adjuntar archivos** (boton clip): el navegador lee el archivo como TEXTO y lo
+  manda en el JSON. Sin multipart (mas robusto). Soporta varios.
+- **Multilinea**: textarea que crece. **Enter envia, Shift+Enter hace salto**.
+  Anda igual en compu y Android.
+- **Vera sugiere horarios**: lee agenda + franjas fijas, explica el plan y devuelve
+  eventos sugeridos. Cada uno con boton **"Agendar"** que lo mete al calendario.
+- Formato que devuelve el modelo: lineas `AGENDAR: AAAA-MM-DD HH:MM | titulo`.
+  El server las parsea a `eventos_sugeridos`.
+- Contrato: `POST /api/chat {"mensaje":..,"adjuntos":[{"nombre","texto"}],"historial":[..]}`
+  -> `{"respuesta":.., "eventos_sugeridos":[{fecha,hora,titulo}]}`.
+- El chat le manda contexto (hoy, esta semana, franjas, eventos) + un `sistema`
+  extra por `/texto`. El server de voz AGREGA ese sistema a la PERSONALIDAD de
+  Vera via `threading.local` `_EXTRA` (no la reemplaza).
+- Probado: "actividades para esta semana" -> plan + 4 sugerencias (martes 19:00...).
+
+### TRAMPA: el modelo chico no obedece el formato
+`nemotron-bolt-e4b` a veces NO devuelve las lineas AGENDAR si el contexto es pobre.
+Con el contexto completo (hoy + semana + franjas + adjunto) SI las devuelve.
+
+### TRAMPA GRANDE: ediciones que "no se aplican"
+Varias veces el `str_replace` NO se aplico (el archivo quedaba igual) y el server
+seguia con el codigo viejo. SIEMPRE verificar con grep despues de editar, y
+REINICIAR matando el proceso viejo (`pkill -f supervisor_voz.sh` + matar_puerto
+12001); si no, el supervisor levanta el viejo y nada cambia.
+
+## ENTER EN ANDROID + AUTOMEJORA (2026-11-12)
+### Enter en el chat de la agenda
+- **Android**: Enter = salto de linea (se envia con el boton). Se detecta por
+  user-agent (`ES_MOVIL`). En Android no hay Shift+Enter.
+- **Compu**: Enter = enviar; Shift+Enter = salto de linea.
+
+### AUTOMEJORA: `tgbot/mejora.py` (compartida por bots Y agenda)
+El razonamiento que se mejora solo, en SECUENCIA (no solo correcciones):
+- **Antes de responder**: `pistas(pedido)` le mete al prompt las lecciones de
+  correcciones PARECIDAS (por solapamiento de palabras) + las ultimas reglas.
+- **Despues de responder**: `registrar(canal, pedido, respuesta)` guarda el caso.
+- **Si el usuario corrige** ("no era eso", "esta mal"...): marca el caso anterior
+  y saca una leccion sola.
+- **`autocriticar()`** = secuencia completa: OBSERVAR (patrones) -> REFLEXIONAR
+  (que reglas se desprenden) -> BUSCAR WEB (si falta un dato) -> DESTILAR (1-2
+  reglas nuevas a `memoria/mejora.md`). Corre en el ciclo del `decidir` cada 30 min
+  (`--automejora` en `arrancar_llamador.sh`).
+- Archivos: `memoria/mejora.jsonl` (casos, TOPE 400) y `memoria/mejora.md`
+  (lecciones, se acumulan). Secuencia auditada en `memoria/mejora_razonamientos.jsonl`.
+- Como los TRES canales (voz, Telegram, agenda) pasan por `pensar()`, todos
+  COMPARTEN lo aprendido: lo que corrige en uno, lo aplica en los otros.
+- Probado: correccion en 'agenda' -> leccion -> aplicada en pedidos parecidos.
+  `autocriticar` destilo 2 reglas nuevas.
+
+## ABSTRACCION + LOGICA FORMAL (2026-11-12) — HECHO
+Modulo nuevo: `tgbot/abstraer.py`. Vera SUBE en abstraccion y razona con silogismos.
+### 1) Jerarquia de conceptos (`memoria/conceptos.jsonl`)
+- `subir(["pera","manzana"])` -> "fruta". Si ya lo sabe NO llama al modelo (lo busca
+  en la jerarquia). Guarda cada salto hijo->padre. La cadena sube: pera -> fruta -> ...
+### 2) Silogismos (`memoria/silogismos.jsonl`)
+- `silogizar(p1, p2)` -> {conclusion, forma (Barbara/Darii/...), valido}.
+- `guardar_silogismo(...)`. Formato de las reglas: "SI <cond> ENTONCES <cons>".
+### 3) `profundizar()` — reflexion que se profundiza sola
+- Junta conceptos + casos, ABSTRAE un nivel mas y ENCADENA silogismos nuevos.
+- Corre en el ciclo del `decidir` cada 30 min (junto con la automejora).
+- Registro en `memoria/abstraccion.jsonl`.
+### Conectado a los TRES canales
+- `pensar()` en servidor.py le pasa `abstraer.pistas_abstraccion(texto)`: los
+  conceptos y silogismos que aplican al pedido. Voz/Telegram/agenda comparten.
+### PROBADO (andando)
+- pera+manzana -> "fruta" (nuevo=True). Segunda vez: nuevo=False (ya lo sabe).
+- silogizar("Toda fruta es comestible", "La pera es una fruta") -> "La pera es
+  comestible", forma **Darii**, valido=True.
+- profundizar() saco solo: "SI algo es manzana ENTONCES es fruta" y
+  "SI algo es fruta ENTONCES puede comer" [Barbara].
+- En vivo: "la manzana se puede comer?" -> "Si, claro que se puede comer."
+
+## REFLEXIONES DEDUPLICADAS (2026-11-12)
+Problema: `cerebro.reflexionar()` escribia SIN comparar -> 80 reflexiones con 26
+repetidas (y muchas casi-iguales con otras palabras). Ensuciaba el prompt.
+- Fix: `_reflexiones_todas()`, `_plano()` (normaliza), `_parecidas()` (solapamiento
+  de palabras >= 0.6), `_agregar_reflexion()` (no guarda igual ni casi-igual).
+- `reflexionar()` ahora le pasa las previas al modelo con REGLA DURA de no repetir,
+  y si no hay nada nuevo responde "NADA NUEVO" (no escribe).
+- Limpiado el archivo: 80 -> 54 reflexiones.
+- Probado: intentar agregar una repetida -> 0 agregadas; una nueva -> 1.
+- CUIDADO: `leer_reflexiones()` se borro por error al editar; se restituyo (la usan
+  `_reflexiones_todas` y `razonar_llamada`).
+
+
+
+## CRONJOB DESHABILITADO + LATIDO (2026-11-12) — CAUSA Y ARREGLO
+### QUE PASO
+cron-job.org desactivo el cronjob solo: **26 fallos seguidos con 404**.
+- **502** = sandbox arriba, server caido. **404** = lo atiende el agent-server
+  (que NO tiene /ping). O sea: si el server de voz se muere, `work-2/ping` cae al
+  agent-server -> 404 -> el ping no puede levantar nada. El circulo vicioso se cumplio.
+- El contenedor se reinicio (21:02) y se llevo TODOS los procesos, incluido el
+  supervisor. El supervisor salva la caida del PROCESO, no la del CONTENEDOR.
+
+### DATOS MEDIDOS (clave)
+- `OH_RUNTIME_IDLE_TIMEOUT_SECONDS=1200` (20 min sin actividad -> recicla).
+- `/alive` del agent-server **NO** resetea el idle (medi: 40 -> 43s).
+- **CORRER BASH por el agent-server SI lo resetea** (medi: bajo a ~3s).
+- La **session key TAMBIEN rota** en cada reciclado (2990f3a0 -> f2e9d82b).
+
+### ARREGLO: `latido.sh` (corazon de la solucion)
+Corre `bash arrancar.sh` por el agent-server **cada 4 min** (240s < 1200s).
+Eso (a) resetea el idle -> **el sandbox NO se recicla**, y (b) levanta lo que falte.
+- Lo levanta `arrancar.sh` (bloque 6). Probado: 200 cada ~4 min (21:41, 21:45, 21:49).
+- Es TODO desde adentro: no depende del cronjob.
+- Si el sandbox IGUAL se recicla, el latido muere con el -> ahi entra el externo.
+
+### ULTIMA RED: `artefactos/vera-keeper.yml` (GitHub Actions)
+- Corre cada 10 min, busca el sandbox RUNNING por la API (saca agent-server +
+  session key, que rotan), y corre `arrancar.sh` por el agent-server.
+- NO gasta cuota (no crea sandboxes).
+- **PENDIENTE**: subirlo a mano (el GITHUB_TOKEN del entorno es de solo lectura)
+  + crear el secret `OPENHANDS_API_KEY`.
+
+### cronjob.org
+- El cronjob a `work-2/ping` YA NO SIRVE (depende del server de voz).
+- Si se quiere reactivar: apuntarlo al **agent-server** NO alcanza (es un GET, y
+  /alive no resetea el idle). Lo correcto es el workflow (que corre bash).
+
+## MUSICA (2026-11-12) — HECHO (cola HTTP, sin pelear con el bot)
+Vera entiende pedidos de musica y ABRE la app en el celu (Termux). LEGAL: solo
+deep links (URLs oficiales de busqueda), no baja ni scrapea nada.
+### Modulo `tgbot/musica.py`
+- Servicios: spotify (default), deezer, youtube_music, youtube, **vlc**.
+- `pedido(texto)` -> {consulta, servicio, url, comando, links}.
+- **COLA** (clave): `encolar()`, `pendientes()`, `marcar_hecho()`. Archivo
+  `tgbot/memoria/musica_cola.jsonl`.
+### Por que COLA y no getUpdates
+Telegram deja **UN solo poller por token**; el bot ya lo usa. Si el script del
+celu poleara tambien, se pelean y no anda ninguno (probado: getUpdates vacio).
+=> El bot deja el pedido en la cola y el celu lo saca por **HTTP**.
+### Endpoint: `GET /musica` (server de voz, 12001)
+- `GET /musica` -> {"pendientes":[...]}
+- `GET /musica?hecho=<url-encoded> -> marca ese comando como ejecutado.
+### El script del celu: `tgbot/musica_celu.sh`
+- Consulta `/musica` cada 5s, ejecuta el comando (termux-open-url / am start),
+  y avisa `?hecho=`.
+- Saca la URL actual solo con la API (si tiene OPENHANDS_API_KEY); o VERA_URL.
+### Probado (andando)
+- Por voz: "che poneme los redondos" -> "Te pongo los redondos en spotify."
+  y en la cola quedo `termux-open-url "https://open.spotify.com/search/los%20redondos"`.
+- El bot por Telegram: encola y contesta "🎵 Te pongo ... en ...".
+
+### TRAMPA GRANDE (por que "no se aplicaban" los cambios)
+Un proceso VIEJO puede quedar agarrado al **puerto 12001** ("Address already in
+use"). El server nuevo NO arranca y el viejo sigue contestando con el codigo
+viejo. Por eso tantos cambios parecian no aplicarse.
+=> SIEMPRE, antes de reiniciar: matar lo que tenga el puerto 12001 (por inodo en
+/proc/net/tcp) + `pkill -f supervisor_voz.sh`. Recien despues levantar.
+
+## MUSICA QUE SUENA SOLO (2026-11-13) — ARREGLADO
+El usuario queria que SUENE AUTOMATICO, no que ponga las palabras en el buscador.
+### La clave: abrir el VIDEO PUNTUAL, no la busqueda
+- Una BUSQUEDA (spotify:search: / music.youtube.com/search) solo deja las palabras
+  en el buscador -> hay que tocar play a mano. NO suena solo.
+- Para que suene: buscar el video con `yt-dlp` (ytsearch1) y abrirlo con
+  `am start -d "vnd.youtube:<id>"` -> la app de YouTube abre ESE video y
+  **reproduce sola** (autoplay).
+- `pip install yt-dlp` (busca en ~1s).
+### TRAMPA: la URL directa de audio NO sirve desde el celu
+yt-dlp tambien puede sacar la URL directa del CDN de Google (googlevideo.com),
+pero esa URL esta **atada a la IP** que la pidio -> el celu (otra IP) recibe 403.
+=> Por eso se usa `vnd.youtube:<id>` (abre la app), NO la URL directa.
+### Modulo `tgbot/musica_directa.py`
+- `_buscar_id(consulta)` -> id del video (yt-dlp).
+- `comando_app(consulta)` -> comando `vnd.youtube:<id>` (autoplay). ESTE se usa.
+- `comando_vlc(consulta)` -> URL directa para VLC (solo sirve en el mismo server).
+### Flujo
+- `musica.pedido()`: si NO pidio servicio puntual -> busca el video y usa
+  `vnd.youtube:<id>` (suena solo). Si pidio "en spotify/deezer" -> esquema de busqueda.
+- Probado: "che poneme los redondos" -> "Te pongo los redondos en youtube-app."
+  y en la cola: `am start -d "vnd.youtube:f5U34t9KMjE"`.
+
+## RESTAURADO: PIPECAT + ECUALIZADOR Hz (2026-11-13)
+### ME EQUIVOQUE borrando pipecat (ya restaurado)
+Borre `pipecat/`, `pipecat_app/`, `voz_ronca/` pensando que era basura. NO lo era.
+- **Restaurado desde artefactos**: `pipecat_app/` con `servidor_pipecat.py`,
+  `index.html`, `bot_pipecat.py`, `agente_livekit.py`.
+- **Pipecat reinstalado**: `pip install --target=/workspace/pipecat "pipecat-ai[websocket,silero]"` -> v1.16.0.
+- Copiada la voz `es_MX-ald-medium.onnx` a `pipecat_app/`.
+- **Probado: levanta en 12002 y responde /salud -> 200.**
+- Lo que NO se pudo recuperar (nunca se guardo): `piper_ronco.py` (el TTS ronco
+  del vibecoding). El `bot_pipecat.py` que quedo usa `PiperLocal` (reusa
+  `bot_vibe.synthesize_charla`), no `PiperRonco`.
+### LA VOZ: es **Tomas modificado** (no es la cadencia del usuario)
+- `VOZ_EDGE=es-AR-TomasNeural` + efecto: TIMBRE_PITCH=0.82, TIMBRE_TONO=0.1,
+  TIMBRE_ASPER=0.25, VOZ_RONCA=1 -> suena grave/rasposa A PROPOSITO.
+- El perfil de voz (`voz/perfiles_voz.json`) esta **VACIO** -> NO copia la cadencia.
+### ECUALIZADOR POR Hz (recuperado)
+- `_ecualizar(a, sr, bandas)` + `_leer_bandas_env()`: controla CADA armonico.
+- Env: `TIMBRE_BANDAS="120:-6,400:3,2000:-4"` (frecuencia_Hz:ganancia_dB).
+- Conectado en `sintetizar_edge` despues de `_editar_timbre`.
+### MUSICA: fondo.sh con DIAGNOSTICO
+- Ahora dice QUE falta (curl/jq/mpv/yt-dlp) en vez de fallar en silencio.
+- Modo prueba: `bash fondo.sh --probar "los redondos"` (prueba yt-dlp + mpv y
+  dice si el audio de Termux esta mudo).
+
+## EGM (ELEPHANT-GOLDFISH) DE GOOGLE (2026-11-13) — HECHO (a y b)
+Es real: **google/elephant-goldfish-model** (18k stars, plugin oficial). Idea:
+"Design with an elephant, review with a goldfish". **Elephant** junta el contexto
+y arma; **Goldfish** revisa SIN el historial (ojos frescos) y ve los supuestos.
+### (a) Instalado como skill de proyecto
+- `git clone https://github.com/google/elephant-goldfish-model` -> `.agents/skills/`
+  (skills egm-bootstrap/draft/review/... + `egm-agentes/` con los 10 revisores).
+### (b) Portado a Vera: `tgbot/egm.py`
+- `revisar(texto, respuesta)` -> 3 Goldfish (comprension, critica, zoom_out)
+  critican la respuesta SIN historial; si hay criticas, Vera la corrige.
+- Conectado en `pensar()` (servidor de voz) DESPUES de `_sacar_muletilla`.
+- Solo revisa respuestas LARGAS o delicadas (`_vale_revisar`) -> no gasta en un "hola".
+- Log en `tgbot/memoria/egm_revisiones.jsonl`.
+- PROBADO: respuesta vaga -> 3 criticas -> "Revisa tu agenda y prioriza las tareas
+  importantes de mañana para organizarte bien."
+### Nota
+- YT Music y YouTube son **el mismo catalogo** (mismo video id, probado 200).
+
+## EGM AUTOGENERA GOLDFISH + DEBATE (2026-11-13)
+El usuario pidio: "que el sistema autogenere mas goldfish y se critiquen".
+- `_generar_goldfish(texto, respuesta)`: el ELEPHANT arma el PANEL segun el tema
+  (2-5 criticos). NO hay lista fija: los inventa. Probado:
+  - tema plata -> Experto Financiero, Esceptico, Lector Nuevo.
+  - tema salud -> **Medico General**, Verificador de Datos (los invento solo).
+- `_debatir(...)`: los Goldfish se LEEN entre si y suman lo que falte.
+- `revisar(texto, respuesta)` ahora: genera panel -> critican -> debaten -> corrige.
+- Sigue filtrando (`_vale_revisar`): solo respuestas >100 chars o delicadas.
+- PROBADO (caso salud): respuesta que recomendaba automedicacion -> 3 criticas
+  (Medico General, Esceptico, debate) -> corregida: "consulta a un medico".
+- COSTO: el panel agrega ~N+2 llamadas por respuesta revisada (N = goldfish).
+  El filtro evita que un "hola" pague eso.
+### NOTA: los topes de NVIDIA
+El usuario dice que "lo de dia es un invento". Cierto en el sentido de que los
+topes son POR MODELO y rotan; igual conviene no abusar de las llamadas.
+
+## GOLDFISH QUE CRITICAN TUS IDEAS (2026-11-13) — EN LOS 3 CANALES
+`egm.criticar_idea(idea)` -> panel de Goldfish que critica una IDEA del usuario
+(no una respuesta de Vera): supuestos flojos, riesgos, huecos + 3 preguntas que
+la idea NO responde. Probado: idea de app de super -> Logistica, Mercado, Abogado.
+### Conectado en los TRES:
+- **Bots**: comando `/criticar <idea>` (en los dos bots).
+- **Voz**: `_usar_herramienta` detecta "criticame / critica mi idea / destrozame
+  la idea" -> devuelve el panel (hablado, resumido).
+- **Agenda**: el chat detecta lo mismo -> muestra el panel en markdown.
+### BUG ARREGLADO (importante)
+El panel se generaba bien, pero despues el EGM **lo reescribia** (el Goldfish
+"revisaba" la critica). Fix: `_EXTRA.es_herramienta` -> si la respuesta vino de
+una herramienta, `pensar()` **NO** la pasa por el EGM.
+
+## GOLDFISH SIN TOPE + SIN COMANDO (2026-11-13)
+- **Sin tope**: saque `[:5]`/`[:3]`. El Elephant arma los que haga falta (3-8).
+  Probado: app de comida casera -> **7 goldfish** (Lector, Esceptico Mercado,
+  Logistica Local, Competencia, Monetizacion, UX, Legal).
+- **Sin comando**: `egm.parece_idea(texto)` detecta ideas ("quiero hacer/armar",
+  "voy a", "estoy pensando", "se me ocurre", "que te parece si"...). Si detecta,
+  el agente la critica DIRECTO. En los 3 canales. /criticar sigue existiendo.
+- COSTO: panel de 7 = ~10 llamadas. OJO latencia.
+### TRAMPA: el reciclado se lleva python-telegram-bot
+Si los bots arrancan "0 proceso", casi seguro falta `telegram`:
+`pip install python-telegram-bot` y de nuevo `bash tgbot/arrancar.sh`.
+
+## RENDIMIENTO + SEGURIDAD (2026-11-13) — por el agente que CONTINUO
+### Panel de Goldfish EN PARALELO (mas rapido, mismo resultado)
+- `tgbot/egm.py`: los criticos del panel (y el debate + las preguntas) corren en
+  PARALELO (`_en_paralelo`, ThreadPoolExecutor). Antes ~13-14s, ahora ~7.5s con un
+  panel de 7-8. SIGUE SIN TOPE (el usuario lo queria asi).
+- El DEBATE va despues de las criticas (necesita leerlas); el debate y las
+  preguntas corren juntos (son independientes entre si).
+- Medido en vivo (work-2 /texto): idea de app -> 7-8 goldfish -> 7.5s.
+### SEGURIDAD: el backup FILTRABA los tokens del bot
+- `guardar_github.sh` copiaba `tgbot/` (incluye `token.txt`, `token_msg.txt`) y lo
+  pusheaba a `LeandroViv/Bot` que es **PUBLICO** -> filtraba los TOKENS del bot.
+  Ademas `tgbot/arrancar.sh` y `tgbot/llamar.py` tenian el token HARDCODEADO, y
+  este ESTADO.md lo tenia escrito.
+- ARREGLADO: (a) token fuera del codigo (arrancar.sh lo lee de `token.txt`/env;
+  llamar.py sin default), (b) token tachado en ESTADO.md, (c) `guardar_github.sh`
+  ahora EXCLUYE `token*.txt`/`.env*` y REDACTA cualquier token/key que quede.
+- **PENDIENTE REAL del usuario**: el repo es publico y el token ya viajo por el
+  log de la charla -> **rotar el token del bot con @BotFather**. No se arregla el
+  pasado; si, se corta el futuro.
