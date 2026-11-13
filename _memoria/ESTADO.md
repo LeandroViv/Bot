@@ -1285,3 +1285,26 @@ alimentacion historica web; que el mundo se maneje con los conocimientos posta".
   estabilidad). Ahora si: probado A estabilidad 40 -> 34 con inflacion 20.
 - PROBADO EN VIVO: turno 7 evoluciono con el motor; 6 reglas causales reales
   acumuladas; las respuestas usan la causalidad (inflacion -> estabilidad/pib).
+
+## DEPURACION + RESUMEN GRAFICO/NARRATIVO + GOLDFISH QUE HABITAN (2026-11-13)
+El usuario: "depurar; que a pedido me pueda enviar resumen grafico con colores y
+uno narrativo; insisto en que goldfish fijos y espontaneos con conocimientos posta
+habiten ese mundo".
+- DEPURAR (`historia.depurar()` / `/depurar`): descarta reglas flojas (factor==
+  efecto, fuerza<=0, umbral absurdo: inflacion fuera de 3-60, los 0-100 fuera de
+  15-100) y dedupe por (factor,efecto) quedando la de mayor fuerza. `variables()`
+  solo devuelve las validas. Probado: 6 -> 5 (y se cayeron "militar>1").
+- RESUMEN (`tgbot/resumen.py`):
+  - `narrativo()`: cronista que cuenta como va (modelo).
+  - `grafico()`: PNG 720x420 con BARRAS por pais (PIB color por REGIMEN +
+    estabilidad en gris). Se arma a mano (numpy + zlib + struct), SIN PIL ni
+    matplotlib (no estan instalados). Colores: monarquia violeta, democracia azul,
+    republica verde, dictadura rojo, teocracia amarillo.
+  - `enviar(tipo)`: manda por Telegram (narrativo=texto, grafico=foto).
+    `bots.enviar_foto()` (multipart sendPhoto). Probado: "foto -> 7043094764: True".
+  - A pedido: voz ("mandame el resumen grafico/narrativo del mundo") y bot
+    `/resumen [narrativo|grafico]`.
+- GOLDFISH HABITAN EL MUNDO: `mundo.pistas()` ahora dice que departamentos
+  (goldfish fijos) HABITAN el mundo -> los espontaneos lo saben y actuan con ese
+  conocimiento posta. Probado: "contame la geopolitica del mundo" -> usa paises +
+  lecciones ("diversificar socios para no depender de nadie").

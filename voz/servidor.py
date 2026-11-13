@@ -1505,6 +1505,25 @@ def _usar_herramienta(texto, historial=None):
             return _mundo.contar("voz")
         if _mundo.parece_contar(texto) and _mundo.existe():
             return _mundo.contar("voz")
+        # RESUMEN del mundo: narrativo y/o grafico (a pedido).
+        if _mundo.existe() and any(k in (texto or "").lower() for k in (
+                "resumen del mundo", "resumen grafico", "resumen gráfico",
+                "mandame el resumen", "mándame el resumen", "grafico del mundo",
+                "gráfico del mundo", "resumen narrativo")):
+            try:
+                import resumen as _res
+                _t = (texto or "").lower()
+                if "grafico" in _t or "gráfico" in _t:
+                    _tipo = "grafico"
+                elif "narrativo" in _t:
+                    _tipo = "narrativo"
+                else:
+                    _tipo = "ambos"
+                _res.enviar(_tipo)
+                log(f"🌍 mande el resumen ({_tipo})")
+                return "Listo, te mande el resumen del mundo por Telegram."
+            except Exception as _er:  # noqa: BLE001
+                log(f"resumen fallo: {_er!r}")
         if _uni.parece_activacion(texto):
             _uni.activar()
             _r = _uni.estudiar()   # ya arranca a estudiar un tema

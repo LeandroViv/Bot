@@ -123,6 +123,26 @@ def mandar_aviso(texto, chat=None, argv=None):
     return d.get("ok")
 
 
+def enviar_foto(ruta, caption="", chat=None, argv=None):
+    """Manda una FOTO (PNG) por el bot de mensajes. Devuelve True/False."""
+    chat = chat or chat_mensaje(argv)
+    if not chat:
+        return False
+    tok = token_mensaje() if hay_bot_mensaje() else token_llamada()
+    try:
+        with open(ruta, "rb") as f:
+            datos = f.read()
+    except OSError:
+        return False
+    d = _post(tok, "sendPhoto",
+              {"chat_id": chat, "caption": caption[:900], "parse_mode": "Markdown"},
+              archivos={"photo": (os.path.basename(ruta), datos)},
+              tipo_audio="image/png")
+    print(f"foto -> {chat}:", d.get("ok"))
+    return d.get("ok")
+
+
+
 def escribir(texto, chat=None, argv=None):
     """Escribe un mensaje proactivo por el bot de MENSAJES.
 

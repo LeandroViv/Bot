@@ -441,6 +441,31 @@ async def cmd_mundo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(_m.contar("texto")[:3900], parse_mode="Markdown")
 
 
+async def cmd_resumen(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/resumen [narrativo|grafico] -> manda el resumen del mundo por Telegram."""
+    import resumen as _res
+    partes = (update.message.text or "").split(maxsplit=1)
+    arg = partes[1].strip().lower() if len(partes) > 1 else ""
+    tipo = "grafico" if "grafic" in arg else ("narrativo" if "narrativ" in arg else "ambos")
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="upload_photo")
+    try:
+        ok = _res.enviar(tipo)
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"No pude: {exc!r}")
+        return
+    if tipo in ("narrativo", "ambos"):
+        await update.message.reply_text("🌍 " + _res.narrativo()[:3900])
+    if tipo in ("grafico", "ambos") and ok:
+        await update.message.reply_text("📊 Te mande el grafico del mundo.")
+
+
+async def cmd_depurar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/depurar -> depura las reglas causales flojas del alimentador historico."""
+    import historia as _h
+    n = _h.depurar()
+    await update.message.reply_text(f"Depuradas. Quedan {n} reglas causales validas.")
+
+
 async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/soy_msg -> (en el bot de MENSAJES) guarda tu chat para los avisos."""
     import bots as B
@@ -634,6 +659,8 @@ async def al_arrancar(app: Application):
             BotCommand("universidad", "Universidad de los Goldfish (on/off)"),
             BotCommand("estudiar", "Que los Goldfish estudien un tema"),
             BotCommand("mundo", "Mundo simulado de Goldfish (nuevo/turno/ver)"),
+            BotCommand("resumen", "Resumen del mundo (narrativo/grafico)"),
+            BotCommand("depurar", "Depurar reglas causales flojas"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
             BotCommand("codigo", "Que los Goldfish miren el codigo"),
             BotCommand("optimizar", "Proponer una mejora"),
@@ -670,6 +697,8 @@ def main():
     app.add_handler(CommandHandler("universidad", cmd_universidad))
     app.add_handler(CommandHandler("estudiar", cmd_estudiar))
     app.add_handler(CommandHandler("mundo", cmd_mundo))
+    app.add_handler(CommandHandler("resumen", cmd_resumen))
+    app.add_handler(CommandHandler("depurar", cmd_depurar))
     app.add_handler(CommandHandler("codigo", cmd_codigo))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.

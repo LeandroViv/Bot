@@ -630,6 +630,17 @@ def pistas(texto):
                 lineas += a.get("hechos", [])[:3]
     except Exception:  # noqa: BLE001
         pass
+    # GOLDFISH FIJOS que HABITAN el mundo (departamentos con conocimiento posta):
+    # los espontaneos saben con quien comparten el mundo y que saben ellos.
+    try:
+        import universidad as _uni
+        deptos = sorted({a.get("departamento", "general")
+                         for a in _uni.que_sabe()})
+        if deptos:
+            nombres = ", ".join(_uni.titulo(d) for d in deptos[:6])
+            lineas.append(f"En este mundo habitan los goldfish fijos de: {nombres}.")
+    except Exception:  # noqa: BLE001
+        pass
     return ("\nMUNDO SIMULADO (datos y LECCIONES de la simulacion; aplicalos si "
             "vienen al caso):\n" + "\n".join(f"- {x}" for x in lineas))
 

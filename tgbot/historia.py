@@ -219,8 +219,55 @@ def alimentar(tema):
 
 
 def variables():
-    """Las VARIABLES CAUSALES (reglas) que el MOTOR del mundo aplica."""
-    return _leer().get("reglas") or []
+    """Las VARIABLES CAUSALES (reglas) que el MOTOR del mundo aplica (depuradas)."""
+    reglas = _leer().get("reglas") or []
+    return [r for r in reglas if _regla_valida(r)]
+
+
+def _regla_valida(r):
+    """DEPURACION: descarta reglas flojas/absurdas.
+
+    - factor == efecto (no aporta).
+    - umbral <= 0 (seria 'siempre' -> tautologia).
+    - umbral fuera de rango segun el campo (estabilidad/pib/militar: 0-100;
+      inflacion: hasta ~60 razonable).
+    - fuerza <= 0.
+    """
+    try:
+        f, e = r.get("factor"), r.get("efecto")
+        if not f or not e or f == e:
+            return False
+        fuerza = float(r.get("fuerza", 0))
+        umbral = float(r.get("umbral", 0))
+        if fuerza <= 0:
+            return False
+        # Umbral SENSATO por campo: inflacion 3-60; los 0-100 (estabilidad/pib/
+        # militar/poblacion) 15-100. Evita tautologias tipo "militar>1".
+        if f == "inflacion":
+            if not (3 <= umbral <= 60):
+                return False
+        else:
+            if not (15 <= umbral <= 100):
+                return False
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def depurar():
+    """Depura las reglas guardadas: saca las flojas y devuelve cuantas quedaron."""
+    d = _leer()
+    reglas = d.get("reglas") or []
+    buenas = [r for r in reglas if _regla_valida(r)]
+    # dedupe por (factor,efecto): me quedo con la de MAYOR fuerza (mas marcada).
+    porpar = {}
+    for r in buenas:
+        k = (r["factor"], r["efecto"])
+        if k not in porpar or r.get("fuerza", 0) > porpar[k].get("fuerza", 0):
+            porpar[k] = r
+    d["reglas"] = list(porpar.values())
+    _guardar(d)
+    return len(d["reglas"])
 
 
 def parece_alimentar(texto):
