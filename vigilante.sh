@@ -72,6 +72,7 @@ try:
     rm = _m.avanzar_si_toca(1800)   # cada 30 min
     if rm:
         print(f"mundo: turno {rm.get('turno')} - {rm.get('cronica','')[:120]}")
+        _m.enviar_cronica(rm)       # manda la cronica por Telegram
 except Exception as e:
     print(f"universidad fallo: {e!r}")
 PY

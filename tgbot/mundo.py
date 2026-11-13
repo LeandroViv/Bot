@@ -575,3 +575,37 @@ def avanzar_si_toca(cada_seg=1800):
     _guardar(dd)
     return r
 
+
+def enviar_cronica(r=None):
+    """Manda la cronica del ultimo turno por Telegram (aviso proactivo).
+
+    Devuelve True si pudo. Lo llama el vigilante cuando el mundo avanza solo.
+    """
+    if r is None:
+        d = _leer()
+        ult = (d.get("historia") or [{}])[-1]
+        r = {"turno": d.get("turno", 0), "cronica": ult.get("cronica", ""),
+             "eventos": ult.get("eventos", [])}
+    d = _leer()
+    paises = d.get("paises") or {}
+    if not paises:
+        return False
+    txt = f"\U0001F30D *Mundo de los Goldfish* — turno {r.get('turno')}\n\n"
+    if r.get("cronica"):
+        txt += r["cronica"] + "\n\n"
+    if r.get("eventos"):
+        txt += "*Eventos:*\n" + "\n".join(
+            f"- [{e.get('tipo','')}] {e.get('descripcion','')}"
+            for e in r["eventos"][:5]) + "\n\n"
+    txt += "*Paises:*\n" + "\n".join(
+        f"- *{n}* ({p['regimen']}): pib {p['pib']}, estabilidad {p['estabilidad']}"
+        for n, p in list(paises.items())[:6])
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import bots as _b
+        return bool(_b.escribir(txt[:3900]))
+    except Exception:  # noqa: BLE001
+        return False
+
+

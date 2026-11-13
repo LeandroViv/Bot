@@ -1230,3 +1230,19 @@ aplicables, que los goldfish espontaneos tomen y apliquen.
 - AUTO-AVANCE: `avanzar_si_toca()` en el vigilante (cada 30 min si el mundo esta activo).
 - PROBADO EN VIVO: 4 paises; 4 turnos; economia cambia; 28 lecciones
   geopoliticas guardadas; un espontaneo sobre "geopolitica y alianzas" las usa.
+
+## MUNDO ENVIA CRONICA + REFLEXION/CONSEJOS QUE ACONSEJAN (2026-11-13)
+El usuario: "si envíame (la cronica); que los goldfish actúen con conocimientos
+posta; que lo que aprenden incluya web con interacción con reflexión y que sirva
+para aconsejarme".
+- `mundo.enviar_cronica()`: manda la cronica del turno por Telegram
+  (`bots.escribir`). El vigilante la manda cuando el mundo avanza SOLO.
+  Probado: "aviso -> 7043094764 (bot mensaje): True".
+- `universidad.estudiar()`: ademas de los hechos, REFLEXIONA -> saca 2-3 CONSEJOS
+  PRACTICOS aplicables y los guarda como apunte "Consejos sobre X" (fuente=reflexion)
+  + lecciones "(Consejo/...)".
+- `universidad.pistas()`: incluye los CONSEJOS -> los goldfish ESPONTANEOS los
+  APLICAN para ACONSEJAR. Probado: "como hago para ahorrar mejor?" ->
+  "Registra cada gasto chiquito durante una semana...".
+- La web ya se usaba (`_buscar_web`); ahora el ciclo es web -> hechos -> REFLEXION
+  (consejos) -> conocimiento -> consejo al usuario.

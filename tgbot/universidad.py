@@ -362,10 +362,30 @@ def estudiar(tema=None, usar_web=True):
         return {"tema": tema, "departamento": depto, "hechos": [], "incorporados": 0}
     _guardar_apunte(tema, hechos, fuente=("web" if material else "modelo"), depto=depto)
     inc = 0
+    # REFLEXION: un goldfish piensa QUE CONSEJO PRACTICO sale de lo aprendido,
+    # para poder ACONSEJAR al usuario (no solo repetir datos).
+    consejos = []
+    try:
+        r = _eg._llm(
+            "Sos un goldfish que REFLEXIONA sobre lo que acaba de aprender. Te doy "
+            "un tema y unos hechos. Saca 2-3 CONSEJOS PRACTICOS y APLICABLES para "
+            "una persona comun (que hacer, que evitar, que tener en cuenta). Cada "
+            "linea empieza con '- '. Nada de repetir el dato: tiene que ser un "
+            "consejo accionable.",
+            f"TEMA: {tema}\n\nLO APRENDIDO:\n" + "\n".join(f"- {h}" for h in hechos),
+            max_tokens=300)
+        consejos = [ln.strip()[2:].strip() for ln in (r or "").splitlines()
+                    if ln.strip().startswith("- ") and len(ln.strip()) > 12]
+    except Exception:  # noqa: BLE001
+        pass
+    if consejos:
+        _guardar_apunte(f"Consejos sobre {tema}", consejos, fuente="reflexion",
+                        depto=depto)
     try:
         import mejora as _mej
-        n = _mej._agregar_leccion("\n".join(
-            f"- (Universidad/{titulo(depto)}: {tema}) {h}" for h in hechos))
+        lecc = [f"- (Universidad/{titulo(depto)}: {tema}) {h}" for h in hechos]
+        lecc += [f"- (Consejo/{titulo(depto)}: {tema}) {c}" for c in consejos]
+        n = _mej._agregar_leccion("\n".join(lecc))
         inc += int(n or 0)
     except Exception:  # noqa: BLE001
         pass
@@ -430,13 +450,34 @@ def apuntes_para(texto, max_deptos=2, max_hechos=6):
 def pistas(texto):
     """Texto para el prompt: lo que saben los departamentos relevantes.
 
-    Esto es lo que hace que los GOLDFISH ESPONTANEOS tomen el conocimiento.
+    Esto es lo que hace que los GOLDFISH ESPONTANEOS tomen el conocimiento Y LO
+    APLIQUEN (los hechos + los CONSEJOS practicos que salieron de la reflexion).
     """
     hechos = apuntes_para(texto)
     if not hechos:
         return ""
-    return ("\nCONOCIMIENTO (lo estudiaron los departamentos de la universidad, "
-            "usalo si viene al caso):\n" + "\n".join(f"- {h}" for h in hechos))
+    # sumo los consejos (reflexion) de los departamentos relevantes.
+    consejos = []
+    try:
+        t = " " + _plano(texto) + " "
+        punt = {}
+        for nombre, d in DEPARTAMENTOS.items():
+            n = sum(1 for c in d["claves"] if _plano(c).strip() in t)
+            if n:
+                punt[nombre] = n
+        deptos = [k for k, _ in sorted(punt.items(), key=lambda x: -x[1])][:2]
+        for a in _apuntes():
+            if a.get("tema", "").startswith("Consejos sobre") and \
+                    (not deptos or a.get("departamento") in deptos):
+                consejos += a.get("hechos", [])
+    except Exception:  # noqa: BLE001
+        pass
+    out = ("\nCONOCIMIENTO DE LA UNIVERSIDAD (aplicalo y usalo para ACONSEJAR si "
+           "viene al caso):\n" + "\n".join(f"- {h}" for h in hechos[:6]))
+    if consejos:
+        out += "\nCONSEJOS PRACTICOS (usados para aconsejar):\n" + \
+               "\n".join(f"- {c}" for c in consejos[:4])
+    return out
 
 
 def que_sabe(depto=None):
