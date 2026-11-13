@@ -1449,3 +1449,19 @@ intencion, SIN ser uniformes (que varíen entre si)".
   (la 're' rapida -> pico corto y marcado; la lenta -> suave). NO uniforme.
 - `GET /mi_voz`: muestra perfil + reglas por silaba (las conclusiones).
 - PROBADO: con 3 audios -> reglas reales ("mas rapido: le/che/na; mas lento: co/na").
+
+## IMITAR LIBRE (receta abstraida) + GUARDAR APLICA AL AGENTE (2026-11-13)
+El usuario: "que imite el agente en base a esas reglas libremente abstraidas sin
+hardcodear de antemano; mostrame el gui; y que guardar aplique al agente".
+- GUARDAR -> AGENTE: ya aplicaba (probado: rate -45 -> 5.16s, +45 -> 1.99s en
+  `/decir`). El server lee `ajustes_voz.json` en cada sintesis.
+- ABSTRACCION LIBRE (`perfil_voz.receta_voz()`): el GOLDFISH recibe los DATOS de
+  tu voz (perfil + energia/duracion por silaba) y ABSTRAE sin formulas fijas:
+  reglas de formacion + una RECETA de perillas. Se guarda en `receta_voz.json`.
+  `POST /imitar` la corre; el boton "🧠 Imitar mi voz" de la GUI la aplica a los
+  sliders y la guarda.
+- `sintetizar_edge`: si `imitador>0` y hay receta, aplica esas perillas (las que
+  el usuario NO toco) -> el AGENTE imita con la receta abstraida.
+- BUG: `/imitar` (POST) caia en "falta texto"; lo movi al bloque temprano (como
+  /ajustes). PROBADO: devuelve reglas ("volumen bajo ~-30dB", "ritmo rapido") +
+  receta.

@@ -11,6 +11,7 @@ import sys
 import wave
 
 PERFILES = "/workspace/voz/perfiles_voz.json"
+RECETA_F = "/workspace/voz/receta_voz.json"
 TOPE = 20          # maximo de perfiles guardados (FIFO: los viejos se van)
 
 _VOCALES = "aeiou"
@@ -299,6 +300,81 @@ def reglas_silabas():
                           + ", ".join(f"'{k}'" for k, _ in debiles))
         reglas.append("El volumen y el ritmo VARIAN silaba a silaba (no es uniforme).")
     return {"reglas": reglas, "por_silaba": por_silaba}
+
+
+def receta_voz():
+    """EL GOLDFISH ABSTRAE LIBREMENTE la receta de imitar TU voz (sin hardcodear).
+
+    En vez de formulas fijas, le doy al modelo los DATOS de tu voz (perfil
+    promedio + energia/duracion por silaba + tus textos) y le pido que saque:
+      - reglas GENERALES de formacion (no uniformes),
+      - y una "receta": valores de las perillas que imitan tu forma de hablar.
+    Guarda la receta en `receta_voz.json` (la usan el agente y la voz).
+    Devuelve {"reglas":[...], "receta":{...}}.
+    """
+    import json as _json
+    l = _leer()
+    if not l:
+        return {"reglas": [], "receta": {}}
+    perfil = perfil_promedio() or {}
+    sil = reglas_silabas()
+    # textos de muestra (los que hay guardados en los perfiles).
+    textos = [p.get("archivo", "") for p in l][-6:]
+    datos = {"perfil": perfil, "por_silaba": sil.get("por_silaba", {}),
+             "reglas_duras": sil.get("reglas", []), "n_muestras": len(l)}
+    r = _llm_voz(
+        "Sos un FONETISTA. Te doy DATOS de como habla una persona (volumen en dB, "
+        "ritmo en silabas/seg, y la energia/duracion de CADA silaba). NO uses "
+        "formulas fijas: ABSTRAE vos las reglas de formacion de su voz (como varIA "
+        "el volumen y el ritmo entre silabas, que silabas estira, donde sube el "
+        "tono). Despues propone una RECETA para imitarla con estas perillas:\n"
+        "rate(-50..50 %), volumen(-50..50 %), env_silabas(0..1), vibrato(0..1), "
+        "vibrato_hz(2..12), jitter(0..1), pausa_coma_ms(0..400), "
+        "pausa_punto_ms(0..800), entonacion(0..2), prosodia(0..2).\n"
+        "Responde SOLO JSON: {\"reglas\":[\"...\"],\"receta\":{\"rate\":..,...}}",
+        _json.dumps(datos, ensure_ascii=False), max_tokens=600)
+    out = {"reglas": [], "receta": {}}
+    try:
+        import re as _re
+        m = _re.search(r"\{.*\}", r or "", _re.S)
+        if m:
+            d = _json.loads(m.group(0))
+            out["reglas"] = [str(x).strip()[:200] for x in (d.get("reglas") or [])][:6]
+            rec = d.get("receta") or {}
+            # limpio la receta a las perillas conocidas.
+            try:
+                import ajustes as _aj
+                out["receta"] = {k: v for k, v in rec.items() if k in _aj._DEF}
+            except Exception:  # noqa: BLE001
+                out["receta"] = rec
+    except Exception:  # noqa: BLE001
+        pass
+    if out["reglas"] or out["receta"]:
+        try:
+            with open(RECETA_F, "w", encoding="utf-8") as f:
+                _json.dump(out, f, ensure_ascii=False, indent=1)
+        except OSError:
+            pass
+    return out
+
+
+def receta_guardada():
+    """La receta de imitacion ya abstraida (o {} si no hay)."""
+    try:
+        return json.load(open(RECETA_F, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _llm_voz(sistema, user, max_tokens=500):
+    """LLM para abstraer (usa el mismo wrapper de egm)."""
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import egm as _eg
+        return _eg._llm(sistema, user, max_tokens=max_tokens)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def fraseo_para(intencion):

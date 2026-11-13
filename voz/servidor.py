@@ -679,10 +679,9 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
         try:
             import perfil_voz as _pv
             perfil = _pv.perfil_promedio()
-            if perfil:
+            _im = float(aj.get("imitador", 1.0))
+            if perfil and _im > 0:
                 # ritmo en SILABAS/seg (mejor que palabras). Base ~6 sil/seg.
-                # El IMITADOR (perilla) escala cuanto copio tu cadencia (0..1).
-                _im = float(aj.get("imitador", 1.0))
                 rs = perfil.get("ritmo_silabas_seg") or 0
                 if rs > 0:
                     base = 6.0
@@ -691,6 +690,19 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                 # volumen: de dB a un ajuste de %
                 db = perfil.get("db") or 0
                 vol = f"{int(max(-30, min(30, db + 20)) * _im):+d}%"
+            # RECETA ABSTRAIDA por el goldfish (si existe y el imitador esta ON):
+            # el modelo saco QUE perillas imitan tu voz -> las aplico aca.
+            if _im > 0:
+                try:
+                    _rec = (_pv.receta_guardada() or {}).get("receta") or {}
+                    for _k, _v in _rec.items():
+                        if _k in ("rate", "volumen"):
+                            continue          # esos ya salen del perfil
+                        if _k in aj and aj.get(_k) in (0, 0.0, 1.0):
+                            # solo si el usuario NO la toco (dejo el default).
+                            aj[_k] = _v
+                except Exception:  # noqa: BLE001
+                    pass
         except Exception as exc:
             print(f"  [perfil voz] {exc!r}")
         # PERILLAS (GUI): suman al rate/volumen del perfil.
@@ -2294,6 +2306,22 @@ class Handler(BaseHTTPRequestHandler):
                                              ensure_ascii=False))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/imitar":
+            # EL GOLDFISH ABSTRAE LIBREMENTE la receta de imitar tu voz (sin
+            # formulas hardcodeadas) y la guarda. Devuelve reglas + receta.
+            try:
+                import perfil_voz as _pv
+                out = _pv.receta_voz()
+                # guardo tambien las reglas como leccion.
+                try:
+                    import mejora as _mej
+                    _mej._agregar_leccion("\n".join(
+                        f"- (Receta de MI voz) {r}" for r in out.get("reglas", [])))
+                except Exception:  # noqa: BLE001
+                    pass
+                self._enviar(200, json.dumps(out, ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
         elif ruta == "/salud":
             self._enviar(200, json.dumps({
                 "ok": True,
@@ -2377,6 +2405,21 @@ class Handler(BaseHTTPRequestHandler):
                 d = _aj.guardar(datos.get("ajustes") or datos)
                 self._enviar(200, json.dumps({"ok": True, "ajustes": d},
                                              ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+            return
+        # /imitar NO necesita texto: el goldfish abstrae la receta de tu voz.
+        if ruta == "/imitar":
+            try:
+                import perfil_voz as _pv
+                out = _pv.receta_voz()
+                try:
+                    import mejora as _mej
+                    _mej._agregar_leccion("\n".join(
+                        f"- (Receta de MI voz) {r}" for r in out.get("reglas", [])))
+                except Exception:  # noqa: BLE001
+                    pass
+                self._enviar(200, json.dumps(out, ensure_ascii=False))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
             return

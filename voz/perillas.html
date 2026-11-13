@@ -45,6 +45,7 @@
 <div class="bar">
   <button onclick="guardar()">💾 Guardar</button>
   <button onclick="probar()">🔊 Probar voz</button>
+  <button onclick="imitar()">🧠 Imitar mi voz</button>
   <button class="sec" onclick="reiniciar()">↺ Reiniciar</button>
   <span id="estado" class="hint"></span>
 </div>
@@ -112,6 +113,18 @@ async function probar(){
   const ab=await ctx.decodeAudioData(buf);
   const s=ctx.createBufferSource(); s.buffer=ab; s.connect(ctx.destination); s.start(0);
   document.getElementById("estado").textContent="Sonando 🔊";
+}
+async function imitar(){
+  document.getElementById("estado").textContent="El goldfish esta abstrayendo tu voz…";
+  const r=await fetch("/imitar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+  const d=await r.json();
+  if(d.error){ document.getElementById("estado").textContent="Error: "+d.error; return; }
+  if(d.receta){ Object.entries(d.receta).forEach(([k,v])=>{ if(k in AJ){ AJ[k]=v;
+    const s=document.getElementById("s_"+k); if(s){ s.value=v; }
+    const l=document.getElementById("v_"+k); if(l){ l.textContent=v; } } }); }
+  await guardar();
+  document.getElementById("estado").textContent = (d.reglas&&d.reglas.length)
+    ? ("Listo 🧠 " + d.reglas.slice(0,2).join(" · ")) : "No habia datos suficientes.";
 }
 cargar();
 </script>
