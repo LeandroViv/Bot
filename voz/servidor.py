@@ -561,6 +561,47 @@ def sintetizar_edge(texto, voz=None):
         return None
 
 
+def _aplicar_cadencia(a, sr, perfil=None):
+    """Ajusta RITMO (velocidad) y VOLUMEN para imitar la cadencia del usuario.
+
+    Para motores que NO tienen rate/volume nativo (Piper). NO toca el timbre.
+    `a` viene en escala int16 (float32).
+    """
+    import numpy as _np
+    if perfil is None:
+        try:
+            import perfil_voz as _pv
+            perfil = _pv.perfil_promedio()
+        except Exception:  # noqa: BLE001
+            perfil = None
+    if not perfil:
+        return a
+    # 1) RITMO: el usuario promedio habla ~2.5 pal/seg.
+    r = perfil.get("ritmo_palabras_seg") or 0
+    if r > 0:
+        factor = max(0.75, min(1.35, r / 2.5))   # mas lento/rápido, acotado
+        if abs(factor - 1.0) > 0.03 and len(a) > 1:
+            n = max(1, int(len(a) / factor))
+            idx = _np.clip((_np.arange(n) * factor).astype(int), 0, len(a) - 1)
+            a = a[idx]
+    # 2) VOLUMEN: de dB del usuario a una ganancia acotada (+-6 dB).
+    db = perfil.get("db") or 0
+    gan = 10 ** (max(-6, min(6, db + 20)) / 20.0)
+    return _np.clip(a * gan, -32768, 32767)
+
+
+def _resumen_cadencia():
+    """Resumen del perfil de cadencia (para /salud): n, ritmo, db."""
+    try:
+        import perfil_voz as _pv
+        p = _pv.perfil_promedio()
+        if not p:
+            return "sin datos"
+        return f"n={p.get('n')} ritmo={p.get('ritmo_palabras_seg')} db={p.get('db')}"
+    except Exception:  # noqa: BLE001
+        return "n/d"
+
+
 def sintetizar(texto, ronco=None):
     """Devuelve los bytes de un WAV con la voz Piper, o None.
 
@@ -591,6 +632,14 @@ def sintetizar(texto, ronco=None):
                 pcm = a.astype(_np.int16).tobytes()
         except Exception as exc:  # noqa: BLE001
             print(f"  [ronco] fallo: {exc!r}")
+    # CADENCIA del usuario (ritmo + volumen). Asi Piper tambien imita como habla.
+    try:
+        import numpy as _np
+        a = _np.frombuffer(pcm, dtype=_np.int16).astype(_np.float32)
+        a = _aplicar_cadencia(a, sr)
+        pcm = a.astype(_np.int16).tobytes()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [cadencia] fallo: {exc!r}")
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)
@@ -1243,6 +1292,8 @@ def _usar_herramienta(texto, historial=None):
                         "intervenciones": _r.get("dialogo", [])}
                 # En VOZ, acoto: no leer un muro. Prioriza criticas + rectificaciones.
                 _out = _eg.render_dialogo(_dlg, "voz", max_inter=7, max_chars=1100)
+                if _r.get("consenso"):
+                    _out += " " + _eg.render_consenso(_r["consenso"], "voz")
                 if _r.get("preguntas"):
                     _out += " Preguntas que tu idea no responde: " + \
                             "; ".join(_r["preguntas"])
@@ -1643,7 +1694,9 @@ class Handler(BaseHTTPRequestHandler):
                 "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "nvidia->llm7->ollama->openrouter",
                 "voz": os.path.isfile(VOZ_PATH),
                 "oido": "whisper-local",
-                "voz_motor": "piper-local",
+                "cadencia": _resumen_cadencia(),
+                "voz_motor": ("edge" if os.environ.get("VOZ_MOTOR", "edge") == "edge"
+                              else "piper-local"),
                 "agente_cerebro": _cerebros_agente()[0]["model"],
             }))
         else:
@@ -1673,16 +1726,26 @@ class Handler(BaseHTTPRequestHandler):
             # cada charla, para aprender como habla. Con tope, no llena.
             try:
                 import perfil_voz as _pv
-                _wavtmp = "/tmp/oido_perfil.wav"
-                open(_wavtmp, "wb").write(wav)
-                _pv._guardar(_pv.analizar(_wavtmp))
-            except Exception as exc:
-                print(f"  [perfil] {exc!r}")
+                _audtmp = "/tmp/oido_perfil.bin"
+                open(_audtmp, "wb").write(wav)
+                # El ritmo necesita las PALABRAS: analizo DESPUES de transcribir.
+                _perfil_pendiente = _audtmp
+            except Exception as exc:  # noqa: BLE001
+                log(f"perfil: no pude guardar el audio ({exc!r})")
+                _perfil_pendiente = None
             try:
                 transcripcion = transcribir(wav)
             except Exception as exc:  # noqa: BLE001
                 log(f"oido fallo: {exc!r}")
                 transcripcion = None
+            # Ahora si: analizo el perfil con el TEXTO (para el ritmo pal/seg).
+            if _perfil_pendiente:
+                try:
+                    import perfil_voz as _pv
+                    _pv._guardar(_pv.analizar(_perfil_pendiente, texto=transcripcion))
+                    log("perfil de voz guardado")
+                except Exception as exc:  # noqa: BLE001
+                    log(f"perfil fallo: {exc!r}")
             # Sin voz -> devuelvo vacio (no error): el celu sigue escuchando.
             self._enviar(200, json.dumps({"texto": transcripcion or ""}))
             return

@@ -525,6 +525,9 @@ def criticar_idea(idea, cuantos=3):
 
     # El DIALOGO: critican y se RECTIFICAN entre si (mismo mecanismo que el codigo).
     dlg = dialogar(idea, panel, que="idea")
+    # CONSENSO ENTRE ELLOS ANTES DE RESPONDER: de las criticas que quedaron en pie
+    # saco el acuerdo final (esto es el "filtro" previo a mandarte la respuesta).
+    cons = consensuar(idea, dlg, que="idea")
     criticas = []
     for it in dlg["intervenciones"]:
         if it["tipo"] == "critica":
@@ -536,13 +539,13 @@ def criticar_idea(idea, cuantos=3):
                              "critica": f"({it['tipo']}) {it['texto']}"})
     txt_criticas = [f"[{c['goldfish']}] {c['critica']}" for c in criticas]
 
-    # Las PREGUNTAS dependen de las criticas.
+    # Las PREGUNTAS dependen de las criticas EN PIE (ya filtradas por el consenso).
     preguntas = []
     rp = _llm(
         "Sos un Goldfish. Te doy una idea del usuario y las criticas que ya "
         "recibio. Escribi 3 PREGUNTAS concretas que la idea NO responde y que "
         "hay que contestar antes de arrancar. Una por linea, empezando con '- '.",
-        f"IDEA:\n{idea}\n\nCriticas:\n" + "\n".join(txt_criticas),
+        f"IDEA:\n{idea}\n\nCriticas:\n" + "\n".join(dlg.get("criticas", txt_criticas)),
         max_tokens=250)
     if rp:
         preguntas = [ln.strip()[2:].strip() for ln in rp.splitlines()
@@ -553,7 +556,8 @@ def criticar_idea(idea, cuantos=3):
     except Exception:  # noqa: BLE001
         pass
     return {"panel": dlg["panel"], "criticas": criticas, "preguntas": preguntas,
-            "dialogo": dlg["intervenciones"], "rondas": dlg["rondas"]}
+            "dialogo": dlg["intervenciones"], "rondas": dlg["rondas"],
+            "consenso": cons}
 
 
 def parece_idea(texto):
@@ -571,7 +575,11 @@ def parece_idea(texto):
                 "se me ocurre", "mi idea es", "mi plan es", "que te parece si",
                 "tengo una idea", "podriamos hacer", "podríamos hacer",
                 "quiero empezar", "quiero montar", "quiero invertir en",
-                "me conviene", "vale la pena", "como ves", "cómo ves")
+                "me conviene", "vale la pena", "como ves", "cómo ves",
+                # Pedidos de OPINION sobre CUALQUIER tema (politica, etc.).
+                "que opinas de", "qué opinás de", "que opina de", "que pensas de",
+                "qué pensás de", "que piensas de", "tu opinion sobre",
+                "tu opinión sobre", "que opinas sobre", "qué opinás sobre")
     return any(g in t for g in gatillos)
 
 

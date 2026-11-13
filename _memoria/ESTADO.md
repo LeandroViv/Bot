@@ -1002,3 +1002,30 @@ la agenda me transmita consenso".
   - Voz: idem (abrir/responder/cerrar), salida acotada para leer.
   - Sin regresion: "criticame mi plan..." sigue siendo de UNA vez; "que tengo hoy"
     responde normal.
+
+## CONSENSO ANTES DE RESPONDER + CUALQUIER TEMA + CADENCIA (2026-11-13)
+El usuario pidio tres cosas:
+### 1) La respuesta pasa por un FILTRO: los Goldfish consensuan ANTES de mandarla
+- `criticar_idea()` ahora calcula `egm.consensuar(idea, dlg)` y devuelve `consenso`.
+  El dialogo se arma y RECIEN DESPUES se manda la respuesta (criticas + consenso).
+- El consenso sale con: acuerdos / desacuerdos / acciones / conclusion.
+- Se muestra en VOZ (`render_consenso(..., "voz")`), AGENDA y BOT.
+### 2) Sirve para LO QUE SEA (opiniones, no solo ideas propias)
+- `parece_idea()` sumo gatillos de OPINION: "que opinas de", "que pensas de",
+  "que piensas de", "tu opinion sobre"... Asi "que opinas de la nueva ley de
+  alquileres" dispara el panel y DIALOGAN (probado: panel de 6 goldfish).
+### 3) VOZ: imitar la CADENCIA del usuario (dB + ritmo) — ARREGLADO DE RAIZ
+- **BUG**: `/oido` recibe el audio CRUDO (webm/opus) pero se guardaba como `.wav`
+  y `wave.open()` fallaba -> **NUNCA se guardaba el perfil** -> `perfiles_voz.json`
+  quedaba VACIO -> la cadencia NUNCA se aplicaba. Eso es lo que faltaba.
+- **FIX**: `perfil_voz.analizar()` ahora decodifica webm/opus con PyAV (`_decodificar`),
+  y el `/oido` analiza DESPUES de transcribir, pasandole el TEXTO -> asi saca el
+  RITMO (palabras/seg). Probado: webm real -> db -17.0, ritmo 3.92 (antes 0).
+- **Piper tambien imita la cadencia**: `_aplicar_cadencia()` (ritmo + volumen) en
+  `sintetizar()`. Antes solo edge-tts la aplicaba; ahora los dos motores.
+- `/salud` muestra `cadencia` (n/ritmo/db) y `voz_motor` real (edge).
+- El motor activo es **edge-tts** (`es-AR-TomasNeural`) -> rate/volumen desde el
+  perfil. Ej con perfil de prueba: ritmo 3.92 -> rate +35%, db -17 -> vol +3%.
+- **PENDIENTE**: el perfil arranca VACIO (limpie los de prueba). Se llena SOLO
+  cuando Leandro habla por la pagina de voz (Android manda el audio a /oido).
+  A los ~5-10 turnos de voz, la cadencia ya se nota.

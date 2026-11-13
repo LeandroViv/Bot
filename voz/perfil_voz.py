@@ -41,15 +41,57 @@ def _guardar(perfil):
     return len(l)
 
 
-def analizar(archivo, texto=None):
-    """Saca el perfil de la voz: dB (volumen), ritmo (palabras/seg) y armonicos."""
+def _decodificar(archivo):
+    """Devuelve (mono float32, sample_rate) de un wav O de un webm/opus.
+
+    OJO: la pagina manda el audio CRUDO (webm/opus) a /oido, no un wav. Antes
+    se guardaba como .wav y `wave.open` fallaba -> NUNCA se guardaba el perfil
+    (por eso la cadencia no se aplicaba). Aca lo decodifico con PyAV.
+    """
     import numpy as np
-    w = wave.open(archivo)
-    sr = w.getframerate()
-    a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32)
+    # 1) Intento wav puro (rapido, sin dependencias).
+    try:
+        w = wave.open(archivo)
+        sr = w.getframerate()
+        a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32)
+        return a, sr
+    except Exception:  # noqa: BLE001
+        pass
+    # 2) webm/opus u otro: decodifico con PyAV.
+    import av
+    cont = av.open(archivo)
+    frames, sr = [], None
+    for fr in cont.decode(audio=0):
+        sr = fr.sample_rate
+        arr = fr.to_ndarray()
+        if arr.ndim > 1:
+            arr = arr.mean(axis=0)
+        frames.append(arr.astype(np.float32))
+    cont.close()
+    if not frames or not sr:
+        raise ValueError("no pude decodificar el audio")
+    a = np.concatenate(frames)
+    if np.abs(a).max() > 1.5:      # venia en int16
+        a = a / 32768.0
+    return a, sr
+
+
+def analizar(archivo, texto=None):
+    """Saca el perfil de la voz: dB (volumen), ritmo (palabras/seg) y armonicos.
+
+    Acepta wav o webm/opus (lo que manda el navegador).
+    """
+    import numpy as np
+    a, sr = _decodificar(archivo)
+    if sr != 16000 and sr > 0:
+        # Normalizo a 16k (mas rapido y estable para el FFT).
+        n = int(len(a) * 16000 / sr)
+        a = a[(np.arange(n) * sr / 16000).astype(int)]
+        sr = 16000
     dur = len(a) / sr
-    # 1) VOLUMEN en dB
-    rms = np.sqrt((a ** 2).mean()) / 32768.0
+    # 1) VOLUMEN en dB. Normalizo la escala: int16 (wav) -> /32768; float (webm) ya esta.
+    escala = 32768.0 if np.abs(a).max() > 1.5 else 1.0
+    rms = np.sqrt((a ** 2).mean()) / escala
     db = 20 * np.log10(rms + 1e-9)
     # 2) RITMO de palabras (palabras / segundo)
     palabras = len((texto or "").split())

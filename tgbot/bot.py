@@ -249,6 +249,8 @@ async def cmd_criticar(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     txt = egm.render_dialogo({"panel": r.get("panel", []),
                               "intervenciones": r.get("dialogo", [])}, "texto")
+    if r.get("consenso"):
+        txt += "\n\n" + egm.render_consenso(r["consenso"], "texto")
     if r.get("preguntas"):
         txt += "\n\n\U0001F4AC *Preguntas que tu idea no responde:*\n"
         txt += "\n".join(f"– {p}" for p in r["preguntas"])

@@ -185,6 +185,8 @@ def chatear(mensaje, adjuntos=None, historial=None):
                 _dlg = {"panel": _r.get("panel", []),
                         "intervenciones": _r.get("dialogo", [])}
                 _out = _eg.render_dialogo(_dlg, "texto")
+                if _r.get("consenso"):
+                    _out += "\n\n" + _eg.render_consenso(_r["consenso"], "texto")
                 if _r.get("preguntas"):
                     _out += "\n\n**Preguntas que tu idea no responde:**\n" + \
                             "\n".join(f"- {p}" for p in _r["preguntas"])
