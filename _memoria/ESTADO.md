@@ -1246,3 +1246,24 @@ para aconsejarme".
   "Registra cada gasto chiquito durante una semana...".
 - La web ya se usaba (`_buscar_web`); ahora el ciclo es web -> hechos -> REFLEXION
   (consejos) -> conocimiento -> consejo al usuario.
+
+## ALIMENTADOR HISTORICO: CAUSALIDAD REAL -> MUNDO + CONSEJOS (2026-11-13)
+El usuario: "que el mundo tenga un alimentador historico de politica/economia/
+ciencia que se active por la web; que de ahi tome VARIABLES para saber FLUJOS
+CAUSALES y aplicarlas en el mundo simulado, para que lo que ocurra tenga ASIDERO".
+- NUEVO `tgbot/historia.py`: alimentador historico.
+  - `alimentar(tema)`: busca el tema REAL en la web (`_buscar_web`) y saca
+    (a) LECCIONES reales -> universidad (depto Historia) + mejora + abstraer;
+    (b) VARIABLES CAUSALES: reglas {factor, efecto, direccion, fuerza, umbral}
+    mapeadas a los campos del pais (inflacion/estabilidad/pib/militar/poblacion).
+  - `variables()`: las reglas que usa el MOTOR del mundo.
+  - `pistas()`: causalidades para los goldfish espontaneos (razonar/aconsejar).
+  - TEMAS reales precargados (inflacion, caida de imperios, guerras, dictaduras,
+    ciclos, deuda, corrupcion, teoria de juegos, revoluciones, instituciones...).
+  - Se ACTIVA por voz: "activa el alimentador historico" (alimenta 3 temas).
+  - AUTO: el vigilante alimenta 1 tema por hora si esta activo (`alimentar_si_toca`).
+- MUNDO: el `_motor()` ahora aplica las REGLAS CAUSALES reales (si el factor
+  supera el umbral, el efecto sube/baja). Asi lo que pasa TIENE ASIDERO.
+- PROBADO EN VIVO: activado -> 3 temas, 4 reglas reales
+  (inflacion->estabilidad baja si >10; pib->estabilidad; poblacion->pib...);
+  lecciones reales guardadas (inflacion: demanda/costes, desalienta inversion...).

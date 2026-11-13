@@ -1283,6 +1283,14 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             sistema_extra = (sistema_extra or "") + mp
     except Exception:  # noqa: BLE001
         pass
+    # HISTORIA/ECONOMIA: causalidades reales (alimentador historico) para razonar.
+    try:
+        import historia as _hist
+        hp = _hist.pistas(texto)
+        if hp:
+            sistema_extra = (sistema_extra or "") + hp
+    except Exception:  # noqa: BLE001
+        pass
     _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
     try:
         r = _pensar_crudo(texto, historial)
@@ -1504,6 +1512,19 @@ def _usar_herramienta(texto, historial=None):
             return ("Listo, active la universidad de los goldfish. Ya estudiaron "
                     f"{_r.get('tema')} y lo incorporaron: "
                     + "; ".join(_r.get("hechos", [])[:3]))
+        # ALIMENTADOR HISTORICO: aprende historia/economia reales de la web.
+        try:
+            import historia as _hist
+            if _hist.parece_alimentar(texto):
+                _hist.activar()
+                _rs = _hist.alimentar_varios(3)
+                log(f"📚 alimentador historico ACTIVADO ({len(_rs)} temas)")
+                return _hist.resumen("voz")
+            if _hist.parece_desactivar(texto):
+                _hist.desactivar()
+                return "Listo, pause el alimentador historico."
+        except Exception as _eh:  # noqa: BLE001
+            log(f"historia fallo: {_eh!r}")
         if _uni.parece_desactivacion(texto):
             _uni.desactivar()
             log("🎓 universidad DESACTIVADA")

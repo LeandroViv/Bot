@@ -414,6 +414,22 @@ def _motor(paises, intenciones, turno):
             d_est -= 1
         cambios.append({"pais": n, "inflacion": round(rnd.uniform(-1, 2), 1),
                         "estabilidad": d_est, "pib": round(rnd.uniform(-1, 1.5), 1)})
+    # 2b) REGLAS CAUSALES REALES (alimentador historico): si el factor supera el
+    #     umbral, el efecto sube/baja. Asi lo que pasa tiene ASIDERO en historia.
+    try:
+        import historia as _hist
+        for r in _hist.variables():
+            for n, p in paises.items():
+                base = p.get(r["factor"])
+                if base is None:
+                    continue
+                if (r["direccion"] < 0 and base > r["umbral"]) or \
+                   (r["direccion"] > 0 and base < r["umbral"]):
+                    delta = r["fuerza"] * (1 if r["efecto"] in ("pib", "poblacion")
+                                           else 1)
+                    cambios.append({"pais": n, r["efecto"]: delta})
+    except Exception:  # noqa: BLE001
+        pass
     # 3) GUERRAS: el mas fuerte gana; el perdedor puede ser ANEXADO.
     for a, ob in list(objetivos.items()):
         if a not in paises or ob not in paises:

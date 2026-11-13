@@ -73,6 +73,11 @@ try:
     if rm:
         print(f"mundo: turno {rm.get('turno')} - {rm.get('cronica','')[:120]}")
         _m.enviar_cronica(rm)       # manda la cronica por Telegram
+    # HISTORIA: si el alimentador esta activo, aprende un tema real de la web.
+    import historia as _h
+    rh = _h.alimentar_si_toca(3600)   # cada 1 h
+    if rh:
+        print(f"historia: alimente '{rh.get('tema')}' ({len(rh.get('reglas', []))} reglas)")
 except Exception as e:
     print(f"universidad fallo: {e!r}")
 PY
