@@ -1275,6 +1275,14 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             sistema_extra = (sistema_extra or "") + up
     except Exception:  # noqa: BLE001
         pass
+    # MUNDO: si el tema es geopolitica, le paso el estado de la simulacion.
+    try:
+        import mundo as _mundo
+        mp = _mundo.pistas(texto)
+        if mp:
+            sistema_extra = (sistema_extra or "") + mp
+    except Exception:  # noqa: BLE001
+        pass
     _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
     try:
         r = _pensar_crudo(texto, historial)
@@ -1472,6 +1480,23 @@ def _usar_herramienta(texto, historial=None):
         import sys as _su
         _su.path.insert(0, "/workspace/tgbot")
         import universidad as _uni
+        import mundo as _mundo
+        # MUNDO DE LOS GOLDFISH: simular paises/regimenes/economia que evolucionan.
+        if _mundo.parece_activar(texto):
+            _d = _mundo.crear_mundo()
+            log(f"🌍 mundo creado ({len(_d.get('paises', {}))} paises)")
+            return _mundo.contar("voz")
+        if _mundo.parece_desactivar(texto):
+            _dd = _mundo._leer()
+            _dd["activo"] = False
+            _mundo._guardar(_dd)
+            return "Listo, pause el mundo de los goldfish. Queda guardado para seguir."
+        if _mundo.parece_paso(texto) and _mundo.existe():
+            _r = _mundo.paso()
+            log(f"🌍 mundo turno {_r.get('turno')}")
+            return _mundo.contar("voz")
+        if _mundo.parece_contar(texto) and _mundo.existe():
+            return _mundo.contar("voz")
         if _uni.parece_activacion(texto):
             _uni.activar()
             _r = _uni.estudiar()   # ya arranca a estudiar un tema

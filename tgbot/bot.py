@@ -424,6 +424,23 @@ async def cmd_estudiar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(txt[:3900], parse_mode="Markdown")
 
 
+async def cmd_mundo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/mundo [nuevo|turno|ver] -> simula paises/regimenes que evolucionan."""
+    import mundo as _m
+    partes = (update.message.text or "").split(maxsplit=1)
+    arg = partes[1].strip().lower() if len(partes) > 1 else ""
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    if arg in ("nuevo", "crear", "reset", "reiniciar") or not _m.existe():
+        _m.crear_mundo()
+        await update.message.reply_text(_m.contar("texto")[:3900], parse_mode="Markdown")
+        return
+    if arg in ("turno", "avanzar", "pasa", "paso"):
+        _m.paso()
+        await update.message.reply_text(_m.contar("texto")[:3900], parse_mode="Markdown")
+        return
+    await update.message.reply_text(_m.contar("texto")[:3900], parse_mode="Markdown")
+
+
 async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/soy_msg -> (en el bot de MENSAJES) guarda tu chat para los avisos."""
     import bots as B
@@ -616,6 +633,7 @@ async def al_arrancar(app: Application):
             BotCommand("cerrar", "Cerrar la critica y ver el consenso"),
             BotCommand("universidad", "Universidad de los Goldfish (on/off)"),
             BotCommand("estudiar", "Que los Goldfish estudien un tema"),
+            BotCommand("mundo", "Mundo simulado de Goldfish (nuevo/turno/ver)"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
             BotCommand("codigo", "Que los Goldfish miren el codigo"),
             BotCommand("optimizar", "Proponer una mejora"),
@@ -651,6 +669,7 @@ def main():
     app.add_handler(CommandHandler("cerrar", cmd_cerrar))
     app.add_handler(CommandHandler("universidad", cmd_universidad))
     app.add_handler(CommandHandler("estudiar", cmd_estudiar))
+    app.add_handler(CommandHandler("mundo", cmd_mundo))
     app.add_handler(CommandHandler("codigo", cmd_codigo))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.

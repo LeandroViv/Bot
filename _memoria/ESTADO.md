@@ -1188,3 +1188,27 @@ cuando aparecen goldfish espontaneos toman el conocimiento de esos departamentos
 - PROBADO: "estudien sobre la inflacion" -> depto economia; "pintura barroca" ->
   depto arte. "contame de la pintura barroca" -> usa lo de arte (claroscuro,
   Rembrandt). "que estudiaste" -> lista los departamentos.
+
+## MUNDO DE LOS GOLDFISH (2026-11-13)
+El usuario: "simular mundo de goldfish con monarquias, democracias... dinamico
+con historias continuadas; que aprendan y guarden de ahi; que se active cuando lo
+pido; snapshots para seguir y que evolucionen; economia y politica; paises y
+regimenes dinamicos que interactuan; que me cuenten como va".
+- NUEVO `tgbot/mundo.py`: SIMULACION CONTINUADA.
+  - `crear_mundo(n)`: el ELEPHANT funda N paises con REGIMEN (monarquia,
+    democracia, republica, dictadura, teocracia...), lider, poblacion, pib,
+    inflacion, estabilidad, militar y RELACIONES entre todos.
+  - `paso()`: un TURNO. Cada pais decide segun SU regimen; un ARBITRO resuelve
+    comercio/alianzas/tensiones/guerras/cambios de regimen y ajusta economia.
+    Si el arbitro no devuelve cronica, hay FALLBACK con las intenciones.
+  - SNAPSHOT: `memoria/mundo.json` (turno, paises, historia) -> se puede SEGUIR.
+    Cronica legible: `memoria/mundo.md`.
+  - APRENDE: cada turno se guarda como conocimiento en el depto HISTORIA
+    (universidad + mejora) -> los goldfish espontaneos lo toman.
+  - `pistas()`: si el tema es geopolitica, le pasa el estado del mundo a `pensar()`.
+- Como se usa:
+  - VOZ/chat: "activa el mundo" / "pasa un turno" / "como va el mundo" / "apaga el mundo".
+  - BOT: `/mundo [nuevo|turno|ver]` (en el menu).
+- PROBADO EN VIVO: fundo 4 paises (monarquia, democracia parlamentaria, teocracia,
+  dictadura militar); "pasa un turno" -> turno 1, 2; cronica con las acciones de
+  cada regimen; guardado en depto Historia.
