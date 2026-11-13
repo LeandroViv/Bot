@@ -470,16 +470,34 @@ async def cmd_depurar(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def cmd_debate(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """/debate <tema> -> pensadores reales (keynesiano, monetarista...) debaten."""
+    """/debate [escuela|disciplina] <tema> -> pensadores/disciplinas debaten.
+
+    Guarda el debate como leccion. 'aprender <tema>' incorpora escuelas via web."""
     import pensadores as _pen
     partes = (update.message.text or "").split(maxsplit=1)
     if len(partes) < 2 or len(partes[1].strip()) < 3:
         await update.message.reply_text(
-            "Decime el tema y los pensadores debaten:\n`/debate la inflacion`")
+            "Decime el tema y debaten:\n`/debate la inflacion`\n"
+            "`/debate disciplina construir un puente`\n"
+            "`/debate aprender filosofia de la ciencia`")
         return
-    tema = partes[1].strip()
+    arg = partes[1].strip()
+    low = arg.lower()
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
-    r = _pen.debatir(tema, None, "texto")
+    if low.startswith("aprender"):
+        tema = arg[len("aprender"):].strip() or arg
+        n = _pen.aprender(tema)
+        await update.message.reply_text(
+            (f"Incorpore {n} escuelas nuevas sobre {tema} desde la web." if n
+             else "No encontre escuelas nuevas para incorporar."))
+        return
+    modo = "escuela"
+    if low.startswith("disciplina"):
+        modo = "disciplina"; arg = arg[len("disciplina"):].strip()
+    elif low.startswith("escuela"):
+        arg = arg[len("escuela"):].strip()
+    arg = _pen._tema_limpio(arg) or arg
+    r = _pen.debatir(arg, modo, None, "texto")
     if r.get("error"):
         await update.message.reply_text(r["error"]); return
     await update.message.reply_text(_pen.render(r, "texto")[:3900], parse_mode="Markdown")

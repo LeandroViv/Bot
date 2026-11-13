@@ -1546,12 +1546,13 @@ def _usar_herramienta(texto, historial=None):
                 "esta bien", "está bien", "es mejor", "o es mejor", "cual es mejor",
                 "cuál es mejor", "deberia", "debería", "que harias", "qué harías")))
             if _expl or _parece_preg:
-                _conv, _esc = (True, None) if _expl else _pen.conviene(texto)
-                if _conv:
-                    _tema = _pen._clave(texto)[:80] or "el tema"
-                    _r = _pen.debatir(_tema, _esc, "voz")
+                _modo, _tema2, _debatir = (("escuela", "", True) if _expl
+                                           else _pen.conviene(texto))
+                if _debatir:
+                    _tema = (_tema2 or _pen._tema_limpio(texto))[:80] or "el tema"
+                    _r = _pen.debatir(_tema, _modo, None, "voz")
                     if _r and not _r.get("error"):
-                        log(f"🧠 debate de pensadores: {_r.get('panel')}")
+                        log(f"🧠 debate {_modo}: {_r.get('panel')}")
                         return _pen.render(_r, "voz")[:1200]
         except Exception as _ep:  # noqa: BLE001
             log(f"pensadores fallo: {_ep!r}")

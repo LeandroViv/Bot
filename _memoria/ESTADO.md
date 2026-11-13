@@ -1344,3 +1344,23 @@ goldfish por disciplina o por escuela; reporte narrativo tambien a telegram".
 - Bot `/debate <tema>`: genera y debate.
 - NARRATIVO A TELEGRAM: cuando se manda el reporte grafico, ADEMAS va el narrativo
   por Telegram. Y "resumen narrativo" manda solo el narrativo. PROBADO (llego).
+
+## DEBATE -> LECCION + MODO (escuela/disciplina) + ABIERTO A WEB (2026-11-13)
+El usuario: "que el debate se guarde como leccion; que el modelo diga si discuten
+el economista con el ingeniero o si debaten escuelas economicas (disciplina vs
+disciplina o escuela vs escuela); y que el sistema sea abierto a incorporar
+escuelas via web".
+- `pensadores.conviene(texto)` ahora devuelve (MODO, tema, debatir): el MODELO
+  decide si el debate es "escuela" (misma disciplina: Keynes vs Friedman) o
+  "disciplina" (distinta: Ingeniero vs Economista). Voz: si parece pregunta de
+  opinion, decide y debate; si no, contesta normal.
+- `debatir()` GUARDA LECCION: `_guardar_leccion()` -> mejora (`(Debate/modo: tema
+  | panel) acuerdan/discuten/conclusion`) + apunte en universidad. Asi los
+  espontaneos aprenden de las escuelas que debatieron.
+- `aprender(tema)`: ABIERTO -> busca en la WEB escuelas/pensadores nuevos y los
+  INCORPORA a `memoria/escuelas.json` (cache por tema).
+- `_tema_limpio()`: saca el tema real ("che que debatan sobre X" -> "X").
+- NO cachear el fallback (si el modelo falla/429, reintenta de verdad).
+- Bot `/debate [escuela|disciplina] <tema>` y `/debate aprender <tema>`.
+- PROBADO: disciplinas -> Ingeniero Civil/Economista/Ambientalista; escuelas
+  fisica -> Copenhague/Muchos Mundos/Bohm; lecciones de debate guardadas.
