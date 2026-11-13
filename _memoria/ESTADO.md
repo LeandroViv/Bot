@@ -1135,3 +1135,26 @@ usa pero el oido necesita diccionario".
 - El GOLDFISH AUDITIVO sabe que es rioplatense: NO "corrige" che/voseo/imperativos
   a castellano neutro (si no, 'arreglaba' palabras validas).
 - PROBADO: el oido carga prompt+hotwords (128); transcribe con el diccionario.
+
+## UNIVERSIDAD DE LOS GOLDFISH (2026-11-13)
+El usuario: "yo pondria una universidad de los goldfish que si la activo los
+goldfish salgan a aprender e incorporen conocimientos".
+- NUEVO `tgbot/universidad.py`: MODO de estudio. Al activarlo, los goldfish
+  eligen un TEMA (curriculum), consiguen MATERIAL (web + lo que saben), un PANEL
+  saca APUNTES (hechos/reglas), un CRITICO descarta los flojos/dudosos (no
+  incorporar humo) y lo GUARDAN.
+- INCORPORA en los tres lugares que ya alimentan las respuestas:
+  `mejora._agregar_leccion` (lo usa `pistas()` en `pensar()`), `abstraer.
+  guardar_concepto` (conceptos) y los APUNTES (`memoria/universidad.jsonl`/`.md`).
+  Asi, lo que estudia, lo usa despues SOLO en cualquier canal.
+- Como se usa:
+  - VOZ/chat: "activa la universidad de los goldfish" / "que estudien sobre X" /
+    "apaga la universidad" / "que estudiaste en la universidad".
+  - BOT: `/universidad [on|off]` y `/estudiar <tema>` (en el menu).
+  - PERIODICO: si esta ACTIVA, el `vigilante.sh` estudia un tema nuevo cada 20 min
+    (`universidad.estudiar_si_toca`), de a poco, sin gastar de golpe.
+- Archivos: `memoria/universidad.jsonl` (apuntes), `universidad.md` (legible),
+  `universidad.estado` (activa + temas + ultimo_estudio).
+- PROBADO: activar -> estudio "Protocolo de saludo rioplatense"; "que estudien
+  sobre la historia del tango" -> 3 hechos; el critico descarto un dato falso.
+  Se guardaron 7 lecciones + 2 apuntes. "que estudiaste" -> lista los temas.

@@ -1457,6 +1457,37 @@ def _proximo_momento(hora_txt):
 
 def _usar_herramienta(texto, historial=None):
     """El MODELO decide que hacer (vibe coding). Ejecuta y devuelve texto o None."""
+    # UNIVERSIDAD DE LOS GOLDFISH: activar/desactivar, pedir que estudien, o ver
+    # lo que saben. Los goldfish salen a aprender (web + modelo) y lo INCORPORAN.
+    try:
+        import sys as _su
+        _su.path.insert(0, "/workspace/tgbot")
+        import universidad as _uni
+        if _uni.parece_activacion(texto):
+            _uni.activar()
+            _r = _uni.estudiar()   # ya arranca a estudiar un tema
+            log(f"🎓 universidad ACTIVADA; estudie: {_r.get('tema')}")
+            return ("Listo, active la universidad de los goldfish. Ya estudiaron "
+                    f"{_r.get('tema')} y lo incorporaron: "
+                    + "; ".join(_r.get("hechos", [])[:3]))
+        if _uni.parece_desactivacion(texto):
+            _uni.desactivar()
+            log("🎓 universidad DESACTIVADA")
+            return "Listo, pause la universidad de los goldfish."
+        if _uni.parece_estudio(texto):
+            _tema = _uni._tema_de(texto) or None
+            _r = _uni.estudiar(_tema)
+            log(f"🎓 estudie: {_r.get('tema')} ({len(_r.get('hechos', []))} hechos)")
+            if not _r.get("hechos"):
+                return "Fui a estudiar pero no encontre material util, che."
+            return ("Fui a estudiar " + str(_r.get("tema")) + " y aprendi: "
+                    + "; ".join(_r.get("hechos", [])[:4]))
+        if any(k in (texto or "").lower() for k in ("que sabes de la universidad",
+                                                    "que aprendieron los goldfish",
+                                                    "que estudiaste", "que sabe la universidad")):
+            return _uni.resumen("voz")
+    except Exception as _e:  # noqa: BLE001
+        log(f"universidad fallo: {_e!r}")
     # CRITICAR IDEA: sin comando. Si el usuario TIRA UNA IDEA (parece_idea), el
     # agente la critica directo con el panel EGM. Si ademas dice "criticame",
     # tambien entra aca.

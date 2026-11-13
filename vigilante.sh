@@ -56,6 +56,22 @@ fi
 
 bash /workspace/podar_charlas.sh 1500 >> "$LOG" 2>&1
 
+# 8) UNIVERSIDAD DE LOS GOLDFISH: si esta ACTIVA, estudia un tema nuevo cada
+#    tanto (el modo se prende/apaga por voz). Aprende de a poco, no de golpe.
+if [ -f /workspace/tgbot/universidad.py ]; then
+  python3 - <<'PY' >> "$LOG" 2>&1
+import sys
+sys.path.insert(0, "/workspace/tgbot")
+try:
+    import universidad as u
+    r = u.estudiar_si_toca(1200)   # cada 20 min
+    if r:
+        print(f"universidad: estudie {r.get('tema')} ({len(r.get('hechos', []))} hechos)")
+except Exception as e:
+    print(f"universidad fallo: {e!r}")
+PY
+fi
+
 sleep 6
 echo "--- estado ---" >> "$LOG"
 for p in 12000 12001; do printf "%s " "$p"; curl -s -m 3 -o /dev/null -w "%{http_code}\n" http://127.0.0.1:$p/salud >> "$LOG"; done

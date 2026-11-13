@@ -386,6 +386,44 @@ async def cmd_cerrar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(r["texto"][:3900], parse_mode="Markdown")
 
 
+async def cmd_universidad(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/universidad [on|off] -> prende/apaga la universidad, o muestra que saben."""
+    import universidad as _u
+    partes = (update.message.text or "").split(maxsplit=1)
+    arg = partes[1].strip().lower() if len(partes) > 1 else ""
+    if arg in ("on", "activar", "prender", "activá", "activa"):
+        _u.activar()
+        await update.message.reply_text(
+            "Universidad ACTIVADA. Los goldfish van a estudiar solos cada tanto. "
+            "Pedime `/estudiar <tema>` para un tema puntual.")
+        return
+    if arg in ("off", "desactivar", "apagar", "apagá", "pausar"):
+        _u.desactivar()
+        await update.message.reply_text("Universidad PAUSADA.")
+        return
+    await update.message.reply_text(_u.resumen("texto")[:3900], parse_mode="Markdown")
+
+
+async def cmd_estudiar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/estudiar <tema> -> los goldfish salen a aprender el tema y lo incorporan."""
+    import universidad as _u
+    partes = (update.message.text or "").split(maxsplit=1)
+    if len(partes) < 2 or len(partes[1].strip()) < 3:
+        await update.message.reply_text(
+            "Decime el tema y lo estudiamos:\n`/estudiar la historia del tango`")
+        return
+    tema = partes[1].strip()
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    r = _u.estudiar(tema)
+    if not r.get("hechos"):
+        await update.message.reply_text("No encontre material util, che.")
+        return
+    txt = f"\U0001F393 *Estudiamos: {r['tema']}*\n\n"
+    txt += "\n".join(f"- {h}" for h in r["hechos"])
+    txt += f"\n\n_(incorporados: {r.get('incorporados')})_"
+    await update.message.reply_text(txt[:3900], parse_mode="Markdown")
+
+
 async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/soy_msg -> (en el bot de MENSAJES) guarda tu chat para los avisos."""
     import bots as B
@@ -576,6 +614,8 @@ async def al_arrancar(app: Application):
         await app.bot.set_my_commands([
             BotCommand("critica", "Critica mutua: te critico y me contestas"),
             BotCommand("cerrar", "Cerrar la critica y ver el consenso"),
+            BotCommand("universidad", "Universidad de los Goldfish (on/off)"),
+            BotCommand("estudiar", "Que los Goldfish estudien un tema"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
             BotCommand("codigo", "Que los Goldfish miren el codigo"),
             BotCommand("optimizar", "Proponer una mejora"),
@@ -609,6 +649,8 @@ def main():
     app.add_handler(CommandHandler("criticar", cmd_criticar))
     app.add_handler(CommandHandler("critica", cmd_critica))
     app.add_handler(CommandHandler("cerrar", cmd_cerrar))
+    app.add_handler(CommandHandler("universidad", cmd_universidad))
+    app.add_handler(CommandHandler("estudiar", cmd_estudiar))
     app.add_handler(CommandHandler("codigo", cmd_codigo))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.
