@@ -380,28 +380,30 @@ VOZ_EDGE = os.environ.get("VOZ_EDGE", "es-AR-TomasNeural")
 
 
 def _entonacion_rioplatense(a, sr, texto):
-    """Entonacion rioplatense, bien hecha:
-    - PREGUNTAS ("¿vos andas?"): el tono SUBE al final (pitch).
-    - IMPERATIVOS ("anda", "decime"): ACENTUACION, no pitch. La ultima silaba
-      suena mas LARGA y FUERTE (energia), sin subir el tono.
+    """Entonacion rioplatense, SUAVE (sin cambiar pitch ni velocidad global).
+
+    - PREGUNTAS ("¿vos andas?"): sube un toque el tono al final.
+    - IMPERATIVOS ("anda", "decime"): sube la ENERGIA (volumen) al final, sin
+      estirar el tiempo (estirar bajaba el pitch y frenaba -> sonaba raro).
     """
     import numpy as _np
     t = (texto or "").strip().lower()
-    imperativos = ("anda", "andate", "decime", "deci", "escucha", "escuchame",
-                   "contame", "contate", "veni", "ven", "mira", "miralo", "dale",
-                   "acordate", "fijate", "proba", "tomate", "llamame", "mandame",
-                   "pasame", "avisame", "espera", "para", "bajate", "subi")
+    # SOLO imperativos claros al INICIO o como palabra suelta. Antes "para",
+    # "mira", "dale" en cualquier lado disparaban el efecto -> bajaba pitch/velocidad.
+    imperativos = ("anda", "andate", "decime", "deci", "escuchame", "contame",
+                   "veni", "acordate", "fijate", "proba", "llamame", "mandame",
+                   "pasame", "avisame", "espera")
+    palabras = t.replace("?", " ").replace("!", " ").replace(",", " ") \
+                .replace(".", " ").split()
     es_pregunta = "?" in t
-    palabras = t.replace("?", " ").replace(",", " ").replace(".", " ").split()
-    es_imperativo = any(p in imperativos for p in palabras)
-    if not (es_pregunta or es_imperativo):
-        return a
+    # imperativo SOLO si es la PRIMERA palabra (orden real), no en cualquier lugar.
+    es_imperativo = bool(palabras) and palabras[0] in imperativos
     n = len(a)
     if n < 400:
         return a
     if es_pregunta:
-        # PREGUNTA: subir el pitch en el ultimo 30% (gradual).
-        ini = int(n * 0.70)
+        # PREGUNTA: subir el pitch en el ultimo 25% (gradual), SUAVE.
+        ini = int(n * 0.75)
         tramo = a[ini:]
         paso = max(256, sr // 50)
         bloques = []
@@ -410,21 +412,18 @@ def _entonacion_rioplatense(a, sr, texto):
             if len(blq) < 2:
                 bloques.append(blq); continue
             frac = (b + len(blq) / 2) / max(1, len(tramo))
-            f = 1.0 + 0.32 * frac
+            f = 1.0 + 0.18 * frac          # antes 0.32: era muy marcado
             idx = _np.clip((_np.arange(len(blq)) * f).astype(int), 0, len(blq) - 1)
             bloques.append(blq[idx])
         out = _np.concatenate([a[:ini], _np.concatenate(bloques) if bloques else tramo])
         return _np.clip(out, -1, 1)
-    # IMPERATIVO: acentuar la ultima silaba -> ultimo ~18% mas FUERTE y un toque
-    # mas LARGO, SIN subir el tono.
-    ini = int(n * 0.82)
-    tramo = a[ini:].copy()
-    m = len(tramo)
-    if m > 50:
-        n2 = int(m * 1.15)                 # mas larga
-        idx = _np.clip((_np.arange(n2) * (m / n2)).astype(int), 0, m - 1)
-        tramo = _np.tanh(tramo[idx] * 1.5)  # mas fuerte, sin distorsionar
-        return _np.clip(_np.concatenate([a[:ini], tramo]), -1, 1)
+    if es_imperativo:
+        # IMPERATIVO: solo MAS ENERGIA al final. NO estirar el tiempo (eso bajaba
+        # el pitch y frenaba el habla, que es lo que sonaba mal).
+        ini = int(n * 0.82)
+        out = a.copy()
+        out[ini:] = _np.clip(out[ini:] * 1.35, -1, 1)
+        return out
     return a
 
 
@@ -633,35 +632,30 @@ def _aplicar_cadencia(a, sr, perfil=None, intencion=None):
     return a
 
 
-def _prosodia(a, sr, texto, perfil=None):
-    """VARIA el ritmo y los acentos (no suena chato).
+def _prosodia(a, sr, texto):
+    """VARIA la ENERGIA (no el tiempo) para que no suene chato.
 
-    Divide el texto en frases (por , . ? !) y le da a cada una una micro-variacion
-    de velocidad (jitter suave, determinista por frase) + un enfasis leve en la
-    palabra mas larga. Asi la voz tiene "ola" en vez de ritmo plano. NO cambia el
-    timbre ni el pitch global.
+    OJO: la version anterior re-muestreaba cada frase (mas rapido/lento), lo que
+    CAMBIA EL PITCH (bajaba el tono) y sonaba raro. Ahora solo varia el VOLUMEN
+    por frase (una "ola" suave), sin tocar el tiempo ni el pitch.
     """
     import numpy as _np
     import re as _re
     if a is None or len(a) < sr // 4:
         return a
-    # Corto el audio en tantos tramos como frases haya (aprox por longitud).
     frases = [f for f in _re.split(r"[.,;:?!]+", (texto or "").strip()) if f.strip()]
-    n_tramos = max(1, min(6, len(frases)))
+    n_tramos = max(1, min(5, len(frases)))
     if n_tramos < 2:
         return a
     largo = len(a) // n_tramos
-    salida = []
+    out = a.copy()
     for k in range(n_tramos):
-        trozo = a[k * largo:(k + 1) * largo] if k < n_tramos - 1 else a[k * largo:]
-        # Jitter determinista (no aleatorio): alterna un poco mas rapido/lento.
-        factor = 1.0 + (0.06 if k % 2 == 0 else -0.06)
-        if len(trozo) > 2:
-            n = max(1, int(len(trozo) / factor))
-            idx = _np.clip((_np.arange(n) * factor).astype(int), 0, len(trozo) - 1)
-            trozo = trozo[idx]
-        salida.append(trozo)
-    return _np.concatenate(salida)
+        ini = k * largo
+        fin = (k + 1) * largo if k < n_tramos - 1 else len(a)
+        # Ganancia suave y determinista por frase (0.92 .. 1.08). No cambia pitch.
+        g = 1.0 + (0.08 if k % 2 == 0 else -0.06)
+        out[ini:fin] = _np.clip(out[ini:fin] * g, -32768, 32767)
+    return out
 
 
 def _resumen_cadencia():

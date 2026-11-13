@@ -341,6 +341,7 @@ function _decirPiperEntera(txt, t, res){
             const src=ctx.createBufferSource();
             src.buffer=ab; src.connect(ctx.destination);
             src.onended=terminar;
+            vozActual=src;                    // <-- para poder CORTARLO al interrumpir
             hablando=true; pintar("hablando","hablando…");
             src.start(0);
             setTimeout(terminar, Math.min(60000, 4000 + txt.length*120));
@@ -352,9 +353,10 @@ function _decirPiperEntera(txt, t, res){
       try{
         const url=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
         const a=new Audio(url);
+        vozAudio=a;                          // <-- para cortarlo tambien
         a.onplay=()=>{ hablando=true; pintar("hablando","hablando…"); };
-        a.onended=()=>{ URL.revokeObjectURL(url); terminar(); };
-        a.onerror=()=>{ URL.revokeObjectURL(url); terminar(); };
+        a.onended=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
+        a.onerror=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
         const p=a.play();
         if(p&&p.catch) p.catch(()=>{ log("voz: bloqueada, espero un toque");
           const reint=()=>{ a.play().catch(()=>terminar()); };
@@ -366,8 +368,13 @@ function _decirPiperEntera(txt, t, res){
     .catch(e=>{ log('voz piper fallo: '+e.message); terminar(); });
 }
 
+let vozActual=null, vozAudio=null;   // la fuente Web Audio / el <audio> que suena AHORA
+
 function callar(){
   if(window.speechSynthesis){ try{ speechSynthesis.cancel(); }catch(e){} }
+  // CORTO la fuente Web Audio viva (antes no se cortaba -> seguia hablando).
+  if(vozActual){ try{ vozActual.onended=null; vozActual.stop(); }catch(e){} vozActual=null; }
+  if(vozAudio){ try{ vozAudio.pause(); }catch(e){} vozAudio=null; }
   if(audio){ try{audio.pause();}catch(e){} audio=null; }
   hablando=false;
 }
@@ -417,7 +424,7 @@ async function arrancarMicro(){
       if(!activo){ requestAnimationFrame(mirar); return; }
       an.getByteTimeDomainData(buf);
       let s=0; for(let k=0;k<buf.length;k++){ const v=(buf[k]-128)/128; s+=v*v; }
-      if(hablando && Math.sqrt(s/buf.length) > 0.16){ callar(); log("barge-in: te escuché"); }
+      if(hablando && Math.sqrt(s/buf.length) > 0.10){ callar(); log("barge-in: te escuché"); }
       requestAnimationFrame(mirar);
     };
     mirar();

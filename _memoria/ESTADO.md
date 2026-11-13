@@ -1103,3 +1103,22 @@ El usuario reporto: Vera se negaba a opinar ("no es mi rol opinar") y pidio 3 co
 ### NOTA sobre los gatillos
 - Los gatillos por frase suelta son peligrosos (el falso positivo de "mas rapido").
   Regla: exigir PEDIDO (imperativo o verbo + objeto del sistema), no la frase suelta.
+
+## ARREGLO: INTERRUMPIR + PITCH/VELOCIDAD (2026-11-13)
+El usuario reporto: (a) interrumpia y Vera SEGUIA hablando; (b) en un momento la
+voz BAJABA pitch y velocidad.
+### (a) Barge-in no cortaba (Web Audio)
+- La voz suena por Web Audio (`createBufferSource`), pero `callar()` NO guardaba
+  ni paraba esa fuente -> seguia sonando. SOLO paraba el `<audio>` de respaldo.
+- FIX: guardo la fuente viva (`vozActual`) y el `<audio>` (`vozAudio`); `callar()`
+  ahora hace `vozActual.stop()`. Baje el umbral de barge-in (0.16 -> 0.10) para
+  que detecte antes.
+### (b) Pitch/velocidad bajaban a mitad (dos causas)
+- `_entonacion_rioplatense`: el modo "imperativo" ESTIRABA el ultimo tramo
+  (n2 = m*1.15) -> bajar el pitch y frenar. Ademas disparaba con palabras
+  comunes ("para", "mira", "dale", "ven") en CUALQUIER lugar.
+  FIX: imperativo solo si es la PRIMERA palabra; el efecto ahora es SOLO +energia
+  (volumen), NO estira el tiempo. Pregunta: subida mas suave (0.32 -> 0.18).
+- `_prosodia`: re-muestreaba cada frase (mas rapido/lento) -> cambiaba el pitch.
+  FIX: ahora solo varia la ENERGIA por frase (ganancia suave), sin tocar tiempo.
+- PROBADO: pitch estable en las 4 frases (123/124/144/108 Hz, sin caidas).
