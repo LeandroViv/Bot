@@ -1,25 +1,37 @@
-# COMO CONTINUAR ESTA CHARLA
+# CÓMO SEGUIR ESTE PROYECTO (bot de voz "Vera" de Leandro)
 
-## Que decirme
-> "Leé `ESTADO.md` de `.openhands/memory/`, y seguí desde ahí."
+## Lo primero
+- El proyecto vive EN VIVO en el sandbox de trabajo `48TdJIi3TKxeH7PnRlvuAl`
+  (runtime `aswrhciktrzuaris`), en `/workspace`. Los links ROTAN: sacarlos con
+  `sandboxes/search` o `bash /workspace/urls.sh`.
+- Leé **`_memoria/ESTADO.md`** (el índice completo, MUY largo) — ahí está TODO.
+- Este archivo es el resumen de continuidad.
 
-Con eso arranco sabiendo todo.
+## Cómo editar/probar en vivo (desde otra conversación)
+- Datos: `GET /api/v1/app-conversations?ids=<id>` -> `session_api_key` + `conversation_url`.
+- Bash: `POST <agent_server>/api/bash/execute_bash_command` (header X-Session-API-Key).
+- Archivos: `GET /api/file/download?path=<abs>` y `POST /api/file/upload?path=<abs>`
+  (multipart `file=@...`).
+- Recargar código del server de voz: reiniciar el SUPERVISOR
+  (`pkill -9 -f supervisor_voz.sh; pkill -9 -f voz/servidor.py` y relanzarlo).
 
-## Los links (rotan: sacarlos de nuevo si no andan)
-- Voz: https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev/
-- Agenda: https://work-1-aswrhciktrzuaris.prod-runtime.all-hands.dev/calendar
-- Telegram: **@lv_vibebot** (el único fijo)
+## Módulos nuevos (2026-11-13)
+| Módulo | Qué hace |
+|---|---|
+| `tgbot/egm.py` | Panel Goldfish (dialogo+consenso), CACHE de LLM, `_llm_batch`, `auditar_transcripcion`, `_aprender_de` |
+| `tgbot/universidad.py` | DEPARTAMENTOS con goldfish fijos; estudiar (web+reflexion->consejos) |
+| `tgbot/mundo.py` | Simulacion: paises/regimenes/economia; MOTOR causal; snapshot; cronica |
+| `tgbot/historia.py` | Alimentador historico: causalidades reales de la web (+depurar) |
+| `tgbot/pensadores.py` | Escuelas GENERADAS (escuela vs disciplina), debate->leccion, aprender web |
+| `tgbot/resumen.py` | Reporte multi-pagina (PNG a mano) + narrativo EN PROSA |
+| `voz/ajustes.py` + `voz/perillas.html` | GUI `/perillas`: perillas de voz (ritmo, volumen, armonicos, env por silaba) |
+| `voz/rioplatense.py` | Diccionario para el oido (prompt+hotwords+normalizar) |
 
-## Como levantar todo
-```bash
-bash /workspace/arrancar.sh
-cd /workspace/ollama2 && OLLAMA_MODELS=/workspace/ollama2/models ./bin/ollama serve
-pkill -9 -f 'bot\.py'; bash /workspace/tgbot/arrancar.sh
-pip install piper-tts   # si falta
-```
+## Comandos del bot
+`/critica /cerrar /universidad /estudiar /mundo /resumen /debate /depurar /criticar /codigo /optimizar /id`
 
-## Pendientes por valor
-1. Conectar el oido de OVH a la pagina (el endpoint `/oido` ya anda).
-2. Voz de OVH: falta el nombre exacto de la voz en espanol.
-3. **Estabilidad**: Oracle Always Free (VM 24/7 gratis) — el sandbox se recicla.
-4. Rotar las keys de OVH y xAI (quedaron en el log).
+## Pendientes / ideas
+- Reporte: sumar alianzas/ranking de poder al grafico.
+- Cache de LLM persistente en disco (hoy en memoria).
+- Ronda web del mundo cada 2-3 turnos (hoy todos: lento).
+- Rotar token del bot (quedo expuesto en logs viejos).
