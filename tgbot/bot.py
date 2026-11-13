@@ -446,17 +446,20 @@ async def cmd_resumen(update: Update, context: ContextTypes.DEFAULT_TYPE):
     import resumen as _res
     partes = (update.message.text or "").split(maxsplit=1)
     arg = partes[1].strip().lower() if len(partes) > 1 else ""
-    tipo = "grafico" if "grafic" in arg else ("narrativo" if "narrativ" in arg else "ambos")
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="upload_photo")
-    try:
-        ok = _res.enviar(tipo)
-    except Exception as exc:  # noqa: BLE001
-        await update.message.reply_text(f"No pude: {exc!r}")
-        return
-    if tipo in ("narrativo", "ambos"):
+    if "narrativ" in arg:
         await update.message.reply_text("🌍 " + _res.narrativo()[:3900])
-    if tipo in ("grafico", "ambos") and ok:
-        await update.message.reply_text("📊 Te mande el grafico del mundo.")
+        return
+    if "grafic" in arg or "completo" in arg or "reporte" in arg:
+        n = _res.enviar_paginas()
+        await update.message.reply_text("🌍 " + _res.narrativo()[:3900])
+        await update.message.reply_text(f"📊 Reporte enviado ({n} paginas).")
+        return
+    await update.message.reply_text("🌍 " + _res.narrativo()[:3900])
+    try:
+        _res.enviar("grafico")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 async def cmd_depurar(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -476,7 +479,7 @@ async def cmd_debate(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     tema = partes[1].strip()
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
-    r = _pen.debatir(tema, "texto")
+    r = _pen.debatir(tema, None, "texto")
     if r.get("error"):
         await update.message.reply_text(r["error"]); return
     await update.message.reply_text(_pen.render(r, "texto")[:3900], parse_mode="Markdown")

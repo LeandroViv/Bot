@@ -1519,23 +1519,40 @@ def _usar_herramienta(texto, historial=None):
                 if "grafico" in _t or "gráfico" in _t or "reporte" in _t or \
                         "informe" in _t or "completo" in _t or "data" in _t:
                     _n = _res.enviar_paginas()
-                    log(f"🌍 mande el reporte ({_n} paginas)")
-                    return f"Listo, te mande el reporte del mundo ({_n} paginas)."
+                    # ADEMAS mando el NARRATIVO a Telegram (el usuario lo pidio).
+                    try:
+                        import bots as _bt
+                        _bt.escribir("🌍 " + _res.narrativo()[:3900])
+                    except Exception:  # noqa: BLE001
+                        pass
+                    log(f"🌍 mande el reporte ({_n} paginas) + narrativo")
+                    return f"Listo, te mande el reporte del mundo ({_n} paginas) y el resumen narrativo."
                 _tipo = "narrativo" if "narrativo" in _t else "ambos"
                 _res.enviar(_tipo)
                 log(f"🌍 mande el resumen ({_tipo})")
                 return "Listo, te mande el resumen del mundo por Telegram."
             except Exception as _er:  # noqa: BLE001
                 log(f"resumen fallo: {_er!r}")
-        # DEBATE DE PENSADORES: keynesiano vs monetarista, etc.
+        # DEBATE DE PENSADORES: el MODELO decide si conviene (por disciplina o
+        # escuela) y GENERA los pensadores reales (sin hardcodear).
         try:
             import pensadores as _pen
-            if _pen.parece_debate(texto):
-                _tema = _pen._tema_de(texto) or "la economia"
-                _r = _pen.debatir(_tema, "voz")
-                if _r and not _r.get("error"):
-                    log(f"🧠 debate de pensadores sobre {_tema}")
-                    return _pen.render(_r, "voz")[:1200]
+            _tw = (texto or "").lower()
+            _expl = _pen.parece_debate(texto)
+            # Solo consulto al modelo si PARECE una pregunta de opinion (para no
+            # meter latencia en cada mensaje).
+            _parece_preg = ("?" in texto or any(k in _tw for k in (
+                "que opinas", "qué opinás", "que pensas", "qué pensás", "conviene",
+                "esta bien", "está bien", "es mejor", "o es mejor", "cual es mejor",
+                "cuál es mejor", "deberia", "debería", "que harias", "qué harías")))
+            if _expl or _parece_preg:
+                _conv, _esc = (True, None) if _expl else _pen.conviene(texto)
+                if _conv:
+                    _tema = _pen._clave(texto)[:80] or "el tema"
+                    _r = _pen.debatir(_tema, _esc, "voz")
+                    if _r and not _r.get("error"):
+                        log(f"🧠 debate de pensadores: {_r.get('panel')}")
+                        return _pen.render(_r, "voz")[:1200]
         except Exception as _ep:  # noqa: BLE001
             log(f"pensadores fallo: {_ep!r}")
         if _uni.parece_activacion(texto):

@@ -1,100 +1,144 @@
-"""PENSADORES: goldfish con ESCUELAS de pensamiento REALES que DEBATEN.
+"""PENSADORES: goldfish de ESCUELAS reales, GENERADOS (sin hardcodear).
 
-Idea del usuario: "que haya critica segun pensadores posta, que debata un goldfish
-keynesiano con uno monetarista o las variantes que sea".
+Idea del usuario: "que se generen los goldfish de escuelas posta espontaneamente
+sin hardcodearlos y en cualquier disciplina; cuando pregunto algo, que el modelo
+piense si activar los goldfish por disciplina o por escuela".
 
-Cada pensador es un goldfish fijo con una escuela real (Keynes, Friedman, Hayek,
-Marx, North, Kahneman...). Se los convoca segun el tema, DEBATEN entre si
-(reutilizando `egm.dialogar`, que ya hace criticas + rectificaciones) y sacan un
-CONSENSO. Sirve para politica, economia, sociedad, historia, etc.
+Como funciona:
+- `escuelas(tema)`: el MODELO arma las escuelas/pensadores REALES de CUALQUIER
+  disciplina (economia, fisica, filosofia, medicina, historia, arte, biologia...).
+  No hay lista fija: las inventa segun el tema (Keynes vs Friedman en economia;
+  Einstein vs Bohr en fisica; Popper vs Kuhn en filosofia de la ciencia...).
+- `conviene(tema)`: el MODELO decide si el pedido amerita un DEBATE de escuelas.
+- `debatir(tema)`: los pensadores debaten (reusa `egm.dialogar`) y sacan consenso.
+
+Se guardan las escuelas generadas (`memoria/escuelas.json`) para reusarlas.
 """
+import json
+import os
 import re
+import time
 
-# Escuelas: nombre -> (titulo, persona/ideas clave).
-ESCUELAS = {
-    "keynesiano": ("Keynesiano", "Keynes: el Estado debe intervenir con gasto "
-                   "publico para sostener la demanda; en crisis hay que gastar."),
-    "monetarista": ("Monetarista (Friedman)", "Friedman: la inflacion es SIEMPRE "
-                    "un fenomeno monetario; controlar la oferta de dinero y no "
-                    "intervenir de mas."),
-    "austriaco": ("Austriaco (Hayek)", "Hayek: el mercado libre asigna mejor; el "
-                  "ciclo lo causa el credito barato; el Estado estorba."),
-    "marxista": ("Marxista", "Marx: la economia se explica por la lucha de clases "
-                 "y la plusvalia; las crisis son del propio capitalismo."),
-    "institucionalista": ("Institucionalista (North)", "North: las INSTITUCIONES "
-                          "(reglas, derechos de propiedad) determinan el desarrollo."),
-    "conductual": ("Conductual (Kahneman)", "Kahneman: la gente decide con SESGOS, "
-                   "no es racional; la economia debe considerar la psicologia."),
-    "desarrollo": ("Estructuralista (Prebisch)", "Prebisch: la periferia vende "
-                   "materias primas y compra manufactura; hace falta industrializar."),
-}
+BASE = "/workspace/tgbot/memoria"
+ESCUELAS_F = os.path.join(BASE, "escuelas.json")
 
-# Gatillos por tema -> escuelas relevantes.
-_TEMAS = {
-    ("inflacion", "inflación", "precios", "monetari", "plata", "dinero", "banco",
-     "tasa", "interes", "interés"): ["keynesiano", "monetarista", "austriaco"],
-    ("desigualdad", "pobreza", "clase", "trabajador", "salario", "distribucion",
-     "distribución"): ["marxista", "keynesiano", "institucionalista"],
-    ("crecimiento", "desarrollo", "inversion", "inversión", "industria",
-     "productividad"): ["institucionalista", "desarrollo", "austriaco"],
-    ("crisis", "recesion", "recesión", "desempleo", "ajuste", "deuda"): ["keynesiano",
-     "austriaco", "monetarista"],
-    ("regulacion", "regulación", "estado", "impuesto", "subsidio", "libre mercado"):
-    ["austriaco", "keynesiano", "institucionalista"],
-    ("decision", "decisión", "conducta", "consumidor", "ahorro"): ["conductual",
-     "keynesiano", "monetarista"],
-}
+_DEBATE_GAT = ("debate", "debatir", "que debatan", "debatan sobre", "pensadores",
+               "escuela de pensamiento", "escuelas", "keynesiano", "monetarista",
+               "austriaco", "hayek", "friedman", "keynes", "marxista", "marx",
+               "institucionalista", "conductual", "kahneman", "vs", "versus",
+               "posturas", "en contra y a favor", "a favor y en contra")
+
+
+def _llm(sistema, user, max_tokens=600):
+    import sys as _s
+    _s.path.insert(0, "/workspace/tgbot")
+    import egm as _eg
+    return _eg._llm(sistema, user, max_tokens=max_tokens)
+
+
+def _json(texto, defecto):
+    try:
+        m = re.search(r"[\{\[].*[\}\]]", texto or "", re.S)
+        if m:
+            return json.loads(m.group(0))
+    except Exception:  # noqa: BLE001
+        pass
+    return defecto
+
+
+def _leer():
+    try:
+        d = json.load(open(ESCUELAS_F, encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _guardar(d):
+    try:
+        os.makedirs(BASE, exist_ok=True)
+        tmp = ESCUELAS_F + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, ESCUELAS_F)
+    except OSError:
+        pass
 
 
 def parece_debate(texto):
     t = (texto or "").lower()
-    return any(g in t for g in (
-        "debate", "debatir", "que debatan", "keynesiano", "monetarista",
-        "austriaco", "hayek", "friedman", "keynes", "marxista", "marx",
-        "institucionalista", "conductual", "kahneman", "pensadores",
-        "escuela de pensamiento", "economistas", "que opinen los economistas",
-    ))
+    return any(g in t for g in _DEBATE_GAT)
 
 
-def _tema_de(texto):
-    t = (texto or "").strip()
-    for g in ("debate sobre", "debatan sobre", "debate de", "debatan",
-              "que debatan", "debate", "pensadores sobre", "sobre"):
-        i = t.lower().find(g)
-        if i >= 0:
-            resto = t[i + len(g):].strip(" ,.:;")
-            if len(resto) > 4:
-                return resto
-    return t.strip(" ,.:;")
+def _clave(tema):
+    return re.sub(r"\s+", " ", (tema or "").strip().lower())[:60]
 
 
-def _escuelas_para(tema):
-    t = (tema or "").lower()
-    for claves, esc in _TEMAS.items():
-        if any(k in t for k in claves):
-            return esc
-    return ["keynesiano", "monetarista", "austriaco"]
+def escuelas(tema, n=3):
+    """El MODELO genera las escuelas/pensadores REALES de esa disciplina.
+
+    Devuelve [(nombre, persona), ...]. Cachea por tema.
+    """
+    cache = _leer()
+    k = _clave(tema)
+    if k in cache and cache[k].get("escuelas"):
+        return [(e["nombre"], e["persona"]) for e in cache[k]["escuelas"]]
+    r = _llm(
+        "Sos un ERUDITO. Te doy un TEMA (de cualquier disciplina: economia, fisica, "
+        "filosofia, medicina, historia, arte, biologia, derecho, psicologia...). "
+        "Nombra " + str(n) + " ESCUELAS o PENSADORES REALES que tienen POSTURAS "
+        "ENFRENTADAS sobre ese tema (ej: Keynes vs Friedman; Einstein vs Bohr; "
+        "Popper vs Kuhn). Usa nombres y escuelas REALES. Responde SOLO JSON:\n"
+        '[{"nombre":"...", "persona":"que sostiene, en 1 linea, con su nombre real"}]',
+        f"TEMA: {tema}", max_tokens=500)
+    lista = _json(r, [])
+    out = []
+    for e in (lista if isinstance(lista, list) else [])[:5]:
+        nom = str(e.get("nombre", "")).strip()[:40]
+        per = str(e.get("persona", "")).strip()[:400]
+        if nom and per:
+            out.append((nom, per))
+    if not out:
+        # Fallback generico (sin hardcodear disciplinas): dos posturas opuestas.
+        out = [("Postura A", "defiende la vision dominante/ortodoxa del tema"),
+               ("Postura B", "cuestiona esa vision con argumentos alternativos")]
+    cache[k] = {"escuelas": [{"nombre": n2, "persona": p} for n2, p in out],
+                "t": time.time()}
+    _guardar(cache)
+    return out
 
 
-def panel(tema=None, escuelas=None):
-    """Los pensadores (nombre, persona) que debaten ese tema."""
-    esc = escuelas or _escuelas_para(tema)
-    return [ESCUELAS[e] for e in esc if e in ESCUELAS] or \
-           [ESCUELAS["keynesiano"], ESCUELAS["monetarista"]]
+def conviene(tema):
+    """El MODELO decide si el pedido amerita un debate de escuelas.
+
+    Devuelve (bool, escuelas[(nom,persona)]).
+    """
+    r = _llm(
+        "Decidi si esta CONSULTA se presta a un DEBATE de escuelas/pensadores "
+        "enfrentados (una pregunta con posturas reales en pugna: economia, "
+        "politica, ciencia, filosofia, salud, sociedad...) o si es algo simple "
+        "(un saludo, un dato, una tarea) donde NO hace falta. "
+        'Responde SOLO JSON: {"debate": true|false, "tema":"el tema en 3-6 palabras"}',
+        f"CONSULTA: {tema}", max_tokens=120)
+    d = _json(r, {})
+    if not d.get("debate"):
+        return False, []
+    t = str(d.get("tema") or tema).strip()[:80]
+    return True, escuelas(t)
 
 
-def debatir(tema, canal="texto"):
+def debatir(tema, escuelas_fijas=None, canal="texto"):
     """Los pensadores DEBATEN el tema y sacan consenso.
 
-    Devuelve {"panel":[...], "dialogo":[...], "consenso":{...}}.
+    Si `escuelas_fijas` es None, las GENERA el modelo para ese tema.
     """
     import sys as _s
     _s.path.insert(0, "/workspace/tgbot")
     import egm as _eg
     tema = (tema or "").strip()
     if len(tema) < 4:
-        return {"error": "decime el tema del debate (ej: la inflacion)"}
-    pan = panel(tema)
+        return {"error": "decime el tema del debate"}
+    pan = escuelas_fijas or escuelas(tema)
     dlg = _eg.dialogar(tema, pan, que="tema de debate")
     cons = _eg.consensuar(tema, dlg, que="tema de debate")
     return {"panel": dlg["panel"], "dialogo": dlg["intervenciones"],
@@ -102,7 +146,6 @@ def debatir(tema, canal="texto"):
 
 
 def render(res, canal="texto"):
-    """Texto del debate + consenso."""
     import sys as _s
     _s.path.insert(0, "/workspace/tgbot")
     import egm as _eg

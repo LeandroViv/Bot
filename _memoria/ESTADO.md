@@ -1326,3 +1326,21 @@ keynesiano con uno monetarista o las variantes que sea".
   y DEBATEN (reusa egm.dialogar -> criticas + rectificaciones + consenso).
   Voz ("que debatan sobre X") y bot `/debate <tema>`. PROBADO: Keynesiano vs
   Friedman vs Hayek sobre la inflacion.
+
+## PENSADORES GENERADOS (SIN HARDCODEAR) + NARRATIVO A TELEGRAM (2026-11-13)
+El usuario: "que se generen los goldfish de escuelas posta espontaneamente sin
+hardcodearlos y en cualquier disciplina; que el modelo piense si activar los
+goldfish por disciplina o por escuela; reporte narrativo tambien a telegram".
+- `pensadores.py` REESCRITO: ya NO hay escuelas hardcodeadas. `escuelas(tema)` el
+  MODELO las genera para CUALQUIER disciplina (economia, fisica, filosofia,
+  medicina, arte...). Cachea en `memoria/escuelas.json`.
+- `conviene(tema)`: el MODELO decide si la consulta amerita un debate de escuelas
+  (pregunta con posturas en pugna) o si es algo simple. Devuelve (bool, escuelas).
+- Voz: si parece pregunta de opinion (o gatillo explicito) el modelo decide y
+  DEBATE; si no, contesta normal. PROBADO:
+  - fisica: "mecanica cuantica" -> panel GENERADO (Copenhague, Muchos Mundos,
+    Variables Ocultas). 
+  - "conviene regular la IA?" -> respondio normal (no ameritaba debate).
+- Bot `/debate <tema>`: genera y debate.
+- NARRATIVO A TELEGRAM: cuando se manda el reporte grafico, ADEMAS va el narrativo
+  por Telegram. Y "resumen narrativo" manda solo el narrativo. PROBADO (llego).
