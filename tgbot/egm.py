@@ -41,8 +41,17 @@ _PERSONAS = {
 }
 
 
+_CACHE_LLM = {}          # cache de respuestas (ahorra tokens/requests)
+_CACHE_MAX = 400
+
+
 def _llm(sistema, user, max_tokens=250):
     import urllib.request
+    # BATCH/CACHE: si ya pedimos EXACTAMENTE lo mismo, devolvemos lo guardado.
+    # Ahorra tokens y requests (ej: reintentos, mismos prompts de panel).
+    clave = (sistema[:400], user[:800], max_tokens)
+    if clave in _CACHE_LLM:
+        return _CACHE_LLM[clave]
     key = os.environ.get("NVIDIA_API_KEY", "").strip()
     if not key:
         try:
@@ -65,11 +74,27 @@ def _llm(sistema, user, max_tokens=250):
             headers={"Content-Type": "application/json",
                      "Authorization": f"Bearer {key}"})
         with urllib.request.urlopen(req, timeout=45) as r:
-            return (json.loads(r.read().decode())["choices"][0]
+            resp = (json.loads(r.read().decode())["choices"][0]
                     ["message"].get("content") or "").strip()
+        if len(_CACHE_LLM) > _CACHE_MAX:
+            _CACHE_LLM.clear()
+        _CACHE_LLM[clave] = resp
+        return resp
     except Exception as exc:  # noqa: BLE001
         print(f"  [egm] llm fallo: {exc!r}")
         return None
+
+
+def _llm_batch(consultas, max_tokens=250):
+    """BATCH: corre VARIAS consultas (sistema, user) en PARALELO. Ahorra tiempo.
+
+    Devuelve la lista de respuestas en el MISMO orden (None si fallo alguna).
+    """
+    if not consultas:
+        return []
+    if len(consultas) == 1:
+        return [_llm(consultas[0][0], consultas[0][1], max_tokens)]
+    return _en_paralelo(lambda c: _llm(c[0], c[1], max_tokens), list(consultas))
 
 
 def _criticar_batch_idea(idea, panel):

@@ -211,6 +211,22 @@ def aprender(tema):
     cache.setdefault(k, {"items": []})
     cache[k]["items"] = (cache[k]["items"] + agregadas)[-8:]
     _guardar(cache)
+    # GUARDA lo aprendido como LECCION (para que quede fijo en el conocimiento).
+    try:
+        import mejora as _mej
+        _mej._agregar_leccion("\n".join(
+            f"- (Escuela web: {tema}) {a['nombre']}: {a['persona']}"
+            for a in agregadas))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import universidad as _uni
+        _uni._guardar_apunte(
+            f"Escuelas (web): {tema}",
+            [f"{a['nombre']}: {a['persona']}" for a in agregadas],
+            fuente="web", depto="general")
+    except Exception:  # noqa: BLE001
+        pass
     return len(agregadas)
 
 

@@ -97,6 +97,14 @@ def _llm(sistema, user, max_tokens=700):
     return _eg._llm(sistema, user, max_tokens=max_tokens)
 
 
+def _eg_batch(consultas, max_tokens=200):
+    """BATCH: corre varias consultas en PARALELO (ahorra tiempo/tokens)."""
+    import sys as _s
+    _s.path.insert(0, "/workspace/tgbot")
+    import egm as _eg
+    return _eg._llm_batch(consultas, max_tokens=max_tokens)
+
+
 def _json(texto, defecto):
     try:
         m = re.search(r"[\{\[].*[\}\]]", texto or "", re.S)
@@ -223,21 +231,26 @@ def paso():
             for r in _hist.variables()[:6])
     except Exception:  # noqa: BLE001
         _causal = ""
-    intenciones = []
+    # 1) Cada pais decide su accion. BATCH: todas las consultas en PARALELO
+    #    (ahorra tiempo: antes era un llamado por pais, en serie).
+    _sistema_pais = ("Sos el GOBIERNO de un pais. Pensa como SU regimen (una "
+                     "monarquia cuida la dinastia; una democracia la opinion "
+                     "publica; una dictadura la fuerza; una teocracia la fe). "
+                     "Decide UNA accion del turno, mirando las CAUSALIDADES REALES "
+                     "y lo que paso antes. Responde SOLO JSON: "
+                     '{"accion":"...","tipo":"comercio|diplomacia|conflicto|'
+                     'interno","objetivo":"..."}')
+    _comun = (f"SITUACION DEL MUNDO:\n{situacion}\n\n"
+              f"CAUSALIDADES REALES:\n{_causal or '(sin datos)'}\n\n"
+              f"LO QUE PASO ANTES:\n" + "\n".join(_inter or ["(nada todavia)"]))
+    _consultas = []
     for nom, p in paises.items():
-        r = _llm(
-            f"Sos el GOBIERNO de {nom}, un pais con regimen {p['regimen']} "
-            f"(lider: {p['lider']}). Pensa como ESE regimen (una monarquia cuida "
-            "la dinastia; una democracia cuida la opinion publica; una dictadura "
-            "la fuerza; una teocracia la fe). Decide UNA accion de este turno, "
-            "teniendo en cuenta las CAUSALIDADES REALES y lo que paso antes. "
-            'Responde SOLO JSON: {"accion":"...","tipo":"comercio|diplomacia|'
-            'conflicto|interno","objetivo":"..."}',
-            f"SITUACION DEL MUNDO:\n{situacion}\n\n"
-            f"CAUSALIDADES REALES:\n{_causal or '(sin datos)'}\n\n"
-            f"LO QUE PASO ANTES:\n" + "\n".join(_inter or ["(nada todavia)"]) + "\n\n"
-            f"TU PAIS:\n{json.dumps(p, ensure_ascii=False)}",
-            max_tokens=200)
+        _consultas.append((_sistema_pais,
+                           f"{_comun}\n\nTU PAIS: {nom} (regimen {p['regimen']}, "
+                           f"lider {p['lider']}). DATOS: {json.dumps(p, ensure_ascii=False)}"))
+    _respuestas = _eg_batch(_consultas, max_tokens=200)
+    intenciones = []
+    for (nom, p), r in zip(list(paises.items()), _respuestas):
         it = _json(r, {})
         intenciones.append({"pais": nom, "regimen": p["regimen"],
                             "accion": str(it.get("accion", "se mantiene"))[:200],

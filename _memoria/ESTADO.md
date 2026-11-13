@@ -1364,3 +1364,18 @@ escuelas via web".
 - Bot `/debate [escuela|disciplina] <tema>` y `/debate aprender <tema>`.
 - PROBADO: disciplinas -> Ingeniero Civil/Economista/Ambientalista; escuelas
   fisica -> Copenhague/Muchos Mundos/Bohm; lecciones de debate guardadas.
+
+## BATCH/CACHE + NARRATIVO EN PROSA + ESCUELAS WEB COMO LECCION (2026-11-13)
+El usuario: "que se guarden (las escuelas web); batch processing a estas
+herramientas; ahorremos tokens y requests; y cuando digo reporte narrativo me
+refiero a EN PROSA".
+- NARRATIVO EN PROSA: `resumen.narrativo()` ahora pide 2-3 PARRAFOS CORRIDOS
+  (nada de bullets) con onda de cronica. Probado: prosa real.
+- BATCH/CACHE (`egm._llm`): cache de respuestas (misma sistema+user -> devuelve
+  lo guardado, 0 requests). `egm._llm_batch()` corre varias consultas en PARALELO.
+- MUNDO: las decisiones de los PAISES ahora van en BATCH (paralelo) en vez de una
+  por pais en serie. Ahorra tiempo y ordena los requests.
+- ESCUELAS WEB -> LECCION: `pensadores.aprender()` guarda lo incorporado como
+  leccion (mejora) + apunte (universidad). Queda fijo.
+- PROBADO: cache 2da llamada 0.000s; batch 3 en 0.5s (vs 1.5s serie); turno del
+  mundo con paises en paralelo; narrativo en prosa.

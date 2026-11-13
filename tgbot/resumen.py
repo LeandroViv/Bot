@@ -275,7 +275,7 @@ def grafico(ancho=720, alto=420):
 
 
 def narrativo():
-    """Resumen narrativo del mundo (lo escribe el modelo). Devuelve str."""
+    """Resumen NARRATIVO EN PROSA del mundo (parrafos, no bullets). Devuelve str."""
     import sys as _s
     _s.path.insert(0, "/workspace/tgbot")
     import mundo as _m
@@ -289,11 +289,13 @@ def narrativo():
     hechos = "\n".join(f"- Turno {h['turno']}: {h.get('cronica','')}" for h in ult)
     estado = _m._resumen_estado(paises)
     r = _eg._llm(
-        "Sos un CRONISTA que cuenta como va un mundo de paises en 1-2 parrafos "
-        "cortos, en rioplatense, con onda (quien gana, quien pierde, tensiones). "
-        "No inventes: usa los datos. Sin markdown.",
+        "Sos un CRONISTA. Escribi el resumen del mundo EN PROSA, en 2 o 3 PARRAFOS "
+        "CORRIDOS (nada de listas, ni bullets, ni titulos), en rioplatense y con "
+        "onda de cronica. Conta quien gana, quien pierde, las tensiones, la economia "
+        "y como van los regimenes. Usa SOLO los datos. Empeza con una frase que "
+        "enganche.",
         f"ESTADO ACTUAL:\n{estado}\n\nULTIMOS TURNOS:\n{hechos}",
-        max_tokens=500)
+        max_tokens=700)
     return (r or "El mundo sigue su curso, che.").strip()
 
 
