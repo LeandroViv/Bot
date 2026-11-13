@@ -1158,3 +1158,16 @@ goldfish salgan a aprender e incorporen conocimientos".
 - PROBADO: activar -> estudio "Protocolo de saludo rioplatense"; "que estudien
   sobre la historia del tango" -> 3 hechos; el critico descarto un dato falso.
   Se guardaron 7 lecciones + 2 apuntes. "que estudiaste" -> lista los temas.
+
+## REVISION DEL DIALOGO + CALIDAD DE LA UNIVERSIDAD (2026-11-13)
+El usuario pidio revisar el dialogo de esa charla y decidir si activar la univ.
+- DIAGNOSTICO (todo arreglado): "para que escuches mejor" -> responde normal;
+  "que opinas del uso de la IA en las escuelas" -> panel+dialogo+consenso (opina);
+  "los chicos aprenden mas rapido" -> YA NO dispara el optimizador (responde
+  natural); pitch/velocidad estable; barge-in corta.
+- CALIDAD de los apuntes: la 1ra version guardaba frases vacias ("X es complejo").
+  Endureci el prompt: ahora pide HECHOS CONCRETOS (datos, nombres, usos) y evita
+  relleno. OJO: un prompt DEMASIADO estricto ("si no sabes, responde NADA") hacia
+  que el modelo chico devolviera 'NADA' -> lo afloje ("contesta siempre con lineas").
+- PROBADO: "que estudien sobre la yerba mate" -> Ilex paraguariensis, origen,
+  antioxidantes, usos. "que sabes de la yerba mate?" -> la USA en la respuesta.

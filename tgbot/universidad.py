@@ -178,22 +178,25 @@ def estudiar(tema=None, usar_web=True):
     # 1) El panel arma los APUNTES (hechos/rules concretos).
     apunte = _eg._llm(
         "Sos un PANEL de Goldfish que ESTUDIA un tema. Te doy el tema (y material "
-        "de la web si hay). Saca de 3 a 6 HECHOS o REGLAS concretas, correctas y "
-        "utiles, en una linea cada una, empezando con '- '. Si el material de la "
-        "web contradice tu conocimiento, gana la web. NO inventes datos exactos "
-        "que no sepas (mejor una regla general que un dato falso).",
-        f"TEMA: {tema}\n\n{('MATERIAL:\n' + material) if material else ''}",
-        max_tokens=500)
+        "de la web si hay). Escribi de 3 a 5 cosas UTILES y CONCRETAS sobre el "
+        "tema, una por linea empezando con '- ' (datos, nombres, fechas, reglas "
+        "practicas, como se usa). Evita frases vacias tipo 'es complejo' o 'es "
+        "importante', y NO inventes datos exactos que no sepas (si dudas de un "
+        "numero, deci la regla general). Contesta siempre con las lineas '- '.",
+        f"TEMA: {tema}\n\n{('MATERIAL (tiene prioridad):\n' + material) if material else ''}",
+        max_tokens=600)
     hechos = [ln.strip()[2:].strip() for ln in (apunte or "").splitlines()
               if ln.strip().startswith("- ") and len(ln.strip()) > 8]
-    if not hechos:
+    if not hechos or (apunte or "").strip().upper().startswith("NADA"):
         return {"tema": tema, "hechos": [], "incorporados": 0}
     # 2) CRITICO: descarta los apuntes flojos/dudosos (no incorporar humo).
     try:
         crit = _eg._llm(
-            "Sos un CRITICO que controla CALIDAD. Te doy hechos sobre un tema. "
-            "Marca los que sean FALSOS, dudosos o sin sentido. Responde SOLO JSON: "
-            '{"malos":[1,3,...]} (indices 1-based de los hechos a DESCARTAR).',
+            "Sos un CRITICO que controla CALIDAD de unos apuntes. Te doy hechos "
+            "sobre un tema. Marca los que sean FALSOS, DUDOSOS, GENERICOS/VACIOS "
+            "('X es complejo', 'X es importante') o IRRELEVANTES (trivia con el "
+            "mismo nombre). Responde SOLO JSON: "
+            '{"malos":[1,3,...]} (indices 1-based a DESCARTAR).',
             "\n".join(f"{i+1}. {h}" for i, h in enumerate(hechos)), max_tokens=120)
         m = re.search(r"\{.*\}", crit or "", re.S)
         if m:
