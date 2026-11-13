@@ -1267,3 +1267,21 @@ CAUSALES y aplicarlas en el mundo simulado, para que lo que ocurra tenga ASIDERO
 - PROBADO EN VIVO: activado -> 3 temas, 4 reglas reales
   (inflacion->estabilidad baja si >10; pib->estabilidad; poblacion->pib...);
   lecciones reales guardadas (inflacion: demanda/costes, desalienta inversion...).
+
+## DOBLE ALIMENTACION + SIMULACION CON CAUSAS CIENTIFICAS (2026-11-13)
+El usuario: "doble que sea la alimentacion: el feed historico web Y las
+interacciones de los goldfish; que en cada simulacion hagan una ronda de
+alimentacion historica web; que el mundo se maneje con los conocimientos posta".
+- DOBLE ALIMENTACION en `mundo.paso()`:
+  1) `_ronda_alimentacion(d)`: ANTES de cada turno, elige un tema segun lo que
+     esta pasando (inflacion alta -> "causas de la inflacion"; estabilidad baja ->
+     "por que caen las dictaduras"), lo BUSCA EN LA WEB (`historia.alimentar`) y
+     suma VARIABLES CAUSALES + lecciones.
+  2) `_interacciones_previas(d)`: las ultimas interacciones (eventos) -> se las
+     paso a cada pais y al arbitro, asi ACTUAN sabiendo lo que ya paso.
+- Los paises y el arbitro reciben las CAUSALIDADES REALES + lo que paso antes.
+- MOTOR: aplica las reglas causales reales (si factor>umbral -> efecto sube/baja
+  con la fuerza). BUG ARREGLADO: antes ignoraba la direccion (no bajaba la
+  estabilidad). Ahora si: probado A estabilidad 40 -> 34 con inflacion 20.
+- PROBADO EN VIVO: turno 7 evoluciono con el motor; 6 reglas causales reales
+  acumuladas; las respuestas usan la causalidad (inflacion -> estabilidad/pib).

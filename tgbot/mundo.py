@@ -164,24 +164,79 @@ def _num(v, defo, lo, hi):
 
 
 # --- Un turno ------------------------------------------------------------------
+def _ronda_alimentacion(d):
+    """RONDA DE ALIMENTACION WEB de la simulacion: aprende causas reales y las
+    incorpora (variables causales + lecciones) ANTES de avanzar el turno.
+
+    Asi cada simulacion se maneja con "conocimiento posta": causalidades de
+    historia/economia/ciencia que salen de la web. Devuelve cuantas reglas nuevas.
+    """
+    reglas_nuevas = 0
+    try:
+        import historia as _hist
+        # elige un tema segun lo que esta pasando (los mas inflamables).
+        tema = None
+        mas_inf = max((p["inflacion"], n) for n, p in d["paises"].items())[1] \
+            if d.get("paises") else None
+        mas_inest = min((p["estabilidad"], n) for n, p in d["paises"].items())[1] \
+            if d.get("paises") else None
+        if mas_inf and d["paises"][mas_inf]["inflacion"] > 12:
+            tema = "causas de la inflacion alta"
+        elif mas_inest and d["paises"][mas_inest]["estabilidad"] < 35:
+            tema = "por que caen las dictaduras"
+        if tema:
+            r = _hist.alimentar(tema)
+            reglas_nuevas = len(r.get("reglas", []))
+    except Exception:  # noqa: BLE001
+        pass
+    return reglas_nuevas
+
+
+def _interacciones_previas(d, n=6):
+    """Las ULTIMAS interacciones (eventos) del mundo, para que los goldfish
+    'aprendan de las interacciones' ademas del feed historico."""
+    hist = d.get("historia") or []
+    lineas = []
+    for h in hist[-n:]:
+        for e in h.get("eventos", []):
+            lineas.append(f"[{e.get('tipo','')}] {e.get('descripcion','')}")
+    return lineas[-n:]
+
+
 def paso():
     """Avanza UN TURNO: los paises actuan, interactuan, y la economia cambia."""
     d = _leer()
     paises = d.get("paises") or {}
     if not paises:
         return {"error": "no hay mundo; decime 'activa el mundo'"}
+    # 0) DOBLE ALIMENTACION: ronda web (causas reales) + interacciones previas.
+    _reglas = _ronda_alimentacion(d)
     situacion = _resumen_estado(paises)
     # 1) Cada pais decide su accion segun regimen e intereses.
+    #    Le paso el CONOCIMIENTO (causalidades reales) + lo que paso antes.
+    _inter = _interacciones_previas(d)
+    try:
+        import historia as _hist
+        _causal = "\n".join(
+            f"- Si {r['factor']}>{r['umbral']}: {r['efecto']} "
+            f"{'sube' if r['direccion'] > 0 else 'baja'}"
+            for r in _hist.variables()[:6])
+    except Exception:  # noqa: BLE001
+        _causal = ""
     intenciones = []
     for nom, p in paises.items():
         r = _llm(
             f"Sos el GOBIERNO de {nom}, un pais con regimen {p['regimen']} "
             f"(lider: {p['lider']}). Pensa como ESE regimen (una monarquia cuida "
             "la dinastia; una democracia cuida la opinion publica; una dictadura "
-            "la fuerza; una teocracia la fe). Decide UNA accion de este turno. "
+            "la fuerza; una teocracia la fe). Decide UNA accion de este turno, "
+            "teniendo en cuenta las CAUSALIDADES REALES y lo que paso antes. "
             'Responde SOLO JSON: {"accion":"...","tipo":"comercio|diplomacia|'
             'conflicto|interno","objetivo":"..."}',
-            f"SITUACION DEL MUNDO:\n{situacion}\n\nTU PAIS:\n{json.dumps(p, ensure_ascii=False)}",
+            f"SITUACION DEL MUNDO:\n{situacion}\n\n"
+            f"CAUSALIDADES REALES:\n{_causal or '(sin datos)'}\n\n"
+            f"LO QUE PASO ANTES:\n" + "\n".join(_inter or ["(nada todavia)"]) + "\n\n"
+            f"TU PAIS:\n{json.dumps(p, ensure_ascii=False)}",
             max_tokens=200)
         it = _json(r, {})
         intenciones.append({"pais": nom, "regimen": p["regimen"],
@@ -210,7 +265,9 @@ def paso():
         '"se_de":"PaisA"}],'
         '"eliminar_paises":["PaisAnexado"],'
         '"cronica":"2-3 frases de la cronica del turno"}',
-        f"ESTADO:\n{situacion}\n\nINTENCIONES:\n{json.dumps(intenciones, ensure_ascii=False)}",
+        f"ESTADO:\n{situacion}\n\nCAUSALIDADES REALES:\n{_causal or '(sin datos)'}\n\n"
+        f"LO QUE PASO ANTES:\n" + "\n".join(_inter or ["(nada todavia)"]) + "\n\n"
+        f"INTENCIONES:\n{json.dumps(intenciones, ensure_ascii=False)}",
         max_tokens=1000)
     res = _json(r, {})
     eventos = res.get("eventos") or []
@@ -423,11 +480,11 @@ def _motor(paises, intenciones, turno):
                 base = p.get(r["factor"])
                 if base is None:
                     continue
-                if (r["direccion"] < 0 and base > r["umbral"]) or \
-                   (r["direccion"] > 0 and base < r["umbral"]):
-                    delta = r["fuerza"] * (1 if r["efecto"] in ("pib", "poblacion")
-                                           else 1)
-                    cambios.append({"pais": n, r["efecto"]: delta})
+                # Si el FACTOR supera el umbral, el EFECTO se mueve en la direccion
+                # de la regla (sube=+, baja=-), con la fuerza indicada.
+                if base > r["umbral"]:
+                    cambios.append({"pais": n,
+                                    r["efecto"]: r["fuerza"] * r["direccion"]})
     except Exception:  # noqa: BLE001
         pass
     # 3) GUERRAS: el mas fuerte gana; el perdedor puede ser ANEXADO.
