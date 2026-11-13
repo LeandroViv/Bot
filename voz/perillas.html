@@ -43,9 +43,10 @@
 </div>
 
 <div class="bar">
+  <button id="btnImitar" onclick="toggleImitar()">🔇 Voz imitada: OFF</button>
   <button onclick="guardar()">💾 Guardar</button>
   <button onclick="probar()">🔊 Probar voz</button>
-  <button onclick="imitar()">🧠 Imitar mi voz</button>
+  <button onclick="imitar()">🧠 Abstraer mi voz</button>
   <button class="sec" onclick="reiniciar()">↺ Reiniciar</button>
   <span id="estado" class="hint"></span>
 </div>
@@ -75,6 +76,7 @@ async function cargar(){
     });
   });
   pintarBandas();
+  pintarImitar();
 }
 function pintarBandas(){
   const c=document.getElementById("bandas"); c.innerHTML="";
@@ -122,9 +124,24 @@ async function imitar(){
   if(d.receta){ Object.entries(d.receta).forEach(([k,v])=>{ if(k in AJ){ AJ[k]=v;
     const s=document.getElementById("s_"+k); if(s){ s.value=v; }
     const l=document.getElementById("v_"+k); if(l){ l.textContent=v; } } }); }
+  // al abstraer, prendo el imitador automaticamente.
+  AJ.imitador = 1; pintarImitar();
   await guardar();
   document.getElementById("estado").textContent = (d.reglas&&d.reglas.length)
     ? ("Listo 🧠 " + d.reglas.slice(0,2).join(" · ")) : "No habia datos suficientes.";
+}
+function pintarImitar(){
+  const b=document.getElementById("btnImitar"); if(!b) return;
+  const on = (AJ.imitador||0) > 0;
+  b.textContent = on ? "🔊 Voz imitada: ON" : "🔇 Voz imitada: OFF";
+  b.style.background = on ? "#2ecc71" : "#2a3344";
+  b.style.color = on ? "#111" : "#e8ecf3";
+}
+async function toggleImitar(){
+  AJ.imitador = (AJ.imitador||0) > 0 ? 0 : 1;
+  pintarImitar(); await guardar();
+  document.getElementById("estado").textContent = AJ.imitador
+    ? "Voz imitada ACTIVADA (usa tu cadencia)" : "Voz imitada DESACTIVADA (voz normal)";
 }
 cargar();
 </script>

@@ -1465,3 +1465,17 @@ hardcodear de antemano; mostrame el gui; y que guardar aplique al agente".
 - BUG: `/imitar` (POST) caia en "falta texto"; lo movi al bloque temprano (como
   /ajustes). PROBADO: devuelve reglas ("volumen bajo ~-30dB", "ritmo rapido") +
   receta.
+
+## BOTON ON/OFF DE VOZ IMITADA + VERA SABE SI CAMBIASTE LA VOZ (2026-11-13)
+El usuario: "si cambio pero falla en darse cuenta; que la voz imitada se pueda
+activar o desactivar con el boton apretado en el GUI".
+- BOTON ON/OFF en `/perillas`: "🔊 Voz imitada: ON" / "🔇 Voz imitada: OFF".
+  Toggle -> pone `imitador` 0/1 y GUARDA (aplica al agente). Verde cuando ON.
+  El boton "Abstraer mi voz" prende el imitador solo al terminar.
+- VERA SABE: `_estado_voz()` describe como suena AHORA (imitada on/off + perillas).
+  `pensar()` lo agrega al prompt cuando le preguntan por su voz ("cambiaste la
+  voz?", "como hablas?"). `GET /voz_estado` lo expone.
+  PROBADO: imitador OFF -> "no cambié nada, hablo normal"; ON -> "la voz imitada
+  de Leandro esta ACTIVADA…".
+- Causa del "falla en darse cuenta": Vera no tenia NINGUN dato de su propia voz;
+  ahora si.

@@ -534,6 +534,34 @@ def _envolvente_silabas(a, sr, texto, intensidad=0.35):
     return _np.clip(out, -1, 1)
 
 
+def _estado_voz():
+    """Describe el estado ACTUAL de la voz (perillas + imitador) para que Vera lo sepa."""
+    try:
+        import ajustes as _aj
+        aj = _aj.leer()
+        partes = []
+        imit = float(aj.get("imitador", 0))
+        partes.append("La voz imitada de Leandro esta ACTIVADA (copio su ritmo y "
+                      "volumen)" if imit > 0 else
+                      "La voz imitada esta DESACTIVADA (hablo con mi voz normal)")
+        if aj.get("rate"):
+            partes.append(f"ritmo {aj['rate']:+d}%")
+        if aj.get("volumen"):
+            partes.append(f"volumen {aj['volumen']:+d}%")
+        if aj.get("env_silabas"):
+            partes.append(f"envolvente por silaba {aj['env_silabas']}")
+        if aj.get("vibrato"):
+            partes.append(f"vibrato {aj['vibrato']}")
+        if aj.get("timbre_pitch", 1.0) != 1.0:
+            partes.append(f"timbre {aj['timbre_pitch']}")
+        if aj.get("ronco"):
+            partes.append("voz ronca")
+        return ("\nESTADO DE TU VOZ (esto es como suenas AHORA; si te preguntan si "
+                "cambiaste la voz, respondé con esto): " + "; ".join(partes) + ".")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _ajustes(override=None):
     """Lee los ajustes de voz (perillas). `override` (opcional) los reemplaza.
 
@@ -1528,6 +1556,16 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             sistema_extra = (sistema_extra or "") + hp
     except Exception:  # noqa: BLE001
         pass
+    # VOZ: que Vera SEPA como esta su propia voz (para no decir "no cambie nada").
+    try:
+        _tw = (texto or "").lower()
+        if any(k in _tw for k in ("voz", "hablas", "tu tono", "tu ritmo", "como suena",
+                                  "cambiaste", "cambió la voz", "cambio la voz")):
+            _ve = _estado_voz()
+            if _ve:
+                sistema_extra = (sistema_extra or "") + _ve
+    except Exception:  # noqa: BLE001
+        pass
     _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
     try:
         r = _pensar_crudo(texto, historial)
@@ -2322,6 +2360,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps(out, ensure_ascii=False))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/voz_estado":
+            # Que la GUI (y cualquiera) vea como esta la voz ahora.
+            self._enviar(200, json.dumps({"estado": _estado_voz(),
+                                          "imitador": _ajustes().get("imitador", 0)},
+                                         ensure_ascii=False))
         elif ruta == "/salud":
             self._enviar(200, json.dumps({
                 "ok": True,
