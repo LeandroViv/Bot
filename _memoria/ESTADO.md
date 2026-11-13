@@ -1308,3 +1308,21 @@ habiten ese mundo".
   (goldfish fijos) HABITAN el mundo -> los espontaneos lo saben y actuan con ese
   conocimiento posta. Probado: "contame la geopolitica del mundo" -> usa paises +
   lecciones ("diversificar socios para no depender de nadie").
+
+## REPORTE MULTI-PAGINA + PENSADORES REALES QUE DEBATEN (2026-11-13)
+El usuario: "resumen con data de esos paises; si necesitas que sea en varias
+paginas; que haya critica segun pensadores posta, que debata un goldfish
+keynesiano con uno monetarista o las variantes que sea".
+- REPORTE MULTI-PAGINA (`resumen.paginas()`): genera PNGs (900x520) dibujados a
+  mano (numpy + zlib + fuente BITMAP 5x7 propia, sin PIL/matplotlib):
+  Pag 1 grafico de barras (PIB color por regimen + estabilidad); Pag 2 TABLA de
+  data (pais, regimen, PIB, est, militar, inflacion, poblacion); Pag 3..N UNA POR
+  PAIS con sus barras (PIB/est/militar/inflacion/poblacion) + regimen y lider.
+  `enviar_paginas()` manda todas por Telegram. A pedido: voz ("mandame el reporte
+  completo/grafico del mundo") y bot /resumen. PROBADO: 6 paginas enviadas.
+- PENSADORES REALES (`tgbot/pensadores.py`): goldfish con ESCUELAS posta
+  (keynesiano, monetarista/Friedman, austriaco/Hayek, marxista, institucionalista/
+  North, conductual/Kahneman, estructuralista/Prebisch). Se convocan segun el tema
+  y DEBATEN (reusa egm.dialogar -> criticas + rectificaciones + consenso).
+  Voz ("que debatan sobre X") y bot `/debate <tema>`. PROBADO: Keynesiano vs
+  Friedman vs Hayek sobre la inflacion.

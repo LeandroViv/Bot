@@ -1506,24 +1506,38 @@ def _usar_herramienta(texto, historial=None):
         if _mundo.parece_contar(texto) and _mundo.existe():
             return _mundo.contar("voz")
         # RESUMEN del mundo: narrativo y/o grafico (a pedido).
-        if _mundo.existe() and any(k in (texto or "").lower() for k in (
-                "resumen del mundo", "resumen grafico", "resumen gráfico",
-                "mandame el resumen", "mándame el resumen", "grafico del mundo",
-                "gráfico del mundo", "resumen narrativo")):
+        _tw = (texto or "").lower()
+        _pide_resumen = (
+            ("mundo" in _tw or "pais" in _tw or "pais" in _tw or
+             "paises" in _tw or "paises" in _tw) and
+            any(k in _tw for k in ("resumen", "reporte", "informe", "grafico",
+                                   "gráfico", "narrativo", "data", "completo")))
+        if _mundo.existe() and _pide_resumen:
             try:
                 import resumen as _res
-                _t = (texto or "").lower()
-                if "grafico" in _t or "gráfico" in _t:
-                    _tipo = "grafico"
-                elif "narrativo" in _t:
-                    _tipo = "narrativo"
-                else:
-                    _tipo = "ambos"
+                _t = _tw
+                if "grafico" in _t or "gráfico" in _t or "reporte" in _t or \
+                        "informe" in _t or "completo" in _t or "data" in _t:
+                    _n = _res.enviar_paginas()
+                    log(f"🌍 mande el reporte ({_n} paginas)")
+                    return f"Listo, te mande el reporte del mundo ({_n} paginas)."
+                _tipo = "narrativo" if "narrativo" in _t else "ambos"
                 _res.enviar(_tipo)
                 log(f"🌍 mande el resumen ({_tipo})")
                 return "Listo, te mande el resumen del mundo por Telegram."
             except Exception as _er:  # noqa: BLE001
                 log(f"resumen fallo: {_er!r}")
+        # DEBATE DE PENSADORES: keynesiano vs monetarista, etc.
+        try:
+            import pensadores as _pen
+            if _pen.parece_debate(texto):
+                _tema = _pen._tema_de(texto) or "la economia"
+                _r = _pen.debatir(_tema, "voz")
+                if _r and not _r.get("error"):
+                    log(f"🧠 debate de pensadores sobre {_tema}")
+                    return _pen.render(_r, "voz")[:1200]
+        except Exception as _ep:  # noqa: BLE001
+            log(f"pensadores fallo: {_ep!r}")
         if _uni.parece_activacion(texto):
             _uni.activar()
             _r = _uni.estudiar()   # ya arranca a estudiar un tema
