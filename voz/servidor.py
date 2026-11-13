@@ -1266,6 +1266,15 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             sistema_extra = (sistema_extra or "") + ap
     except Exception:  # noqa: BLE001
         pass
+    # UNIVERSIDAD: los GOLDFISH ESPONTANEOS toman lo que saben los departamentos
+    # relevantes al tema (lo que estudiaron los goldfish fijos).
+    try:
+        import universidad as _uni
+        up = _uni.pistas(texto)
+        if up:
+            sistema_extra = (sistema_extra or "") + up
+    except Exception:  # noqa: BLE001
+        pass
     _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
     try:
         r = _pensar_crudo(texto, historial)

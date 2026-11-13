@@ -1171,3 +1171,20 @@ El usuario pidio revisar el dialogo de esa charla y decidir si activar la univ.
   que el modelo chico devolviera 'NADA' -> lo afloje ("contesta siempre con lineas").
 - PROBADO: "que estudien sobre la yerba mate" -> Ilex paraguariensis, origen,
   antioxidantes, usos. "que sabes de la yerba mate?" -> la USA en la respuesta.
+
+## UNIVERSIDAD CON DEPARTAMENTOS (2026-11-13)
+El usuario: "que haya distintos departamentos tipo economia, ingenieria...;
+goldfish fijos se activan segun la tematica y guardan en el departamento correcto;
+cuando aparecen goldfish espontaneos toman el conocimiento de esos departamentos".
+- `universidad.DEPARTAMENTOS`: 11 facultades (economia, ingenieria, tecnologia,
+  salud, derecho, arte, ciencias, historia, idiomas, gastronomia, general).
+  Cada una con GOLDFISH FIJOS (profesores) y PALABRAS CLAVE.
+- `depto_de(tema)`: elige el departamento por palabras clave (rapido, sin modelo).
+- `estudiar(tema)`: el departamento que corresponde SALE A APRENDER (sus goldfish
+  fijos arman los apuntes) y GUARDA con su `departamento` en universidad.jsonl.
+- `pistas(texto)`: devuelve lo que saben los departamentos relevantes. `pensar()`
+  lo agrega al prompt -> los GOLDFISH ESPONTANEOS (panel de charla/idea/codigo)
+  TOMAN ese conocimiento. Asi lo aprendido se usa solo.
+- PROBADO: "estudien sobre la inflacion" -> depto economia; "pintura barroca" ->
+  depto arte. "contame de la pintura barroca" -> usa lo de arte (claroscuro,
+  Rembrandt). "que estudiaste" -> lista los departamentos.
