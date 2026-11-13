@@ -72,6 +72,33 @@ def _llm(sistema, user, max_tokens=250):
         return None
 
 
+def _criticar_batch_idea(idea, panel):
+    """BATCH: UN llamado critica la IDEA desde todos los angulos del panel."""
+    if not panel:
+        return []
+    angulos = "\n".join(f"- {n}: {p}" for n, p in panel)
+    r = _llm(
+        "Sos un PANEL de revisores (Goldfish) con OJOS FRESCOS. Te doy una IDEA "
+        "del usuario y los angulos a revisar. Critica la idea DESDE TODOS esos "
+        "angulos (no lo animes: busca el pelo al huevo). Por cada angulo con un "
+        "problema, una linea EXACTA: 'ANGULO: <supuesto flojo, riesgo o hueco>'. "
+        "Si un angulo no tiene nada, saltealo. Breve (1 linea por angulo).",
+        f"LA IDEA DEL USUARIO:\n{idea}\n\nANGULOS:\n{angulos}", max_tokens=900)
+    if not r:
+        return []
+    out = []
+    for ln in r.splitlines():
+        ln = ln.strip().lstrip("-*• ").strip()
+        if len(ln) < 7:
+            continue
+        if ":" in ln:
+            nom, txt = ln.split(":", 1)
+            out.append({"goldfish": nom.strip()[:40], "critica": txt.strip()[:400]})
+        else:
+            out.append({"goldfish": "panel", "critica": ln[:400]})
+    return out
+
+
 def _en_paralelo(func, items, max_obreros=8):
     """Corre `func` sobre cada item EN PARALELO, conservando el orden.
 
@@ -137,21 +164,223 @@ def _generar_goldfish(texto, respuesta):
     return out or list(_PERSONAS.items())
 
 
-def _debatir(texto, respuesta, criticas):
-    """Los Goldfish se LEEN entre si y suman (o se refutan). Devuelve criticas extra."""
+def debatir_hasta_consenso(objeto, criticas, que="respuesta", max_rondas=4):
+    """DEBATE ITERATIVO hasta CONSENSO: los Goldfish se critican mutuamente.
+
+    En vez de UNA ronda, el panel discute en rondas:
+      - En cada ronda, cada Goldfish ve las criticas de los demas y AGREGA o
+        REFUTA. Si refuta, se descarta esa critica (mutua).
+      - Se corta cuando NADIE aporta nada nuevo (consenso) o al llegar al tope.
+    Devuelve {"criticas":[...], "rondas":n, "consenso":bool, "descartadas":[...]}.
+
+    El mismo mecanismo sirve para cualquier cosa (respuesta, idea, codigo).
+    """
+    if not criticas:
+        return {"criticas": [], "rondas": 0, "consenso": True, "descartadas": []}
+    vivas = list(criticas)
+    descartadas = []
+    rondas = 0
+    for _ in range(max_rondas):
+        rondas += 1
+        # Cada Goldfish ve TODAS las criticas y AGREGA o REFUTA.
+        r = _llm(
+            "Sos un PANEL de Goldfish que DEBATE hasta llegar a CONSENSO sobre "
+            f"una {que}. En cada ronda:\n"
+            "- Si AGREGAN algo nuevo e importante, escribi 'AGREGA: <critica>'.\n"
+            "- Si REFUTAN una critica de otro (esta mal o no aplica), escribi "
+            "'REFUTA: <texto exacto de la critica que refutan>'.\n"
+            "- Si ya estan todos de acuerdo y no hay nada mas, escribi 'CONSENSO'.\n"
+            "Responde SOLO esas lineas (las que haya).",
+            f"{que.upper()}:\n{objeto}\n\nCRITICAS ACTUALES:\n"
+            + "\n".join(f"- {c}" for c in vivas),
+            max_tokens=500)
+        if not r:
+            break
+        txt = r.strip()
+        if "CONSENSO" in txt.upper() and "AGREGA" not in txt.upper() \
+                and "REFUTA" not in txt.upper():
+            return {"criticas": vivas, "rondas": rondas, "consenso": True,
+                    "descartadas": descartadas}
+        nuevas, refutadas = [], []
+        for ln in txt.splitlines():
+            ln = ln.strip()
+            up = ln.upper()
+            if up.startswith("AGREGA"):
+                c = ln.split(":", 1)[1].strip() if ":" in ln else ""
+                if len(c) > 5 and c not in vivas:
+                    nuevas.append(c)
+            elif up.startswith("REFUTA"):
+                c = ln.split(":", 1)[1].strip() if ":" in ln else ""
+                refutadas.append(c)
+        # Aplico: saco las refutadas (mutua), agrego las nuevas.
+        for ref in refutadas:
+            # busco la critica viva mas parecida y la descarto.
+            for v in list(vivas):
+                if ref and (ref[:40].lower() in v.lower() or v[:40].lower() in ref.lower()):
+                    vivas.remove(v)
+                    descartadas.append(v)
+        vivas.extend(nuevas)
+        if not nuevas and not refutadas:
+            return {"criticas": vivas, "rondas": rondas, "consenso": True,
+                    "descartadas": descartadas}
+    return {"criticas": vivas, "rondas": rondas, "consenso": False,
+            "descartadas": descartadas}
+
+
+def autorevisar(objeto, criticas, que="respuesta"):
+    """AUTOREVISION GENERAL: los Goldfish se LEEN entre si y suman/corrijen.
+
+    Sirve para CUALQUIER cosa (respuesta, idea, codigo...): recibe las criticas
+    ya hechas y devuelve aportes NUEVOS + correcciones a criticas equivocadas.
+    Es el mismo mecanismo para todo (no hay uno distinto por tipo).
+    """
     if not criticas:
         return []
     r = _llm(
-        "Sos un Goldfish. Otros Goldfish ya criticaron una respuesta. Lee sus "
-        "criticas y agrega SOLO lo que NADIE dijo y que sea importante. Si ya "
-        "esta todo cubierto, responde exactamente 'NADA'. Si aportas algo, una "
-        "linea por critica nueva, empezando con '- '.",
-        f"Respuesta:\n{respuesta}\n\nCriticas de los otros:\n" + "\n".join(criticas),
-        max_tokens=250)
-    if not r or "NADA" in r.strip().upper()[:20]:
+        "Sos un Goldfish en un PANEL que se AUTOREVISA. Otros Goldfish ya "
+        f"criticaron una {que}. Lee sus criticas y:\n"
+        "- AGREGA lo que NADIE dijo y sea importante.\n"
+        "- CORRIGE una critica si ves que se equivoco.\n"
+        "Si ya esta todo cubierto, responde exactamente 'NADA'. Si aportas, una "
+        "linea por aporte, empezando con '- '.",
+        f"{que.upper()}:\n{objeto}\n\nCriticas de los otros:\n" + "\n".join(criticas),
+        max_tokens=400)
+    if not r or "NADA" in r.strip().upper()[:12]:
         return []
     return [ln.strip()[2:].strip() for ln in r.splitlines()
             if ln.strip().startswith("- ") and len(ln.strip()) > 5]
+
+
+def _personas_de(panel):
+    """{nombre: persona} del panel, para poder llamar a cada Goldfish por su nombre."""
+    return {n: p for n, p in (panel or [])}
+
+
+def dialogar(objeto, panel, que="idea", max_rondas=3):
+    """DIALOGO DE GOLDFISH: critican y se RECTIFICAN entre si (mismo mecanismo
+    para CUALQUIER cosa: idea, respuesta, codigo...).
+
+    Ronda 1: cada Goldfish critica (ojos frescos, sin historial).
+    Rondas 2..N: cada Goldfish LEE a los demas y AGREGA algo nuevo o REFUTA una
+    critica equivocada (rectificacion). Se corta al llegar al tope o si ya no hay
+    aportes.
+
+    Devuelve {"panel":[...], "intervenciones":[{"goldfish","tipo","texto"}],
+              "criticas":[...], "rondas":n} con tipo en
+              {"critica","aporta","refuta"}.
+    """
+    panel = list(panel or [])
+    personas = _personas_de(panel)
+    if not panel:
+        return {"panel": [], "intervenciones": [], "criticas": [], "rondas": 0}
+
+    def _critica_uno(item):
+        nombre, persona = item
+        r = _llm(
+            persona + "\n\nSos un Goldfish con OJOS FRESCOS (no tenes historial). "
+            "Critica esto en 1-2 lineas: el supuesto flojo, el riesgo o el hueco. "
+            "Si de verdad no ves nada, responde exactamente 'OK'.",
+            f"LO QUE HAY QUE REVISAR:\n{objeto}", max_tokens=300)
+        if r and r.strip().upper() != "OK" and len(r.strip()) > 5:
+            # Saco un "OK" suelto que el modelo a veces cuela al final.
+            txt = re.sub(r"\n+\s*OK\s*$", "", r.strip(), flags=re.I).strip()
+            if len(txt) > 5:
+                return {"goldfish": nombre, "tipo": "critica", "texto": txt[:400]}
+        return None
+
+    intervenciones = [x for x in _en_paralelo(_critica_uno, panel) if x]
+    vivas = [f"[{i['goldfish']}] {i['texto']}" for i in intervenciones]
+    nombres = ", ".join(personas.keys())
+    rondas = 1
+    for _ in range(max(0, max_rondas - 1)):
+        if not vivas:
+            break
+        numeradas = "\n".join(f"{k+1}. {c}" for k, c in enumerate(vivas))
+        r = _llm(
+            "Sos un PANEL de Goldfish que DEBATE sobre una " + que + ". En la ronda "
+            "anterior cada uno critico (las criticas estan NUMERADAS). Ahora cada "
+            "Goldfish REACCIONA a lo que dijeron los DEMAS (no repitas lo tuyo):\n"
+            "- Si AGREGA algo nuevo e importante: 'NOMBRE: AGREGA: <critica>'\n"
+            "- Si REFUTA una critica (esta mal o no aplica): 'NOMBRE: REFUTA "
+            "<numero>: <por que esta mal>' (NO repitas la critica, decime el por que)\n"
+            "- Si esta de acuerdo y no agrega nada, no escribas linea para el.\n"
+            "Usa EXACTAMENTE los nombres: " + nombres + ". Si NADIE tiene nada "
+            "nuevo, responde solo 'CONSENSO'.",
+            f"LO REVISADO:\n{objeto}\n\nCRITICAS:\n{numeradas}", max_tokens=500)
+        if not r or "CONSENSO" in r.strip().upper()[:12]:
+            rondas += 1
+            break
+        nuevas, refutadas = [], []  # refutadas: (idx0, nombre, motivo)
+        for ln in r.splitlines():
+            ln = ln.strip().lstrip("-*• ").strip()
+            if not ln:
+                continue
+            m_ref = re.match(r"^([^:]{2,40}):\s*REFUTA\s+(\d+)\s*:?\s*(.+)$", ln, re.I)
+            if m_ref:
+                idx = int(m_ref.group(2)) - 1
+                motivo = m_ref.group(3).strip()
+                if 0 <= idx < len(vivas) and len(motivo) > 4:
+                    refutadas.append((idx, m_ref.group(1).strip(), motivo))
+                continue
+            m_ag = re.match(r"^([^:]{2,40}):\s*AGREGA\s*:?\s*(.+)$", ln, re.I)
+            if m_ag and len(m_ag.group(2).strip()) > 5:
+                nuevas.append((m_ag.group(1).strip(), m_ag.group(2).strip()))
+        # Saco las refutadas (de mayor a menor indice, para no correr los indices).
+        for idx, nom, motivo in sorted(refutadas, key=lambda x: -x[0]):
+            if 0 <= idx < len(vivas):
+                quitada = vivas.pop(idx)
+                intervenciones.append(
+                    {"goldfish": nom, "tipo": "refuta",
+                     "texto": f"a {quitada.split(']')[0].strip('[')}: {motivo}"[:400]})
+        for nom, txt in nuevas:
+            if txt not in vivas:
+                vivas.append(txt)
+                intervenciones.append({"goldfish": nom, "tipo": "aporta",
+                                       "texto": txt[:400]})
+        rondas += 1
+        if not nuevas and not refutadas:
+            break
+    return {"panel": [n for n, _ in panel], "intervenciones": intervenciones,
+            "criticas": vivas, "rondas": rondas}
+
+
+def render_dialogo(dlg, canal="texto", max_inter=None, max_chars=None):
+    """Arma el TEXTO del dialogo para mostrar. `canal`: "texto" (markdown/bot) o
+    "voz" (plano, sin emojis, para leer en voz alta).
+
+    `max_inter`/`max_chars` acotan la salida (clave para VOZ: no leer un muro).
+    Prioriza: criticas iniciales -> refutaciones (rectificaciones) -> aportes.
+    """
+    panel = dlg.get("panel") or []
+    inter = dlg.get("intervenciones") or []
+    if canal == "voz":
+        # Para VOZ: unas criticas + las RECTIFICACIONES (lo que el usuario quiere
+        # oir: como se corrigen entre si) + algun aporte. No un muro.
+        crit = [i for i in inter if i["tipo"] == "critica"][:3]
+        refu = [i for i in inter if i["tipo"] == "refuta"][:3]
+        apor = [i for i in inter if i["tipo"] == "aporta"][:2]
+        inter = crit + refu + apor
+    if max_inter:
+        inter = inter[:max_inter]
+    if canal == "voz":
+        partes = ["Panel: " + ", ".join(panel) + "."]
+        for it in inter:
+            et = {"critica": "", "aporta": "agrega: ", "refuta": "rectifica: "}[it["tipo"]]
+            partes.append(f"{it['goldfish']} {et}{it['texto']}")
+        out = " ".join(partes)
+        return out[:max_chars] if max_chars else out
+    iconos = {"critica": "\U0001F50E", "aporta": "\u2795", "refuta": "\u21A9\uFE0F"}
+    out = "\U0001F420 *Panel:* " + ", ".join(panel) + "\n\n"
+    for it in inter:
+        et = {"critica": "", "aporta": "_(agrega)_ ", "refuta": "_(rectifica)_ "}[it["tipo"]]
+        out += f"{iconos[it['tipo']]} *{it['goldfish']}*: {et}{it['texto']}\n\n"
+    out = out.rstrip()
+    return out[:max_chars] if max_chars else out
+
+
+def _debatir(texto, respuesta, criticas):
+    """(compat) El debate es el debate iterativo hasta consenso."""
+    return debatir_hasta_consenso(respuesta, criticas, que="respuesta")["criticas"]
 
 
 def revisar(texto, respuesta, goldfish=None):
@@ -230,48 +459,37 @@ def criticar_idea(idea, cuantos=3):
     panel = _generar_goldfish(
         "una IDEA del usuario (criticar la idea, no una respuesta)", idea)
 
-    def _criticar_uno(item):
-        nombre, persona = item
-        r = _llm(
-            persona + "\n\nSos un Goldfish con OJOS FRESCOS. Critica la IDEA del "
-            "usuario (no lo animes: busca el pelo al huevo). En 2-3 lineas: el "
-            "supuesto flojo, el riesgo, o el hueco que no penso. Si de verdad no "
-            "ves nada, responde 'OK'.",
-            f"LA IDEA DEL USUARIO:\n{idea}", max_tokens=300)
-        if r and r.strip().upper() != "OK" and len(r.strip()) > 5:
-            return {"goldfish": nombre, "critica": r.strip()[:400]}
-        return None
-
-    criticas = [c for c in _en_paralelo(_criticar_uno, list(panel)) if c]
+    # El DIALOGO: critican y se RECTIFICAN entre si (mismo mecanismo que el codigo).
+    dlg = dialogar(idea, panel, que="idea")
+    criticas = []
+    for it in dlg["intervenciones"]:
+        if it["tipo"] == "critica":
+            criticas.append({"goldfish": it["goldfish"], "critica": it["texto"]})
+    # Los aportes/rectificaciones del debate se muestran como criticas tambien.
+    for it in dlg["intervenciones"]:
+        if it["tipo"] != "critica":
+            criticas.append({"goldfish": it["goldfish"],
+                             "critica": f"({it['tipo']}) {it['texto']}"})
     txt_criticas = [f"[{c['goldfish']}] {c['critica']}" for c in criticas]
 
-    # El DEBATE y las PREGUNTAS dependen de las criticas, pero NO entre si:
-    # van en paralelo (mismo resultado, menos espera).
-    def _hacer_debate():
-        return _debatir("idea del usuario", idea, txt_criticas)
-
-    def _hacer_preguntas():
-        rp = _llm(
-            "Sos un Goldfish. Te doy una idea del usuario y las criticas que ya "
-            "recibio. Escribi 3 PREGUNTAS concretas que la idea NO responde y que "
-            "hay que contestar antes de arrancar. Una por linea, empezando con '- '.",
-            f"IDEA:\n{idea}\n\nCriticas:\n" + "\n".join(txt_criticas),
-            max_tokens=250)
-        if not rp:
-            return []
-        return [ln.strip()[2:].strip() for ln in rp.splitlines()
-                if ln.strip().startswith("- ")]
-
-    extra, preguntas = _en_paralelo(lambda f: f(), [_hacer_debate, _hacer_preguntas])
-    for e in extra:
-        criticas.append({"goldfish": "debate", "critica": e})
+    # Las PREGUNTAS dependen de las criticas.
+    preguntas = []
+    rp = _llm(
+        "Sos un Goldfish. Te doy una idea del usuario y las criticas que ya "
+        "recibio. Escribi 3 PREGUNTAS concretas que la idea NO responde y que "
+        "hay que contestar antes de arrancar. Una por linea, empezando con '- '.",
+        f"IDEA:\n{idea}\n\nCriticas:\n" + "\n".join(txt_criticas),
+        max_tokens=250)
+    if rp:
+        preguntas = [ln.strip()[2:].strip() for ln in rp.splitlines()
+                     if ln.strip().startswith("- ")]
     try:
         import mejora as _mej
         _mej._agregar_leccion("- (Goldfish, idea) El usuario piensa: " + idea[:150])
     except Exception:  # noqa: BLE001
         pass
-    return {"panel": [n for n, _ in panel], "criticas": criticas,
-            "preguntas": preguntas}
+    return {"panel": dlg["panel"], "criticas": criticas, "preguntas": preguntas,
+            "dialogo": dlg["intervenciones"], "rondas": dlg["rondas"]}
 
 
 def parece_idea(texto):

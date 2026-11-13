@@ -1064,14 +1064,17 @@ def _pensar_crudo(texto, historial=None):
     _EXTRA.es_herramienta = False
 
     # 2) Cascada de cerebros. Si alguno decide usar una herramienta, se ejecuta.
-    #    NVIDIA primero (GPU, rapido); gemma es el mejor para charla corta.
+    #    NVIDIA primero (GPU, rapido). OJO: solo el bolt-e4b (0.4s). El
+    #    ultra-550b RAZONA y tarda ~5.4s -> sacado de la CHARLA (solo queda como
+    #    respaldo del AGENTE). Timeouts cortos: si un cerebro se cuelga, no
+    #    arrastra el turno (antes 40/20/60s).
     if NVIDIA_KEY:
-        for modelo in ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b"):
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",):
             r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, texto, historial,
-                       headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=40)
+                       headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=15)
             if r:
                 return _respuesta_es_herramienta(r) or r
-    r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=20)
+    r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
     if r:
         return _respuesta_es_herramienta(r) or r
     r = pensar_ollama(texto, historial)
@@ -1079,7 +1082,7 @@ def _pensar_crudo(texto, historial=None):
     if not OPENROUTER_KEY: return None
     for modelo in MODELOS:
         r = _pedir(f"{OPENROUTER_BASE}/chat/completions", modelo, texto, historial,
-                   headers={"Authorization": f"Bearer {OPENROUTER_KEY}"}, timeout=60)
+                   headers={"Authorization": f"Bearer {OPENROUTER_KEY}"}, timeout=20)
         if r: return r
     return None
 
@@ -1127,9 +1130,9 @@ def _interpretar(texto, historial=None):
     if NVIDIA_KEY:
         r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
                    user, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
-                   timeout=30, herramientas=False, temperature=0.2, sistema=sistema)
+                   timeout=12, herramientas=False, temperature=0.2, sistema=sistema)
     if not r:
-        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", user, None, timeout=20,
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", user, None, timeout=10,
                    herramientas=False, temperature=0.2, sistema=sistema)
     if not r:
         return None
@@ -1216,13 +1219,51 @@ def _usar_herramienta(texto, historial=None):
                 _idea = _idea.lower().replace(_g, "").strip(" ,.:")
             _r = _eg.criticar_idea(_idea)
             if _r and not _r.get("error"):
-                _out = "Panel: " + ", ".join(_r.get("panel", [])) + "."
-                for _c in _r.get("criticas", []):
-                    _out += f" {_c['goldfish']}: {_c['critica'][:120]}"
+                # El DIALOGO: cada Goldfish critica y se rectifican entre si.
+                _dlg = {"panel": _r.get("panel", []),
+                        "intervenciones": _r.get("dialogo", [])}
+                # En VOZ, acoto: no leer un muro. Prioriza criticas + rectificaciones.
+                _out = _eg.render_dialogo(_dlg, "voz", max_inter=7, max_chars=1100)
                 if _r.get("preguntas"):
-                    _out += " Preguntas: " + "; ".join(_r["preguntas"])
-                log(f"🐠 critiqué una idea ({len(_r.get('criticas', []))} criticas)")
+                    _out += " Preguntas que tu idea no responde: " + \
+                            "; ".join(_r["preguntas"])
+                log(f"🐠 dialogo de goldfish ({len(_r.get('dialogo', []))} "
+                    f"intervenciones, {_r.get('rondas')} rondas)")
                 return _out
+    except Exception:  # noqa: BLE001
+        pass
+    # OPTIMIZAR / AUTOMODIFICAR: los Goldfish de codigo buscan DONDE mejorar.
+    # - Si el usuario PIDIO automodificarse ("automodificate", "mejorate") ->
+    #   aplica DIRECTO (si es seguro y por consenso), sin pedir permiso.
+    # - Si solo pide "optimizame" -> propone y pide permiso.
+    try:
+        import sys as _so
+        _so.path.insert(0, "/workspace/tgbot")
+        import codigo as _codo
+        _auto = _codo.parece_automodificacion(texto)
+        if _auto or _codo.parece_optimizacion(texto):
+            _ro = _codo.optimizar_codigo(texto, directo=_auto)
+            if _ro and not _ro.get("error"):
+                if _ro.get("aplicado"):
+                    log("🐠 me automodifique (directo, por consenso)")
+                    return ("Dale, lo aplique yo (por consenso del panel): "
+                            + (_ro.get("propuesta") or "")[:400])
+                log("🐠 propuse una optimizacion (pido permiso)")
+                return ("Che, para eso te propongo esto (no toque nada, decime si va): "
+                        + (_ro.get("propuesta") or "")[:500])
+    except Exception:  # noqa: BLE001
+        pass
+    # CODIGO RIGIDO: si el usuario reporta que el sistema hizo mal (fecha, logica),
+    # los Goldfish miran el CODIGO. Si el arreglo es OBVIO, lo aplican SOLO;
+    # si hay alternativas, le preguntan.
+    try:
+        import sys as _sc
+        _sc.path.insert(0, "/workspace/tgbot")
+        import codigo as _cod
+        if _cod.parece_bug(texto):
+            _r = _cod.corregir_codigo(texto)
+            log(f"🐠 código: {'APLICADO' if _r.get('aplicado') else 'pregunta'}")
+            return _r.get("texto", "")[:600]
     except Exception:  # noqa: BLE001
         pass
     # MUSICA: deteccion por palabras (rapida, no gasta el modelo). Si pide musica,
@@ -1259,6 +1300,18 @@ def _usar_herramienta(texto, historial=None):
             minutos = 0
         cuando = None
         etiqueta = ""
+        # GOLDFISH: verifico la HORA que el modelo saco (por si "a las 3 de la
+        # tarde" quedo 03:00). Corrijo sola antes de agendar.
+        try:
+            import sys as _sh
+            _sh.path.insert(0, "/workspace/tgbot")
+            import codigo as _codh
+            _hh, _ch = _codh.verificar_salida(texto, {"hora": hora_txt})
+            if _ch.get("hora") and str(_ch["hora"]) != hora_txt:
+                log(f"🐠 hora corregida: {hora_txt} -> {_ch['hora']}")
+                hora_txt = str(_ch["hora"])
+        except Exception:  # noqa: BLE001
+            pass
         if hora_txt:
             cuando = _proximo_momento(hora_txt)
             if cuando:
@@ -1342,6 +1395,19 @@ def _usar_herramienta(texto, historial=None):
         fecha_ok = _resolver_fecha(consulta)
         if fecha_ok:
             datos["fecha"] = fecha_ok
+        # GOLDFISH PROACTIVO: reviso TODOS los campos (fecha, hora, titulo) SIN
+        # que me lo pida. Si el usuario dijo "de la tarde" y quedo 03:00, o "este
+        # lunes" y quedo en el pasado, lo corrijo sola.
+        try:
+            import sys as _sc
+            _sc.path.insert(0, "/workspace/tgbot")
+            import codigo as _cod
+            _datos2, _corr = _cod.verificar_salida(texto, datos)
+            if _corr:
+                log(f"🐠 corregi: {_corr}")
+                datos = _datos2
+        except Exception:  # noqa: BLE001
+            pass
         # Si es borrar/editar y no vino id, busco el evento por titulo.
         if sub in ("borrar", "editar") and "id" not in datos:
             try:

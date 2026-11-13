@@ -159,11 +159,11 @@ def chatear(mensaje, adjuntos=None, historial=None):
                 _idea = _idea.lower().replace(_g, "").strip(" ,.:")
             _r = _eg.criticar_idea(_idea)
             if _r and not _r.get("error"):
-                _out = "**Panel:** " + ", ".join(_r.get("panel", [])) + "\n\n"
-                for _c in _r.get("criticas", []):
-                    _out += f"**{_c['goldfish']}**: {_c['critica']}\n\n"
+                _dlg = {"panel": _r.get("panel", []),
+                        "intervenciones": _r.get("dialogo", [])}
+                _out = _eg.render_dialogo(_dlg, "texto")
                 if _r.get("preguntas"):
-                    _out += "**Preguntas que tu idea no responde:**\n" + \
+                    _out += "\n\n**Preguntas que tu idea no responde:**\n" + \
                             "\n".join(f"- {p}" for p in _r["preguntas"])
                 return {"respuesta": _out, "eventos_sugeridos": [],
                         "eventos_creados": []}

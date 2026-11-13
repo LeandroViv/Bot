@@ -951,3 +951,25 @@ Si los bots arrancan "0 proceso", casi seguro falta `telegram`:
 - **PENDIENTE REAL del usuario**: el repo es publico y el token ya viajo por el
   log de la charla -> **rotar el token del bot con @BotFather**. No se arregla el
   pasado; si, se corta el futuro.
+
+## DIALOGO DE GOLDFISH (2026-11-13) — código y no-código, mismo mecanismo
+El usuario pidio: "que los goldfish me critiquen si pongo un plan cualquiera
+sobre lo que sea; los criticos me rectifican y se arma un DIALOGO; testea eso".
+- `egm.dialogar(objeto, panel, que)`: ronda 1 = cada Goldfish critica (ojos
+  frescos). Rondas 2..N = cada uno LEE a los demas y AGREGA algo nuevo o REFUTA
+  una critica por su NUMERO (rectificacion real, no repite). Devuelve
+  `intervenciones` [{goldfish, tipo: critica|aporta|refuta, texto}], `criticas`
+  (vivas) y `rondas`. Se corta por tope o si nadie aporta (CONSENSO).
+- `egm.render_dialogo(dlg, canal)`: arma el texto. `canal="texto"` (markdown, con
+  🔎/➕/↩️) o `canal="voz"` (plano, sin emojis, ACOTADO: 3 criticas + 3
+  rectificaciones + 2 aportes, max 1100 chars -> no leer un muro).
+- MISMO mecanismo para los dos lados:
+  - IDEAS/PLANES: `criticar_idea()` ahora usa `dialogar()` y devuelve `dialogo`.
+  - CODIGO: `codigo.revisar_codigo()` usa `dialogar()` sobre el codigo relevante
+    y devuelve `dialogo`; `corregir_codigo()` muestra el dialogo al proponer.
+- Conectado en: VOZ (`_usar_herramienta`, canal voz acotado), AGENDA (chat,
+  markdown), BOT (`/criticar` y `/codigo`).
+- PROBADO EN VIVO: idea de cafeteria de gatos -> 7 goldfish -> criticas +
+  rectificaciones (↩️ "a X: ..."); codigo "este lunes" -> 12 intervenciones;
+  agenda chat -> dialogo completo. `revisar()` (autocritica silenciosa de Vera)
+  queda como estaba.

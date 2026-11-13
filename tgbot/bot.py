@@ -247,13 +247,99 @@ async def cmd_criticar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if r.get("error"):
         await update.message.reply_text(r["error"])
         return
-    txt = "\U0001F420 *Panel:* " + ", ".join(r.get("panel", [])) + "\n\n"
-    for c in r.get("criticas", []):
-        txt += f"• *{c['goldfish']}*: {c['critica']}\n\n"
+    txt = egm.render_dialogo({"panel": r.get("panel", []),
+                              "intervenciones": r.get("dialogo", [])}, "texto")
     if r.get("preguntas"):
-        txt += "\U0001F4AC *Preguntas que tu idea no responde:*\n"
+        txt += "\n\n\U0001F4AC *Preguntas que tu idea no responde:*\n"
         txt += "\n".join(f"– {p}" for p in r["preguntas"])
     await update.message.reply_text(txt[:3900], parse_mode="Markdown")
+
+
+async def cmd_codigo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/codigo <sintoma> -> los Goldfish miran el CODIGO y dicen donde es rigido.
+
+    Uso: /codigo dije este lunes y lo agendo el lunes anterior
+    Con `fix` adelante lo aplica: /codigo fix dije este lunes y lo agendo mal
+    """
+    partes = (update.message.text or "").split(maxsplit=1)
+    if len(partes) < 2 or len(partes[1].strip()) < 10:
+        await update.message.reply_text(
+            "Contame que hizo mal el sistema y miro el codigo:\n"
+            "`/codigo dije este lunes y lo agendo el lunes anterior`\n"
+            "Con *fix* adelante lo arregla directo.", parse_mode="Markdown")
+        return
+    cuerpo = partes[1].strip()
+    aplicar = cuerpo.lower().startswith("fix")
+    if aplicar:
+        cuerpo = cuerpo[3:].strip()
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import codigo as _cod
+        if aplicar:
+            r = _cod.corregir_codigo(cuerpo)
+            txt = ("\U0001F6E0 " + str(r.get("texto", ""))) if r.get("aplicado") \
+                else str(r.get("texto", ""))
+            await update.message.reply_text(txt[:3900])
+        else:
+            r = _cod.revisar_codigo(cuerpo)
+            if r.get("error"):
+                await update.message.reply_text(r["error"]); return
+            tipo = r.get("tipo", "")
+            import egm as _egm
+            txt = "\U0001F441 *Goldfish (codigo)* — archivos: " + \
+                  ", ".join(r.get("archivos", [])) + "\n\n"
+            txt += _egm.render_dialogo({"panel": r.get("goldfish", []),
+                                        "intervenciones": r.get("dialogo", [])},
+                                       "texto")
+            txt += "\n\n\U0001F6E0 *Arreglo:*\n" + (r.get("arreglo") or "")[:900]
+            if tipo == "obvio":
+                txt += "\n\n_Es OBVIO: lo aplico con /codigo fix <sintoma>_"
+            else:
+                txt += "\n\n_Tiene opciones:_ " + "; ".join(r.get("opciones", []))
+            await update.message.reply_text(txt[:3900], parse_mode="Markdown")
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"No pude: {exc!r}")
+
+
+async def cmd_optimizar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/optimizar <objetivo> -> los Goldfish proponen como mejorar el codigo.
+
+    Ej: /optimizar que la voz conteste mas rapido con el mismo modelo
+    Con `si` adelante lo aplica: /optimizar si que la voz conteste mas rapido
+    """
+    partes = (update.message.text or "").split(maxsplit=1)
+    if len(partes) < 2 or len(partes[1].strip()) < 8:
+        await update.message.reply_text(
+            "Decime que querés mejorar:\n"
+            "`/optimizar que la voz conteste mas rapido`\n"
+            "Con *si* adelante lo aplica.", parse_mode="Markdown")
+        return
+    cuerpo = partes[1].strip()
+    aplicar = cuerpo.lower().startswith("si ")
+    if aplicar:
+        cuerpo = cuerpo[3:].strip()
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import codigo as _cod
+        # `directo`: si pide automodificarse, aplica solo (si es seguro).
+        directo = aplicar or _cod.parece_automodificacion(cuerpo)
+        r = _cod.optimizar_codigo(cuerpo, directo=directo)
+        if r.get("error"):
+            await update.message.reply_text(r["error"]); return
+        if r.get("aplicado"):
+            await update.message.reply_text(("\U0001F6E0 " + str(r.get("texto", "")))[:3900])
+        else:
+            txt = "\U0001F441 *Optimizacion propuesta*\nArchivos: " + \
+                  ", ".join(r.get("archivos", [])) + "\n\n" + \
+                  (r.get("propuesta") or r.get("texto") or "")[:2500] + \
+                  "\n\n_(para aplicarlo: /optimizar si <objetivo>)_"
+            await update.message.reply_text(txt[:3900], parse_mode="Markdown")
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"No pude: {exc!r}")
 
 
 async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -434,6 +520,8 @@ def main():
     app.add_handler(CommandHandler("config", cmd_config))
     app.add_handler(CommandHandler("soy_msg", cmd_soy_msg))
     app.add_handler(CommandHandler("criticar", cmd_criticar))
+    app.add_handler(CommandHandler("codigo", cmd_codigo))
+    app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.
     # Va ULTIMO para no pisar los CommandHandler.
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, al_texto))
