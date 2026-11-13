@@ -381,16 +381,37 @@ def optimizar_codigo(objetivo, aprobado=False, directo=False):
 
 
 def parece_optimizacion(texto):
-    """Detecta si el usuario pide OPTIMIZAR/MEJORAR algo del sistema."""
+    """Detecta si el usuario PIDE OPTIMIZAR/MEJORAR algo del sistema.
+
+    OJO: tiene que ser un PEDIDO al sistema, no la frase suelta. Antes matcheaba
+    "mas rapido" en cualquier charla ("los chicos aprenden mas rapido") y disparaba
+    el optimizador sin que el usuario lo pidiera. Ahora pide imperativo o "que ...
+    sea/ande/vaya mas rapido" apuntado al sistema.
+    """
+    import re as _re
+    import unicodedata
     t = (texto or "").strip().lower()
-    if len(t) < 15:
+    if len(t) < 12:
         return False
-    gatillos = ("optimiza", "optimizá", "mejora", "mejorá", "mas rapido",
-                "más rápido", "mas rapida", "más rápida", "acelera", "acelerá",
-                "que sea mas rapido", "que sea más rápido", "mejora el manejo",
-                "hace mas rapido", "hacé más rápido", "baja la latencia",
-                "reduce la latencia", "que conteste mas rapido", "mas eficiente")
-    return any(g in t for g in gatillos)
+    plano = "".join(c for c in unicodedata.normalize("NFD", t)
+                    if unicodedata.category(c) != "Mn")
+    # 1) Imperativos claros de pedido al sistema.
+    imperativos = ("optimiza", "optimizame", "mejora el", "mejorame el",
+                   "mejora la", "mejorame la", "acelera el", "acelerala",
+                   "acelera la", "baja la latencia", "reduce la latencia",
+                   "baja el tiempo de respuesta", "que sea mas rapido",
+                   "que vaya mas rapido", "que ande mas rapido",
+                   "que conteste mas rapido", "que responda mas rapido",
+                   "hace mas rapido", "hacelo mas rapido", "mas eficiente el")
+    if any(g in plano for g in imperativos):
+        return True
+    # 2) "optimizame/mejora" + algo del sistema (voz, bot, agenda, codigo, tiempo).
+    sistema = ("voz", "bot", "agenda", "codigo", "latencia", "sistema", "app",
+               "servidor", "respuesta", "velocidad", "rendimiento")
+    if _re.search(r"\b(optimiza\w*|mejora\w*|acelera\w*)\b", plano) and any(
+            s in plano for s in sistema):
+        return True
+    return False
 
 
 def parece_automodificacion(texto):

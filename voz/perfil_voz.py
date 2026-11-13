@@ -165,6 +165,7 @@ def perfil_promedio():
         "db": round(st.mean(dbs), 1) if dbs else 0,
         "ritmo_palabras_seg": round(st.mean(rits), 2) if rits else 0,
         "ritmo_silabas_seg": round(st.mean(rits_sil), 2) if rits_sil else 0,
+        "ritmo_silabas_std": round(st.pstdev(rits_sil), 2) if len(rits_sil) > 1 else 0,
         "armonicos_hz": sorted(top),
         "n": len(l),
     }

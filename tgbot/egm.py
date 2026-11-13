@@ -492,10 +492,37 @@ def auditar_transcripcion(texto, alternativa=None, historial=None):
             ok = bool(d.get("ok", True))
             txt = str(d.get("texto") or t).strip()[:400] or t
             mot = str(d.get("motivo", ""))[:200]
+            _guardar_correccion_oido(t, txt, ok, mot)
             return {"ok": ok, "texto": (t if ok else txt), "motivo": mot}
     except Exception:  # noqa: BLE001
         pass
     return {"ok": True, "texto": t, "motivo": ""}
+
+
+def _guardar_correccion_oido(original, corregido, ok, motivo):
+    """GUARDA las correcciones del oido para que ESCUCHE MEJOR con el tiempo.
+
+    Dos usos: (1) log para auditar; (2) si el panel rectifico, se guarda como
+    LECCION de mejora (la automejora la usa en pistas()).
+    """
+    if ok or not corregido or corregido.strip() == (original or "").strip():
+        return
+    try:
+        os.makedirs(BASE, exist_ok=True)
+        with open(os.path.join(BASE, "oido_correcciones.jsonl"), "a",
+                  encoding="utf-8") as f:
+            f.write(json.dumps({"t": time.time(), "original": original[:200],
+                                "corregido": corregido[:200], "motivo": motivo[:200]},
+                               ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+    try:
+        import mejora as _mej
+        _mej._agregar_leccion(
+            f"- (Oido) Si el audio suena como '{original[:60]}', en realidad era "
+            f"'{corregido[:60]}'.")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _debatir(texto, respuesta, criticas):

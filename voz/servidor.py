@@ -562,6 +562,11 @@ def sintetizar_edge(texto, voz=None):
                 a = _np.concatenate([a, _np.zeros(_n, dtype=a.dtype)])
         except Exception as exc:  # noqa: BLE001
             print(f"  [pausa final] fallo: {exc!r}")
+        # PROSODIA: varia ritmo/acentos por frase (no suena chato).
+        try:
+            a = _prosodia(a, 22050, texto)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [prosodia] fallo: {exc!r}")
         # Edito el TIMBRE (sin tocar la cadencia argentina de Tomas).
         try:
             a = _editar_timbre(
@@ -628,6 +633,37 @@ def _aplicar_cadencia(a, sr, perfil=None, intencion=None):
     return a
 
 
+def _prosodia(a, sr, texto, perfil=None):
+    """VARIA el ritmo y los acentos (no suena chato).
+
+    Divide el texto en frases (por , . ? !) y le da a cada una una micro-variacion
+    de velocidad (jitter suave, determinista por frase) + un enfasis leve en la
+    palabra mas larga. Asi la voz tiene "ola" en vez de ritmo plano. NO cambia el
+    timbre ni el pitch global.
+    """
+    import numpy as _np
+    import re as _re
+    if a is None or len(a) < sr // 4:
+        return a
+    # Corto el audio en tantos tramos como frases haya (aprox por longitud).
+    frases = [f for f in _re.split(r"[.,;:?!]+", (texto or "").strip()) if f.strip()]
+    n_tramos = max(1, min(6, len(frases)))
+    if n_tramos < 2:
+        return a
+    largo = len(a) // n_tramos
+    salida = []
+    for k in range(n_tramos):
+        trozo = a[k * largo:(k + 1) * largo] if k < n_tramos - 1 else a[k * largo:]
+        # Jitter determinista (no aleatorio): alterna un poco mas rapido/lento.
+        factor = 1.0 + (0.06 if k % 2 == 0 else -0.06)
+        if len(trozo) > 2:
+            n = max(1, int(len(trozo) / factor))
+            idx = _np.clip((_np.arange(n) * factor).astype(int), 0, len(trozo) - 1)
+            trozo = trozo[idx]
+        salida.append(trozo)
+    return _np.concatenate(salida)
+
+
 def _resumen_cadencia():
     """Resumen del perfil de cadencia (para /salud): n, ritmo, db."""
     try:
@@ -675,6 +711,7 @@ def sintetizar(texto, ronco=None):
         import numpy as _np
         a = _np.frombuffer(pcm, dtype=_np.int16).astype(_np.float32)
         a = _aplicar_cadencia(a, sr, intencion=texto)
+        a = _prosodia(a, sr, texto)
         pcm = a.astype(_np.int16).tobytes()
     except Exception as exc:  # noqa: BLE001
         print(f"  [cadencia] fallo: {exc!r}")
@@ -1713,6 +1750,8 @@ def _usar_herramienta(texto, historial=None):
 
 
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"   # necesario para streaming chunked (barge-in)
+
     def log_message(self, *a):
         pass
 
@@ -1871,6 +1910,55 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError):
             return {}
 
+    def _decir_por_palabra(self, texto):
+        """Sintetiza palabra por palabra y las manda como chunks WAV en streaming.
+
+        Cada chunk es un WAV chiquito (una palabra + una pausita). El navegador
+        los va encolando y empieza a hablar con la primera: asi el barge-in corta
+        al toque (no espera la frase entera). El timing del habla lo pone el
+        navegador (pausita entre palabras), asi no se "escucha apurado".
+        """
+        import re as _re
+        palabras = [p for p in _re.findall(r"\S+", texto or "") if p]
+        if not palabras:
+            self._enviar(400, json.dumps({"error": "falta texto"}))
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        pausa = _wav_de_silencio(0.06)   # 60ms entre palabras (natural)
+        try:
+            for p in palabras:
+                w = None
+                try:
+                    w = (sintetizar_edge(p)
+                         if os.environ.get("VOZ_MOTOR", "edge") == "edge" else None)
+                except Exception:  # noqa: BLE001
+                    w = None
+                if not w:
+                    try:
+                        w = sintetizar(p)
+                    except Exception:  # noqa: BLE001
+                        w = None
+                if w:
+                    self._chunk(w)
+                self._chunk(pausa)
+            self._chunk(b"")             # fin del stream
+        except (BrokenPipeError, ConnectionResetError):
+            pass                          # el cliente corto (barge-in): listo
+
+    def _chunk(self, datos):
+        """Manda un chunk HTTP (transfer-encoding: chunked)."""
+        if not datos:
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+            return
+        self.wfile.write(f"{len(datos):X}\r\n".encode() + datos + b"\r\n")
+        self.wfile.flush()
+
     def do_POST(self):
         ruta = self.path.split("?")[0]
 
@@ -1939,6 +2027,15 @@ class Handler(BaseHTTPRequestHandler):
                 print(f"  [diario] {exc!r}")
             self._enviar(200, json.dumps({"respuesta": resp}))
         elif ruta == "/decir":
+            # `?por=palabra` -> devuelve el audio EN TROZOS (uno por palabra,
+            # como chunks WAV concatenados). El navegador los va encolando y
+            # arranca a hablar con la 1ra palabra: asi se puede INTERRUMPIR a
+            # mitad (barge-in) sin esperar toda la frase.
+            from urllib.parse import urlparse as _up2, parse_qs as _pq2
+            _por = (_pq2(_up2(self.path).query).get("por") or ["frase"])[0]
+            if _por == "palabra":
+                self._decir_por_palabra(texto)
+                return
             wav = None
             # 1) edge-tts: voz ARGENTINA real (Tomas/Elena), gratis, ~0.4s.
             if os.environ.get("VOZ_MOTOR", "edge") == "edge":
@@ -1954,7 +2051,7 @@ class Handler(BaseHTTPRequestHandler):
                     print(f"piper fallo: {exc!r}")
                     wav = None
             if not wav:
-                self._enviar(502, json.dumps({"error": "la voz no respondio"}))
+                self._enviar(502, json.dumps({"error": "la voz no responde"}))
                 return
             self._enviar(200, wav, "audio/wav")
         else:

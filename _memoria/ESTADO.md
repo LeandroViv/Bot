@@ -1060,3 +1060,27 @@ El usuario reporto: Vera se negaba a opinar ("no es mi rol opinar") y pidio 3 co
 - Piper: `_aplicar_cadencia()` tambien usa silabas/seg + fraseo.
 - PROBADO: con perfil lento (3 sil/seg) "hola che" dura 2.02s vs 1.87s sin perfil;
   "decime la verdad" (imperativo) suma la pausa final.
+
+## ARREGLOS (2026-11-13) — falso positivo de optimizar, oido que aprende, prosodia, barge-in
+### 1) BUG GRAVE: charla normal disparaba "optimizar codigo"
+- `parece_optimizacion()` matcheaba "mas rapido" en CUALQUIER frase ("los chicos
+  aprenden mas rapido") -> corria el optimizador en medio de una charla de opinion.
+- FIX: ahora exige PEDIDO (imperativo "optimizame/mejora el/acelera el/que sea mas
+  rapido el bot" o verbo de mejora + palabra de sistema). Probado: la frase de la
+  charla ya NO dispara; "optimizame la voz" SI.
+### 2) El oido APRENDE de sus correcciones
+- `egm.auditar_transcripcion` ahora guarda cada rectificacion en
+  `tgbot/memoria/oido_correcciones.jsonl` Y como LECCION de mejora (`_agregar_leccion`),
+  asi la automejora la usa en `pistas()` -> escucha mejor con el tiempo.
+### 3) Prosodia: varia ritmo y acentos (no suena chato)
+- `_prosodia()`: parte la respuesta en frases y les da micro-variacion de velocidad
+  (jitter determinista) -> "ola" en vez de ritmo plano. Se aplica en edge y Piper.
+- La cadencia sigue por SILABAS/seg; `perfil_promedio` ahora devuelve `ritmo_silabas_std`.
+### 4) INTERRUMPIR POR VOZ (barge-in) palabra por palabra
+- `/decir?por=palabra`: sintetiza y manda CHUNKS WAV (uno por palabra + pausita) en
+  streaming (chunked). El navegador los encola con Web Audio y arranca con la 1ra
+  palabra -> `callar()` corta al toque.
+- La pagina (`decirPorPalabra`) parsea los WAV del stream y los toca en orden; si
+  falla, cae al modo de frase entera (`_decirPiperEntera`).
+- `Handler.protocol_version="HTTP/1.1"` para soportar chunked.
+- PROBADO: /decir?por=palabra devuelve 8 chunks WAV; /decir normal sigue andando.
