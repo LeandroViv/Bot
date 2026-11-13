@@ -379,7 +379,7 @@ def cargar_voz():
 VOZ_EDGE = os.environ.get("VOZ_EDGE", "es-AR-TomasNeural")
 
 
-def _entonacion_rioplatense(a, sr, texto):
+def _entonacion_rioplatense(a, sr, texto, intensidad=1.0):
     """Entonacion rioplatense, SUAVE (sin cambiar pitch ni velocidad global).
 
     - PREGUNTAS ("¿vos andas?"): sube un toque el tono al final.
@@ -399,7 +399,7 @@ def _entonacion_rioplatense(a, sr, texto):
     # imperativo SOLO si es la PRIMERA palabra (orden real), no en cualquier lugar.
     es_imperativo = bool(palabras) and palabras[0] in imperativos
     n = len(a)
-    if n < 400:
+    if n < 400 or intensidad <= 0:
         return a
     if es_pregunta:
         # PREGUNTA: subir el pitch en el ultimo 25% (gradual), SUAVE.
@@ -412,7 +412,7 @@ def _entonacion_rioplatense(a, sr, texto):
             if len(blq) < 2:
                 bloques.append(blq); continue
             frac = (b + len(blq) / 2) / max(1, len(tramo))
-            f = 1.0 + 0.18 * frac          # antes 0.32: era muy marcado
+            f = 1.0 + 0.18 * frac * intensidad   # antes 0.32: era muy marcado
             idx = _np.clip((_np.arange(len(blq)) * f).astype(int), 0, len(blq) - 1)
             bloques.append(blq[idx])
         out = _np.concatenate([a[:ini], _np.concatenate(bloques) if bloques else tramo])
@@ -422,7 +422,7 @@ def _entonacion_rioplatense(a, sr, texto):
         # el pitch y frenaba el habla, que es lo que sonaba mal).
         ini = int(n * 0.82)
         out = a.copy()
-        out[ini:] = _np.clip(out[ini:] * 1.35, -1, 1)
+        out[ini:] = _np.clip(out[ini:] * (1.0 + 0.35 * intensidad), -1, 1)
         return out
     return a
 
@@ -487,6 +487,49 @@ def _editar_timbre(a, sr, pitch=1.0, tono=0.0, aspereza=0.0):
     return _np.clip(a, -1, 1)
 
 
+def _envolvente_silabas(a, sr, texto, intensidad=0.35):
+    """ENVOLVENTE POR SILABA: da un golpecito de amplitud en cada silaba.
+
+    Marca el ritmo silabico (como cuando hablamos: cada silaba tiene su pico).
+    `intensidad` 0..1 cuanto sube/baja. Se estima la duracion de cada silaba
+    repartiendo el audio entre las silabas del texto (con `contar_silabas`).
+    """
+    import numpy as _np
+    if intensidad <= 0 or a is None or len(a) < sr // 4:
+        return a
+    try:
+        import perfil_voz as _pv
+        n_sil = _pv.contar_silabas(texto)
+    except Exception:  # noqa: BLE001
+        n_sil = 0
+    if n_sil < 1:
+        return a
+    largo = len(a) // n_sil
+    if largo < 16:
+        return a
+    out = a.copy()
+    # ventana de realce (pico al principio de cada silaba) + caida.
+    for k in range(n_sil):
+        ini = k * largo
+        fin = min(len(a), ini + largo)
+        m = fin - ini
+        if m < 8:
+            continue
+        # rampa: 1+int en el ataque, baja suave al final de la silaba.
+        rampa = _np.linspace(1.0 + intensidad, 1.0 - intensidad * 0.5, m)
+        out[ini:fin] = out[ini:fin] * rampa
+    return _np.clip(out, -1, 1)
+
+
+def _ajustes():
+    """Lee los ajustes de voz (perillas). Devuelve dict (o defaults)."""
+    try:
+        import ajustes as _aj
+        return _aj.leer()
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def sintetizar_edge(texto, voz=None):
     """Voz edge-tts: acento ARGENTINO real, ~0.4s, gratis."""
     try:
@@ -495,6 +538,7 @@ def sintetizar_edge(texto, voz=None):
         import av as _av
         import numpy as _np
         mp3 = "/tmp/edge_voz.mp3"
+        aj = _ajustes()
         # TOMO EL PERFIL DEL USUARIO (ritmo y volumen), SIN copiar su timbre.
         # El bot habla con SU voz (Tomas) pero con TU cadencia y tu volumen.
         rate, vol = os.environ.get("VOZ_RATE", "+0%"), os.environ.get("VOZ_VOLUMEN", "+0%")
@@ -513,6 +557,15 @@ def sintetizar_edge(texto, voz=None):
                 vol = f"{int(max(-30, min(30, db + 20))):+d}%"
         except Exception as exc:
             print(f"  [perfil voz] {exc!r}")
+        # PERILLAS (GUI): suman al rate/volumen del perfil.
+        try:
+            import re as _re
+            m = _re.match(r"([+-]?\d+)%", rate)
+            rate = f"{max(-50, min(50, (int(m.group(1)) if m else 0) + int(aj.get('rate', 0)))):+d}%"
+            m2 = _re.match(r"([+-]?\d+)%", vol)
+            vol = f"{max(-50, min(50, (int(m2.group(1)) if m2 else 0) + int(aj.get('volumen', 0)))):+d}%"
+        except Exception:  # noqa: BLE001
+            pass
         # FRASEO segun la INTENCION (no es timbre: es como se dice).
         try:
             import perfil_voz as _pv2
@@ -522,13 +575,14 @@ def sintetizar_edge(texto, voz=None):
                 import re as _re
                 m = _re.match(r"([+-]?\d+)%", rate)
                 base_pct = int(m.group(1)) if m else 0
-                rate = f"{max(-40, min(45, base_pct + fr['rate_extra'])):+d}%"
+                rate = f"{max(-50, min(50, base_pct + fr['rate_extra'])):+d}%"
         except Exception as exc:  # noqa: BLE001
             print(f"  [fraseo] {exc!r}")
         asyncio.run(edge_tts.Communicate(
             texto, voz or VOZ_EDGE,
             rate=rate, volume=vol,
-            pitch=os.environ.get("VOZ_PITCH", "+0Hz")).save(mp3))
+            pitch=(f"{int(aj.get('pitch_hz', 0)):+d}Hz" if aj.get("pitch_hz")
+                   else os.environ.get("VOZ_PITCH", "+0Hz"))).save(mp3))
         cont = _av.open(mp3)
         frames, sr = [], None
         for fr in cont.decode(audio=0):
@@ -546,9 +600,15 @@ def sintetizar_edge(texto, voz=None):
         if sr != 22050:
             n = int(len(a) * 22050 / sr)
             a = a[(_np.arange(n) * sr / 22050).astype(int)]
+        # ENVOLVENTE POR SILABA (perilla env_silabas): marca el ritmo silabico.
+        try:
+            a = _envolvente_silabas(a, 22050, texto,
+                                    float(aj.get("env_silabas", 0.35)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [env silabas] fallo: {exc!r}")
         # ENTONACION rioplatense: preguntas e imperativos suben al final.
         try:
-            a = _entonacion_rioplatense(a, 22050, texto)
+            a = _entonacion_rioplatense(a, 22050, texto, float(aj.get("entonacion", 1.0)))
         except Exception as exc:
             print(f"  [entonacion] fallo: {exc!r}")
         # FRASEO: alargue de la ultima silaba segun la intencion (pausa final).
@@ -563,22 +623,25 @@ def sintetizar_edge(texto, voz=None):
             print(f"  [pausa final] fallo: {exc!r}")
         # PROSODIA: varia ritmo/acentos por frase (no suena chato).
         try:
-            a = _prosodia(a, 22050, texto)
+            a = _prosodia(a, 22050, texto, float(aj.get("prosodia", 1.0)))
         except Exception as exc:  # noqa: BLE001
             print(f"  [prosodia] fallo: {exc!r}")
         # Edito el TIMBRE (sin tocar la cadencia argentina de Tomas).
         try:
             a = _editar_timbre(
                 a, 22050,
-                pitch=float(os.environ.get("TIMBRE_PITCH", "1.0")),
-                tono=float(os.environ.get("TIMBRE_TONO", "0.0")),
-                aspereza=float(os.environ.get("TIMBRE_ASPER", "0.0")),
+                pitch=float(aj.get("timbre_pitch", os.environ.get("TIMBRE_PITCH", "1.0"))),
+                tono=float(aj.get("timbre_tono", os.environ.get("TIMBRE_TONO", "0.0"))),
+                aspereza=float(aj.get("timbre_aspereza", os.environ.get("TIMBRE_ASPER", "0.0"))),
             )
         except Exception as exc:
             print(f"  [timbre] fallo: {exc!r}")
-        # ECUALIZADOR por Hz: controla cada armonico (TIMBRE_BANDAS).
+        # ECUALIZADOR por Hz: controla cada armonico (perillas bandas o env).
         try:
             _b = _leer_bandas_env()
+            if not _b and aj.get("bandas"):
+                _b = [(float(x.get("hz", 0)), float(x.get("db", 0)))
+                      for x in aj["bandas"] if x.get("hz")]
             if _b:
                 a = _ecualizar(a, 22050, _b)
         except Exception as exc:
@@ -632,7 +695,7 @@ def _aplicar_cadencia(a, sr, perfil=None, intencion=None):
     return a
 
 
-def _prosodia(a, sr, texto):
+def _prosodia(a, sr, texto, intensidad=1.0):
     """VARIA la ENERGIA (no el tiempo) para que no suene chato.
 
     OJO: la version anterior re-muestreaba cada frase (mas rapido/lento), lo que
@@ -653,7 +716,7 @@ def _prosodia(a, sr, texto):
         ini = k * largo
         fin = (k + 1) * largo if k < n_tramos - 1 else len(a)
         # Ganancia suave y determinista por frase (0.92 .. 1.08). No cambia pitch.
-        g = 1.0 + (0.08 if k % 2 == 0 else -0.06)
+        g = 1.0 + ((0.08 if k % 2 == 0 else -0.06) * intensidad)
         out[ini:fin] = _np.clip(out[ini:fin] * g, -32768, 32767)
     return out
 
@@ -2041,6 +2104,23 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps({"ok": True, "ping": "vigilante lanzado"}))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/perillas":
+            # GUI de perillas de la voz (sliders). Se sirve el HTML.
+            try:
+                with open(os.path.join(AQUI, "perillas.html"), "rb") as f:
+                    self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre perillas.html")
+        elif ruta == "/ajustes":
+            # Estado actual de las perillas (JSON) para la GUI.
+            try:
+                import ajustes as _aj
+                self._enviar(200, json.dumps({"ajustes": _aj.leer(),
+                                              "rangos": _aj.RANGOS,
+                                              "def": _aj._DEF},
+                                             ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
         elif ruta == "/salud":
             self._enviar(200, json.dumps({
                 "ok": True,
@@ -2106,6 +2186,16 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         datos = self._cuerpo_json()
+        # /ajustes NO necesita texto: guarda las perillas de la voz.
+        if ruta == "/ajustes":
+            try:
+                import ajustes as _aj
+                d = _aj.guardar(datos.get("ajustes") or datos)
+                self._enviar(200, json.dumps({"ok": True, "ajustes": d},
+                                             ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+            return
         texto = (datos.get("texto") or "").strip()
         if not texto:
             self._enviar(400, json.dumps({"error": "falta texto"}))
@@ -2129,6 +2219,18 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 print(f"  [diario] {exc!r}")
             self._enviar(200, json.dumps({"respuesta": resp}))
+        elif ruta == "/probar_voz":
+            # Devuelve un WAV de prueba con el TEXTO dado y las perillas actuales.
+            wav = None
+            try:
+                wav = (sintetizar_edge(texto) if os.environ.get("VOZ_MOTOR", "edge") == "edge"
+                       else sintetizar(texto))
+            except Exception:  # noqa: BLE001
+                wav = None
+            if not wav:
+                self._enviar(502, json.dumps({"error": "no pude sintetizar"}))
+                return
+            self._enviar(200, wav, "audio/wav")
         elif ruta == "/decir":
             wav = None
             # 1) edge-tts: voz ARGENTINA real (Tomas/Elena), gratis, ~0.4s.

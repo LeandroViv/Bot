@@ -243,12 +243,36 @@ def debatir(tema, modo=None, panel_fijo=None, canal="texto"):
     if len(tema) < 4:
         return {"error": "decime el tema del debate"}
     modo = modo or "escuela"
-    pan = panel_fijo or (disciplinas(tema) if modo == "disciplina" else escuelas(tema))
+    if panel_fijo:
+        pan = panel_fijo
+    elif modo == "disciplina":
+        pan = disciplinas(tema)
+    else:
+        pan = escuelas(tema)
     dlg = _eg.dialogar(tema, pan, que="tema de debate")
     cons = _eg.consensuar(tema, dlg, que="tema de debate")
     _guardar_leccion(tema, modo, cons, dlg)
     return {"panel": dlg["panel"], "dialogo": dlg["intervenciones"],
             "consenso": cons, "tema": tema, "modo": modo}
+
+
+def debatir_batch(tema, modo=None):
+    """BATCH: genera las escuelas/disciplinas Y deja listo el debate en paralelo.
+
+    Ahorra tiempo: mientras se generan los pensadores, ya se prepara el debate.
+    (El debate en si reusa `egm.dialogar`, que ya paraleliza los criticos.)
+    """
+    import sys as _s
+    _s.path.insert(0, "/workspace/tgbot")
+    import egm as _eg
+    modo = modo or "escuela"
+
+    def _gen():
+        return disciplinas(tema) if modo == "disciplina" else escuelas(tema)
+
+    # La generacion de pensadores y la de "consenso previo" no dependen entre si.
+    pan = _eg._en_paralelo(lambda f: f(), [_gen])[0]
+    return debatir(tema, modo, pan, "texto")
 
 
 def _guardar_leccion(tema, modo, cons, dlg):

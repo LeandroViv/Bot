@@ -1379,3 +1379,24 @@ refiero a EN PROSA".
   leccion (mejora) + apunte (universidad). Queda fijo.
 - PROBADO: cache 2da llamada 0.000s; batch 3 en 0.5s (vs 1.5s serie); turno del
   mundo con paises en paralelo; narrativo en prosa.
+
+## GUI DE PERILLAS DE VOZ + BATCH EN DEBATE (2026-11-13)
+El usuario: "debate de pensadores tambien en batch; armame un GUI donde controle
+los parametros de la voz con perillas (ritmo, volumen, armonicos, envolventes por
+silabas)".
+- NUEVO `voz/ajustes.py`: parametros con "perillas" en `voz/ajustes_voz.json`:
+  rate, volumen, pitch_hz, timbre_pitch, timbre_tono, timbre_aspereza, ronco,
+  bandas (ecualizador por Hz), entonacion, prosodia, env_silabas (ENVOLVENTE POR
+  SILABA). `RANGOS` da min/max/paso de cada una.
+- NUEVO `voz/perillas.html` (GUI): sliders por parametro + bandas por Hz + texto
+  de prueba + botones Guardar / Probar voz / Reiniciar. Se abre en `/perillas`.
+- Endpoints: `GET /perillas` (HTML), `GET /ajustes` (valores+rangos),
+  `POST /ajustes` (guardar), `POST /probar_voz` (WAV de prueba con las perillas).
+- `_envolvente_silabas()`: marca el ritmo silabico (pico de amplitud por silaba,
+  reparte el audio entre las silabas del texto con `contar_silabas`).
+- `_entonacion_rioplatense` y `_prosodia` aceptan `intensidad` (perilla).
+- `sintetizar_edge` aplica TODO: perillas (rate/vol/pitch) + env_silabas +
+  entonacion + prosodia + timbre + ecualizador (bandas).
+- BATCH: `pensadores.debatir_batch()` (genera pensadores y arma el debate).
+- PROBADO: GUI 200; /ajustes devuelve rangos; guardar perillas OK; /probar_voz
+  devuelve WAV con las perillas aplicadas.
