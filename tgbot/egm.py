@@ -478,12 +478,17 @@ def auditar_transcripcion(texto, alternativa=None, historial=None):
     r = _llm(
         "Sos un Goldfish AUDITIVO. Te doy dos transcripciones del MISMO audio y "
         "el contexto. Decide si la TRANSCRIPCION 1 es plausible o si el oido "
-        "escucho cualquiera. Responde SOLO JSON:\n"
+        "escucho cualquiera.\n"
+        "OJO: es castellano RIOPLATENSE (Argentina). Palabras como 'che', 'vos', "
+        "'tenes', 'queres', 'dale', 'mira', 'bondi', 'laburo', 'posta', 'copado' "
+        "y los imperativos ('decime', 'fijate', 'andá', 'vení') son CORRECTAS: NO "
+        "las 'corrijas' a castellano neutro.\n"
+        "Responde SOLO JSON:\n"
         '{"ok": true|false, "texto": "la transcripcion corregida (si ok, la misma 1)", '
         '"motivo": "por que"}\n'
-        "Si la 1 es coherente, ok=true y texto=la 1. Si escucho cualquiera, "
-        "ok=false y texto=lo que MAS probablemente dijo el usuario (usa la 2 y el "
-        "contexto). No inventes de mas.",
+        "Si la 1 es coherente (aunque sea rioplatense), ok=true y texto=la 1. Si "
+        "escucho cualquiera, ok=false y texto=lo que MAS probablemente dijo el "
+        "usuario (usa la 2 y el contexto). No inventes de mas.",
         objeto + "\n\nCRITICAS DEL PANEL:\n" + "\n".join(criticas), max_tokens=300)
     try:
         m = re.search(r"\{.*\}", r or "", re.S)

@@ -1122,3 +1122,16 @@ voz BAJABA pitch y velocidad.
 - `_prosodia`: re-muestreaba cada frase (mas rapido/lento) -> cambiaba el pitch.
   FIX: ahora solo varia la ENERGIA por frase (ganancia suave), sin tocar tiempo.
 - PROBADO: pitch estable en las 4 frases (123/124/144/108 Hz, sin caidas).
+
+## DICCIONARIO RIOPLATENSE PARA EL OIDO (2026-11-13)
+El usuario: "el auditivo deberia incorporar palabras rioplatenses; por eso le
+cuesta comprender el che; lo mismo con los imperativos y los acentos: la voz los
+usa pero el oido necesita diccionario".
+- NUEVO `voz/rioplatense.py`: diccionario con VOSEO, IMPERATIVOS, LUNFARDO y
+  nombres propios; mas un PROMPT de estilo y una lista de HOTWORDS (~128).
+  `normalizar()` corrige acentos que Whisper omite (tenes->tenés, deci->decí...).
+- `_whisper_pasada` ahora usa `initial_prompt` (PROMPT) + `hotwords` (HOTWORDS)
+  y NORMALIZA la salida. faster-whisper 1.2.1 soporta `hotwords`.
+- El GOLDFISH AUDITIVO sabe que es rioplatense: NO "corrige" che/voseo/imperativos
+  a castellano neutro (si no, 'arreglaba' palabras validas).
+- PROBADO: el oido carga prompt+hotwords (128); transcribe con el diccionario.

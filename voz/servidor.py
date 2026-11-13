@@ -800,6 +800,15 @@ def transcribir_local_alt(audio_bytes):
     return _whisper_pasada(audio_bytes, beam=1, prompt=False)
 
 
+def _dict_rioplatense():
+    """Carga el diccionario rioplatense (prompt + hotwords). Si falla, defaults."""
+    try:
+        import rioplatense as _rp
+        return _rp.prompt(), _rp.hotwords(), _rp.normalizar
+    except Exception:  # noqa: BLE001
+        return (PROMPT_RIOPLATENSE, None, lambda x: x)
+
+
 def _whisper_pasada(audio_bytes, beam=5, prompt=True):
     """Una pasada de whisper. `beam`/`prompt` permiten una segunda escucha distinta."""
     global _whisper_local
@@ -825,6 +834,10 @@ def _whisper_pasada(audio_bytes, beam=5, prompt=True):
             audio = _decodificar_a_pcm(audio_bytes)
         if audio is None or len(audio) < 1600:   # <0.1s: nada
             return None
+        # DICCIONARIO RIOPLATENSE: prompt de estilo + hotwords (che, voseo,
+        # imperativos, lunfardo). Sin esto, el oido entiende castellano neutro y
+        # se pierde el "che" y los acentos.
+        prompt_txt, hot, normalizar = _dict_rioplatense()
         segs, _ = _whisper_local.transcribe(
             audio,
             language="es",
@@ -833,9 +846,11 @@ def _whisper_pasada(audio_bytes, beam=5, prompt=True):
             condition_on_previous_text=False,  # evita bucles de alucinacion
             no_speech_threshold=0.6,
             log_prob_threshold=-1.0,
-            initial_prompt=(PROMPT_RIOPLATENSE if prompt else None),
+            initial_prompt=(prompt_txt if prompt else None),
+            hotwords=(hot if prompt else None),
         )
-        return " ".join(x.text for x in segs).strip() or None
+        texto = " ".join(x.text for x in segs).strip() or None
+        return normalizar(texto) if texto else None
     except Exception as exc:  # noqa: BLE001
         print(f"  [whisper local] fallo: {exc!r}")
         return None
