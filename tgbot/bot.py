@@ -342,6 +342,48 @@ async def cmd_optimizar(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"No pude: {exc!r}")
 
 
+async def cmd_critica(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/critica <idea o plan> -> abre una CRITICA MUTUA: el panel te critica, vos
+    respondes y te contestan. Deci 'cerrar' para el CONSENSO."""
+    import critica as _cr
+    canal = "mensaje" if _es_bot_mensaje() else "llamada"
+    clave = f"{canal}:{update.effective_chat.id}"
+    partes = (update.message.text or "").split(maxsplit=1)
+    if len(partes) < 2 or len(partes[1].strip()) < 10:
+        await update.message.reply_text(
+            "Contame la idea o el plan y lo criticamos entre todos:\n"
+            "`/critica quiero abrir un kiosco 24hs en el centro`\n\n"
+            "Despues contestame: el panel te responde a VOS. Deci *cerrar* para "
+            "el consenso.", parse_mode="Markdown")
+        return
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    try:
+        r = _cr.abrir(clave, partes[1].strip(), "texto")
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"No pude: {exc!r}")
+        return
+    if r.get("error"):
+        await update.message.reply_text(r["error"])
+        return
+    await update.message.reply_text(
+        (r["texto"] + "\n\n_Contestame y el panel te responde a vos. "
+         "Deci *cerrar* cuando quieras el consenso._")[:3900], parse_mode="Markdown")
+
+
+async def cmd_cerrar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/cerrar -> cierra la critica mutua y transmite el CONSENSO del panel."""
+    import critica as _cr
+    canal = "mensaje" if _es_bot_mensaje() else "llamada"
+    clave = f"{canal}:{update.effective_chat.id}"
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    r = _cr.cerrar_txt(clave, "texto")
+    if not r:
+        await update.message.reply_text(
+            "No hay ninguna critica abierta, che. Arranca con /critica <idea>.")
+        return
+    await update.message.reply_text(r["texto"][:3900], parse_mode="Markdown")
+
+
 async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/soy_msg -> (en el bot de MENSAJES) guarda tu chat para los avisos."""
     import bots as B
@@ -384,6 +426,38 @@ async def al_texto(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if _parece_secreto(texto):
         return
     canal = "mensaje" if _es_bot_mensaje() else "llamada"
+    clave = f"{canal}:{update.effective_chat.id}"
+    # CRITICA MUTUA (dialogo): abrir sesion, contestar al panel, o cerrar+consenso.
+    try:
+        import critica as _cr
+        if _cr.activa(clave) and _cr.quiere_cerrar(texto):
+            r = _cr.cerrar_txt(clave, "texto")
+            if r:
+                await update.message.reply_text(r["texto"][:3900], parse_mode="Markdown")
+                return
+        if _cr.parece_critica(texto):
+            await context.bot.send_chat_action(chat_id=update.effective_chat.id,
+                                               action="typing")
+            r = _cr.abrir(clave, texto, "texto")
+            if r.get("error"):
+                await update.message.reply_text(r["error"])
+                return
+            await update.message.reply_text(
+                (r["texto"] + "\n\n_Contestame y el panel te responde a vos. "
+                 "Deci *cerrar* cuando quieras el consenso._")[:3900],
+                parse_mode="Markdown")
+            return
+        if _cr.activa(clave):
+            await context.bot.send_chat_action(chat_id=update.effective_chat.id,
+                                               action="typing")
+            r = _cr.responder_txt(clave, texto, "texto")
+            if r:
+                extra = "\n\n_Deci *cerrar* para ver el consenso._" if r.get("cerrar") else ""
+                await update.message.reply_text((r["texto"] + extra)[:3900],
+                                                parse_mode="Markdown")
+                return
+    except Exception:  # noqa: BLE001
+        pass
     # MUSICA: si pide musica, lo ENCOLO (el celu lo saca por /musica) y aviso.
     try:
         import musica
@@ -483,6 +557,8 @@ async def al_arrancar(app: Application):
             await app.bot.set_my_commands([
                 BotCommand("start", "Empezar a charlar con Vera"),
                 BotCommand("id", "Ver tu chat_id"),
+                BotCommand("critica", "Critica mutua: te critico y me contestas"),
+                BotCommand("cerrar", "Cerrar la critica y ver el consenso"),
                 BotCommand("tono", "Tono de MENSAJE (aviso suave)"),
                 BotCommand("tonos", "Los dos tonos"),
             ])
@@ -495,8 +571,17 @@ async def al_arrancar(app: Application):
             menu_button=MenuButtonWebApp(text="\U0001F4DE Llamar",
                                          web_app=WebAppInfo(url=_url_llamada())))
         print("boton de menu configurado (llamada)")
+        await app.bot.set_my_commands([
+            BotCommand("critica", "Critica mutua: te critico y me contestas"),
+            BotCommand("cerrar", "Cerrar la critica y ver el consenso"),
+            BotCommand("criticar", "Criticar una idea (una sola vez)"),
+            BotCommand("codigo", "Que los Goldfish miren el codigo"),
+            BotCommand("optimizar", "Proponer una mejora"),
+            BotCommand("id", "Ver tu chat_id"),
+        ])
+        print("comandos configurados (llamada)")
     except Exception as exc:  # noqa: BLE001
-        print(f"no pude poner el boton de menu: {exc!r}")
+        print(f"no pude poner el boton/comandos: {exc!r}")
 
 
 async def al_error(update, context):
@@ -520,6 +605,8 @@ def main():
     app.add_handler(CommandHandler("config", cmd_config))
     app.add_handler(CommandHandler("soy_msg", cmd_soy_msg))
     app.add_handler(CommandHandler("criticar", cmd_criticar))
+    app.add_handler(CommandHandler("critica", cmd_critica))
+    app.add_handler(CommandHandler("cerrar", cmd_cerrar))
     app.add_handler(CommandHandler("codigo", cmd_codigo))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.

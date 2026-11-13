@@ -973,3 +973,32 @@ sobre lo que sea; los criticos me rectifican y se arma un DIALOGO; testea eso".
   rectificaciones (↩️ "a X: ..."); codigo "este lunes" -> 12 intervenciones;
   agenda chat -> dialogo completo. `revisar()` (autocritica silenciosa de Vera)
   queda como estaba.
+
+## CRITICA MUTUA: DIALOGO CON EL USUARIO + CONSENSO (2026-11-13)
+El usuario pidio: "que puedan dialogar conmigo y nos critiquemos; que el bot o
+la agenda me transmita consenso".
+- Modulo nuevo `tgbot/critica.py`: SESION de critica por CLAVE (canal+chat), que
+  sobrevive a recargas y no se mezcla entre canales (claves: "voz", "agenda",
+  "llamada:<chat>", "mensaje:<chat>"). TTL 45 min; a los 6 turnos ofrece cerrar.
+- Flujo: `empezar` (el panel te critica) -> `responder` (los Goldfish te
+  contestan A VOS, en 2da persona: conceden si tenes razon o defienden con un
+  motivo) -> `cerrar` (CONSENSO).
+- `egm.consensuar(objeto, dlg)` + `egm.render_consenso(c, canal)`: saca del panel
+  acuerdos / desacuerdos / acciones / conclusion. `canal="texto"` (markdown) o
+  "voz" (plano, acotado).
+- `egm.dialogar(..., extra="...")`: el mismo dialogo, pero con una instruccion
+  para que le hablen AL USUARIO (asi se reusa el mecanismo, no hay uno aparte).
+- Como se abre: gatillos ("critiquemos", "nos critiquemos", "debatamos",
+  "quiero que me critiques", "/critica"). Distinto del "criticame [idea]" de UNA
+  sola vez (ese sigue existiendo: `criticar_idea`).
+- Como se cierra: "cerrar", "listo", "basta", "consenso", "/cerrar".
+- Conectado en: VOZ (`_usar_herramienta`), AGENDA (`chatear`), BOT (texto libre +
+  `/critica` y `/cerrar`). Menu del bot actualizado con `critica` y `cerrar`.
+- PROBADO EN VIVO:
+  - Agenda: "critiquemos mi plan de abrir un kiosco 24hs" -> panel 6 goldfish +
+    rectificaciones; respondi "tengo el local y experiencia" -> el panel me
+    contesto en 2da persona ("Vos tenes..."); "dale cerra" -> CONSENSO con
+    acuerdos/desacuerdos/acciones.
+  - Voz: idem (abrir/responder/cerrar), salida acotada para leer.
+  - Sin regresion: "criticame mi plan..." sigue siendo de UNA vez; "que tengo hoy"
+    responde normal.

@@ -256,7 +256,7 @@ def _personas_de(panel):
     return {n: p for n, p in (panel or [])}
 
 
-def dialogar(objeto, panel, que="idea", max_rondas=3):
+def dialogar(objeto, panel, que="idea", max_rondas=3, extra=""):
     """DIALOGO DE GOLDFISH: critican y se RECTIFICAN entre si (mismo mecanismo
     para CUALQUIER cosa: idea, respuesta, codigo...).
 
@@ -264,6 +264,9 @@ def dialogar(objeto, panel, que="idea", max_rondas=3):
     Rondas 2..N: cada Goldfish LEE a los demas y AGREGA algo nuevo o REFUTA una
     critica equivocada (rectificacion). Se corta al llegar al tope o si ya no hay
     aportes.
+
+    `extra` = instruccion adicional (ej: "el usuario RESPONDIO esto: ...; contestale
+    a EL en 2da persona"). Asi el mismo dialogo sirve para hablar CON el usuario.
 
     Devuelve {"panel":[...], "intervenciones":[{"goldfish","tipo","texto"}],
               "criticas":[...], "rondas":n} con tipo en
@@ -273,13 +276,14 @@ def dialogar(objeto, panel, que="idea", max_rondas=3):
     personas = _personas_de(panel)
     if not panel:
         return {"panel": [], "intervenciones": [], "criticas": [], "rondas": 0}
+    _extra = ("\n\n" + extra.strip()) if extra and extra.strip() else ""
 
     def _critica_uno(item):
         nombre, persona = item
         r = _llm(
             persona + "\n\nSos un Goldfish con OJOS FRESCOS (no tenes historial). "
             "Critica esto en 1-2 lineas: el supuesto flojo, el riesgo o el hueco. "
-            "Si de verdad no ves nada, responde exactamente 'OK'.",
+            "Si de verdad no ves nada, responde exactamente 'OK'." + _extra,
             f"LO QUE HAY QUE REVISAR:\n{objeto}", max_tokens=300)
         if r and r.strip().upper() != "OK" and len(r.strip()) > 5:
             # Saco un "OK" suelto que el modelo a veces cuela al final.
@@ -376,6 +380,66 @@ def render_dialogo(dlg, canal="texto", max_inter=None, max_chars=None):
         out += f"{iconos[it['tipo']]} *{it['goldfish']}*: {et}{it['texto']}\n\n"
     out = out.rstrip()
     return out[:max_chars] if max_chars else out
+
+
+def consensuar(objeto, dlg, que="idea"):
+    """CONSENSO del panel: de las criticas VIVAS saca el acuerdo final.
+
+    Devuelve {"acuerdos":[...], "desacuerdos":[...], "acciones":[...],
+             "conclusion":"..."}. Si no hay criticas, consenso trivial.
+    """
+    vivas = list((dlg or {}).get("criticas") or [])
+    if not vivas:
+        return {"acuerdos": [], "desacuerdos": [], "acciones": [],
+                "conclusion": "El panel no encontro nada grave."}
+    r = _llm(
+        "Sos un Goldfish que SINTETIZA el CONSENSO de un panel. Te doy lo revisado "
+        "y las criticas que quedaron EN PIE (las que nadie refuto). Arma el "
+        "consenso final en JSON EXACTO:\n"
+        '{"acuerdos":["en que coinciden", ...], '
+        '"desacuerdos":["en que NO coinciden", ...], '
+        '"acciones":["que hacer, concreto", ...], '
+        '"conclusion":"una frase, la conclusion del panel"}\n'
+        "Se concreto y breve (max 4 por lista). Nada de relleno.",
+        f"LO REVISADO:\n{objeto}\n\nCRITICAS EN PIE:\n"
+        + "\n".join(f"- {c}" for c in vivas), max_tokens=600)
+    out = {"acuerdos": [], "desacuerdos": [], "acciones": [], "conclusion": ""}
+    try:
+        m = re.search(r"\{.*\}", r or "", re.S)
+        if m:
+            d = json.loads(m.group(0))
+            for k in ("acuerdos", "desacuerdos", "acciones"):
+                out[k] = [str(x).strip()[:200] for x in (d.get(k) or [])][:4]
+            out["conclusion"] = str(d.get("conclusion", "")).strip()[:300]
+    except Exception:  # noqa: BLE001
+        pass
+    if not out["conclusion"] and not out["acuerdos"]:
+        out["conclusion"] = vivas[0][:200]
+    return out
+
+
+def render_consenso(c, canal="texto"):
+    """Texto del consenso. `canal`: "texto" (markdown) o "voz" (plano, acotado)."""
+    concl = c.get("conclusion") or ""
+    if canal == "voz":
+        partes = []
+        if concl:
+            partes.append("Consenso: " + concl)
+        if c.get("acciones"):
+            partes.append("Acciones: " + "; ".join(c["acciones"][:3]))
+        if c.get("desacuerdos"):
+            partes.append("Siguen en desacuerdo: " + "; ".join(c["desacuerdos"][:2]))
+        return " ".join(partes)[:700]
+    out = "\U0001F91D *CONSENSO DEL PANEL*\n"
+    if concl:
+        out += f"_{concl}_\n\n"
+    if c.get("acuerdos"):
+        out += "\u2705 *En que coinciden:*\n" + "\n".join(f"- {x}" for x in c["acuerdos"]) + "\n\n"
+    if c.get("desacuerdos"):
+        out += "\u2694\uFE0F *En que NO coinciden:*\n" + "\n".join(f"- {x}" for x in c["desacuerdos"]) + "\n\n"
+    if c.get("acciones"):
+        out += "\U0001F6E0 *Que hacer:*\n" + "\n".join(f"- {x}" for x in c["acciones"])
+    return out.rstrip()
 
 
 def _debatir(texto, respuesta, criticas):

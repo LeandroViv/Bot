@@ -150,6 +150,29 @@ def chatear(mensaje, adjuntos=None, historial=None):
         import sys as _s
         _s.path.insert(0, "/workspace/tgbot")
         import egm as _eg
+        import critica as _cr
+        # CRITICA MUTUA (dialogo con el usuario): abrir, contestar o cerrar+consenso.
+        _clave = "agenda"
+        if _cr.activa(_clave) and _cr.quiere_cerrar(mensaje):
+            _r = _cr.cerrar_txt(_clave, "texto")
+            if _r:
+                return {"respuesta": _r["texto"], "eventos_sugeridos": [],
+                        "eventos_creados": []}
+        if _cr.parece_critica(mensaje):
+            _r = _cr.abrir(_clave, mensaje, "texto")
+            if _r.get("error"):
+                return {"respuesta": _r["error"], "eventos_sugeridos": [],
+                        "eventos_creados": []}
+            return {"respuesta": _r["texto"] +
+                    "\n\n_Contestame y el panel te responde a vos. "
+                    "Deci *cerrar* cuando quieras el consenso._",
+                    "eventos_sugeridos": [], "eventos_creados": []}
+        if _cr.activa(_clave):
+            _r = _cr.responder_txt(_clave, mensaje, "texto")
+            if _r:
+                _extra = "\n\n_Deci *cerrar* para ver el consenso._" if _r.get("cerrar") else ""
+                return {"respuesta": _r["texto"] + _extra, "eventos_sugeridos": [],
+                        "eventos_creados": []}
         _expl = any(k in _t for k in ("criticame", "critica mi idea", "criticá mi idea",
                                       "destrozame la idea", "que opinas de mi idea"))
         if _expl or _eg.parece_idea(mensaje):

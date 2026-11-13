@@ -1207,7 +1207,26 @@ def _usar_herramienta(texto, historial=None):
         import sys as _s2
         _s2.path.insert(0, "/workspace/tgbot")
         import egm as _eg
+        import critica as _cr
         _t = (texto or "").lower()
+        # CRITICA MUTUA (dialogo): abrir sesion, contestar al panel, o cerrar+consenso.
+        _clave = "voz"
+        if _cr.activa(_clave) and _cr.quiere_cerrar(texto):
+            _r = _cr.cerrar_txt(_clave, "voz")
+            if _r:
+                log("🐠 cerré la critica (consenso)")
+                return _r["texto"]
+        if _cr.parece_critica(texto):
+            _r = _cr.abrir(_clave, texto, "voz")
+            if _r.get("error"):
+                return _r["error"]
+            log("🐠 abrí una critica mutua")
+            return _r["texto"] + " Contestame y te respondo. Deci cerrar para el consenso."
+        if _cr.activa(_clave):
+            _r = _cr.responder_txt(_clave, texto, "voz")
+            if _r:
+                _extra = " Deci cerrar para el consenso." if _r.get("cerrar") else ""
+                return _r["texto"] + _extra
         _expl = any(k in _t for k in ("criticame", "critica mi idea", "criticá mi idea",
                                       "destrozame la idea", "que opinas de mi idea",
                                       "criticame la idea", "critica esta idea"))
