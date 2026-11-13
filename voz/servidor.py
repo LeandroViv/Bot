@@ -530,6 +530,121 @@ def _ajustes():
         return {}
 
 
+def _vibrato(a, sr, cant=0.0, hz=5.0):
+    """VIBRATO: modula el pitch con una senoidal (cantidad 0..1)."""
+    import numpy as _np
+    if cant <= 0 or a is None or len(a) < sr // 4:
+        return a
+    n = len(a)
+    t = _np.arange(n) / sr
+    prof = 0.06 * cant                      # profundidad (+-6% del pitch)
+    factor = 1.0 + prof * _np.sin(2 * _np.pi * hz * t)
+    idx = _np.clip(_np.cumsum(factor).astype(int), 0, n - 1)
+    return a[idx]
+
+
+def _jitter(a, sr, cant=0.0):
+    """JITTER: temblor aleatorio suave en el pitch (cantidad 0..1)."""
+    import numpy as _np
+    if cant <= 0 or a is None or len(a) < sr // 4:
+        return a
+    n = len(a)
+    rnd = _np.random.RandomState(7)
+    # ruido suavizado (pasa-bajos simple) para que no suene digital.
+    ruido = rnd.uniform(-1, 1, n)
+    k = max(3, sr // 60)
+    ruido = _np.convolve(ruido, _np.ones(k) / k, mode="same")
+    factor = 1.0 + (0.03 * cant) * ruido
+    idx = _np.clip(_np.cumsum(factor).astype(int), 0, n - 1)
+    return a[idx]
+
+
+def _formantes(a, sr, cant=0.0):
+    """FORMANTES: mueve la "caja" de la voz (agudo<->grave) por ecualizacion.
+
+    Positivo = agudiza (mas nino/mujer); negativo = oscurece (mas grave).
+    """
+    import numpy as _np
+    if abs(cant) < 0.02 or a is None or len(a) < 512:
+        return a
+    n = len(a)
+    spec = _np.fft.rfft(a)
+    freqs = _np.fft.rfftfreq(n, 1.0 / sr)
+    # desplaza el eje de frecuencias de la envolvente (aprox: escala la ganancia
+    # segun la distancia a los formantes tipicos).
+    for f0 in (500.0, 1500.0, 2500.0):
+        ancho = f0 * 0.5
+        mask = (freqs >= f0 - ancho) & (freqs <= f0 + ancho)
+        spec[mask] *= (1.0 + 0.5 * cant)
+    return _np.clip(_np.fft.irfft(spec, n=n), -1, 1)
+
+
+def _adsr(a, sr, ataque_ms=0, decay_ms=0, sustain=1.0, release_ms=0):
+    """ENVOLVENTE ADSR sobre toda la locucion.
+
+    A(ataque): sube de 0 a 1. D(decay): baja al nivel sustain. S: se mantiene.
+    R(release): baja a 0 al final.
+    """
+    import numpy as _np
+    if a is None or len(a) < 8:
+        return a
+    n = len(a)
+    env = _np.ones(n)
+    sus = max(0.0, min(1.0, float(sustain)))
+    at = int(sr * max(0, ataque_ms) / 1000.0)
+    de = int(sr * max(0, decay_ms) / 1000.0)
+    re = int(sr * max(0, release_ms) / 1000.0)
+    if at > 0:
+        m = min(at, n)
+        env[:m] = _np.linspace(0.0, 1.0, m)
+    if de > 0:
+        ini = min(at, n)
+        fin = min(ini + de, n)
+        if fin > ini:
+            env[ini:fin] = _np.linspace(env[ini - 1] if ini > 0 else 1.0, sus,
+                                        fin - ini)
+    if at + de < n:
+        env[at + de:] = sus
+    if re > 0:
+        m = min(re, n)
+        env[n - m:] = _np.linspace(env[n - m - 1] if n - m - 1 >= 0 else sus,
+                                   0.0, m)
+    return _np.clip(a * env, -1, 1)
+
+
+def _pausas(a, sr, texto, coma_ms=0, punto_ms=0):
+    """Inserta SILENCIO en cada coma (y dos puntos) y en cada punto.
+
+    Asi las pausas de la puntuacion se escuchan (silencio real), sin re-muestrear
+    (no cambia el pitch).
+    """
+    import numpy as _np
+    import re as _re
+    if (coma_ms <= 0 and punto_ms <= 0) or not texto:
+        return a
+    # Reparte el audio entre las "piezas" separadas por puntuacion.
+    piezas = _re.split(r"([.,;:!?])", texto)
+    # piezas alterna texto, signo, texto, signo... cuento signos para el timing.
+    total_chars = max(1, sum(len(p) for p in piezas))
+    out = []
+    pos = 0
+    largo_audio = len(a)
+    # recorro por caracteres, cortando el audio proporcionalmente.
+    for p in piezas:
+        frac = len(p) / total_chars
+        chunk = int(largo_audio * frac)
+        out.append(a[pos:pos + chunk])
+        pos += chunk
+        if p in (",", ";"):
+            out.append(_np.zeros(int(sr * coma_ms / 1000.0)))
+        elif p in (".", "!", "?"):
+            out.append(_np.zeros(int(sr * punto_ms / 1000.0)))
+    resto = a[pos:]
+    if len(resto):
+        out.append(resto)
+    return _np.concatenate([x for x in out if len(x)]) if out else a
+
+
 def sintetizar_edge(texto, voz=None):
     """Voz edge-tts: acento ARGENTINO real, ~0.4s, gratis."""
     try:
@@ -547,14 +662,16 @@ def sintetizar_edge(texto, voz=None):
             perfil = _pv.perfil_promedio()
             if perfil:
                 # ritmo en SILABAS/seg (mejor que palabras). Base ~6 sil/seg.
+                # El IMITADOR (perilla) escala cuanto copio tu cadencia (0..1).
+                _im = float(aj.get("imitador", 1.0))
                 rs = perfil.get("ritmo_silabas_seg") or 0
                 if rs > 0:
                     base = 6.0
-                    delta = int(max(-25, min(35, (rs - base) / base * 100)))
+                    delta = int(max(-25, min(35, (rs - base) / base * 100)) * _im)
                     rate = f"{delta:+d}%"
                 # volumen: de dB a un ajuste de %
                 db = perfil.get("db") or 0
-                vol = f"{int(max(-30, min(30, db + 20))):+d}%"
+                vol = f"{int(max(-30, min(30, db + 20)) * _im):+d}%"
         except Exception as exc:
             print(f"  [perfil voz] {exc!r}")
         # PERILLAS (GUI): suman al rate/volumen del perfil.
@@ -626,6 +743,32 @@ def sintetizar_edge(texto, voz=None):
             a = _prosodia(a, 22050, texto, float(aj.get("prosodia", 1.0)))
         except Exception as exc:  # noqa: BLE001
             print(f"  [prosodia] fallo: {exc!r}")
+        # VIBRATO / JITTER: modulacion del pitch (voz mas viva/temblorosa).
+        try:
+            a = _vibrato(a, 22050, float(aj.get("vibrato", 0.0)),
+                         float(aj.get("vibrato_hz", 5.0)))
+            a = _jitter(a, 22050, float(aj.get("jitter", 0.0)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [vibrato/jitter] fallo: {exc!r}")
+        # FORMANTES: mueve la caja de la voz (agudo<->grave).
+        try:
+            a = _formantes(a, 22050, float(aj.get("formantes", 0.0)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [formantes] fallo: {exc!r}")
+        # PAUSAS por puntuacion (silencio real en comas y puntos).
+        try:
+            a = _pausas(a, 22050, texto, float(aj.get("pausa_coma_ms", 0)),
+                        float(aj.get("pausa_punto_ms", 0)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [pausas] fallo: {exc!r}")
+        # ENVOLVENTE ADSR (ataque/decay/sustain/release sobre la locucion).
+        try:
+            a = _adsr(a, 22050, float(aj.get("adsr_ataque_ms", 0)),
+                      float(aj.get("adsr_decay_ms", 0)),
+                      float(aj.get("adsr_sustain", 1.0)),
+                      float(aj.get("adsr_release_ms", 0)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [adsr] fallo: {exc!r}")
         # Edito el TIMBRE (sin tocar la cadencia argentina de Tomas).
         try:
             a = _editar_timbre(
@@ -2117,6 +2260,8 @@ class Handler(BaseHTTPRequestHandler):
                 import ajustes as _aj
                 self._enviar(200, json.dumps({"ajustes": _aj.leer(),
                                               "rangos": _aj.RANGOS,
+                                              "nombres": _aj.NOMBRES,
+                                              "grupos": _aj.GRUPOS,
                                               "def": _aj._DEF},
                                              ensure_ascii=False))
             except Exception as exc:  # noqa: BLE001

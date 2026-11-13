@@ -1400,3 +1400,21 @@ silabas)".
 - BATCH: `pensadores.debatir_batch()` (genera pensadores y arma el debate).
 - PROBADO: GUI 200; /ajustes devuelve rangos; guardar perillas OK; /probar_voz
   devuelve WAV con las perillas aplicadas.
+
+## MAS PERILLAS: VIBRATO/JITTER/FORMANTES/PAUSAS/ADSR + IMITADOR (2026-11-13)
+El usuario: "agregale eso (vibrato, jitter, formantes, pausas por coma) y
+envolvente ADSR; que siga lo de imitar mi cadencia; mostramelo para usarlo
+combinado con el imitador".
+- NUEVAS perillas (22 en total) en `voz/ajustes.py`, agrupadas para la GUI:
+  * Ritmo y volumen: rate, volumen, pausa_coma_ms, pausa_punto_ms.
+  * Tono y timbre: pitch_hz, timbre_pitch, timbre_tono, timbre_aspereza, ronco, formantes.
+  * Expresividad: entonacion, prosodia, env_silabas, vibrato, vibrato_hz, jitter.
+  * Envolvente ADSR: adsr_ataque_ms, adsr_decay_ms, adsr_sustain, adsr_release_ms.
+  * Imitador: imitador (0..1 cuanto copia TU cadencia del perfil).
+- NUEVAS funciones DSP en servidor.py: `_vibrato`, `_jitter`, `_formantes`,
+  `_pausas` (silencio real en coma/punto), `_adsr`. Se aplican en `sintetizar_edge`.
+- El IMITADOR ahora es una perilla: escala cuanto se aplica el ritmo/volumen del
+  perfil del usuario (0=no imita, 1=imita full). Combinable con TODO lo demas.
+- GUI `/perillas`: ahora muestra los GRUPOS con titulo + todos los sliders + bandas
+  + texto de prueba + Guardar/Probar/Reiniciar. `/ajustes` devuelve nombres+grupos.
+- MOSTRADO: la GUI abre en work-2 /perillas con las 5 secciones.

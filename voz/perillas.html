@@ -50,23 +50,28 @@
 </div>
 
 <script>
-let AJ={}, RANGOS={}, DEF={};
-const ORDEN=["rate","volumen","pitch_hz","timbre_pitch","timbre_tono","timbre_aspereza","ronco","entonacion","prosodia","env_silabas"];
-const NOMBRES={rate:"Ritmo (%)",volumen:"Volumen (%)",pitch_hz:"Tono / pitch (Hz)",timbre_pitch:"Timbre grave-agudo (x)",timbre_tono:"Brillo",timbre_aspereza:"Aspereza (ronca)",ronco:"Voz ronca (Piper)",entonacion:"Entonación",prosodia:"Prosodia (varía por frase)",env_silabas:"Envolvente por sílaba"};
-
+let AJ={}, RANGOS={}, DEF={}, NOMBRES={}, GRUPOS={};
 async function cargar(){
   const r=await fetch("/ajustes"); const d=await r.json();
   AJ=d.ajustes||{}; RANGOS=d.rangos||{}; DEF=d.def||{};
+  NOMBRES=d.nombres||{}; GRUPOS=d.grupos||{};
   const g=document.getElementById("grid"); g.innerHTML="";
-  ORDEN.forEach(k=>{
-    const [mn,mx,st]=RANGOS[k]||[0,1,0.01];
-    const card=document.createElement("div"); card.className="card";
-    card.innerHTML=`<div class="row"><span class="name">${NOMBRES[k]||k}</span>
-      <span class="val" id="v_${k}">${AJ[k]}</span></div>
-      <input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}" value="${AJ[k]}">`;
-    g.appendChild(card);
-    card.querySelector("input").oninput=e=>{
-      AJ[k]=parseFloat(e.target.value); document.getElementById("v_"+k).textContent=e.target.value; };
+  const grupos = Object.keys(GRUPOS).length ? GRUPOS : {"Perillas":Object.keys(AJ)};
+  Object.entries(grupos).forEach(([titulo, claves])=>{
+    const sec=document.createElement("div"); sec.style.gridColumn="1/-1";
+    sec.innerHTML=`<h2 style="font-size:15px;color:#f6b73c;margin:14px 0 2px">${titulo}</h2>`;
+    g.appendChild(sec);
+    claves.forEach(k=>{
+      if(!(k in RANGOS) && !(k in AJ)) return;
+      const [mn,mx,st]=RANGOS[k]||[0,1,0.01];
+      const card=document.createElement("div"); card.className="card";
+      card.innerHTML=`<div class="row"><span class="name">${NOMBRES[k]||k}</span>
+        <span class="val" id="v_${k}">${AJ[k]}</span></div>
+        <input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}" value="${AJ[k]}">`;
+      g.appendChild(card);
+      card.querySelector("input").oninput=e=>{
+        AJ[k]=parseFloat(e.target.value); document.getElementById("v_"+k).textContent=e.target.value; };
+    });
   });
   pintarBandas();
 }

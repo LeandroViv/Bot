@@ -26,6 +26,12 @@ _DEF = {
     "timbre_pitch": 1.0, "timbre_tono": 0.0, "timbre_aspereza": 0.0,
     "ronco": 0, "bandas": [],
     "entonacion": 1.0, "prosodia": 1.0, "env_silabas": 0.35,
+    # nuevas perillas
+    "vibrato": 0.0, "vibrato_hz": 5.0, "jitter": 0.0, "formantes": 0.0,
+    "pausa_coma_ms": 0, "pausa_punto_ms": 0,
+    "adsr_ataque_ms": 0, "adsr_decay_ms": 0, "adsr_sustain": 1.0,
+    "adsr_release_ms": 0,
+    "imitador": 0.0,          # 0..1 cuanto copia tu cadencia (perfil)
 }
 
 # Rango de cada perilla (min, max, paso) para la GUI.
@@ -35,6 +41,39 @@ RANGOS = {
     "timbre_aspereza": (0.0, 1.0, 0.05), "ronco": (0, 1, 1),
     "entonacion": (0.0, 2.0, 0.1), "prosodia": (0.0, 2.0, 0.1),
     "env_silabas": (0.0, 1.0, 0.05),
+    "vibrato": (0.0, 1.0, 0.05), "vibrato_hz": (2.0, 12.0, 0.5),
+    "jitter": (0.0, 1.0, 0.05), "formantes": (-1.0, 1.0, 0.05),
+    "pausa_coma_ms": (0, 400, 10), "pausa_punto_ms": (0, 800, 10),
+    "adsr_ataque_ms": (0, 300, 5), "adsr_decay_ms": (0, 300, 5),
+    "adsr_sustain": (0.0, 1.0, 0.05), "adsr_release_ms": (0, 400, 5),
+    "imitador": (0.0, 1.0, 0.05),
+}
+
+# Etiquetas lindas para la GUI.
+NOMBRES = {
+    "rate": "Ritmo (%)", "volumen": "Volumen (%)", "pitch_hz": "Tono/pitch (Hz)",
+    "timbre_pitch": "Timbre grave-agudo (x)", "timbre_tono": "Brillo",
+    "timbre_aspereza": "Aspereza (ronca)", "ronco": "Voz ronca (Piper)",
+    "entonacion": "Entonacion", "prosodia": "Prosodia (por frase)",
+    "env_silabas": "Envolvente por silaba", "vibrato": "Vibrato (cantidad)",
+    "vibrato_hz": "Vibrato (velocidad Hz)", "jitter": "Jitter (temblor)",
+    "formantes": "Formantes (agudo-grave)", "pausa_coma_ms": "Pausa en coma (ms)",
+    "pausa_punto_ms": "Pausa en punto (ms)", "adsr_ataque_ms": "ADSR ataque (ms)",
+    "adsr_decay_ms": "ADSR decay (ms)", "adsr_sustain": "ADSR sustain",
+    "adsr_release_ms": "ADSR release (ms)",
+    "imitador": "Imitar MI cadencia (0-1)",
+}
+
+# Grupos para la GUI.
+GRUPOS = {
+    "Ritmo y volumen": ["rate", "volumen", "pausa_coma_ms", "pausa_punto_ms"],
+    "Tono y timbre": ["pitch_hz", "timbre_pitch", "timbre_tono",
+                      "timbre_aspereza", "ronco", "formantes"],
+    "Expresividad": ["entonacion", "prosodia", "env_silabas", "vibrato",
+                     "vibrato_hz", "jitter"],
+    "Envolvente ADSR": ["adsr_ataque_ms", "adsr_decay_ms", "adsr_sustain",
+                        "adsr_release_ms"],
+    "Imitador (tu cadencia)": ["imitador"],
 }
 
 
