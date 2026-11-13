@@ -490,44 +490,63 @@ def _editar_timbre(a, sr, pitch=1.0, tono=0.0, aspereza=0.0):
 def _envolvente_silabas(a, sr, texto, intensidad=0.35):
     """ENVOLVENTE POR SILABA: da un golpecito de amplitud en cada silaba.
 
-    Marca el ritmo silabico (como cuando hablamos: cada silaba tiene su pico).
-    `intensidad` 0..1 cuanto sube/baja. Se estima la duracion de cada silaba
-    repartiendo el audio entre las silabas del texto (con `contar_silabas`).
+    OJO: NO es uniforme. Si hay reglas de MI voz (`perfil_voz.reglas_silabas`),
+    cada silaba recibe MAS o MENOS realce segun como la digo YO (la 're' mas
+    rapida, las fuertes mas marcadas...). Asi el habla varIA silaba a silaba.
     """
     import numpy as _np
     if intensidad <= 0 or a is None or len(a) < sr // 4:
         return a
     try:
         import perfil_voz as _pv
-        n_sil = _pv.contar_silabas(texto)
+        sils = _pv._silabas_del_texto(texto)
     except Exception:  # noqa: BLE001
-        n_sil = 0
-    if n_sil < 1:
+        sils = []
+    if len(sils) < 1:
         return a
-    largo = len(a) // n_sil
+    # reglas por silaba (de MI voz) para NO hacerlo uniforme.
+    por_sil = {}
+    try:
+        import perfil_voz as _pv2
+        por_sil = _pv2.reglas_silabas().get("por_silaba") or {}
+    except Exception:  # noqa: BLE001
+        por_sil = {}
+    n = len(sils)
+    largo = len(a) // n
     if largo < 16:
         return a
     out = a.copy()
-    # ventana de realce (pico al principio de cada silaba) + caida.
-    for k in range(n_sil):
+    for k, sil in enumerate(sils):
         ini = k * largo
         fin = min(len(a), ini + largo)
         m = fin - ini
         if m < 8:
             continue
-        # rampa: 1+int en el ataque, baja suave al final de la silaba.
-        rampa = _np.linspace(1.0 + intensidad, 1.0 - intensidad * 0.5, m)
+        # factor propio de la silaba (si la tengo medida) + jitter leve por posicion.
+        r = por_sil.get(sil[:6], {})
+        # rapidez: si la digo rapida -> pico mas corto y marcado; lenta -> mas suave.
+        rap = r.get("rapidez", 1.0)
+        dbf = r.get("db", 0.0) / 20.0        # -0.5..0.5 aprox
+        int_sil = intensidad * (0.7 + 0.3 * min(2.0, rap)) + dbf
+        int_sil = max(0.0, min(1.2, int_sil))
+        rampa = _np.linspace(1.0 + int_sil, 1.0 - int_sil * 0.5, m)
         out[ini:fin] = out[ini:fin] * rampa
     return _np.clip(out, -1, 1)
 
 
-def _ajustes():
-    """Lee los ajustes de voz (perillas). Devuelve dict (o defaults)."""
+def _ajustes(override=None):
+    """Lee los ajustes de voz (perillas). `override` (opcional) los reemplaza.
+
+    Se usa para el BOTON "Probar voz": aplica las perillas que estan en la GUI
+    SIN guardarlas (asi el test refleja lo que moves)."""
     try:
         import ajustes as _aj
-        return _aj.leer()
+        base = _aj.leer()
+        if override:
+            base.update({k: v for k, v in override.items() if k in _aj._DEF})
+        return base
     except Exception:  # noqa: BLE001
-        return {}
+        return override or {}
 
 
 def _vibrato(a, sr, cant=0.0, hz=5.0):
@@ -645,7 +664,7 @@ def _pausas(a, sr, texto, coma_ms=0, punto_ms=0):
     return _np.concatenate([x for x in out if len(x)]) if out else a
 
 
-def sintetizar_edge(texto, voz=None):
+def sintetizar_edge(texto, voz=None, aj_override=None):
     """Voz edge-tts: acento ARGENTINO real, ~0.4s, gratis."""
     try:
         import asyncio
@@ -653,7 +672,7 @@ def sintetizar_edge(texto, voz=None):
         import av as _av
         import numpy as _np
         mp3 = "/tmp/edge_voz.mp3"
-        aj = _ajustes()
+        aj = _ajustes(aj_override)
         # TOMO EL PERFIL DEL USUARIO (ritmo y volumen), SIN copiar su timbre.
         # El bot habla con SU voz (Tomas) pero con TU cadencia y tu volumen.
         rate, vol = os.environ.get("VOZ_RATE", "+0%"), os.environ.get("VOZ_VOLUMEN", "+0%")
@@ -2266,6 +2285,15 @@ class Handler(BaseHTTPRequestHandler):
                                              ensure_ascii=False))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/mi_voz":
+            # Las CONCLUSIONES que los goldfish sacaron de MI voz (reglas por silaba).
+            try:
+                import perfil_voz as _pv
+                self._enviar(200, json.dumps({"perfil": _pv.perfil_promedio(),
+                                              "reglas": _pv.reglas_silabas()},
+                                             ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
         elif ruta == "/salud":
             self._enviar(200, json.dumps({
                 "ok": True,
@@ -2324,6 +2352,17 @@ class Handler(BaseHTTPRequestHandler):
                     import perfil_voz as _pv
                     _pv._guardar(_pv.analizar(_perfil_pendiente, texto=transcripcion))
                     log("perfil de voz guardado")
+                    # GOLDFISH: abstrae REGLAS POR SILABA de MI voz y las guarda
+                    # como conclusion (asi el habla varia silaba a silaba).
+                    try:
+                        _rs = _pv.reglas_silabas()
+                        if _rs.get("reglas"):
+                            import mejora as _mej
+                            _mej._agregar_leccion("\n".join(
+                                f"- (Mi voz/silaba) {r}" for r in _rs["reglas"]))
+                            log("reglas de silabas guardadas")
+                    except Exception as _er:  # noqa: BLE001
+                        log(f"reglas silabas fallo: {_er!r}")
                 except Exception as exc:  # noqa: BLE001
                     log(f"perfil fallo: {exc!r}")
             # Sin voz -> devuelvo vacio (no error): el celu sigue escuchando.
@@ -2365,10 +2404,13 @@ class Handler(BaseHTTPRequestHandler):
                 print(f"  [diario] {exc!r}")
             self._enviar(200, json.dumps({"respuesta": resp}))
         elif ruta == "/probar_voz":
-            # Devuelve un WAV de prueba con el TEXTO dado y las perillas actuales.
+            # WAV de prueba con el TEXTO y las perillas ACTUALES (las que manda la
+            # GUI, sin guardarlas). Asi el test refleja lo que moves en los sliders.
             wav = None
+            _ov = datos.get("ajustes") if isinstance(datos.get("ajustes"), dict) else None
             try:
-                wav = (sintetizar_edge(texto) if os.environ.get("VOZ_MOTOR", "edge") == "edge"
+                wav = (sintetizar_edge(texto, aj_override=_ov)
+                       if os.environ.get("VOZ_MOTOR", "edge") == "edge"
                        else sintetizar(texto))
             except Exception:  # noqa: BLE001
                 wav = None

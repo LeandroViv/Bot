@@ -102,8 +102,10 @@ async function reiniciar(){
 async function probar(){
   document.getElementById("estado").textContent="Sintetizando…";
   const txt=document.getElementById("texto").value||"Hola che";
+  // Mando las perillas ACTUALES (aunque no hayas guardado): el server las aplica
+  // SOLO para esta prueba. Antes probaba con lo ultimo guardado -> "no cambiaba".
   const r=await fetch("/probar_voz",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({texto:txt})});
+    body:JSON.stringify({texto:txt, ajustes:AJ})});
   if(!r.ok){ document.getElementById("estado").textContent="No pude sintetizar"; return; }
   const buf=await r.arrayBuffer();
   const ctx=new (window.AudioContext||window.webkitAudioContext)();

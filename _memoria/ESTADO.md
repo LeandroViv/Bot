@@ -1429,3 +1429,23 @@ El usuario: "abrilo; que me imite por las charlas telefonicas; mostrame".
 - El IMITADOR (perilla 0..1) escala cuanto se aplica el ritmo/volumen del perfil.
   Combinable con vibrato, ADSR, pausas, etc. Probado: combo -> 9.31s de audio.
 - GUI ABIERTA en /perillas (work-2), 22 perillas en 5 secciones.
+
+## FIX TEST DE PERILLAS + ABSTRACCION POR SILABA DE MI VOZ (2026-11-13)
+El usuario: "los sliders andan pero sin afectar la voz en el test; que los
+goldfish saquen conclusiones de mi db y ritmo por silaba (la silaba 're' es mas
+rapida...), que abstraigan reglas de formacion en volumen/ritmo segun silaba o
+intencion, SIN ser uniformes (que varíen entre si)".
+- BUG TEST: `perillas.html` probaba con lo ULTIMO GUARDADO (no las perillas
+  actuales). FIX: la GUI manda `ajustes` en `/probar_voz`; el server acepta
+  `aj_overrides` en `sintetizar_edge` (aplica sin guardar). PROBADO: rate -40 ->
+  4.61s, rate +40 -> 2.02s (ahora SI cambia).
+- `perfil_voz._silabas_del_texto()`: corta en SILABAS (maneja qu/gu y diptongos).
+- `perfil_voz._perfil_silabas()`: guarda ENERGIA y DURACION por silaba en cada
+  perfil (`silabas_perfil`).
+- `perfil_voz.reglas_silabas()`: ABSTRACCION -> reglas NO uniformes: que silabas
+  digo mas RAPIDO/LENTO, con mas/menos VOLUMEN. Se guardan como leccion
+  ("Mi voz/silaba") en `/oido`.
+- `_envolvente_silabas()` usa esas reglas: cada silaba recibe un realce DISTINTO
+  (la 're' rapida -> pico corto y marcado; la lenta -> suave). NO uniforme.
+- `GET /mi_voz`: muestra perfil + reglas por silaba (las conclusiones).
+- PROBADO: con 3 audios -> reglas reales ("mas rapido: le/che/na; mas lento: co/na").

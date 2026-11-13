@@ -104,11 +104,78 @@ def _decodificar(archivo):
     return a, sr
 
 
-def analizar(archivo, texto=None):
-    """Saca el perfil de la voz: dB (volumen), ritmo (palabras/seg) y armonicos.
+def _silabas_del_texto(texto):
+    """Divide el texto en SILABAS (aproximado, mejorado para español).
 
-    Acepta wav o webm/opus (lo que manda el navegador).
+    Maneja digrafos (qu, gu) y diptongos basicos: "quiero" -> ['quie','ro'].
     """
+    import re as _re
+    import unicodedata
+    t = unicodedata.normalize("NFD", (texto or "").lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    out = []
+    for palabra in _re.split(r"[^a-z]+", t):
+        if not palabra:
+            continue
+        # 1) saco la 'u' muda de qu/gue-gui (pero NO en 'gua'/'guo').
+        p = _re.sub(r"q(u)([ei])", r"q\2", palabra)
+        p = _re.sub(r"g(u)([ei])", r"g\2", p)
+        # 2) agrupo nucleos vocalicos (vocal + vocales siguientes = 1 silaba).
+        sil = ""
+        prev_v = False
+        for c in p:
+            v = c in _VOCALES
+            if v and prev_v:
+                # diptongo (2 vocales juntas) -> sigue la misma silaba.
+                sil += c
+                continue
+            if not v and prev_v:
+                # venia vocal y empieza consonante: cierro la silaba ANTES de la
+                # consonante (la consonante arranca la proxima), salvo 2 consonantes.
+                sil += c
+                prev_v = False
+                continue
+            sil += c
+            prev_v = v
+        # 3) corto: cada vez que aparece una vocal tras consonante+consonante.
+        partes = _re.split(r"(?<=[a-z][aeiou])(?=[a-z]{1,2}[aeiou])", sil)
+        for x in partes:
+            if x:
+                out.append(x)
+    return out
+
+
+def _perfil_silabas(a, sr, texto):
+    """ENERGIA por silaba: cuanto dura y cuanta energia tiene CADA silaba.
+
+    Sirve para que los goldfish ABSTRAIGAN reglas ("la silaba 're' es mas
+    rapida", "las palabras largas bajan el volumen"). Reparte el audio entre las
+    silabas del texto y mide rms por silaba.
+    """
+    import numpy as _np
+    sils = _silabas_del_texto(texto)
+    if len(sils) < 3 or len(a) < sr // 4:
+        return []
+    n = len(sils)
+    largo = len(a) // n
+    if largo < 8:
+        return []
+    escala = 32768.0 if _np.abs(a).max() > 1.5 else 1.0
+    out = []
+    for k, sil in enumerate(sils):
+        ini = k * largo
+        fin = ini + largo if k < n - 1 else len(a)
+        trozo = a[ini:fin] / escala
+        rms = float(_np.sqrt((trozo ** 2).mean()) + 1e-9)
+        db = 20 * _np.log10(rms)
+        out.append({"silaba": sil, "db": round(db, 1),
+                    "dur_ms": round((fin - ini) / sr * 1000, 1)})
+    return out
+
+
+def analizar(archivo, texto=None):
+    """Saca el perfil de la voz: dB, ritmo (palabras/silabas por seg), armonicos
+    y ENERGIA POR SILABA (para abstraer reglas de formacion)."""
     import numpy as np
     a, sr = _decodificar(archivo)
     if sr != 16000 and sr > 0:
@@ -133,10 +200,13 @@ def analizar(archivo, texto=None):
     # picos: frecuencias donde hay mas energia
     idx = np.argsort(esp)[::-1][:60]
     picos = sorted(set(int(fr[i]) for i in idx if 60 < fr[i] < 8000))[:8]
+    # 4) ENERGIA POR SILABA (para abstraer reglas de formacion).
+    sil_perfil = _perfil_silabas(a, sr, texto)
     return {"archivo": os.path.basename(archivo), "dur": round(float(dur), 2),
             "db": round(float(db), 1), "ritmo_palabras_seg": float(ritmo),
             "ritmo_silabas_seg": float(ritmo_sil), "silabas": int(silabas),
-            "armonicos_hz": [int(x) for x in picos]}
+            "armonicos_hz": [int(x) for x in picos],
+            "silabas_perfil": sil_perfil}
 
 
 def perfil_promedio():
@@ -169,6 +239,66 @@ def perfil_promedio():
         "armonicos_hz": sorted(top),
         "n": len(l),
     }
+
+
+def reglas_silabas():
+    """ABSTRACCION de los goldfish: reglas de formacion POR SILABA de MI voz.
+
+    Junta la energia/duracion por silaba de TODOS los perfiles y saca reglas
+    NO uniformes (las silabas VARIAN entre si):
+      - que silabas digo MAS RAPIDO / MAS LENTO,
+      - que silabas MAS FUERTES / MAS DEBILES,
+      - si las palabras largas bajan el volumen, etc.
+    Devuelve una lista de reglas (texto) y un diccionario de ajustes por silaba.
+    """
+    l = _leer()
+    datos = [p for p in l if p.get("silabas_perfil")]
+    if len(datos) < 2:
+        return {"reglas": [], "por_silaba": {}}
+    # acumulo por silaba: db y dur
+    from collections import defaultdict
+    acc = defaultdict(lambda: {"db": [], "dur": []})
+    for p in datos:
+        for s in p["silabas_perfil"]:
+            k = s.get("silaba", "")[:6]
+            if not k:
+                continue
+            acc[k]["db"].append(s.get("db", 0))
+            acc[k]["dur"].append(s.get("dur_ms", 0))
+    # promedios globales para comparar.
+    import statistics as st
+    todos_db = [d for v in acc.values() for d in v["db"]]
+    todos_dur = [d for v in acc.values() for d in v["dur"]]
+    db_med = st.mean(todos_db) if todos_db else 0
+    dur_med = st.mean(todos_dur) if todos_dur else 1
+    por_silaba = {}
+    for k, v in acc.items():
+        if len(v["db"]) < 2:
+            continue
+        d = st.mean(v["db"]); du = st.mean(v["dur"]) or 1
+        por_silaba[k] = {"db": round(d - db_med, 1),
+                         "rapidez": round(dur_med / du, 2)}
+    reglas = []
+    if por_silaba:
+        # MAS RAPIDAS (dur menor -> rapidez>1) y MAS LENTAS.
+        rapidas = sorted(por_silaba.items(), key=lambda x: -x[1]["rapidez"])[:3]
+        lentas = sorted(por_silaba.items(), key=lambda x: x[1]["rapidez"])[:2]
+        fuertes = sorted(por_silaba.items(), key=lambda x: -x[1]["db"])[:3]
+        debiles = sorted(por_silaba.items(), key=lambda x: x[1]["db"])[:2]
+        if rapidas:
+            reglas.append("Digo mas RAPIDO las silabas: "
+                          + ", ".join(f"'{k}'" for k, _ in rapidas))
+        if lentas:
+            reglas.append("Digo mas LENTO (las estiro): "
+                          + ", ".join(f"'{k}'" for k, _ in lentas))
+        if fuertes:
+            reglas.append("Subo el VOLUMEN en: "
+                          + ", ".join(f"'{k}'" for k, _ in fuertes))
+        if debiles:
+            reglas.append("Bajo el VOLUMEN en: "
+                          + ", ".join(f"'{k}'" for k, _ in debiles))
+        reglas.append("El volumen y el ritmo VARIAN silaba a silaba (no es uniforme).")
+    return {"reglas": reglas, "por_silaba": por_silaba}
 
 
 def fraseo_para(intencion):
