@@ -487,6 +487,44 @@ def _editar_timbre(a, sr, pitch=1.0, tono=0.0, aspereza=0.0):
     return _np.clip(a, -1, 1)
 
 
+def _envolvente_palabras(a, sr, texto, intensidad=0.35):
+    """ENVOLVENTE POR PALABRA: realza cada palabra segun como la digo YO.
+
+    Usa `perfil_voz.reglas_palabras()`: las palabras que digo FUERTE suben, las
+    que digo BAJO bajan. NO uniforme: cada palabra tiene su propio ajuste.
+    """
+    import numpy as _np
+    import re as _re
+    if intensidad <= 0 or a is None or len(a) < sr // 4:
+        return a
+    pals = [_re.sub(r"[^\wáéíóúñ]", "", p).lower()
+            for p in _re.split(r"\s+", (texto or "").strip()) if p]
+    pals = [p for p in pals if p]
+    if len(pals) < 2:
+        return a
+    try:
+        import perfil_voz as _pv
+        por_pal = _pv.reglas_palabras().get("por_palabra") or {}
+    except Exception:  # noqa: BLE001
+        por_pal = {}
+    if not por_pal:
+        return a
+    n = len(pals)
+    largo = len(a) // n
+    if largo < 16:
+        return a
+    out = a.copy()
+    for k, pal in enumerate(pals):
+        ini = k * largo
+        fin = min(len(a), ini + largo)
+        r = por_pal.get(pal[:12], {})
+        dbf = r.get("db", 0.0) / 20.0
+        g = 1.0 + intensidad * dbf
+        g = max(0.6, min(1.5, g))
+        out[ini:fin] = out[ini:fin] * g
+    return _np.clip(out, -1, 1)
+
+
 def _envolvente_silabas(a, sr, texto, intensidad=0.35):
     """ENVOLVENTE POR SILABA: da un golpecito de amplitud en cada silaba.
 
@@ -718,6 +756,18 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                 # volumen: de dB a un ajuste de %
                 db = perfil.get("db") or 0
                 vol = f"{int(max(-30, min(30, db + 20)) * _im):+d}%"
+                # POR INTENCION: si MI voz tiene un ritmo/volumen propio para esta
+                # intencion (pregunta/saludo/...), lo aplico (asidero real).
+                try:
+                    _pi = _pv.ajuste_por_intencion(texto)
+                    if _pi.get("db"):
+                        vol = f"{int(max(-30, min(30, _pi['db'] + 20)) * _im):+d}%"
+                    if _pi.get("ritmo"):
+                        _base = 6.0
+                        _d = int(max(-25, min(35, (_pi["ritmo"] - _base) / _base * 100)) * _im)
+                        rate = f"{_d:+d}%"
+                except Exception:  # noqa: BLE001
+                    pass
             # RECETA ABSTRAIDA por el goldfish (si existe y el imitador esta ON):
             # el modelo saco QUE perillas imitan tu voz -> las aplico aca.
             if _im > 0:
@@ -782,6 +832,13 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                                     float(aj.get("env_silabas", 0.35)))
         except Exception as exc:  # noqa: BLE001
             print(f"  [env silabas] fallo: {exc!r}")
+        # ENVOLVENTE POR PALABRA: realza cada palabra segun como la digo YO.
+        try:
+            if float(aj.get("imitador", 1.0)) > 0:
+                a = _envolvente_palabras(a, 22050, texto,
+                                         float(aj.get("env_silabas", 0.35)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [env palabras] fallo: {exc!r}")
         # ENTONACION rioplatense: preguntas e imperativos suben al final.
         try:
             a = _entonacion_rioplatense(a, 22050, texto, float(aj.get("entonacion", 1.0)))
@@ -2340,7 +2397,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 import perfil_voz as _pv
                 self._enviar(200, json.dumps({"perfil": _pv.perfil_promedio(),
-                                              "reglas": _pv.reglas_silabas()},
+                                              "reglas": _pv.reglas_silabas(),
+                                              "palabras": _pv.reglas_palabras()},
                                              ensure_ascii=False))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
@@ -2432,6 +2490,13 @@ class Handler(BaseHTTPRequestHandler):
                             _mej._agregar_leccion("\n".join(
                                 f"- (Mi voz/silaba) {r}" for r in _rs["reglas"]))
                             log("reglas de silabas guardadas")
+                        # REGLAS POR PALABRA / INTENCION (los goldfish abstraen).
+                        _rp = _pv.reglas_palabras()
+                        if _rp.get("reglas"):
+                            import mejora as _mej2
+                            _mej2._agregar_leccion("\n".join(
+                                f"- (Mi voz/palabra) {r}" for r in _rp["reglas"]))
+                            log("reglas de palabras/intencion guardadas")
                     except Exception as _er:  # noqa: BLE001
                         log(f"reglas silabas fallo: {_er!r}")
                 except Exception as exc:  # noqa: BLE001

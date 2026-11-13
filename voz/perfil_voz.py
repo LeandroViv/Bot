@@ -146,6 +146,50 @@ def _silabas_del_texto(texto):
     return out
 
 
+def _perfil_palabras(a, sr, texto):
+    """ENERGIA y RITMO por PALABRA: mide cada palabra (db y duracion).
+
+    Sirve para abstraer reglas por PALABRA ("digo 'che' mas fuerte y rapido",
+    "las palabras largas las digo mas bajo"). Reparte el audio entre palabras.
+    """
+    import numpy as _np
+    import re as _re
+    pals = [p for p in _re.split(r"\s+", (texto or "").strip()) if p]
+    pals = [_re.sub(r"[^\wáéíóúñ]", "", p).lower() for p in pals]
+    pals = [p for p in pals if p]
+    if len(pals) < 3 or len(a) < sr // 4:
+        return []
+    n = len(pals)
+    largo = len(a) // n
+    if largo < 8:
+        return []
+    escala = 32768.0 if _np.abs(a).max() > 1.5 else 1.0
+    out = []
+    for k, pal in enumerate(pals):
+        ini = k * largo
+        fin = ini + largo if k < n - 1 else len(a)
+        trozo = a[ini:fin] / escala
+        rms = float(_np.sqrt((trozo ** 2).mean()) + 1e-9)
+        db = 20 * _np.log10(rms)
+        out.append({"palabra": pal, "db": round(db, 1),
+                    "dur_ms": round((fin - ini) / sr * 1000, 1),
+                    "sils": contar_silabas(pal)})
+    return out
+
+
+def _intencion_del_texto(texto):
+    """Clasifica la INTENCION del texto (rapido, sin modelo)."""
+    t = (texto or "").strip().lower()
+    if "?" in t or any(k in t for k in ("que ", "como ", "cuando", "donde", "por que",
+                                        "cual")):
+        return "pregunta"
+    if any(k in t for k in ("che", "hola", "buenas", "que tal")):
+        return "saludo"
+    if t.endswith("!") or any(k in t for k in ("dale", "vamos", "apurate", "ya")):
+        return "exclamacion"
+    return "afirmacion"
+
+
 def _perfil_silabas(a, sr, texto):
     """ENERGIA por silaba: cuanto dura y cuanta energia tiene CADA silaba.
 
@@ -203,11 +247,16 @@ def analizar(archivo, texto=None):
     picos = sorted(set(int(fr[i]) for i in idx if 60 < fr[i] < 8000))[:8]
     # 4) ENERGIA POR SILABA (para abstraer reglas de formacion).
     sil_perfil = _perfil_silabas(a, sr, texto)
+    # 5) ENERGIA Y RITMO POR PALABRA + INTENCION (para reglas por palabra/intencion).
+    pal_perfil = _perfil_palabras(a, sr, texto)
+    intencion = _intencion_del_texto(texto)
     return {"archivo": os.path.basename(archivo), "dur": round(float(dur), 2),
             "db": round(float(db), 1), "ritmo_palabras_seg": float(ritmo),
             "ritmo_silabas_seg": float(ritmo_sil), "silabas": int(silabas),
             "armonicos_hz": [int(x) for x in picos],
-            "silabas_perfil": sil_perfil}
+            "silabas_perfil": sil_perfil,
+            "palabras_perfil": pal_perfil,
+            "intencion": intencion}
 
 
 def perfil_promedio():
@@ -302,6 +351,75 @@ def reglas_silabas():
     return {"reglas": reglas, "por_silaba": por_silaba}
 
 
+def reglas_palabras():
+    """ABSTRACCION por PALABRA e INTENCION: que palabras digo fuerte/rapido.
+
+    Junta el perfil por palabra de TODOS los perfiles y saca reglas:
+      - palabras que digo MAS FUERTE / MAS BAJO,
+      - palabras que digo MAS RAPIDO / MAS LENTO,
+      - y por INTENCION (pregunta/saludo/exclamacion/afirmacion): ritmo y volumen.
+    NO es uniforme: cada palabra/intencion tiene su propio ajuste.
+    """
+    l = _leer()
+    datos = [p for p in l if p.get("palabras_perfil")]
+    if not datos:
+        return {"reglas": [], "por_palabra": {}, "por_intencion": {}}
+    from collections import defaultdict
+    import statistics as st
+    acc = defaultdict(lambda: {"db": [], "dur": []})
+    por_int = defaultdict(lambda: {"db": [], "ritmo": []})
+    todos_db, todos_dur = [], []
+    for p in datos:
+        for w in p["palabras_perfil"]:
+            k = w.get("palabra", "")[:12]
+            if not k:
+                continue
+            acc[k]["db"].append(w.get("db", 0))
+            acc[k]["dur"].append(w.get("dur_ms", 0))
+            todos_db.append(w.get("db", 0))
+            todos_dur.append(w.get("dur_ms", 0))
+        it = p.get("intencion") or "afirmacion"
+        por_int[it]["db"].append(p.get("db", 0))
+        por_int[it]["ritmo"].append(p.get("ritmo_silabas_seg", 0))
+    db_med = st.mean(todos_db) if todos_db else 0
+    dur_med = st.mean(todos_dur) if todos_dur else 1
+    por_palabra = {}
+    for k, v in acc.items():
+        if len(v["db"]) < 2:
+            continue
+        d = st.mean(v["db"]); du = st.mean(v["dur"]) or 1
+        por_palabra[k] = {"db": round(d - db_med, 1),
+                          "rapidez": round(dur_med / du, 2)}
+    por_intencion = {}
+    for k, v in por_int.items():
+        if not v["db"]:
+            continue
+        por_intencion[k] = {"db": round(st.mean(v["db"]), 1),
+                            "ritmo": round(st.mean([x for x in v["ritmo"] if x]), 2)
+                            if any(v["ritmo"]) else 0}
+    reglas = []
+    if por_palabra:
+        fuertes = sorted(por_palabra.items(), key=lambda x: -x[1]["db"])[:3]
+        bajas = sorted(por_palabra.items(), key=lambda x: x[1]["db"])[:2]
+        rapidas = sorted(por_palabra.items(), key=lambda x: -x[1]["rapidez"])[:3]
+        reglas.append("Digo mas FUERTE: " + ", ".join(f"'{k}'" for k, _ in fuertes))
+        if bajas:
+            reglas.append("Digo mas BAJO: " + ", ".join(f"'{k}'" for k, _ in bajas))
+        reglas.append("Digo mas RAPIDO: " + ", ".join(f"'{k}'" for k, _ in rapidas))
+    if por_intencion:
+        for it, v in por_intencion.items():
+            reglas.append(f"En {it}: volumen ~{v['db']} dB, ritmo ~{v['ritmo']} sil/seg")
+    return {"reglas": reglas, "por_palabra": por_palabra,
+            "por_intencion": por_intencion}
+
+
+def ajuste_por_intencion(texto):
+    """Devuelve (db_rel, ritmo_rel) esperados para esa intencion (de MI voz)."""
+    pi = reglas_palabras().get("por_intencion") or {}
+    it = _intencion_del_texto(texto)
+    return pi.get(it, {})
+
+
 def receta_voz():
     """EL GOLDFISH ABSTRAE LIBREMENTE la receta de imitar TU voz (sin hardcodear).
 
@@ -318,21 +436,24 @@ def receta_voz():
         return {"reglas": [], "receta": {}}
     perfil = perfil_promedio() or {}
     sil = reglas_silabas()
-    # textos de muestra (los que hay guardados en los perfiles).
-    textos = [p.get("archivo", "") for p in l][-6:]
+    pal = reglas_palabras()
     datos = {"perfil": perfil, "por_silaba": sil.get("por_silaba", {}),
-             "reglas_duras": sil.get("reglas", []), "n_muestras": len(l)}
+             "por_palabra": pal.get("por_palabra", {}),
+             "por_intencion": pal.get("por_intencion", {}),
+             "reglas_duras": (sil.get("reglas", []) + pal.get("reglas", [])),
+             "n_muestras": len(l)}
     r = _llm_voz(
-        "Sos un FONETISTA. Te doy DATOS de como habla una persona (volumen en dB, "
-        "ritmo en silabas/seg, y la energia/duracion de CADA silaba). NO uses "
-        "formulas fijas: ABSTRAE vos las reglas de formacion de su voz (como varIA "
-        "el volumen y el ritmo entre silabas, que silabas estira, donde sube el "
-        "tono). Despues propone una RECETA para imitarla con estas perillas:\n"
+        "Sos un FONETISTA. Te doy DATOS de como habla una persona: volumen (dB), "
+        "ritmo (silabas/seg), y el detalle de energia/duracion por SILABA, por "
+        "PALABRA y por INTENCION (pregunta, saludo, exclamacion, afirmacion). NO "
+        "uses formulas fijas: ABSTRAE vos las reglas de formacion (como varIA el "
+        "volumen y el ritmo segun la palabra y la intencion, que palabras enfatiza, "
+        "donde acelera). Despues propone una RECETA para imitarla con estas perillas:\n"
         "rate(-50..50 %), volumen(-50..50 %), env_silabas(0..1), vibrato(0..1), "
         "vibrato_hz(2..12), jitter(0..1), pausa_coma_ms(0..400), "
         "pausa_punto_ms(0..800), entonacion(0..2), prosodia(0..2).\n"
         "Responde SOLO JSON: {\"reglas\":[\"...\"],\"receta\":{\"rate\":..,...}}",
-        _json.dumps(datos, ensure_ascii=False), max_tokens=600)
+        _json.dumps(datos, ensure_ascii=False), max_tokens=700)
     out = {"reglas": [], "receta": {}}
     try:
         import re as _re

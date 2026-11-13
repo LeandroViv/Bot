@@ -1479,3 +1479,22 @@ activar o desactivar con el boton apretado en el GUI".
   de Leandro esta ACTIVADA…".
 - Causa del "falla en darse cuenta": Vera no tenia NINGUN dato de su propia voz;
   ahora si.
+
+## ABSTRACCION POR PALABRA E INTENCION DE MI VOZ (2026-11-13)
+El usuario: "los goldfish que detecten y abstraigan volumen y ritmo de silabas
+de mi voz segun intencion y palabras; y que el agente tome eso".
+- `perfil_voz._perfil_palabras()`: mide ENERGIA y DURACION por PALABRA (db, dur,
+  nro de silabas). `analizar()` guarda `palabras_perfil` + `intencion`.
+- `perfil_voz._intencion_del_texto()`: clasifica la intencion (pregunta, saludo,
+  exclamacion, afirmacion) sin modelo.
+- `perfil_voz.reglas_palabras()`: ABSTRACCION -> palabras que digo MAS FUERTE /
+  BAJO / RAPIDO + ritmo/volumen POR INTENCION. `ajuste_por_intencion(texto)`.
+- `receta_voz()` le pasa al goldfish tambien por_palabra + por_intencion -> la
+  receta abstrae segun palabra e intencion (sin hardcodear).
+- AGENTE: `sintetizar_edge` ahora aplica (a) volumen/ritmo por INTENCION de MI
+  voz, (b) `_envolvente_palabras()`: realza cada palabra segun como la digo YO
+  (las fuertes suben, las bajas bajan). NO uniforme.
+- `/oido` guarda las reglas por palabra/intencion como leccion ("Mi voz/palabra").
+- `/mi_voz` ahora devuelve tambien `palabras`.
+- PROBADO: con 4 audios -> reglas por palabra + por intencion (saludo/pregunta con
+  ritmo distinto); `probar_voz` OK.
