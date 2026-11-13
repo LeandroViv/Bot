@@ -1418,3 +1418,14 @@ combinado con el imitador".
 - GUI `/perillas`: ahora muestra los GRUPOS con titulo + todos los sliders + bandas
   + texto de prueba + Guardar/Probar/Reiniciar. `/ajustes` devuelve nombres+grupos.
 - MOSTRADO: la GUI abre en work-2 /perillas con las 5 secciones.
+
+## IMITADOR DESDE CHARLAS TELEFONICAS + GUI ABIERTA (2026-11-13)
+El usuario: "abrilo; que me imite por las charlas telefonicas; mostrame".
+- El perfil de voz ahora se alimenta TAMBIEN de las charlas de TELEGRAM: antes
+  `al_voz` guardaba el perfil SIN el texto (ritmo=0). Ahora guarda el WAV y
+  analiza DESPUES de transcribir (con el texto) -> ritmo pal/silaba real. Asi
+  TODAS las charlas de voz (pagina + Telegram) alimentan al imitador.
+- El perfil tiene 18 muestras (ritmo ~1.45 sil/seg, db -32).
+- El IMITADOR (perilla 0..1) escala cuanto se aplica el ritmo/volumen del perfil.
+  Combinable con vibrato, ADSR, pausas, etc. Probado: combo -> 9.31s de audio.
+- GUI ABIERTA en /perillas (work-2), 22 perillas en 5 secciones.

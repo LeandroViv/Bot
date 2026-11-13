@@ -614,10 +614,12 @@ async def al_voz(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     # 1) PERFIL de la voz (dB, ritmo, armonicos) -> aprende como hablas.
+    #    OJO: el RITMO necesita el TEXTO, asi que guardo el WAV y analizo DESPUES
+    #    de transcribir (asi TODAS las charlas de voz alimentan al imitador).
+    _wav_perfil = None
     try:
         import sys as _sys
         _sys.path.insert(0, "/workspace/voz")
-        import perfil_voz as _pv
         import av as _av
         import numpy as np
         cont = _av.open(ogg)
@@ -633,16 +635,15 @@ async def al_voz(update: Update, context: ContextTypes.DEFAULT_TYPE):
             a = np.concatenate(trozos)
             if np.abs(a).max() > 1.5:
                 a = a / 32768.0
-            wav = "/tmp/tg_voz.wav"
+            _wav_perfil = "/tmp/tg_voz.wav"
             import wave as _w, io as _io
             buf = _io.BytesIO()
             with _w.open(buf, "wb") as w:
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
                 w.writeframes((np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes())
-            open(wav, "wb").write(buf.getvalue())
-            _pv._guardar(_pv.analizar(wav))
+            open(_wav_perfil, "wb").write(buf.getvalue())
     except Exception as exc:  # noqa: BLE001
-        print(f"  [voz tg] perfil: {exc!r}")
+        print(f"  [voz tg] perfil wav: {exc!r}")
 
     # 2) Transcribir con el oido compartido y CONTESTAR (mismo cerebro que la voz).
     try:
@@ -651,6 +652,15 @@ async def al_voz(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as exc:  # noqa: BLE001
         print(f"  [voz tg] oido: {exc!r}")
         texto = ""
+    # 1b) Ahora SI: analizo el perfil con el TEXTO (para el ritmo pal/silaba).
+    if _wav_perfil:
+        try:
+            import sys as _sys
+            _sys.path.insert(0, "/workspace/voz")
+            import perfil_voz as _pv
+            _pv._guardar(_pv.analizar(_wav_perfil, texto=texto))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [voz tg] perfil: {exc!r}")
     if not texto:
         await msg.reply_text("No te entendi el audio, che. Probá de nuevo.")
         return
