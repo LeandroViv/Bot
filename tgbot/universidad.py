@@ -14,7 +14,7 @@ Archivos:
 import json
 import os
 import re
-import time
+import time  # noqa: F401
 
 BASE = "/workspace/tgbot/memoria"
 APUNTES = os.path.join(BASE, "universidad.jsonl")
@@ -67,12 +67,60 @@ def parece_desactivacion(texto):
 
 
 def parece_estudio(texto):
-    """True si pide estudiar algo puntual ('estudien sobre X', 'aprendan de X')."""
+    """True si pide estudiar algo puntual ('estudien sobre X', 'aprendé en la web
+    sobre X', 'andá a aprender X'...)."""
     t = (texto or "").strip().lower()
-    return any(g in t for g in ("estudien sobre", "estudiá sobre", "estudia sobre",
-                                "aprendan sobre", "aprende sobre", "aprendan de",
-                                "investiguen sobre", "investigá sobre",
-                                "que aprendan", "que estudien sobre"))
+    return any(g in t for g in (
+        "estudien sobre", "estudiá sobre", "estudia sobre", "estudien de",
+        "aprendan sobre", "aprendan de", "aprenda sobre", "aprendas sobre",
+        "aprende sobre", "aprendé sobre", "aprender sobre",
+        "aprenda en la web", "aprendas en la web", "aprende en la web",
+        "aprendé en la web", "aprender en la web",
+        "aprenda de", "aprendas de", "aprendé de", "aprender de",
+        "investiguen sobre", "investigá sobre", "investiga sobre",
+        "investigá en la web", "investiga en la web",
+        "busca en la web sobre", "buscá en la web sobre",
+        "que aprendan", "que estudien sobre", "que estudien de",
+        "andá a aprender", "anda a aprender", "vayan a aprender",
+        "salí a aprender", "sali a aprender",
+    ))
+
+
+def _quiere_silencio(texto):
+    """True si pide estudiar SIN contarle (modo silencioso)."""
+    t = (texto or "").strip().lower()
+    return any(g in t for g in (
+        "no me cuentes", "no me digas", "no me muestres", "sin contarme",
+        "no me lo cuentes", "por ahora no me cuentes", "no me cuentes lo que",
+    ))
+
+
+def _tema_de(texto):
+    """Saca el TEMA del pedido. Busca 'sobre X' / 'de X' o el texto tras el gatillo."""
+    t = (texto or "").strip()
+    tl = t.lower()
+    # 1) "sobre X" es lo mas confiable ("...en la web sobre pintura barroca").
+    i = tl.rfind(" sobre ")
+    if i >= 0:
+        tema = t[i + len(" sobre "):].strip(" ,.:;")
+        # saco coletillas del final ("por ahora no me cuentes...")
+        for corte in ("por ahora", "no me cuentes", "no me digas", "sin contarme"):
+            j = tema.lower().find(corte)
+            if j > 0:
+                tema = tema[:j].strip(" ,.:;")
+        if tema:
+            return tema
+    # 2) Tras el gatillo.
+    for g in ("estudien sobre", "estudiá sobre", "estudia sobre", "aprendan sobre",
+              "aprenda sobre", "aprendas sobre", "aprende sobre", "aprendé sobre",
+              "aprendan de", "aprenda en la web", "aprendas en la web",
+              "aprende en la web", "aprendé en la web", "investiguen sobre",
+              "investigá sobre", "que estudien sobre", "que aprendan sobre",
+              "andá a aprender", "anda a aprender"):
+        i = tl.find(g)
+        if i >= 0:
+            return t[i + len(g):].strip(" ,.:;")
+    return ""
 
 
 def activar():
@@ -88,18 +136,6 @@ def desactivar():
     d["activa"] = False
     _guardar_estado(d)
     return True
-
-
-def _tema_de(texto):
-    """Saca el TEMA del pedido ('estudien sobre X' -> 'X')."""
-    t = (texto or "").strip()
-    for g in ("estudien sobre", "estudiá sobre", "estudia sobre", "aprendan sobre",
-              "aprende sobre", "aprendan de", "investiguen sobre", "investigá sobre",
-              "que estudien sobre", "que aprendan sobre"):
-        i = t.lower().find(g)
-        if i >= 0:
-            return t[i + len(g):].strip(" ,.:;")
-    return ""
 
 
 def _apuntes():

@@ -1476,8 +1476,14 @@ def _usar_herramienta(texto, historial=None):
             return "Listo, pause la universidad de los goldfish."
         if _uni.parece_estudio(texto):
             _tema = _uni._tema_de(texto) or None
+            _silencio = _uni._quiere_silencio(texto)
             _r = _uni.estudiar(_tema)
-            log(f"🎓 estudie: {_r.get('tema')} ({len(_r.get('hechos', []))} hechos)")
+            log(f"🎓 estudie: {_r.get('tema')} ({len(_r.get('hechos', []))} hechos)"
+                + (" [silencio]" if _silencio else ""))
+            if _silencio:
+                # El usuario pidio NO contarle: aprendo y aviso corto.
+                return ("Listo, fui a aprender " + str(_r.get("tema"))
+                        + " y lo guarde. Cuando quieras te cuento.")
             if not _r.get("hechos"):
                 return "Fui a estudiar pero no encontre material util, che."
             return ("Fui a estudiar " + str(_r.get("tema")) + " y aprendi: "
