@@ -67,6 +67,11 @@ try:
     r = u.estudiar_si_toca(1200)   # cada 20 min
     if r:
         print(f"universidad: estudie {r.get('tema')} ({len(r.get('hechos', []))} hechos)")
+    # MUNDO: si esta activo, avanza un turno solo (y saca lecciones).
+    import mundo as _m
+    rm = _m.avanzar_si_toca(1800)   # cada 30 min
+    if rm:
+        print(f"mundo: turno {rm.get('turno')} - {rm.get('cronica','')[:120]}")
 except Exception as e:
     print(f"universidad fallo: {e!r}")
 PY

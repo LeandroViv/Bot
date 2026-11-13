@@ -188,31 +188,54 @@ def paso():
                             "accion": str(it.get("accion", "se mantiene"))[:200],
                             "tipo": str(it.get("tipo", "interno"))[:20],
                             "objetivo": str(it.get("objetivo", ""))[:120]})
-    # 2) Resolver: el mundo reacciona (eventos, cambios, regimenes).
+    # 2) Resolver: el mundo reacciona (eventos, cambios, regimenes, escisiones).
     r = _llm(
         "Sos el ARBITRO de un mundo de paises. Te doy el estado y las INTENCIONES "
-        "de cada pais este turno. Resolve que pasa: comercio, alianzas, tensiones, "
-        "guerras, crisis, cambios de REGIMEN (una dictadura puede caer, una "
-        "monarquia puede ser derrocada...). Ajusta economia (pib, inflacion, "
-        "estabilidad, militar) y relaciones. Responde SOLO JSON:\n"
-        '{"eventos":[{"tipo":"...","actores":["PaisA","PaisB"],"descripcion":"..."}],'
+        "de cada pais este turno. Resolve que pasa, con EFECTOS MARCADOS:\n"
+        "- GUERRAS: si dos paises se declaran la guerra, el mas fuerte (militar + "
+        "aliados) tiende a ganar; el perdedor PIERDE pib/estabilidad/militar y "
+        "puede ser ANEXADO (desaparece) si queda muy debil.\n"
+        "- TRATADOS/ALIANZAS: suben mucho las relaciones y el comercio (pib+).\n"
+        "- ESCISION: un pais con estabilidad MUY baja (<=25) puede PARTIRSE en dos "
+        "(rebelde vs gobierno).\n"
+        "- CAMBIOS DE REGIMEN: una dictadura puede caer; una monarquia ser derrocada.\n"
+        "Responde SOLO JSON:\n"
+        '{"eventos":[{"tipo":"guerra|tratado|alianza|escision|anexion|'
+        'crisis|cambio_regimen|comercio","actores":["PaisA","PaisB"],'
+        '"descripcion":"..."}],'
         '"cambios":[{"pais":"PaisA","pib":+3,"inflacion":+2,"estabilidad":-5,'
         '"militar":+1,"regimen":"democracia","relacion":["PaisB",-20]}],'
+        '"nuevos_paises":[{"nombre":"Nuevo","regimen":"republica","lider":"...",'
+        '"poblacion":10,"pib":40,"inflacion":8,"estabilidad":45,"militar":30,'
+        '"se_de":"PaisA"}],'
+        '"eliminar_paises":["PaisAnexado"],'
         '"cronica":"2-3 frases de la cronica del turno"}',
         f"ESTADO:\n{situacion}\n\nINTENCIONES:\n{json.dumps(intenciones, ensure_ascii=False)}",
-        max_tokens=900)
+        max_tokens=1000)
     res = _json(r, {})
     eventos = res.get("eventos") or []
     cambios = res.get("cambios") or []
+    nuevos = res.get("nuevos_paises") or []
+    eliminar = res.get("eliminar_paises") or []
     cronica = str(res.get("cronica", "")).strip()[:600]
-    # FALLBACK: si el arbitro no devolvio cronica, la armo con las INTENCIONES.
-    # (Antes, si el modelo fallaba, el turno quedaba vacio y no se guardaba nada.)
+    # MOTOR DETERMINISTA: SIEMPRE evoluciona (el modelo chico suele no devolver
+    # cambios -> sin esto el mundo quedaba congelado). Fusiono con lo del arbitro.
+    try:
+        mev, mcam, mnue, melim = _motor(paises, intenciones, int(d.get("turno", 0)) + 1)
+        eventos = eventos + mev
+        cambios = cambios + mcam
+        nuevos = nuevos + mnue
+        eliminar = eliminar + melim
+    except Exception:  # noqa: BLE001
+        pass
+    # FALLBACK de cronica: si el arbitro no devolvio, la armo con lo del motor.
     if not cronica:
         acciones = [f"{i['pais']} ({i['regimen']}) {i['accion']}"
                     for i in intenciones if i.get("accion")]
+        _ev = "; ".join(e.get("descripcion", "") for e in eventos[:4])
         cronica = ("Turno " + str(int(d.get("turno", 0)) + 1) + ": "
-                   + "; ".join(acciones[:5]) + ".") if acciones else \
-                  "Turno sin novedades."
+                   + ("; ".join(acciones[:4]) + ". " if acciones else "")
+                   + (_ev + "." if _ev else "")) or "Turno sin novedades."
     if not eventos and intenciones:
         eventos = [{"tipo": i.get("tipo", "interno"),
                     "actores": [i["pais"], i.get("objetivo", "")],
@@ -237,6 +260,16 @@ def paso():
         p["militar"] = _num(p.get("militar"), 40, 0, 100)
         if c.get("regimen") and str(c["regimen"]).lower() in REGIMENES:
             p["regimen"] = str(c["regimen"]).lower()
+        # relaciones_inc: sube/baja TODAS las relaciones por igual (motor).
+        if c.get("relaciones_inc"):
+            try:
+                inc = float(c["relaciones_inc"])
+                for otro in list(p["relaciones"]):
+                    p["relaciones"][otro] = _num(
+                        float(p["relaciones"][otro]) + inc,
+                        p["relaciones"][otro], -100, 100)
+            except (TypeError, ValueError):
+                pass
         rel = c.get("relacion")
         if isinstance(rel, list) and len(rel) == 2 and rel[0] in p["relaciones"]:
             try:
@@ -245,6 +278,36 @@ def paso():
                     p["relaciones"][rel[0]], -100, 100)
             except (TypeError, ValueError):
                 pass
+    # 3b) NUEVOS PAISES (escision) y PAISES ELIMINADOS (anexion).
+    nombres = list(paises)
+    for np in nuevos[:3]:
+        nom = str(np.get("nombre", "")).strip()[:40]
+        if not nom or nom in paises:
+            continue
+        paises[nom] = {
+            "regimen": str(np.get("regimen", "republica")).lower()[:32],
+            "lider": str(np.get("lider", "")).strip()[:40],
+            "poblacion": _num(np.get("poblacion"), 10, 1, 2000),
+            "pib": _num(np.get("pib"), 40, 1, 100),
+            "inflacion": _num(np.get("inflacion"), 8, -10, 500),
+            "estabilidad": _num(np.get("estabilidad"), 45, 0, 100),
+            "militar": _num(np.get("militar"), 30, 0, 100),
+            "relaciones": {x: (-40 if x == np.get("se_de") else 0)
+                           for x in nombres if x != nom},
+        }
+        # los demas lo registran (tension con el pais del que se separo).
+        for x in nombres:
+            if x in paises:
+                paises[x]["relaciones"][nom] = -30 if x == np.get("se_de") else 0
+        eventos.append({"tipo": "escision", "actores": [nom, np.get("se_de", "")],
+                        "descripcion": f"{nom} se separa de {np.get('se_de','')}"})
+    for nom in eliminar[:3]:
+        if nom in paises and len(paises) > 2:
+            del paises[nom]
+            for x in paises:
+                paises[x]["relaciones"].pop(nom, None)
+            eventos.append({"tipo": "anexion", "actores": [nom],
+                            "descripcion": f"{nom} fue anexado y deja de existir"})
     d["turno"] = int(d.get("turno", 0)) + 1
     d["paises"] = paises
     entrada = {"turno": d["turno"], "t": time.time(), "cronica": cronica,
@@ -257,22 +320,136 @@ def paso():
     d["historia"] = hist[-60:]
     _guardar(d)
     _escribir_cronica(d, entrada)
-    # 4) APRENDER: guardo la cronica como conocimiento de los departamentos.
+    # 4) APRENDER: de las INTERACCIONES saco LECCIONES y CONCEPTOS VALIDOS,
+    #    aplicables fuera del mundo (no solo la cronica).
     try:
-        import universidad as _uni
-        hechos = [cronica] if cronica else []
-        for e in entrada["eventos"][:4]:
-            if e["descripcion"]:
-                hechos.append(f"[{e['tipo']}] {e['descripcion']}")
-        if hechos:
-            _uni._guardar_apunte(f"Mundo (turno {d['turno']})", hechos,
-                                 fuente="simulacion", depto="historia")
-            import mejora as _mej
-            _mej._agregar_leccion("\n".join(
-                f"- (Mundo, turno {d['turno']}) {h}" for h in hechos[:4]))
+        _aprender_de(entrada, d["turno"])
     except Exception:  # noqa: BLE001
         pass
     return {"turno": d["turno"], "cronica": cronica, "eventos": entrada["eventos"]}
+
+
+def _aprender_de(entrada, turno):
+    """Extrae LECCIONES y CONCEPTOS validos de lo que paso en el mundo.
+
+    No guarda la cronica cruda: destila PRINCIPIOS aplicables (de geopolitica,
+    economia, politica) que los goldfish espontaneos pueden usar.
+    """
+    import sys as _s
+    _s.path.insert(0, "/workspace/tgbot")
+    import egm as _eg
+    detalle = entrada.get("cronica", "")
+    for e in entrada.get("eventos", [])[:6]:
+        detalle += f"\n- [{e['tipo']}] {e['descripcion']}"
+    r = _eg._llm(
+        "Sos un ANALISTA que saca ENSENANZAS de una simulacion geopolitica. Te doy "
+        "lo que paso en un turno. Extrae de 2 a 4 LECCIONES o PRINCIPIOS VALIDOS y "
+        "APLICABLES mas alla del juego (sobre economia, politica, poder, alianzas, "
+        "guerra, estabilidad). Cada linea: un principio GENERAL, no el hecho puntual. "
+        "Ejemplo: 'Un pais con alta inflacion pierde estabilidad y queda vulnerable "
+        "a golpes de estado.' Responde SOLO lineas '- '.",
+        f"LO QUE PASO (turno {turno}):\n{detalle}", max_tokens=400)
+    lecciones = [ln.strip()[2:].strip() for ln in (r or "").splitlines()
+                 if ln.strip().startswith("- ") and len(ln.strip()) > 15]
+    if not lecciones:
+        return
+    # a) lecciones (las usa `mejora.pistas` -> las ven TODOS los canales).
+    try:
+        import mejora as _mej
+        _mej._agregar_leccion("\n".join(
+            f"- (Mundo/geopolitica) {x}" for x in lecciones))
+    except Exception:  # noqa: BLE001
+        pass
+    # b) conceptos validos (los usa `abstraer.pistas_abstraccion`).
+    try:
+        import abstraer as _abs
+        for x in lecciones:
+            mm = re.match(r"^(?:el|la|los|las|un|una)?\s*([\wáéíóúñ ]{2,30}?)\s+es\s+"
+                          r"(?:un|una|el|la)\s+([\wáéíóúñ ]{2,30})", x, re.I)
+            if mm:
+                _abs.guardar_concepto(mm.group(1).strip(), mm.group(2).strip(),
+                                      fuente="mundo")
+    except Exception:  # noqa: BLE001
+        pass
+    # c) apunte en el departamento de Historia (para consulta del tema).
+    try:
+        import universidad as _uni
+        _uni._guardar_apunte(f"Lecciones del mundo (turno {turno})", lecciones,
+                             fuente="simulacion", depto="historia")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _motor(paises, intenciones, turno):
+    """MOTOR determinista: evoluciona el mundo SIEMPRE, aunque el modelo falle.
+
+    Aplica economia, diplomacia, guerras (gana el mas fuerte), anexiones,
+    escisiones y cambios de regimen. Devuelve (eventos, cambios, nuevos, eliminar).
+    """
+    import random as _rnd
+    rnd = _rnd.Random(int(turno) * 7919)
+    eventos, cambios, nuevos, eliminar = [], [], [], []
+    rel_inc = {n: 0 for n in paises}
+    objetivos = {}
+    # 1) Intenciones: comercio/diplomacia suben relaciones; conflicto las baja.
+    for it in intenciones:
+        a, ob, tipo = it["pais"], it.get("objetivo", ""), it.get("tipo", "interno")
+        if ob in paises and ob != a:
+            if tipo == "comercio":
+                rel_inc[a] += 8; rel_inc[ob] += 8
+            elif tipo in ("diplomacia", "alianza"):
+                rel_inc[a] += 12; rel_inc[ob] += 12
+            elif tipo == "conflicto":
+                rel_inc[a] -= 25; rel_inc[ob] -= 25
+                objetivos.setdefault(a, ob)
+    for n, inc in rel_inc.items():
+        if n in paises and inc:
+            cambios.append({"pais": n, "relaciones_inc": inc})
+    # 2) ECONOMIA de fondo: inflacion alta baja estabilidad; pib alto la sube.
+    for n, p in paises.items():
+        d_est = -3 if p["inflacion"] > 15 else (-1 if p["inflacion"] > 8 else 1)
+        if p["pib"] > 70:
+            d_est += 1
+        if p["militar"] > 80:
+            d_est -= 1
+        cambios.append({"pais": n, "inflacion": round(rnd.uniform(-1, 2), 1),
+                        "estabilidad": d_est, "pib": round(rnd.uniform(-1, 1.5), 1)})
+    # 3) GUERRAS: el mas fuerte gana; el perdedor puede ser ANEXADO.
+    for a, ob in list(objetivos.items()):
+        if a not in paises or ob not in paises:
+            continue
+        pa, pb = paises[a], paises[ob]
+        gana, pierde = (a, ob) if (pa["militar"] + pa["pib"] * 0.3) >= \
+            (pb["militar"] + pb["pib"] * 0.3) else (ob, a)
+        eventos.append({"tipo": "guerra", "actores": [a, ob],
+                        "descripcion": f"{gana} gana la guerra contra {pierde}"})
+        cambios.append({"pais": gana, "militar": -5, "estabilidad": 3, "pib": 2})
+        cambios.append({"pais": pierde, "militar": -15, "estabilidad": -20, "pib": -10})
+        pp = paises[pierde]
+        if (pp["estabilidad"] <= 20 or pp["militar"] <= 12) and len(paises) > 2:
+            eliminar.append(pierde)
+            eventos.append({"tipo": "anexion", "actores": [gana, pierde],
+                            "descripcion": f"{gana} anexa {pierde}"})
+            cambios.append({"pais": gana, "pib": 5})
+    # 4) ESCISION y CAMBIO DE REGIMEN por estabilidad MUY baja.
+    for n, p in list(paises.items()):
+        est = p["estabilidad"]
+        if est <= 22 and len(paises) < 8 and rnd.random() < 0.5:
+            nuevo = f"Rebelde {n}"[:40]
+            if nuevo not in paises:
+                nuevos.append({"nombre": nuevo, "regimen": "republica",
+                               "lider": "Consejo rebelde",
+                               "poblacion": max(1, p["poblacion"] * 0.3),
+                               "pib": max(5, p["pib"] - 10),
+                               "inflacion": p["inflacion"] + 5, "estabilidad": 40,
+                               "militar": max(10, p["militar"] - 15), "se_de": n})
+                eventos.append({"tipo": "escision", "actores": [nuevo, n],
+                                "descripcion": f"{nuevo} se separa de {n}"})
+        if est <= 15 and p["regimen"] in ("dictadura", "teocracia", "oligarquia"):
+            cambios.append({"pais": n, "regimen": "republica"})
+            eventos.append({"tipo": "cambio_regimen", "actores": [n],
+                            "descripcion": f"cae el regimen de {n}: pasa a republica"})
+    return eventos, cambios, nuevos, eliminar
 
 
 def _resumen_estado(paises):
@@ -350,11 +527,16 @@ def contar(canal="texto"):
 
 
 def pistas(texto):
-    """Conocimiento del mundo para los goldfish ESPONTANEOS (si viene al caso)."""
+    """Conocimiento del mundo para los goldfish ESPONTANEOS (si viene al caso).
+
+    Incluye el estado actual + las ULTIMAS LECCIONES sacadas de la simulacion
+    (asi los espontaneos las APLICAN, no solo ven la cronica).
+    """
     t = (texto or "").lower()
     claves = ("mundo", "pais", "país", "paises", "países", "regimen", "régimen",
               "monarquia", "monarquía", "democracia", "dictadura", "geopolit",
-              "guerra", "diplomacia", "frontera", "imperio")
+              "guerra", "diplomacia", "frontera", "imperio", "economia",
+              "economía", "inflacion", "inflación", "politica", "política")
     if not any(k in t for k in claves):
         return ""
     d = _leer()
@@ -367,5 +549,29 @@ def pistas(texto):
                       f"estabilidad {p['estabilidad']}).")
     if ult.get("cronica"):
         lineas.append(ult["cronica"])
-    return ("\nMUNDO SIMULADO (datos de la simulacion, usalos si viene al caso):\n"
-            + "\n".join(f"- {x}" for x in lineas))
+    # LECCIONES que saco la simulacion (principios aplicables).
+    try:
+        import universidad as _uni
+        for a in _uni.que_sabe("historia"):
+            if a.get("tema", "").startswith("Lecciones del mundo"):
+                lineas += a.get("hechos", [])[:3]
+    except Exception:  # noqa: BLE001
+        pass
+    return ("\nMUNDO SIMULADO (datos y LECCIONES de la simulacion; aplicalos si "
+            "vienen al caso):\n" + "\n".join(f"- {x}" for x in lineas))
+
+
+# --- Auto-avance (como la universidad) -----------------------------------------
+def avanzar_si_toca(cada_seg=1800):
+    """Si el mundo esta ACTIVO y paso el tiempo, avanza un turno solo."""
+    d = _leer()
+    if not d.get("paises") or not d.get("activo"):
+        return None
+    if time.time() - float(d.get("ultimo_turno", 0)) < cada_seg:
+        return None
+    r = paso()
+    dd = _leer()
+    dd["ultimo_turno"] = time.time()
+    _guardar(dd)
+    return r
+

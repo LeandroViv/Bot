@@ -1212,3 +1212,21 @@ regimenes dinamicos que interactuan; que me cuenten como va".
 - PROBADO EN VIVO: fundo 4 paises (monarquia, democracia parlamentaria, teocracia,
   dictadura militar); "pasa un turno" -> turno 1, 2; cronica con las acciones de
   cada regimen; guardado en depto Historia.
+
+## MUNDO v2: GUERRA/TRATADOS/ESCISION/ANEXION + MOTOR + LECCIONES (2026-11-13)
+El usuario pidio: guerra/tratados con efectos marcados; escisiones y anexiones;
+que avance solo; y que de las INTERACCIONES salgan LECCIONES y CONCEPTOS validos
+aplicables, que los goldfish espontaneos tomen y apliquen.
+- ARBITRO con efectos marcados: guerras (gana el mas fuerte), tratados/alianzas
+  (relaciones y comercio), ESCISION (estabilidad <=22 -> pais nuevo),
+  ANEXION (perdedor debil desaparece), cambios de REGIMEN.
+- **MOTOR DETERMINISTA `_motor()`**: SIEMPRE evoluciona (el modelo chico devolvia
+  cambios vacios y el mundo quedaba CONGELADO). Aplica economia de fondo, guerras,
+  anexiones, escisiones y cambios de regimen. Se fusiona con lo del arbitro.
+- **LECCIONES validas**: `_aprender_de()` destila 2-4 PRINCIPIOS aplicables
+  (geopolitica/economia/politica) -> van a `mejora` (lecciones) + `abstraer`
+  (conceptos) + depto Historia. NO guarda la cronica cruda.
+- `pistas()` ahora incluye el estado + las LECCIONES -> los ESPONTANEOS las APLICAN.
+- AUTO-AVANCE: `avanzar_si_toca()` en el vigilante (cada 30 min si el mundo esta activo).
+- PROBADO EN VIVO: 4 paises; 4 turnos; economia cambia; 28 lecciones
+  geopoliticas guardadas; un espontaneo sobre "geopolitica y alianzas" las usa.
