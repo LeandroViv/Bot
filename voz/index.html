@@ -315,88 +315,10 @@ function wavAAudioBuffer(ctx, buf){
   }catch(e){ log("wav parse fallo: "+e.message); return null; }
 }
 
-// Reproduce la voz EN STREAMING, palabra por palabra: pide /decir?por=palabra
-// y va encolando los chunks. Arranca a hablar con la 1ra palabra -> se puede
-// INTERRUMPIR al toque (barge-in). Devuelve true si pudo (si no, se cae al modo
-// de frase entera). El timing entre palabras lo pone el navegador.
-let streamVoz=null;      // {fuente, ctx, siguiente, activo, cancelado}
-async function decirPorPalabra(txt, t, res){
-  let terminado=false;
-  const terminar=()=>{ if(terminado) return; terminado=true; streamVoz=null;
-    hablando=false; med.voz=(ahora()-t)/1000; medir(); res(); };
-  const ctx=desbloquearVoz();
-  if(!ctx){ terminar(); return false; }
-  if(ctx.state==="suspended"){ try{ await ctx.resume(); }catch(e){} }
-  let r;
-  try{
-    r=await fetch("/decir?por=palabra",{method:"POST",
-      headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:txt})});
-  }catch(e){ log("stream voz fallo: "+e.message); terminar(); return false; }
-  if(!r.ok || !r.body){ log("stream voz HTTP "+r.status); terminar(); return false; }
-  const reader=r.body.getReader();
-  const cola=[]; let leyendo=true, tocando=false, arranco=false;
-  streamVoz={activo:true};
-  hablando=true; pintar("hablando","hablando…");
-  const proximo=()=>{
-    if(!streamVoz || !streamVoz.activo) return;      // interrumpido
-    if(!cola.length){
-      if(!leyendo && arranco){ terminar(); }         // se acabo y no queda nada
-      else if(!arranco && !leyendo){ terminar(); }
-      return;
-    }
-    const buf=cola.shift();
-    const ab=wavAAudioBuffer(ctx, buf);
-    if(!ab){ proximo(); return; }
-    arranco=true;
-    const src=ctx.createBufferSource();
-    src.buffer=ab; src.connect(ctx.destination);
-    src.onended=proximo;
-    streamVoz.fuente=src;
-    try{ src.start(0); }catch(e){ proximo(); }
-  };
-  // Mientras se lee, cada chunk es un WAV; los uno (el reader puede partirlos).
-  let pendiente=new Uint8Array(0);
-  const sumar=(a,b)=>{ const o=new Uint8Array(a.length+b.length); o.set(a,0); o.set(b,a.length); return o; };
-  const procesarPendiente=()=>{
-    while(true){
-      if(pendiente.length<12) return;
-      // busco "RIFF" y "data" para saber el tamano del WAV completo.
-      let inicio=-1;
-      for(let i=0;i+4<=pendiente.length;i++){ if(pendiente[i]===0x52&&pendiente[i+1]===0x49&&pendiente[i+2]===0x46&&pendiente[i+3]===0x46){ inicio=i; break; } }
-      if(inicio<0){ pendiente=new Uint8Array(0); return; }
-      if(inicio>0) pendiente=pendiente.slice(inicio);
-      if(pendiente.length<44) return;
-      const dv=new DataView(pendiente.buffer, pendiente.byteOffset, pendiente.byteLength);
-      const tamData=dv.getUint32(40,true);           // tamano del chunk data
-      const total=44+tamData;                        // header canonico 44 + data
-      if(pendiente.length<total) return;             // falta el resto
-      cola.push(pendiente.slice(0,total).buffer);
-      pendiente=pendiente.slice(total);
-      if(!tocando){ tocando=true; proximo(); }
-    }
-  };
-  try{
-    while(leyendo && streamVoz && streamVoz.activo){
-      const {value,done}=await reader.read();
-      if(done){ leyendo=false; break; }
-      pendiente=sumar(pendiente,value);
-      procesarPendiente();
-    }
-  }catch(e){ log("stream voz read: "+e.message); }
-  leyendo=false;
-  procesarPendiente();
-  if(!tocando && cola.length){ tocando=true; proximo(); }
-  else if(!tocando && !cola.length){ terminar(); }
-  return true;
-}
-
 function decirPiper(txt, t, res){
-  // 1) Intento STREAMING por palabra (barge-in instantaneo). Si falla, sigo con
-  //    el camino de la frase entera (mas abajo).
-  decirPorPalabra(txt, t, res).then(ok=>{
-    if(ok) return;                       // el streaming se encargo
-    _decirPiperEntera(txt, t, res);      // respaldo: frase entera
-  }).catch(()=>_decirPiperEntera(txt, t, res));
+  // Frase entera (rapido). El barge-in lo maneja el oido: si hablás, callar()
+  // corta el clip entero. (El modo palabra-por-palabra se saco: era LENTISIMO.)
+  _decirPiperEntera(txt, t, res);
 }
 
 function _decirPiperEntera(txt, t, res){
@@ -446,9 +368,6 @@ function _decirPiperEntera(txt, t, res){
 
 function callar(){
   if(window.speechSynthesis){ try{ speechSynthesis.cancel(); }catch(e){} }
-  // Corta el streaming por palabra: que no siga encolando/tocando.
-  if(streamVoz){ try{ streamVoz.activo=false; }catch(e){} 
-    try{ if(streamVoz.fuente) streamVoz.fuente.stop(); }catch(e){} streamVoz=null; }
   if(audio){ try{audio.pause();}catch(e){} audio=null; }
   hablando=false;
 }

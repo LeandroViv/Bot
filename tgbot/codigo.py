@@ -329,15 +329,18 @@ def optimizar_codigo(objetivo, aprobado=False, directo=False):
         "NO es seguro SOLO si: BORRA funcionalidad, cambia el sentido de una "
         "funcion que anda, o puede tirar errores claros.\n"
         "Ante la duda de 'es una mejora sin romper nada' -> SEGURO = true.\n"
-        'Responde SOLO JSON: {"seguro":true/false,"razon":"..."}',
-        f"OBJETIVO: {objetivo}\n\nPROPUESTA:\n{propuesta}", max_tokens=200)
-    seguro = False
+        'Responde SOLO JSON: {"seguro":true/false,"notorio":true/false,"razon":"..."}\n'
+        "`notorio`=true si es una mejora CLARA y de bajo riesgo (se puede aplicar "
+        "solo, sin preguntar, como cuando se arregla un bug obvio).",
+        f"OBJETIVO: {objetivo}\n\nPROPUESTA:\n{propuesta}", max_tokens=220)
+    seguro, notorio = False, False
     try:
         _m = re.search(r"\{.*\}", seg or "", re.S)
         _d = json.loads(_m.group(0)) if _m else {}
         # El criterio es la SEGURIDAD (no altera lo que anda). El consenso es
         # informativo: el debate casi nunca cierra perfecto en pocas rondas.
         seguro = bool(_d.get("seguro"))
+        notorio = bool(_d.get("notorio"))
     except Exception:  # noqa: BLE001
         seguro = False
     try:
@@ -349,12 +352,17 @@ def optimizar_codigo(objetivo, aprobado=False, directo=False):
                                 "hallazgos": hall_final[:800],
                                 "propuesta": (propuesta or "")[:700],
                                 "consenso": consenso, "seguro": seguro,
+                                "notorio": notorio,
                                 "directo": directo, "aprobado": aprobado},
                                ensure_ascii=False) + "\n")
     except OSError:
         pass
-    # DIRECT O APROBADO + SEGURO -> aplica. Si no, propone y pide permiso.
-    if (directo or aprobado) and seguro:
+    # APLICA si: (a) el usuario lo pidio directo / aprobo, o (b) la mejora es
+    # NOTORIA y SEGURA (de bajo riesgo, como un bug obvio) -> la aplica solo,
+    # igual que la agenda aplica un bug notorio. Siempre y cuando sea SEGURO.
+    aplicar = seguro and (directo or aprobado or notorio)
+    if aplicar:
+        _como = "directo" if (directo or aprobado) else "notorio+seguro"
         pedido = (f"Objetivo: {objetivo}\n\nAnalisis del panel:\n{hall_final}\n\n"
                   f"Propuesta (por consenso):\n{propuesta}\n\n"
                   "Aplica SOLO esos cambios (file_editor) SIN tocar lo que ya anda. "
@@ -365,7 +373,7 @@ def optimizar_codigo(objetivo, aprobado=False, directo=False):
             _s.path.insert(0, "/workspace/voz")
             import servidor as _S
             return {"aplicado": True, "texto": _S._programar(pedido),
-                    "hallazgos": hall_final, "propuesta": propuesta}
+                    "hallazgos": hall_final, "propuesta": propuesta, "via": _como}
         except Exception as exc:  # noqa: BLE001
             return {"aplicado": False, "texto": f"No pude aplicar: {exc!r}"}
     if directo and not seguro:
@@ -373,7 +381,7 @@ def optimizar_codigo(objetivo, aprobado=False, directo=False):
         return {"aplicado": False, "hallazgos": hall_final, "propuesta": propuesta,
                 "texto": ("No lo aplique solo porque puede tocar algo que anda "
                           "(mejor te pregunto). Propuesta:\n" + (propuesta or ""))}
-    # No directo: pide permiso.
+    # No directo y no notorio: pide permiso.
     return {"archivos": archivos, "hallazgos": hall_final, "propuesta": propuesta,
             "aplicado": False,
             "texto": ("Propuesta (no toque nada, decime si va):\n"

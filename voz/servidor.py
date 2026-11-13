@@ -1910,55 +1910,6 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError):
             return {}
 
-    def _decir_por_palabra(self, texto):
-        """Sintetiza palabra por palabra y las manda como chunks WAV en streaming.
-
-        Cada chunk es un WAV chiquito (una palabra + una pausita). El navegador
-        los va encolando y empieza a hablar con la primera: asi el barge-in corta
-        al toque (no espera la frase entera). El timing del habla lo pone el
-        navegador (pausita entre palabras), asi no se "escucha apurado".
-        """
-        import re as _re
-        palabras = [p for p in _re.findall(r"\S+", texto or "") if p]
-        if not palabras:
-            self._enviar(400, json.dumps({"error": "falta texto"}))
-            return
-        self.send_response(200)
-        self.send_header("Content-Type", "application/octet-stream")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Transfer-Encoding", "chunked")
-        self.end_headers()
-        pausa = _wav_de_silencio(0.06)   # 60ms entre palabras (natural)
-        try:
-            for p in palabras:
-                w = None
-                try:
-                    w = (sintetizar_edge(p)
-                         if os.environ.get("VOZ_MOTOR", "edge") == "edge" else None)
-                except Exception:  # noqa: BLE001
-                    w = None
-                if not w:
-                    try:
-                        w = sintetizar(p)
-                    except Exception:  # noqa: BLE001
-                        w = None
-                if w:
-                    self._chunk(w)
-                self._chunk(pausa)
-            self._chunk(b"")             # fin del stream
-        except (BrokenPipeError, ConnectionResetError):
-            pass                          # el cliente corto (barge-in): listo
-
-    def _chunk(self, datos):
-        """Manda un chunk HTTP (transfer-encoding: chunked)."""
-        if not datos:
-            self.wfile.write(b"0\r\n\r\n")
-            self.wfile.flush()
-            return
-        self.wfile.write(f"{len(datos):X}\r\n".encode() + datos + b"\r\n")
-        self.wfile.flush()
-
     def do_POST(self):
         ruta = self.path.split("?")[0]
 
@@ -2027,15 +1978,6 @@ class Handler(BaseHTTPRequestHandler):
                 print(f"  [diario] {exc!r}")
             self._enviar(200, json.dumps({"respuesta": resp}))
         elif ruta == "/decir":
-            # `?por=palabra` -> devuelve el audio EN TROZOS (uno por palabra,
-            # como chunks WAV concatenados). El navegador los va encolando y
-            # arranca a hablar con la 1ra palabra: asi se puede INTERRUMPIR a
-            # mitad (barge-in) sin esperar toda la frase.
-            from urllib.parse import urlparse as _up2, parse_qs as _pq2
-            _por = (_pq2(_up2(self.path).query).get("por") or ["frase"])[0]
-            if _por == "palabra":
-                self._decir_por_palabra(texto)
-                return
             wav = None
             # 1) edge-tts: voz ARGENTINA real (Tomas/Elena), gratis, ~0.4s.
             if os.environ.get("VOZ_MOTOR", "edge") == "edge":

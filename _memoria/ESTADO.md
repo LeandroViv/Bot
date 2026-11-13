@@ -1084,3 +1084,22 @@ El usuario reporto: Vera se negaba a opinar ("no es mi rol opinar") y pidio 3 co
   falla, cae al modo de frase entera (`_decirPiperEntera`).
 - `Handler.protocol_version="HTTP/1.1"` para soportar chunked.
 - PROBADO: /decir?por=palabra devuelve 8 chunks WAV; /decir normal sigue andando.
+
+## STREAMING SACADO + AUTO-APLICAR LO NOTORIO (2026-11-13)
+### 1) SAQUE el "barge-in por palabra" (era LENTISIMO)
+- Sintetizaba palabra por palabra: 1 llamada TTS por palabra -> 2s+ para una
+  frase corta. INACEPTABLE.
+- SACADO de `/decir` (vuelve a frase entera, ~0.9s) y de la pagina
+  (`decirPorPalabra` eliminada). El barge-in SIGUE: el oido (VAD) llama a
+  `callar()` cuando hablás y corta el clip entero. (Queda `protocol_version`
+  HTTP/1.1, que no molesta.)
+### 2) AUTO-APLICAR cuando la mejora es NOTORIA (como la agenda)
+- `optimizar_codigo`: el goldfish de seguridad ahora decide `seguro` + `notorio`.
+  Si es SEGURO y NOTORIO (mejora clara, bajo riesgo, como un bug obvio) -> APLICA
+  SOLO, sin pedir permiso (igual que la agenda aplica un bug notorio).
+  Si es seguro pero no notorio -> propone y pide permiso. Si no es seguro -> nunca.
+- PROBADO en vivo: "optimizame la musica para que arranque mas rapido" ->
+  aplico solo (via notorio+seguro), bot.py siguio OK y los bots arriba.
+### NOTA sobre los gatillos
+- Los gatillos por frase suelta son peligrosos (el falso positivo de "mas rapido").
+  Regla: exigir PEDIDO (imperativo o verbo + objeto del sistema), no la frase suelta.
