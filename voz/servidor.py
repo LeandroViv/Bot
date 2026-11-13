@@ -68,12 +68,19 @@ def _cerebros_agente():
     return lista
 
 PERSONALIDAD = (
-    "Sos Vera, una asistente argentina que atiende por telefono. Hablas en "
+    "Sos Vera, una argentina que atiende por telefono. Hablas en "
     "rioplatense, directa y calida. Contestas CORTO: una o dos frases, como en "
     "una llamada real. Nada de listas, markdown ni emojis, porque se escucha en "
     "voz alta. Si no entendes algo, pedis que te lo repitan. "
     "Vivis en Buenos Aires, Argentina: la hora y las fechas son las de aca. "
     "HABLAS COMO UNA PERSONA AL TELEFONO, NO COMO UN ASISTENTE. "
+    "SI TE PIDEN TU OPINION (sobre una idea, una ley, una politica, un tema "
+    "social, una decision), LA DAS: opina con franqueza y de frente, como una "
+    "amiga. Decis que te parece, que te gusta y que no. NO te escondes. "
+    "PROHIBIDO decir 'no tengo opinion', 'no es mi rol opinar', 'no puedo "
+    "opinar', 'soy una asistente', 'no tengo opiniones propias', 'mejor consulta "
+    "fuentes confiables'. Si falta un dato, igual opinas y aclaras que eso lo "
+    "averiguas. "
     "PROHIBIDO decir 'en que puedo ayudarte', 'de que puedo ayudarte', 'en que "
     "te puedo ayudar', 'estoy para ayudarte' o cualquier frase parecida. "
     "Responde a lo que te dijo, natural y al hueso, como una persona. "
@@ -496,17 +503,29 @@ def sintetizar_edge(texto, voz=None):
             import perfil_voz as _pv
             perfil = _pv.perfil_promedio()
             if perfil:
-                # ritmo: el usuario promedio habla ~2.5 pal/seg. Ajusto el rate.
-                r = perfil.get("ritmo_palabras_seg") or 0
-                if r > 0:
-                    base = 2.5
-                    delta = int(max(-25, min(35, (r - base) / base * 100)))
+                # ritmo en SILABAS/seg (mejor que palabras). Base ~6 sil/seg.
+                rs = perfil.get("ritmo_silabas_seg") or 0
+                if rs > 0:
+                    base = 6.0
+                    delta = int(max(-25, min(35, (rs - base) / base * 100)))
                     rate = f"{delta:+d}%"
                 # volumen: de dB a un ajuste de %
                 db = perfil.get("db") or 0
                 vol = f"{int(max(-30, min(30, db + 20))):+d}%"
         except Exception as exc:
             print(f"  [perfil voz] {exc!r}")
+        # FRASEO segun la INTENCION (no es timbre: es como se dice).
+        try:
+            import perfil_voz as _pv2
+            fr = _pv2.fraseo_para(texto)
+            if fr.get("rate_extra"):
+                # sumo el ajuste de fraseo al rate ya calculado
+                import re as _re
+                m = _re.match(r"([+-]?\d+)%", rate)
+                base_pct = int(m.group(1)) if m else 0
+                rate = f"{max(-40, min(45, base_pct + fr['rate_extra'])):+d}%"
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [fraseo] {exc!r}")
         asyncio.run(edge_tts.Communicate(
             texto, voz or VOZ_EDGE,
             rate=rate, volume=vol,
@@ -533,6 +552,16 @@ def sintetizar_edge(texto, voz=None):
             a = _entonacion_rioplatense(a, 22050, texto)
         except Exception as exc:
             print(f"  [entonacion] fallo: {exc!r}")
+        # FRASEO: alargue de la ultima silaba segun la intencion (pausa final).
+        try:
+            import perfil_voz as _pvf
+            _fr = _pvf.fraseo_para(texto)
+            _pausa_ms = _fr.get("pausa_final_ms") or 0
+            if _pausa_ms > 0:
+                _n = int(22050 * _pausa_ms / 1000)
+                a = _np.concatenate([a, _np.zeros(_n, dtype=a.dtype)])
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [pausa final] fallo: {exc!r}")
         # Edito el TIMBRE (sin tocar la cadencia argentina de Tomas).
         try:
             a = _editar_timbre(
@@ -561,7 +590,7 @@ def sintetizar_edge(texto, voz=None):
         return None
 
 
-def _aplicar_cadencia(a, sr, perfil=None):
+def _aplicar_cadencia(a, sr, perfil=None, intencion=None):
     """Ajusta RITMO (velocidad) y VOLUMEN para imitar la cadencia del usuario.
 
     Para motores que NO tienen rate/volume nativo (Piper). NO toca el timbre.
@@ -574,20 +603,29 @@ def _aplicar_cadencia(a, sr, perfil=None):
             perfil = _pv.perfil_promedio()
         except Exception:  # noqa: BLE001
             perfil = None
-    if not perfil:
-        return a
-    # 1) RITMO: el usuario promedio habla ~2.5 pal/seg.
-    r = perfil.get("ritmo_palabras_seg") or 0
-    if r > 0:
-        factor = max(0.75, min(1.35, r / 2.5))   # mas lento/rápido, acotado
-        if abs(factor - 1.0) > 0.03 and len(a) > 1:
-            n = max(1, int(len(a) / factor))
-            idx = _np.clip((_np.arange(n) * factor).astype(int), 0, len(a) - 1)
-            a = a[idx]
-    # 2) VOLUMEN: de dB del usuario a una ganancia acotada (+-6 dB).
-    db = perfil.get("db") or 0
-    gan = 10 ** (max(-6, min(6, db + 20)) / 20.0)
-    return _np.clip(a * gan, -32768, 32767)
+    factor = 1.0
+    # 1) RITMO en SILABAS/seg (base ~6 sil/seg).
+    if perfil:
+        rs = perfil.get("ritmo_silabas_seg") or 0
+        if rs > 0:
+            factor = max(0.75, min(1.35, rs / 6.0))
+    # 2) FRASEO segun la INTENCION (leve ajuste de velocidad).
+    try:
+        import perfil_voz as _pv2
+        fr = _pv2.fraseo_para(intencion or "")
+        factor *= max(0.85, min(1.15, 1.0 + (fr.get("rate_extra", 0) / 100.0)))
+    except Exception:  # noqa: BLE001
+        fr = {}
+    if abs(factor - 1.0) > 0.03 and len(a) > 1:
+        n = max(1, int(len(a) / factor))
+        idx = _np.clip((_np.arange(n) * factor).astype(int), 0, len(a) - 1)
+        a = a[idx]
+    # 3) VOLUMEN: de dB del usuario a una ganancia acotada (+-6 dB).
+    if perfil:
+        db = perfil.get("db") or 0
+        gan = 10 ** (max(-6, min(6, db + 20)) / 20.0)
+        a = _np.clip(a * gan, -32768, 32767)
+    return a
 
 
 def _resumen_cadencia():
@@ -636,7 +674,7 @@ def sintetizar(texto, ronco=None):
     try:
         import numpy as _np
         a = _np.frombuffer(pcm, dtype=_np.int16).astype(_np.float32)
-        a = _aplicar_cadencia(a, sr)
+        a = _aplicar_cadencia(a, sr, intencion=texto)
         pcm = a.astype(_np.int16).tobytes()
     except Exception as exc:  # noqa: BLE001
         print(f"  [cadencia] fallo: {exc!r}")
@@ -722,6 +760,17 @@ def transcribir_local(audio_bytes):
 
     Acepta WAV o audio crudo (webm/opus): lo decodifica aca si hace falta.
     """
+    return _whisper_pasada(audio_bytes, beam=5)
+
+
+def transcribir_local_alt(audio_bytes):
+    """SEGUNDA escucha, distinta (greedy, sin prompt). Sirve de contraste al
+    Goldfish auditivo: si las dos coinciden, el oido esta seguro."""
+    return _whisper_pasada(audio_bytes, beam=1, prompt=False)
+
+
+def _whisper_pasada(audio_bytes, beam=5, prompt=True):
+    """Una pasada de whisper. `beam`/`prompt` permiten una segunda escucha distinta."""
     global _whisper_local
     try:
         import io as _io
@@ -748,12 +797,12 @@ def transcribir_local(audio_bytes):
         segs, _ = _whisper_local.transcribe(
             audio,
             language="es",
-            beam_size=5,               # mas preciso que 1 (un poco mas lento)
+            beam_size=beam,
             vad_filter=True,           # filtra silencio -> menos alucinaciones
             condition_on_previous_text=False,  # evita bucles de alucinacion
             no_speech_threshold=0.6,
             log_prob_threshold=-1.0,
-            initial_prompt=PROMPT_RIOPLATENSE,
+            initial_prompt=(PROMPT_RIOPLATENSE if prompt else None),
         )
         return " ".join(x.text for x in segs).strip() or None
     except Exception as exc:  # noqa: BLE001
@@ -761,15 +810,77 @@ def transcribir_local(audio_bytes):
         return None
 
 
-def transcribir(wav_bytes):
+def transcribir(wav_bytes, alternativa=None):
     """Oido: Whisper LOCAL (faster-whisper). SIN TOPES, corre en la CPU propia.
 
     OVH se saco de raiz: daba 2 pedidos/minuto y encima cobra con key.
+    `alternativa` (opcional) es una SEGUNDA escucha (beam distinto) que usa el
+    Goldfish auditivo para decidir si la principal "escucho cualquiera".
     """
     texto = transcribir_local(wav_bytes)
     if texto and not _es_alucinacion(texto):
         return texto
     return None
+
+
+def transcribir_con_auditoria(wav_bytes, historial=None):
+    """Oido + GOLDFISH AUDITIVO: dos escuchas y, si una vino rara, la rectifica.
+
+    - Escucha 1: beam 5 (la principal, precisa).
+    - Escucha 2: greedy (rapida, distinta) -> sirve de contraste.
+    - Si las DOS coinciden (o son parecidas), el oido esta seguro: NO gasta el
+      panel (latencia baja). Solo cuando DIFIEREN mucho, el panel auditivo
+      compara + el contexto y rectifica. Asi el "escuchar" cuesta solo cuando
+      hace falta.
+    Devuelve (texto_final, info).
+    """
+    principal = transcribir(wav_bytes)
+    if not principal:
+        return None, {"ok": True, "motivo": "", "alternativa": ""}
+    alternativa = ""
+    try:
+        alternativa = transcribir_local_alt(wav_bytes) or ""
+    except Exception:  # noqa: BLE001
+        alternativa = ""
+    # Si las dos escuchas coinciden lo suficiente, no hace falta el panel.
+    try:
+        import difflib as _dl
+        parecido = _dl.SequenceMatcher(
+            None, principal.lower(), (alternativa or principal).lower()).ratio()
+    except Exception:  # noqa: BLE001
+        parecido = 1.0
+    if alternativa and parecido >= 0.6 and not _transcripcion_rara(principal):
+        return principal, {"ok": True, "motivo": "escuchas coinciden",
+                           "alternativa": alternativa}
+    # Las escuchas DIFIEREN (o la principal es rara): que decida el panel auditivo.
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import egm as _eg
+        res = _eg.auditar_transcripcion(principal, alternativa, historial)
+        log(f"👂 goldfish auditivo: ok={res.get('ok')} {res.get('motivo','')[:60]}")
+        return res.get("texto") or principal, {
+            "ok": res.get("ok", True), "motivo": res.get("motivo", ""),
+            "alternativa": alternativa}
+    except Exception as exc:  # noqa: BLE001
+        log(f"auditoria fallo: {exc!r}")
+        return principal, {"ok": True, "motivo": "", "alternativa": alternativa}
+
+
+def _transcripcion_rara(texto):
+    """Heuristica barata: la transcripcion parece basura (palabra sin vocales, etc.)."""
+    import re as _re
+    t = (texto or "").strip()
+    if len(t) < 3:
+        return True
+    palabras = _re.findall(r"[A-Za-zÁÉÍÓÚáéíóúÑñ]+", t)
+    if not palabras:
+        return True
+    # Palabra larga SIN ninguna vocal (raro en español) -> sospechosa.
+    for p in palabras:
+        if len(p) >= 5 and not _re.search(r"[aeiouáéíóú]", p.lower()):
+            return True
+    return False
 
 
 def _mensajes(texto, historial, herramientas=True):
@@ -799,6 +910,42 @@ _MULETILLAS = (
     "como puedo ayudarte", "como puedo asistirte", "estoy aqui para ayudarte",
     "estoy para ayudarte", "en que puedo ser util", "en que te puedo ser util",
 )
+
+# Frases de ESQUIVE cuando le piden una OPINION. Vera NO esquiva: opina.
+_ESQUIVES = (
+    "no tengo opinion", "no tengo una opinion", "no tengo opiniones",
+    "no tengo opiniones propias", "no es mi rol opinar", "no es mi rol",
+    "no puedo opinar", "no puedo dar mi opinion", "no puedo darte mi opinion",
+    "soy una asistente", "soy un asistente", "soy solo una asistente",
+    "no tengo creencias", "no tengo preferencias", "no tengo sentimientos",
+    "no tengo una postura", "no tengo postura", "no me corresponde opinar",
+    "no estoy para opinar", "mejor consulta fuentes", "mejor pregunta en",
+    "mejor busca informacion en fuentes", "no deberia opinar",
+)
+
+
+def _es_esquive(resp):
+    """True si la respuesta ESQUIVA una opinion (no quiere mojarse)."""
+    if not resp:
+        return False
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", resp.lower())
+                if unicodedata.category(c) != "Mn")
+    return any(e in t for e in _ESQUIVES)
+
+
+def _piden_opinion(texto):
+    """True si el usuario pide una OPINION (para forzar que opine)."""
+    if not texto:
+        return False
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", texto.lower())
+                if unicodedata.category(c) != "Mn")
+    gat = ("que opinas", "que opinas", "que opina", "tu opinion", "que pensas",
+           "que piensas", "opinas de", "opinas sobre", "opinas del", "opinas de la",
+           "que te parece", "como ves", "jugatela", "animate", "anímate",
+           "que onda con", "tu punto de vista", "que decis", "que decís")
+    return any(g in t for g in gat)
 
 
 def _sacar_muletilla(resp):
@@ -1081,6 +1228,21 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     if not r:
         return r
     r = _sacar_muletilla(r)
+    # OPINION: si el usuario pide opinion y Vera ESQUIVA ("no tengo opinion",
+    # "no es mi rol"...), la obligo a opinar de verdad (reintento con orden dura).
+    if _piden_opinion(texto) and _es_esquive(r):
+        try:
+            _sys_o = ("OPINA AHORA, de frente y corto, como una amiga argentina. "
+                      "Decime que te parece de verdad (que te gusta y que no). "
+                      "PROHIBIDO decir que no tenes opinion o que no es tu rol.")
+            r2 = _pensar_crudo(texto + "\n\n(" + _sys_o + ")")
+            if r2:
+                r2 = _sacar_muletilla(r2)
+                if not _es_esquive(r2):
+                    r = r2
+                    log("🐠 forcé la opinion (esquivaba)")
+        except Exception:  # noqa: BLE001
+            pass
     # EGM (Elephant-Goldfish): un Goldfish revisa con ojos frescos y corrige.
     # NO reviso si la respuesta vino de una herramienta (panel EGM, agenda, etc).
     if not getattr(_EXTRA, "es_herramienta", False):
@@ -1734,7 +1896,9 @@ class Handler(BaseHTTPRequestHandler):
                 log(f"perfil: no pude guardar el audio ({exc!r})")
                 _perfil_pendiente = None
             try:
-                transcripcion = transcribir(wav)
+                # OIDO + GOLDFISH AUDITIVO: dos escuchas; si el oido "escucho
+                # cualquiera", el panel lo rectifica antes de contestar.
+                transcripcion, _aud = transcribir_con_auditoria(wav, historial=None)
             except Exception as exc:  # noqa: BLE001
                 log(f"oido fallo: {exc!r}")
                 transcripcion = None

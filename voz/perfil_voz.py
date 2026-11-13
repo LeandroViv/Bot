@@ -11,7 +11,35 @@ import sys
 import wave
 
 PERFILES = "/workspace/voz/perfiles_voz.json"
-TOPE = 20          # maximo de perfiles guardados (para no llenar capacidad)
+TOPE = 20          # maximo de perfiles guardados (FIFO: los viejos se van)
+
+_VOCALES = "aeiou"
+
+
+def contar_silabas(texto):
+    """Cuenta SILABAS (aproximado, español): grupos de vocales = 1 silaba.
+
+    Sirve para medir el ritmo del habla en silabas/seg (mejor que palabras/seg,
+    que depende de cuan largas sean las palabras). No es perfecto (diptongos e
+    hiatos), pero para imitar la cadencia alcanza.
+    """
+    import re as _re
+    import unicodedata
+    t = unicodedata.normalize("NFD", (texto or "").lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    total = 0
+    for palabra in _re.split(r"[^a-z]+", t):
+        if not palabra:
+            continue
+        n = 0
+        prev_v = False
+        for c in palabra:
+            v = c in _VOCALES
+            if v and not prev_v:
+                n += 1
+            prev_v = v
+        total += max(1, n)
+    return total
 
 
 def _leer():
@@ -93,7 +121,10 @@ def analizar(archivo, texto=None):
     escala = 32768.0 if np.abs(a).max() > 1.5 else 1.0
     rms = np.sqrt((a ** 2).mean()) / escala
     db = 20 * np.log10(rms + 1e-9)
-    # 2) RITMO de palabras (palabras / segundo)
+    # 2) RITMO en SILABAS/seg (mejor que palabras/seg: no depende del largo).
+    silabas = contar_silabas(texto)
+    ritmo_sil = round(silabas / dur, 2) if dur > 0 else 0
+    # RITMO en palabras/seg (compat, por si algo lo usa).
     palabras = len((texto or "").split())
     ritmo = round(palabras / dur, 2) if dur > 0 else 0
     # 3) ARMONICOS: las 8 frecuencias mas fuertes (picos del espectro)
@@ -104,6 +135,7 @@ def analizar(archivo, texto=None):
     picos = sorted(set(int(fr[i]) for i in idx if 60 < fr[i] < 8000))[:8]
     return {"archivo": os.path.basename(archivo), "dur": round(float(dur), 2),
             "db": round(float(db), 1), "ritmo_palabras_seg": float(ritmo),
+            "ritmo_silabas_seg": float(ritmo_sil), "silabas": int(silabas),
             "armonicos_hz": [int(x) for x in picos]}
 
 
@@ -118,6 +150,7 @@ def perfil_promedio():
     import statistics as st
     dbs = [p["db"] for p in l if "db" in p]
     rits = [p["ritmo_palabras_seg"] for p in l if p.get("ritmo_palabras_seg")]
+    rits_sil = [p["ritmo_silabas_seg"] for p in l if p.get("ritmo_silabas_seg")]
     # armonicos: los mas repetidos entre todos los perfiles
     todos = []
     for p in l:
@@ -131,9 +164,42 @@ def perfil_promedio():
     return {
         "db": round(st.mean(dbs), 1) if dbs else 0,
         "ritmo_palabras_seg": round(st.mean(rits), 2) if rits else 0,
+        "ritmo_silabas_seg": round(st.mean(rits_sil), 2) if rits_sil else 0,
         "armonicos_hz": sorted(top),
         "n": len(l),
     }
+
+
+def fraseo_para(intencion):
+    """Devuelve un AJUSTE DE FRASEO segun la INTENCION del pedido.
+
+    No es timbre: es COMO se dice (pausas, alargue final, subida de tono).
+    Se combina con la cadencia del usuario. Devuelve un dict con:
+      rate_extra (%) : cuanto mas rapido/lento
+      pausa_final_ms : alargar la ultima silaba
+      subir_final    : bool (subir el tono al final, para preguntas)
+      enfasis        : bool (acentuar la ultima palabra, para imperativos)
+    """
+    t = (intencion or "").lower()
+    if "?" in t or any(k in t for k in ("pregunt", "consulta", "duda", "opin",
+                                        "que ", "como ", "cual", "donde")):
+        return {"rate_extra": -3, "pausa_final_ms": 0, "subir_final": True,
+                "enfasis": False}
+    if any(k in t for k in ("anda", "decime", "escucha", "mira", "dale", "hace",
+                            "veni", "fijate", "proba", "llama", "manda", "avisa",
+                            "imperat", "orden")):
+        return {"rate_extra": 2, "pausa_final_ms": 120, "subir_final": False,
+                "enfasis": True}
+    if any(k in t for k in ("triste", "bajon", "mal", "preocup", "serio", "grave",
+                            "lament", "perdon", "disculp")):
+        return {"rate_extra": -6, "pausa_final_ms": 180, "subir_final": False,
+                "enfasis": False}
+    if any(k in t for k in ("alegre", "buena", "genial", "festej", "jaja", "copado",
+                            "buenisimo", "excelente")):
+        return {"rate_extra": 5, "pausa_final_ms": 40, "subir_final": False,
+                "enfasis": False}
+    return {"rate_extra": 0, "pausa_final_ms": 0, "subir_final": False,
+            "enfasis": False}
 
 
 if __name__ == "__main__":

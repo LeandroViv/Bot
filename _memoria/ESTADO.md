@@ -1029,3 +1029,34 @@ El usuario pidio tres cosas:
 - **PENDIENTE**: el perfil arranca VACIO (limpie los de prueba). Se llena SOLO
   cuando Leandro habla por la pagina de voz (Android manda el audio a /oido).
   A los ~5-10 turnos de voz, la cadencia ya se nota.
+
+## VERA OPINA + OIDO AUDITIVO + CADENCIA POR SILABAS (2026-11-13)
+El usuario reporto: Vera se negaba a opinar ("no es mi rol opinar") y pidio 3 cosas.
+### 1) VERA OPINA (arreglado el rechazo)
+- PERSONALIDAD ahora dice: si te piden tu opinion, LA DAS (como una amiga). Y
+  PROHIBE explicitamente "no tengo opinion", "no es mi rol opinar", "soy una
+  asistente", "mejor consulta fuentes", etc.
+- `_es_esquive()` detecta esas frases; `_piden_opinion()` detecta pedidos de
+  opinion. Si Vera esquiva, `pensar()` REINTENTA forzando la opinion.
+- PROBADO: "a vos te parece bien la nueva ley de alquileres?" -> opina en 1.2s.
+  "que decis de la prohibicion de las corridas de toros?" -> opina. Y con el
+  panel: "que opinas del uso del celular en las escuelas" -> panel + consenso.
+### 2) GOLDFISH AUDITIVO (escucha y rectifica la transcripcion)
+- Los modelos NO oyen audio crudo. Solucion: DOS ESCUCHAS del mismo audio
+  (`_whisper_pasada` beam 5 + `transcribir_local_alt` greedy sin prompt) + el
+  contexto. `egm.auditar_transcripcion()` (panel Oido Atento/Contexto/Verificador)
+  decide si la principal "escucho cualquiera" y la CORRIGE.
+- Para no encarecer: el panel solo corre si las dos escuchas DIFIEREN mucho o si
+  la transcripcion parece rara (`_transcripcion_rara`). Si coinciden, va directo.
+- Conectado en `/oido` (`transcribir_con_auditoria`). PROBADO: la 2da escucha
+  detecto "Pcaestol" vs "Che, es" y el panel marco ok=True (eligio la mejor).
+### 3) CADENCIA POR SILABAS + FRASEO
+- `perfil_voz.contar_silabas()`: ritmo en SILABAS/seg (base ~6 sil/seg), mejor que
+  palabras/seg. Se guarda `ritmo_silabas_seg`. FIFO (TOPE 20) ya estaba.
+- `perfil_voz.fraseo_para(intencion)`: ajusta COMO se dice segun la intencion
+  (pregunta -> sube al final y mas lento; imperativo -> enfasis + pausa; triste
+  -> mas lento; alegre -> mas rapido). Se combina con la cadencia.
+- edge-tts: rate desde silabas/seg + rate_extra del fraseo; volumen desde dB.
+- Piper: `_aplicar_cadencia()` tambien usa silabas/seg + fraseo.
+- PROBADO: con perfil lento (3 sil/seg) "hola che" dura 2.02s vs 1.87s sin perfil;
+  "decime la verdad" (imperativo) suma la pausa final.

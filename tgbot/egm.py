@@ -442,6 +442,62 @@ def render_consenso(c, canal="texto"):
     return out.rstrip()
 
 
+def auditar_transcripcion(texto, alternativa=None, historial=None):
+    """GOLDFISH AUDITIVO: revisa lo que el OIDO entendio y lo rectifica.
+
+    Los modelos no "oyen" el audio crudo, pero aca les damos DOS escuchas (dos
+    transcripciones del mismo audio) + el contexto de la charla. El panel decide
+    si lo transcripto es plausible o si el oido "escucho cualquiera", y en ese
+    caso propone la correccion (o pide que se repita).
+
+    Devuelve {"ok":bool, "texto":str, "motivo":str}.
+    """
+    t = (texto or "").strip()
+    if not t:
+        return {"ok": True, "texto": t, "motivo": ""}
+    ctx = ""
+    if historial:
+        try:
+            ctx = "\n".join(f"{m.get('role','')}: {m.get('content','')}"
+                            for m in historial[-4:] if isinstance(m, dict))
+        except Exception:  # noqa: BLE001
+            ctx = ""
+    alt = (alternativa or "").strip()
+    panel = [
+        ("Oido Atento", "juzga si lo transcripto suena a algo que una persona diria"),
+        ("Lector de Contexto", "compara con la charla previa para ver si encaja"),
+        ("Verificador", "detecta frases sin sentido o palabras deformadas"),
+    ]
+    objeto = (f"TRANSCRIPCION 1 (principal): {t}\n"
+              f"TRANSCRIPCION 2 (alterna): {alt or '(no hay)'}\n"
+              f"CONTEXTO RECIENTE:\n{ctx or '(sin contexto)'}")
+    dlg = dialogar(objeto, panel, que="transcripcion de audio", max_rondas=2)
+    criticas = dlg.get("criticas") or []
+    if not criticas:
+        return {"ok": True, "texto": t, "motivo": ""}
+    r = _llm(
+        "Sos un Goldfish AUDITIVO. Te doy dos transcripciones del MISMO audio y "
+        "el contexto. Decide si la TRANSCRIPCION 1 es plausible o si el oido "
+        "escucho cualquiera. Responde SOLO JSON:\n"
+        '{"ok": true|false, "texto": "la transcripcion corregida (si ok, la misma 1)", '
+        '"motivo": "por que"}\n'
+        "Si la 1 es coherente, ok=true y texto=la 1. Si escucho cualquiera, "
+        "ok=false y texto=lo que MAS probablemente dijo el usuario (usa la 2 y el "
+        "contexto). No inventes de mas.",
+        objeto + "\n\nCRITICAS DEL PANEL:\n" + "\n".join(criticas), max_tokens=300)
+    try:
+        m = re.search(r"\{.*\}", r or "", re.S)
+        if m:
+            d = json.loads(m.group(0))
+            ok = bool(d.get("ok", True))
+            txt = str(d.get("texto") or t).strip()[:400] or t
+            mot = str(d.get("motivo", ""))[:200]
+            return {"ok": ok, "texto": (t if ok else txt), "motivo": mot}
+    except Exception:  # noqa: BLE001
+        pass
+    return {"ok": True, "texto": t, "motivo": ""}
+
+
 def _debatir(texto, respuesta, criticas):
     """(compat) El debate es el debate iterativo hasta consenso."""
     return debatir_hasta_consenso(respuesta, criticas, que="respuesta")["criticas"]
