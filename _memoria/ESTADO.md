@@ -1570,3 +1570,16 @@ pueda elegir cuantos armonicos graficar".
 - PROBADO: osc -> energia inicio 3532 vs 2186 (modula de verdad); armonicos=8/40
   devuelve esa cantidad de barras; la onda trae 600 puntos.
 - Todo se aplica al AGENTE al Guardar (mismo ajustes_voz.json).
+
+## WAVEFORM POR MUESTRA + COLORES VIVOS + RESINTETIZAR (2026-11-13)
+El usuario: "waveform de fundamental mas armonicos; editable a mano la onda en
+si; colores mas visibles que el gris; y que pueda controlar por muestra y
+resintetizar".
+- GUI `/perillas`, canvas "🌈 Onda": onda real en CIAN (#22d3ee) y EDICION por
+  muestra en MAGENTA (#e879f9, con puntos). Grilla azul. Espectro: barras VIOLETA
+  (#a78bfa) + linea AMBAR (#fbbf24). Nada de gris.
+- Control POR MUESTRA: selector "muestras" (20-1200) -> el osc tiene esa cantidad
+  de puntos editables. Arrastras libremente cada muestra (0..2).
+- Boton "🔁 Resintetizar" (= probar): re-sintetiza con lo editado y suena.
+- PROBADO: bajar 40 muestras del medio -> energia del medio 309 vs 1029 sin osc.
+- Todo se aplica al AGENTE al Guardar (ajustes_voz.json).

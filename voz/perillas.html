@@ -53,10 +53,14 @@
 </div>
 
 <div class="card" style="margin-top:12px">
-  <div class="row"><span class="name">📈 Osciloscopio (onda en el tiempo) — arrastrá para modular</span>
-    <button class="sec" onclick="oscReset()">↺ plano</button></div>
-  <canvas id="osc" width="900" height="200" style="width:100%;background:#0e1219;border-radius:10px"></canvas>
-  <div class="hint">La onda real de la frase (gris) y tu ENVOLVENTE DE AMPLITUD editable (verde). Arrastrá para subir/bajar el volumen a lo largo del tiempo.</div>
+  <div class="row"><span class="name">🌈 Onda: fundamental + armónicos (editable por muestra)</span>
+    <span>
+      <label class="hint">muestras: <input type="number" id="npts" value="120" min="20" max="1200" style="width:64px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"></label>
+      <button class="sec" onclick="oscReset()">↺ plano</button>
+      <button onclick="probar()">🔁 Resintetizar</button>
+    </span></div>
+  <canvas id="osc" width="900" height="240" style="width:100%;background:#0b1220;border-radius:10px"></canvas>
+  <div class="hint">Cian = onda real (fundamental+armónicos). Magenta = tu EDICIÓN por muestra. Arrastrá libremente: cada punto es una muestra. Resintetizá para escucharlo (y Guardá para que lo use el agente).</div>
 </div>
 
 <div class="bar">
@@ -143,40 +147,48 @@ function pintarOnda(){
   ctx.clearRect(0,0,W,H);
   const mid=H/2, rng=H/2-10;
   ctx.strokeStyle="#2a3344"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+  // barras del espectro real (VIOLETA viva)
   if(BARRAS && BARRAS.length){
     const bw=W/BARRAS.length;
-    BARRAS.forEach((b,i)=>{ const h=(b||0)*(H-20); ctx.fillStyle="rgba(246,183,60,.25)";
-      ctx.fillRect(i*bw+1, H-10-h, bw-2, h); });
+    BARRAS.forEach((b,i)=>{ const h=(b||0)*(H-20);
+      const gr=ctx.createLinearGradient(0,H-10-h,0,H-10);
+      gr.addColorStop(0,"#a78bfa"); gr.addColorStop(1,"rgba(167,139,250,.15)");
+      ctx.fillStyle=gr; ctx.fillRect(i*bw+1, H-10-h, bw-2, h); });
   }
   const n=ESP.length||24;
-  ctx.strokeStyle="#2ecc71"; ctx.lineWidth=2; ctx.beginPath();
+  ctx.strokeStyle="#fbbf24"; ctx.lineWidth=2.5; ctx.beginPath();
   ESP.forEach((db,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(db/30)*rng;
     if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
   ctx.stroke();
   ESP.forEach((db,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(db/30)*rng;
-    ctx.fillStyle=(i===idxDrag)?"#fff":"#2ecc71"; ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill(); });
+    ctx.fillStyle=(i===idxDrag)?"#ffffff":"#fbbf24"; ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill(); });
 }
 function pintarOsc(){
   const cv=document.getElementById("osc"); if(!cv) return;
   const ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
   ctx.clearRect(0,0,W,H);
   const mid=H/2;
-  ctx.strokeStyle="#2a3344"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
-  // onda real (gris)
+  // grilla + linea central (vivos)
+  ctx.strokeStyle="#243b55"; ctx.lineWidth=1;
+  for(let g=0; g<=4; g++){ const y=g*(H/4); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  ctx.strokeStyle="#3b82f6"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+  // onda real (CIAN, viva)
   if(ONDA && ONDA.length){
-    ctx.strokeStyle="rgba(139,147,167,.55)"; ctx.lineWidth=1; ctx.beginPath();
+    ctx.strokeStyle="#22d3ee"; ctx.lineWidth=1.5; ctx.beginPath();
     ONDA.forEach((v,i)=>{ const x=i*(W/ONDA.length); const y=mid-(v||0)*(mid-8);
       if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
     ctx.stroke();
   }
-  // envolvente de amplitud editable (verde)
-  const n=OSC.length||40;
-  ctx.strokeStyle="#2ecc71"; ctx.lineWidth=2; ctx.beginPath();
+  // EDICION por muestra (MAGENTA)
+  const n=OSC.length||120;
+  ctx.strokeStyle="#e879f9"; ctx.lineWidth=2.5; ctx.beginPath();
   OSC.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-8);
     if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
   ctx.stroke();
-  OSC.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-8);
-    ctx.fillStyle=(i===idxDragOsc)?"#fff":"#2ecc71"; ctx.beginPath(); ctx.arc(x,y,3.5,0,7); ctx.fill(); });
+  if(n<=200){
+    OSC.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-8);
+      ctx.fillStyle=(i===idxDragOsc)?"#ffffff":"#f0abfc"; ctx.beginPath(); ctx.arc(x,y,3,0,7); ctx.fill(); });
+  }
 }
 function espectroReset(){ ESP=ESP.map(()=>0); AJ.espectro=[]; pintarOnda(); }
 function oscReset(){ OSC=OSC.map(()=>1); AJ.osc=[]; pintarOsc(); }
@@ -204,12 +216,14 @@ function oscEdit(ev){
 }
 async function cargarEspectro(){
   const narm=parseInt(document.getElementById("narm").value||"24");
-  try{ const r=await fetch("/espectro?texto="+encodeURIComponent(document.getElementById("texto").value||"hola che")+"&armonicos="+narm);
+  const npts=parseInt(document.getElementById("npts").value||"120");
+  try{ const r=await fetch("/espectro?texto="+encodeURIComponent(document.getElementById("texto").value||"hola che")+"&armonicos="+narm+"&puntos="+npts);
     const d=await r.json();
     ESP=(d.puntos||[]).map(p=>p.db); BARRAS=d.barras||[]; ONDA=d.onda||[];
     if(!ESP.length) ESP=new Array(narm).fill(0);
-    if(!OSC.length) OSC=new Array(40).fill(1);
-  }catch(e){ ESP=new Array(narm).fill(0); BARRAS=[]; ONDA=[]; if(!OSC.length) OSC=new Array(40).fill(1); }
+    // OSC: si el usuario NO edito, arranca en "plano" (1.0) con npts muestras.
+    if(!AJ.osc || !AJ.osc.length) OSC=new Array(npts).fill(1);
+  }catch(e){ ESP=new Array(narm).fill(0); BARRAS=[]; ONDA=[]; if(!AJ.osc||!AJ.osc.length) OSC=new Array(npts).fill(1); }
   pintarOnda(); pintarOsc();
 }
 document.addEventListener("DOMContentLoaded",()=>{
@@ -226,6 +240,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   bindOnda("onda",(v)=>arrastrando=v, ondaEdit);
   bindOnda("osc",(v)=>arrastrandoOsc=v, oscEdit);
   const na=document.getElementById("narm"); if(na) na.onchange=cargarEspectro;
+  const np=document.getElementById("npts");
+  if(np) np.onchange=()=>{ OSC=new Array(parseInt(np.value||"120")).fill(1); AJ.osc=[]; cargarEspectro(); };
 });
 async function imitar(){
   document.getElementById("estado").textContent="El goldfish esta abstrayendo tu voz…";
