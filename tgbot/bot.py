@@ -503,6 +503,23 @@ async def cmd_debate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(_pen.render(r, "texto")[:3900], parse_mode="Markdown")
 
 
+async def cmd_equipo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/equipo <tema> -> arma un EQUIPO de goldfish con subdivisiones al vuelo."""
+    import equipos as _eqp
+    partes = (update.message.text or "").split(maxsplit=1)
+    if len(partes) < 2 or len(partes[1].strip()) < 3:
+        await update.message.reply_text(
+            "Decime el tema del equipo y lo armo:\n`/equipo codigo`\n"
+            "`/equipo abrir una cafeteria`")
+        return
+    tema = partes[1].strip()
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    r = _eqp.revisar(tema, tema)
+    if r.get("error"):
+        await update.message.reply_text(r["error"]); return
+    await update.message.reply_text(_eqp.render(r, "texto")[:3900], parse_mode="Markdown")
+
+
 async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/soy_msg -> (en el bot de MENSAJES) guarda tu chat para los avisos."""
     import bots as B
@@ -708,6 +725,7 @@ async def al_arrancar(app: Application):
             BotCommand("mundo", "Mundo simulado de Goldfish (nuevo/turno/ver)"),
             BotCommand("resumen", "Resumen del mundo (narrativo/grafico)"),
             BotCommand("debate", "Pensadores reales debaten un tema"),
+            BotCommand("equipo", "Arma un equipo de goldfish con subdivisiones"),
             BotCommand("depurar", "Depurar reglas causales flojas"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
             BotCommand("codigo", "Que los Goldfish miren el codigo"),
@@ -747,6 +765,7 @@ def main():
     app.add_handler(CommandHandler("mundo", cmd_mundo))
     app.add_handler(CommandHandler("resumen", cmd_resumen))
     app.add_handler(CommandHandler("debate", cmd_debate))
+    app.add_handler(CommandHandler("equipo", cmd_equipo))
     app.add_handler(CommandHandler("depurar", cmd_depurar))
     app.add_handler(CommandHandler("codigo", cmd_codigo))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))

@@ -638,9 +638,26 @@ def criticar_idea(idea, cuantos=3):
 
     # El DIALOGO: critican y se RECTIFICAN entre si (mismo mecanismo que el codigo).
     dlg = dialogar(idea, panel, que="idea")
-    # CONSENSO ENTRE ELLOS ANTES DE RESPONDER: de las criticas que quedaron en pie
-    # saco el acuerdo final (esto es el "filtro" previo a mandarte la respuesta).
-    cons = consensuar(idea, dlg, que="idea")
+
+    def _hacer_consenso():
+        # CONSENSO: de las criticas en pie saco el acuerdo final (el "filtro").
+        return consensuar(idea, dlg, que="idea")
+
+    def _hacer_preguntas():
+        rp = _llm(
+            "Sos un Goldfish. Te doy una idea del usuario y las criticas que ya "
+            "recibio. Escribi 3 PREGUNTAS concretas que la idea NO responde y que "
+            "hay que contestar antes de arrancar. Una por linea, empezando con '- '.",
+            f"IDEA:\n{idea}\n\nCriticas:\n" + "\n".join(dlg.get("criticas", [])),
+            max_tokens=250)
+        if not rp:
+            return []
+        return [ln.strip()[2:].strip() for ln in rp.splitlines()
+                if ln.strip().startswith("- ")]
+
+    # BATCH: el consenso y las preguntas NO dependen entre si -> en PARALELO.
+    cons, preguntas = _en_paralelo(lambda f: f(), [_hacer_consenso, _hacer_preguntas])
+
     criticas = []
     for it in dlg["intervenciones"]:
         if it["tipo"] == "critica":
@@ -650,19 +667,6 @@ def criticar_idea(idea, cuantos=3):
         if it["tipo"] != "critica":
             criticas.append({"goldfish": it["goldfish"],
                              "critica": f"({it['tipo']}) {it['texto']}"})
-    txt_criticas = [f"[{c['goldfish']}] {c['critica']}" for c in criticas]
-
-    # Las PREGUNTAS dependen de las criticas EN PIE (ya filtradas por el consenso).
-    preguntas = []
-    rp = _llm(
-        "Sos un Goldfish. Te doy una idea del usuario y las criticas que ya "
-        "recibio. Escribi 3 PREGUNTAS concretas que la idea NO responde y que "
-        "hay que contestar antes de arrancar. Una por linea, empezando con '- '.",
-        f"IDEA:\n{idea}\n\nCriticas:\n" + "\n".join(dlg.get("criticas", txt_criticas)),
-        max_tokens=250)
-    if rp:
-        preguntas = [ln.strip()[2:].strip() for ln in rp.splitlines()
-                     if ln.strip().startswith("- ")]
     try:
         import mejora as _mej
         _mej._agregar_leccion("- (Goldfish, idea) El usuario piensa: " + idea[:150])

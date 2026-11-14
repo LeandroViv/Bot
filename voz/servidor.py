@@ -1888,6 +1888,18 @@ def _usar_herramienta(texto, historial=None):
                         return _pen.render(_r, "voz")[:1200]
         except Exception as _ep:  # noqa: BLE001
             log(f"pensadores fallo: {_ep!r}")
+        # EQUIPOS DE GOLDFISH: "llama al equipo de X" -> arma equipo + subdivisiones
+        # al vuelo y transmite el CONSENSO.
+        try:
+            import equipos as _eqp
+            if _eqp.parece_llamar(texto):
+                _tema = _eqp.tema_de(texto) or "un tema general"
+                _r = _eqp.revisar(_tema, texto)
+                if _r and not _r.get("error"):
+                    log(f"👥 equipo '{_r.get('equipo')}': {_r.get('n')} subdivisiones")
+                    return _eqp.render(_r, "voz")[:1200]
+        except Exception as _ee:  # noqa: BLE001
+            log(f"equipos fallo: {_ee!r}")
         if _uni.parece_activacion(texto):
             _uni.activar()
             _r = _uni.estudiar()   # ya arranca a estudiar un tema

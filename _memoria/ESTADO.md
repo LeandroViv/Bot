@@ -1498,3 +1498,18 @@ de mi voz segun intencion y palabras; y que el agente tome eso".
 - `/mi_voz` ahora devuelve tambien `palabras`.
 - PROBADO: con 4 audios -> reglas por palabra + por intencion (saludo/pregunta con
   ritmo distinto); `probar_voz` OK.
+
+## EQUIPOS DE GOLDFISH A DEMANDA + MAS BATCH (2026-11-13)
+El usuario: "que pueda llamar equipos de goldfish especificos (de codigo o lo que
+sea) y el sistema genere en el momento subdivisiones sin hardcodeo, y que el
+agente me transmita el consenso; mete algun batch mas para ahorrar tokens".
+- NUEVO `tgbot/equipos.py`: "llama al equipo de X" -> `equipo(tema)` el MODELO
+  arma el EQUIPO + sus SUBDIVISIONES segun el tema (sin listas fijas). Cada
+  subdivision revisa el objeto EN BATCH (paralelo) y despues sacan un CONSENSO
+  global + por subdivision (reusa egm). Se guarda como leccion.
+  PROBADO: "equipo de codigo" -> Equipo de Auditoria (Alcance/Ejecucion/Riesgos);
+  "cafeteria" -> Equipo Aroma Perfecto (Cafe/Operaciones/Conexion).
+- Voz: "llama al equipo de X" -> transmite el consenso (canal voz). Bot: /equipo <tema>.
+- BATCH extra: `criticar_idea` corre el CONSENSO y las PREGUNTAS en PARALELO
+  (antes eran 2 llamadas en serie). `equipos.revisar` usa `_llm_batch` para las
+  subdivisiones.
