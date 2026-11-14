@@ -48,6 +48,15 @@ _DEF = {
     # de muestras 0..2). La [0] es la fundamental. Vacio = no cambia nada.
     "arm_ondas": [],
     "arm_ondas_on": 1,
+    # f0 (fundamental): "auto" la detecta del audio; "fija" usa `f0_hz`.
+    "f0_modo": "auto",
+    "f0_hz": 150,
+    # DIBUJO DE ONDA (sintesis aditiva): una FORMA de onda por armonico (lista de
+    # muestras -1..1 de UN ciclo). [0]=fundamental. Se SUMAN como osciladores a
+    # f0, 2f0, 3f0... con la forma dibujada. Vacio = no cambia nada.
+    "arm_dibujos": [],
+    "arm_dibujos_on": 0,
+    "arm_amp": [],
 }
 
 # Rango de cada perilla (min, max, paso) para la GUI.

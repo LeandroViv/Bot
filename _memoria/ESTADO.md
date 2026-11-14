@@ -1600,3 +1600,20 @@ segun la cantidad elegida".
 - PROBADO: pitch por tramo -> f0 varia por tramo (98/108/69 vs natural); arm_ondas
   -> cambia la energia del 2do armonico (ratio 0.53 vs 0.95).
 - Todo se aplica al AGENTE al Guardar.
+
+## f0 AUTO/FIJA + DIBUJAR LA ONDA (sintesis aditiva) (2026-11-13)
+El usuario: "que se pueda detectar y fijar (la f0); y dibujar las ondas en si de
+fundamental y los armonicos".
+- `servidor._f0_de(a, sr, modo, fija)`: 'auto' detecta la fundamental (pico entre
+  60-500Hz); 'fija' usa el valor. Perillas `f0_modo` ("auto"/"fija") + `f0_hz`.
+- `servidor._arm_dibujos(a, sr, dibujos, amp, modo, fija)`: SINTESIS ADITIVA ->
+  cada dibujo es UN CICLO de una forma de onda; se suman como osciladores a f0,
+  2f0, 3f0... con amplitud `arm_amp`, sobre la ENVOLVENTE del audio (sigue la
+  prosodia del habla). Perilla `arm_dibujos` (lista de formas -1..1) +
+  `arm_dibujos_on` + `arm_amp`.
+- GUI: selector f0 auto/fija + Hz; panel "✏️ Dibujar la onda": un canvas por
+  armonico (un ciclo) donde dibujas la FORMA; checkbox "aplicar dibujo".
+- PROBADO: f0 fija=150 -> la fundamental medida cae en 150; dibujar 2do armonico
+  cuadrada -> el timbre cambia (300Hz domina); f0 auto vs fija OK.
+- DIFERENCIA: "Onda por armonico" (arm_ondas) MODULA la amplitud de la banda
+  existente; "Dibujar la onda" (arm_dibujos) IMPONE la forma (voz->sintetizador).

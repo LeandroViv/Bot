@@ -74,10 +74,24 @@
 </div>
 
 <div class="card" style="margin-top:12px">
-  <div class="row"><span class="name">🎚️ Onda por armónico (fundamental + cada armónico)</span>
-    <button class="sec" onclick="armReset()">↺ plano</button></div>
+  <div class="row"><span class="name">🎚️ Onda por armónico (envolvente de amplitud)</span>
+    <span>
+      <label class="hint">f0: <select id="f0modo" style="background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"><option value="auto">auto</option><option value="fija">fija</option></select>
+        <input type="number" id="f0hz" value="150" min="40" max="1000" style="width:64px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"> Hz</label>
+      <button class="sec" onclick="armReset()">↺ plano</button>
+    </span></div>
   <div id="armdiv"></div>
-  <div class="hint">Una onda por armónico según la cantidad elegida arriba. La 1ª es la FUNDAMENTAL; las siguientes, los armónicos. Arrastrá cada una.</div>
+  <div class="hint">Una onda por armónico según la cantidad elegida arriba. La 1ª es la FUNDAMENTAL. Arrastrá cada una. La f0 se detecta sola o la fijás a mano.</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">✏️ Dibujar la onda (fundamental + cada armónico)</span>
+    <span>
+      <button class="sec" onclick="dibReset()">↺ sin dibujo</button>
+      <label class="hint"><input type="checkbox" id="dibon"> aplicar dibujo</label>
+    </span></div>
+  <div id="dibdiv"></div>
+  <div class="hint">Dibujá UN ciclo de cada onda (forma). Al aplicar, se SUMAN como osciladores a f0, 2f0, 3f0… y moldean el timbre (síntesis aditiva) siguiendo la prosodia.</div>
 </div>
 
 <div class="bar">
@@ -119,7 +133,10 @@ async function cargar(){
   const _narm=parseInt((document.getElementById("narm")||{}).value||"24");
   const _npts=parseInt((document.getElementById("npts")||{}).value||"120");
   if(!PITCH.length) PITCH=new Array(parseInt((document.getElementById("ntram")||{}).value||"12")).fill(1);
-  pintarPitch(); armInit(_narm,_npts);
+  pintarPitch(); armInit(_narm,_npts); dibInit(_narm,_npts);
+  const _fm=document.getElementById('f0modo'); if(_fm) _fm.value=AJ.f0_modo||'auto';
+  const _fh=document.getElementById('f0hz'); if(_fh) _fh.value=AJ.f0_hz||150;
+  const _do=document.getElementById('dibon'); if(_do) _do.checked=!!AJ.arm_dibujos_on;
 }
 function pintarBandas(){
   const c=document.getElementById("bandas"); c.innerHTML="";
@@ -316,6 +333,53 @@ function armInit(narm,npts){
   ARM=[]; for(let i=0;i<narm;i++) ARM.push(new Array(npts).fill(1));
   pintarArm();
 }
+// --- DIBUJO DE ONDA (un ciclo por armonico) ---
+let DIB=[], arrDib=-1, idxDib=-1;
+function dibInit(narm, npts){
+  const div=document.getElementById("dibdiv"); if(div) div.innerHTML="";
+  const w=Math.min(60, Math.max(24, npts));
+  DIB=[]; for(let i=0;i<narm;i++) DIB.push(new Array(w).fill(0));
+  pintarDib();
+}
+function pintarDib(){
+  const div=document.getElementById("dibdiv"); if(!div) return;
+  DIB.forEach((f,hi)=>{
+    let cv=document.getElementById("dibc_"+hi);
+    if(!cv){ cv=document.createElement("canvas"); cv.id="dibc_"+hi; cv.width=900; cv.height=90;
+      cv.style="width:100%;background:#0b1220;border-radius:8px;margin-bottom:6px";
+      const lbl=document.createElement("div"); lbl.className="hint";
+      lbl.textContent=(hi===0)?"Fundamental (1 ciclo)":"Armonico "+(hi+1)+" (1 ciclo)";
+      div.appendChild(lbl); div.appendChild(cv);
+      const down=(e)=>{ arrDib=hi; dibEdit(hi,e); e.preventDefault(); };
+      const move=(e)=>{ if(arrDib===hi) dibEdit(hi,e); };
+      const up=()=>{ arrDib=-1; };
+      cv.addEventListener("mousedown",down); cv.addEventListener("mousemove",move);
+      window.addEventListener("mouseup",up);
+      cv.addEventListener("touchstart",down,{passive:false}); cv.addEventListener("touchmove",move,{passive:false});
+      window.addEventListener("touchend",up);
+    }
+    const ctx=cv.getContext("2d"), W=cv.width, H=cv.height, mid=H/2;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle="#243b55"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+    const n=f.length||40; const col=(hi===0)?"#f472b6":"#fb923c";
+    ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath();
+    f.forEach((v,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(v||0)*(mid-6);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+  });
+}
+function dibEdit(hi,ev){
+  const cv=document.getElementById("dibc_"+hi); if(!cv) return;
+  const f=DIB[hi], p=ondaXY("dibc_"+hi,ev);
+  const n=f.length, i=Math.max(0,Math.min(n-1,Math.floor(p.x/(cv.width/n))));
+  const mid=cv.height/2;
+  f[i]=Math.round(Math.max(-1,Math.min(1, -(p.y-mid)/(mid-6)))*100)/100;
+  idxDib=i; AJ.arm_dibujos=DIB.map(e=>e.slice()); AJ.arm_dibujos_on=1;
+  const cb=document.getElementById("dibon"); if(cb) cb.checked=true;
+  pintarDib();
+}
+function dibReset(){ DIB=DIB.map(()=>new Array(DIB[0]?DIB[0].length:40).fill(0)); AJ.arm_dibujos=[]; AJ.arm_dibujos_on=0;
+  const cb=document.getElementById("dibon"); if(cb) cb.checked=false; pintarDib(); }
 document.addEventListener("DOMContentLoaded",()=>{
   const bindOnda=(id,setDrag,editFn)=>{
     const cv=document.getElementById(id); if(!cv) return;
@@ -330,7 +394,10 @@ document.addEventListener("DOMContentLoaded",()=>{
   bindOnda("onda",(v)=>arrastrando=v, ondaEdit);
   bindOnda("osc",(v)=>arrastrandoOsc=v, oscEdit);
   bindOnda("pitch",(v)=>arrPitch=v, pitchEdit);
-  const na=document.getElementById("narm"); if(na) na.onchange=()=>{ cargarEspectro(); armInit(parseInt(na.value||"24"), parseInt((document.getElementById("npts")||{}).value||"120")); };
+  const na=document.getElementById("narm"); if(na) na.onchange=()=>{ const nn=parseInt(na.value||"24"), pp=parseInt((document.getElementById("npts")||{}).value||"120"); cargarEspectro(); armInit(nn,pp); dibInit(nn,pp); };
+  const fm=document.getElementById("f0modo"); if(fm) fm.onchange=()=>{ AJ.f0_modo=fm.value; };
+  const fh=document.getElementById("f0hz"); if(fh) fh.oninput=()=>{ AJ.f0_hz=parseFloat(fh.value||"150"); };
+  const do_=document.getElementById("dibon"); if(do_) do_.onchange=()=>{ AJ.arm_dibujos_on=do_.checked?1:0; };
   const np=document.getElementById("npts");
   if(np) np.onchange=()=>{ OSC=new Array(parseInt(np.value||"120")).fill(1); AJ.osc=[]; cargarEspectro(); };
   const nt=document.getElementById("ntram");

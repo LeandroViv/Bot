@@ -461,7 +461,63 @@ def _pitch_tramo(a, env=None):
     return _np.clip(_np.concatenate(out), -1, 1)
 
 
-def _arm_ondas(a, sr, ondas=None):
+def _f0_de(a, sr, modo="auto", fija=150.0):
+    """La fundamental (f0): 'auto' la detecta del audio; 'fija' usa el valor dado."""
+    if modo == "fija":
+        return max(40.0, min(1000.0, float(fija or 150.0)))
+    import numpy as _np
+    spec = _np.abs(_np.fft.rfft(a))
+    freqs = _np.fft.rfftfreq(len(a), 1.0 / sr)
+    if len(spec) < 3:
+        return 150.0
+    # pico entre 60 y 500 Hz (la fundamental de una voz).
+    mask = (freqs >= 60) & (freqs <= 500)
+    if not mask.any():
+        return 150.0
+    idx = int(_np.argmax(spec * mask))
+    return max(60.0, min(400.0, float(freqs[idx])))
+
+
+def _arm_dibujos(a, sr, dibujos=None, amp=None, modo="auto", fija=150.0):
+    """DIBUJO DE ONDA (sintesis aditiva): toca la forma de onda dibujada.
+
+    `dibujos` = lista de formas (cada una, muestras -1..1 de UN ciclo). Se suman
+    como osciladores a f0, 2f0, 3f0... con la amplitud de `amp` (o 1). Esto
+    IMPONE el timbre dibujado sobre la envolvente del audio (voz -> sintetizador).
+    """
+    import numpy as _np
+    if not dibujos or a is None or len(a) < 256:
+        return a
+    n = len(a)
+    f0 = _f0_de(a, sr, modo, fija)
+    t = _np.arange(n) / sr
+    # envolvente de amplitud del audio (para que siga la prosodia del habla).
+    env = _np.abs(a)
+    k = max(3, sr // 100)
+    env = _np.convolve(env, _np.ones(k) / k, mode="same")
+    mx = float(env.max()) or 1.0
+    env = env / mx
+    out = _np.zeros(n, dtype=_np.float64)
+    for h, forma in enumerate(dibujos[:16]):
+        if not forma or len(forma) < 4:
+            continue
+        forma = _np.array([float(x) for x in forma])
+        fi = f0 * (h + 1)
+        if fi > sr / 2:
+            break
+        amp_h = 1.0
+        if amp and h < len(amp):
+            amp_h = float(amp[h])
+        # fase a lo largo del tiempo -> indice en la forma dibujada (periodica).
+        fase = (t * fi) % 1.0
+        idx = _np.clip((fase * len(forma)).astype(int), 0, len(forma) - 1)
+        out += forma[idx] * amp_h
+    if _np.abs(out).max() > 0:
+        out = out / _np.abs(out).max()
+    return _np.clip(out * env, -1, 1)
+
+
+def _arm_ondas(a, sr, ondas=None, modo="auto", fija=150.0):
     """ONDAS POR ARMONICO: una envolvente de amplitud por armonico.
 
     `ondas` = lista de listas; `ondas[0]` es la FUNDAMENTAL, `ondas[1]` el 1er
@@ -474,9 +530,7 @@ def _arm_ondas(a, sr, ondas=None):
     n = len(a)
     spec = _np.fft.rfft(a)
     freqs = _np.fft.rfftfreq(n, 1.0 / sr)
-    # f0 estimada: pico del espectro.
-    f0 = float(freqs[int(_np.argmax(_np.abs(spec)[1:])) + 1]) if len(spec) > 2 else 150.0
-    f0 = max(60.0, min(400.0, f0))
+    f0 = _f0_de(a, sr, modo, fija)
     out = _np.array(a, dtype=_np.float64)
     for h, env in enumerate(ondas[:16]):
         if not env:
@@ -1040,9 +1094,19 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
         try:
             if aj.get("arm_ondas_on", 1) and aj.get("arm_ondas"):
                 a = _arm_ondas(a, 22050, [[float(x) for x in env]
-                                          for env in aj["arm_ondas"]])
+                                          for env in aj["arm_ondas"]],
+                               aj.get("f0_modo", "auto"), aj.get("f0_hz", 150))
         except Exception as exc:  # noqa: BLE001
             print(f"  [arm_ondas] fallo: {exc!r}")
+        # DIBUJO DE ONDA (sintesis aditiva): impone la forma dibujada por armonico.
+        try:
+            if aj.get("arm_dibujos_on") and aj.get("arm_dibujos"):
+                a = _arm_dibujos(a, 22050,
+                                 [[float(x) for x in f] for f in aj["arm_dibujos"]],
+                                 aj.get("arm_amp") or None,
+                                 aj.get("f0_modo", "auto"), aj.get("f0_hz", 150))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [arm_dibujos] fallo: {exc!r}")
         # PITCH POR TRAMO: cambia el tono a lo largo del tiempo.
         try:
             if aj.get("pitch_tramo_on", 1) and aj.get("pitch_tramo"):
