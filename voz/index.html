@@ -428,9 +428,18 @@ let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, an
 let hayVoz=false, silencioDesde=0, usandoServidor=false;
 
 async function arrancarMicro(){
-  // Pedir el micro UNA vez (evita el re-pedido de permiso en Android).
-  // OJO: en Android/webview hay que pedirlo DENTRO del gesto (tocar Atender),
-  // o el permiso queda pendiente y no llega el audio.
+  // CLAVE (lo que hace la agenda y por eso le anda en el celular): el
+  // reconocimiento del navegador tiene que arrancar PRIMERO y SINCRONICO,
+  // DENTRO del gesto (tocar Hablar/Atender). Si antes haces un
+  // `await getUserMedia(...)`, el gesto se "gasta" y Android rechaza el start().
+  // Por eso la charla no andaba en el telefono y el dictado de la agenda si.
+  let arrancoRec=false;
+  if(SR){
+    armarRec();
+    try{ rec.start(); activoRec=true; arrancoRec=true; }
+    catch(e){ log("no pude arrancar el oido del navegador: "+e.message); rec=null; }
+  }
+  // AHORA si, pido el micro (para el barge-in y para el oido del servidor).
   try{
     streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
       echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
@@ -439,22 +448,8 @@ async function arrancarMicro(){
     log("sin micro: "+e.message);
     pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
   }
-
-  // ANDROID: ANTES iba directo al oido del servidor (Whisper), que NO da texto
-  // en vivo. Pero el DICTADO de la agenda (mismo reconocimiento del navegador)
-  // le anduvo en el celular -> probamos PRIMERO el del navegador, que ademas
-  // escribe mientras hablas. Si no arranca (o no hay soporte), caemos al del
-  // servidor, que sigue siendo el respaldo confiable.
-  if(!SR){ await arrancarMicroServidor(); return; }
-  if(ES_ANDROID || ES_WEBVIEW){
-    const ok = await _probarOidoNavegador();
-    if(ok){ _bargeInVolumen(); return; } // arranco: seguimos con el del navegador
-    log("oido del navegador no arranco: paso al del servidor");
-    await arrancarMicroServidor(); return;
-  }
-
-  armarRec();
-  try{ rec.start(); activoRec=true; }catch(e){ log("no pude arrancar el oido: "+e.message); }
+  // Si el oido del navegador NO arranco (o no hay soporte) -> oido del servidor.
+  if(!arrancoRec){ await arrancarMicroServidor(); return; }
   _bargeInVolumen();
 }
 
@@ -462,6 +457,7 @@ async function arrancarMicro(){
 // encima de Vera, la corta. Vale para CUALQUIER camino que use el oido del
 // navegador (escritorio y ahora tambien Android).
 function _bargeInVolumen(){
+  if(!streamPerm) return;         // sin micro abierto no hay barge-in por volumen
   try{
     if(!audioCtx){ audioCtx=new AudioContext(); }
     const fuente=audioCtx.createMediaStreamSource(streamPerm);
@@ -482,31 +478,6 @@ function _bargeInVolumen(){
 // Prueba el oido del NAVEGADOR en Android/webview. Devuelve true si arranca.
 // Se usa para no perder el "escribe mientras hablas" en el celular (que en la
 // agenda anduvo). Si en ~2.5s no arranco, devolvemos false y va el del servidor.
-function _probarOidoNavegador(){
-  return new Promise(res=>{
-    let resuelto=false;
-    const fin=(ok)=>{ if(resuelto) return; resuelto=true;
-      try{ if(!ok&&rec){ rec.onstart=null; rec.onresult=null; rec.onend=null; rec.onerror=null;
-        try{ rec.stop(); }catch(e){} rec=null; } }catch(e){} res(ok); };
-    try{
-      armarRec();
-      const _onstart = rec.onstart;
-      rec.onstart = (ev)=>{ if(_onstart) _onstart(ev); fin(true); };
-      rec.onerror = (e)=>{
-        // "no-speech" igual significa que ARRANCO (solo no oyo nada todavia).
-        if(e.error==="no-speech"){ fin(true); return; }
-        if(e.error==="not-allowed"||e.error==="service-not-allowed"){
-          pill($('pOido'),$('pOidoT'),"micro bloqueado","err"); fin(false); return;
-        }
-        fin(false);
-      };
-      rec.start(); activoRec=true;
-      // Red de seguridad: si en 2.5s no dijo ni "arranco", probamos el servidor.
-      setTimeout(()=>fin(false), 2500);
-    }catch(e){ log("oido navegador fallo al arrancar: "+e.message); fin(false); }
-  });
-}
-
 function armarRec(){
   if(rec) return;
   const r=new SR();
