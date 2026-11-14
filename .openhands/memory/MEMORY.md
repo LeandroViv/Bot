@@ -18,7 +18,9 @@
 egm (panel+dialogo+consenso, cache/batch), equipos (equipos a demanda),
 pensadores (escuelas), universidad (departamentos), mundo (simulacion+saga),
 historia (alimentador web), resumen (reporte PNG+prosa), ajustes/perillas (GUI),
-perfil_voz (imitar tu cadencia), rioplatense (oido).
+perfil_voz (imitar tu cadencia), rioplatense (oido), congreso (comisiones),
+popper (conjeturas y refutaciones: si un ejemplo contradice una regla, se
+REFORMULA; aplica al agente y a CUALQUIER goldfish).
 
 ## GUI /perillas
 ritmo, volumen, tono, timbre, formantes, vibrato, jitter, ADSR, ESPECTRO
@@ -28,7 +30,7 @@ Todo se aplica al AGENTE al Guardar.
 
 ## Comandos bot
 /critica /cerrar /universidad /estudiar /mundo /saga /resumen /debate /equipo
-/depurar /criticar /codigo /optimizar /id
+/depurar /criticar /codigo /optimizar /id /congreso /reglas /refutar
 
 ## Reglas aprendidas
 - No frases sueltas como gatillos. Re-muestrear cambia el pitch.

@@ -1831,6 +1831,72 @@ def _limpiar_saludo(texto):
     return t[0].upper() + t[1:] if t else None
 
 
+def _pistas_extra(texto, sistema_extra=None):
+    """Reune las PISTAS que alimentan a Vera antes de pensar.
+
+    Memoria (mejora), conceptos/silogismos (abstraer), universidad, mundo,
+    historia y el estado de su propia voz. Devuelve el texto a AGREGAR al
+    sistema. Lo comparten `pensar()` y `pensar_stream()` para que la cabeza sea
+    la misma con o sin streaming.
+    """
+    try:
+        import sys as _sys
+        _sys.path.insert(0, "/workspace/tgbot")
+        import mejora as _mej
+        pistas = _mej.pistas(texto)
+        if pistas:
+            sistema_extra = (sistema_extra or "") + pistas
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import abstraer as _abs
+        ap = _abs.pistas_abstraccion(texto)
+        if ap:
+            sistema_extra = (sistema_extra or "") + ap
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import universidad as _uni
+        up = _uni.pistas(texto)
+        if up:
+            sistema_extra = (sistema_extra or "") + up
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import mundo as _mundo
+        mp = _mundo.pistas(texto)
+        if mp:
+            sistema_extra = (sistema_extra or "") + mp
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import historia as _hist
+        hp = _hist.pistas(texto)
+        if hp:
+            sistema_extra = (sistema_extra or "") + hp
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _tw = (texto or "").lower()
+        if any(k in _tw for k in ("voz", "hablas", "tu tono", "tu ritmo", "como suena",
+                                  "cambiaste", "cambió la voz", "cambio la voz")):
+            _ve = _estado_voz()
+            if _ve:
+                sistema_extra = (sistema_extra or "") + _ve
+    except Exception:  # noqa: BLE001
+        pass
+    # POPPER: las REGLAS VIGENTES del agente, para que las aplique y, si un caso
+    # las contradice, las reformule en vez de ignorarlas.
+    try:
+        import popper as _pop
+        pp = _pop.pistas("agente", texto)
+        if pp:
+            sistema_extra = (sistema_extra or "") + pp
+    except Exception:  # noqa: BLE001
+        pass
+    return sistema_extra or ""
+
+
 def pensar(texto, historial=None, sistema_extra=None, canal=None):
     """Cascada de cerebros gratis + herramientas (buscar web, programar).
 
@@ -1843,58 +1909,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     Telegram, agenda) pasan por aca, todos comparten lo aprendido.
     """
     _EXTRA.canal = canal or "voz"
-    try:
-        import sys as _sys
-        _sys.path.insert(0, "/workspace/tgbot")
-        import mejora as _mej
-        pistas = _mej.pistas(texto)
-        if pistas:
-            sistema_extra = (sistema_extra or "") + pistas
-    except Exception:  # noqa: BLE001
-        pass
-    # ABSTRACCION/LOGICA: le paso lo que sabe por conceptos y silogismos.
-    try:
-        import abstraer as _abs
-        ap = _abs.pistas_abstraccion(texto)
-        if ap:
-            sistema_extra = (sistema_extra or "") + ap
-    except Exception:  # noqa: BLE001
-        pass
-    # UNIVERSIDAD: los GOLDFISH ESPONTANEOS toman lo que saben los departamentos
-    # relevantes al tema (lo que estudiaron los goldfish fijos).
-    try:
-        import universidad as _uni
-        up = _uni.pistas(texto)
-        if up:
-            sistema_extra = (sistema_extra or "") + up
-    except Exception:  # noqa: BLE001
-        pass
-    # MUNDO: si el tema es geopolitica, le paso el estado de la simulacion.
-    try:
-        import mundo as _mundo
-        mp = _mundo.pistas(texto)
-        if mp:
-            sistema_extra = (sistema_extra or "") + mp
-    except Exception:  # noqa: BLE001
-        pass
-    # HISTORIA/ECONOMIA: causalidades reales (alimentador historico) para razonar.
-    try:
-        import historia as _hist
-        hp = _hist.pistas(texto)
-        if hp:
-            sistema_extra = (sistema_extra or "") + hp
-    except Exception:  # noqa: BLE001
-        pass
-    # VOZ: que Vera SEPA como esta su propia voz (para no decir "no cambie nada").
-    try:
-        _tw = (texto or "").lower()
-        if any(k in _tw for k in ("voz", "hablas", "tu tono", "tu ritmo", "como suena",
-                                  "cambiaste", "cambió la voz", "cambio la voz")):
-            _ve = _estado_voz()
-            if _ve:
-                sistema_extra = (sistema_extra or "") + _ve
-    except Exception:  # noqa: BLE001
-        pass
+    sistema_extra = _pistas_extra(texto, sistema_extra)
     _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
     try:
         r = _pensar_crudo(texto, historial)
@@ -2093,6 +2108,43 @@ def _usar_herramienta(texto, historial=None):
         _su.path.insert(0, "/workspace/tgbot")
         import universidad as _uni
         import mundo as _mundo
+        import popper as _pop
+        # POPPER: ver las reglas vigentes o reformular una con un ejemplo nuevo.
+        # "que reglas tenes" / "mostrame las reglas" -> las lista.
+        _tw = (texto or "").lower()
+        if any(k in _tw for k in ("que reglas", "qué reglas", "mostrame las reglas",
+                                  "que reglas tenes", "qué reglas tenés",
+                                  "cuales son tus reglas", "cuáles son tus reglas")):
+            _amb = "agente"
+            for _pref in ("goldfish", "depto"):
+                if _pref in _tw:
+                    _amb = f"{_pref}:{_tw.split(_pref, 1)[1].strip().split()[0][:30]}" if _tw.split(_pref, 1)[1].strip() else _amb
+                    break
+            return _pop.listar(_amb) or "No tengo reglas guardadas todavia."
+        # "reformula la regla <X> porque <ejemplo>" -> aplica Popper de verdad.
+        if any(k in _tw for k in ("reformula la regla", "reformulá la regla",
+                                  "refuta la regla", "refutá la regla",
+                                  "refuta esta regla", "refutá esta regla")):
+            _cuerpo = texto
+            for _marca in ("reformula la regla", "reformulá la regla",
+                           "refuta la regla", "refutá la regla",
+                           "refuta esta regla", "refutá esta regla"):
+                if _marca in _tw:
+                    _cuerpo = texto[_tw.index(_marca) + len(_marca):].strip(" :,-")
+                    break
+            _partes = _cuerpo.split(" porque ")
+            if len(_partes) >= 2:
+                _regla, _ejemplo = _partes[0].strip(), " porque ".join(_partes[1:]).strip()
+                _r = _pop.refutar("agente", _regla, _ejemplo, "pedido por voz")
+                if _r:
+                    log(f"🔬 popper: regla reformulada a v{_r.get('version')}")
+                    return (f"Listo, reformule la regla. Ahora dice: "
+                            f"\"{_r.get('regla')}\" (version {_r.get('version')}).")
+            # Sin "porque": conjetura la regla tal cual.
+            if _cuerpo:
+                _r = _pop.conjeturar("agente", _cuerpo, fuente="voz")
+                if _r:
+                    return f"Anote la regla: \"{_r.get('regla')}\"."
         # MUNDO DE LOS GOLDFISH: simular paises/regimenes/economia que evolucionan.
         if _mundo.parece_activar(texto):
             _d = _mundo.crear_mundo()

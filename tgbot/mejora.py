@@ -136,6 +136,14 @@ def registrar(canal, pedido, respuesta):
                     f"- En '{canal}', cuando pidio: \"{c.get('pedido','')[:120]}\" "
                     f"conteste: \"{c.get('respuesta','')[:120]}\" y me corrigio: "
                     f"\"{pedido[:120]}\". Proxima vez, tener en cuenta eso.")
+                # POPPER: la correccion es un EJEMPLO que refuta una REGLA. Si
+                # hay una regla del ambito que contradice, se REFORMULA; si no
+                # hay ninguna, se CONJETURA una nueva (asi el saber crece).
+                try:
+                    import popper as _pop
+                    _pop.desde_correccion(canal, pedido)
+                except Exception:  # noqa: BLE001
+                    pass
                 break
     lista.append({"t": time.time(), "canal": canal,
                   "pedido": (pedido or "")[:500],

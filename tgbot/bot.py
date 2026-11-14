@@ -565,6 +565,39 @@ async def cmd_congreso(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(_c.render(r, "texto")[:3900], parse_mode="Markdown")
 
 
+async def cmd_reglas(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/reglas [ambito] -> las REGLAS vigentes (metodo de Popper)."""
+    import popper as _pop
+    partes = (update.message.text or "").split(maxsplit=1)
+    amb = partes[1].strip() if len(partes) > 1 and partes[1].strip() else None
+    await update.message.reply_text(_pop.listar(amb)[:3900] or "No hay reglas todavia.")
+
+
+async def cmd_refutar(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/refutar <regla> | <ejemplo> -> reformula la regla (conjeturas y refutaciones).
+
+    Si un ejemplo contradice la regla, la regla se REFORMULA (no se tira).
+    """
+    import popper as _pop
+    partes = (update.message.text or "").split(maxsplit=1)
+    if len(partes) < 2 or "|" not in partes[1]:
+        await update.message.reply_text(
+            "Usalo asi:\n`/refutar <regla> | <ejemplo que la contradice>`")
+        return
+    regla, ejemplo = [x.strip() for x in partes[1].split("|", 1)]
+    if not regla or not ejemplo:
+        await update.message.reply_text("Me falta la regla o el ejemplo.")
+        return
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    r = _pop.refutar("agente", regla, ejemplo, "pedido por Telegram")
+    if not r:
+        await update.message.reply_text("No pude reformular la regla, che.")
+        return
+    await update.message.reply_text(
+        f"Regla reformulada (v{r.get('version')}):\n`{r.get('regla')}`\n\n"
+        f"La contradijo: {ejemplo}")
+
+
 async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/soy_msg -> (en el bot de MENSAJES) guarda tu chat para los avisos."""
     import bots as B
@@ -773,6 +806,8 @@ async def al_arrancar(app: Application):
             BotCommand("debate", "Pensadores reales debaten un tema"),
             BotCommand("equipo", "Arma un equipo de goldfish con subdivisiones"),
             BotCommand("congreso", "Congreso de goldfish sobre un tema"),
+            BotCommand("reglas", "Ver las reglas vigentes (metodo de Popper)"),
+            BotCommand("refutar", "Reformular una regla con un ejemplo que la contradice"),
             BotCommand("depurar", "Depurar reglas causales flojas"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
             BotCommand("codigo", "Que los Goldfish miren el codigo"),
@@ -815,6 +850,8 @@ def main():
     app.add_handler(CommandHandler("debate", cmd_debate))
     app.add_handler(CommandHandler("equipo", cmd_equipo))
     app.add_handler(CommandHandler("congreso", cmd_congreso))
+    app.add_handler(CommandHandler("reglas", cmd_reglas))
+    app.add_handler(CommandHandler("refutar", cmd_refutar))
     app.add_handler(CommandHandler("depurar", cmd_depurar))
     app.add_handler(CommandHandler("codigo", cmd_codigo))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))

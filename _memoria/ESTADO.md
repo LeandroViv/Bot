@@ -1660,3 +1660,33 @@ conocimiento utilizable".
   (ro 219Hz, ca 200Hz, che 120Hz) y reglas de tono.
 - NOTA: la f0 GLOBAL en audio con tono variable puede dar subarmonico (estimador
   simple); la f0 por segmento (silaba/palabra) es la buena.
+
+## METODO DE POPPER: CONJETURAS Y REFUTACIONES (2026-11-14)
+El usuario: "que tenga el metodo de Popper: si algun ejemplo contraria la regla,
+reformula la regla; y que aplique a cualquier goldfish".
+- NUEVO `tgbot/popper.py`. Regla de oro: cuando un EJEMPLO contradice una REGLA,
+  la regla NO se tira ni queda rota: se REFORMULA (mas precisa) para que el
+  ejemplo entre. Se guarda la HISTORIA (v1..vN) + las refutaciones.
+- `probar(regla, ejemplo)` -> el modelo decide si el ejemplo CONTRADICE la regla
+  (SI/NO). Sin modelo, cae a heuristica (mismo tema + negacion).
+- `refutar(ambito, regla, ejemplo, motivo)` -> reformula via modelo; si el modelo
+  falla, respaldo determinista ("<regla>, salvo cuando <ejemplo>") -> NUNCA queda
+  rota. Guarda version nueva + refutacion.
+- AMBITOS: `agente` (Vera), `goldfish:<nombre>` (cualquier goldfish),
+  `depto:<nombre>`. Las reglas NO se mezclan entre ambitos.
+- `conjeturar()` (regla nueva), `chequear_ejemplo()` (busca la regla parecida y la
+  refuta si el ejemplo la contradice), `asimilar()` (varios ejemplos), `pistas()`
+  (reglas vigentes para el contexto), `listar()`.
+- ENGANCHE:
+  * `mejora.registrar`: cuando el usuario CORRIGE, `popper.desde_correccion()` ->
+    si hay regla que el pedido contradice, la reformula; si no, conjetura una.
+  * `egm.revisar`: cada CRITICA del panel -> `popper.asimilar("goldfish:<nombre>")`
+    reformula la regla de ESE goldfish.
+  * `voz/servidor._pistas_extra`: las reglas vigentes del agente entran al prompt.
+  * VOZ: "mostrame las reglas"/"que reglas tenes" -> lista; "reformula la regla X
+    porque Y" -> reformula de verdad; "reformula la regla X" -> conjetura.
+  * BOT: `/reglas [ambito]` y `/refutar <regla> | <ejemplo>`.
+- PROBADO EN VIVO (work-2 + NVIDIA): conjetura v1 -> refutacion -> v2 ("Vera
+  contesta corto a menos que se le pida explicar un tema largo"); goldfish
+  Logistica v3; correccion del usuario -> regla nueva en ambito "voz".
+- Archivos: `memoria/popper.jsonl` (con historia) + `memoria/popper.md` (legible).
