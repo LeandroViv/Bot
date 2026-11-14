@@ -37,6 +37,10 @@ _DEF = {
     # Vacio = no cambia nada. El usuario lo mueve a mano en el grafico.
     "espectro": [],
     "espectro_on": 1,
+    # OSCILOSCOPIO: envolvente de AMPLITUD en el tiempo (0..2, 1 = neutro).
+    # Lista de puntos que el usuario mueve libremente en el grafico de la onda.
+    "osc": [],
+    "osc_on": 1,
 }
 
 # Rango de cada perilla (min, max, paso) para la GUI.

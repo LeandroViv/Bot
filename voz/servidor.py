@@ -435,6 +435,21 @@ def _bandas_log(n=24, f_lo=80.0, f_hi=8000.0):
     return list(_np.geomspace(f_lo, f_hi, n))
 
 
+def _osc(a, env=None):
+    """OSCILOSCOPIO: aplica una ENVOLVENTE DE AMPLITUD en el tiempo.
+
+    `env` = lista de factores (0..2, 1 = neutro) que el usuario mueve en el
+    grafico de la onda. Interpola a lo largo de todo el audio.
+    """
+    import numpy as _np
+    if not env or a is None or len(a) < 8:
+        return a
+    n = len(a)
+    xs = _np.linspace(0, 1, len(env))
+    g = _np.interp(_np.linspace(0, 1, n), xs, [float(x) for x in env])
+    return _np.clip(a * g, -1, 1)
+
+
 def _espectro(a, sr, ganancias=None):
     """VISOR DE ONDA: aplica una ENVOLVENTE ESPECTRAL editable.
 
@@ -953,6 +968,12 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                 a = _espectro(a, 22050, [float(x) for x in aj["espectro"]])
         except Exception as exc:  # noqa: BLE001
             print(f"  [espectro] fallo: {exc!r}")
+        # OSCILOSCOPIO: envolvente de amplitud en el tiempo (arrastrada a mano).
+        try:
+            if aj.get("osc_on", 1) and aj.get("osc"):
+                a = _osc(a, [float(x) for x in aj["osc"]])
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [osc] fallo: {exc!r}")
         pcm = (_np.clip(a, -1, 1) * 32767).astype(_np.int16).tobytes()
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
@@ -2495,18 +2516,35 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
         elif ruta == "/espectro":
-            # La envolvente espectral ACTUAL (para dibujar el visor de onda).
-            # Si viene ?texto=..., devuelve tambien el espectro REAL de esa frase.
+            # La envolvente espectral ACTUAL + la ONDA (osciloscopio) de la frase.
+            # ?texto=...  frase a sintetizar
+            # ?armonicos=N  cuantos armonicos graficar (bandas del espectro)
+            # ?puntos=N   cuantos puntos de la onda en el tiempo
             try:
                 from urllib.parse import urlparse as _up, parse_qs as _pq
                 q = _pq(_up(self.path).query)
                 txt = (q.get("texto") or [""])[0].strip()
+                n_arm = int((q.get("armonicos") or ["24"])[0])
+                n_arm = max(4, min(64, n_arm))
+                n_pts = int((q.get("puntos") or ["600"])[0])
+                n_pts = max(100, min(2000, n_pts))
                 aj = _ajustes()
-                out = {"puntos": _espectro_actual(aj.get("espectro") or None),
-                       "on": aj.get("espectro_on", 1),
-                       "n": len(aj.get("espectro") or _bandas_log(24))}
+                esp = aj.get("espectro") or None
+                # reescalo la envolvente al nro de armonicos pedido (interpola).
+                puntos = _espectro_actual(esp)
+                if not esp:
+                    puntos = [{"hz": int(c), "db": 0.0}
+                              for c in _bandas_log(n_arm)]
+                elif len(esp) != n_arm:
+                    import numpy as _np
+                    xs = _np.linspace(0, 1, len(esp))
+                    ys = _np.interp(_np.linspace(0, 1, n_arm), xs,
+                                    [float(x) for x in esp])
+                    puntos = [{"hz": int(c), "db": round(float(v), 1)}
+                              for c, v in zip(_bandas_log(n_arm), ys)]
+                out = {"puntos": puntos, "on": aj.get("espectro_on", 1),
+                       "armonicos": n_arm}
                 if txt:
-                    # sintetizo y saco el espectro real (barras del visor).
                     try:
                         import numpy as _np, io as _io, wave as _w
                         wav = sintetizar_edge(txt)
@@ -2514,19 +2552,28 @@ class Handler(BaseHTTPRequestHandler):
                             w2 = _w.open(_io.BytesIO(wav))
                             a = _np.frombuffer(w2.readframes(w2.getnframes()),
                                                dtype=_np.int16).astype(_np.float32) / 32768.0
+                            # OSCILOSCOPIO: recorto la onda a n_pts (promediando
+                            # para que no se vea como ruido denso).
+                            if len(a) > n_pts:
+                                k = len(a) // n_pts
+                                a2 = a[:k * n_pts].reshape(n_pts, k).mean(axis=1)
+                            else:
+                                a2 = a
+                            mx = float(_np.abs(a2).max()) or 1.0
+                            out["onda"] = [round(float(x) / mx, 3) for x in a2]
+                            # ESPECTRO: promedio por banda log -> barras.
                             spec = _np.abs(_np.fft.rfft(a))
                             fr = _np.fft.rfftfreq(len(a), 1.0 / 22050)
-                            # promedio por banda log -> barras para el grafico.
-                            centros = _bandas_log(out["n"])
+                            centros = _bandas_log(n_arm)
                             barras = []
                             for i, c in enumerate(centros):
                                 lo = centros[i - 1] if i > 0 else c * 0.7
                                 hi = centros[i + 1] if i < len(centros) - 1 else c * 1.4
                                 m = (fr >= lo) & (fr < hi)
                                 v = float(spec[m].mean()) if m.any() else 0.0
-                                barras.append(round(v, 2))
-                            mx = max(barras) or 1.0
-                            out["barras"] = [round(b / mx, 3) for b in barras]
+                                barras.append(v)
+                            mxb = max(barras) or 1.0
+                            out["barras"] = [round(b / mxb, 3) for b in barras]
                     except Exception as _ee:  # noqa: BLE001
                         out["error_espectro"] = str(_ee)
                 self._enviar(200, json.dumps(out, ensure_ascii=False))

@@ -1553,3 +1553,20 @@ a mano moviendo libremente el grafico de waveform".
   AGENTE (el server lee ajustes_voz.json).
 - Endpoint `GET /espectro?texto=...`: devuelve puntos + barras reales.
 - PROBADO: envolvente -> graves 64.7 vs 40.3 sin ella (cambia de verdad).
+
+## OSCILOSCOPIO EDITABLE + ELECCION DE ARMONICOS (2026-11-13)
+El usuario: "osciloscopio tambien, que pueda mover libremente eso tambien, y que
+pueda elegir cuantos armonicos graficar".
+- NUEVA perilla `osc`: envolvente de AMPLITUD en el tiempo (0..2, 1=neutro),
+  lista de puntos que el usuario mueve en el grafico. `osc_on` la prende/apaga.
+- `servidor._osc(a, env)`: aplica esa envolvente (interpola a lo largo del audio).
+- GUI: DOS canvases:
+  * "🌊 Espectro" (fundamental + armonicos): barras reales + linea editable.
+    Selector NUMERICO "armonicos" (4-64) -> cuantos armonicos graficar.
+  * "📈 Osciloscopio" (onda en el tiempo): onda real (gris) + ENVOLVENTE DE
+    AMPLITUD editable (verde), arrastrable. Cada uno con boton "plano".
+- Endpoint `/espectro?texto=&armonicos=N&puntos=M`: devuelve puntos, barras y
+  `onda` (muestras). Reescala la envolvente al nro de armonicos pedido.
+- PROBADO: osc -> energia inicio 3532 vs 2186 (modula de verdad); armonicos=8/40
+  devuelve esa cantidad de barras; la onda trae 600 puntos.
+- Todo se aplica al AGENTE al Guardar (mismo ajustes_voz.json).
