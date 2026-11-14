@@ -1731,3 +1731,27 @@ voz"; (c) "revisa la charla de recien, me suena que se interrumpia".
   timeout])` para que un cuelgue del TTS no deje el turno trabado.
 - PROBADO EN VIVO: la agenda sirve H0=0 y `#dictar`; la voz sirve `decirFin` (6)
   y la red de seguridad. Salud OK en ambos.
+
+## GOLDFISH QUE VIGILAN LA AGENDA + FIX DEL OIDO (2026-11-14)
+El usuario: (a) "deberian haber actuado los goldfish cuando me agendo un horario
+ridiculo"; (b) "yo decia cosas y el oido sin transcribir... al principio andaba,
+se freno".
+- (a) NUEVO `tgbot/agenda_goldfish.py`: revisa un EVENTO antes de guardarlo. DOS
+  NIVELES: `revisar()` BLOQUEA solo lo ABSURDO y determinista (madrugada 00-05,
+  hora ilegible); `conflictos()` AVISA (no bloquea) choques con franjas fijas o
+  con otros eventos. La opinion del PANEL de goldfish tambien es AVISO, NO bloqueo
+  (si no, rechazaba horarios buenos: "reunion 11:00" la frenaba por el laburo).
+  Enganchado en `agenda/servidor.chatear`: antes de aplicar cada "AGENDAR: ..."
+  llama a `revisar` + `conflictos`. Si es absurdo NO se guarda y Vera avisa; si es
+  conflicto, guarda y agrega el aviso a la respuesta. Devuelve `eventos_rechazados`
+  y `eventos_avisados`.
+  LECCION: un juez-LLM "OK/NO" es RUIDOSO; lo que BLOQUEA tiene que ser
+  determinista, y el LLM solo AVISA.
+- (b) BUG DEL OIDO ("andaba y se freno"): era el MISMO bug de `pensando` trabado.
+  En Android, `procesarTurno` hacia `if(txt && !pensando) turno(txt); return;` y
+  si `pensando` quedaba true, DESCARTABA el texto y volvia a grabar -> el log
+  mostraba "perfil de voz guardado" en loop sin ningun turno. Ademas meti un
+  WATCHDOG en la pagina: si `pensando` sigue true >95s, lo LIBERA y vuelve a
+  escuchar (asi no puede quedar mudo para siempre).
+- PROBADO EN VIVO: 01:07/00:00/03:15 -> ABSURDO (no se guarda, avisa); 10:00
+  "llamar al dentista" -> guarda + aviso de choque con Laburo; 11:00 y 14:30 OK.

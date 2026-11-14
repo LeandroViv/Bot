@@ -201,6 +201,7 @@ const $=id=>document.getElementById(id);
 const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false;
+let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
 let rec=null, timer=null, audio=null;
 let med={oido:0,cerebro:0,voz:0};
@@ -582,7 +583,7 @@ async function procesarTurno(){
 // ---------------- TURNO ----------------
 async function turno(texto){
   if(pensando) return;
-  pensando=true;
+  pensando=true; pensandoDesde=Date.now();
   pararOido();
   chat("yo", texto);
   historial.push({role:"user",content:texto});
@@ -629,6 +630,23 @@ async function turno(texto){
     }
   }
 }
+
+// WATCHDOG ANTI-TRABA: si por lo que sea `pensando` queda en true demasiado
+// tiempo (un cuelgue del TTS, una red que no responde, un barge-in raro), lo
+// LIBERO. Antes, un turno trabado dejaba a Vera muda PARA SIEMPRE: el oido
+// transcribia pero `turno()` arrancaba con `if(pensando) return;` y lo tiraba.
+// Ese fue el "el oido se freno" que reporto Leandro.
+setInterval(()=>{
+  if(!pensando) return;
+  const ms=Date.now()-pensandoDesde;
+  if(ms > 95000){
+    log("watchdog: libero un turno trabado ("+(ms/1000).toFixed(0)+"s)");
+    pensando=false; callar();
+    if(activo){ pintar("escuchando","te escucho…","");
+      if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
+      else if(SR){ try{ rec.start(); activoRec=true; }catch(e){} } }
+  }
+}, 5000);
 
 function medir(){
   $('mOido').textContent = med.oido? med.oido.toFixed(2)+"s":"—";

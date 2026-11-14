@@ -265,7 +265,12 @@ def chatear(mensaje, adjuntos=None, historial=None):
         else:
             limpio.append(ln)
     # APLICO los eventos sugeridos (no solo sugerir): asi "ponelo" agenda de verdad.
+    # GOLDFISH VIGILANTES: antes de guardar, el panel revisa si el horario tiene
+    # SENTIDO. Si es ridiculo (madrugada, encima del laburo...), NO se guarda y
+    # se avisa: antes la agenda aplicaba cualquier cosa sin mirar.
     creados = []
+    rechazados = []
+    avisados = []
     if sugeridos:
         try:
             evs = leer()
@@ -277,6 +282,29 @@ def chatear(mensaje, adjuntos=None, historial=None):
                 if any(e.get("fecha")==f and e.get("hora","")==h
                        and e.get("titulo","").lower()==t.lower() for e in evs):
                     continue
+                # El panel revisa el horario antes de guardarlo. Solo BLOQUEA
+                # si es ABSURDO; si es solo un CONFLICTO, guarda y AVISA.
+                _avisos = []
+                try:
+                    import sys as _sa
+                    _sa.path.insert(0, "/workspace/tgbot")
+                    import agenda_goldfish as _ag
+                    _rev = _ag.revisar({"fecha": f, "hora": h, "titulo": t})
+                    if _rev.get("ok"):
+                        _avisos = list(_rev.get("avisos") or [])
+                        _avisos += _ag.conflictos({"fecha": f, "hora": h,
+                                                   "titulo": t})
+                except Exception:  # noqa: BLE001
+                    _rev = {"ok": True, "motivo": "", "criticas": []}
+                if not _rev.get("ok"):
+                    rechazados.append({"fecha": f, "hora": h, "titulo": t,
+                                       "motivo": _rev.get("motivo",""),
+                                       "criticas": _rev.get("criticas", [])})
+                    print(f"  [agenda] goldfish rechazo {f} {h} {t}: {_rev.get('motivo')}")
+                    continue
+                if _avisos:
+                    avisados.append({"fecha": f, "hora": h, "titulo": t,
+                                     "avisos": _avisos})
                 ev = normalizar({"fecha": f, "hora": h, "titulo": t, "nota": "por Vera"})
                 if ev:
                     evs.append(ev); creados.append(ev)
@@ -284,8 +312,20 @@ def chatear(mensaje, adjuntos=None, historial=None):
                 escribir(evs)
         except Exception as exc:  # noqa: BLE001
             print(f"  [agenda] no pude aplicar: {exc!r}")
-    return {"respuesta": "\n".join(limpio).strip() or resp,
-            "eventos_sugeridos": sugeridos, "eventos_creados": creados}
+    # Avisos: (a) lo que el panel RECHAZO (absurdo), (b) conflictos razonables.
+    aviso = ""
+    if rechazados:
+        r0 = rechazados[0]
+        aviso = (f"\n\nOjo: no te agende \"{r0['titulo']}\" a las {r0['hora']}: "
+                 f"{r0['motivo']}. Decime otro horario y lo pongo.")
+    elif avisados:
+        a0 = avisados[0]
+        aviso = (f"\n\n(Aviso: \"{a0['titulo']}\" a las {a0['hora']} "
+                 f"{'; '.join(a0['avisos'])}. Lo agende igual.)")
+    base = "\n".join(limpio).strip() or resp
+    return {"respuesta": (base + aviso).strip(),
+            "eventos_sugeridos": sugeridos, "eventos_creados": creados,
+            "eventos_rechazados": rechazados, "eventos_avisados": avisados}
 
 
 class Handler(BaseHTTPRequestHandler):
