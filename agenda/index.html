@@ -106,6 +106,7 @@
  .escribir textarea:focus{border-color:rgba(246,183,60,.5)}
  .escribir .clip{font:inherit;font-size:19px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);
        background:var(--card2);color:var(--fg);cursor:pointer}
+ .clip.grab{color:var(--err);border-color:rgba(239,106,94,.6);animation:pulso 1.2s ease-in-out infinite}
  .escribir .enviar{font:inherit;font-size:14px;font-weight:650;padding:11px 16px;border-radius:12px;border:0;
        background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;cursor:pointer}
  .escribir .enviar:disabled{opacity:.5}
@@ -169,8 +170,9 @@
     <div class="escribir">
       <button class="clip" id="clip" title="Adjuntar archivo">📎</button>
       <input type="file" id="archivo" multiple style="display:none">
+      <button class="clip" id="dictar" title="Dictar por voz">🎤</button>
       <textarea id="texto" rows="1" enterkeyhint="enter"
-        placeholder="Escribí acá… (Enter hace salto de línea)"></textarea>
+        placeholder="Escribí o dictá acá… (Enter hace salto de línea)"></textarea>
       <button class="enviar" id="enviar">Enviar</button>
     </div>
   </div>
@@ -186,7 +188,7 @@ const DIA=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"]
 const D3=["dom","lun","mar","mié","jue","vie","sáb"];
 let eventos=[], franjas=[], vista=new Date(), modo="semana", sel=null;
 const PXH=44;                 // pixeles por hora
-const H0=6, H1=24;            // rango visible
+const H0=0, H1=24;            // rango visible (desde las 0, dia completo)
 
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const dSem=f=>{ const g=new Date(f+"T12:00:00").getDay(); return g===0?7:g; };
@@ -405,7 +407,51 @@ function mostrarSugeridos(lista){
   $('hilos').appendChild(cont); $('hilos').scrollTop=1e6;
 }
 
+// ---------------- DICTADO POR VOZ ----------------
+// El micro dicta al cuadro de texto (Web Speech API). Lo que dictás se AGREGA
+// al texto; vos lo revisás y apretás Enviar. Si el navegador no lo soporta, el
+// boton queda apagado.
+const Dictado = window.SpeechRecognition || window.webkitSpeechRecognition;
+let dictRec=null, dictando=false, dictBase="";
+if(!Dictado){
+  const b=$('dictar'); if(b){ b.disabled=true; b.title="Este navegador no permite dictado"; }
+}else{
+  $('dictar').onclick=()=>{ dictando ? pararDictado() : empezarDictado(); };
+}
+function empezarDictado(){
+  try{
+    dictRec=new Dictado();
+    dictRec.lang="es-AR";
+    dictRec.continuous=true;
+    dictRec.interimResults=true;
+    dictBase=$('texto').value;                 // respeto lo ya escrito
+    dictRec.onstart=()=>{ dictando=true; $('dictar').classList.add("grab"); };
+    dictRec.onresult=(ev)=>{
+      let final="", interino="";
+      for(let i=ev.resultIndex;i<ev.results.length;i++){
+        const r=ev.results[i];
+        if(r.isFinal) final+=r[0].transcript+" ";
+        else interino+=r[0].transcript;
+      }
+      if(final) dictBase+=final;
+      $('texto').value=(dictBase+(interino?interino:"")).trimStart();
+      autoAlto();
+    };
+    dictRec.onerror=(e)=>{ log("dictado error: "+e.error);
+      if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+        pararDictado(); burbuja("Dale permiso al micrófono para dictar.","pie"); } };
+    dictRec.onend=()=>{ dictando=false; $('dictar').classList.remove("grab"); };
+    dictRec.start();
+  }catch(e){ log("no pude dictar: "+e.message); }
+}
+function pararDictado(){
+  dictando=false;
+  const b=$('dictar'); if(b) b.classList.remove("grab");
+  if(dictRec){ try{ dictRec.stop(); }catch(e){} dictRec=null; }
+  $('texto').focus();
+}
+
 burbuja("¡Hola! Soy Vera. Contame qué tenés que hacer y te ayudo a ubicarlo. "+
-        "Podés adjuntar un archivo con la lista (📎).", "ia");
+        "Podés adjuntar un archivo con la lista (📎) o dictarme por voz (🎤).", "ia");
 cargar();
 </script></body></html>

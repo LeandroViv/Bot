@@ -242,6 +242,7 @@ if(window.speechSynthesis){ cargarVoces(); speechSynthesis.onvoiceschanged=carga
 
 function decir(txt){
   return new Promise(async res=>{
+    decirFin=res;               // para poder RESOLVERLA si cortan (barge-in)
     const t=ahora();
     const sel=$('vozsel');
     let eleccion = sel? sel.value : 'navegador';
@@ -252,7 +253,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; hablando=false; med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -323,8 +324,9 @@ function decirPiper(txt, t, res){
 
 function _decirPiperEntera(txt, t, res){
   let terminado=false;
+  decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
-    if(terminado) return; terminado=true;
+    if(terminado) return; terminado=true; decirFin=null;
     hablando=false; med.voz=(ahora()-t)/1000; medir(); res();
   };
   fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -369,9 +371,15 @@ function _decirPiperEntera(txt, t, res){
 }
 
 let vozActual=null, vozAudio=null;   // la fuente Web Audio / el <audio> que suena AHORA
+let decirFin=null;   // resolver del decir() EN CURSO: si cortan, hay que llamarlo
 
 function callar(){
   if(window.speechSynthesis){ try{ speechSynthesis.cancel(); }catch(e){} }
+  // BUG ARREGLADO: si habia un turno esperando el fin de la voz, lo RESUELVO.
+  // Antes se borraba onended y la promesa de decir() nunca terminaba ->
+  // `turno()` quedaba en `pensando=true` para siempre y Vera NO contestaba mas
+  // (le hablabas y no respondia). Ese era el "se interrumpia".
+  if(decirFin){ const _f=decirFin; decirFin=null; try{ _f(); }catch(e){} }
   // CORTO la fuente Web Audio viva (antes no se cortaba -> seguia hablando).
   if(vozActual){ try{ vozActual.onended=null; vozActual.stop(); }catch(e){} vozActual=null; }
   if(vozAudio){ try{ vozAudio.pause(); }catch(e){} vozAudio=null; }
@@ -596,7 +604,13 @@ async function turno(texto){
     historial.push({role:"assistant",content:resp});
     medir();
 
-    await decir(resp);
+    // RED DE SEGURIDAD: aunque `decir()` se colgara por lo que sea (audio
+    // raro, TTS que no dispara el fin), NO dejo el turno trabado: a lo sumo
+    // espero el tiempo estimado + margen y sigo. Antes, un cuelgue aca dejaba
+    // `pensando=true` para siempre y Vera no contestaba mas.
+    const _tope = Math.min(90000, 6000 + resp.length * 140);
+    await Promise.race([ decir(resp), new Promise(r=>setTimeout(r, _tope)) ]);
+    callar();          // por si la carrera la gano el timeout: corto lo que suene
   } finally {
     // Pase lo que pase, se libera el turno y se vuelve a escuchar.
     pensando=false;

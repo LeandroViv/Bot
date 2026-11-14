@@ -1710,3 +1710,24 @@ encuentran falla en lo que dice el agente tambien se reformule regla".
 - AMBOS van en HILO DE FONDO (daemon): el panel son varios LLM y NO pueden demorar
   la respuesta del turno en curso.
 - `popper.rechazadas()` + `listar()` muestra las rechazadas (auditable).
+
+## AGENDA DESDE LAS 0 + DICTADO + FIX BARGE-IN (2026-11-14)
+El usuario: (a) "la agenda que arranque desde las 0"; (b) "que tenga dictado por
+voz"; (c) "revisa la charla de recien, me suena que se interrumpia".
+- (a) `agenda/index.html`: `H0=6` -> `H0=0`. La grilla semanal ahora va 00:00-24:00.
+- (b) DICTADO POR VOZ en la agenda: boton 🎤 (`#dictar`) en la barra de escribir.
+  Usa Web Speech API (`es-AR`, continuo + interino): lo dictado se AGREGA al
+  cuadro de texto, vos revisas y apretas Enviar. Si el navegador no lo soporta,
+  el boton queda apagado. Estilo `.clip.grab` (rojo pulsante) mientras escucha.
+- (c) BUG GRAVE DEL BARGE-IN ("le hablaba y no contestaba"): NO era que se
+  interrumpia, era que se TRABABA. `callar()` hacia `vozActual.onended=null` y
+  `vozActual.stop()`, pero NUNCA resolvia la promesa de `decir()`. Entonces el
+  `await decir(resp)` de `turno()` quedaba colgado para siempre, el `finally`
+  (que hace `pensando=false`) no corria, y `pensando` quedaba TRUE eternamente ->
+  `turno()` arranca con `if(pensando) return;` -> Vera no contestaba MAS.
+  FIX: `callar()` guarda/resuelve `decirFin` (el `res` de la promesa en curso);
+  `decir()` y `_decirPiperEntera()` registran `decirFin=res` y lo limpian al
+  terminar normal. Ademas, RED DE SEGURIDAD en `turno()`: `Promise.race([decir,
+  timeout])` para que un cuelgue del TTS no deje el turno trabado.
+- PROBADO EN VIVO: la agenda sirve H0=0 y `#dictar`; la voz sirve `decirFin` (6)
+  y la red de seguridad. Salud OK en ambos.
