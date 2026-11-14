@@ -21,6 +21,7 @@ import time
 BASE = "/workspace/tgbot/memoria"
 ESTADO = os.path.join(BASE, "mundo.json")
 CRONICA = os.path.join(BASE, "mundo.md")
+SAGA_F = os.path.join(BASE, "mundo_saga.md")
 
 REGIMENES = ("monarquia", "democracia", "republica", "dictadura", "teocracia",
              "oligarquia", "tribal")
@@ -659,6 +660,71 @@ def pistas(texto):
 
 
 # --- Auto-avance (como la universidad) -----------------------------------------
+def saga():
+    """NARRA EL MUNDO EN PROSA DESDE EL PRINCIPIO (una sola cronica continua).
+
+    Junta TODO (fundacion + cada turno con sus eventos) y lo escribe el modelo
+    como una SAGA en prosa (parrafos corridos, sin bullets). La guarda en
+    `memoria/mundo_saga.md` y la devuelve como texto.
+    """
+    d = _leer()
+    paises = d.get("paises") or {}
+    if not paises:
+        return None
+    hist = d.get("historia") or []
+    # armo el material crudo: fundacion + turnos.
+    lineas = ["FUNDACION:"]
+    for nom, p in paises.items():
+        lineas.append(f"- {nom}: regimen {p.get('regimen')}, lider {p.get('lider')}, "
+                      f"pib {p.get('pib')}, estabilidad {p.get('estabilidad')}")
+    for h in hist:
+        ev = "; ".join(e.get("descripcion", "") for e in h.get("eventos", []))
+        lineas.append(f"Turno {h.get('turno')}: {h.get('cronica','')} {ev}")
+    material = "\n".join(lineas)
+    # lo escribo en prosa (en tandas para no exceder el contexto).
+    r = _llm(
+        "Sos un CRONISTA. Te doy la historia COMPLETA de un mundo de paises (la "
+        "fundacion y lo que paso en cada turno). Escribi la SAGA EN PROSA: "
+        "parrafos CORRIDOS (nada de listas ni titulos), en rioplatense, contando "
+        "como nacio el mundo, como fueron creciendo los paises, los conflictos, "
+        "las alianzas y las crisis, hasta hoy. Que se lea como una historia. "
+        "Usa SOLO los datos.",
+        material[:9000], max_tokens=1500)
+    txt = (r or "").strip()
+    if not txt:
+        # Fallback: la cronica cruda.
+        txt = material
+    encabezado = ("# LA SAGA DEL MUNDO DE LOS GOLDFISH\n\n"
+                  f"_Desde la fundacion hasta el turno {d.get('turno', 0)}._\n\n")
+    try:
+        os.makedirs(BASE, exist_ok=True)
+        with open(SAGA_F, "w", encoding="utf-8") as f:
+            f.write(encabezado + txt + "\n")
+    except OSError:
+        pass
+    return encabezado + txt
+
+
+def enviar_saga():
+    """Manda la SAGA por Telegram (mensaje + archivo .md). Devuelve True/False."""
+    txt = saga()
+    if not txt:
+        return False
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import bots as _b
+        ok = bool(_b.escribir(("🌍 LA SAGA DEL MUNDO\n\n" + txt)[:3900]))
+        try:
+            ok = bool(_b.enviar_documento(SAGA_F,
+                                          "📜 La saga completa del mundo de los goldfish")) or ok
+        except Exception:  # noqa: BLE001
+            pass
+        return ok
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def avanzar_si_toca(cada_seg=1800):
     """Si el mundo esta ACTIVO y paso el tiempo, avanza un turno solo."""
     d = _leer()

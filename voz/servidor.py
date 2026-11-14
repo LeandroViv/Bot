@@ -1837,6 +1837,20 @@ def _usar_herramienta(texto, historial=None):
             return _mundo.contar("voz")
         if _mundo.parece_contar(texto) and _mundo.existe():
             return _mundo.contar("voz")
+        # SAGA: la historia del mundo EN PROSA desde el principio (a pedido).
+        if _mundo.existe() and any(k in (texto or "").lower() for k in (
+                "saga", "historia del mundo", "contame la historia del mundo",
+                "narrativa del mundo", "el mundo desde el principio",
+                "narra el mundo", "narrame el mundo")):
+            try:
+                _sag = _mundo.saga()
+                if _sag:
+                    _mundo.enviar_saga()
+                    log("🌍 saga del mundo enviada")
+                    return ("Te mande la saga completa del mundo por Telegram. "
+                            + _sag[:600])
+            except Exception as _es:  # noqa: BLE001
+                log(f"saga fallo: {_es!r}")
         # RESUMEN del mundo: narrativo y/o grafico (a pedido).
         _tw = (texto or "").lower()
         _pide_resumen = (

@@ -142,6 +142,24 @@ def enviar_foto(ruta, caption="", chat=None, argv=None):
     return d.get("ok")
 
 
+def enviar_documento(ruta, caption="", chat=None, argv=None):
+    """Manda un DOCUMENTO (archivo .md/.txt) por el bot de mensajes."""
+    chat = chat or chat_mensaje(argv)
+    if not chat:
+        return False
+    tok = token_mensaje() if hay_bot_mensaje() else token_llamada()
+    try:
+        with open(ruta, "rb") as f:
+            datos = f.read()
+    except OSError:
+        return False
+    d = _post(tok, "sendDocument",
+              {"chat_id": chat, "caption": caption[:900]},
+              archivos={"document": (os.path.basename(ruta), datos)},
+              tipo_audio="text/markdown")
+    print(f"documento -> {chat}:", d.get("ok"))
+    return d.get("ok")
+
 
 def escribir(texto, chat=None, argv=None):
     """Escribe un mensaje proactivo por el bot de MENSAJES.

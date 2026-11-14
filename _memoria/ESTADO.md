@@ -1525,3 +1525,14 @@ El usuario: "que se le pueda dar en concreto".
 - BOT `/equipo <tema> [archivo]`: si hay ruta, revisa ESE archivo.
 - PROBADO: "equipo de codigo y revisa /workspace/voz/ajustes.py" -> Comite de
   Auditoria de Configuracion, menciona RANGOS/_DEF/guardar y da consenso.
+
+## SAGA DEL MUNDO EN PROSA (2026-11-13)
+El usuario: "si hay un archivo narrando lo del mundo goldfish desde principio en
+prosa envíame".
+- `mundo.saga()`: junta TODO (fundacion + cada turno con eventos) y el modelo lo
+  escribe como SAGA EN PROSA (parrafos corridos, rioplatense). Se guarda en
+  `memoria/mundo_saga.md`.
+- `mundo.enviar_saga()`: manda la saga por Telegram (mensaje + ARCHIVO .md).
+  `bots.enviar_documento()` (sendDocument).
+- Voz: "contame la historia del mundo / la saga" -> la manda. Bot: `/saga`.
+- PROBADO: saga de 2154 chars (turno 20) enviada (aviso + documento: True).

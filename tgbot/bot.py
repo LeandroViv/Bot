@@ -532,6 +532,25 @@ async def cmd_equipo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(_eqp.render(r, "texto")[:3900], parse_mode="Markdown")
 
 
+async def cmd_saga(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/saga -> narra la historia del mundo EN PROSA desde el principio."""
+    import mundo as _m
+    if not _m.existe():
+        await update.message.reply_text("No hay mundo todavia. Deci 'activa el mundo'.")
+        return
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    txt = _m.saga()
+    if not txt:
+        await update.message.reply_text("No pude armar la saga.")
+        return
+    await update.message.reply_text(txt[:3900])
+    try:
+        import bots as _b
+        _b.enviar_documento(_m.SAGA_F, "\U0001F4DC Saga completa del mundo de los goldfish")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/soy_msg -> (en el bot de MENSAJES) guarda tu chat para los avisos."""
     import bots as B
@@ -735,6 +754,7 @@ async def al_arrancar(app: Application):
             BotCommand("universidad", "Universidad de los Goldfish (on/off)"),
             BotCommand("estudiar", "Que los Goldfish estudien un tema"),
             BotCommand("mundo", "Mundo simulado de Goldfish (nuevo/turno/ver)"),
+            BotCommand("saga", "La saga del mundo en prosa (desde el principio)"),
             BotCommand("resumen", "Resumen del mundo (narrativo/grafico)"),
             BotCommand("debate", "Pensadores reales debaten un tema"),
             BotCommand("equipo", "Arma un equipo de goldfish con subdivisiones"),
@@ -775,6 +795,7 @@ def main():
     app.add_handler(CommandHandler("universidad", cmd_universidad))
     app.add_handler(CommandHandler("estudiar", cmd_estudiar))
     app.add_handler(CommandHandler("mundo", cmd_mundo))
+    app.add_handler(CommandHandler("saga", cmd_saga))
     app.add_handler(CommandHandler("resumen", cmd_resumen))
     app.add_handler(CommandHandler("debate", cmd_debate))
     app.add_handler(CommandHandler("equipo", cmd_equipo))
