@@ -427,6 +427,47 @@ def _entonacion_rioplatense(a, sr, texto, intensidad=1.0):
     return a
 
 
+def _bandas_log(n=24, f_lo=80.0, f_hi=8000.0):
+    """Frecuencias centrales de las bandas del VISOR (log-espaciadas)."""
+    import numpy as _np
+    if n < 2:
+        return [f_lo]
+    return list(_np.geomspace(f_lo, f_hi, n))
+
+
+def _espectro(a, sr, ganancias=None):
+    """VISOR DE ONDA: aplica una ENVOLVENTE ESPECTRAL editable.
+
+    `ganancias` = lista de dB (una por banda log de `_bandas_log()`). Interpola
+    entre bandas y multiplica el espectro -> sube/baja fundamental y armonicos
+    libremente (lo que el usuario mueve en el grafico de la GUI).
+    """
+    import numpy as _np
+    if not ganancias:
+        return a
+    n = len(a)
+    if n < 256:
+        return a
+    centros = _bandas_log(len(ganancias))
+    spec = _np.fft.rfft(a)
+    freqs = _np.fft.rfftfreq(n, 1.0 / sr)
+    # ganancia en dB por frecuencia (interpolada en log-frecuencia).
+    db = _np.interp(_np.log(_np.clip(freqs, 20, None)),
+                    _np.log(centros), ganancias, left=ganancias[0],
+                    right=ganancias[-1])
+    spec = spec * (10 ** (db / 20.0))
+    return _np.clip(_np.fft.irfft(spec, n=n), -1, 1)
+
+
+def _espectro_actual(ganancias=None):
+    """La envolvente espectral como lista de puntos (hz, db) para el grafico."""
+    g = ganancias if ganancias is not None else []
+    centros = _bandas_log(len(g)) if g else _bandas_log(24)
+    if g:
+        return [{"hz": int(c), "db": round(float(v), 1)} for c, v in zip(centros, g)]
+    return [{"hz": int(c), "db": 0.0} for c in centros]
+
+
 def _ecualizar(a, sr, bandas=None):
     """ECUALIZADOR por bandas en Hz: sube/baja cada armonico por separado.
 
@@ -905,6 +946,13 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                 a = _ecualizar(a, 22050, _b)
         except Exception as exc:
             print(f"  [ecualizar] fallo: {exc!r}")
+        # VISOR DE ONDA: envolvente espectral editable (fundamental + armonicos).
+        # Lo que el usuario mueve en el grafico se aplica aca (si esta activado).
+        try:
+            if aj.get("espectro_on", 1) and aj.get("espectro"):
+                a = _espectro(a, 22050, [float(x) for x in aj["espectro"]])
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [espectro] fallo: {exc!r}")
         pcm = (_np.clip(a, -1, 1) * 32767).astype(_np.int16).tobytes()
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
@@ -2443,6 +2491,44 @@ class Handler(BaseHTTPRequestHandler):
                         f"- (Receta de MI voz) {r}" for r in out.get("reglas", [])))
                 except Exception:  # noqa: BLE001
                     pass
+                self._enviar(200, json.dumps(out, ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/espectro":
+            # La envolvente espectral ACTUAL (para dibujar el visor de onda).
+            # Si viene ?texto=..., devuelve tambien el espectro REAL de esa frase.
+            try:
+                from urllib.parse import urlparse as _up, parse_qs as _pq
+                q = _pq(_up(self.path).query)
+                txt = (q.get("texto") or [""])[0].strip()
+                aj = _ajustes()
+                out = {"puntos": _espectro_actual(aj.get("espectro") or None),
+                       "on": aj.get("espectro_on", 1),
+                       "n": len(aj.get("espectro") or _bandas_log(24))}
+                if txt:
+                    # sintetizo y saco el espectro real (barras del visor).
+                    try:
+                        import numpy as _np, io as _io, wave as _w
+                        wav = sintetizar_edge(txt)
+                        if wav:
+                            w2 = _w.open(_io.BytesIO(wav))
+                            a = _np.frombuffer(w2.readframes(w2.getnframes()),
+                                               dtype=_np.int16).astype(_np.float32) / 32768.0
+                            spec = _np.abs(_np.fft.rfft(a))
+                            fr = _np.fft.rfftfreq(len(a), 1.0 / 22050)
+                            # promedio por banda log -> barras para el grafico.
+                            centros = _bandas_log(out["n"])
+                            barras = []
+                            for i, c in enumerate(centros):
+                                lo = centros[i - 1] if i > 0 else c * 0.7
+                                hi = centros[i + 1] if i < len(centros) - 1 else c * 1.4
+                                m = (fr >= lo) & (fr < hi)
+                                v = float(spec[m].mean()) if m.any() else 0.0
+                                barras.append(round(v, 2))
+                            mx = max(barras) or 1.0
+                            out["barras"] = [round(b / mx, 3) for b in barras]
+                    except Exception as _ee:  # noqa: BLE001
+                        out["error_espectro"] = str(_ee)
                 self._enviar(200, json.dumps(out, ensure_ascii=False))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))

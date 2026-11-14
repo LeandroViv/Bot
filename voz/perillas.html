@@ -42,6 +42,13 @@
   <textarea id="texto">Hola che, ¿cómo andás? Decime una cosa.</textarea>
 </div>
 
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">🌊 Visor de onda (fundamental + armónicos) — arrastrá para editar</span>
+    <button class="sec" onclick="espectroReset()">↺ plano</button></div>
+  <canvas id="onda" width="900" height="220" style="width:100%;background:#0e1219;border-radius:10px"></canvas>
+  <div class="hint">Las barras son el espectro de la frase de prueba; la LÍNEA es tu envolvente editable (0 dB = neutro). Lo que muevas se aplica y, si Guardás, lo usa el agente.</div>
+</div>
+
 <div class="bar">
   <button id="btnImitar" onclick="toggleImitar()">🔇 Voz imitada: OFF</button>
   <button onclick="guardar()">💾 Guardar</button>
@@ -77,6 +84,7 @@ async function cargar(){
   });
   pintarBandas();
   pintarImitar();
+  cargarEspectro();
 }
 function pintarBandas(){
   const c=document.getElementById("bandas"); c.innerHTML="";
@@ -115,7 +123,67 @@ async function probar(){
   const ab=await ctx.decodeAudioData(buf);
   const s=ctx.createBufferSource(); s.buffer=ab; s.connect(ctx.destination); s.start(0);
   document.getElementById("estado").textContent="Sonando 🔊";
+  cargarEspectro();
 }
+let ESP=[], BARRAS=[], arrastrando=false, idxDrag=-1;
+function centros(n){ const f0=80, f1=8000, out=[]; for(let i=0;i<n;i++){ out.push(f0*Math.pow(f1/f0, i/(n-1))); } return out; }
+function pintarOnda(){
+  const cv=document.getElementById("onda"); if(!cv) return;
+  const ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  // grilla 0dB al medio
+  const mid=H/2, rng=H/2-10;   // rango visual +-? dB -> mapeo -30..+30
+  ctx.strokeStyle="#2a3344"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+  // barras del espectro real
+  if(BARRAS && BARRAS.length){
+    const bw=W/BARRAS.length;
+    BARRAS.forEach((b,i)=>{ const h=(b||0)*(H-20); ctx.fillStyle="rgba(246,183,60,.25)";
+      ctx.fillRect(i*bw+1, H-10-h, bw-2, h); });
+  }
+  // envolvente editable (linea)
+  const n=ESP.length||24;
+  ctx.strokeStyle="#2ecc71"; ctx.lineWidth=2; ctx.beginPath();
+  ESP.forEach((db,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(db/30)*rng;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+  ESP.forEach((db,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(db/30)*rng;
+    ctx.fillStyle=(i===idxDrag)?"#fff":"#2ecc71"; ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill(); });
+}
+function espectroReset(){ ESP=ESP.map(()=>0); pintarOnda(); }
+function ondaXY(ev){
+  const cv=document.getElementById("onda"), r=cv.getBoundingClientRect();
+  const x=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;
+  const y=(ev.touches?ev.touches[0].clientY:ev.clientY)-r.top;
+  return {x:x*(cv.width/r.width), y:y*(cv.height/r.height)};
+}
+function ondaEdit(ev){
+  if(!arrastrando||!ESP.length) return;
+  const cv=document.getElementById("onda"), p=ondaXY(ev);
+  const n=ESP.length, i=Math.max(0,Math.min(n-1,Math.floor(p.x/(cv.width/n))));
+  const mid=cv.height/2, rng=cv.height/2-10;
+  ESP[i]=Math.round(Math.max(-30,Math.min(30, -(p.y-mid)/rng*30)));
+  idxDrag=i; pintarOnda();
+  // aplico en vivo (sin guardar): el server usa las perillas actuales al probar.
+  AJ.espectro=ESP.slice(); AJ.espectro_on=1;
+}
+async function cargarEspectro(){
+  try{ const r=await fetch("/espectro?texto="+encodeURIComponent(document.getElementById("texto").value||"hola che"));
+    const d=await r.json();
+    ESP=(d.puntos||[]).map(p=>p.db); BARRAS=d.barras||[];
+    if(!ESP.length) ESP=new Array(24).fill(0);
+  }catch(e){ ESP=new Array(24).fill(0); BARRAS=[]; }
+  pintarOnda();
+}
+document.addEventListener("DOMContentLoaded",()=>{
+  const cv=document.getElementById("onda"); if(!cv) return;
+  const down=(e)=>{ arrastrando=true; ondaEdit(e); e.preventDefault(); };
+  const move=(e)=>{ if(arrastrando){ ondaEdit(e); e.preventDefault(); } };
+  const up=()=>{ arrastrando=false; idxDrag=-1; pintarOnda(); };
+  cv.addEventListener("mousedown",down); cv.addEventListener("mousemove",move);
+  window.addEventListener("mouseup",up);
+  cv.addEventListener("touchstart",down,{passive:false}); cv.addEventListener("touchmove",move,{passive:false});
+  window.addEventListener("touchend",up);
+});
 async function imitar(){
   document.getElementById("estado").textContent="El goldfish esta abstrayendo tu voz…";
   const r=await fetch("/imitar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});

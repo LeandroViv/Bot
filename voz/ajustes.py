@@ -32,6 +32,11 @@ _DEF = {
     "adsr_ataque_ms": 0, "adsr_decay_ms": 0, "adsr_sustain": 1.0,
     "adsr_release_ms": 0,
     "imitador": 0.0,          # 0..1 cuanto copia tu cadencia (perfil)
+    # VISOR DE ONDA: envolvente espectral editable (fundamental + armonicos).
+    # Lista de ganancias en dB, una por banda log-espaciada de 80Hz a 8000Hz.
+    # Vacio = no cambia nada. El usuario lo mueve a mano en el grafico.
+    "espectro": [],
+    "espectro_on": 1,
 }
 
 # Rango de cada perilla (min, max, paso) para la GUI.

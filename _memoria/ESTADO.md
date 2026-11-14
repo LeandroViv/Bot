@@ -1536,3 +1536,20 @@ prosa envíame".
   `bots.enviar_documento()` (sendDocument).
 - Voz: "contame la historia del mundo / la saga" -> la manda. Bot: `/saga`.
 - PROBADO: saga de 2154 chars (turno 20) enviada (aviso + documento: True).
+
+## VISOR DE ONDA EDITABLE (fundamental + armonicos) (2026-11-13)
+El usuario: "que tenga un waveform view con fundamental mas armonicos que ponga
+el de perillas con la frase, y que pueda usarlo el agente si guardo lo modificado
+a mano moviendo libremente el grafico de waveform".
+- NUEVA perilla `espectro`: lista de dB por banda log (24 bandas, 80Hz-8kHz).
+  `espectro_on` la prende/apaga. Vacio = neutro.
+- `servidor._espectro()`: aplica la ENVOLVENTE ESPECTRAL editable (interpola en
+  log-frecuencia) -> sube/baja fundamental y armonicos. `_espectro_actual()` da
+  los puntos para el grafico. `_bandas_log()` las frecuencias.
+- Se aplica en `sintetizar_edge` (si `espectro_on` y hay `espectro`).
+- GUI `/perillas`: CANVAS "🌊 Visor de onda". Dibuja las BARRAS del espectro REAL
+  de la frase de prueba + la LINEA editable (arrastrable con mouse/touch). Boton
+  "plano" resetea. Lo que moves se aplica en vivo (probar) y si GUARDAS lo usa el
+  AGENTE (el server lee ajustes_voz.json).
+- Endpoint `GET /espectro?texto=...`: devuelve puntos + barras reales.
+- PROBADO: envolvente -> graves 64.7 vs 40.3 sin ella (cambia de verdad).
