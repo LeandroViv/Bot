@@ -1690,3 +1690,23 @@ reformula la regla; y que aplique a cualquier goldfish".
   contesta corto a menos que se le pida explicar un tema largo"); goldfish
   Logistica v3; correccion del usuario -> regla nueva en ambito "voz".
 - Archivos: `memoria/popper.jsonl` (con historia) + `memoria/popper.md` (legible).
+
+## POPPER: CONSENSO DE GOLDFISH + CRITICA AL AGENTE (2026-11-14)
+El usuario: (a) "mis correcciones que se cuenten unicamente si el consenso de
+goldfish las acepta"; (b) "que los goldfish critiquen al agente tambien y si
+encuentran falla en lo que dice el agente tambien se reformule regla".
+- (a) GATE DE CONSENSO: `popper.consenso_acepta(correccion)`. El ELEPHANT arma el
+  panel; cada goldfish VOTA (SI/NO + motivo) EN PARALELO y ademas el panel DEBATE
+  (se rectifican) + `egm.consensuar`. GANA LA MAYORIA (empate -> NO, conservador).
+  Recien si acepta, `desde_correccion` REFORMULA/CONJETURA. Si rechaza, no toca
+  nada y guarda la correccion en `memoria/popper_rechazadas.jsonl`.
+  OJO: el veredicto UNICO salia ruidoso (aceptaba la tonta y rechazaba la buena);
+  el VOTO POR MAYORIA es estable. Probado: validas 4-0 y 3-1; tontas 1-3 y 1-3.
+- (b) `popper.desde_critica_al_agente(criticas, respuesta)`: por cada critica del
+  panel, el modelo decide {"reformular"|"nueva"|"ninguna"}; si la regla vigente
+  del agente esta mal/incompleta -> REFORMULA; si la falla es general y no hay
+  regla -> CONJETURA una nueva. Probado: regla del medico v1 -> v3 (ir al medico
+  O llamar a emergencias segun gravedad), con las 2 refutaciones guardadas.
+- AMBOS van en HILO DE FONDO (daemon): el panel son varios LLM y NO pueden demorar
+  la respuesta del turno en curso.
+- `popper.rechazadas()` + `listar()` muestra las rechazadas (auditable).

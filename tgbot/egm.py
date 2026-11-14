@@ -611,14 +611,24 @@ def revisar(texto, respuesta, goldfish=None):
         _mej._agregar_leccion("\n".join(f"- (Goldfish) {c}" for c in criticas))
     except Exception:  # noqa: BLE001
         pass
-    # POPPER: cada critica es un EJEMPLO que puede refutar una REGLA vigente del
-    # goldfish que la hizo; si la contradice, la regla se REFORMULA (no se tira).
+    # POPPER (a): cada critica es un EJEMPLO que puede refutar una REGLA vigente
+    # del goldfish que la hizo; si la contradice, la regla se REFORMULA.
+    # POPPER (b): ademas, el panel critico lo que DIJO EL AGENTE: si marca una
+    # falla, se REFORMULA (o se crea) la REGLA DEL AGENTE. Va en HILO DE FONDO
+    # (varios LLM) para NO demorar la respuesta del turno en curso.
+    def _popper_fondo():
+        try:
+            import popper as _pop
+            for _c in criticas:
+                _nom = _c.split("]")[0].lstrip("[") if _c.startswith("[") else "panel"
+                _txt = _c.split("]", 1)[1].strip() if "]" in _c else _c
+                _pop.asimilar(f"goldfish:{_nom}", [_txt], "critica del panel EGM")
+            _pop.desde_critica_al_agente(criticas, respuesta)
+        except Exception:  # noqa: BLE001
+            pass
     try:
-        import popper as _pop
-        for _c in criticas:
-            _nom = _c.split("]")[0].lstrip("[") if _c.startswith("[") else "panel"
-            _txt = _c.split("]", 1)[1].strip() if "]" in _c else _c
-            _pop.asimilar(f"goldfish:{_nom}", [_txt], "critica del panel EGM")
+        import threading as _th
+        _th.Thread(target=_popper_fondo, daemon=True).start()
     except Exception:  # noqa: BLE001
         pass
     # APRENDE: guardo el caso con la correccion del Goldfish.

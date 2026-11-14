@@ -136,12 +136,25 @@ def registrar(canal, pedido, respuesta):
                     f"- En '{canal}', cuando pidio: \"{c.get('pedido','')[:120]}\" "
                     f"conteste: \"{c.get('respuesta','')[:120]}\" y me corrigio: "
                     f"\"{pedido[:120]}\". Proxima vez, tener en cuenta eso.")
-                # POPPER: la correccion es un EJEMPLO que refuta una REGLA. Si
-                # hay una regla del ambito que contradice, se REFORMULA; si no
-                # hay ninguna, se CONJETURA una nueva (asi el saber crece).
+                # POPPER: la correccion es un EJEMPLO que refuta una REGLA,
+                # pero NO cuenta sola: un CONSENSO DE GOLDFISH la tiene que
+                # ACEPTAR (debaten y deciden). Si acepta, se REFORMULA la regla
+                # que contradice o se CONJETURA una nueva; si no, no se toca nada.
+                # Va en un HILO DE FONDO: el panel debate (varios LLM) y NO puede
+                # demorar la respuesta del turno en curso.
+                _ctx = (f"pedido: {c.get('pedido','')[:200]}"
+                        f" | respuesta: {c.get('respuesta','')[:200]}")
+
+                def _popper_en_fondo():
+                    try:
+                        import popper as _pop
+                        _pop.desde_correccion(canal, pedido, contexto=_ctx)
+                    except Exception:  # noqa: BLE001
+                        pass
+
                 try:
-                    import popper as _pop
-                    _pop.desde_correccion(canal, pedido)
+                    import threading as _th
+                    _th.Thread(target=_popper_en_fondo, daemon=True).start()
                 except Exception:  # noqa: BLE001
                     pass
                 break
