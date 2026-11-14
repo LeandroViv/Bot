@@ -146,6 +146,28 @@ def _silabas_del_texto(texto):
     return out
 
 
+def _f0_segmento(trozo, sr):
+    """Estima la FRECUENCIA FUNDAMENTAL (f0) de un trozo de audio (Hz).
+
+    Usa autocorrelacion (robusta para voz). Devuelve 0 si no puede.
+    """
+    import numpy as _np
+    if trozo is None or len(trozo) < 128:
+        return 0.0
+    x = trozo - float(_np.mean(trozo))
+    if float(_np.abs(x).max()) < 1e-6:
+        return 0.0
+    ac = _np.correlate(x, x, mode="full")[len(x) - 1:]
+    lo = int(sr / 400.0)      # 400 Hz max
+    hi = min(int(sr / 60.0), len(ac) - 1)   # 60 Hz min
+    if hi <= lo:
+        return 0.0
+    idx = int(_np.argmax(ac[lo:hi])) + lo
+    if ac[idx] <= 0:
+        return 0.0
+    return round(float(sr / idx), 1)
+
+
 def _perfil_palabras(a, sr, texto):
     """ENERGIA y RITMO por PALABRA: mide cada palabra (db y duracion).
 
@@ -173,7 +195,8 @@ def _perfil_palabras(a, sr, texto):
         db = 20 * _np.log10(rms)
         out.append({"palabra": pal, "db": round(db, 1),
                     "dur_ms": round((fin - ini) / sr * 1000, 1),
-                    "sils": contar_silabas(pal)})
+                    "sils": contar_silabas(pal),
+                    "f0": _f0_segmento(trozo, sr)})
     return out
 
 
@@ -214,7 +237,8 @@ def _perfil_silabas(a, sr, texto):
         rms = float(_np.sqrt((trozo ** 2).mean()) + 1e-9)
         db = 20 * _np.log10(rms)
         out.append({"silaba": sil, "db": round(db, 1),
-                    "dur_ms": round((fin - ini) / sr * 1000, 1)})
+                    "dur_ms": round((fin - ini) / sr * 1000, 1),
+                    "f0": _f0_segmento(trozo, sr)})
     return out
 
 
@@ -256,6 +280,7 @@ def analizar(archivo, texto=None):
             "armonicos_hz": [int(x) for x in picos],
             "silabas_perfil": sil_perfil,
             "palabras_perfil": pal_perfil,
+            "f0": _f0_segmento(a, sr),
             "intencion": intencion}
 
 
@@ -307,7 +332,7 @@ def reglas_silabas():
         return {"reglas": [], "por_silaba": {}}
     # acumulo por silaba: db y dur
     from collections import defaultdict
-    acc = defaultdict(lambda: {"db": [], "dur": []})
+    acc = defaultdict(lambda: {"db": [], "dur": [], "f0": []})
     for p in datos:
         for s in p["silabas_perfil"]:
             k = s.get("silaba", "")[:6]
@@ -315,19 +340,26 @@ def reglas_silabas():
                 continue
             acc[k]["db"].append(s.get("db", 0))
             acc[k]["dur"].append(s.get("dur_ms", 0))
+            if s.get("f0"):
+                acc[k]["f0"].append(s["f0"])
     # promedios globales para comparar.
     import statistics as st
     todos_db = [d for v in acc.values() for d in v["db"]]
     todos_dur = [d for v in acc.values() for d in v["dur"]]
+    todos_f0 = [d for v in acc.values() for d in v["f0"]]
     db_med = st.mean(todos_db) if todos_db else 0
     dur_med = st.mean(todos_dur) if todos_dur else 1
+    f0_med = st.mean(todos_f0) if todos_f0 else 0
     por_silaba = {}
     for k, v in acc.items():
         if len(v["db"]) < 2:
             continue
         d = st.mean(v["db"]); du = st.mean(v["dur"]) or 1
+        fs = st.mean(v["f0"]) if v["f0"] else 0
         por_silaba[k] = {"db": round(d - db_med, 1),
-                         "rapidez": round(dur_med / du, 2)}
+                         "rapidez": round(dur_med / du, 2),
+                         "f0": round(fs, 1),
+                         "f0_rel": round(fs - f0_med, 1) if (fs and f0_med) else 0}
     reglas = []
     if por_silaba:
         # MAS RAPIDAS (dur menor -> rapidez>1) y MAS LENTAS.
@@ -347,7 +379,18 @@ def reglas_silabas():
         if debiles:
             reglas.append("Bajo el VOLUMEN en: "
                           + ", ".join(f"'{k}'" for k, _ in debiles))
-        reglas.append("El volumen y el ritmo VARIAN silaba a silaba (no es uniforme).")
+        # f0: que silabas digo MAS AGUDAS / MAS GRAVES.
+        agudas = sorted([x for x in por_silaba.items() if x[1].get("f0")],
+                        key=lambda x: -x[1]["f0"])[:3]
+        graves = sorted([x for x in por_silaba.items() if x[1].get("f0")],
+                        key=lambda x: x[1]["f0"])[:2]
+        if agudas:
+            reglas.append("Digo mas AGUDO (f0 alta): "
+                          + ", ".join(f"'{k}' ({v['f0']}Hz)" for k, v in agudas))
+        if graves:
+            reglas.append("Digo mas GRAVE (f0 baja): "
+                          + ", ".join(f"'{k}' ({v['f0']}Hz)" for k, v in graves))
+        reglas.append("El volumen, el ritmo y el TONO VARIAN silaba a silaba.")
     return {"reglas": reglas, "por_silaba": por_silaba}
 
 
@@ -366,8 +409,8 @@ def reglas_palabras():
         return {"reglas": [], "por_palabra": {}, "por_intencion": {}}
     from collections import defaultdict
     import statistics as st
-    acc = defaultdict(lambda: {"db": [], "dur": []})
-    por_int = defaultdict(lambda: {"db": [], "ritmo": []})
+    acc = defaultdict(lambda: {"db": [], "dur": [], "f0": []})
+    por_int = defaultdict(lambda: {"db": [], "ritmo": [], "f0": []})
     todos_db, todos_dur = [], []
     for p in datos:
         for w in p["palabras_perfil"]:
@@ -376,11 +419,15 @@ def reglas_palabras():
                 continue
             acc[k]["db"].append(w.get("db", 0))
             acc[k]["dur"].append(w.get("dur_ms", 0))
+            if w.get("f0"):
+                acc[k]["f0"].append(w["f0"])
             todos_db.append(w.get("db", 0))
             todos_dur.append(w.get("dur_ms", 0))
         it = p.get("intencion") or "afirmacion"
         por_int[it]["db"].append(p.get("db", 0))
         por_int[it]["ritmo"].append(p.get("ritmo_silabas_seg", 0))
+        if p.get("f0"):
+            por_int[it]["f0"].append(p["f0"])
     db_med = st.mean(todos_db) if todos_db else 0
     dur_med = st.mean(todos_dur) if todos_dur else 1
     por_palabra = {}
@@ -388,15 +435,18 @@ def reglas_palabras():
         if len(v["db"]) < 2:
             continue
         d = st.mean(v["db"]); du = st.mean(v["dur"]) or 1
+        fs = st.mean(v["f0"]) if v["f0"] else 0
         por_palabra[k] = {"db": round(d - db_med, 1),
-                          "rapidez": round(dur_med / du, 2)}
+                          "rapidez": round(dur_med / du, 2),
+                          "f0": round(fs, 1)}
     por_intencion = {}
     for k, v in por_int.items():
         if not v["db"]:
             continue
         por_intencion[k] = {"db": round(st.mean(v["db"]), 1),
                             "ritmo": round(st.mean([x for x in v["ritmo"] if x]), 2)
-                            if any(v["ritmo"]) else 0}
+                            if any(v["ritmo"]) else 0,
+                            "f0": round(st.mean(v["f0"]), 1) if v["f0"] else 0}
     reglas = []
     if por_palabra:
         fuertes = sorted(por_palabra.items(), key=lambda x: -x[1]["db"])[:3]
@@ -406,9 +456,15 @@ def reglas_palabras():
         if bajas:
             reglas.append("Digo mas BAJO: " + ", ".join(f"'{k}'" for k, _ in bajas))
         reglas.append("Digo mas RAPIDO: " + ", ".join(f"'{k}'" for k, _ in rapidas))
+        agudas = sorted([x for x in por_palabra.items() if x[1].get("f0")],
+                        key=lambda x: -x[1]["f0"])[:3]
+        if agudas:
+            reglas.append("Digo mas AGUDO: "
+                          + ", ".join(f"'{k}' ({v['f0']}Hz)" for k, v in agudas))
     if por_intencion:
         for it, v in por_intencion.items():
-            reglas.append(f"En {it}: volumen ~{v['db']} dB, ritmo ~{v['ritmo']} sil/seg")
+            reglas.append(f"En {it}: volumen ~{v['db']} dB, ritmo ~{v['ritmo']} "
+                          f"sil/seg, f0 ~{v.get('f0', 0)} Hz")
     return {"reglas": reglas, "por_palabra": por_palabra,
             "por_intencion": por_intencion}
 

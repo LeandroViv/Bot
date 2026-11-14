@@ -551,6 +551,20 @@ async def cmd_saga(update: Update, context: ContextTypes.DEFAULT_TYPE):
         pass
 
 
+async def cmd_congreso(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/congreso <tema> -> un congreso de goldfish: comisiones + conocimiento util."""
+    import congreso as _c
+    partes = (update.message.text or "").split(maxsplit=1)
+    if len(partes) < 2 or len(partes[1].strip()) < 3:
+        await update.message.reply_text(
+            "Decime el tema del congreso:\n`/congreso la energia solar`")
+        return
+    tema = partes[1].strip()
+    await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
+    r = _c.sesionar(tema)
+    await update.message.reply_text(_c.render(r, "texto")[:3900], parse_mode="Markdown")
+
+
 async def cmd_soy_msg(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/soy_msg -> (en el bot de MENSAJES) guarda tu chat para los avisos."""
     import bots as B
@@ -758,6 +772,7 @@ async def al_arrancar(app: Application):
             BotCommand("resumen", "Resumen del mundo (narrativo/grafico)"),
             BotCommand("debate", "Pensadores reales debaten un tema"),
             BotCommand("equipo", "Arma un equipo de goldfish con subdivisiones"),
+            BotCommand("congreso", "Congreso de goldfish sobre un tema"),
             BotCommand("depurar", "Depurar reglas causales flojas"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
             BotCommand("codigo", "Que los Goldfish miren el codigo"),
@@ -799,6 +814,7 @@ def main():
     app.add_handler(CommandHandler("resumen", cmd_resumen))
     app.add_handler(CommandHandler("debate", cmd_debate))
     app.add_handler(CommandHandler("equipo", cmd_equipo))
+    app.add_handler(CommandHandler("congreso", cmd_congreso))
     app.add_handler(CommandHandler("depurar", cmd_depurar))
     app.add_handler(CommandHandler("codigo", cmd_codigo))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))

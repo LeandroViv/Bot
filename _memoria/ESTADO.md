@@ -1641,3 +1641,22 @@ El usuario: "que pueda aplicar el crossfade si".
 - Aplicado en `_arm_dibujos` (dibujo por tramos) y en `_pitch_tramo`.
 - GUI: campo "crossfade" (ms) en el panel "✏️ Dibujar la onda".
 - PROBADO: la union se funde (largo 44100 -> 42336 con xfade 80ms en 2 tramos).
+
+## f0 POR SILABA/PALABRA/INTENCION + CONGRESO DE GOLDFISH (2026-11-13)
+El usuario: "que tambien tome muestras de mis frecuencias fundamentales segun
+silaba/palabra/intencion sin hardcodear; que los goldfish abstraigan reglas de
+eso; que pueda llamar a un CONGRESO de goldfish segun el tema y que generen
+conocimiento utilizable".
+- `perfil_voz._f0_segmento(trozo, sr)`: estima la f0 por AUTOCORRELACION.
+- `analizar()` guarda `f0` global y `f0` por SILABA y por PALABRA; `reglas_silabas`
+  y `reglas_palabras` suman reglas de TONO ("digo mas AGUDO/GRAVE ... Hz") y por
+  intencion (f0 por intencion). Todo ABSTRACCION del goldfish (sin hardcodear).
+- NUEVO `tgbot/congreso.py`: "convoca un congreso sobre X" -> el MODELO arma las
+  COMISIONES; cada una aporta PONENCIAS + CONCLUSIONES (en BATCH); el SECRETARIO
+  destila CONOCIMIENTO UTILIZABLE (definiciones/reglas/pasos) que se GUARDA en
+  universidad + mejora -> los goldfish lo usan despues.
+- Voz: "convoca un congreso sobre X". Bot: /congreso <tema>.
+- PROBADO: congreso energia solar -> 4 comisiones con conclusiones; f0 por silaba
+  (ro 219Hz, ca 200Hz, che 120Hz) y reglas de tono.
+- NOTA: la f0 GLOBAL en audio con tono variable puede dar subarmonico (estimador
+  simple); la f0 por segmento (silaba/palabra) es la buena.

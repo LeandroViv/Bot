@@ -2188,6 +2188,17 @@ def _usar_herramienta(texto, historial=None):
                     return _eqp.render(_r, "voz")[:1200]
         except Exception as _ee:  # noqa: BLE001
             log(f"equipos fallo: {_ee!r}")
+        # CONGRESO DE GOLDFISH: "convoca un congreso sobre X" -> comisiones +
+        # conocimiento utilizable que queda guardado.
+        try:
+            import congreso as _cong
+            if _cong.parece_congreso(texto):
+                _tema = _cong.tema_de(texto) or "un tema general"
+                _r = _cong.sesionar(_tema)
+                log(f"🏛️ congreso sobre '{_tema}': {len(_r.get('acta', []))} comisiones")
+                return _cong.render(_r, "voz")[:1200]
+        except Exception as _ec:  # noqa: BLE001
+            log(f"congreso fallo: {_ec!r}")
         if _uni.parece_activacion(texto):
             _uni.activar()
             _r = _uni.estudiar()   # ya arranca a estudiar un tema
