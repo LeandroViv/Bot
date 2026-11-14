@@ -1583,3 +1583,20 @@ resintetizar".
 - Boton "🔁 Resintetizar" (= probar): re-sintetiza con lo editado y suena.
 - PROBADO: bajar 40 muestras del medio -> energia del medio 309 vs 1029 sin osc.
 - Todo se aplica al AGENTE al Guardar (ajustes_voz.json).
+
+## PITCH POR TRAMO + ONDA POR ARMONICO (2026-11-13)
+El usuario: "el pitch tambien; una onda para la fundamental y una por armonico
+segun la cantidad elegida".
+- NUEVA perilla `pitch_tramo`: factores de tono (0.5..2, 1=neutro) por TRAMO.
+  `servidor._pitch_tramo()` estira/comprime cada tramo -> sube/baja el TONO en el
+  tiempo (no global). `pitch_tramo_on`.
+- NUEVA perilla `arm_ondas`: una envolvente de AMPLITUD por ARMONICO (lista de
+  listas; [0]=fundamental, [1]=1er armonico...). `servidor._arm_ondas()` detecta
+  f0 y MODIFICA la banda de cada armonico (suma el cambio, no reemplaza). 16 max.
+  `arm_ondas_on`.
+- GUI: canvas "🎵 Pitch por tramo" (naranja, tramos 2-64) + "🎚️ Onda por armonico"
+  (una canvas por armonico segun la cantidad elegida; fundamental azul, resto
+  verde). Todo arrastrable.
+- PROBADO: pitch por tramo -> f0 varia por tramo (98/108/69 vs natural); arm_ondas
+  -> cambia la energia del 2do armonico (ratio 0.53 vs 0.95).
+- Todo se aplica al AGENTE al Guardar.

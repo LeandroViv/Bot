@@ -435,6 +435,68 @@ def _bandas_log(n=24, f_lo=80.0, f_hi=8000.0):
     return list(_np.geomspace(f_lo, f_hi, n))
 
 
+def _pitch_tramo(a, env=None):
+    """PITCH POR TRAMO: cambia el TONO a lo largo del tiempo.
+
+    `env` = factores de pitch (0.5..2, 1=neutro) por tramo. Estira/comprime cada
+    tramo (re-muestreo) -> sube/baja el tono en ese tramo. NO es global.
+    """
+    import numpy as _np
+    if not env or a is None or len(a) < 8:
+        return a
+    n = len(a)
+    tramos = len(env)
+    largo = n // tramos
+    out = []
+    for k in range(tramos):
+        ini = k * largo
+        fin = ini + largo if k < tramos - 1 else n
+        trozo = a[ini:fin]
+        f = max(0.5, min(2.0, float(env[k])))
+        if abs(f - 1.0) > 0.01 and len(trozo) > 2:
+            m = max(1, int(len(trozo) / f))
+            idx = _np.clip((_np.arange(m) * f).astype(int), 0, len(trozo) - 1)
+            trozo = trozo[idx]
+        out.append(trozo)
+    return _np.clip(_np.concatenate(out), -1, 1)
+
+
+def _arm_ondas(a, sr, ondas=None):
+    """ONDAS POR ARMONICO: una envolvente de amplitud por armonico.
+
+    `ondas` = lista de listas; `ondas[0]` es la FUNDAMENTAL, `ondas[1]` el 1er
+    armonico (2x f0), etc. Cada una modula la energia de ESA banda en el tiempo
+    (via filtro pasa-banda + envolvente). Vacio = no cambia nada.
+    """
+    import numpy as _np
+    if not ondas or a is None or len(a) < 256:
+        return a
+    n = len(a)
+    spec = _np.fft.rfft(a)
+    freqs = _np.fft.rfftfreq(n, 1.0 / sr)
+    # f0 estimada: pico del espectro.
+    f0 = float(freqs[int(_np.argmax(_np.abs(spec)[1:])) + 1]) if len(spec) > 2 else 150.0
+    f0 = max(60.0, min(400.0, f0))
+    out = _np.array(a, dtype=_np.float64)
+    for h, env in enumerate(ondas[:16]):
+        if not env:
+            continue
+        centro = f0 * (h + 1)
+        ancho = max(60.0, centro * 0.4)
+        mask = (_np.abs(freqs - centro) <= ancho)
+        if not mask.any():
+            continue
+        s2 = _np.zeros_like(spec)
+        s2[mask] = spec[mask]
+        banda = _np.fft.irfft(s2, n=n)
+        # envolvente de amplitud en el tiempo para esta banda.
+        xs = _np.linspace(0, 1, len(env))
+        g = _np.interp(_np.linspace(0, 1, n), xs, [float(x) for x in env])
+        # MODIFICO la banda (sumo el cambio), no reemplazo todo el sonido.
+        out += banda * (g - 1.0)
+    return _np.clip(out, -1, 1)
+
+
 def _osc(a, env=None):
     """OSCILOSCOPIO: aplica una ENVOLVENTE DE AMPLITUD en el tiempo.
 
@@ -974,6 +1036,19 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                 a = _osc(a, [float(x) for x in aj["osc"]])
         except Exception as exc:  # noqa: BLE001
             print(f"  [osc] fallo: {exc!r}")
+        # ONDAS POR ARMONICO: cada armonico con su propia envolvente de amplitud.
+        try:
+            if aj.get("arm_ondas_on", 1) and aj.get("arm_ondas"):
+                a = _arm_ondas(a, 22050, [[float(x) for x in env]
+                                          for env in aj["arm_ondas"]])
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [arm_ondas] fallo: {exc!r}")
+        # PITCH POR TRAMO: cambia el tono a lo largo del tiempo.
+        try:
+            if aj.get("pitch_tramo_on", 1) and aj.get("pitch_tramo"):
+                a = _pitch_tramo(a, [float(x) for x in aj["pitch_tramo"]])
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [pitch_tramo] fallo: {exc!r}")
         pcm = (_np.clip(a, -1, 1) * 32767).astype(_np.int16).tobytes()
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:

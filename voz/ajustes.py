@@ -41,6 +41,13 @@ _DEF = {
     # Lista de puntos que el usuario mueve libremente en el grafico de la onda.
     "osc": [],
     "osc_on": 1,
+    # PITCH POR TRAMO: factor de tono a lo largo del tiempo (0.5..2, 1 = neutro).
+    "pitch_tramo": [],
+    "pitch_tramo_on": 1,
+    # ONDAS POR ARMONICO: una envolvente de amplitud por armonico (cada una lista
+    # de muestras 0..2). La [0] es la fundamental. Vacio = no cambia nada.
+    "arm_ondas": [],
+    "arm_ondas_on": 1,
 }
 
 # Rango de cada perilla (min, max, paso) para la GUI.

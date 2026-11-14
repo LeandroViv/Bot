@@ -63,6 +63,23 @@
   <div class="hint">Cian = onda real (fundamental+armónicos). Magenta = tu EDICIÓN por muestra. Arrastrá libremente: cada punto es una muestra. Resintetizá para escucharlo (y Guardá para que lo use el agente).</div>
 </div>
 
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">🎵 Pitch por tramo (tono en el tiempo)</span>
+    <span>
+      <label class="hint">tramos: <input type="number" id="ntram" value="12" min="2" max="64" style="width:56px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"></label>
+      <button class="sec" onclick="pitchReset()">↺ plano</button>
+    </span></div>
+  <canvas id="pitch" width="900" height="160" style="width:100%;background:#0b1220;border-radius:10px"></canvas>
+  <div class="hint">Naranja = tu curva de TONO (0.5 grave .. 2 agudo; 1 = neutro). Arrastrá para subir/bajar el pitch en cada tramo.</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">🎚️ Onda por armónico (fundamental + cada armónico)</span>
+    <button class="sec" onclick="armReset()">↺ plano</button></div>
+  <div id="armdiv"></div>
+  <div class="hint">Una onda por armónico según la cantidad elegida arriba. La 1ª es la FUNDAMENTAL; las siguientes, los armónicos. Arrastrá cada una.</div>
+</div>
+
 <div class="bar">
   <button id="btnImitar" onclick="toggleImitar()">🔇 Voz imitada: OFF</button>
   <button onclick="guardar()">💾 Guardar</button>
@@ -99,6 +116,10 @@ async function cargar(){
   pintarBandas();
   pintarImitar();
   cargarEspectro();
+  const _narm=parseInt((document.getElementById("narm")||{}).value||"24");
+  const _npts=parseInt((document.getElementById("npts")||{}).value||"120");
+  if(!PITCH.length) PITCH=new Array(parseInt((document.getElementById("ntram")||{}).value||"12")).fill(1);
+  pintarPitch(); armInit(_narm,_npts);
 }
 function pintarBandas(){
   const c=document.getElementById("bandas"); c.innerHTML="";
@@ -226,6 +247,75 @@ async function cargarEspectro(){
   }catch(e){ ESP=new Array(narm).fill(0); BARRAS=[]; ONDA=[]; if(!AJ.osc||!AJ.osc.length) OSC=new Array(npts).fill(1); }
   pintarOnda(); pintarOsc();
 }
+// --- PITCH POR TRAMO ---
+let PITCH=[], arrPitch=false, idxPitch=-1;
+function pintarPitch(){
+  const cv=document.getElementById("pitch"); if(!cv) return;
+  const ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const mid=H/2;
+  ctx.strokeStyle="#243b55"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+  const n=PITCH.length||12;
+  ctx.strokeStyle="#fb923c"; ctx.lineWidth=2.5; ctx.beginPath();
+  PITCH.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-8);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+  PITCH.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-8);
+    ctx.fillStyle=(i===idxPitch)?"#fff":"#fdba74"; ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill(); });
+}
+function pitchReset(){ PITCH=PITCH.map(()=>1); AJ.pitch_tramo=[]; pintarPitch(); }
+function pitchEdit(ev){
+  if(!arrPitch||!PITCH.length) return;
+  const cv=document.getElementById("pitch"), p=ondaXY("pitch",ev);
+  const n=PITCH.length, i=Math.max(0,Math.min(n-1,Math.floor(p.x/(cv.width/n))));
+  const mid=cv.height/2;
+  PITCH[i]=Math.round(Math.max(0.5,Math.min(2, 1-(p.y-mid)/(mid-8)))*100)/100;
+  idxPitch=i; pintarPitch(); AJ.pitch_tramo=PITCH.slice(); AJ.pitch_tramo_on=1;
+}
+// --- ONDA POR ARMONICO ---
+let ARM=[], arrArm=-1, idxArm=-1;
+function pintarArm(){
+  const div=document.getElementById("armdiv"); if(!div) return;
+  ARM.forEach((env,hi)=>{
+    let cv=document.getElementById("armc_"+hi);
+    if(!cv){ cv=document.createElement("canvas"); cv.id="armc_"+hi; cv.width=900; cv.height=90;
+      cv.style="width:100%;background:#0b1220;border-radius:8px;margin-bottom:6px";
+      const lbl=document.createElement("div"); lbl.className="hint";
+      lbl.textContent=(hi===0)?"Fundamental":"Armonico "+(hi+1);
+      div.appendChild(lbl); div.appendChild(cv);
+      const down=(e)=>{ arrArm=hi; armEdit(hi,e); e.preventDefault(); };
+      const move=(e)=>{ if(arrArm===hi) armEdit(hi,e); };
+      const up=()=>{ arrArm=-1; };
+      cv.addEventListener("mousedown",down); cv.addEventListener("mousemove",move);
+      window.addEventListener("mouseup",up);
+      cv.addEventListener("touchstart",down,{passive:false}); cv.addEventListener("touchmove",move,{passive:false});
+      window.addEventListener("touchend",up);
+    }
+    const ctx=cv.getContext("2d"), W=cv.width, H=cv.height, mid=H/2;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle="#243b55"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+    const n=env.length||40;
+    const col=(hi===0)?"#38bdf8":"#34d399";
+    ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath();
+    env.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-6);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+  });
+}
+function armEdit(hi,ev){
+  const cv=document.getElementById("armc_"+hi); if(!cv) return;
+  const env=ARM[hi], p=ondaXY("armc_"+hi,ev);
+  const n=env.length, i=Math.max(0,Math.min(n-1,Math.floor(p.x/(cv.width/n))));
+  const mid=cv.height/2;
+  env[i]=Math.round(Math.max(0,Math.min(2, 1-(p.y-mid)/(mid-6)))*100)/100;
+  idxArm=i; AJ.arm_ondas=ARM.map(e=>e.slice()); AJ.arm_ondas_on=1; pintarArm();
+}
+function armReset(){ ARM=ARM.map(()=>new Array(ARM[0]?ARM[0].length:40).fill(1)); AJ.arm_ondas=[]; pintarArm(); }
+function armInit(narm,npts){
+  const div=document.getElementById("armdiv"); if(div) div.innerHTML="";
+  ARM=[]; for(let i=0;i<narm;i++) ARM.push(new Array(npts).fill(1));
+  pintarArm();
+}
 document.addEventListener("DOMContentLoaded",()=>{
   const bindOnda=(id,setDrag,editFn)=>{
     const cv=document.getElementById(id); if(!cv) return;
@@ -239,9 +329,12 @@ document.addEventListener("DOMContentLoaded",()=>{
   };
   bindOnda("onda",(v)=>arrastrando=v, ondaEdit);
   bindOnda("osc",(v)=>arrastrandoOsc=v, oscEdit);
-  const na=document.getElementById("narm"); if(na) na.onchange=cargarEspectro;
+  bindOnda("pitch",(v)=>arrPitch=v, pitchEdit);
+  const na=document.getElementById("narm"); if(na) na.onchange=()=>{ cargarEspectro(); armInit(parseInt(na.value||"24"), parseInt((document.getElementById("npts")||{}).value||"120")); };
   const np=document.getElementById("npts");
   if(np) np.onchange=()=>{ OSC=new Array(parseInt(np.value||"120")).fill(1); AJ.osc=[]; cargarEspectro(); };
+  const nt=document.getElementById("ntram");
+  if(nt) nt.onchange=()=>{ PITCH=new Array(parseInt(nt.value||"12")).fill(1); AJ.pitch_tramo=[]; pintarPitch(); };
 });
 async function imitar(){
   document.getElementById("estado").textContent="El goldfish esta abstrayendo tu voz…";
