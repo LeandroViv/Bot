@@ -88,6 +88,7 @@
   <div class="row"><span class="name">✏️ Dibujar la onda (fundamental + cada armónico)</span>
     <span>
       <label class="hint">tramos: <input type="number" id="dibntram" value="1" min="1" max="16" style="width:52px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"></label>
+      <label class="hint">crossfade: <input type="number" id="xfadems" value="40" min="0" max="300" style="width:60px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"> ms</label>
       <button class="sec" onclick="dibReset()">↺ sin dibujo</button>
       <label class="hint"><input type="checkbox" id="dibon"> aplicar dibujo</label>
     </span></div>
@@ -408,6 +409,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   const fh=document.getElementById("f0hz"); if(fh) fh.oninput=()=>{ AJ.f0_hz=parseFloat(fh.value||"150"); };
   const do_=document.getElementById("dibon"); if(do_) do_.onchange=()=>{ AJ.arm_dibujos_on=do_.checked?1:0; };
   const dt=document.getElementById("dibntram"); if(dt) dt.onchange=()=>{ dibInit(parseInt((document.getElementById("narm")||{}).value||"24"), parseInt((document.getElementById("npts")||{}).value||"120")); };
+  const xf=document.getElementById("xfadems"); if(xf) xf.oninput=()=>{ AJ.xfade_ms=parseFloat(xf.value||"40"); };
   const np=document.getElementById("npts");
   if(np) np.onchange=()=>{ OSC=new Array(parseInt(np.value||"120")).fill(1); AJ.osc=[]; cargarEspectro(); };
   const nt=document.getElementById("ntram");

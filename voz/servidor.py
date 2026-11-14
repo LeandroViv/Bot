@@ -435,11 +435,36 @@ def _bandas_log(n=24, f_lo=80.0, f_hi=8000.0):
     return list(_np.geomspace(f_lo, f_hi, n))
 
 
-def _pitch_tramo(a, env=None):
+def _xfade_tramos(tramos, sr, xfade_ms=40):
+    """CROSSFADE entre tramos: funde el final de un tramo con el inicio del otro.
+
+    `tramos` = lista de arrays de audio (uno por tramo). Aplica una rampa cruzada
+    de `xfade_ms` milisegundos en cada union -> no se nota el corte de timbre.
+    """
+    import numpy as _np
+    if len(tramos) < 2 or xfade_ms <= 0:
+        return tramos
+    xf = int(sr * xfade_ms / 1000.0)
+    out = [tramos[0]]
+    for k in range(1, len(tramos)):
+        prev, act = out[-1], tramos[k]
+        m = min(xf, len(prev) // 2, len(act) // 2)
+        if m < 4:
+            out.append(act)
+            continue
+        # rampa lineal 0..1 en la union.
+        r = _np.linspace(0.0, 1.0, m)
+        out[-1] = _np.concatenate([prev[:-m], prev[-m:] * (1 - r) + act[:m] * r])
+        out.append(act[m:])
+    return out
+
+
+def _pitch_tramo(a, env=None, xfade_ms=40):
     """PITCH POR TRAMO: cambia el TONO a lo largo del tiempo.
 
     `env` = factores de pitch (0.5..2, 1=neutro) por tramo. Estira/comprime cada
     tramo (re-muestreo) -> sube/baja el tono en ese tramo. NO es global.
+    Aplica CROSSFADE en las uniones para que no se note el salto.
     """
     import numpy as _np
     if not env or a is None or len(a) < 8:
@@ -447,7 +472,7 @@ def _pitch_tramo(a, env=None):
     n = len(a)
     tramos = len(env)
     largo = n // tramos
-    out = []
+    piezas = []
     for k in range(tramos):
         ini = k * largo
         fin = ini + largo if k < tramos - 1 else n
@@ -457,8 +482,10 @@ def _pitch_tramo(a, env=None):
             m = max(1, int(len(trozo) / f))
             idx = _np.clip((_np.arange(m) * f).astype(int), 0, len(trozo) - 1)
             trozo = trozo[idx]
-        out.append(trozo)
-    return _np.clip(_np.concatenate(out), -1, 1)
+        piezas.append(trozo)
+    if tramos > 1:
+        piezas = _xfade_tramos(piezas, 22050, xfade_ms)
+    return _np.clip(_np.concatenate(piezas), -1, 1)
 
 
 def _f0_de(a, sr, modo="auto", fija=150.0):
@@ -478,7 +505,7 @@ def _f0_de(a, sr, modo="auto", fija=150.0):
     return max(60.0, min(400.0, float(freqs[idx])))
 
 
-def _arm_dibujos(a, sr, dibujos=None, amp=None, modo="auto", fija=150.0):
+def _arm_dibujos(a, sr, dibujos=None, amp=None, modo="auto", fija=150.0, xfade_ms=40):
     """DIBUJO DE ONDA (sintesis aditiva) POR TRAMOS.
 
     `dibujos` puede venir de dos formas:
@@ -522,15 +549,26 @@ def _arm_dibujos(a, sr, dibujos=None, amp=None, modo="auto", fija=150.0):
         fase = (t * fi) % 1.0
         nt = len(tramos)
         largo = n // nt
+        # construyo el audio de ESTE armonico tramo por tramo.
+        piezas = []
         for ti, forma in enumerate(tramos):
-            if not forma or len(forma) < 4:
-                continue
-            f = _np.array([float(x) for x in forma])
             ini = ti * largo
             fin = ini + largo if ti < nt - 1 else n
+            if not forma or len(forma) < 4:
+                piezas.append(_np.zeros(fin - ini))
+                continue
+            f = _np.array([float(x) for x in forma])
             fr_tramo = fase[ini:fin]
             idx = _np.clip((fr_tramo * len(f)).astype(int), 0, len(f) - 1)
-            out[ini:fin] += f[idx] * amp_h
+            piezas.append(f[idx] * amp_h)
+        # CROSSFADE entre tramos -> sin corte de timbre.
+        if nt > 1:
+            piezas = _xfade_tramos(piezas, sr, xfade_ms)
+        arm = _np.concatenate(piezas)
+        # alineo al largo n (el crossfade acorta un poco).
+        if len(arm) < n:
+            arm = _np.concatenate([arm, _np.zeros(n - len(arm))])
+        out += arm[:n]
     if _np.abs(out).max() > 0:
         out = out / _np.abs(out).max()
     return _np.clip(out * env, -1, 1)
@@ -1128,13 +1166,15 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                 a = _arm_dibujos(a, 22050,
                                  [_conv(d) for d in aj["arm_dibujos"]],
                                  aj.get("arm_amp") or None,
-                                 aj.get("f0_modo", "auto"), aj.get("f0_hz", 150))
+                                 aj.get("f0_modo", "auto"), aj.get("f0_hz", 150),
+                                 float(aj.get("xfade_ms", 40)))
         except Exception as exc:  # noqa: BLE001
             print(f"  [arm_dibujos] fallo: {exc!r}")
         # PITCH POR TRAMO: cambia el tono a lo largo del tiempo.
         try:
             if aj.get("pitch_tramo_on", 1) and aj.get("pitch_tramo"):
-                a = _pitch_tramo(a, [float(x) for x in aj["pitch_tramo"]])
+                a = _pitch_tramo(a, [float(x) for x in aj["pitch_tramo"]],
+                                 float(aj.get("xfade_ms", 40)))
         except Exception as exc:  # noqa: BLE001
             print(f"  [pitch_tramo] fallo: {exc!r}")
         pcm = (_np.clip(a, -1, 1) * 32767).astype(_np.int16).tobytes()

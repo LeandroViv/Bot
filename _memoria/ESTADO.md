@@ -1632,3 +1632,12 @@ El usuario: "que pueda por tramos tambien".
 - `sintetizar_edge`: `_conv()` maneja los dos formatos.
 - PROBADO: 1er tramo seno (3ro/1ro 0.023) vs 2do tramo cuadrada (0.262) -> distinto
   timbre en cada parte.
+
+## CROSSFADE ENTRE TRAMOS (2026-11-13)
+El usuario: "que pueda aplicar el crossfade si".
+- NUEVA perilla `xfade_ms` (default 40): funde las uniones entre tramos.
+- `servidor._xfade_tramos(tramos, sr, xfade_ms)`: rampa cruzada lineal en cada
+  union (acorta el audio lo que dura el overlap).
+- Aplicado en `_arm_dibujos` (dibujo por tramos) y en `_pitch_tramo`.
+- GUI: campo "crossfade" (ms) en el panel "✏️ Dibujar la onda".
+- PROBADO: la union se funde (largo 44100 -> 42336 con xfade 80ms en 2 tramos).

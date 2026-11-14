@@ -57,6 +57,8 @@ _DEF = {
     "arm_dibujos": [],
     "arm_dibujos_on": 0,
     "arm_amp": [],
+    # CROSSFADE entre tramos (ms): suaviza el cambio de timbre/pitch entre tramos.
+    "xfade_ms": 40,
 }
 
 # Rango de cada perilla (min, max, paso) para la GUI.
