@@ -504,17 +504,29 @@ async def cmd_debate(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def cmd_equipo(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """/equipo <tema> -> arma un EQUIPO de goldfish con subdivisiones al vuelo."""
+    """/equipo <tema> [archivo] -> arma un EQUIPO con subdivisiones al vuelo.
+
+    Si pasás una ruta de archivo, el equipo revisa ESE archivo (codigo/texto)."""
     import equipos as _eqp
     partes = (update.message.text or "").split(maxsplit=1)
     if len(partes) < 2 or len(partes[1].strip()) < 3:
         await update.message.reply_text(
-            "Decime el tema del equipo y lo armo:\n`/equipo codigo`\n"
-            "`/equipo abrir una cafeteria`")
+            "Decime el tema del equipo:\n`/equipo codigo`\n"
+            "`/equipo abrir una cafeteria`\n"
+            "`/equipo codigo /workspace/voz/servidor.py` (revisa ese archivo)")
         return
-    tema = partes[1].strip()
+    arg = partes[1].strip()
+    tema = arg
+    archivo = None
+    # ¿hay una ruta de archivo en el pedido?
+    import re as _re
+    m = _re.search(r"(/workspace/[\w./-]+\.\w+|\./[\w./-]+\.\w+)", arg)
+    if m:
+        archivo = m.group(1)
+        tema = (arg.replace(archivo, "").strip() or "codigo")
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
-    r = _eqp.revisar(tema, tema)
+    mat = _eqp.material_concreto(arg, archivo)
+    r = _eqp.revisar(tema, mat)
     if r.get("error"):
         await update.message.reply_text(r["error"]); return
     await update.message.reply_text(_eqp.render(r, "texto")[:3900], parse_mode="Markdown")

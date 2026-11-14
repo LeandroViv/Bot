@@ -95,21 +95,55 @@ def equipo(tema, n_sub=3):
     return {"nombre": nombre, "subdivisiones": subs, "tema": tema}
 
 
+def material_concreto(texto=None, archivo=None, max_chars=4000):
+    """Junta MATERIAL CONCRETO para darle al equipo (no solo el pedido).
+
+    - Si viene un ARCHIVO (ruta), lo lee (codigo, texto...).
+    - Si el texto menciona un archivo (/workspace/... o ./x.py), lo lee.
+    - Si no, devuelve el texto tal cual (la idea/plan concreta que dio el usuario).
+    """
+    partes = []
+    if archivo:
+        try:
+            with open(archivo, encoding="utf-8", errors="replace") as f:
+                partes.append(f"=== {archivo} ===\n" + f.read()[:max_chars])
+        except OSError:
+            partes.append(f"(no pude leer {archivo})")
+    # busca rutas de archivo en el texto.
+    if texto:
+        import re as _re
+        for m in _re.findall(r"(/workspace/[\w./-]+\.\w+|\./[\w./-]+\.\w+)", texto):
+            try:
+                with open(m, encoding="utf-8", errors="replace") as f:
+                    partes.append(f"=== {m} ===\n" + f.read()[:max_chars])
+            except OSError:
+                pass
+    if not partes:
+        partes.append(texto or "(sin material)")
+    return "\n\n".join(partes)[:max_chars * 2]
+
+
 def revisar(tema, objeto):
     """Cada SUBDIVISION revisa el objeto (en BATCH) y sacan CONSENSO por division
-    y uno GLOBAL. Devuelve {"equipo","por_sub","consenso_global","dialogo"}.
+    y uno GLOBAL. `objeto` puede ser codigo/texto concreto o una idea.
+    Devuelve {"equipo","por_sub","consenso","n"}.
     """
     import sys as _s
     _s.path.insert(0, "/workspace/tgbot")
     import egm as _eg
     eq = equipo(tema)
     subs = eq["subdivisiones"]
+    # ¿Es codigo? Si el material tiene pinta de codigo, las subs lo miran como tal.
+    _es_codigo = bool(re.search(r"(def |class |import |function |\{\s*\n|;\s*\n)",
+                                objeto or ""))
+    _tipo = "el CODIGO" if _es_codigo else "el OBJETO"
     # BATCH: todas las subdivisiones revisan EN PARALELO.
     consultas = [(
         "Sos la subdivision '" + s["nombre"] + "' de un equipo de revisores. "
-        + s["mira"] + ". Revisá el objeto y dá tu veredicto en 2-3 lineas: el "
-        "problema principal, el riesgo y UNA recomendacion. Se concreto.",
-        f"OBJETO A REVISAR:\n{objeto}") for s in subs]
+        + s["mira"] + ". Revisá " + _tipo + " y dá tu veredicto en 2-3 lineas: el "
+        "problema principal, el riesgo y UNA recomendacion CONCRETA (si es codigo, "
+        "nombra archivo/funcion). Se concreto.",
+        f"MATERIAL A REVISAR:\n{objeto}") for s in subs]
     respuestas = _llm_batch(consultas, max_tokens=300)
     por_sub = []
     for s, r in zip(subs, respuestas):

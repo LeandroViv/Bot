@@ -1889,12 +1889,14 @@ def _usar_herramienta(texto, historial=None):
         except Exception as _ep:  # noqa: BLE001
             log(f"pensadores fallo: {_ep!r}")
         # EQUIPOS DE GOLDFISH: "llama al equipo de X" -> arma equipo + subdivisiones
-        # al vuelo y transmite el CONSENSO.
+        # al vuelo y transmite el CONSENSO. Le paso MATERIAL CONCRETO (si el texto
+        # menciona un archivo, lo lee; si no, la idea tal cual).
         try:
             import equipos as _eqp
             if _eqp.parece_llamar(texto):
                 _tema = _eqp.tema_de(texto) or "un tema general"
-                _r = _eqp.revisar(_tema, texto)
+                _mat = _eqp.material_concreto(texto)
+                _r = _eqp.revisar(_tema, _mat)
                 if _r and not _r.get("error"):
                     log(f"👥 equipo '{_r.get('equipo')}': {_r.get('n')} subdivisiones")
                     return _eqp.render(_r, "voz")[:1200]

@@ -1513,3 +1513,15 @@ agente me transmita el consenso; mete algun batch mas para ahorrar tokens".
 - BATCH extra: `criticar_idea` corre el CONSENSO y las PREGUNTAS en PARALELO
   (antes eran 2 llamadas en serie). `equipos.revisar` usa `_llm_batch` para las
   subdivisiones.
+
+## EQUIPO RECIBE MATERIAL CONCRETO (2026-11-13)
+El usuario: "que se le pueda dar en concreto".
+- `equipos.material_concreto(texto, archivo)`: junta MATERIAL CONCRETO para el
+  equipo: si el texto menciona una ruta (/workspace/... o ./x.py) LEE el archivo;
+  si no, pasa el texto tal cual (la idea concreta).
+- `equipos.revisar`: detecta si el material es CODIGO y ahi las subdivisiones lo
+  miran como codigo (nombran archivo/funcion en la recomendacion).
+- VOZ: "llama al equipo de X y revisa /ruta" -> lee el archivo y lo revisa.
+- BOT `/equipo <tema> [archivo]`: si hay ruta, revisa ESE archivo.
+- PROBADO: "equipo de codigo y revisa /workspace/voz/ajustes.py" -> Comite de
+  Auditoria de Configuracion, menciona RANGOS/_DEF/guardar y da consenso.
