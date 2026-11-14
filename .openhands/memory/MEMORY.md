@@ -1,37 +1,36 @@
 # MEMORY — bot de voz "Vera" (proyecto de Leandro)
 
-## PARA CONTINUAR: leer `_memoria/ESTADO.md` (indice completo) y `_memoria/CONTINUAR.md`.
-- El proyecto vive EN VIVO en el sandbox `48TdJIi3TKxeH7PnRlvuAl` (runtime
-  `aswrhciktrzuaris`), en `/workspace`. Los links ROTAN (`bash /workspace/urls.sh`).
+## PARA CONTINUAR: leer `_memoria/ESTADO.md` (índice) y `_memoria/CONTINUAR.md`.
+- Vive EN VIVO en el sandbox `48TdJIi3TKxeH7PnRlvuAl` (runtime `aswrhciktrzuaris`),
+  en `/workspace`. Links rotan (`bash /workspace/urls.sh`). Si esta PAUSED, resumir
+  y correr `arrancar.sh`.
 - Se edita/proba por el agent-server (bash + /api/file/download|upload).
+- **/salud, /perillas, /ajustes = WORK-2 (12001); agenda = WORK-1 (12000).**
 
 ## Arquitectura (todo $0)
 | Etapa | Motor |
 |---|---|
-| Oido | Whisper local (faster-whisper) + DICCIONARIO rioplatense (prompt+hotwords) |
+| Oido | Whisper local + DICCIONARIO rioplatense (prompt+hotwords) |
 | Cerebro | cascada NVIDIA (bolt) -> LLM7 -> Ollama -> OpenRouter |
-| Voz | edge-tts `es-AR-TomasNeural` (con perillas /perillas) o Piper |
+| Voz | edge-tts `es-AR-TomasNeural` (GUI /perillas) o Piper |
 
-## Módulos clave (2026-11-13)
-- `egm.py`: panel Goldfish (dialogo+consenso), CACHE de LLM, `_llm_batch`,
-  oido auditivo, lecciones del mundo.
-- `universidad.py`: departamentos con goldfish fijos; estudiar (web+reflexion).
-- `mundo.py`: simulacion de paises/regimenes/economia (motor causal, snapshot).
-- `historia.py`: alimentador historico (causalidades reales de la web).
-- `pensadores.py`: escuelas GENERADAS (escuela vs disciplina), debate->leccion.
-- `resumen.py`: reporte multi-pagina PNG + narrativo EN PROSA.
-- `voz/ajustes.py` + `voz/perillas.html`: GUI `/perillas` de la voz.
-- `voz/rioplatense.py`: diccionario del oido.
+## Módulos clave
+egm (panel+dialogo+consenso, cache/batch), equipos (equipos a demanda),
+pensadores (escuelas), universidad (departamentos), mundo (simulacion+saga),
+historia (alimentador web), resumen (reporte PNG+prosa), ajustes/perillas (GUI),
+perfil_voz (imitar tu cadencia), rioplatense (oido).
+
+## GUI /perillas
+ritmo, volumen, tono, timbre, formantes, vibrato, jitter, ADSR, ESPECTRO
+(armonicos editables), ONDA POR MUESTRA, PITCH POR TRAMO, ONDA POR ARMONICO
+(f0 auto/fija), DIBUJAR LA ONDA (por tramos + crossfade), IMITAR MI CADENCIA.
+Todo se aplica al AGENTE al Guardar.
 
 ## Comandos bot
-/critica /cerrar /universidad /estudiar /mundo /resumen /debate /depurar
-/criticar /codigo /optimizar /id
+/critica /cerrar /universidad /estudiar /mundo /saga /resumen /debate /equipo
+/depurar /criticar /codigo /optimizar /id
 
-## Reglas aprendidas (caras de descubrir)
-- NO usar frases sueltas como gatillos ("mas rapido" disparaba optimizar).
-- Cambiar el TIEMPO re-muestreando SIEMPRE cambia el pitch (usar energia).
-- El server era HTTP/1.0 -> `protocol_version="HTTP/1.1"` para chunked.
-- No cachear fallbacks (un 429 envenena la cache).
-- Sin PIL/matplotlib -> PNG a mano (IHDR+IDAT) + fuente bitmap 5x7.
-- El barge-in de Web Audio: hay que guardar la fuente y `.stop()`.
-- El token del bot quedo expuesto -> ROTAR con @BotFather.
+## Reglas aprendidas
+- No frases sueltas como gatillos. Re-muestrear cambia el pitch.
+- HTTP/1.1 para chunked. No cachear fallbacks (429). PNG a mano (sin PIL).
+- Token del bot expuesto -> ROTAR (@BotFather).
