@@ -77,6 +77,8 @@
  .lin.ag{background:var(--card2);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:5px}
  .lin.yo{background:rgba(246,183,60,.13);border:1px solid rgba(246,183,60,.28);align-self:flex-end;
          border-bottom-right-radius:5px}
+ .lin.vivo{opacity:.85;border-style:dashed}
+ .lin.vivo .vivotext{font-style:italic}
  .lin .quien{display:block;font-size:10px;color:var(--dim);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
 
  .escribir{width:100%;max-width:620px;display:flex;gap:8px}
@@ -219,6 +221,28 @@ function chat(quien, txt){
   const q=document.createElement('span'); q.className="quien"; q.textContent=quien==="yo"?"Vos":"Vera";
   d.appendChild(q); d.appendChild(document.createTextNode(txt));
   $('chat').appendChild(d); $('chat').scrollTop=1e6;
+}
+
+// BURBUJA EN VIVO: muestra lo que vas DICIENDO mientras hablas (como la agenda,
+// que escribe a medida que dictas). Se crea, se actualiza y se borra sola.
+let vivoEl=null, vivoTxt=null;
+function vivo(txt){
+  txt=(txt||"").trim();
+  if(!txt){ vivoFin(); return; }
+  if(!vivoEl){
+    vivoEl=document.createElement('div'); vivoEl.className="lin yo vivo";
+    const q=document.createElement('span'); q.className="quien"; q.textContent="Vos";
+    vivoTxt=document.createElement('span'); vivoTxt.className="vivotext";
+    vivoEl.appendChild(q); vivoEl.appendChild(vivoTxt);
+    $('chat').appendChild(vivoEl);
+  }
+  vivoTxt.textContent=txt;
+  $('chat').scrollTop=1e6;
+  // Reflejo lo que escucho en el cartel de estado (feedback inmediato).
+  pintar("escuchando","te escucho: "+txt);
+}
+function vivoFin(){
+  if(vivoEl){ try{ vivoEl.remove(); }catch(e){} vivoEl=null; vivoTxt=null; }
 }
 
 // ---------------- VOZ ----------------
@@ -457,6 +481,8 @@ function armarRec(){
       if(res.isFinal) dichoAcum += res[0].transcript + " ";
       else interino += res[0].transcript;
     }
+    // EN VIVO: muestro lo que ya dijiste + lo que estas diciendo ahora.
+    vivo((dichoAcum+" "+interino).trim());
     // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
     if(silencioTimer) clearTimeout(silencioTimer);
     silencioTimer = setTimeout(cerrarTurno, 1400);
@@ -481,6 +507,7 @@ function armarRec(){
 function cerrarTurno(){
   const txt=(dichoAcum||"").trim();
   dichoAcum="";
+  vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
   if(txt && !pensando) turno(txt);
   else if(activo && !activoRec){ try{ rec.start(); activoRec=true; }catch(e){} }
 }
@@ -491,6 +518,7 @@ function pararOido(){
   // ignora en onresult (mientras `hablando`).
   if(silencioTimer){ clearTimeout(silencioTimer); silencioTimer=null; }
   dichoAcum="";
+  vivoFin();
 }
 
 // --- Oido por MediaRecorder -> Whisper LOCAL del servidor (Android) ---
