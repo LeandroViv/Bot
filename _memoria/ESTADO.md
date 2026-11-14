@@ -1617,3 +1617,18 @@ fundamental y los armonicos".
   cuadrada -> el timbre cambia (300Hz domina); f0 auto vs fija OK.
 - DIFERENCIA: "Onda por armonico" (arm_ondas) MODULA la amplitud de la banda
   existente; "Dibujar la onda" (arm_dibujos) IMPONE la forma (voz->sintetizador).
+
+## DIBUJO DE ONDA POR TRAMOS (2026-11-13)
+El usuario: "que pueda por tramos tambien".
+- `_arm_dibujos` ahora acepta DOS formatos:
+  * forma simple por armonico: [[m1,m2,...], ...] (mismo dibujo todo el tiempo)
+  * forma POR TRAMO: [[[tramo1],[tramo2],...], ...] (distinta forma en distintas
+    partes de la frase).
+  Detecta el formato: si dibujos[h][0] es lista -> por tramos. Aplica cada tramo
+  a su parte del audio.
+- GUI: campo "tramos" (1-16) en el panel "✏️ Dibujar la onda"; con tramos>1
+  aparece un canvas por tramo por armonico. Al dibujar, si hay 1 tramo guarda la
+  forma simple; si hay varios, guarda la lista de tramos.
+- `sintetizar_edge`: `_conv()` maneja los dos formatos.
+- PROBADO: 1er tramo seno (3ro/1ro 0.023) vs 2do tramo cuadrada (0.262) -> distinto
+  timbre en cada parte.

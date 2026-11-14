@@ -479,10 +479,13 @@ def _f0_de(a, sr, modo="auto", fija=150.0):
 
 
 def _arm_dibujos(a, sr, dibujos=None, amp=None, modo="auto", fija=150.0):
-    """DIBUJO DE ONDA (sintesis aditiva): toca la forma de onda dibujada.
+    """DIBUJO DE ONDA (sintesis aditiva) POR TRAMOS.
 
-    `dibujos` = lista de formas (cada una, muestras -1..1 de UN ciclo). Se suman
-    como osciladores a f0, 2f0, 3f0... con la amplitud de `amp` (o 1). Esto
+    `dibujos` puede venir de dos formas:
+      - una FORMA por armonico: [[m1,m2,..], [..], ...]  (mismo dibujo todo el tiempo)
+      - una forma por TRAMO dentro de cada armonico:
+        [[[tramo1],[tramo2],...], ...]  (distinta forma en distintas partes)
+    Cada forma es UN ciclo (muestras -1..1). Se suman como osciladores a f0, 2f0...
     IMPONE el timbre dibujado sobre la envolvente del audio (voz -> sintetizador).
     """
     import numpy as _np
@@ -491,27 +494,43 @@ def _arm_dibujos(a, sr, dibujos=None, amp=None, modo="auto", fija=150.0):
     n = len(a)
     f0 = _f0_de(a, sr, modo, fija)
     t = _np.arange(n) / sr
-    # envolvente de amplitud del audio (para que siga la prosodia del habla).
     env = _np.abs(a)
     k = max(3, sr // 100)
     env = _np.convolve(env, _np.ones(k) / k, mode="same")
     mx = float(env.max()) or 1.0
     env = env / mx
+    # detecto si hay TRAMOS: si dibujos[h][0] es una lista -> por tramos.
+    def _formas_de_h(h):
+        d = dibujos[h] if h < len(dibujos) else None
+        if not d:
+            return []
+        # lista de formas por tramo si el primer elemento es una lista.
+        if isinstance(d[0], (list, tuple)):
+            return d
+        return [d]                       # una sola forma (todo el tiempo)
     out = _np.zeros(n, dtype=_np.float64)
-    for h, forma in enumerate(dibujos[:16]):
-        if not forma or len(forma) < 4:
+    for h in range(min(16, len(dibujos))):
+        tramos = _formas_de_h(h)
+        if not tramos:
             continue
-        forma = _np.array([float(x) for x in forma])
         fi = f0 * (h + 1)
         if fi > sr / 2:
             break
         amp_h = 1.0
         if amp and h < len(amp):
             amp_h = float(amp[h])
-        # fase a lo largo del tiempo -> indice en la forma dibujada (periodica).
         fase = (t * fi) % 1.0
-        idx = _np.clip((fase * len(forma)).astype(int), 0, len(forma) - 1)
-        out += forma[idx] * amp_h
+        nt = len(tramos)
+        largo = n // nt
+        for ti, forma in enumerate(tramos):
+            if not forma or len(forma) < 4:
+                continue
+            f = _np.array([float(x) for x in forma])
+            ini = ti * largo
+            fin = ini + largo if ti < nt - 1 else n
+            fr_tramo = fase[ini:fin]
+            idx = _np.clip((fr_tramo * len(f)).astype(int), 0, len(f) - 1)
+            out[ini:fin] += f[idx] * amp_h
     if _np.abs(out).max() > 0:
         out = out / _np.abs(out).max()
     return _np.clip(out * env, -1, 1)
@@ -1101,8 +1120,13 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
         # DIBUJO DE ONDA (sintesis aditiva): impone la forma dibujada por armonico.
         try:
             if aj.get("arm_dibujos_on") and aj.get("arm_dibujos"):
+                def _conv(d):
+                    # d puede ser una FORMA (numeros) o una lista de FORMAS (tramos).
+                    if d and isinstance(d[0], (list, tuple)):
+                        return [[float(x) for x in forma] for forma in d]
+                    return [float(x) for x in d]
                 a = _arm_dibujos(a, 22050,
-                                 [[float(x) for x in f] for f in aj["arm_dibujos"]],
+                                 [_conv(d) for d in aj["arm_dibujos"]],
                                  aj.get("arm_amp") or None,
                                  aj.get("f0_modo", "auto"), aj.get("f0_hz", 150))
         except Exception as exc:  # noqa: BLE001
