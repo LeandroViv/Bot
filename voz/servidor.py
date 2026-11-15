@@ -1681,6 +1681,41 @@ def _es_eco_de_prompt(texto):
     return t.startswith("sos vera") or t.startswith("tenes dos herramientas")
 
 
+def _es_eco_del_usuario(texto, respuesta):
+    """True si la respuesta es (casi) una COPIA de lo que dijo el usuario.
+
+    Pasa con modelos chicos: en vez de contestar, repiten el mensaje del usuario
+    ("dale avisame" -> "ya te dije, avisame vos cuando quieras"). Eso suena a que
+    Vera le devuelve SUS palabras. Se detecta por parecido alto y por contener la
+    frase entera del usuario.
+    """
+    import re as _re
+    import unicodedata
+
+    def _plano(x):
+        x = unicodedata.normalize("NFD", (x or "").lower())
+        x = "".join(c for c in x if unicodedata.category(c) != "Mn")
+        x = _re.sub(r"[^a-z0-9 ]+", " ", x)
+        return " ".join(x.split())
+
+    a, b = _plano(texto), _plano(respuesta)
+    if not a or not b:
+        return False
+    if len(a) < 6:
+        return False
+    # Si la respuesta CONTIENE la frase entera del usuario -> es eco.
+    if a in b:
+        return True
+    # Si son muy parecidas (mismas palabras, casi) -> es eco.
+    try:
+        import difflib as _dl
+        if _dl.SequenceMatcher(None, a, b).ratio() >= 0.8:
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
 def _pedir(url, modelo, texto, historial, headers=None, timeout=25, herramientas=True,
            temperature=None, sistema=None):
     """Un pedido a una API compatible con OpenAI. Devuelve el texto o None."""
@@ -1967,6 +2002,29 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
                 if not _es_esquive(r2):
                     r = r2
                     log("🐠 forcé la opinion (esquivaba)")
+        except Exception:  # noqa: BLE001
+            pass
+    # ECO DEL USUARIO: si el modelo repitio lo que dijo el (en vez de contestar),
+    # reintento pidiendole que conteste de verdad; si sigue igual, no le devuelvo
+    # sus propias palabras: le pido que aclare.
+    if _es_eco_del_usuario(texto, r):
+        try:
+            _sys_e = ("NO repitas lo que dijo el usuario. Contesta de VERDAD, con "
+                      "tus palabras, corto y en rioplatense. Si no entendiste el "
+                      "pedido, pedile que te lo aclare.")
+            r2 = _pensar_crudo(texto + "\n\n(" + _sys_e + ")")
+            if r2:
+                r2 = _sacar_muletilla(r2)
+                if not _es_eco_del_usuario(texto, r2):
+                    r = r2
+                    log("🔁 eco del usuario evitado (reintento)")
+                else:
+                    r = ("Mmm, no te entendí bien, che. Decime de otra forma qué "
+                         "querés que haga.")
+                    log("🔁 eco del usuario: pido aclaracion")
+            else:
+                r = ("Mmm, no te entendí bien, che. Decime de otra forma qué "
+                     "querés que haga.")
         except Exception:  # noqa: BLE001
             pass
     # EGM (Elephant-Goldfish): un Goldfish revisa con ojos frescos y corrige.

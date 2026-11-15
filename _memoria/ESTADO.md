@@ -1792,3 +1792,15 @@ SIN hardcodearlo".
   voz ANTES de llamar a /texto. Para un "hola" no dice nada.
 - PROBADO EN VIVO: 4 llamadas -> "Mira lo reviso ahora tranqui", "Bueno lo
   pienso un toque", "A ver, lo pienso un toque", "Dale dame un segundito".
+
+## ECO DEL USUARIO (Vera repite lo que dijo el) (2026-11-14)
+El usuario: "Vos: Dale avisame cuando quieras / Vera: Ya te dije, avisame vos
+cuando quieras / Vos: ya te dije avisame vos cuando quieras".
+- CAUSA: el modelo CHICO (bolt-e4b) a veces, en vez de contestar, REPITE el
+  mensaje del usuario (eco). No era musica ni herramienta: era la cabeza.
+- FIX: `servidor._es_eco_del_usuario(texto, respuesta)` (normaliza sin acentos;
+  eco si la respuesta CONTIENE la frase entera del usuario, o si el parecido
+  >= 0.8). En `pensar()`: si hay eco, REINTENTO con "no repitas lo que dijo el
+  usuario, contesta de verdad"; si sigue siendo eco, respondo honesto ("no te
+  entendi bien, decime de otra forma") en vez de devolverle sus palabras.
+- PROBADO EN VIVO: "dale avisame cuando quieras" -> ya no devuelve el eco.
