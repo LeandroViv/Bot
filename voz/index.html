@@ -673,6 +673,27 @@ async function procesarTurno(){
 }
 
 // ---------------- TURNO ----------------
+// AVISO DE QUE VA A PENSAR: para pedidos que van a tardar (los goldfish, un
+// analisis, una busqueda), Vera dice una frase CORTA antes ("bueno, ahi lo
+// pienso") en vez de dejarte en silencio. La frase la GENERA el modelo (no es
+// fija). Para un "hola" no dice nada.
+function pidePensar(t){
+  t=(t||"").trim();
+  if(t.length>=60) return true;
+  return /\b(pens[aá]|analiz[aá]|critic[aá]|planific[aá]|resolv[eé]|compar[aá]|explic[aá]|evalu[aá]|resum[ií]|estudi[aá]|investig[aá]|convoca|congreso|debate|mundo|universidad)\b/i.test(t);
+}
+async function avisarQuePiensa(texto){
+  try{
+    const r=await fetch("/pensando?texto="+encodeURIComponent(texto));
+    const d=await r.json();
+    const f=(d.frase||"").trim();
+    if(!f) return;
+    chat("ag", f);
+    historial.push({role:"assistant",content:f});
+    await decir(f);      // lo dice con voz (corto, ~1s)
+  }catch(e){ /* si falla, sigue derecho: no traba el turno */ }
+}
+
 async function turno(texto){
   if(pensando) return;
   pensando=true; pensandoDesde=Date.now();
@@ -680,6 +701,11 @@ async function turno(texto){
   chat("yo", texto);
   historial.push({role:"user",content:texto});
   pintar("pensando","pensando…","warn");
+
+  // Si el pedido va a tardar, avisa PRIMERO que lo piensa (y despues piensa).
+  if(pidePensar(texto)){
+    try{ await avisarQuePiensa(texto); }catch(e){}
+  }
 
   try{
     const a=ahora();

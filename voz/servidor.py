@@ -1812,6 +1812,42 @@ def saludo_dinamico(motivo=None):
     return None
 
 
+def frase_pensando(texto=None):
+    """Una frase CORTA para AVISAR que va a pensar, ANTES de pensar de verdad.
+
+    NO esta hardcodeada: la genera el modelo, con estilo al azar para que no
+    repita siempre lo mismo ("Bueno, ahi lo pienso", "Dale, dejame verlo"...).
+    Si todos los cerebros fallan, devuelve None (el cliente no dice nada).
+    """
+    estilos = (
+        "arranca con 'Bueno' y avisa que lo vas a pensar",
+        "arranca con 'Dale' y pedi un segundo",
+        "arranca con 'A ver' y deci que lo pensas un toque",
+        "deci que te tomes un momento para pensarlo",
+        "arranca con 'Mirá' y avisa que lo vas a revisar",
+        "arranca con 'Ok' y deci que ya lo pensas",
+        "avisa cortito que necesitas un momento para pensarlo bien",
+    )
+    sistema = (
+        "Sos Vera, asistente argentina que atiende por telefono. El usuario te "
+        "acaba de pedir algo que requiere PENSARLO. Responde UNA sola frase MUY "
+        "CORTA (maximo 8 palabras) para AVISAR que lo vas a pensar, como una "
+        "persona que dice 'bueno, ahi lo pienso'. NADA de la respuesta todavia. "
+        "Rioplatense, calida, sin listas ni emojis. Responde SOLO la frase, sin "
+        f"comillas. Esta vez: {random.choice(estilos)}."
+    )
+    pedido = (f"El usuario dijo: {texto}" if texto else "El usuario pidio algo.")
+    r = None
+    if NVIDIA_KEY:
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+                   pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
+                   timeout=12, herramientas=False, temperature=1.0, sistema=sistema)
+    if not r:
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", pedido, None, timeout=10,
+                   herramientas=False, temperature=1.0, sistema=sistema)
+    return _limpiar_saludo(r)
+
+
 def _limpiar_saludo(texto):
     """Saca comillas, el nombre propio y deja una sola frase corta."""
     t = (texto or "").strip().strip('"').strip("'").strip()
@@ -2710,6 +2746,14 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, f.read(), tipo)
             except OSError:
                 self._enviar(404, json.dumps({"error": "no encontre el tono"}))
+        elif ruta == "/pensando":
+            # Frase CORTA para avisar que va a pensar (generada, no fija).
+            # ?texto=... (lo que dijo el usuario) para dar contexto.
+            from urllib.parse import urlparse as _up2, parse_qs as _pq2
+            _q = _pq2(_up2(self.path).query)
+            _t = (_q.get("texto") or [""])[0].strip()
+            _f = frase_pensando(_t)
+            self._enviar(200, json.dumps({"frase": _f or ""}, ensure_ascii=False))
         elif ruta == "/saludo":
             # Saludo fresco para cuando atendes la llamada (nada hardcodeado).
             # Si viene ?motivo=..., Vera lo menciona.

@@ -1777,3 +1777,18 @@ YouTube".
   "estas entendiendo mal" NO estaba en `_CORRECCIONES` -> no lo tomaba como
   correccion. FIX: agregadas 20+ frases ("entendiendo mal", "no es lo que dije",
   "nada que ver", "malinterpretaste"...). Probado 6/6.
+
+## AVISO "AHI LO PIENSO" ANTES DE PENSAR (2026-11-14)
+El usuario: "cuando tiene que pensar (o los goldfish) quiero que me responda algo
+ANTES de que empiece a pensar: que me diga 'bueno, ahi lo pienso' o algo asi,
+SIN hardcodearlo".
+- `servidor.frase_pensando(texto)`: el MODELO genera una frase CORTA (max 8
+  palabras) para avisar que va a pensar. Estilo al azar en cada llamada (7
+  variantes) -> no repite siempre lo mismo. Endpoint `GET /pensando?texto=...`
+  -> {"frase": "..."}.
+- Cliente (`voz/index.html`): `pidePensar(texto)` decide si el pedido va a tardar
+  (>=60 chars, o verbos tipo pensar/analizar/criticar/convocar/debate/mundo...).
+  Si si, `avisarQuePiensa()` trae la frase, la muestra en el chat y la DICE con
+  voz ANTES de llamar a /texto. Para un "hola" no dice nada.
+- PROBADO EN VIVO: 4 llamadas -> "Mira lo reviso ahora tranqui", "Bueno lo
+  pienso un toque", "A ver, lo pienso un toque", "Dale dame un segundito".
