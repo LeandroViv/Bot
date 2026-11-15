@@ -75,6 +75,8 @@
  .chat:empty::after{content:"La charla aparece acá.";color:var(--dim);font-size:12.5px}
  .lin{max-width:88%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
  .lin.ag{background:var(--card2);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:5px}
+ .esctext::after{content:'▍';opacity:.5;animation:parp 1s step-end infinite}
+ @keyframes parp{50%{opacity:0}}
  .lin.yo{background:rgba(246,183,60,.13);border:1px solid rgba(246,183,60,.28);align-self:flex-end;
          border-bottom-right-radius:5px}
  .lin.vivo{opacity:.85;border-style:dashed}
@@ -221,6 +223,48 @@ function chat(quien, txt){
   const q=document.createElement('span'); q.className="quien"; q.textContent=quien==="yo"?"Vos":"Vera";
   d.appendChild(q); d.appendChild(document.createTextNode(txt));
   $('chat').appendChild(d); $('chat').scrollTop=1e6;
+}
+
+// BURBUJA QUE SE ESCRIBE SOLA: la respuesta de Vera aparece letra por letra,
+// a medida que la dice. Se crea vacia y se va llenando.
+let escEl=null, escTxt=null, escTimer=null;
+function empezarEscribir(quien){
+  finEscribir(true);
+  const d=document.createElement('div');
+  d.className="lin "+(quien==="yo"?"yo":"ag");
+  const q=document.createElement('span'); q.className="quien";
+  q.textContent=quien==="yo"?"Vos":"Vera";
+  escTxt=document.createElement('span'); escTxt.className="esctext";
+  d.appendChild(q); d.appendChild(escTxt);
+  $('chat').appendChild(d); $('chat').scrollTop=1e6;
+  escEl=escTxt;
+}
+function escribirLetra(ch){
+  if(!escEl){ empezarEscribir("ag"); }
+  escEl.textContent += ch;
+  $('chat').scrollTop=1e6;
+}
+// Llena la burbuja a RITMO de voz: revela el texto a ~15 caracteres/seg (ritmo
+// normal del habla). Si la voz termina antes, `finEscribir` completa el resto.
+function escribirTexto(txt, ms){
+  finEscribir(false);
+  empezarEscribir("ag");
+  const n=(txt||"").length;
+  if(!n){ return; }
+  const porCar = Math.max(18, Math.min(90, (ms||(n*62))/Math.max(1,n)));
+  let i=0;
+  if(escTimer) clearInterval(escTimer);
+  escTimer=setInterval(()=>{
+    if(i>=n){ finEscribir(false); return; }
+    escribirLetra(txt[i++]);
+  }, porCar);
+}
+
+function finEscribir(borrar){
+  if(escTimer){ clearInterval(escTimer); escTimer=null; }
+  if(borrar && escEl){ try{ escEl.parentNode.remove(); }catch(e){} }
+  else if(escEl){ try{ escEl.className=""; }catch(e){} }   // saco el cursor
+  escEl=null; escTxt=null;
 }
 
 // BURBUJA EN VIVO: muestra lo que vas DICIENDO mientras hablas (como la agenda,
@@ -649,9 +693,10 @@ async function turno(texto){
     med.cerebro=(ahora()-a)/1000;
 
     if(!resp){ pintar("","no pude pensar, che","err"); return; }
-    chat("ag", resp);
+    // ESCRIBE SOLA: la burbuja de Vera se llena MIENTRAS habla, a ritmo de voz.
     historial.push({role:"assistant",content:resp});
     medir();
+    escribirTexto(resp, 2500 + resp.length * 62);
 
     // RED DE SEGURIDAD: aunque `decir()` se colgara por lo que sea (audio
     // raro, TTS que no dispara el fin), NO dejo el turno trabado: a lo sumo
@@ -661,6 +706,9 @@ async function turno(texto){
     await Promise.race([ decir(resp), new Promise(r=>setTimeout(r, _tope)) ]);
     callar();          // por si la carrera la gano el timeout: corto lo que suene
   } finally {
+    // Al terminar la voz, completo lo que falte (asi nunca queda a medias).
+    if(escEl){ escEl.textContent = resp || escEl.textContent; }
+    finEscribir(false);
     // Pase lo que pase, se libera el turno y se vuelve a escuchar.
     pensando=false;
     if(activo){
