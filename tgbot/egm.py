@@ -152,12 +152,54 @@ def _vale_revisar(texto, respuesta):
     return any(k in t for k in claves) or len(respuesta) > 150
 
 
-def _generar_goldfish(texto, respuesta):
+def _web(consulta):
+    """Material de la WEB sobre el tema (gratis, ddgs). Vacio si no hay.
+
+    Se usa para que el ELEPHANT arme el panel con INFORMACION REAL, no solo con
+    lo que sabe de memoria. Reusa el buscador del servidor (mismo que congreso).
+    """
+    consulta = (consulta or "").strip()
+    if not consulta:
+        return ""
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/voz")
+        import servidor as _S
+        r = _S._buscar_web(consulta)
+        if r and "No encontre" not in r and "No tengo buscador" not in r:
+            return r[:1800]
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def _tema_para_buscar(texto, respuesta=""):
+    """Un tema CORTO para buscar en la web (lo decide el modelo, no hardcodeado)."""
+    r = _llm(
+        "Saca el TEMA central de este pedido del usuario, en 2 a 5 palabras, para "
+        "buscar en internet. Responde SOLO el tema, sin comillas ni explicacion.",
+        f"Pedido: {texto}", max_tokens=40)
+    t = (r or "").strip().strip('"').strip()
+    # Limpio: una sola linea, sin puntos.
+    t = t.split("\n")[0].strip(" .;:-")
+    return t[:80]
+
+
+def _generar_goldfish(texto, respuesta, material=None):
     """El ELEPHANT arma los Goldfish que hagan falta PARA ESTE pedido.
 
     No hay lista fija: el modelo decide cuantos criticos necesita y de que tipo,
     segun lo que haya que revisar. Devuelve [(nombre, persona), ...].
+
+    `material` (opcional): la info de la WEB ya buscada. Si viene None, la busca
+    aca (tema -> web). Se pasa para no buscar dos veces cuando el que llama ya
+    la tiene.
     """
+    # WEB + RAZONAMIENTO: primero saco el tema y busco en internet; el ELEPHANT
+    # arma el panel con ESA informacion (no solo con lo que sabe de memoria).
+    tema = _tema_para_buscar(texto, respuesta)
+    if material is None:
+        material = _web(tema) if tema else ""
     r = _llm(
         "Sos el ELEPHANT (el que tiene el contexto). Vas a armar el PANEL de "
         "revisores (Goldfish) para criticar una respuesta. Cada Goldfish es un "
@@ -167,19 +209,28 @@ def _generar_goldfish(texto, respuesta):
         "mas revisores. Ejemplos: critico, lector nuevo, esceptico, experto en "
         "agenda, psicologo, experto en plata, abogado, medico, verificador de "
         "datos, experto en seguridad, UX, costos, legal.\n"
+        "Si hay MATERIAL WEB, apoyate en el para elegir los especialistas "
+        "correctos (que cubran lo que la web muestra del tema).\n"
         "Responde SOLO un JSON: [{\"nombre\":\"...\",\"persona\":\"que mira y "
         "que busca, en 1 linea\"}, ...]",
-        f"Pedido del usuario: {texto}\n\nRespuesta a revisar:\n{respuesta}",
+        f"Pedido del usuario: {texto}\n\nRespuesta a revisar:\n{respuesta}"
+        + (f"\n\nMATERIAL WEB ({tema}):\n{material}" if material else ""),
         max_tokens=900)
     if not r:
         return list(_PERSONAS.items())
+    # Robustez: saco fences de markdown (```json ... ```) antes de parsear.
+    r = re.sub(r"```(?:json)?", "", r).strip()
     m = re.search(r"\[.*\]", r, re.S)
     if not m:
         return list(_PERSONAS.items())
     try:
         lista = json.loads(m.group(0))
     except ValueError:
-        return list(_PERSONAS.items())
+        # Ultimo intento: saco comas colgantes (error tipico de los modelos).
+        try:
+            lista = json.loads(re.sub(r",\s*([\]}])", r"\1", m.group(0)))
+        except ValueError:
+            return list(_PERSONAS.items())
     out = []
     for g in lista:
         nom = str(g.get("nombre", "")).strip()[:40]
@@ -569,15 +620,22 @@ def revisar(texto, respuesta, goldfish=None):
     """
     if not _vale_revisar(texto, respuesta):
         return respuesta, []
-    panel = goldfish if goldfish else _generar_goldfish(texto, respuesta)
+    # WEB: la busco UNA vez y la uso para armar el panel Y para criticar (asi los
+    # goldfish opinan con informacion real, no solo de memoria).
+    tema = _tema_para_buscar(texto, respuesta)
+    material = _web(tema) if tema else ""
+    panel = goldfish if goldfish else _generar_goldfish(texto, respuesta, material)
 
     def _criticar_uno(item):
         nombre, persona = item
         r = _llm(
             persona + "\n\nSos un Goldfish con OJOS FRESCOS (no tenes historial). "
             "Responde en 1-2 lineas. Si NO hay problema, responde exactamente "
-            "'OK'. Si HAY, decime el problema en una linea.",
-            f"Lo que pidio el usuario: {texto}\n\nRespuesta de Vera:\n{respuesta}")
+            "'OK'. Si HAY, decime el problema en una linea."
+            + (" Apoyate en el MATERIAL WEB (tiene prioridad sobre lo que supones)."
+               if material else ""),
+            f"Lo que pidio el usuario: {texto}\n\nRespuesta de Vera:\n{respuesta}"
+            + (f"\n\nMATERIAL WEB ({tema}):\n{material}" if material else ""))
         if r and r.strip().upper() != "OK" and len(r.strip()) > 5:
             return f"[{nombre}] {r.strip()[:200]}"
         return None

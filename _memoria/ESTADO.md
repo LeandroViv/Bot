@@ -1804,3 +1804,27 @@ cuando quieras / Vos: ya te dije avisame vos cuando quieras".
   usuario, contesta de verdad"; si sigue siendo eco, respondo honesto ("no te
   entendi bien, decime de otra forma") en vez de devolverle sus palabras.
 - PROBADO EN VIVO: "dale avisame cuando quieras" -> ya no devuelve el eco.
+
+## GOLDFISH CON WEB + RAZONAMIENTO (2026-11-14)
+El usuario: "cuando se reunen los goldfish espontaneos, el modelo busca web para
+armarlos? Quiero implementar eso en el supuesto de que carezca de eso".
+- ESTADO PREVIO: NO buscaba web. `egm._generar_goldfish` armaba el panel solo con
+  lo que el modelo sabia de memoria.
+- NUEVO en `tgbot/egm.py`:
+  * `_web(consulta)`: reusa el buscador del servidor (`servidor._buscar_web`,
+    ddgs). Vacio si no hay.
+  * `_tema_para_buscar(texto)`: el MODELO saca un tema de 2-5 palabras (no
+    hardcodeado).
+  * `_generar_goldfish(texto, resp, material=None)`: ahora busca el tema en la web
+    y le pasa el MATERIAL al ELEPHANT para elegir los especialistas. Acepta
+    `material` ya buscado (para no buscar dos veces).
+  * `revisar()`: busca la web UNA vez y se la pasa AL PANEL y A LOS CRITICOS
+    ("apoyate en el MATERIAL WEB, tiene prioridad sobre lo que supones").
+  * Parseo del JSON del ELEPHANT robustecido (saca fences ```json y comas
+    colgantes) -> antes caia al panel por defecto por un fallo transitorio.
+- PROBADO EN VIVO (dolar Argentina): los goldfish citaron el material web ("solo
+  menciona canales legales: oficial, MEP, CCL; desaconseja el blue") y Vera
+  CORRIGIO su consejo ("no puedo aconsejarte comprar en dolar blue; consulta un
+  asesor sobre opciones legales"). Antes decia "compra ya, no lo dudes".
+- OJO: los 429 de NVIDIA son transitorios; el panel igual respondio con los que
+  anduvieron.
