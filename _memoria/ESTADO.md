@@ -1828,3 +1828,27 @@ armarlos? Quiero implementar eso en el supuesto de que carezca de eso".
   asesor sobre opciones legales"). Antes decia "compra ya, no lo dudes".
 - OJO: los 429 de NVIDIA son transitorios; el panel igual respondio con los que
   anduvieron.
+
+## GOLDFISH CRITICOS DE LA WEB + BATCH/ANTI-COPIA (2026-11-14)
+El usuario: (a) "ponele algun batch"; (b) "los goldfish son acriticos con la
+web? ven 1+1=10 y copian".
+- (a) BATCH en la parte web de `egm`:
+  * `_web` CACHEA por consulta (misma busqueda no se repite).
+  * `_web_varias([...])`: busca VARIAS consultas EN PARALELO y une el material
+    (dedupe de lineas).
+  * `_material_para(texto)`: el TEMA (LLM) y la busqueda del TEXTO CRUDO corren
+    EN PARALELO (antes era secuencial: tema -> web).
+- (b) ANTI-COPIA (lo importante): antes el prompt decia "apoyate en el MATERIAL
+  WEB (tiene prioridad)" -> invitaba a COPIAR, y como los N goldfish reciben el
+  MISMO material, los N decian lo mismo. AHORA:
+  * El material es "UN DATO MAS, NO la verdad" (puede estar viejo/sesgado/SEO).
+    El goldfish lo USA para VERIFICAR y tambien LO CRITICA. PROHIBIDO copiar.
+  * Cada uno aporta desde SU angulo (su persona) -> no repiten.
+  * `_sacar_repetidas(criticas, umbral=0.75)`: si dos criticas son casi iguales
+    (parecido de texto), se queda con UNA. Probado: 4 -> 3.
+  * ELEPHANT: usa la web SOLO para detectar aristas y elegir especialistas, no
+    para copiar.
+- PROBADO EN VIVO (dolar): criticas DISTINTAS por angulo (Lector Nuevo, Esceptico,
+  Verificador de Datos, Asesor Financiero, Legal). Ya no copian la web.
+- OJO: con muchos goldfish aparecen 429 de NVIDIA (tope transitorio) -> si TODOS
+  fallan, la correccion no se aplica. No es bug del codigo.

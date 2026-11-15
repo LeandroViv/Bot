@@ -141,6 +141,34 @@ def _en_paralelo(func, items, max_obreros=8):
         return [f.result() for f in futuros]
 
 
+def _sacar_repetidas(criticas, umbral=0.75):
+    """Saca criticas CASI IGUALES entre si (se queda con la primera de cada una).
+
+    Cuando los goldfish reciben el MISMO material web, tienden a copiar la misma
+    observacion. Esto evita que 10 digan lo mismo: conserva la primera y tira las
+    que son muy parecidas (por parecido de texto).
+    """
+    import difflib as _dl
+    import unicodedata
+
+    def _plano(x):
+        x = unicodedata.normalize("NFD", (x or "").lower())
+        x = "".join(c for c in x if unicodedata.category(c) != "Mn")
+        return " ".join(x.split())
+
+    fuera, quedan = [], []
+    for c in criticas:
+        pc = _plano(c)
+        # Saco el prefijo "[nombre]" para comparar el contenido.
+        if pc.startswith("[") and "]" in pc:
+            pc = pc.split("]", 1)[1].strip()
+        if any(_dl.SequenceMatcher(None, pc, pv).ratio() >= umbral for pv in fuera):
+            continue
+        fuera.append(pc)
+        quedan.append(c)
+    return quedan
+
+
 def _vale_revisar(texto, respuesta):
     """Solo revisa respuestas que valen la pena (largas o delicadas)."""
     if not respuesta or len(respuesta) < 100:
@@ -152,25 +180,81 @@ def _vale_revisar(texto, respuesta):
     return any(k in t for k in claves) or len(respuesta) > 150
 
 
+_CACHE_WEB = {}          # consulta -> material (evita repetir la misma busqueda)
+_CACHE_WEB_MAX = 200
+
+
 def _web(consulta):
     """Material de la WEB sobre el tema (gratis, ddgs). Vacio si no hay.
 
     Se usa para que el ELEPHANT arme el panel con INFORMACION REAL, no solo con
     lo que sabe de memoria. Reusa el buscador del servidor (mismo que congreso).
+    CACHEA por consulta: la misma busqueda no se repite (ahorra tiempo y topes).
     """
     consulta = (consulta or "").strip()
     if not consulta:
         return ""
+    clave = consulta.lower()[:120]
+    if clave in _CACHE_WEB:
+        return _CACHE_WEB[clave]
+    mat = ""
     try:
         import sys as _s
         _s.path.insert(0, "/workspace/voz")
         import servidor as _S
         r = _S._buscar_web(consulta)
         if r and "No encontre" not in r and "No tengo buscador" not in r:
-            return r[:1800]
+            mat = r[:1800]
     except Exception:  # noqa: BLE001
         pass
-    return ""
+    if len(_CACHE_WEB) > _CACHE_WEB_MAX:
+        _CACHE_WEB.clear()
+    _CACHE_WEB[clave] = mat
+    return mat
+
+
+def _web_varias(consultas, max_chars=2400):
+    """BATCH: busca VARIAS consultas EN PARALELO y une el material (sin repetir).
+
+    Sirve para cubrir el tema por varios lados sin pagar el tiempo de una por
+    una. Deduplica lineas y corta a `max_chars`.
+    """
+    consultas = [c.strip() for c in (consultas or []) if (c or "").strip()]
+    if not consultas:
+        return ""
+    if len(consultas) == 1:
+        return _web(consultas[0])
+    partes = _en_paralelo(_web, consultas)
+    vistos, lineas = set(), []
+    for mat in partes:
+        for ln in (mat or "").splitlines():
+            k = ln.strip().lower()[:90]
+            if ln.strip() and k not in vistos:
+                vistos.add(k)
+                lineas.append(ln.strip())
+    return "\n".join(lineas)[:max_chars]
+
+
+def _material_para(texto, respuesta=""):
+    """Prepara el MATERIAL WEB del tema (BATCH + en PARALELO con el tema).
+
+    ANTES era secuencial: sacar el tema (LLM) -> buscar web. Ahora el tema y la
+    busqueda del TEXTO CRUDO corren EN PARALELO, y despues se busca el tema
+    tambien (si aporta algo nuevo). Devuelve (tema, material).
+    """
+    texto = (texto or "").strip()
+    # En PARALELO: saco el tema (LLM) y busco el texto crudo en la web.
+    tema, mat_crudo = _en_paralelo(lambda f: f(), [
+        lambda: _tema_para_buscar(texto, respuesta),
+        lambda: _web(texto[:120]),
+    ])
+    tema = (tema or "").strip()
+    # Si el tema aporta una busqueda distinta, la sumo (en BATCH con la cruda).
+    if tema and tema.lower()[:40] not in (texto or "").lower()[:120]:
+        mat = _web_varias([tema, texto[:80]])
+    else:
+        mat = mat_crudo or ""
+    return tema, (mat or mat_crudo or "")
 
 
 def _tema_para_buscar(texto, respuesta=""):
@@ -197,9 +281,10 @@ def _generar_goldfish(texto, respuesta, material=None):
     """
     # WEB + RAZONAMIENTO: primero saco el tema y busco en internet; el ELEPHANT
     # arma el panel con ESA informacion (no solo con lo que sabe de memoria).
-    tema = _tema_para_buscar(texto, respuesta)
     if material is None:
-        material = _web(tema) if tema else ""
+        tema, material = _material_para(texto, respuesta)
+    else:
+        tema = ""
     r = _llm(
         "Sos el ELEPHANT (el que tiene el contexto). Vas a armar el PANEL de "
         "revisores (Goldfish) para criticar una respuesta. Cada Goldfish es un "
@@ -209,8 +294,10 @@ def _generar_goldfish(texto, respuesta, material=None):
         "mas revisores. Ejemplos: critico, lector nuevo, esceptico, experto en "
         "agenda, psicologo, experto en plata, abogado, medico, verificador de "
         "datos, experto en seguridad, UX, costos, legal.\n"
-        "Si hay MATERIAL WEB, apoyate en el para elegir los especialistas "
-        "correctos (que cubran lo que la web muestra del tema).\n"
+        "Si hay MATERIAL WEB, usalo SOLO para detectar que aristas tiene el tema "
+        "y elegir especialistas que las cubran. NO copies el material ni lo "
+        "tomes como verdad: puede estar sesgado. Los especialistas deben poder "
+        "CRITICAR tanto la respuesta como el propio material web.\n"
         "Responde SOLO un JSON: [{\"nombre\":\"...\",\"persona\":\"que mira y "
         "que busca, en 1 linea\"}, ...]",
         f"Pedido del usuario: {texto}\n\nRespuesta a revisar:\n{respuesta}"
@@ -620,27 +707,39 @@ def revisar(texto, respuesta, goldfish=None):
     """
     if not _vale_revisar(texto, respuesta):
         return respuesta, []
-    # WEB: la busco UNA vez y la uso para armar el panel Y para criticar (asi los
-    # goldfish opinan con informacion real, no solo de memoria).
-    tema = _tema_para_buscar(texto, respuesta)
-    material = _web(tema) if tema else ""
+    # WEB (BATCH + PARALELO): saco el tema y busco en la web al mismo tiempo; el
+    # material lo uso para armar el panel Y para criticar (info real, no memoria).
+    tema, material = _material_para(texto, respuesta)
     panel = goldfish if goldfish else _generar_goldfish(texto, respuesta, material)
 
     def _criticar_uno(item):
         nombre, persona = item
+        # El MATERIAL WEB es un DATO, NO la verdad. El goldfish lo USA PARA
+        # VERIFICAR y tambien LO CRITICA (puede estar sesgado, viejo, ser SEO).
+        # NO lo copia. Cada uno aporta desde SU angulo -> no dicen los 10 lo mismo.
+        regla_web = (
+            " Tenes MATERIAL WEB, pero es UN dato mas, NO la verdad: puede estar "
+            "desactualizado, sesgado o ser relleno de SEO. Usalo para VERIFICAR "
+            "hechos de la respuesta y, si el material se contradice o es flojo, "
+            "DECILO. PROHIBIDO copiar el material o repetir sus frases: aporta "
+            "desde TU angulo propio (lo que vos miras, no lo que dice la web)."
+        ) if material else ""
         r = _llm(
             persona + "\n\nSos un Goldfish con OJOS FRESCOS (no tenes historial). "
             "Responde en 1-2 lineas. Si NO hay problema, responde exactamente "
-            "'OK'. Si HAY, decime el problema en una linea."
-            + (" Apoyate en el MATERIAL WEB (tiene prioridad sobre lo que supones)."
-               if material else ""),
+            "'OK'. Si HAY, decime el problema en una linea." + regla_web,
             f"Lo que pidio el usuario: {texto}\n\nRespuesta de Vera:\n{respuesta}"
-            + (f"\n\nMATERIAL WEB ({tema}):\n{material}" if material else ""))
+            + (f"\n\nMATERIAL WEB ({tema}) [dato a verificar, no a copiar]:\n{material}"
+               if material else ""))
         if r and r.strip().upper() != "OK" and len(r.strip()) > 5:
             return f"[{nombre}] {r.strip()[:200]}"
         return None
 
     criticas = [c for c in _en_paralelo(_criticar_uno, list(panel)) if c]
+    # ANTI-COPIA: si varios goldfish dijeron CASI LO MISMO (tipico cuando todos
+    # leyeron el mismo material web), me quedo con UNO. Asi 10 goldfish no
+    # repiten 10 veces la misma frase: cada critica aporta algo distinto.
+    criticas = _sacar_repetidas(criticas)
     # Los Goldfish DEBATEN (se leen entre si).
     extra = _debatir(texto, respuesta, criticas)
     for e in extra:
