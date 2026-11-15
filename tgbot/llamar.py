@@ -56,14 +56,46 @@ def _post(metodo, campos, archivos=None):
         return json.loads(r.read().decode())
 
 
-def llamar(chat=None, motivo=None, seco=False):
+def _celu_esta(segundos=None):
+    """True si el CELU dio senales de vida hace poco (latido). Ver presencia.py."""
+    try:
+        sys.path.insert(0, "/workspace/tgbot")
+        import presencia as _pre
+        return _pre.esta(segundos)
+    except Exception:  # noqa: BLE001
+        return True     # si no puedo saberlo, no bloqueo la llamada
+
+
+def llamar(chat=None, motivo=None, seco=False, exigir_celu=False):
     """Manda la llamada. Con `seco=True` NO manda nada: solo reporta.
 
     Ademas de la llamada (ring + boton), manda un AVISO de texto por el bot de
     MENSAJES (si esta configurado). Asi los DOS bots te escriben: el de llamada
     con el ring, el de mensajes con el texto.
+
+    PRESENCIA: si `exigir_celu` (o el entorno LLAMAR_EXIGIR_CELU=1) y el celu NO
+    dio senales (latido viejo), NO se llama al vacio: se manda SOLO el aviso de
+    texto y se devuelve False. Sirve para no llamarte cuando el celu esta apagado
+    o te lo olvidaste (ej: en el Uber).
     """
     chat = chat or _chat_id()
+    import os as _os
+    if exigir_celu or _os.environ.get("LLAMAR_EXIGIR_CELU") == "1":
+        if not _celu_esta():
+            try:
+                import presencia as _pre
+                _e = _pre.estado()
+                _edad = _e.get("edad_seg")
+                _cuando = (f"hace {_edad//60} min" if _edad else "nunca")
+                aviso = (f"\U0001F4F5 No te llamo porque tu celu no da senales "
+                         f"(ultimo latido: {_cuando})." +
+                         (f"\n\n{motivo}" if motivo else ""))
+                if B.hay_bot_mensaje():
+                    B.escribir(aviso)
+                print(f"[presencia] celu ausente ({_cuando}): mando solo el texto")
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [presencia] {exc!r}")
+            return False
     if motivo:
         texto = (f"\U0001F4DE *Vera te está llamando…*\n\n_{motivo}_\n\n"
                  "Tocá *Atender* y te saluda por voz.")

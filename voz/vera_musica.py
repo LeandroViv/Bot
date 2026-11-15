@@ -97,6 +97,9 @@ def main():
     if not _key():
         print("(sin key: si el sandbox cambia de URL, pone la nueva en VERA_URL)")
     while True:
+        # LATIDO: aviso que el CELU esta vivo (y disponible para que me llame).
+        # Si el celu se apaga (o me lo olvido), esto se corta y Vera lo sabe.
+        pedir(VERA_URL + "/vivo?latir=1&nota=termux")
         d = pedir(VERA_URL + "/musica")
         if d is None:
             n = url_actual()

@@ -2794,6 +2794,14 @@ class Handler(BaseHTTPRequestHandler):
                     n = _mus.marcar_hecho(hecho)
                     self._enviar(200, json.dumps({"ok": True, "marcados": n}))
                     return
+                # LATIDO DEL CELU: el celu pega aca cada pocos segundos -> es
+                # la senal de que esta VIVO y disponible. Asi Vera sabe si te
+                # puede llamar (si no late, el celu esta apagado / sin datos).
+                try:
+                    import presencia as _pre
+                    _pre.latir("musica")
+                except Exception:  # noqa: BLE001
+                    pass
                 self._enviar(200, json.dumps({"pendientes": _mus.pendientes()}))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
@@ -2804,6 +2812,19 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, f.read(), tipo)
             except OSError:
                 self._enviar(404, json.dumps({"error": "no encontre el tono"}))
+        elif ruta == "/vivo":
+            # LATIDO explicito del celu (y consulta del estado).
+            try:
+                import sys as _s3
+                _s3.path.insert(0, "/workspace/tgbot")
+                import presencia as _pre
+                from urllib.parse import urlparse as _u3, parse_qs as _q3
+                _qy = _q3(_u3(self.path).query)
+                if "latir" in _qy:
+                    _pre.latir((_qy.get("nota") or [""])[0])
+                self._enviar(200, json.dumps(_pre.estado(), ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
         elif ruta == "/pensando":
             # Frase CORTA para avisar que va a pensar (generada, no fija).
             # ?texto=... (lo que dijo el usuario) para dar contexto.

@@ -1869,3 +1869,24 @@ dividir goldfish en distintos requests, si en uno da tope".
   (14 intervenciones). Batch de 12 -> **12/12 en 4.8s** (con topes en el medio).
 - LECCION: los topes de NVIDIA son POR MODELO -> rotar modelos es lo que salva.
   Si TODOS topan, los proveedores gratis (LLM7/OpenRouter) son la red.
+
+## PRESENCIA DEL CELU (no llamar al vacio) (2026-11-14)
+El usuario: "si me llamas con Telegram, tenes manera de ver si mi celular lo
+tengo encendido? Me quedo en un Uber" -> o sea, NO llamar cuando el celu no esta.
+- HECHO REAL: la Bot API de Telegram NO expone "en linea"/"ultimo visto"/si el
+  celu esta encendido. Lo que SI se puede: que el CELU avise que esta vivo.
+- NUEVO `tgbot/presencia.py`: latido del celu. `latir()`, `esta(fresco_seg)`,
+  `estado()`, `edad_seg()`. Guarda `memoria/presencia.json`. `FRESCO_SEG` (env
+  `PRESENCIA_FRESCO_SEG`, default 180 = 3 min). Si NUNCA latio -> `esta()=True`
+  (no bloquea por las dudas).
+- El CELU late en el script de Termux (`voz/vera_musica.py`): pega a
+  `GET /vivo?latir=1&nota=termux` en cada vuelta. Ademas `/musica` tambien late
+  (el celu ya consultaba ahi cada pocos segundos).
+- NUEVO endpoint `GET /vivo` -> estado; `GET /vivo?latir=1` -> late y devuelve.
+- `tgbot/llamar.llamar(..., exigir_celu=False)`: si `exigir_celu` (o env
+  `LLAMAR_EXIGIR_CELU=1`) y el celu NO late -> NO llama, manda SOLO el aviso de
+  texto ("No te llamo porque tu celu no da senales") y devuelve False.
+- PROBADO EN VIVO: sin latido=esta; recien latido=esta(0s); latido de 10 min=NO
+  esta; llamar con celu ausente=devuelve False y manda el texto; /vivo late OK.
+- NOTA: "encendido" != "conectado". El latido mide que el celu ESTA y puede
+  recibir (apagado/sin datos/olvidado -> se corta el latido).
