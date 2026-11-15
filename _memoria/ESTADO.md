@@ -1852,3 +1852,20 @@ web? ven 1+1=10 y copian".
   Verificador de Datos, Asesor Financiero, Legal). Ya no copian la web.
 - OJO: con muchos goldfish aparecen 429 de NVIDIA (tope transitorio) -> si TODOS
   fallan, la correccion no se aplica. No es bug del codigo.
+
+## TOPES (429): REINTENTOS + ROTACION + TANDAS (2026-11-14)
+El usuario: "si hay topes de lo que sea, logica de reintentos; y si necesitas
+dividir goldfish en distintos requests, si en uno da tope".
+- `egm._llm` REESCRITO: ante topes (429) hace REINTENTOS con BACKOFF y ROTA:
+  1) NVIDIA rotando MODELOS (`_NV_MODELOS`: bolt-e4b, ultra-550b, gpt-oss-20b);
+  2) LLM7 (gratis, sin key); 3) OpenRouter (gratis, si hay key). Backoff
+  creciente (1.5s, 3s, 4.5s). `_env()` lee la clave del entorno o `.env.voz`.
+  BUG arreglado: una respuesta VACIA cortaba la rotacion (ahora sigue al siguiente).
+- `egm._llm_batch`: corre en TANDAS de `_TANDAS=4` (no manda N de golpe -> evita el
+  tope de RPM) y REINTENTA al final las que quedaron en None.
+- `egm._en_tandas(func, items)`: igual que `_en_paralelo` pero de a tandas.
+  Los criticos del panel, las reacciones del debate y `revisar` ahora lo usan.
+- PROBADO EN VIVO: panel de 10 goldfish -> roto de modelo ante los 429 y siguio
+  (14 intervenciones). Batch de 12 -> **12/12 en 4.8s** (con topes en el medio).
+- LECCION: los topes de NVIDIA son POR MODELO -> rotar modelos es lo que salva.
+  Si TODOS topan, los proveedores gratis (LLM7/OpenRouter) son la red.

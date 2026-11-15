@@ -45,56 +45,131 @@ _CACHE_LLM = {}          # cache de respuestas (ahorra tokens/requests)
 _CACHE_MAX = 400
 
 
-def _llm(sistema, user, max_tokens=250):
+# --- TOPES (429): reintentos + rotacion de modelo/proveedor + tandas ---
+# Modelos de NVIDIA que se rotan (los topes son POR MODELO). Si uno topa, el
+# siguiente. Si TODOS topan, se cae a los proveedores gratis (LLM7, OpenRouter).
+_NV_MODELOS = ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b",
+               "openai/gpt-oss-20b")
+_LLM7 = "https://api.llm7.io/v1/chat/completions"
+_LLM7_MODELO = "mistral-Nemo-Instruct-2407"
+_OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
+_OPENROUTER_MODELOS = ("nvidia/nemotron-3-ultra-550b-a55b:free",
+                       "nvidia/nemotron-3.5-super-vl:free")
+_TANDAS = 4          # cuantos pedidos en paralelo por tanda (evita el tope de RPM)
+
+
+def _env(nombre, archivo="/workspace/.env.voz"):
+    """Lee una clave del entorno o de .env.voz (NUNCA hardcodeada)."""
+    v = os.environ.get(nombre, "").strip()
+    if v:
+        return v
+    try:
+        for ln in open(archivo):
+            if ln.startswith(nombre + "="):
+                return ln.split("=", 1)[1].strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return ""
+
+
+def _pedir_llm(url, modelo, sistema, user, max_tokens, headers, timeout=45):
+    """UN pedido compatible-OpenAI. Devuelve el texto, o ("__TOPE__", None) si 429."""
     import urllib.request
-    # BATCH/CACHE: si ya pedimos EXACTAMENTE lo mismo, devolvemos lo guardado.
-    # Ahorra tokens y requests (ej: reintentos, mismos prompts de panel).
-    clave = (sistema[:400], user[:800], max_tokens)
-    if clave in _CACHE_LLM:
-        return _CACHE_LLM[clave]
-    key = os.environ.get("NVIDIA_API_KEY", "").strip()
-    if not key:
-        try:
-            for ln in open("/workspace/.env.voz"):
-                if ln.startswith("NVIDIA_API_KEY="):
-                    key = ln.split("=", 1)[1].strip().strip('"')
-                    break
-        except OSError:
-            pass
-    if not key:
-        return None
-    body = {"model": "nvidia/nemotron-3.5-bolt-e4b",
+    body = {"model": modelo,
             "messages": [{"role": "system", "content": sistema},
                          {"role": "user", "content": user}],
             "max_tokens": max_tokens, "temperature": 0.2}
-    try:
-        req = urllib.request.Request(
-            "https://integrate.api.nvidia.com/v1/chat/completions",
-            data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json",
-                     "Authorization": f"Bearer {key}"})
-        with urllib.request.urlopen(req, timeout=45) as r:
-            resp = (json.loads(r.read().decode())["choices"][0]
-                    ["message"].get("content") or "").strip()
-        if len(_CACHE_LLM) > _CACHE_MAX:
-            _CACHE_LLM.clear()
-        _CACHE_LLM[clave] = resp
-        return resp
-    except Exception as exc:  # noqa: BLE001
-        print(f"  [egm] llm fallo: {exc!r}")
-        return None
+    req = urllib.request.Request(url, data=json.dumps(body).encode(),
+                                 headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return (json.loads(r.read().decode())["choices"][0]
+                ["message"].get("content") or "").strip()
+
+
+def _llm(sistema, user, max_tokens=250, _reintentos=3):
+    """Pedido al cerebro con REINTENTOS y ROTACION ante topes (429).
+
+    Orden: NVIDIA (rota modelos) -> LLM7 -> OpenRouter. Ante 429 espera un toque
+    (backoff) y prueba el siguiente; si TODOS topan, devuelve None (el que llama
+    decide). Cachea lo que sale bien.
+    """
+    clave = (sistema[:400], user[:800], max_tokens)
+    if clave in _CACHE_LLM:
+        return _CACHE_LLM[clave]
+
+    def _guardar(txt):
+        if txt:
+            if len(_CACHE_LLM) > _CACHE_MAX:
+                _CACHE_LLM.clear()
+            _CACHE_LLM[clave] = txt
+        return txt or None
+
+    nv = _env("NVIDIA_API_KEY")
+    for intento in range(_reintentos):
+        # 1) NVIDIA rotando modelos.
+        if nv:
+            for m in _NV_MODELOS:
+                try:
+                    _r = _pedir_llm(
+                        "https://integrate.api.nvidia.com/v1/chat/completions", m,
+                        sistema, user, max_tokens,
+                        {"Content-Type": "application/json",
+                         "Authorization": f"Bearer {nv}"})
+                    if _r:
+                        return _guardar(_r)
+                except Exception as exc:  # noqa: BLE001
+                    _tope = "429" in str(exc) or "Too Many" in str(exc)
+                    print(f"  [egm] {m} {'TOPE' if _tope else 'fallo'}: {exc!r}")
+        # 2) LLM7 (gratis, sin key).
+        try:
+            _r = _pedir_llm(_LLM7, _LLM7_MODELO, sistema, user, max_tokens,
+                            {"Content-Type": "application/json"})
+            if _r:
+                return _guardar(_r)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [egm] llm7 fallo: {exc!r}")
+        # 3) OpenRouter (gratis) si hay key.
+        ork = _env("OPENROUTER_API_KEY")
+        if ork:
+            for m in _OPENROUTER_MODELOS:
+                try:
+                    _r = _pedir_llm(_OPENROUTER, m, sistema, user, max_tokens,
+                                    {"Content-Type": "application/json",
+                                     "Authorization": f"Bearer {ork}"})
+                    if _r:
+                        return _guardar(_r)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"  [egm] or {m} fallo: {exc!r}")
+        # Backoff: espera creciente antes de reintentar (1.5s, 3s, 4.5s...).
+        if intento < _reintentos - 1:
+            time.sleep(1.5 * (intento + 1))
+    return None
 
 
 def _llm_batch(consultas, max_tokens=250):
-    """BATCH: corre VARIAS consultas (sistema, user) en PARALELO. Ahorra tiempo.
+    """BATCH: corre VARIAS consultas en PARALELO, EN TANDAS (para no topar el RPM).
 
-    Devuelve la lista de respuestas en el MISMO orden (None si fallo alguna).
+    Si una consulta vuelve None (tope en todos los proveedores), la REINTENTA
+    sola al final. Devuelve la lista en el MISMO orden (None si de verdad no pudo).
     """
+    consultas = list(consultas or [])
     if not consultas:
         return []
     if len(consultas) == 1:
         return [_llm(consultas[0][0], consultas[0][1], max_tokens)]
-    return _en_paralelo(lambda c: _llm(c[0], c[1], max_tokens), list(consultas))
+    out = [None] * len(consultas)
+    # TANDAS: de a `_TANDAS` por vez (evita el tope de pedidos por minuto).
+    for i in range(0, len(consultas), _TANDAS):
+        tanda = consultas[i:i + _TANDAS]
+        res = _en_paralelo(lambda c: _llm(c[0], c[1], max_tokens), tanda,
+                           max_obreros=len(tanda))
+        for j, r in enumerate(res):
+            out[i + j] = r
+    # Reintento SECUENCIAL de los que quedaron None (tope transitorio).
+    for k, r in enumerate(out):
+        if r is None:
+            out[k] = _llm(consultas[k][0], consultas[k][1], max_tokens)
+    return out
 
 
 def _criticar_batch_idea(idea, panel):
@@ -121,6 +196,22 @@ def _criticar_batch_idea(idea, panel):
             out.append({"goldfish": nom.strip()[:40], "critica": txt.strip()[:400]})
         else:
             out.append({"goldfish": "panel", "critica": ln[:400]})
+    return out
+
+
+def _en_tandas(func, items, tanda=None):
+    """Como `_en_paralelo`, pero de a TANDAS: no manda N pedidos de golpe.
+
+    Sirve para no toparse con el tope de pedidos por minuto cuando el panel es
+    grande (10+ goldfish). Conserva el orden.
+    """
+    items = list(items or [])
+    if not items:
+        return []
+    t = tanda or _TANDAS
+    out = []
+    for i in range(0, len(items), t):
+        out.extend(_en_paralelo(func, items[i:i + t], max_obreros=len(items[i:i + t])))
     return out
 
 
@@ -455,7 +546,7 @@ def dialogar(objeto, panel, que="idea", max_rondas=3, extra=""):
                 return {"goldfish": nombre, "tipo": "critica", "texto": txt[:400]}
         return None
 
-    intervenciones = [x for x in _en_paralelo(_critica_uno, panel) if x]
+    intervenciones = [x for x in _en_tandas(_critica_uno, panel) if x]
     vivas = [f"[{i['goldfish']}] {i['texto']}" for i in intervenciones]
     nombres = ", ".join(personas.keys())
     rondas = 1
@@ -463,35 +554,47 @@ def dialogar(objeto, panel, que="idea", max_rondas=3, extra=""):
         if not vivas:
             break
         numeradas = "\n".join(f"{k+1}. {c}" for k, c in enumerate(vivas))
-        r = _llm(
-            "Sos un PANEL de Goldfish que DEBATE sobre una " + que + ". En la ronda "
-            "anterior cada uno critico (las criticas estan NUMERADAS). Ahora cada "
-            "Goldfish REACCIONA a lo que dijeron los DEMAS (no repitas lo tuyo):\n"
-            "- Si AGREGA algo nuevo e importante: 'NOMBRE: AGREGA: <critica>'\n"
-            "- Si REFUTA una critica (esta mal o no aplica): 'NOMBRE: REFUTA "
-            "<numero>: <por que esta mal>' (NO repitas la critica, decime el por que)\n"
-            "- Si esta de acuerdo y no agrega nada, no escribas linea para el.\n"
-            "Usa EXACTAMENTE los nombres: " + nombres + ". Si NADIE tiene nada "
-            "nuevo, responde solo 'CONSENSO'.",
-            f"LO REVISADO:\n{objeto}\n\nCRITICAS:\n{numeradas}", max_tokens=500)
-        if not r or "CONSENSO" in r.strip().upper()[:12]:
+        # BATCH: en cada ronda, CADA Goldfish reacciona EN PARALELO (como la ronda
+        # 1). Antes era UNA sola llamada para todo el panel (secuencial); asi cada
+        # uno aporta desde SU angulo y la ronda no cuesta mas tiempo que un goldfish.
+        def _reaccionar(item):
+            nombre, persona = item
+            r = _llm(
+                persona + "\n\nSos un Goldfish en un DEBATE sobre una " + que +
+                ". Las criticas de los DEMAS estan NUMERADAS. Reacciona a lo que "
+                "dijeron los OTROS (no repitas lo tuyo):\n"
+                "- Si AGREGA algo nuevo e importante: 'AGREGA: <critica>'\n"
+                "- Si REFUTA una critica (esta mal o no aplica): 'REFUTA "
+                "<numero>: <por que esta mal>'\n"
+                "- Si estas de acuerdo y no agregas nada, responde 'NADA'.\n"
+                "Responde SOLO eso, en 1-2 lineas." + _extra,
+                f"LO REVISADO:\n{objeto}\n\nCRITICAS:\n{numeradas}",
+                max_tokens=250)
+            return (nombre, r or "")
+        reacciones = _en_tandas(_reaccionar, panel)
+        nuevas, refutadas = [], []  # refutadas: (idx0, nombre, motivo)
+        hay_consenso = True
+        for nombre, r in reacciones:
+            if not r or r.strip().upper().startswith("NADA"):
+                continue
+            hay_consenso = False
+            for ln in r.splitlines():
+                ln = ln.strip().lstrip("-*• ").strip()
+                if not ln:
+                    continue
+                m_ref = re.match(r"^(?:[^:]{2,40}:\s*)?REFUTA\s+(\d+)\s*:?\s*(.+)$", ln, re.I)
+                if m_ref:
+                    idx = int(m_ref.group(1)) - 1
+                    motivo = m_ref.group(2).strip()
+                    if 0 <= idx < len(vivas) and len(motivo) > 4:
+                        refutadas.append((idx, nombre, motivo))
+                    continue
+                m_ag = re.match(r"^(?:[^:]{2,40}:\s*)?AGREGA\s*:?\s*(.+)$", ln, re.I)
+                if m_ag and len(m_ag.group(1).strip()) > 5:
+                    nuevas.append((nombre, m_ag.group(1).strip()))
+        if hay_consenso:
             rondas += 1
             break
-        nuevas, refutadas = [], []  # refutadas: (idx0, nombre, motivo)
-        for ln in r.splitlines():
-            ln = ln.strip().lstrip("-*• ").strip()
-            if not ln:
-                continue
-            m_ref = re.match(r"^([^:]{2,40}):\s*REFUTA\s+(\d+)\s*:?\s*(.+)$", ln, re.I)
-            if m_ref:
-                idx = int(m_ref.group(2)) - 1
-                motivo = m_ref.group(3).strip()
-                if 0 <= idx < len(vivas) and len(motivo) > 4:
-                    refutadas.append((idx, m_ref.group(1).strip(), motivo))
-                continue
-            m_ag = re.match(r"^([^:]{2,40}):\s*AGREGA\s*:?\s*(.+)$", ln, re.I)
-            if m_ag and len(m_ag.group(2).strip()) > 5:
-                nuevas.append((m_ag.group(1).strip(), m_ag.group(2).strip()))
         # Saco las refutadas (de mayor a menor indice, para no correr los indices).
         for idx, nom, motivo in sorted(refutadas, key=lambda x: -x[0]):
             if 0 <= idx < len(vivas):
@@ -735,7 +838,7 @@ def revisar(texto, respuesta, goldfish=None):
             return f"[{nombre}] {r.strip()[:200]}"
         return None
 
-    criticas = [c for c in _en_paralelo(_criticar_uno, list(panel)) if c]
+    criticas = [c for c in _en_tandas(_criticar_uno, list(panel)) if c]
     # ANTI-COPIA: si varios goldfish dijeron CASI LO MISMO (tipico cuando todos
     # leyeron el mismo material web), me quedo con UNO. Asi 10 goldfish no
     # repiten 10 veces la misma frase: cada critica aporta algo distinto.
