@@ -1755,3 +1755,25 @@ se freno".
   escuchar (asi no puede quedar mudo para siempre).
 - PROBADO EN VIVO: 01:07/00:00/03:15 -> ABSURDO (no se guarda, avisa); 10:00
   "llamar al dentista" -> guarda + aviso de choque con Laburo; 11:00 y 14:30 OK.
+
+## FALSO POSITIVO DE MUSICA + CORRECCIONES AMPLIADAS (2026-11-14)
+El usuario: "me esta comprendiendo mal; lo que dijo se transmitio como si yo lo
+dijera; deberian haber actuado los goldfish con lo que comprende mal, con eso de
+YouTube".
+- BUG RAIZ: `musica.es_pedido_de_musica` usaba SUBCADENAS sueltas como gatillos
+  ("tema de", "escuchar", "pon "). "el tema de la VOZ" disparaba musica, y
+  encima en la NEGACION ("no te estoy pidiendo un tema") volvia a disparar.
+  Ademas `servidor` respondia `f"Te pongo {consulta} en {servicio}."` con la
+  consulta = FRASE ENTERA del usuario -> parecia que Vera repetia lo que dijo el.
+- FIX: gatillos por REGLA (misma leccion que "mas rapido"): hace falta un VERBO
+  de poner musica AL PRINCIPIO ("poneme/tocame/reproducime/ponme...") o una
+  PALABRA claramente musical (musica/cancion/spotify/playlist...), y NO debe
+  estar NEGADO ("no quiero", "no te estoy pidiendo"...). "quiero escuchar X" solo
+  cuenta si X suena musical (un tema/cancion/"de <artista>"), no "tu opinion".
+  La respuesta ahora dice el tema limpio y el servicio, sin repetir la frase.
+  Probado 12/12.
+- GOLDFISH: no actuaban porque la respuesta venia de una HERRAMIENTA y el EGM se
+  SALTEABA las respuestas de herramienta (`_EXTRA.es_herramienta`). Ademas
+  "estas entendiendo mal" NO estaba en `_CORRECCIONES` -> no lo tomaba como
+  correccion. FIX: agregadas 20+ frases ("entendiendo mal", "no es lo que dije",
+  "nada que ver", "malinterpretaste"...). Probado 6/6.

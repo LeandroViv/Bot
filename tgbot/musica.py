@@ -64,10 +64,60 @@ def _limpiar_query(pedido):
     return t.strip(" .¿?")
 
 
+# VERBOS que piden PONER musica: tienen que ir AL PRINCIPIO (imperativo/pedido),
+# no en cualquier lado de la frase. Antes "escuchar"/"pon " matcheaban sueltos y
+# una charla cualquiera ("quiero escuchar tu opinion") disparaba musica.
+_VERBOS_PONER = (
+    "poneme", "poné", "pone ", "pon ", "reproducime", "reproduce", "reproducí",
+    "tocame", "tocá", "toca ", "ponme", "abrime", "abrí ",
+    "busca en youtube", "busca en spotify",
+    "busca en yt",
+)
+# Palabras que son CLARAMENTE de musica (aunque no haya verbo). Estas si valen
+# en cualquier lado porque no aparecen en una charla comun.
+_PALABRAS_MUSICA = (
+    "musica", "música", "cancion", "canción", "playlist", "spotify",
+    "youtube music", "deezer", "reproductor", "album", "álbum",
+)
+# NEGACION: si dice que NO quiere musica, no es pedido.
+_NEGACIONES = ("no te estoy pidiendo", "no quiero", "no pongas", "no me pongas",
+               "no ponga", "no pongás", "para la musica", "pará la música",
+               "callate la musica")
+
+
 def es_pedido_de_musica(texto):
-    """True si el texto parece un pedido de musica."""
-    t = (texto or "").lower()
-    return any(g in t for g in _GATILLOS)
+    """True si el texto es un PEDIDO REAL de musica.
+
+    Regla aprendida (falso positivo de "mas rapido" y ahora de "el tema de la
+    voz"): NO usar subcadenas sueltas como gatillos. Hace falta:
+      - un VERBO de poner musica al PRINCIPIO, o
+      - una PALABRA claramente musical (musica/cancion/spotify...).
+    Y NO debe estar negado.
+    """
+    t = (texto or "").lower().strip()
+    if not t:
+        return False
+    if any(n in t for n in _NEGACIONES):
+        return False
+    # Palabra claramente musical -> si (aunque no haya verbo).
+    if any(w in t for w in _PALABRAS_MUSICA):
+        return True
+    # Verbo de "poner" -> solo si esta al PRINCIPIO (es un pedido, no un comentario).
+    if any(t.startswith(v) for v in _VERBOS_PONER):
+        return True
+    # "quiero escuchar/oir X": solo si X suena musical (un tema, cancion, artista,
+    # "algo de..."), NO "quiero escuchar tu opinion".
+    import re as _re
+    m = _re.match(r"^quiero (escuchar|oir|oír)\s+(.+)$", t)
+    if m:
+        resto = m.group(2)
+        if _re.match(r"^(un|una|el|la|los|las|algo|temas?|canciones?|"
+                     r"musica|música|playlist|discos?|albumes?|álbumes?)\b", resto):
+            return True
+        # "... de <artista>": si dice "de X", probablemente pide un tema.
+        if resto.startswith("de "):
+            return True
+    return False
 
 
 def links(consulta, servicio=None):

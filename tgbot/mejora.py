@@ -31,6 +31,13 @@ _CORRECCIONES = (
     "no entendiste", "flojo", "eso no", "no te pedi", "no te pedí", "corregi",
     "corregí", "no dije", "me confundiste", "otra vez", "de nuevo mal",
     "no funciona", "no anda", "esta roto", "está roto",
+    # "me estas entendiendo mal": es una CORRECCION de que entendio cualquier cosa.
+    "entendiendo mal", "entendés mal", "entendes mal", "entiendes mal",
+    "me entendiste mal", "no me entendiste", "no me estas entendiendo",
+    "no me estás entendiendo", "no es lo que dije", "no es lo que pedi",
+    "no es lo que pedí", "nada que ver", "estas mezclando", "estás mezclando",
+    "no tiene nada que ver", "que decis", "qué decís", "no te pedi eso",
+    "no te pedí eso", "no quise decir", "malinterpretaste", "no es eso che",
 )
 
 

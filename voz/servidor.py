@@ -2392,8 +2392,17 @@ def _usar_herramienta(texto, historial=None):
         if _l:
             _p = _mus.pedido(texto)
             _mus.encolar(texto)
-            log(f"🎵 musica: {_p['consulta']} -> {_p['servicio']}")
-            return f"Te pongo {_p['consulta']} en {_p['servicio']}."
+            _cons = (_p.get("consulta") or "").strip()
+            log(f"🎵 musica: {_cons} -> {_p['servicio']}")
+            # NO repito la frase entera del usuario (sonaba a que yo decia lo
+            # mismo que el). Digo el tema buscado y el servicio, corto.
+            _serv = {"youtube-app": "YouTube", "youtube_music": "YouTube Music",
+                     "youtube": "YouTube", "spotify": "Spotify",
+                     "deezer": "Deezer", "vlc": "VLC"}.get(
+                         _p.get("servicio"), _p.get("servicio") or "la app")
+            if _cons and _cons.lower() != "musica":
+                return f"Listo, te pongo {_cons} en {_serv}."
+            return f"Listo, te abro {_serv} para que elijas."
     except Exception:  # noqa: BLE001
         pass
     d = _interpretar(texto, historial)
