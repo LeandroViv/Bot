@@ -718,6 +718,19 @@ function _unirFinales(partes){
   return out.join(" ").trim();
 }
 
+// UNE final + interino SIN DUPLICAR. Chrome re-emite el interino INCLUYENDO el
+// final ya consolidado ("hola che" + "hola che como andas"): si el interino
+// EMPIEZA con el final, muestro solo el interino (crecimiento). Si no, los pego.
+function _conInterino(finalTxt, inter){
+  const f=(finalTxt||"").trim(), i=(inter||"").trim();
+  if(!f) return i;
+  if(!i) return f;
+  const nf=_normTxt(f), ni=_normTxt(i);
+  if(ni.indexOf(nf)===0) return i;              // el interino ya incluye el final
+  if(nf.indexOf(ni)===0) return f;              // el final ya incluye el interino
+  return f+" "+i;
+}
+
 // UNICO lugar que arranca el reconocimiento. Con CANDADO: si ya esta activo, no
 // hace nada. Asi no se pisan los arranques (que es lo que re-pedia permiso).
 // GUARDA anti-bucle: no rearmar mas de una vez cada 400ms.
@@ -782,7 +795,7 @@ function armarRec(){
     dichoAcum = _unirFinales(_fin);
     if(_esEco(dichoAcum+" "+_inter)){ _ecoIgnorados++; dichoAcum=""; return; }
     if(!_turnoUsuarioDesde) _turnoUsuarioDesde=Date.now();   // arrancaste a hablar
-    vivo((dichoAcum+" "+_inter).trim());
+    vivo(_conInterino(dichoAcum, _inter));
     if(silencioTimer) clearTimeout(silencioTimer);
     silencioTimer = setTimeout(cerrarTurno, 1400);
   };
