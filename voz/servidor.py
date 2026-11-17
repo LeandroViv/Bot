@@ -3708,20 +3708,31 @@ class Handler(BaseHTTPRequestHandler):
                         continue
                     partes.append(tz)
                     _acum += tz
-                    _t = _acum.strip()
-                    # Corto en PUNTUACION (frase natural) o, si se hace largo, en
-                    # el ULTIMO ESPACIO (nunca en medio de una palabra: si no,
-                    # suena cortado). Topes: 40 chars para cerrar, >=24 para
-                    # permitir el corte por espacio.
-                    _corte_esp = None
-                    if len(_acum) >= 40:
+                    # CORTO SOLO EN PUNTUACION: la pausa (el corte de audio) va
+                    # donde va una pausa de verdad (. ? ! , ; : \n), NO en una
+                    # parte cualquiera. Antes cortaba a los 40 chars y metia pausa
+                    # en medio de una idea.
+                    # TOPE de seguridad: si pasa de 180 chars sin puntuacion (un
+                    # modelo que se olvida de puntuar), corto en el ultimo espacio
+                    # para no quedarme esperando y no perder el "en vivo".
+                    _frase = None
+                    _corte = None
+                    for _i in range(len(_acum)-1, -1, -1):
+                        if _acum[_i] in ".?!\n":
+                            _corte = _i+1
+                            break
+                        if _acum[_i] in ",;:":
+                            _corte = _i+1
+                            break
+                    if _corte:
+                        _frase = _acum[:_corte]
+                        _acum = _acum[_corte:]
+                    elif len(_acum) >= 180:
                         _sp = _acum.rfind(" ")
-                        if _sp >= 24:
-                            _corte_esp = _acum[:_sp+1]
-                    _listo = bool(_t) and _t[-1] in ".?!\n"
-                    if _listo or _corte_esp:
-                        _frase = _acum if _listo else _corte_esp
-                        _acum = "" if _listo else _acum[len(_corte_esp):]
+                        if _sp >= 60:
+                            _frase = _acum[:_sp+1]
+                            _acum = _acum[_sp+1:]
+                    if _frase:
                         _chunk({"delta": _frase, "wav": _cerrar_frase(_frase.strip())})
                 if _acum.strip():
                     _chunk({"delta": _acum, "wav": _cerrar_frase(_acum.strip())})
