@@ -115,7 +115,6 @@
  #log{width:100%;max-width:620px;font-size:10.5px;color:#5a6472;white-space:pre-wrap;
       font-family:ui-monospace,Menlo,monospace;max-height:80px;overflow:auto}
 </style>
-<script src="/oido_gpu.js"></script>
 </head><body>
 
 <!-- Pantalla de LLAMADA ENTRANTE: suena el ring y atendés tocando Atender -->
@@ -324,7 +323,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; if(oidoGPU) oidoGPU.seguir(); med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -332,7 +331,7 @@ function decir(txt){
       if(elegida) u.voice=elegida;
       u.lang = elegida? elegida.lang : 'es-AR';
       u.rate=1.05; u.pitch=1.0;
-      u.onstart=()=>{ hablando=true; if(oidoGPU) oidoGPU.callar(); pintar("hablando","hablando…"); };
+      u.onstart=()=>{ hablando=true; pintar("hablando","hablando…"); };
       u.onend=terminar;
       u.onerror=terminar;
       // Chrome a veces no dispara onend: red de seguridad por tiempo.
@@ -398,7 +397,7 @@ function _decirPiperEntera(txt, t, res){
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
     if(terminado) return; terminado=true; decirFin=null;
-    hablando=false; if(oidoGPU) oidoGPU.seguir(); med.voz=(ahora()-t)/1000; medir(); res();
+    hablando=false; med.voz=(ahora()-t)/1000; medir(); res();
   };
   fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({texto:txt})})
@@ -415,7 +414,7 @@ function _decirPiperEntera(txt, t, res){
             src.buffer=ab; src.connect(ctx.destination);
             src.onended=terminar;
             vozActual=src;                    // <-- para poder CORTARLO al interrumpir
-            hablando=true; if(oidoGPU) oidoGPU.callar(); pintar("hablando","hablando…");
+            hablando=true; pintar("hablando","hablando…");
             src.start(0);
             setTimeout(terminar, Math.min(60000, 4000 + txt.length*120));
             return;
@@ -427,7 +426,7 @@ function _decirPiperEntera(txt, t, res){
         const url=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
         const a=new Audio(url);
         vozAudio=a;                          // <-- para cortarlo tambien
-        a.onplay=()=>{ hablando=true; if(oidoGPU) oidoGPU.callar(); pintar("hablando","hablando…"); };
+        a.onplay=()=>{ hablando=true; pintar("hablando","hablando…"); };
         a.onended=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
         a.onerror=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
         const p=a.play();
@@ -451,7 +450,7 @@ function callar(){
   // `turno()` quedaba en `pensando=true` para siempre y Vera NO contestaba mas
   // (le hablabas y no respondia). Ese era el "se interrumpia".
   if(decirFin){ const _f=decirFin; decirFin=null; try{ _f(); }catch(e){} }
-  if(oidoGPU) oidoGPU.seguir();   // reactivo el oido GPU (dejo de ignorar)
+    // reactivo el oido GPU (dejo de ignorar)
   // CORTO la fuente Web Audio viva (antes no se cortaba -> seguia hablando).
   if(vozActual){ try{ vozActual.onended=null; vozActual.stop(); }catch(e){} vozActual=null; }
   if(vozAudio){ try{ vozAudio.pause(); }catch(e){} vozAudio=null; }
@@ -469,18 +468,6 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 // Ahi usamos el oido del SERVIDOR (MediaRecorder -> whisper). En compu, el del
 // navegador (instantaneo y preciso).
 const ES_ANDROID = /Android/i.test(navigator.userAgent);
-// OIDO POR WEBGPU: si el navegador tiene WebGPU, Whisper corre en la GPU local
-// (mucho mas confiable que Web Speech, que en Android se corta y transcribe mal).
-let oidoGPU=null, usarGPU=false;
-(async ()=>{
-  try{
-    if(navigator.gpu && window.OidoGPU){
-      oidoGPU=window.OidoGPU.nuevo();
-      usarGPU=true;
-      log("oido WebGPU disponible");
-    }
-  }catch(e){ log("sin WebGPU: "+e.message); }
-})();
 const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
@@ -503,33 +490,18 @@ async function arrancarMicro(){
     pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
   }
 
-  // WEBGPU: Whisper en la GPU del navegador (lo mas confiable). Si el celu tiene
-  // WebGPU, va por aca y listo (no se corta ni re-pide permiso).
-  if(usarGPU && hayMicro){
-    try{
-      if(!oidoGPU.listo){
-        pintar("pensando","cargando oido…","warn");
-        await oidoGPU.cargar();
-      }
-      await oidoGPU.empezar(txt=>{ if(txt && !pensando) turno(txt); });
-      pill($('pOido'),$('pOidoT'),"oido GPU","ok");
-      pintar("escuchando","te escucho…");
-      return;
-    }catch(e){ log("oido GPU fallo: "+e.message); usarGPU=false; }
-  }
-  // ANDROID/WEBVIEW: oido del SERVIDOR (Whisper). Es ESTABLE; el reconocimiento
-  // del navegador en Android se corta solo y re-pide permiso (eso era lo "raro").
-  if((ES_ANDROID || ES_WEBVIEW) && hayMicro){
-    await arrancarMicroServidor();
-    return;
-  }
-  // ESCRITORIO: oido del navegador (instantaneo) + barge-in por volumen.
+  // OIDO = WEB SPEECH API (el del NAVEGADOR): instantaneo, no baja modelo, no
+  // cuelga. Es el mismo que usa el dictado de la agenda (que anda en el celu).
+  // Va PRIMERO en todos los dispositivos.
   if(SR){
     armarRec();
     try{ rec.start(); activoRec=true; }catch(e){ log("oido navegador fallo: "+e.message); rec=null; }
-    if(activoRec){ _bargeInVolumen(); return; }
+    if(activoRec){
+      if(hayMicro) _bargeInVolumen();     // barge-in si tenemos el micro abierto
+      return;
+    }
   }
-  // Sin reconocimiento (o no arranco) -> oido del SERVIDOR.
+  // Si el navegador NO tiene Web Speech -> oido del SERVIDOR (Whisper).
   await arrancarMicroServidor();
 }
 

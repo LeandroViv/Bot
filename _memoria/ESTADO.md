@@ -2084,3 +2084,17 @@ El usuario: "revisa que me pone cartel de musica y falla escucha; revisar eco".
   en la pagina: u.onstart/a.onplay/src.start -> callar(); terminar/callar() -> seguir().
 - WEBGPU CON EL NAVEGADOR: el oido GPU tiene PRIORIDAD en cualquier dispositivo
   (incluido Android) si hay navigator.gpu: 1) GPU, 2) servidor, 3) Web Speech.
+
+
+## OIDO = WEB SPEECH API (se saco WebGPU/Whisper) (2026-11-14)
+El usuario: "webgpu ponelo sin el whisper; webgpu con modelo del navegador" y
+"cuelga" -> aclarado que el navegador NO trae modelo propio de voz; el unico
+"webgpu de voz" es Whisper. El usuario eligio: "Web Speech API, ese metamos".
+- SE SACO el oido GPU (`oido_gpu.js` y su <script>): bajaba ~150MB y COLGABA.
+- OIDO PRINCIPAL = WEB SPEECH API (el del NAVEGADOR) en TODOS los dispositivos:
+  instantaneo, no baja modelo, no cuelga. Es el mismo del dictado de la agenda.
+  `arrancarMicro()`: si hay `SR` -> armaRec + rec.start (y barge-in por volumen si
+  hay micro). Si el navegador NO tiene Web Speech -> oido del SERVIDOR (Whisper).
+- ECO: se mantiene la guarda `if(hablando){ dichoAcum=""; return; }` en onresult
+  (mientras Vera habla, ignora el audio).
+- PERMISO: se pide una sola vez (streamPerm).
