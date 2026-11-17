@@ -2662,3 +2662,20 @@ caso por caso (texto -> saludo -> frases largas) y cada parche dejaba un agujero
 - LECCION (carisima): cuando un problema se arregla "caso por caso" y reaparece,
   NO es un bug: es la ARQUITECTURA. Hay que atacar la causa (cerrar el micro)
   aunque parezca mas trabajo, en vez de sumar filtros.
+
+
+## FIX BARGE-IN (2026-11-17)
+El usuario: "fallo barge" (despues de arreglar el eco por arquitectura).
+- CAUSA 1: el medidor se abria/cerraba POR FRASE. `getUserMedia` tarda ~300ms ->
+  cuando el stream estaba listo, Vera ya habia terminado -> NUNCA llegaba.
+  FIX: abrirlo UNA VEZ al iniciar la llamada y dejarlo vivo.
+- CAUSA 2: umbral 0.12 + racha 6 (~200ms) -> muy alto. El oido del servidor usa
+  0.03. FIX: 0.06 + racha 3 (~100ms).
+- CAUSA 3 (robo del micro): el medidor abre su stream PRIMERO y lo deja en
+  `streamPerm`; SR y oido-servidor REUSAN ese stream -> UN solo getUserMedia.
+- `_biActivo` activa/desactiva la DETECCION (solo mientras Vera habla) sin cerrar
+  el stream -> no compite con el reconocimiento.
+- DIAGNOSTICO agregado: `barge-in: pico de volumen oido = X` en el log de la
+  pagina (para calibrar el umbral con el volumen real de Leandro).
+- REGLA: un AnalyserNode sobre un stream recien abierto NO sirve para detectar
+  interrupciones: hay que abrirlo ANTES y dejarlo vivo.
