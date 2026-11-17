@@ -1973,6 +1973,17 @@ def _pistas_extra(texto, sistema_extra=None):
             mp = _mat.pistas(texto)
             if mp:
                 sistema_extra = (sistema_extra or "") + mp
+        # LOGICA: si el pedido es de razonamiento/logica, le paso las leyes.
+        _tl = (texto or "").lower()
+        if any(k in _tl for k in ("logica", "lógica", "silogismo", "deduci",
+                                  "deducí", "razona", "implica", "se sigue",
+                                  "es valido", "es válido")):
+            _ll = _mat.leyes_logicas()
+            if _ll:
+                sistema_extra = (sistema_extra or "") + (
+                    "\n\nLEYES LOGICAS (usalas para razonar y detectar "
+                    "contradicciones):\n" +
+                    "\n".join(f"- {x.get('regla')}: {x.get('formula')}" for x in _ll[:6]))
     except Exception:  # noqa: BLE001
         pass
     return sistema_extra or ""
@@ -2225,6 +2236,36 @@ def _usar_herramienta(texto, historial=None):
                         "\n".join(f"- {x.get('regla')}" for x in _r)) if _r \
                     else "No pude descubrir reglas, che."
             return _mat.listar()
+        # JERARQUIA DE REGLAS (vertical) + paralelas (horizontal) + logica.
+        if any(k in _tm for k in ("complejiza la regla", "complejizá la regla",
+                                  "complejiza las reglas", "complejizá las reglas",
+                                  "arma jerarquia", "armá jerarquía",
+                                  "jerarquia de reglas", "jerarquía de reglas",
+                                  "deriva reglas", "derivá reglas")):
+            _t = texto
+            for _m in ("complejiza la regla", "complejizá la regla",
+                       "complejiza las reglas", "complejizá las reglas",
+                       "deriva reglas", "derivá reglas"):
+                if _m in _tm:
+                    _t = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _r = _mat.complejizar(_t or None)
+            _p = (_r.get("padre") or {}).get("regla", "")
+            _h = len(_r.get("hijos", [])); _he = len(_r.get("hermanas", []))
+            log(f"📐 jerarquia: {_h} derivadas + {_he} paralelas")
+            return (f"Listo, complejice la regla \"{_p}\": {_h} derivadas "
+                    f"(mas especificas) y {_he} paralelas (mismo nivel).")
+        if any(k in _tm for k in ("leyes logicas", "leyes lógicas",
+                                  "reglas logicas", "reglas lógicas",
+                                  "leyes de la logica", "leyes de la lógica")):
+            _l = _mat.leyes_logicas()
+            return ("Cargue las leyes logicas:\n" +
+                    "\n".join(f"- {x.get('regla')} [{x.get('formula')}]" for x in _l))
+        if any(k in _tm for k in ("arbol de reglas", "árbol de reglas",
+                                  "jerarquia de leyes", "jerarquía de leyes",
+                                  "mostrame el arbol", "mostrame el árbol",
+                                  "mostrame la jerarquia", "mostrame la jerarquía")):
+            return _mat.arbol()
         if any(k in _tm for k in ("aconsejame con criterio", "criterio probabilistico",
                                   "que probabilidad", "qué probabilidad",
                                   "cuanta probabilidad", "cuánta probabilidad",

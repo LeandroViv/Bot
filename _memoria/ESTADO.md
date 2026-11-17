@@ -1917,3 +1917,29 @@ estadisticas y que me aconsejen con un criterio probabilistico si les pido".
     numero certero, el rango es alto, falta la tendencia reciente".
 - LECCION: el criterio probabilistico bueno NO inventa precision: da rango,
   supuestos y que dato falta. Eso es lo que se le pide al modelo.
+
+## REGLAS EN JERARQUIA (VERTICAL/HORIZONTAL) + LOGICA + GOLDFISH ESPONTANEOS (2026-11-14)
+El usuario: "que arme reglas matematicas y estadisticas de modo horizontal y
+vertical: a pedido complejizarlas y armar jerarquias de reglas y leyes; que se
+activen los goldfish espontaneos con eso y que se incluyan leyes logicas".
+- `matematicas.py` ampliado:
+  * VERTICAL: `guardar(..., padre=<id>)` -> jerarquia (ley general arriba,
+    derivadas/casos abajo). `_recalcular_niveles()` pone el NIVEL de cada regla.
+  * HORIZONTAL: `complejizar(regla)` le cuelga DERIVADAS (hijos) y suma PARALELAS
+    (hermanas, mismo nivel). A pedido.
+  * `arbol()`: muestra la jerarquia (padres -> hijos) con el nivel.
+  * `leyes_logicas()`: carga 8 leyes REALES (Modus Ponens/Tollens, silogismo
+    hipotetico, contrapositiva, no contradiccion, tercero excluido, De Morgan,
+    conjuncion). `tipo="logica"`.
+  * `_json_tolerante()`: BUG ARREGLADO — el modelo manda LaTeX (`\lim`, `\mu`) y
+    el JSON rompia con "Invalid \escape". Ahora escapa backslashes y saca comas
+    colgantes. Tambien reintento si el modelo no contesta (topes transitorios).
+- GOLDFISH ESPONTANEOS: `egm.revisar` ahora, si el tema es matematico/logico, les
+  pasa a los criticos las REGLAS + LEYES LOGICAS ("si un numero no cierra, si hay
+  una contradiccion logica, decilo").
+- VOZ (`servidor._usar_herramienta`): "complejiza la regla X", "arma jerarquia",
+  "leyes logicas", "mostrame el arbol de reglas".
+- PROBADO EN VIVO: complejizar la Ley de los Grandes Numeros -> 2 derivadas (TLC,
+  forma debil) + 2 paralelas (Bayes, Pitagoras); arbol muestra la jerarquia; leyes
+  logicas cargadas.
+- LECCION: los modelos escriben LaTeX en el JSON -> hay que tolerar los backslashes.

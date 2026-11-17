@@ -814,6 +814,27 @@ def revisar(texto, respuesta, goldfish=None):
     # material lo uso para armar el panel Y para criticar (info real, no memoria).
     tema, material = _material_para(texto, respuesta)
     panel = goldfish if goldfish else _generar_goldfish(texto, respuesta, material)
+    # GOLDFISH MATEMATICOS: si el tema pide criterio matematico/estadistico o
+    # logico, los ESPONTANEOS traen las REGLAS y las LEYES LOGICAS para criticar
+    # con numeros y detectar contradicciones.
+    reglas_mat = ""
+    try:
+        import matematicas as _mat
+        _tl = (texto or "").lower()
+        if _mat.parece_matematica(texto) or any(
+                k in _tl for k in ("logica", "lógica", "silogismo", "deduci",
+                                   "razona", "implica", "probabilidad")):
+            _rs = _mat.pistas(texto, 4)
+            _ll = _mat.leyes_logicas()
+            _partes = []
+            if _rs:
+                _partes.append(_rs)
+            if _ll:
+                _partes.append("LEYES LOGICAS:\n" + "\n".join(
+                    f"- {x.get('regla')}: {x.get('formula')}" for x in _ll[:6]))
+            reglas_mat = "\n".join(_partes)
+    except Exception:  # noqa: BLE001
+        pass
 
     def _criticar_uno(item):
         nombre, persona = item
@@ -827,13 +848,19 @@ def revisar(texto, respuesta, goldfish=None):
             "DECILO. PROHIBIDO copiar el material o repetir sus frases: aporta "
             "desde TU angulo propio (lo que vos miras, no lo que dice la web)."
         ) if material else ""
+        regla_mat = (
+            " Tenes REGLAS MATEMATICAS/LOGICAS. Usalas para VERIFICAR la respuesta: "
+            "si un numero no cierra, si la probabilidad esta mal, si hay una "
+            "CONTRADICCION logica o un razonamiento invalido, DECILO con el porque."
+        ) if reglas_mat else ""
         r = _llm(
             persona + "\n\nSos un Goldfish con OJOS FRESCOS (no tenes historial). "
             "Responde en 1-2 lineas. Si NO hay problema, responde exactamente "
-            "'OK'. Si HAY, decime el problema en una linea." + regla_web,
+            "'OK'. Si HAY, decime el problema en una linea." + regla_web + regla_mat,
             f"Lo que pidio el usuario: {texto}\n\nRespuesta de Vera:\n{respuesta}"
             + (f"\n\nMATERIAL WEB ({tema}) [dato a verificar, no a copiar]:\n{material}"
-               if material else ""))
+               if material else "")
+            + (f"\n\n{reglas_mat}" if reglas_mat else ""))
         if r and r.strip().upper() != "OK" and len(r.strip()) > 5:
             return f"[{nombre}] {r.strip()[:200]}"
         return None

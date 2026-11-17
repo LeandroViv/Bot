@@ -61,8 +61,14 @@ def _slug(regla):
     return s[:70]
 
 
-def guardar(regla, formula="", cuando="", fuente="descubrimiento"):
-    """Guarda una regla matematica/estadistica (no repite la misma)."""
+def guardar(regla, formula="", cuando="", fuente="descubrimiento", padre="",
+           tipo="matematica"):
+    """Guarda una regla (no repite la misma).
+
+    `padre`: id de la regla de la que DEPENDE -> arma la JERARQUIA VERTICAL
+    (una ley general arriba, sus casos/derivadas abajo).
+    `tipo`: "matematica", "estadistica" o "logica".
+    """
     regla = (regla or "").strip()
     if not regla:
         return None
@@ -70,13 +76,35 @@ def guardar(regla, formula="", cuando="", fuente="descubrimiento"):
     sid = _slug(regla)
     for r in lista:
         if r.get("id") == sid:
+            # Si ahora se sabe el padre, lo completo (no piso lo que ya hay).
+            if padre and not r.get("padre"):
+                r["padre"] = padre
+                _escribir(lista)
             return r
     nueva = {"id": sid, "regla": regla[:220], "formula": (formula or "")[:160],
              "cuando": (cuando or "")[:200], "fuente": fuente, "t": time.time(),
-             "usos": 0}
+             "usos": 0, "padre": padre or "", "tipo": tipo, "nivel": 0,
+             "hijos": []}
     lista.append(nueva)
+    _recalcular_niveles(lista)
     _escribir(lista)
     return nueva
+
+
+def _recalcular_niveles(lista):
+    """Pone el NIVEL de cada regla segun su profundidad en la jerarquia."""
+    porid = {r.get("id"): r for r in lista}
+    for r in lista:
+        r["hijos"] = [x.get("id") for x in lista if x.get("padre") == r.get("id")]
+    def _nivel(r, visto=None):
+        visto = visto or set()
+        p = r.get("padre")
+        if not p or p not in porid or p in visto:
+            return 0
+        visto.add(r.get("id"))
+        return 1 + _nivel(porid[p], visto)
+    for r in lista:
+        r["nivel"] = _nivel(r)
 
 
 def _parecida(regla, texto):
@@ -90,6 +118,140 @@ def reglas(n=8):
     rs = _leer()
     rs.sort(key=lambda r: (r.get("usos", 0), r.get("t", 0)), reverse=True)
     return rs[:n]
+
+
+def _json_tolerante(txt):
+    r"""Parsea un JSON que puede venir con LaTeX mal escapado (\lim, \mu) o comas
+    colgantes. Devuelve el dict, o None. NO falla por el LaTeX de las formulas."""
+    if not txt:
+        return None
+    try:
+        return json.loads(txt)
+    except ValueError:
+        pass
+    # Escapo los backslashes sueltos (LaTeX) que rompen el JSON.
+    t = re.sub(r'(?<!\\)\\(?![\\/"bfnrtu])', r"\\\\", txt)
+    try:
+        return json.loads(t)
+    except ValueError:
+        pass
+    # Saco comas colgantes y reintento.
+    t2 = re.sub(r",\s*([\]}])", r"\1", t)
+    try:
+        return json.loads(t2)
+    except ValueError:
+        return None
+
+
+def _por_id(sid):
+    for r in _leer():
+        if r.get("id") == sid:
+            return r
+    return None
+
+
+def _buscar(texto, umbral=1):
+    """Reglas que se parecen al texto (para encontrar el 'padre' de un pedido)."""
+    rs = [(r, _parecida(r.get("regla", ""), texto)) for r in _leer()]
+    rs = [x for x in rs if x[1] >= umbral]
+    rs.sort(key=lambda x: x[1], reverse=True)
+    return [r for r, _ in rs]
+
+
+def complejizar(regla=None, n=3, tipo="matematica"):
+    """HORIZONTAL + VERTICAL: complejiza una regla.
+
+    - VERTICAL: le cuelga DERIVADAS/casos particulares (hijos) -> jerarquia.
+    - HORIZONTAL: le suma REGLAS PARALELAS/hermanas (mismo nivel, otro angulo).
+
+    Si no le paso regla, toma la mas usada. Devuelve {"padre","hijos","hermanas"}.
+    """
+    if not regla:
+        rs = reglas(1)
+        regla = rs[0].get("regla") if rs else ""
+    regla = (regla or "").strip()
+    if not regla:
+        return {"padre": None, "hijos": [], "hermanas": []}
+    base = _por_id(_slug(regla)) or guardar(regla, fuente="complejizar")
+    r = None
+    for _int in range(2):
+        r = _llm(
+        "Sos un GOLDFISH MATEMATICO/LOGICO. Te doy una LEY o REGLA. Complejizala:\n"
+        "- VERTICAL: 2 o 3 DERIVADAS o casos particulares (leyes MAS especificas "
+        "que se desprenden de ella).\n"
+        "- HORIZONTAL: 2 reglas PARALELAS (mismo nivel, otro angulo o disciplina).\n"
+        "Usa leyes REALES, no inventes. Responde SOLO JSON: "
+        '{"hijos":[{"regla":"...","formula":"...","cuando":"..."}],'
+        '"hermanas":[{"regla":"...","formula":"...","cuando":"..."}]}',
+        f"REGLA: {regla}", max_tokens=600)
+        if r and "{" in r:
+            break
+    hijos, hermanas = [], []
+    if r:
+        m = re.search(r"\{.*\}", r, re.S)
+        if m:
+            d = _json_tolerante(m.group(0))
+            if d:
+                for it in (d.get("hijos") or []):
+                    g = guardar(str(it.get("regla", "")), str(it.get("formula", "")),
+                                str(it.get("cuando", "")), fuente="derivada",
+                                padre=base.get("id", ""), tipo=base.get("tipo", "matematica"))
+                    if g:
+                        hijos.append(g)
+                for it in (d.get("hermanas") or []):
+                    g = guardar(str(it.get("regla", "")), str(it.get("formula", "")),
+                                str(it.get("cuando", "")), fuente="paralela",
+                                padre=base.get("padre", ""), tipo=base.get("tipo", "matematica"))
+                    if g:
+                        hermanas.append(g)
+    lista = _leer()
+    _recalcular_niveles(lista)
+    _escribir(lista)
+    return {"padre": base, "hijos": hijos, "hermanas": hermanas}
+
+
+def leyes_logicas():
+    """Descubre/asegura LEYES LOGICAS reales (para el manejo de reglas)."""
+    fijas = [
+        ("Modus Ponens", "Si P->Q y P, entonces Q", "cuando afirmas el antecedente"),
+        ("Modus Tollens", "Si P->Q y no Q, entonces no P", "cuando niegas el consecuente"),
+        ("Silogismo hipotetico", "Si P->Q y Q->R, entonces P->R", "para encadenar reglas"),
+        ("Contrapositiva", "P->Q equivale a no Q -> no P", "para reformular"),
+        ("No contradiccion", "no (P y no P)", "para detectar contradicciones"),
+        ("Tercero excluido", "P o no P", "cuando hay que decidir"),
+        ("De Morgan", "no (P y Q) = (no P) o (no Q)", "para negar conjuntos"),
+        ("Conjuncion/Simplificacion", "Si P y Q, entonces P", "para usar una parte"),
+    ]
+    out = []
+    for n, f, c in fijas:
+        g = guardar(n, formula=f, cuando=c, fuente="logica", tipo="logica")
+        if g:
+            out.append(g)
+    return out
+
+
+def arbol(raiz=None, maxn=40):
+    """Muestra la JERARQUIA VERTICAL (padres -> hijos) de las reglas."""
+    rs = _leer()
+    porid = {r.get("id"): r for r in rs}
+    if raiz:
+        base = _por_id(_slug(raiz))
+        raices = [base] if base else []
+    else:
+        raices = [r for r in rs if not r.get("padre") or r.get("padre") not in porid]
+    lineas = []
+    def _pinta(r, sangria):
+        if len(lineas) >= maxn:
+            return
+        t = r.get("tipo", "matematica")[:4]
+        lineas.append(f"{'  ' * sangria}- [{t}] {r.get('regla')}"
+                      f"{(' [' + r['formula'] + ']') if r.get('formula') else ''}")
+        for h in r.get("hijos", []):
+            if h in porid:
+                _pinta(porid[h], sangria + 1)
+    for r in raices:
+        _pinta(r, 0)
+    return "\n".join(lineas) if lineas else "No hay reglas en el arbol todavia."
 
 
 def descubrir(tema, n=3):
