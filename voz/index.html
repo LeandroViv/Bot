@@ -202,6 +202,15 @@
 
 <script>
 const $=id=>document.getElementById(id);
+// MINI APP: desactivo el deslizamiento vertical (si no, mantener apretado el
+// boton de hablar puede cerrar la Mini App) y expandir a pantalla completa.
+try{
+  if(window.Telegram && Telegram.WebApp){
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand();
+    if(Telegram.WebApp.disableVerticalSwipes) Telegram.WebApp.disableVerticalSwipes();
+  }
+}catch(e){}
 const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
@@ -494,6 +503,11 @@ async function arrancarMicro(){
   // OIDO = el del NAVEGADOR (Web Speech), en TODOS los dispositivos. Es el que
   // andaba: transcribe EN VIVO (interimResults) sin modelo ni servidor. NO pide
   // el micro aparte: el reconocimiento maneja su propio permiso.
+  // SOLO Web Speech: sin Whisper, sin servidor, sin getUserMedia.
+  if(SR){ _oidoOn(); return; }
+  pintar("","este navegador no tiene oido (Web Speech)","err");
+  return;
+  // eslint-disable-next-line no-unreachable
   const _os = ($('oidosel')||{}).value || "auto";
   if(_os === "servidor"){ await arrancarMicroServidor(); return; }
   if(_os === "navegador" && SR){ _oidoOn(); return; }
