@@ -114,8 +114,7 @@
  .llamada .ring2{display:none}
  #log{width:100%;max-width:620px;font-size:10.5px;color:#5a6472;white-space:pre-wrap;
       font-family:ui-monospace,Menlo,monospace;max-height:80px;overflow:auto}
-</style>
-</head><body>
+</style></head><body>
 
 <!-- Pantalla de LLAMADA ENTRANTE: suena el ring y atendés tocando Atender -->
 <div class="llamada oculto" id="llamada">
@@ -206,8 +205,6 @@ const $=id=>document.getElementById(id);
 const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false;
-let sordoHasta=0;          // el micro ignora el audio hasta este momento
-let ultimaVera="";         // lo ultimo que dijo Vera (para detectar eco)
 let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
 let rec=null, timer=null, audio=null;
@@ -325,7 +322,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; ultimaVera=txt; sordoHasta=Date.now()+700; med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -399,8 +396,7 @@ function _decirPiperEntera(txt, t, res){
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
     if(terminado) return; terminado=true; decirFin=null;
-    hablando=false; ultimaVera=txt; sordoHasta=Date.now()+700;
-    med.voz=(ahora()-t)/1000; medir(); res();
+    hablando=false; med.voz=(ahora()-t)/1000; medir(); res();
   };
   fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({texto:txt})})
@@ -453,7 +449,6 @@ function callar(){
   // `turno()` quedaba en `pensando=true` para siempre y Vera NO contestaba mas
   // (le hablabas y no respondia). Ese era el "se interrumpia".
   if(decirFin){ const _f=decirFin; decirFin=null; try{ _f(); }catch(e){} }
-    // reactivo el oido GPU (dejo de ignorar)
   // CORTO la fuente Web Audio viva (antes no se cortaba -> seguia hablando).
   if(vozActual){ try{ vozActual.onended=null; vozActual.stop(); }catch(e){} vozActual=null; }
   if(vozAudio){ try{ vozAudio.pause(); }catch(e){} vozAudio=null; }
@@ -473,43 +468,39 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const ES_ANDROID = /Android/i.test(navigator.userAgent);
 const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
-let finales=new Set();   // indices de finales YA contados (anti-duplicado)
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
 let hayVoz=false, silencioDesde=0, usandoServidor=false;
 
 async function arrancarMicro(){
-  // CLAVE (lo que hace la agenda, que en el celu SI anda): el reconocimiento
-  // del navegador tiene que arrancar PRIMERO y SINCRONICO, DENTRO del gesto
-  // (tocar Hablar/Atender). Si antes haces await getUserMedia, el gesto se
-  // "gasta" y Android RECHAZA el rec.start -> no escucha ni escribe.
+  // LA DIFERENCIA CON LA AGENDA (que en el celular SI anda): la agenda NUNCA
+  // pide getUserMedia; solo usa el reconocimiento del navegador, que maneja su
+  // PROPIO permiso de micro. La charla pedia getUserMedia y ESO es lo que se
+  // bloqueaba en el telefono (y encima tumbaba el reconocimiento). Asi que en
+  // el camino normal NO pedimos el micro: arrancamos el oido, como la agenda.
   if(SR){
     armarRec();
     try{ rec.start(); activoRec=true; }
-    catch(e){ log("oido navegador fallo: "+e.message); rec=null; }
+    catch(e){ log("no pude arrancar el oido del navegador: "+e.message); rec=null; }
     if(activoRec){
-      // OJO: en ANDROID NO pedimos el micro aparte. Solo uno puede usar el micro
-      // a la vez: un getUserMedia le ROBA el micro al reconocimiento -> deja de
-      // escuchar. (La agenda nunca lo pide, y por eso anda.) El barge-in por
-      // volumen queda solo en escritorio.
-      if(!ES_ANDROID && !ES_WEBVIEW) _pedirMicroLuego();
+      // Barge-in por volumen: solo en ESCRITORIO. En el celular NO pedimos el
+      // micro (es justo lo que rompia todo). El oido sigue andando igual.
+      if(!ES_ANDROID && !ES_WEBVIEW) _bargeInVolumenOpcional();
       return;
     }
   }
-  // Si el navegador NO tiene Web Speech -> oido del SERVIDOR (Whisper).
+  // Sin soporte (o no arranco) -> oido del SERVIDOR (Whisper), que si necesita el micro.
   await arrancarMicroServidor();
 }
 
-// Pide el micro DESPUES de arrancar el reconocimiento (no gasta el gesto del
-// toque). Sirve solo para el barge-in por volumen; si lo niegan, no pasa nada.
-async function _pedirMicroLuego(){
-  try{
-    if(!streamPerm){
-      streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
-        echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
-    }
-    pill($('pOido'),$('pOidoT'),"oído navegador","ok");
-    if(streamPerm) _bargeInVolumen();
-  }catch(e){ log("sin micro para barge-in: "+e.message); }
+// Barge-in por volumen OPCIONAL (escritorio). Pide el micro en SEGUNDO PLANO,
+// sin await y SIN marcar error: si el navegador lo concede, mira la energia y
+// corta a Vera cuando hablas encima; si no, no pasa nada (el oido sigue).
+function _bargeInVolumenOpcional(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,
+      noiseSuppression:true,autoGainControl:true}})
+    .then(st=>{ streamPerm=st; _bargeInVolumen(); })
+    .catch(()=>{ /* silencioso: sin barge-in por volumen, pero el oido anda */ });
 }
 
 // Barge-in por VOLUMEN: el micro persistente mira la energia. Si hablas fuerte
@@ -544,29 +535,19 @@ function armarRec(){
   r.continuous=true;          // NO corta al primer silencio
   r.interimResults=true;
   let parcial="";
-  r.onstart=()=>{ finales=new Set(); pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
+  r.onstart=()=>{ pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
-    // ECO: mientras Vera habla/piensa (o recien termino) ignoro (micro oye a Vera).
-    if(hablando || pensando || Date.now() < sordoHasta){ return; }
-    // A PRUEBA DE BALAS: recorro TODOS los resultados y anoto cada FINAL una sola
-    // vez (por indice). Android a veces repite el mismo final -> sin el Set se
-    // duplicaba ("bueno bueno bueno..."). El INTERIM se REPITE entero -> me quedo
-    // con el ULTIMO.
+    // Mientras Vera habla, el micro la escucha a ELLA (eco). Se ignora.
+    if(hablando){ dichoAcum=""; return; }
     let interino="";
-    for(let i=0;i<ev.results.length;i++){
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
       const res=ev.results[i];
-      if(res.isFinal){
-        if(!finales.has(i)){ finales.add(i); dichoAcum += res[0].transcript + " "; }
-      } else {
-        interino = res[0].transcript;
-      }
+      if(res.isFinal) dichoAcum += res[0].transcript + " ";
+      else interino = res[0].transcript;   // el interim repite todo: el ULTIMO
     }
-    const texto=(dichoAcum+" "+interino).trim();
-    if(!texto) return;
-    if(ultimaVera && texto.split(/\s+/).filter(Boolean).length<=8
-       && _ecoDeVera(texto.toLowerCase(), ultimaVera)){ return; }
-    vivo(texto);
-    if(cerrandoTurno) return;
+    // EN VIVO: muestro lo que ya dijiste + lo que estas diciendo ahora.
+    vivo((dichoAcum+" "+interino).trim());
+    // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
     if(silencioTimer) clearTimeout(silencioTimer);
     silencioTimer = setTimeout(cerrarTurno, 1400);
   };
@@ -582,32 +563,17 @@ function armarRec(){
   r.onend=()=>{
     activoRec=false;
     // El navegador corta solo cada tanto: lo rearmo mientras siga la llamada.
-    if(activo && !pensando){ setTimeout(()=>{ _oidoOn(); }, 250); }
+    if(activo && !pensando){ setTimeout(()=>{ try{ rec.start(); activoRec=true; }catch(e){} }, 250); }
   };
   rec=r;
 }
 
-let cerrandoTurno=false;
-// TRUE si lo que se reconocio es CASI lo mismo que dijo Vera (eco).
-function _ecoDeVera(reconocido, dicho){
-  const a=(reconocido||"").toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g," ").split(/\s+/).filter(Boolean);
-  const b=(dicho||"").toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g," ").split(/\s+/).filter(Boolean);
-  if(a.length<3 || b.length<3) return false;
-  let iguales=0; const setB=new Set(b);
-  for(const w of a){ if(setB.has(w)) iguales++; }
-  return iguales/Math.max(a.length,1) >= 0.6;   // 60%+ de las palabras coinciden
-}
-
 function cerrarTurno(){
-  if(cerrandoTurno) return;        // ya estoy cerrando este turno
   const txt=(dichoAcum||"").trim();
   dichoAcum="";
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
-  if(txt && !pensando){
-    cerrandoTurno=true;
-    try{ turno(txt); }finally{ cerrandoTurno=false; }
-  }
-  else if(activo){ _oidoOn(); }
+  if(txt && !pensando) turno(txt);
+  else if(activo && !activoRec){ try{ rec.start(); activoRec=true; }catch(e){} }
 }
 
 function pararOido(){
@@ -746,7 +712,7 @@ async function turno(texto){
     let resp="";
     // STREAMING: pido la respuesta por TROZOS y la VOY DICIENDO a medida que
     // llega (pensar y decir juntos), en vez de esperar toda la respuesta.
-    let primera=true, primeraBurbuja=true;
+    let primera=true;
     const cola=[];        // frases a decir
     let diciendo=false;
     async function bombear(){
@@ -776,11 +742,6 @@ async function turno(texto){
           if(d.delta){
             resp+=d.delta;
             if(primera){ med.cerebro=(ahora()-a)/1000; pintar("hablando","hablando…"); primera=false; }
-            // Muestro el texto en UNA burbuja que se va llenando.
-            if(primeraBurbuja){ chat("ag", ""); primeraBurbuja=false; }
-            const _ult=$('chat').lastElementChild;
-            if(_ult) _ult.appendChild(document.createTextNode(d.delta));
-            $('chat').scrollTop=1e6;
             cola.push(d.delta);   // una frase/trozo listo -> a la cola de voz
             bombear();            // la dice YA, sin esperar el resto
           }
@@ -812,7 +773,9 @@ async function turno(texto){
         if(usandoServidor){
           // Android: volver a grabar (el oido del servidor).
           try{ empezarGrabacion(); }catch(e){}
-        }else if(SR){ _oidoOn(); }
+        }else if(SR){
+          try{ rec.start(); activoRec=true; }catch(e){}
+        }
       }, 500);
     }
   }
@@ -831,7 +794,7 @@ setInterval(()=>{
     pensando=false; callar();
     if(activo){ pintar("escuchando","te escucho…","");
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
-      else if(SR){ _oidoOn(); } }
+      else if(SR){ try{ rec.start(); activoRec=true; }catch(e){} } }
   }
 }, 5000);
 
@@ -1015,7 +978,7 @@ $('principal').onclick=async()=>{
 $('mic').onclick=()=>{
   mudo=!mudo;
   if(mudo){ pararOido(); }
-  else if(SR){ _oidoOn(); }
+  else if(SR){ try{ rec.start(); activoRec=true; }catch(e){} }
   $('mic').classList.toggle('off',mudo);
   pintar($('stage').className.includes('hablando')?"hablando":"escuchando",
          mudo?"micrófono en silencio":"te escucho…", mudo?"warn":"");
