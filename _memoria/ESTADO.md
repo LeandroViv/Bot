@@ -2729,3 +2729,18 @@ El usuario: "interrumpe pero eco; revisa charla; consulta egm".
   con AEC real seria el OIDO DEL SERVIDOR (getUserMedia con echoCancellation), pero
   eso ya probamos que ROMPE la escucha si convive con el SR. Queda pendiente:
   usar SOLO el oido del servidor (con AEC) y sacar el SR (decide el usuario).
+
+
+## DECISION DEL USUARIO: OPCION A (Web Speech) (2026-11-17)
+Tras la consulta al EGM (que recomendo AEC acustico pre-ASR = opcion B, oido del
+servidor), el usuario eligio **A: Web Speech (navegador)**.
+- CONFIGURACION FINAL (voz/index.html):
+  * OIDO = Web Speech (SR), SIEMPRE ABIERTO (nunca se cierra en el turno).
+  * ECO: se filtra por TEXTO (`_esEco`): 2 palabras -> coincidencia EXACTA;
+    3+ palabras -> difuso 60%; ventana de 4s desde el FIN del audio.
+  * BARGE-IN = POR TEXTO: si llega TEXTO TUYO (3+ palabras, no eco) -> corta la voz
+    y aborta el stream. NO hay medidor de volumen (getUserMedia aparte le roba el
+    micro al SR: PROHIBIDO).
+  * UN SOLO getUserMedia en toda la app (solo el oido del servidor, de respaldo).
+- ACEPTADO: con A, algun eco corto puede colarse (el filtro por texto es un
+  parche, no AEC). El usuario lo sabe y eligio esto por la inmediatez.
