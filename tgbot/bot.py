@@ -275,6 +275,24 @@ async def cmd_criticar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(txt[:3900], parse_mode="Markdown")
 
 
+async def cmd_swarm(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/swarm <pedido> -> N paneles de goldfish EN PARALELO, que se critican."""
+    pedido = " ".join(context.args or []).strip()
+    if not pedido:
+        await update.message.reply_text(
+            "Decime el pedido, che. Ej: /swarm mejora el oido de la voz")
+        return
+    await update.message.reply_text("\U0001F41F Armando el swarm (varios paneles en paralelo)...")
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import swarm as _swm
+        r = _swm.swarm(pedido, n=3)
+        await update.message.reply_text(_swm.render(r)[:3900])
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"Swarm fallo, che: {exc}")
+
+
 async def cmd_codigo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/codigo <sintoma> -> los Goldfish miran el CODIGO y dicen donde es rigido.
 
@@ -864,6 +882,7 @@ async def al_arrancar(app: Application):
             BotCommand("refutar", "Reformular una regla con un ejemplo que la contradice"),
             BotCommand("depurar", "Depurar reglas causales flojas"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
+            BotCommand("swarm", "N paneles de goldfish en paralelo (se critican)"),
             BotCommand("codigo", "Que los Goldfish miren el codigo"),
             BotCommand("optimizar", "Proponer una mejora"),
             BotCommand("id", "Ver tu chat_id"),
@@ -909,6 +928,7 @@ def main():
     app.add_handler(CommandHandler("refutar", cmd_refutar))
     app.add_handler(CommandHandler("depurar", cmd_depurar))
     app.add_handler(CommandHandler("codigo", cmd_codigo))
+    app.add_handler(CommandHandler("swarm", cmd_swarm))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.
     # Va ULTIMO para no pisar los CommandHandler.

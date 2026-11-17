@@ -2509,6 +2509,24 @@ def _usar_herramienta(texto, historial=None):
         import mundo as _mundo
         import popper as _pop
         import matematicas as _mat
+        # SWARM DE GOLDFISH: N paneles COMPLETOS de agentes jcode EN PARALELO,
+        # que despues se critican entre si. Sirve para voz, bots y agenda.
+        if any(k in (texto or "").lower() for k in ("swarm", "panel de paneles",
+                                                    "equipo de paneles",
+                                                    "varios paneles")):
+            try:
+                import sys as _sw
+                _sw.path.insert(0, "/workspace/tgbot")
+                import swarm as _swm
+                _pedido = texto
+                for _k in ("swarm de", "swarm", "panel de paneles", "varios paneles"):
+                    if _k in _pedido.lower():
+                        _pedido = _pedido.lower().split(_k, 1)[1].strip(" :,")
+                        break
+                _r = _swm.swarm(_pedido or texto, n=3)
+                return _swm.render(_r)
+            except Exception as _es:  # noqa: BLE001
+                log(f"swarm fallo: {_es!r}")
         # GPU EN CPU: medir los speedups, ver las reglas, o APLICAR una funcion
         # de verdad (matmul/softmax/dot/conv). "gpu en cpu" es el gatillo.
         _tg = (texto or "").lower()
@@ -3694,6 +3712,19 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 print(f"  [diario] {exc!r}")
             self._enviar(200, json.dumps({"turnos": _t}, ensure_ascii=False))
+        elif ruta == "/swarm":
+            # SWARM a pedido (la agenda u otro modulo lo pide por HTTP).
+            _p = (datos.get("pedido") or "").strip()
+            _n = int(datos.get("n") or 3)
+            _out = ""
+            try:
+                import sys as _ssw
+                _ssw.path.insert(0, "/workspace/tgbot")
+                import swarm as _swm
+                _out = _swm.render(_swm.swarm(_p, n=_n)) if _p else "falta pedido"
+            except Exception as _esw:  # noqa: BLE001
+                _out = f"swarm fallo: {_esw!r}"
+            self._enviar(200, json.dumps({"texto": _out}, ensure_ascii=False))
         elif ruta == "/log":
             # LOG DEL CLIENTE: el celular manda su log aca (sino no lo puedo ver).
             _m = (datos.get("m") or "").strip()
