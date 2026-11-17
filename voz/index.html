@@ -411,7 +411,7 @@ function decir(txt){
       if(elegida) u.voice=elegida;
       u.lang = elegida? elegida.lang : 'es-AR';
       u.rate=1.05; u.pitch=1.0;
-      u.onstart=()=>{ hablando=true; pintar("hablando","hablando…"); };
+      u.onstart=()=>{ _hablandoOn(); };
       u.onend=terminar;
       u.onerror=terminar;
       // Chrome a veces no dispara onend: red de seguridad por tiempo.
@@ -524,7 +524,11 @@ function _reproducirBuffer(buf){
     _vozFuentes.push(src);
     src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); };
     vozActual=src;
-    hablando=true; pintar("hablando","hablando…");
+    _hablandoOn();
+    // Vera EMPEZO a hablar: cierro el SR (eco imposible) y abro el medidor de
+    // barge-in (AEC: solo te oye a vos).
+    if(rec){ try{ rec.onresult=null; rec.onend=null; rec.onerror=null; rec.stop(); }catch(e){} rec=null; activoRec=false; }
+    _bargeInArrancar();
   }catch(e){ log("reproducirBuffer fallo: "+e.message); }
   return Promise.resolve();
 }
@@ -552,7 +556,7 @@ function _decirPiperEntera(txt, t, res){
             src.buffer=ab; src.connect(ctx.destination);
             src.onended=terminar;
             vozActual=src;                    // <-- para poder CORTARLO al interrumpir
-            hablando=true; pintar("hablando","hablando…");
+            _hablandoOn();
             src.start(0);
             setTimeout(terminar, Math.min(60000, 4000 + txt.length*120));
             return;
@@ -564,7 +568,7 @@ function _decirPiperEntera(txt, t, res){
         const url=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
         const a=new Audio(url);
         vozAudio=a;                          // <-- para cortarlo tambien
-        a.onplay=()=>{ hablando=true; pintar("hablando","hablando…"); };
+        a.onplay=()=>{ _hablandoOn(); };
         a.onended=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
         a.onerror=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
         const p=a.play();
@@ -633,25 +637,78 @@ async function arrancarMicro(){
 // mientras Vera habla, el micro sigue escuchando; si llega TEXTO TUYO (que NO sea
 // eco de lo que ella dijo), es una INTERRUPCION -> la corto y te escucho.
 // En onresult: si estamos hablando/pensando y el texto NO es eco -> interrumpir.
-function _bargeInResultado(txt){
-  if(!txt || _interrumpido) return false;   // ya interrumpio: no repetir
-  const w=_normTxt(txt).split(" ").filter(Boolean);
-  if(w.length<2) return false;               // 2+ palabras: no me corto por ruido
-  log("barge-in: te escucho, me callo");
-  setTimeout(()=>_interrumpir(), 0);         // diferido (no toco el SR en su evento)
-  return true;
+// UNICO lugar que marca "Vera hablando": cierra el reconocimiento (eco imposible)
+// y arranca el medidor de barge-in (AEC). Centralizarlo evita OLVIDARSE un camino
+// (era el bug: el saludo iba por otro lado y no cerraba el SR).
+function _hablandoOn(){
+  if(hablando) return;
+  _hablandoOn();
+  if(rec){ try{ rec.onresult=null; rec.onend=null; rec.onerror=null; rec.stop(); }catch(e){} rec=null; activoRec=false; }
+  _bargeInArrancar();
 }
-// (compat: ya no se usa, pero por si algo lo llama)
-async function _bargeInArrancar(){ return true; }
+
+// Vera CALLO: bajo el flag y paro el medidor (el SR lo reabre el turno).
+function _hablandoOff(){
+  hablando=false;
+  _bargeInParar();
+}
+// ---- BARGE-IN POR VOLUMEN (con CANCELACION DE ECO) ----
+// ARQUITECTURA (la que resuelve el conflicto eco<->barge-in):
+//   * Mientras Vera HABLA: el reconocimiento (SR) esta CERRADO (eco imposible) y
+//     corre ESTE medidor: un stream con echoCancellation -> oye SOLO tu voz (la de
+//     Vera la cancela el navegador) -> si hablas fuerte, interrumpis.
+//   * Cuando Vera CALLA: paro el medidor y ABRO el reconocimiento (escucha normal).
+//   Asi el SR y el medidor NUNCA usan el micro a la vez (no se roban).
+let _biStream=null, _biAn=null, _biAlto=0, _biCtx=null;
+async function _bargeInArrancar(){
+  if(_biAn) return true;
+  try{
+    _biStream = await navigator.mediaDevices.getUserMedia(
+      {audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    _biCtx=desbloquearVoz();
+    if(_biCtx.state==="suspended"){ try{ await _biCtx.resume(); }catch(e){} }
+    const fuente=_biCtx.createMediaStreamSource(_biStream);
+    _biAn=_biCtx.createAnalyser(); _biAn.fftSize=1024;
+    fuente.connect(_biAn);
+    _bargeInMirar();
+    return true;
+  }catch(e){ log("barge-in no disponible: "+e.message); return false; }
+}
+function _bargeInParar(){
+  if(_biStream){ try{ _biStream.getTracks().forEach(t=>t.stop()); }catch(e){} _biStream=null; }
+  _biAn=null; _biAlto=0;
+}
+function _bargeInMirar(){
+  if(!_biAn) return;
+  const buf=new Uint8Array(_biAn.fftSize);
+  const paso=()=>{
+    if(!activo || !_biAn) return;
+    try{
+      _biAn.getByteTimeDomainData(buf);
+      let s=0; for(let k=0;k<buf.length;k++){ const v=(buf[k]-128)/128; s+=v*v; }
+      const rms=Math.sqrt(s/buf.length);
+      if(rms>0.12){ _biAlto++; } else { _biAlto=Math.max(0,_biAlto-1); }
+      // Racha de ~200ms (6 x 33ms) -> interrupcion.
+      if(_biAlto>=6 && !_interrumpido && (hablando || pensando || _vozSonando())){
+        _biAlto=0;
+        log("barge-in: te escucho, me callo");
+        _interrumpir();
+      }
+    }catch(e){}
+    setTimeout(paso, 33);
+  };
+  paso();
+}
 // Me interrumpieron: corto la voz, ABORTO el pedido en curso y vuelvo a escuchar.
 function _interrumpir(){
   _interrumpido=true;
   try{ callar(); }catch(e){}
   try{ if(_streamCtl){ _streamCtl.abort(); _streamCtl=null; } }catch(e){}
   pensando=false;
-  // NO rearmo el reconocedor: sigue VIVO (no lo cerramos mientras Vera habla en
-  // modo navegador). Solo limpio para que TU frase arme el turno nuevo.
+  // Ahora que Vera CALLO: paro el medidor y ABRO el reconocimiento (para escucharte).
+  _bargeInParar();
   sordoHasta=0;
+  if(activo && !mudo){ _oidoOn(); }
   silencioTimer = setTimeout(cerrarTurno, 1400);
   pintar("escuchando","te escucho…","");
 }
@@ -727,18 +784,10 @@ function armarRec(){
       if(res.isFinal) _fin.push(res[0].transcript); else _int.push(res[0].transcript);
     }
     const _oigo=_fin.join(" ").trim(), _inter=_int.join(" ").trim();
-    const _todo=(_oigo+" "+_inter).trim();
-    const enTurno=(hablando || pensando || _vozSonando());
-
-    if(enTurno){
-      // Estamos en un turno (Vera habla/piensa). El micro esta ABIERTO para
-      // detectar si INTERRUMPIS. Si lo que llega es ECO de Vera, lo ignoro.
-      if(_esEco(_todo)) return;
-      if(_bargeInResultado(_todo)){ dichoAcum=_todo; return; }
-      return;   // fragmento suelto mientras Vera habla: no hago nada
-    }
-
-    // FUERA del turno: flujo normal (lo que decis vos).
+    // El SR solo esta ABIERTO cuando Vera NO habla (mientras habla lo cerramos y
+    // el barge-in lo hace el medidor de volumen). Asi que aca es SIEMPRE tu voz.
+    // Igual dejo la guarda por las dudas (si llega eco, lo descarto).
+    if(hablando || pensando || _vozSonando()) return;
     dichoAcum = _unirFinales(_fin);
     if(_esEco(dichoAcum+" "+_inter)){ _ecoIgnorados++; dichoAcum=""; return; }
     vivo((dichoAcum+" "+_inter).trim());
@@ -775,14 +824,13 @@ function cerrarTurno(){
 }
 
 function pararOido(){
-  // NO cierro el reconocedor: lo necesito ABIERTO para poder INTERRUMPIR a Vera
-  // (barge-in). El eco se evita con: (a) la CANCELACION DE ECO que el navegador
-  // aplica al reconocimiento, y (b) el filtro por TEXTO `_esEco` (si lo que capto
-  // es lo que ella dijo, lo descarto) + las guardas de `hablando`/`_vozSonando()`.
-  // Solo limpio lo acumulado para que la frase siguiente arranque limpia.
+  // CIERRO el reconocimiento mientras Vera habla: asi NO puede capturar SU voz
+  // (eco imposible, de raiz). El BARGE-IN lo hace el medidor de volumen aparte
+  // (con AEC), que corre justo en este momento. Cuando Vera calla, se reabre.
   if(silencioTimer){ clearTimeout(silencioTimer); silencioTimer=null; }
   dichoAcum="";
   vivoFin();
+  if(rec){ try{ rec.onresult=null; rec.onend=null; rec.onerror=null; rec.stop(); }catch(e){} rec=null; activoRec=false; }
 }
 
 // --- Oido por MediaRecorder -> Whisper LOCAL del servidor (Android) ---
@@ -1149,9 +1197,11 @@ async function turno(texto){
       // arranco mientras suena, captura SU voz -> ECO). Reintento hasta que el
       // audio termina y recien ahi escucho. Asi no pierdo tus palabras.
       else if(SR && !mudo && !_interrumpido){
+        // Vera CALLO: paro el medidor de barge-in y reabro el reconocimiento.
         const _rearmar=()=>{
           if(!activo || mudo || pensando || hablando) return;
           if(_vozSonando()){ setTimeout(_rearmar, 150); return; }
+          _bargeInParar();
           _oidoOn();
         };
         setTimeout(_rearmar, 250);
@@ -1239,15 +1289,15 @@ async function iniciarLlamada(saludar){
     }catch(e){ log("no pude traer el saludo: "+e.message); }
     chat("ag", saludo);
     historial.push({role:"assistant", content:saludo});
-    _anotarDicho(saludo);   // <-- FALTABA: sin esto el saludo se tomaba como ECO
-    hablando=true;          // marco "hablando" YA (el decir() lo hace recien al sonar)
-    try{ await decir(saludo); }finally{ hablando=false; sordoHasta=Date.now()+600; }
+    _anotarDicho(saludo);
+    try{ await decir(saludo); }finally{ _hablandoOff(); sordoHasta=Date.now()+600; }
     if(activo){ pintar("escuchando","te escucho…"); }
   }
 }
 
 function terminarLlamada(){
   activo=false; callar();
+  _bargeInParar();
   pararOido();
   // NO suelto el micro: si lo suelto, la Mini App lo vuelve a pedir al reabrir.
   // (Solo se suelta si el usuario cierra la pagina entera.)
