@@ -1253,6 +1253,13 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                                  float(aj.get("xfade_ms", 40)))
         except Exception as exc:  # noqa: BLE001
             print(f"  [pitch_tramo] fallo: {exc!r}")
+        # RECORTE DEL SILENCIO FINAL: edge-tts deja ~0.3-0.5s de cola muda al
+        # final de CADA frase. Al unir las frases (gapless) eso se escuchaba como
+        # una "pausa rara". Recorto dejando una pausa NATURAL corta (120 ms).
+        try:
+            a = _recortar_silencio_final(a, 22050, dejar_ms=120)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [recorte] fallo: {exc!r}")
         pcm = (_np.clip(a, -1, 1) * 32767).astype(_np.int16).tobytes()
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
@@ -1268,6 +1275,35 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
             os.remove(mp3)
         except OSError:
             pass
+
+
+def _recortar_silencio_final(a, sr, dejar_ms=120, umbral=0.012):
+    """Recorta el silencio del FINAL, dejando una pausa natural (`dejar_ms`).
+
+    edge-tts deja una cola muda al final de cada frase; al pegar las frases se
+    escucha como una pausa rara. Esto la recorta (sin tocar el inicio: ahi el
+    silencio suele ser respiracion util).
+    """
+    import numpy as _np2
+    n = len(a)
+    if n < sr // 10:
+        return a
+    # ultimo indice con senal audible (busco de atras para adelante).
+    v = _np2.abs(a)
+    paso = max(1, sr // 200)                  # miro cada 5 ms (rapido)
+    ult = n
+    i = n - 1
+    while i > 0:
+        if v[i] > umbral:
+            ult = i
+            break
+        i -= paso
+    # dejo `dejar_ms` de cola (pero nunca menos de 40 ms ni mas que el total).
+    cola = int(sr * dejar_ms / 1000.0)
+    fin = min(n, ult + cola)
+    if fin < sr * 0.05:                       # si quedo ridiculamente corto, no toco
+        return a
+    return a[:fin]
 
 
 def _aplicar_cadencia(a, sr, perfil=None, intencion=None):
