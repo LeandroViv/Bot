@@ -505,10 +505,10 @@ async function arrancarMicro(){
   // el micro aparte: el reconocimiento maneja su propio permiso.
   // MINI APP (webview de Telegram): oido del SERVIDOR (Whisper 'base' = 0.67s,
   // tan rapido como el navegador pero SIN pedir permiso en cada turno).
-  // SOLO el WEBVIEW de Telegram (que re-pide permiso por el bug del cliente)
-  // cae al oido del servidor. En CHROME (incluido Android) va Web Speech: es
-  // INSTANTANEO y muestra el texto EN VIVO (interimResults).
-  if(ES_WEBVIEW){ await arrancarMicroServidor(); return; }
+  // ANDROID (Chrome o webview): oido del SERVIDOR -> NO re-pide permiso (era el
+  // unico camino que andaba bien). OJO: NO mandar Android a Web Speech: ahi
+  // Chrome vuelve a pedir permiso (por eso se saco).
+  if(ES_WEBVIEW || ES_ANDROID){ await arrancarMicroServidor(); return; }
   // COMPU (Chrome, que RECUERDA el permiso): Web Speech (instantaneo).
   if(SR){ _oidoOn(); return; }
   await arrancarMicroServidor();
