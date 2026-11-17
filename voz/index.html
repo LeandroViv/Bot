@@ -781,6 +781,7 @@ function armarRec(){
     // FUERA del turno: flujo normal.
     dichoAcum = _unirFinales(_fin);
     if(_esEco(dichoAcum+" "+_inter)){ _ecoIgnorados++; dichoAcum=""; return; }
+    if(!_turnoUsuarioDesde) _turnoUsuarioDesde=Date.now();   // arrancaste a hablar
     vivo((dichoAcum+" "+_inter).trim());
     if(silencioTimer) clearTimeout(silencioTimer);
     silencioTimer = setTimeout(cerrarTurno, 1400);
@@ -803,12 +804,34 @@ function armarRec(){
   rec=r;
 }
 
+// VERA TE INTERRUMPE (la otra mitad del "mutuo"): si estas hablando LARGO (un
+// monologo) y ya hay texto suficiente, mete una frase CORTA y toma el turno. Asi
+// la charla no es un monologo tuyo: los dos se interrumpen.
+let _turnoUsuarioDesde=0;
+function _agenteInterrumpeSiToca(){
+  if(pensando || hablando || mudo) return false;
+  const txt=(dichoAcum||"").trim();
+  const palabras=txt.split(/\s+/).filter(Boolean).length;
+  if(palabras < 12) return false;                       // todavia no hay bastante
+  if(!_turnoUsuarioDesde || Date.now()-_turnoUsuarioDesde < 12000) return false;
+  // Frase corta (fija, para no meter latencia) + toma el turno con lo que dijiste.
+  const frases=["Che, dale, ya te voy entendiendo.", "Bueno, ya te capté la idea.",
+                "Dale, con eso me alcanza, dejame ver.", "Ok, ya te sigo el hilo."];
+  const f=frases[Math.floor(Math.random()*frases.length)];
+  log("agente interrumpe: "+f);
+  chat("ag", f); historial.push({role:"assistant",content:f});
+  try{ decir(f); }catch(e){}
+  _turnoUsuarioDesde=0;
+  setTimeout(cerrarTurno, 900);      // cierro el turno tuyo y contesto
+  return true;
+}
 function cerrarTurno(){
   let txt=(dichoAcum||"").trim();
   dichoAcum="";
   // ULTIMA RED: si lo que quedo es eco de lo que dije, lo tiro.
   if(txt && _esEco(txt)){ _ecoIgnorados++; log("(eco al cerrar, lo descarto)"); txt=""; }
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
+  _turnoUsuarioDesde=0;
   if(txt && !pensando) turno(txt);
   // Si no hay texto, NO rearmo (viene del timer de silencio -> sin gesto ->
   // Chrome Android pediria permiso). El reconocimiento sigue vivo igual.
@@ -1214,6 +1237,9 @@ setInterval(()=>{
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} } }
   }
 }, 5000);
+
+// WATCHDOG: cada 2s miro si corresponde que VERA TE INTERRUMPA (monologo largo).
+setInterval(()=>{ if(activo){ try{ _agenteInterrumpeSiToca(); }catch(e){} } }, 2000);
 
 // WATCHDOG DEL OIDO: si la llamada esta ACTIVA, no estamos hablando/pensando y
 // hace rato que NO hay reconocimiento vivo, lo REARMO. Cubre el caso "hablo y no
