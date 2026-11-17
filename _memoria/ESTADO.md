@@ -2560,3 +2560,22 @@ turno, y el rearme arrancaba el micro ENCIMA del audio.
 - REGLA DE ORO ANTI-ECO: el micro se CIERRA mientras suena la voz. No alcanza con
   "ignorar" los resultados (el navegador los reemite despues) ni con filtrar por
   texto (parche). Cerrar + reabrir cuando hay silencio.
+
+
+## BARGE-IN (interrumpir a Vera) (2026-11-17)
+El usuario: "que nos podamos interrumpir mutuamente; que frene y cambie de frase".
+- ANTES: habia `_bargeInVolumen()` pero NUNCA se llamaba y usaba `streamPerm`
+  (que en modo NAVEGADOR no existe) -> no funcionaba.
+- AHORA:
+  * `_bargeInArrancar()` (al iniciar la llamada): abre un medidor de volumen con
+    `echoCancellation:true` -> NO ve la voz de Vera (sale por el parlante), solo la
+    tuya. Racha de >=6 muestras con rms>0.10 -> interrumpe.
+  * `_interrumpir()`: `callar()` + `_streamCtl.abort()` -> Vera FRENA (no sigue con
+    la frase siguiente) + vuelve a escuchar. Marca `_interrumpido`.
+  * `turno()`: `_streamCtl=new AbortController()` en el fetch del stream; el catch
+    distingue AbortError (interrupcion) de fallo real; el finally NO rearma si
+    `_interrumpido`.
+- TESTEADO: abortar el stream a 1.85s -> el server sigue vivo y responde normal.
+- PENDIENTE (la otra mitad del "mutuo"): que la voz de Vera se calle en el INSTANTE
+  exacto tambien si interrumpis por TEXTO (hoy el barge-in es por VOZ). Y afinar el
+  umbral si te interrumpe de mas o de menos.
