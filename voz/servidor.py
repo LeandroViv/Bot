@@ -3673,12 +3673,20 @@ class Handler(BaseHTTPRequestHandler):
                     partes.append(tz)
                     _acum += tz
                     _t = _acum.strip()
-                    _listo = (bool(_t) and _t[-1] in ".?!\n") or len(_acum) >= 18
-                    # MANDO LA FRASE ENTERA (texto+audio) RECIEN AL CERRARLA: asi
-                    # el texto y la voz aparecen JUNTOS (no el texto 1s antes).
-                    if _listo:
-                        _chunk({"delta": _acum, "wav": _cerrar_frase(_acum.strip())})
-                        _acum = ""
+                    # Corto en PUNTUACION (frase natural) o, si se hace largo, en
+                    # el ULTIMO ESPACIO (nunca en medio de una palabra: si no,
+                    # suena cortado). Topes: 40 chars para cerrar, >=24 para
+                    # permitir el corte por espacio.
+                    _corte_esp = None
+                    if len(_acum) >= 40:
+                        _sp = _acum.rfind(" ")
+                        if _sp >= 24:
+                            _corte_esp = _acum[:_sp+1]
+                    _listo = bool(_t) and _t[-1] in ".?!\n"
+                    if _listo or _corte_esp:
+                        _frase = _acum if _listo else _corte_esp
+                        _acum = "" if _listo else _acum[len(_corte_esp):]
+                        _chunk({"delta": _frase, "wav": _cerrar_frase(_frase.strip())})
                 if _acum.strip():
                     _chunk({"delta": _acum, "wav": _cerrar_frase(_acum.strip())})
                     _acum = ""

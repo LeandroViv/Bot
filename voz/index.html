@@ -450,27 +450,35 @@ function _pedirVoz(txt){
 
 // Reproduce un WAV (ArrayBuffer) que YA vino del servidor. Resuelve cuando
 // termina. Es el camino rapido: no hay ida y vuelta a /decir.
+// GAPLESS: cada audio se agendo PEGADO al anterior en el reloj de audio (no
+// "cuando termina el de antes", que dejaba un mini-silencio). Todos los audios
+// vivos van en `_vozFuentes` (para poder cortarlos todos con callar()).
+let _vozFin=0;               // ctx.currentTime en que TERMINA lo agendado
+const _vozFuentes=[];
+function _vozSonando(){
+  try{ const c=vozCtx; return !!c && c.currentTime < _vozFin - 0.02; }catch(e){ return false; }
+}
 function _reproducirBuffer(buf){
-  return new Promise(async res=>{
-    let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null;
-      hablando=false; sordoHasta=Date.now()+1200; res(); };
-    decirFin=res;
-    try{
-      const ctx=desbloquearVoz();
-      if(ctx && ctx.state==="suspended"){ try{ await ctx.resume(); }catch(e){} }
-      const ab=wavAAudioBuffer(ctx, buf);
-      if(ab){
-        const src=ctx.createBufferSource();
-        src.buffer=ab; src.connect(ctx.destination);
-        src.onended=terminar; vozActual=src;
-        hablando=true; pintar("hablando","hablando…");
-        src.start(0);
-        return;
-      }
-    }catch(e){ log("reproducirBuffer fallo: "+e.message); }
-    terminar();
-  });
+  try{
+    const ctx=desbloquearVoz();
+    if(ctx && ctx.state==="suspended"){ try{ ctx.resume(); }catch(e){} }
+    const ab=wavAAAudioBufferWrap(ctx, buf);
+    if(!ab) return Promise.resolve();
+    const src=ctx.createBufferSource();
+    src.buffer=ab; src.connect(ctx.destination);
+    // arranque: pegado al final de lo agendado (o ya, con un pelin de margen).
+    const t0=Math.max(ctx.currentTime+0.02, _vozFin||0);
+    src.start(t0);
+    _vozFin=t0+ab.duration;
+    _vozFuentes.push(src);
+    src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); };
+    vozActual=src;
+    hablando=true; pintar("hablando","hablando…");
+  }catch(e){ log("reproducirBuffer fallo: "+e.message); }
+  return Promise.resolve();
+}
+function wavAAAudioBufferWrap(ctx, buf){
+  try{ return wavAAudioBuffer(ctx, buf); }catch(e){ return null; }
 }
 
 function _decirPiperEntera(txt, t, res){
@@ -531,6 +539,9 @@ function callar(){
   if(decirFin){ const _f=decirFin; decirFin=null; try{ _f(); }catch(e){} }
   // CORTO la fuente Web Audio viva (antes no se cortaba -> seguia hablando).
   if(vozActual){ try{ vozActual.onended=null; vozActual.stop(); }catch(e){} vozActual=null; }
+  // corto TODOS los audios agendados (gapless agenda varios) y reseteo el reloj.
+  try{ _vozFuentes.forEach(f=>{ try{ f.onended=null; f.stop(); }catch(e){} }); _vozFuentes.length=0; }catch(e){}
+  _vozFin=0;
   if(vozAudio){ try{ vozAudio.pause(); }catch(e){} vozAudio=null; }
   if(audio){ try{audio.pause();}catch(e){} audio=null; }
   hablando=false;
@@ -1006,7 +1017,7 @@ async function turno(texto){
     // Espero a que termine de decir lo que quedo en la cola.
     const _tope=Math.min(90000, 6000 + resp.length * 140);
     const _ini=ahora();
-    while((diciendo||cola.length||diciendoVoz||colaVoz.length) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,60)); }
+    while((diciendo||cola.length||diciendoVoz||colaVoz.length||_vozSonando()) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,50)); }
     callar();
 
     // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a
