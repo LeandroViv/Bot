@@ -1890,3 +1890,30 @@ tengo encendido? Me quedo en un Uber" -> o sea, NO llamar cuando el celu no esta
   esta; llamar con celu ausente=devuelve False y manda el texto; /vivo late OK.
 - NOTA: "encendido" != "conectado". El latido mide que el celu ESTA y puede
   recibir (apagado/sin datos/olvidado -> se corta el latido).
+
+## GOLDFISH MATEMATICOS / CRITERIO PROBABILISTICO (2026-11-14)
+El usuario: "quiero activar que los goldfish descubran reglas matematicas y
+estadisticas y que me aconsejen con un criterio probabilistico si les pido".
+- NUEVO `tgbot/matematicas.py`: los goldfish DESCUBREN reglas (el modelo las
+  destila, NO hardcodeadas: valor esperado, probabilidad condicional, Bayes, ley
+  de los grandes numeros, regresion a la media...), las GUARDAN y las APLICAN.
+  * `descubrir(tema)`: pide 2-3 reglas reales del tema y las guarda (dedupe).
+  * `aconsejar(pregunta)`: contesta con criterio probabilistico: da numero o
+    probabilidad, DECI los supuestos, aclara el RANGO/incertidumbre y si falta el
+    dato lo dice. Cuenta el uso de cada regla.
+  * `pistas(texto)`: reglas relevantes al prompt. `parece_matematica(texto)`.
+  * Archivos: `memoria/matematicas.jsonl` + `.md`.
+- ENGANCHE en `voz/servidor.py`:
+  * `_pistas_extra`: si `parece_matematica`, le pasa las reglas al prompt.
+  * `_usar_herramienta`: gatillos "aconsejame con criterio probabilistico",
+    "que probabilidad hay de...", "descubri reglas matematicas",
+    "que reglas matematicas tenes" -> herramienta de verdad.
+- PROBADO EN VIVO (work-2):
+  * Descubrio: Valor Esperado E[X]=Σ x·P(x), Prob. Condicional P(A|B)=P(A∩B)/P(B),
+    Ley de los Grandes Numeros.
+  * "que probabilidad hay de cara en 3 tiros" -> "0.5 por tiro; al menos una =
+    0.875; asumo moneda justa; falta saber si queres exactamente o al menos una".
+  * "aconsejame con criterio probabilistico sobre el dolar" -> "sin datos no hay
+    numero certero, el rango es alto, falta la tendencia reciente".
+- LECCION: el criterio probabilistico bueno NO inventa precision: da rango,
+  supuestos y que dato falta. Eso es lo que se le pide al modelo.

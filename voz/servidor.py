@@ -1965,6 +1965,16 @@ def _pistas_extra(texto, sistema_extra=None):
             sistema_extra = (sistema_extra or "") + pp
     except Exception:  # noqa: BLE001
         pass
+    # MATEMATICAS/ESTADISTICA: si el pedido pide criterio probabilistico, le paso
+    # las reglas descubiertas (para que aconseje con numeros y supuestos).
+    try:
+        import matematicas as _mat
+        if _mat.parece_matematica(texto):
+            mp = _mat.pistas(texto)
+            if mp:
+                sistema_extra = (sistema_extra or "") + mp
+    except Exception:  # noqa: BLE001
+        pass
     return sistema_extra or ""
 
 
@@ -2203,6 +2213,30 @@ def _usar_herramienta(texto, historial=None):
         import universidad as _uni
         import mundo as _mundo
         import popper as _pop
+        import matematicas as _mat
+        # MATEMATICAS: descubrir reglas y aconsejar con criterio probabilistico.
+        _tm = (texto or "").lower()
+        if any(k in _tm for k in ("descubri reglas matematicas", "descubrí reglas matemáticas",
+                                  "reglas matematicas", "reglas matemáticas",
+                                  "reglas estadisticas", "reglas estadísticas")):
+            if "descubri" in _tm or "descubrí" in _tm:
+                _r = _mat.descubrir(texto)
+                return ("Descubri reglas matematicas/estadisticas:\n" +
+                        "\n".join(f"- {x.get('regla')}" for x in _r)) if _r \
+                    else "No pude descubrir reglas, che."
+            return _mat.listar()
+        if any(k in _tm for k in ("aconsejame con criterio", "criterio probabilistico",
+                                  "que probabilidad", "qué probabilidad",
+                                  "cuanta probabilidad", "cuánta probabilidad",
+                                  "probabilidad de que", "que chance hay",
+                                  "qué chance hay", "cuantas chances",
+                                  "matematicamente me conviene",
+                                  "matemáticamente me conviene",
+                                  "por probabilidad me conviene")):
+            _r = _mat.aconsejar(texto)
+            if _r.get("consejo"):
+                log(f"📐 matematica: {len(_r.get('reglas', []))} regla(s)")
+                return _r["consejo"]
         # POPPER: ver las reglas vigentes o reformular una con un ejemplo nuevo.
         # "que reglas tenes" / "mostrame las reglas" -> las lista.
         _tw = (texto or "").lower()
