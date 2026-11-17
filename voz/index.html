@@ -477,25 +477,19 @@ async function arrancarMicro(){
   // PROPIO permiso de micro. La charla pedia getUserMedia y ESO es lo que se
   // bloqueaba en el telefono (y encima tumbaba el reconocimiento). Asi que en
   // el camino normal NO pedimos el micro: arrancamos el oido, como la agenda.
+  // ANDROID / WEBVIEW: oido del SERVIDOR (MediaRecorder -> Whisper). Pide el
+  // micro UNA sola vez (dentro del gesto) y NO se muere (no usa el
+  // SpeechRecognition del navegador, que en Android se corta y re-pide permiso).
+  if((ES_ANDROID || ES_WEBVIEW) || !SR){
+    await arrancarMicroServidor();
+    return;
+  }
+  // ESCRITORIO: reconocimiento del navegador (instantaneo).
   if(SR){
-    // CLAVE: pedimos el micro UNA VEZ aca (dentro del gesto) y lo MANTENEMOS
-    // ABIERTO. Con el stream vivo, el permiso queda concedido -> los rearmes de
-    // rec.start() YA NO vuelven a pedir permiso.
-    try{
-      if(!streamPerm){
-        streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
-          echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
-      }
-      pill($('pOido'),$('pOidoT'),"micro ok","ok");
-    }catch(e){
-      log("sin micro: "+e.message);
-      pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
-    }
     armarRec();
     _oidoOn();
     return;
   }
-  // SOLO si el navegador NO tiene Web Speech -> oido del servidor (Whisper).
   await arrancarMicroServidor();
 }
 
@@ -649,6 +643,15 @@ async function arrancarMicroServidor(){
   const datos=new Uint8Array(analizador.fftSize);
   const mirar=()=>{
     if(!activo){ requestAnimationFrame(mirar); return; }
+    // ECO: mientras Vera habla (o piensa), NO grabo (sino transcribo SU voz).
+    if(hablando || pensando){
+      if(medRec && medRec.state==="recording"){ try{ medRec.onstop=null; medRec.stop(); }catch(e){} }
+      medRec=null; trozos=[];
+      hayVoz=false; silencioDesde=0;
+      requestAnimationFrame(mirar); return;
+    }
+    // Si Vera termino y no estoy grabando, arranco de nuevo.
+    if(activo && !medRec && streamMicro){ empezarGrabacion(); }
     analizador.getByteTimeDomainData(datos);
     let suma=0; for(let k=0;k<datos.length;k++){ const v=(datos[k]-128)/128; suma+=v*v; }
     const rms=Math.sqrt(suma/datos.length);
