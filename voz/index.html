@@ -196,7 +196,7 @@
   permite el <b>barge-in</b>). La <b>voz</b> la genera Piper en el servidor. El cerebro
   es un modelo gratis.
 </div>
-<div class="fila" style="display:flex;gap:8px;justify-content:center;font-size:12px;color:#8b93a1;flex-wrap:wrap"><label>voz <select id="vozsel" style="background:#161a21;color:#eef1f6;border:1px solid #2a3140;border-radius:8px;padding:6px 8px"><option value="navegador">navegador (instantanea)</option></select></label>
+<div class="fila" style="display:flex;gap:8px;justify-content:center;font-size:12px;color:#8b93a1;flex-wrap:wrap"><label>oído <select id="oidosel" style="background:#161a21;color:#eef1f6;border:1px solid #2a3140;border-radius:8px;padding:6px 8px"><option value="auto">auto</option><option value="navegador">navegador (en vivo)</option><option value="servidor">servidor (Whisper)</option></select></label><label>voz <select id="vozsel" style="background:#161a21;color:#eef1f6;border:1px solid #2a3140;border-radius:8px;padding:6px 8px"><option value="navegador">navegador (instantanea)</option></select></label>
 <button id="probarRing" style="font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid #2a3140;background:#161a21;color:#f6b73c;cursor:pointer">☎ probar llamada entrante</button></div>
 <div id="log"></div>
 
@@ -480,12 +480,10 @@ async function arrancarMicro(){
   // OIDO = el del NAVEGADOR (Web Speech), en TODOS los dispositivos. Es el que
   // andaba: transcribe EN VIVO (interimResults) sin modelo ni servidor. NO pide
   // el micro aparte: el reconocimiento maneja su propio permiso.
-  if(SR){
-    armarRec();
-    _oidoOn();
-    return;
-  }
-  // SOLO si el navegador NO tiene Web Speech -> oido del servidor (Whisper).
+  const _os = ($('oidosel')||{}).value || "auto";
+  if(_os === "servidor"){ await arrancarMicroServidor(); return; }
+  if(_os === "navegador" && SR){ armarRec(); _oidoOn(); return; }
+  if(SR){ armarRec(); _oidoOn(); return; }
   await arrancarMicroServidor();
 }
 
@@ -595,9 +593,9 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // Chrome Android corta el reconocimiento solo cada tanto. Lo REARMO (es
-    // seguro: el stream vive -> NO re-pide permiso).
-    if(activo && !pensando && !hablando){ setTimeout(()=>{ _oidoOn(); }, 300); }
+    // Chrome Android corta el reconocimiento solo cada tanto. Lo REARMO AL TOQUE
+    // (sin setTimeout: un start() desde un timer NO es gesto -> pide permiso).
+    if(activo && !pensando && !hablando){ _oidoOn(); }
   };
   rec=r;
 }
