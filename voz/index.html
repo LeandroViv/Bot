@@ -766,7 +766,7 @@ async function turno(texto){
     let resp="";
     // STREAMING: pido la respuesta por TROZOS y la VOY DICIENDO a medida que
     // llega (pensar y decir juntos), en vez de esperar toda la respuesta.
-    let primera=true, primeraBurbuja=true;
+    let primera=true, primeraBurbuja=true, _acumVoz="";
     const cola=[];        // frases a decir
     let diciendo=false;
     async function bombear(){
@@ -796,16 +796,21 @@ async function turno(texto){
           if(d.delta){
             resp+=d.delta;
             if(primera){ med.cerebro=(ahora()-a)/1000; pintar("hablando","hablando…"); primera=false; }
+            // MUESTRO token a token (el texto aparece al instante).
             if(primeraBurbuja){ chat("ag", ""); primeraBurbuja=false; }
             const _ult=$('chat').lastElementChild;
             if(_ult) _ult.appendChild(document.createTextNode(d.delta));
             $('chat').scrollTop=1e6;
-            cola.push(d.delta);
-            bombear();
+            // DIGO por FRASE (no token a token: un TTS por palabra seria lento).
+            _acumVoz += d.delta;
+            if(/[.?!\n]$/.test(_acumVoz.trim()) || _acumVoz.length>=60){
+              cola.push(_acumVoz); _acumVoz=""; bombear();
+            }
           }
           if(d.fin){ resp=(d.respuesta||resp).trim(); }
         }
       }
+      if(_acumVoz){ cola.push(_acumVoz); _acumVoz=""; bombear(); }
     }catch(e){ log("stream fallo: "+e.message); }
     med.cerebro=med.cerebro||(ahora()-a)/1000;
     // Espero a que termine de decir lo que quedo en la cola.

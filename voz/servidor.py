@@ -1769,24 +1769,23 @@ def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
 
 
 def pensar_stream(texto, historial=None):
-    """Generador: emite la respuesta POR TROZOS mientras el modelo la produce."""
+    """Generador: emite la respuesta TOKEN A TOKEN mientras el modelo la produce.
+
+    No espera la frase: cada pedacito (token) sale al toque. El cliente lo va
+    mostrando (texto) y lo va diciendo. Asi el pensamiento y el habla van juntos.
+    """
     mensajes = _mensajes(texto, historial)
     gen = None
     if NVIDIA_KEY:
         gen = _pedir_stream(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b", mensajes, {"Authorization": f"Bearer {NVIDIA_KEY}"})
-    acumulado = ""
     hubo = False
     for trozo in (gen or []):
-        if not isinstance(trozo, str):
+        if not isinstance(trozo, str) or not trozo:
             continue
         hubo = True
-        acumulado += trozo
-        if acumulado[-1:] in ".?!" or len(acumulado) >= 50:
-            yield acumulado
-            acumulado = ""
-    if acumulado:
-        yield acumulado
+        yield trozo          # TOKEN A TOKEN: sale apenas lo produce el modelo
     if not hubo:
+        # Respaldo sin streaming: LLM7 (de una).
         r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
         if r:
             yield r
