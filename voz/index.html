@@ -234,6 +234,25 @@ const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
 let _ecoIgnorados=0;   // diagnostico: cuantos resultados ignoramos por eco
+// ECO POR TEXTO: guardo lo que Vera ACABA de decir. Si el reconocedor "escucha"
+// algo que coincide con eso, es eco (su propia voz), no el usuario. Es mas
+// preciso que la sordera por tiempo (que o te come lo que decis, o deja pasar eco).
+let _dichoReciente="";
+function _normTxt(t){
+  return (t||"").toLowerCase().replace(/[^a-z0-9áéíóúñü ]/g," ").replace(/\s+/g," ").trim();
+}
+function _anotarDicho(t){
+  const n=_normTxt(t); if(!n) return;
+  _dichoReciente=((_dichoReciente+" ")+n).slice(-500);
+}
+function _esEco(t){
+  const n=_normTxt(t); if(!n) return false;
+  const w=n.split(" ").filter(Boolean);
+  // Exijo 3+ palabras: con 2 hay FALSOS POSITIVOS (el usuario repite "el camino"
+  // y yo lo tomaba como eco). El eco real siempre trae la frasecita entera.
+  if(w.length<3) return false;
+  return _dichoReciente.indexOf(n)>=0;         // coincide con lo que dije -> eco
+}
 let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
 let rec=null, timer=null, audio=null;
@@ -475,7 +494,7 @@ function _reproducirBuffer(buf){
     // solo cubre el RETRASO del reconocimiento. OJO: si el margen es largo, lo
     // que decis JUSTO DESPUES de que Vera termina se pierde entero ("hablo y no
     // aparece nada"). La guarda REAL del eco es `_vozSonando()`.
-    try{ sordoHasta=Date.now()+Math.max(0,(_vozFin-ctx.currentTime))*1000+350; }catch(e){}
+    try{ sordoHasta=Date.now()+Math.max(0,(_vozFin-ctx.currentTime))*1000+150; }catch(e){}
     _vozFuentes.push(src);
     src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); };
     vozActual=src;
@@ -677,6 +696,8 @@ function armarRec(){
       else interino = res[0].transcript;
     }
     dichoAcum = _unirFinales(finales);
+    // ECO POR TEXTO: si lo que "escucho" es lo que acabo de decir, lo tiro.
+    if(_esEco(dichoAcum+" "+interino)){ _ecoIgnorados++; dichoAcum=""; return; }
     vivo((dichoAcum+" "+interino).trim());
     if(silencioTimer) clearTimeout(silencioTimer);
     silencioTimer = setTimeout(cerrarTurno, 1400);
@@ -998,6 +1019,7 @@ async function turno(texto){
             // VOZ JUNTO AL TEXTO: el servidor manda el audio ya sintetizado en
             // el MISMO mensaje (`wav`, base64). Si viene, lo encolo DIRECTO (sin
             // ida y vuelta) -> texto y voz salen casi en simultaneo.
+            _anotarDicho(d.delta);
             if(d.wav){
               try{
                 const bin=atob(d.wav); const u8=new Uint8Array(bin.length);
