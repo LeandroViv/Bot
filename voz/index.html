@@ -477,19 +477,15 @@ async function arrancarMicro(){
   // PROPIO permiso de micro. La charla pedia getUserMedia y ESO es lo que se
   // bloqueaba en el telefono (y encima tumbaba el reconocimiento). Asi que en
   // el camino normal NO pedimos el micro: arrancamos el oido, como la agenda.
-  // ANDROID / WEBVIEW: oido del SERVIDOR (MediaRecorder -> Whisper). Pide el
-  // micro UNA sola vez (dentro del gesto) y NO se muere (no usa el
-  // SpeechRecognition del navegador, que en Android se corta y re-pide permiso).
-  if((ES_ANDROID || ES_WEBVIEW) || !SR){
-    await arrancarMicroServidor();
-    return;
-  }
-  // ESCRITORIO: reconocimiento del navegador (instantaneo).
+  // OIDO = el del NAVEGADOR (Web Speech), en TODOS los dispositivos. Es el que
+  // andaba: transcribe EN VIVO (interimResults) sin modelo ni servidor. NO pide
+  // el micro aparte: el reconocimiento maneja su propio permiso.
   if(SR){
     armarRec();
     _oidoOn();
     return;
   }
+  // SOLO si el navegador NO tiene Web Speech -> oido del servidor (Whisper).
   await arrancarMicroServidor();
 }
 
