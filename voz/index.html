@@ -248,10 +248,16 @@ function _anotarDicho(t){
 function _esEco(t){
   const n=_normTxt(t); if(!n) return false;
   const w=n.split(" ").filter(Boolean);
-  // Exijo 3+ palabras: con 2 hay FALSOS POSITIVOS (el usuario repite "el camino"
-  // y yo lo tomaba como eco). El eco real siempre trae la frasecita entera.
+  // Exijo 3+ palabras: con 2 hay FALSOS POSITIVOS (el usuario repite "el camino").
   if(w.length<3) return false;
-  return _dichoReciente.indexOf(n)>=0;         // coincide con lo que dije -> eco
+  // DIFUSO (no exacto): Whisper escucha mal ("que querés" -> "te querés"), asi que
+  // comparo por PALABRAS (>= 4 letras) y si el 60% de lo que escuche ya lo dije,
+  // es eco. Probado con los casos reales del diario: umbral 0.6 = todos OK.
+  const dichas=new Set(_normTxt(_dichoReciente).split(" ").filter(x=>x.length>3));
+  const mias=new Set(w.filter(x=>x.length>3));
+  if(!mias.size) return false;
+  let m=0; for(const x of mias){ if(dichas.has(x)) m++; }
+  return (m/mias.size) >= 0.6;
 }
 let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
@@ -723,8 +729,10 @@ function armarRec(){
 }
 
 function cerrarTurno(){
-  const txt=(dichoAcum||"").trim();
+  let txt=(dichoAcum||"").trim();
   dichoAcum="";
+  // ULTIMA RED: si lo que quedo es eco de lo que dije, lo tiro.
+  if(txt && _esEco(txt)){ _ecoIgnorados++; log("(eco al cerrar, lo descarto)"); txt=""; }
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
   if(txt && !pensando) turno(txt);
   // Si no hay texto, NO rearmo (viene del timer de silencio -> sin gesto ->
@@ -833,10 +841,10 @@ async function _enVivoPaso(){
     // asi, DESCART0 este resultado (sino transcribo SU voz).
     if(hablando || pensando){ _vivoBusy=false; return; }
     const txt=(d.texto||'').trim();
-    // ECO: si lo transcripto es casi lo que dijo Vera, lo descarto.
-    if(txt && ultimaVera && _ecoDeVera(txt.toLowerCase(), ultimaVera)){
-      _vivoBusy=false; return;
-    }
+    // ECO POR TEXTO: si lo transcripto coincide con lo que Vera ACABA de decir,
+    // es su propia voz -> lo descarto. (Antes se usaba `ultimaVera`/`_ecoDeVera`,
+    // que NUNCA se definieron -> el filtro no hacia nada y pasaba el eco.)
+    if(txt && _esEco(txt)){ _ecoIgnorados++; _vivoBusy=false; return; }
     if(txt && !_basura(txt)){
       vivo(txt);
       if(txt !== _ultimoTxt){ _ultimoTxt=txt; _ultimoCambio=Date.now(); }
@@ -887,6 +895,8 @@ async function procesarTurno(){
       med.oido=(ahora()-t)/1000;
       const txt=(d.texto||'').trim();
       log("oido: "+(txt||"(nada)"));
+      // ECO POR TEXTO: si lo transcripto es lo que Vera acaba de decir, lo tiro.
+      if(txt && _esEco(txt)){ _ecoIgnorados++; log("(eco, lo descarto)"); empezarGrabacion(); return; }
       if(txt && !pensando){ turno(txt); return; }
       empezarGrabacion();
       return;
@@ -1056,6 +1066,7 @@ async function turno(texto){
 
     // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a
     // revisar. Si lo corrigen, aviso y digo la version corregida.
+    _anotarDicho(resp);   // lo que dije queda anotado (filtro de eco del parcial)
     if(_revisarAlFinal && resp){
       try{
         pintar("pensando","revisando…","warn");
