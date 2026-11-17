@@ -250,7 +250,9 @@ function _anotarDicho(t){
   // Reinicio la ventana si pasaron >4s (sino, palabras VIEJAS quedan "recientes"
   // y el usuario que sigue el MISMO tema se toma como eco -> falso positivo).
   if(Date.now()-_dichoMarca > ECO_VENTANA_MS){ _dichoReciente=""; }
-  _dichoMarca=Date.now();
+  // NO retrocedo la marca: si ya la extendi hasta el FIN de un audio largo, la
+  // dejo (Math.max). Si no, el saludo vencia la ventana antes de terminar.
+  _dichoMarca=Math.max(_dichoMarca, Date.now());
   _dichoReciente=((_dichoReciente+" ")+n).slice(-500);
 }
 function _esEco(t){
@@ -511,7 +513,14 @@ function _reproducirBuffer(buf){
     // solo cubre el RETRASO del reconocimiento. OJO: si el margen es largo, lo
     // que decis JUSTO DESPUES de que Vera termina se pierde entero ("hablo y no
     // aparece nada"). La guarda REAL del eco es `_vozSonando()`.
-    try{ sordoHasta=Date.now()+Math.max(0,(_vozFin-ctx.currentTime))*1000+150; }catch(e){}
+    try{
+      const _restoMs=Math.max(0,(_vozFin-ctx.currentTime))*1000;
+      sordoHasta=Date.now()+_restoMs+350;
+      // CLAVE: extiendo la marca de "dicho" hasta el FIN del audio. Si no, una
+      // frase LARGA (el saludo) vencia la VENTANA DE ECO mientras todavia sonaba
+      // -> el micro capturaba el final y lo tomaba como si fuera el usuario.
+      _dichoMarca=Math.max(_dichoMarca, Date.now()+_restoMs+400);
+    }catch(e){}
     _vozFuentes.push(src);
     src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); };
     vozActual=src;
