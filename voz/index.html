@@ -506,21 +506,11 @@ let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, an
 let hayVoz=false, silencioDesde=0, usandoServidor=false, _grabDesde=0, _piso=0;
 
 async function arrancarMicro(){
-  // LA DIFERENCIA CON LA AGENDA (que en el celular SI anda): la agenda NUNCA
-  // pide getUserMedia; solo usa el reconocimiento del navegador, que maneja su
-  // PROPIO permiso de micro. La charla pedia getUserMedia y ESO es lo que se
-  // bloqueaba en el telefono (y encima tumbaba el reconocimiento). Asi que en
-  // el camino normal NO pedimos el micro: arrancamos el oido, como la agenda.
-  // OIDO = el del NAVEGADOR (Web Speech), en TODOS los dispositivos. Es el que
-  // andaba: transcribe EN VIVO (interimResults) sin modelo ni servidor. NO pide
-  // el micro aparte: el reconocimiento maneja su propio permiso.
-  // MINI APP (webview de Telegram): oido del SERVIDOR (Whisper 'base' = 0.67s,
-  // tan rapido como el navegador pero SIN pedir permiso en cada turno).
-  // ANDROID (Chrome o webview): oido del SERVIDOR -> NO re-pide permiso (era el
-  // unico camino que andaba bien). OJO: NO mandar Android a Web Speech: ahi
-  // Chrome vuelve a pedir permiso (por eso se saco).
-  // OIDO = Web Speech (el del NAVEGADOR) en todos. La pagina es PWA INSTALABLE:
-  // el permiso se recuerda por ORIGEN (se pide UNA vez). Es INSTANTANEO.
+  // OIDO = Web Speech (el del NAVEGADOR) en TODOS los dispositivos. Transcribe
+  // EN VIVO (interimResults) sin modelo ni servidor, y NO pide el micro aparte:
+  // el reconocimiento maneja su propio permiso (como la agenda, que en el celu
+  // SI anda). La pagina es PWA INSTALABLE -> el permiso se recuerda por ORIGEN.
+  // Si el navegador no tiene Web Speech, cae al oido del SERVIDOR (Whisper).
   if(SR){ _oidoOn(); return; }
   await arrancarMicroServidor();
 }
