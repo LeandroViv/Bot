@@ -2818,3 +2818,26 @@ implementa aca en el sandbox".
 - WRAPPER: `/workspace/tgbot/jcode.sh "pedido"` (PATH + sin telemetria + key).
 - PENDIENTE: si el usuario quiere usarlo desde el BOT (comando /jcode que corra
   jcode y devuelva el resultado).
+
+
+## SWARM DE GOLDFISH (jcode + egm) (2026-11-17)
+El usuario: "el jcode permite varios agentes simultaneos; combinaria eso con los
+goldfish para potenciarlos; que cada agente sea un PANEL de goldfish y se
+critiquen mutuamente; eso en apk, bots y la agenda". + "colectivo el agente".
+- MODULO NUEVO `tgbot/swarm.py` (DOS NIVELES):
+  * NIVEL 1 (adentro): cada agente jcode es un PANEL COMPLETO de goldfish: convoca
+    su propio panel (3 angulos), debate y devuelve SU consenso.
+  * NIVEL 2 (afuera): los N paneles corren EN PARALELO (ThreadPoolExecutor sobre
+    procesos `jcode run --json`, livianos porque jcode es Rust) y sus consensos se
+    CRITICAN ENTRE SI con `egm.debatir_hasta_consenso`.
+- `_limpiar()`: jcode devuelve el RAZONAMIENTO crudo (`<|channel>thought`, en
+  ingles); se recorta a partir de "CONSENSO DEL PANEL:".
+- ENGANCHE en los 3: VOZ (apk) gatillo "swarm ..."; BOT comando `/swarm`; AGENDA
+  (y cualquier modulo) `POST /swarm {pedido,n}`.
+- PROBADO: 2 paneles en paralelo, 96s, DOS propuestas DISTINTAS y reales + criticas.
+- OJO LATENCIA: cada agente debate adentro (3 goldfish) + el debate de afuera ->
+  ~50-100s con n=2. Bajar con SWARM_N o max_rondas.
+- jcode DATOS: `~/.local/bin/jcode` (v1.0.0). Providers gratis que andan:
+  nvidia-nim (NVIDIA_API_KEY). ollama necesita el TAG. openrouter pide credito.
+  Tiene un tool `swarm` PROPIO (coordina workers) que podriamos usar en vez de
+  lanzar procesos a mano (PENDIENTE de explorar).
