@@ -2744,3 +2744,28 @@ servidor), el usuario eligio **A: Web Speech (navegador)**.
   * UN SOLO getUserMedia en toda la app (solo el oido del servidor, de respaldo).
 - ACEPTADO: con A, algun eco corto puede colarse (el filtro por texto es un
   parche, no AEC). El usuario lo sabe y eligio esto por la inmediatez.
+
+
+## GPU EN CPU (goldfish) — IMPLEMENTADO Y APLICADO (2026-11-17)
+Pedido: "que los goldfish matematicos y logicos saquen reglas que aplicadas hagan
+que con tu cpu tengamos funciones de gpu y que implementen alguna; que aplique a
+codigo de apk, bots y agenda".
+- CONCEPTO: "GPU en CPU" = VECTORIZAR (SIMD: AVX2/AVX512, 8-16 num/instruccion) +
+  PARALELIZAR (BLAS multihilo) + SACAR EL INTERPRETE DE PYTHON del bucle.
+  REGLA MADRE: bucle en Python = lento; bucle en C (numpy/BLAS) = rapido.
+- MODULO NUEVO `tgbot/gpu_cpu.py`: funciones REALES (matmul, elementwise, dot,
+  softmax, conv1d) + `medir()` (speedups reales) + `aplicar()` + `tabla()` +
+  `descubrir_reglas(enriquecer=True)` (los goldfish agregan reglas via LLM).
+  MEDIDO en este sandbox (AMD EPYC 4 nucleos, AVX2/AVX512/FMA):
+  elementwise x26 | dot x21 | matmul x19 | softmax x24.
+  Los goldfish descubrieron 2 reglas NUEVAS: "localidad de datos" y "tiling".
+  Las guarda en `matematicas` (Popper) -> las usan todos los goldfish.
+- ENGANCHE: `voz/servidor.py` -> `_pistas_extra` (reglas al prompt) + HERRAMIENTA
+  por voz ("gpu en cpu medir|reglas|aplica matmul"). Probado por /texto_stream.
+- APLICADO AL CODIGO: `codigo.optimizar_codigo` le pasa las REGLAS GPU al panel de
+  goldfish -> buscan bucles vectorizables en CUALQUIER modulo (apk/bots/agenda).
+- PRIMERA VECTORIZACION REAL: `_recortar_silencio_final` (corre en CADA frase de
+  voz): `while` por muestra -> `np.flatnonzero`. Verificado: mismo resultado y
+  50 llamadas en 0.3 ms.
+- COMANDO DE VOZ: "gpu en cpu medir" / "gpu en cpu aplica matmul" / "gpu en cpu
+  reglas" / "gpu en cpu descubri reglas nuevas".
