@@ -2327,3 +2327,31 @@ que andar". Eran DOS bugs + una falta.
 El usuario lo resumio bien: "descubrimos webview sin permisos". El boton de
 menu -> `/llamar` (puente) -> `openLink` a Chrome -> `intent://` a la APP
 INSTALADA (WebAPK). Con el SDK de Telegram cargado. TODO desplegado.
+
+
+## LA APP USA EL CEREBRO COMPLETO + AVISO TEMPRANO (2026-11-17)
+Pedido del usuario: "que tenga todo incluido, acceso a agenda; la latencia la
+manejamos con que si tiene que pensar me diga al toque que tiene que pensar".
+- ANTES: la llamada iba por `pensar_stream()` PELADO (solo personalidad, sin
+  pistas, sin herramientas, sin goldfish). El usuario lo notaba rapido pero
+  "pelado".
+- AHORA `pensar_stream()` = MISMO cerebro que `pensar()`:
+  1. `_pistas_extra(texto)` (memoria/mejora, universidad, mundo, historia,
+     popper, matematicas) -> se mete en `_EXTRA.sistema` (via `_mensajes`).
+  2. `_usar_herramienta(texto)` (agenda, buscar web, programar, universidad,
+     mundo, popper, matematicas, teoremas...) -> se emite el resultado.
+  3. Buffer de arranque: si el modelo contesta "REVISAR_AGENDA ...", se EJECUTA
+     la herramienta en vez de leer el comando crudo.
+- LATENCIA: CENTINELA `AVISO_PENSAR = "\x00PENSAR"` como PRIMER trozo del stream.
+  El cliente (index.html) lo detecta, pide `/pensando` y DICE la frase corta al
+  toque. SOLO se emite si el pedido va al MODELO y `_pedido_pesado(texto)`.
+  Los tools son instantaneos -> ahi NO avisa. MEDIDO: aviso a los 0.71s.
+- AGENDA: palabras clave nuevas ("que tengo anotado", "mis turnos", "tengo algo",
+  "que hay en la agenda"...) -> `_agenda_dicha()`.
+  * `_agenda_dicha()`: formato HABLABLE (sin ISO: "el jueves 19"; hoy/mañana),
+    corto (4 eventos + "y N mas"), INSTANTANEO (0.05s; por el modelo tardaba
+    17-20s si el cerebro se saturaba).
+- VOZ: el cliente limpia markdown antes de decir (**negrita**, #, `codigo`,
+  vinetas) -> el TTS ya no lee "asterisco asterisco".
+- PENDIENTE (siguiente paso natural): el GOLDFISH REVISOR (egm.revisar) NO corre
+  en la via streaming (solo en `pensar()`); habria que agregarlo como paso final.
