@@ -2256,3 +2256,19 @@ Pedido: "cuando llame desde telegram se conecte con esa apk" (la app instalada).
   NO hago intent: voy directo a la llamada.
 - REGLA GENERAL: `intent://` (y otros esquemas raros) SOLO andan en un navegador
   real, NUNCA en el webview de Telegram. Si hace falta, primero salir a Chrome.
+
+
+## CAUSA RAIZ del ERR_UNKNOWN_URL_SCHEME: FALTABA EL SDK DE TELEGRAM (2026-11-17)
+- SINTOMA: en Android, al tocar "Llamar", ERR_UNKNOWN_URL_SCHEME (en la compu
+  andaba). El usuario lo confirmo (escenario 3).
+- CAUSA (era mia): ni `voz/llamar.html` ni `voz/index.html` cargaban
+  `<script src="https://telegram.org/js/telegram-web-app.js"></script>`. Sin ese
+  SDK, `window.Telegram.WebApp` NO EXISTE -> `openLink` no andaba -> mi codigo
+  caia al `intent://` DENTRO del webview -> error. (En la compu anda porque no
+  hay webview y el navegador SI entiende intent://.)
+- FIX: cargar el SDK en LAS DOS paginas. Ademas, la puente reintenta `aChrome()`
+  hasta 12 veces (el SDK puede tardar en enganchar) y el boton lleva
+  `target="_blank"` (red por si el SDK no carga: el webview respeta _blank).
+- REGLA GENERAL: en una Mini App, SIEMPRE cargar el SDK de Telegram antes de
+  usar `Telegram.WebApp.*`. Sin el, cualquier metodo es undefined y se cae a
+  ramas peligrosas (esquemas que el webview no entiende).
