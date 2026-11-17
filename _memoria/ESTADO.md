@@ -2579,3 +2579,18 @@ El usuario: "que nos podamos interrumpir mutuamente; que frene y cambie de frase
 - PENDIENTE (la otra mitad del "mutuo"): que la voz de Vera se calle en el INSTANTE
   exacto tambien si interrumpis por TEXTO (hoy el barge-in es por VOZ). Y afinar el
   umbral si te interrumpe de mas o de menos.
+
+
+## FIX "FALLA EN ESCUCHAR" (barge-in le robaba el micro) (2026-11-17)
+El usuario: "falla en escuchar" (justo despues del barge-in).
+- CAUSA: `_bargeInArrancar()` pedia `getUserMedia` APARTE -> le ROBA el micro al
+  Web Speech -> el reconocimiento NO escucha. YA ESTABA ANOTADO en la memoria
+  ("NO pedir getUserMedia aparte") y lo repeti.
+- FIX: barge-in SIN stream aparte -> uso los RESULTADOS del propio reconocimiento.
+  `_bargeInResultado(txt)` en `onresult`: si Vera habla/piensa y llega TEXTO TUYO
+  (>=2 palabras, NO eco) -> interrupcion (corta voz + aborta stream + arma turno).
+- `pararOido()` ya NO cierra el SR (lo necesita el barge-in); el eco se evita con
+  `_esEco` (texto) + guardas `hablando`/`_vozSonando()`.
+- `_interrumpir()` diferido (setTimeout 0) para no tocar el SR desde su evento.
+- TENSION CLAVE: barge-in necesita el micro ABIERTO; el eco necesita cerrarlo. Se
+  resuelve con AEC del navegador + filtro por TEXTO (no cerrando el SR).
