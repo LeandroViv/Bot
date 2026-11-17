@@ -2355,3 +2355,29 @@ manejamos con que si tiene que pensar me diga al toque que tiene que pensar".
   vinetas) -> el TTS ya no lee "asterisco asterisco".
 - PENDIENTE (siguiente paso natural): el GOLDFISH REVISOR (egm.revisar) NO corre
   en la via streaming (solo en `pensar()`); habria que agregarlo como paso final.
+
+
+## REVISOR "CHE, ME CORRIJO" + MEMORIA COMPARTIDA (2026-11-17)
+Pedido: "que el revisor corrija pero que de entrada tire lo que le salga; si se
+revisa que diga che me corrijo o algo asi. memoria de charlas y de mi voz
+compartida, apk, bots y agenda que compartan todo basicamente".
+- REVISOR (dos tiempos): el agente TIRA la respuesta al toque (streaming). Al
+  final el servidor emite el centinela `AVISO_REVISAR = "\x00REVISAR"` (solo si
+  la respuesta vino del MODELO; los tools no se revisan). El cliente manda lo
+  dicho a `POST /revisar` -> `egm.revisar()`. Si lo CORRIGE: dice "Che, me
+  corrijo:" + la version corregida. PROBADO: 11-13 criticas, corrige de verdad.
+  OJO: `egm._vale_revisar` NO revisa respuestas < 100 chars (es a proposito).
+- AVISO TEMPRANO: movido ANTES de las herramientas -> los tools LENTOS (debate de
+  pensadores, 14-17s) TAMBIEN avisan. Los INSTANTANEOS (agenda, reglas) no.
+  MEDIDO: PENSAR a los 0.05-0.07s.
+- MEMORIA COMPARTIDA: `POST /texto_stream` registra el turno en el diario
+  compartido (`cerebro.registrar_turno`, canal="voz") -> la APP recuerda lo
+  hablado por Telegram/llamada/agenda y viceversa. `POST /diario` los lista.
+  (El diario YA era compartido: /workspace/tgbot/memoria/diario.jsonl; lo que
+  faltaba era que la via STREAMING escribiera.)
+- ENDPOINTS NUEVOS: `/revisar` y `/diario` van ANTES del chequeo de "falta texto"
+  (si no, daban 400). OJO: los puse primero en do_GET por error -> 404; van en
+  do_POST.
+- PENDIENTE: unificar del todo la voz (perfil_voz ya lo usan los dos; falta
+  que la app alimente el perfil con SU audio) y la APK (el WebAPK ya comparte el
+  origen con la PWA).
