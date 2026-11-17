@@ -2184,3 +2184,30 @@ ORIGEN). Se hizo y quedo DESPLEGADO EN VIVO.
 - VERIFICADO EN VIVO (work-2-aswrhciktrzuaris): /manifest.json 200, /sw.js 200,
   /icono.png 200, /icono-512.png 200 (512x512 real), la pagina trae el manifest
   y el registro del SW.
+
+
+## LLAMAR DESDE TELEGRAM A UN TOQUE (2026-11-17)
+El usuario: "la app va barbaro; el tema es como llamarla desde telegram".
+- EL PROBLEMA: en Telegram hay DOS formas de abrir la app y NO son iguales:
+  * BOTON INLINE `url` -> abre en el NAVEGADOR EXTERNO (Chrome/Custom Tabs) ->
+    RECUERDA el permiso de microfono. ✅
+  * BOTON DE MENU y `web_app` -> abren SIEMPRE en el WEBVIEW de Telegram ->
+    RE-PIDE el permiso (bug del cliente Android, PR #1947). ❌
+  El boton de menu NO admite `url` (solo web_app). Por eso antes se lo dejo en
+  COMANDOS y la llamada quedaba "escondida" en un boton inline.
+- LA SOLUCION (pagina-PUENTE): el boton de menu abre `/llamar` (Mini App, DENTRO
+  de Telegram). Esa pagina, en cuanto entra, dispara
+  `Telegram.WebApp.openLink(destino)` -> eso abre el NAVEGADOR EXTERNO (Chrome)
+  con la PWA. Verificado en la doc oficial (core.telegram.org/bots/webapps):
+  "openLink(url) ... opens a link in an external browser".
+  -> Resultado: "Llamar" queda a UN toque y SIEMPRE en Chrome (permiso una vez).
+- `voz/llamar.html`: la puente. openLink dentro del gesto (Telegram lo exige);
+  fallback `<a href>` por si no hay Telegram. Destino por defecto = location.origin
+  (asi no se hardcodea el runtime, que rota).
+- `servidor.py`: ruta `/llamar` (+ `/llamar.html`).
+- `bot.py`: el boton de menu -> `MenuButtonWebApp(text="📞 Llamar", url=/llamar)`;
+  y `/llamar` quedo PRIMERO en la lista de comandos (atajo por chat).
+- VERIFICADO EN VIVO: getChatMenuButton devuelve type=web_app url=.../llamar;
+  /llamar responde 200 y trae el openLink; el <a> de respaldo apunta a ?saluda=1.
+- OJO: si el sandbox se recicla, MINIAPP_URL cambia -> hay que re-setear el boton
+  de menu (lo hace bot.py al arrancar). Sigue pendiente el dominio fijo.
