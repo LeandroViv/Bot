@@ -14,7 +14,7 @@ el chat de Vera -> tono personalizado.
 
 import os
 from telegram import (BotCommand, InlineKeyboardButton, InlineKeyboardMarkup,
-                      MenuButtonCommands, Update, WebAppInfo)
+                      MenuButtonCommands, MenuButtonWebApp, Update, WebAppInfo)
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
@@ -43,6 +43,22 @@ def _url_llamada():
     """La Mini App que arranca y saluda al entrar."""
     sep = "&" if "?" in MINIAPP_URL else "?"
     return f"{MINIAPP_URL}{sep}saluda=1"
+
+
+def _url_puente_menu():
+    """URL de la pagina-PUENTE `/llamar` (para el BOTON DE MENU).
+
+    El boton de menu SIEMPRE abre en el WEBVIEW de Telegram (no admite `url`), y
+    ahi el permiso de microfono se RE-PIDE por un bug del cliente Android
+    (TelegramMessenger/Telegram-Android#1947). Para esquivarlo, el boton de menu
+    abre `/llamar`: una pagina que, en cuanto entra, dispara
+    `Telegram.WebApp.openLink(...)` -> salta al NAVEGADOR EXTERNO (Chrome), que
+    SI recuerda el permiso (se pide una sola vez).
+    """
+    if not MINIAPP_URL:
+        return ""
+    u = MINIAPP_URL.split("?")[0]
+    return u.rstrip("/") + "/llamar"
 
 
 def _teclado():
@@ -793,14 +809,22 @@ async def al_arrancar(app: Application):
             print(f"no pude poner los comandos: {exc!r}")
         return
     try:
-        # OJO: el menu se deja en COMANDOS (no en Mini App). La Mini App (webview)
-        # RE-PIDE el permiso de microfono por un bug del cliente Android de
-        # Telegram (PR TelegramMessenger/Telegram-Android#1947, sin arreglar). La
-        # LLAMADA va por el boton inline (`url`), que abre en CHROME: ahi el
-        # permiso se recuerda y se pide UNA sola vez.
-        await app.bot.set_chat_menu_button(menu_button=MenuButtonCommands())
-        print("boton de menu: comandos (la llamada va por el boton que abre en Chrome)")
+        # El BOTON DE MENU abre la pagina-PUENTE `/llamar` DENTRO de Telegram; esa
+        # pagina salta sola al NAVEGADOR EXTERNO (Chrome) con Telegram.WebApp.
+        # openLink -> ahi el permiso de microfono se recuerda (se pide UNA vez).
+        # Asi "Llamar" queda a UN toque, siempre en Chrome, sin el webview que
+        # re-pide permiso (bug Telegram Android PR#1947).
+        puente = _url_puente_menu()
+        if puente:
+            await app.bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(text="\U0001F4DE Llamar",
+                                             web_app=WebAppInfo(url=puente)))
+            print(f"boton de menu: puente -> {puente} (salta a Chrome)")
+        else:
+            await app.bot.set_chat_menu_button(menu_button=MenuButtonCommands())
+            print("boton de menu: comandos (falta MINIAPP_URL para la puente)")
         await app.bot.set_my_commands([
+            BotCommand("llamar", "Atender la llamada (abre en tu navegador)"),
             BotCommand("critica", "Critica mutua: te critico y me contestas"),
             BotCommand("cerrar", "Cerrar la critica y ver el consenso"),
             BotCommand("universidad", "Universidad de los Goldfish (on/off)"),

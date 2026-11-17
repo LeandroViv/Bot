@@ -3002,6 +3002,15 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, f.read(), "text/html; charset=utf-8")
             except OSError:
                 self._enviar(404, json.dumps({"error": "no encuentro la pagina"}))
+        elif ruta in ("/llamar", "/llamar.html"):
+            # PAGINA-PUENTE para la llamada desde Telegram: al abrirla (dentro de
+            # la Mini App) dispara Telegram.WebApp.openLink -> abre la PWA en el
+            # NAVEGADOR EXTERNO (Chrome), que recuerda el permiso de microfono.
+            try:
+                with open(os.path.join(AQUI, "llamar.html"), "rb") as f:
+                    self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encuentro la pagina"}))
         elif ruta.startswith("/cheq"):
             rel = ruta[len("/cheq"):].lstrip("/") or "index.html"
             try:
