@@ -2292,3 +2292,38 @@ Pedido: "cuando llame desde telegram se conecte con esa apk" (la app instalada).
    REINSTALAR la PWA.
 5. Si el sandbox se recicla, cambia el origen -> el WebAPK viejo apunta a una URL
    muerta. Dominio fijo (Oracle/Cloudflare) sigue PENDIENTE.
+
+
+## FIX "ANDA UNOS TURNOS Y FALLA" + BOTON COLGAR (2026-11-17)
+El usuario: "anda por un par de turnos y ahi falla; el boton de colgar tendria
+que andar". Eran DOS bugs + una falta.
+
+### BUG 1: el OIDO moria a los pocos turnos (era el grande)
+- `_oidoOn()` REUTILIZABA el mismo objeto SR (`if(!rec) armarRec()`). El
+  reconocimiento del navegador se CORTA solo; si se cortaba MIENTRAS Vera
+  hablaba/pensaba, el `onend` NO lo rearmaba (guard `!pensando && !hablando`) y
+  DESPUES NADIE lo rearmaba -> oido MUERTO para siempre.
+- FIX (copiando a la AGENDA, que es la que anda de verdad): `_oidoOn` crea un
+  objeto **NUEVO** cada vez (y detiene el viejo); el `onend` rearma salvo que
+  este hablando/pensando; y el **`finally` de `turno()` rearma** el oido del
+  navegador al terminar el turno (ESO era lo que faltaba). Guard de 400ms.
+
+### BUG 2: el SERVIDOR de voz se rompia con el streaming
+- El server es **MULTIHILO** (`ThreadingHTTPServer`) y `sintetizar_edge` escribia
+  SIEMPRE en **`/tmp/edge_voz.mp3`** (nombre FIJO). El streaming pide varias
+  frases casi juntas -> dos hilos escribian el MISMO archivo -> se PISABAN ->
+  audio corrupto/vacio -> el turno quedaba trabado.
+- FIX: archivo unico por pedido (`/tmp/edge_voz_<uuid>.mp3`) + `finally` que lo
+  borra + **`_TTS_LOCK`** (candado global) para no bombardear edge-tts en
+  paralelo. PROBADO EN VIVO: 5 frases en paralelo -> 5 WAV validos, 4.19s total.
+
+### BUG 3: NO habia boton de COLGAR
+- `terminarLlamada()` existia pero **NUNCA estaba conectada a ningun boton**. El
+  boton "cortar" solo corta la VOZ de Vera.
+- FIX: boton "colgar" (rojo, telefono tachado) en la fila de acciones, cableado
+  a `terminarLlamada()`; se habilita al arrancar y se deshabilita al colgar.
+
+### GRANDE DEL DIA: el webview sin permisos
+El usuario lo resumio bien: "descubrimos webview sin permisos". El boton de
+menu -> `/llamar` (puente) -> `openLink` a Chrome -> `intent://` a la APP
+INSTALADA (WebAPK). Con el SDK de Telegram cargado. TODO desplegado.
