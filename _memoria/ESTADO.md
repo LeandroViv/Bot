@@ -2520,3 +2520,23 @@ El usuario: "ahi hubo eco" (despues de bajar la sordera para que lo escuche).
   false; "el camino" -> false; frase propia -> false. PASA todos.
 - REGLA: para distinguir eco de usuario, comparar TEXTO (lo que dije vs lo que
   "escucho"), no usar ventanas de tiempo.
+
+
+## ECO: EL FILTRO DEL OIDO DEL SERVIDOR NO EXISTIA (2026-11-17)
+El usuario: "eco de agente en mi voz". Diario: V "Me alegra que te parezca bien,
+estoy acá para lo que necesites." / U "me alegra que te parezca bien estoy acá
+para lo que necesites" (ECO).
+- CAUSA RAIZ: el camino del oido del SERVIDOR (el que usa el CELULAR) llamaba a
+  `ultimaVera` y `_ecoDeVera`, que NUNCA se definieron -> el filtro no hacia
+  NADA. El filtro nuevo (`_esEco`) solo estaba en el camino del oido del NAVEGADOR.
+  (Una funcion inexistente en JS tira ReferenceError, pero estaba dentro de un
+  `if(txt && ultimaVera && ...)` -> `ultimaVera` undefined -> el if daba false y
+  seguia de largo, sin error.)
+- FIX: el parcial (`/oido_parcial`) y `/oido` usan `_esEco`.
+- `_esEco` es DIFUSO: Whisper escucha mal ("que querés" -> "te querés"). Comparo
+  por PALABRAS (>3 letras); si >= 60% ya lo dije, es eco.
+  TESTEADO con casos REALES del diario (node): umbral 0.6 = todos OK; 0.7 falla.
+- `_anotarDicho(resp)` al cerrar el turno + filtro en `cerrarTurno()`.
+- REGLA: chequear SIEMPRE que las funciones existan (un `if(a && f())` con `a`
+  undefined NO tira error: se saltea el filtro en silencio). Buscar los caminos
+  DUPLICADOS del mismo filtro (aqui: navegador vs servidor).
