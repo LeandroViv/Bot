@@ -596,9 +596,9 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // El navegador corta solo cada tanto. Lo rearmo SOLO si sigue la llamada y es
-    // TU turno (no mientras Vera habla/piensa). Un solo lugar lo arranca.
-    if(activo && !pensando && !hablando){ setTimeout(()=>{ _oidoOn(); }, 300); }
+    // COMO LA AGENDA: NO rearmo aca. Rearmar en onend es lo que hacia que Chrome
+    // Android RE-PIDA permiso (cada rec.start() = permiso nuevo). Se vuelve a
+    // arrancar SOLO al empezar TU turno, en un unico lugar.
   };
   rec=r;
 }
