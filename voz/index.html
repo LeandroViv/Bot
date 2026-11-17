@@ -470,6 +470,9 @@ function _reproducirBuffer(buf){
     const t0=Math.max(ctx.currentTime+0.02, _vozFin||0);
     src.start(t0);
     _vozFin=t0+ab.duration;
+    // SORDERA hasta que TERMINE el audio agendado (+1.2s de margen): sin esto el
+    // micro se reabria pegado y agarraba la cola de Vera -> ECO.
+    try{ sordoHasta=Date.now()+Math.max(0,(_vozFin-ctx.currentTime))*1000+1200; }catch(e){}
     _vozFuentes.push(src);
     src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); };
     vozActual=src;
@@ -657,7 +660,7 @@ function armarRec(){
   r.onresult=(ev)=>{
     // ECO: ignorar mientras Vera habla/piensa Y un rato despues (su voz llega
     // al reconocimiento con RETRASO).
-    if(hablando || pensando || Date.now() < sordoHasta){ return; }
+    if(hablando || pensando || Date.now() < sordoHasta || _vozSonando()){ return; }
     const finales=[];
     let interino="";
     for(let i=0;i<ev.results.length;i++){
@@ -1019,6 +1022,7 @@ async function turno(texto){
     const _ini=ahora();
     while((diciendo||cola.length||diciendoVoz||colaVoz.length||_vozSonando()) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,50)); }
     callar();
+    sordoHasta=Math.max(sordoHasta, Date.now()+1500);   // margen anti-eco al cerrar
 
     // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a
     // revisar. Si lo corrigen, aviso y digo la version corregida.
