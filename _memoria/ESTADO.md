@@ -2594,3 +2594,21 @@ El usuario: "falla en escuchar" (justo despues del barge-in).
 - `_interrumpir()` diferido (setTimeout 0) para no tocar el SR desde su evento.
 - TENSION CLAVE: barge-in necesita el micro ABIERTO; el eco necesita cerrarlo. Se
   resuelve con AEC del navegador + filtro por TEXTO (no cerrando el SR).
+
+
+## BARGE-IN, 2do fix: el oido quedaba CERRADO (2026-11-17)
+El usuario: "fallo en interrumpir; testea y revisa".
+- CAUSA: `_oidoOn()` bloqueaba por pensando/hablando/_vozSonando() y el `onend` NO
+  rearmaba DURANTE el turno -> el micro quedaba CERRADO mientras Vera hablaba ->
+  sin micro abierto el barge-in es IMPOSIBLE por diseno.
+- FIX: el oido queda ABIERTO durante el turno.
+  * `_oidoOn()`: solo bloquea por `activoRec`/`mudo`.
+  * `onend`: rearma SIEMPRE (tambien en el turno).
+  * `onresult`: 2 ramas -> EN TURNO (hablando/pensando/sonando): eco de Vera ->
+    ignoro; TEXTO TUYO (>=2 palabras) -> BARGE-IN. FUERA del turno: flujo normal.
+  * El eco se filtra por TEXTO (`_esEco`), NO cerrando el micro.
+- TESTEADO (node, flujo real): eco->ignora; interrupcion->BARGE-IN; palabra suelta
+  ->nada; fuera de turno->normal. 4/4 OK.
+- LA TENSION CENTRAL DEL PROYECTO (anotar): eco y barge-in se pelean por el micro.
+  Resolucion correcta: micro ABIERTO siempre + filtro por TEXTO del eco. NO cerrar
+  el micro (rompe barge-in) y NO pedir getUserMedia aparte (rompe la escucha).
