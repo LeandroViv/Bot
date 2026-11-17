@@ -2612,3 +2612,19 @@ El usuario: "fallo en interrumpir; testea y revisa".
 - LA TENSION CENTRAL DEL PROYECTO (anotar): eco y barge-in se pelean por el micro.
   Resolucion correcta: micro ABIERTO siempre + filtro por TEXTO del eco. NO cerrar
   el micro (rompe barge-in) y NO pedir getUserMedia aparte (rompe la escucha).
+
+
+## ECO: EL SALUDO NO SE ANOTABA + VENTANA DE TIEMPO (2026-11-17)
+El usuario: "anduvo pero con el eco". Diario: U "buenas te ayudo con lo que
+necesites ahora" = era el SALUDO de Vera.
+- CAUSA 1: el SALUDO se reproduce en `iniciarLlamada` por un camino propio que NO
+  llamaba a `_anotarDicho` -> no estaba en `_dichoReciente` -> el filtro no lo
+  reconocia. FIX: `decir()` ANOTA lo que dice (UNA vez, cubre saludo, "me corrijo",
+  y cualquier camino futuro).
+- CAUSA 2 (la caza el TEST, no el usuario): `_dichoReciente` acumulaba 500 chars
+  SIN VENTANA DE TIEMPO -> palabras viejas quedaban "recientes" -> el usuario que
+  sigue el MISMO tema se tomaba como ECO (falso positivo). FIX: `ECO_VENTANA_MS=4000`.
+- TESTEADO: eco inmediato -> true; mismo tema 6s despues -> false.
+- REGLA: anotar lo que se dice en UN SOLO lugar (dentro de `decir`), no en cada
+  llamador (es facil olvidarse uno -> el saludo). Y el eco SIEMPRE con ventana de
+  tiempo, si no confunde "mismo tema" con "eco".
