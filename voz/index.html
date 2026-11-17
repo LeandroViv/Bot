@@ -471,9 +471,11 @@ function _reproducirBuffer(buf){
     const t0=Math.max(ctx.currentTime+0.02, _vozFin||0);
     src.start(t0);
     _vozFin=t0+ab.duration;
-    // SORDERA hasta que TERMINE el audio agendado (+1.2s de margen): sin esto el
-    // micro se reabria pegado y agarraba la cola de Vera -> ECO.
-    try{ sordoHasta=Date.now()+Math.max(0,(_vozFin-ctx.currentTime))*1000+1200; }catch(e){}
+    // SORDERA hasta que TERMINE el audio agendado + un margen CORTO (350ms) que
+    // solo cubre el RETRASO del reconocimiento. OJO: si el margen es largo, lo
+    // que decis JUSTO DESPUES de que Vera termina se pierde entero ("hablo y no
+    // aparece nada"). La guarda REAL del eco es `_vozSonando()`.
+    try{ sordoHasta=Date.now()+Math.max(0,(_vozFin-ctx.currentTime))*1000+350; }catch(e){}
     _vozFuentes.push(src);
     src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); };
     vozActual=src;
@@ -1028,7 +1030,7 @@ async function turno(texto){
     const _ini=ahora();
     while((diciendo||cola.length||diciendoVoz||colaVoz.length||_vozSonando()) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,50)); }
     callar();
-    sordoHasta=Math.max(sordoHasta, Date.now()+1500);   // margen anti-eco al cerrar
+    sordoHasta=Math.max(sordoHasta, Date.now()+600);   // margen anti-eco corto al cerrar
 
     // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a
     // revisar. Si lo corrigen, aviso y digo la version corregida.
@@ -1090,6 +1092,23 @@ setInterval(()=>{
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} } }
   }
 }, 5000);
+
+// WATCHDOG DEL OIDO: si la llamada esta ACTIVA, no estamos hablando/pensando y
+// hace rato que NO hay reconocimiento vivo, lo REARMO. Cubre el caso "hablo y no
+// aparece nada": el reconocimiento se murio (o quedo sordo) y nadie lo levanto.
+let _ultimaSenal=0;
+setInterval(()=>{
+  if(!activo || mudo || pensando || hablando) return;
+  if(usandoServidor) return;              // el del servidor se maneja aparte
+  if(_vozSonando()) return;
+  if(activoRec){ _ultimaSenal=Date.now(); return; }
+  if(!_ultimaSenal) _ultimaSenal=Date.now();
+  if(Date.now()-_ultimaSenal > 2500){
+    log("watchdog oido: rearmo (no habia reconocimiento vivo)");
+    _ultimaSenal=Date.now();
+    _oidoOn();
+  }
+}, 1500);
 
 function medir(){
   $('mOido').textContent = med.oido? med.oido.toFixed(2)+"s":"—";
