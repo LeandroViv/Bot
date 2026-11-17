@@ -448,6 +448,31 @@ function _pedirVoz(txt){
   return p;
 }
 
+// Reproduce un WAV (ArrayBuffer) que YA vino del servidor. Resuelve cuando
+// termina. Es el camino rapido: no hay ida y vuelta a /decir.
+function _reproducirBuffer(buf){
+  return new Promise(async res=>{
+    let terminado=false;
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null;
+      hablando=false; sordoHasta=Date.now()+1200; res(); };
+    decirFin=res;
+    try{
+      const ctx=desbloquearVoz();
+      if(ctx && ctx.state==="suspended"){ try{ await ctx.resume(); }catch(e){} }
+      const ab=wavAAudioBuffer(ctx, buf);
+      if(ab){
+        const src=ctx.createBufferSource();
+        src.buffer=ab; src.connect(ctx.destination);
+        src.onended=terminar; vozActual=src;
+        hablando=true; pintar("hablando","hablando…");
+        src.start(0);
+        return;
+      }
+    }catch(e){ log("reproducirBuffer fallo: "+e.message); }
+    terminar();
+  });
+}
+
 function _decirPiperEntera(txt, t, res){
   let terminado=false;
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
@@ -869,6 +894,18 @@ async function turno(texto){
     let primera=true, primeraBurbuja=true, _acumVoz="", _revisarAlFinal=false;
     const cola=[];        // frases a decir
     let diciendo=false;
+    // COLA DE AUDIO (buffers WAV que ya vienen del servidor) + su reproduccion.
+    const colaVoz=[]; let diciendoVoz=false;
+    async function bombearVoz(){
+      if(diciendoVoz) return;
+      diciendoVoz=true;
+      while(colaVoz.length){
+        const buf=colaVoz.shift();
+        try{ await _reproducirBuffer(buf); }catch(e){}
+      }
+      diciendoVoz=false;
+    }
+
     // LIMPIEZA PARA LA VOZ: el TTS lee LITERAL. Saco markdown (**negrita**,
     // # titulos, `codigo`, vinetas) para que no diga "asterisco asterisco".
     function _paraVoz(t){
@@ -929,15 +966,35 @@ async function turno(texto){
             }
             resp+=d.delta;
             if(primera){ med.cerebro=(ahora()-a)/1000; pintar("hablando","hablando…"); primera=false; }
-            // MUESTRO token a token (el texto aparece al instante).
+            // TEXTO + VOZ JUNTOS: muestro el texto Y arranco el audio en el MISMO
+            // instante (los dos llegan en este mensaje). Era el "escribe, silencio,
+            // suena": antes el texto salia 1s antes que la voz.
             if(primeraBurbuja){ chat("ag", ""); primeraBurbuja=false; }
             const _ult=$('chat').lastElementChild;
             if(_ult) _ult.appendChild(document.createTextNode(d.delta));
             $('chat').scrollTop=1e6;
-            // DIGO por FRASE (no token a token: un TTS por palabra seria lento).
-            _acumVoz += d.delta;
-            if(/[.?!\n]$/.test(_acumVoz.trim()) || _acumVoz.length>=28){
-              cola.push(_acumVoz); _acumVoz=""; bombear();
+            // VOZ JUNTO AL TEXTO: el servidor manda el audio ya sintetizado en
+            // el MISMO mensaje (`wav`, base64). Si viene, lo encolo DIRECTO (sin
+            // ida y vuelta) -> texto y voz salen casi en simultaneo.
+            if(d.wav){
+              try{
+                const bin=atob(d.wav); const u8=new Uint8Array(bin.length);
+                for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+                colaVoz.push(u8.buffer); bombearVoz();
+              }catch(e){ log("wav decode fallo: "+e.message); }
+              _acumVoz="";
+            }else{
+              // Sin audio en el mensaje: junto texto y lo pido con /decir.
+              _acumVoz += d.delta;
+              const _t=_acumVoz.trim();
+              let _trozo=null;
+              if(/[.?!\n]$/.test(_t)){ _trozo=_acumVoz; _acumVoz=""; }
+              else if(_t.length>=10 && /[,;:]$/.test(_t)){ _trozo=_acumVoz; _acumVoz=""; }
+              else if(_acumVoz.length>=18){
+                const _sp=_acumVoz.lastIndexOf(" ");
+                if(_sp>=12){ _trozo=_acumVoz.slice(0,_sp+1); _acumVoz=_acumVoz.slice(_sp+1); }
+              }
+              if(_trozo){ cola.push(_trozo); bombear(); }
             }
           }
           if(d.fin){ resp=(d.respuesta||resp).trim(); }
@@ -949,7 +1006,7 @@ async function turno(texto){
     // Espero a que termine de decir lo que quedo en la cola.
     const _tope=Math.min(90000, 6000 + resp.length * 140);
     const _ini=ahora();
-    while((diciendo||cola.length) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,60)); }
+    while((diciendo||cola.length||diciendoVoz||colaVoz.length) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,60)); }
     callar();
 
     // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a

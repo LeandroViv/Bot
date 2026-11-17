@@ -3651,13 +3651,37 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(("%X" % len(data)).encode() + b"\r\n" + data + b"\r\n")
                 self.wfile.flush()
             partes = []
+            # AUDIO JUNTO AL TEXTO: junto los trozos del modelo y, al cerrar una
+            # frase, mando el delta CON su audio (`wav` base64) ya sintetizado.
+            # Asi el navegador no hace un ida y vuelta extra por cada frase ->
+            # texto y voz salen CASI EN SIMULTANEO (era el "escribe, silencio, suena").
+            _acum = ""
+            import base64 as _b64
+            def _cerrar_frase(trozo):
+                # Sintetiza el trozo y lo devuelve como WAV base64 ("" si falla).
+                try:
+                    _w = (sintetizar_edge(trozo) if os.environ.get("VOZ_MOTOR", "edge") == "edge"
+                          else sintetizar(trozo))
+                    return _b64.b64encode(_w).decode("ascii") if _w else ""
+                except Exception:  # noqa: BLE001
+                    return ""
             try:
                 for tz in pensar_stream(texto, datos.get("historial")):
                     if tz in (AVISO_PENSAR, AVISO_REVISAR):
                         _chunk({"delta": tz})   # centinela: NO va a la respuesta
                         continue
                     partes.append(tz)
-                    _chunk({"delta": tz})
+                    _acum += tz
+                    _t = _acum.strip()
+                    _listo = (bool(_t) and _t[-1] in ".?!\n") or len(_acum) >= 18
+                    # MANDO LA FRASE ENTERA (texto+audio) RECIEN AL CERRARLA: asi
+                    # el texto y la voz aparecen JUNTOS (no el texto 1s antes).
+                    if _listo:
+                        _chunk({"delta": _acum, "wav": _cerrar_frase(_acum.strip())})
+                        _acum = ""
+                if _acum.strip():
+                    _chunk({"delta": _acum, "wav": _cerrar_frase(_acum.strip())})
+                    _acum = ""
                 respuesta = "".join(partes)
                 _chunk({"fin": True, "respuesta": respuesta})
                 # DIARIO COMPARTIDO: la charla de la APP tambien se guarda, para
