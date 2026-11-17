@@ -2642,3 +2642,23 @@ El usuario: "eco; revisar". Diario: U "en qué te puedo ayudar hoy" = era VERA.
   texto a los 12s (usuario) -> false.
 - REGLA: la ventana de eco se mide desde el FIN del audio, NO desde el arranque de
   la frase. Si no, las frases largas "vencen" mientras suenan.
+
+
+## ECO: CAMBIO DE ARQUITECTURA (2026-11-17) — fin de los parches
+El usuario: "tus arreglos son una poronga; eco". TENIA RAZON: estaba parchando
+caso por caso (texto -> saludo -> frases largas) y cada parche dejaba un agujero.
+- ARQUITECTURA NUEVA (resuelve el conflicto eco<->barge-in de raiz):
+  * Vera HABLA -> el RECONOCIMIENTO (SR) esta **CERRADO** -> ECO IMPOSIBLE.
+    En ese momento corre un MEDIDOR aparte (`getUserMedia` con
+    `echoCancellation:true`) -> oye SOLO tu voz -> si hablas fuerte ~200ms,
+    interrumpis (BARGE-IN).
+  * Vera CALLA -> paro el medidor y ABRO el SR (escucha normal).
+  El SR y el medidor NUNCA usan el micro a la vez -> NO se roban.
+- CLAVE: `_hablandoOn()` / `_hablandoOff()` = UNICO lugar que maneja el estado de
+  "Vera hablando". ANTES habia 5 lugares con `hablando=true; pintar(...)` a mano y
+  me OLVIDE de uno (el SALUDO iba por `iniciarLlamada`, no cerraba el SR -> eco).
+  Centralizar evita olvidarse.
+- `_esEco` (filtro por texto) queda como SEGUNDA red, no como solucion.
+- LECCION (carisima): cuando un problema se arregla "caso por caso" y reaparece,
+  NO es un bug: es la ARQUITECTURA. Hay que atacar la causa (cerrar el micro)
+  aunque parezca mas trabajo, en vez de sumar filtros.
