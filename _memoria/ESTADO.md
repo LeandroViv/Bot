@@ -2435,3 +2435,18 @@ simultaneo; ahora me escribe, hay un silencio y suena la voz".
 - MEDIDO: cada frase (texto+voz juntos) sale cada ~0.5-0.6s.
 - TRAMPA: al principio mandaba los trozos del modelo Y ADEMAS la frase con audio
   -> el texto se DUPLICABA. Ahora solo se manda la frase entera al cerrarla.
+
+
+## SIN MINI-SILENCIO ENTRE PARTES (GAPLESS) (2026-11-17)
+El usuario: "arranca al toque pero hace un minisilencio raro entre partes".
+- CAUSA 1 (cliente): cada audio se agendaba en el `onended` del anterior. Entre
+  que termina uno y arranca el otro quedaba un hueco (mini-silencio).
+  FIX: GAPLESS -> cada buffer se agenda PEGADO al final del anterior con el RELOJ
+  DE AUDIO: `t0 = max(ctx.currentTime+0.02, _vozFin)`, `_vozFin = t0 + ab.duration`.
+  Sin huecos. `_vozFuentes[]` guarda las fuentes vivas -> `callar()` corta TODAS.
+- CAUSA 2 (servidor): cortaba a los 18 chars y EN MEDIO DE PALABRA ("...estoy ac"
+  + "a para..."). FIX: corta en PUNTUACION (. ? ! \n) o, si pasa de 40 chars, en
+  el ULTIMO ESPACIO (nunca en medio de una palabra).
+- La espera del turno ahora usa `_vozSonando()` (reloj de audio), no solo colas.
+- REGLA: para audio en serie sin huecos, agendar con el RELOJ DE AUDIO, nunca con
+  `onended` (que deja el hueco del callback).
