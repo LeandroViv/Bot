@@ -473,6 +473,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const ES_ANDROID = /Android/i.test(navigator.userAgent);
 const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
+let recBase=0, _nRes=0;    // desde que indice de resultados arranca el turno
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
 let hayVoz=false, silencioDesde=0, usandoServidor=false;
 
@@ -543,18 +544,23 @@ function armarRec(){
   r.continuous=true;          // NO corta al primer silencio
   r.interimResults=true;
   let parcial="";
-  r.onstart=()=>{ pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
+  r.onstart=()=>{ recBase=0; _nRes=0; pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
     // ECO 1: mientras Vera habla (o piensa) el micro la escucha a ELLA. Se ignora.
     // ECO 2: el reconocimiento llega con RETRASO -> su voz entra un toque DESPUES
     // de que termina. Por eso ademas quedo "sordo" unos segundos tras hablar.
     if(hablando || pensando || Date.now() < sordoHasta){ dichoAcum=""; return; }
-    let interino="";
-    for(let i=ev.resultIndex;i<ev.results.length;i++){
+    // RECONSTRUYO desde TODA la lista (no acumulo): el navegador RE-EMITE
+    // resultados finales -> si acumulara, el texto se duplicaria ("Bueno bueno
+    // Bueno Bueno a..."). Asi queda siempre limpio.
+    let final="", interino="";
+    for(let i=recBase;i<ev.results.length;i++){
       const res=ev.results[i];
-      if(res.isFinal) dichoAcum += res[0].transcript + " ";
+      if(res.isFinal) final += res[0].transcript + " ";
       else interino += res[0].transcript;
     }
+    _nRes = ev.results.length;      // donde vamos (base del proximo turno)
+    dichoAcum = final;
     // ECO 3: si lo reconocido es CASI TODO lo que dijo Vera, es eco -> descarto.
     // Si es LARGO, probablemente tiene TU voz mezclada -> lo dejo (no te corto).
     const _nuevo=(dichoAcum+" "+interino).trim().toLowerCase();
@@ -601,6 +607,7 @@ function cerrarTurno(){
   if(cerrandoTurno) return;        // ya estoy cerrando este turno
   const txt=(dichoAcum||"").trim();
   dichoAcum="";
+  recBase=_nRes;                   // el proximo turno arranca desde aca
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
   if(txt && !pensando){
     cerrandoTurno=true;
@@ -615,6 +622,7 @@ function pararOido(){
   // ignora en onresult (mientras `hablando`).
   if(silencioTimer){ clearTimeout(silencioTimer); silencioTimer=null; }
   dichoAcum="";
+  recBase=_nRes;
   vivoFin();
 }
 
