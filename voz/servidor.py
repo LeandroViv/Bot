@@ -3245,6 +3245,22 @@ class Handler(BaseHTTPRequestHandler):
         ruta = self.path.split("?")[0]
 
         # /oido va PRIMERO: recibe WAV crudo, no JSON.
+        if ruta == "/oido_parcial":
+            # TRANSCRIPCION SIMULTANEA: el celu manda el audio GRABADO HASTA
+            # AHORA y le devuelvo el texto al toque (sin auditoria ni perfil,
+            # para que sea rapido). Asi el texto se ve MIENTRAS habla.
+            try:
+                largo = int(self.headers.get("Content-Length") or 0)
+                wav = self.rfile.read(largo)
+            except (ValueError, OSError):
+                wav = b""
+            txt = ""
+            try:
+                txt = transcribir_local(wav) or ""
+            except Exception as exc:  # noqa: BLE001
+                log(f"parcial fallo: {exc!r}")
+            self._enviar(200, json.dumps({"texto": txt}, ensure_ascii=False))
+            return
         if ruta == "/oido":
             try:
                 largo = int(self.headers.get("Content-Length") or 0)

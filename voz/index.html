@@ -686,9 +686,30 @@ function empezarGrabacion(){
   medRec.ondataavailable=e=>{ if(e.data.size) trozos.push(e.data); };
   medRec.onstop=()=>{ procesarTurno(); };
   try{ medRec.start(250); }catch(e){ try{ medRec.start(); }catch(e2){ log("no pude grabar: "+e2.message); } }
+  _enVivoArrancar();
+}
+
+// TRANSCRIPCION EN VIVO: cada ~1.2s mando TODO lo grabado a /oido_parcial
+// (Whisper rapido, sin auditoria) y muestro el texto mientras hablas.
+let _vivoTimer=null, _vivoBusy=false;
+function _enVivoArrancar(){ _enVivoParar(); _vivoTimer=setInterval(_enVivoPaso, 1200); }
+function _enVivoParar(){ if(_vivoTimer){ clearInterval(_vivoTimer); _vivoTimer=null; } }
+async function _enVivoPaso(){
+  if(_vivoBusy || !trozos.length || hablando || pensando) return;
+  _vivoBusy=true;
+  try{
+    const blob=new Blob(trozos,{type:'audio/webm'});
+    const r=await fetch('/oido_parcial',{method:'POST',
+      headers:{'Content-Type':'audio/webm'},body:blob});
+    const d=await r.json();
+    const txt=(d.texto||'').trim();
+    if(txt){ vivo(txt); }
+  }catch(e){}
+  _vivoBusy=false;
 }
 
 function cortarGrabacion(){
+  _enVivoParar();
   if(medRec && medRec.state==="recording"){ try{ medRec.stop(); }catch(e){} }
 }
 
