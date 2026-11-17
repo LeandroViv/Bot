@@ -2472,3 +2472,21 @@ cualquiera".
   de atras hacia adelante. TOPE de seguridad: si pasa de 180 chars sin puntuacion
   (modelo que no puntua), corto en el ultimo espacio (>=60) para no perder el
   "en vivo". TESTEADO: 3 pedidos, TODOS los cortes en puntuacion.
+
+
+## FIX DEL ECO (2026-11-17) — REGRESION DEL GAPLESS
+El usuario: "revisa la charla que hubo eco".
+- EVIDENCIA (diario compartido): el "usuario" repetia la VOZ DE VERA:
+  U: "me parece recopado que usemos energia es es es es fundamental es funda"
+  U: "acá no estoy escuchando nada de eco te ves vos algún problema con la l"
+  O sea: el reconocedor capturaba el audio de VERA (eco), no al usuario.
+- CAUSA (regresion): al pasar a GAPLESS, `_reproducirBuffer` dejo de setear
+  `sordoHasta`. Antes, `terminar()` ponia `sordoHasta=Date.now()+1200/2000`. Con
+  el gapless, el audio seguia sonando (fuera del callback) y el micro se reabria
+  pegado -> agarraba la cola.
+- FIX (3 capas): (1) `_reproducirBuffer` extiende `sordoHasta` hasta el FIN del
+  audio agendado (+1.2s); (2) `onresult` ignora si `_vozSonando()` (audio
+  agendado sonando) -> cubre el hueco de `hablando`; (3) al cerrar el turno,
+  `sordoHasta=max(sordoHasta, now+1500)`.
+- REGLA: toda funcion que REPRODUCE voz debe (a) marcar `hablando` y (b) extender
+  `sordoHasta` hasta el fin del audio. Si no, el micro se escucha a si mismo.
