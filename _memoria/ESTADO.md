@@ -2161,3 +2161,26 @@ PermissionRequest in the same session".
 - OIDO: en la Mini App (si se abre) cae al del SERVIDOR; en Chrome, Web Speech.
 - MODELO: se cambio small -> BASE para el oido (medido: tiny 0.55s flojo, BASE
   0.67s bueno, small 2.24s lento). Base = rapido Y preciso.
+
+
+## PWA: LA PAGINA ES INSTALABLE (2026-11-17)
+El usuario pidio: "si pwa con el oido del navegador" (permiso recordado por
+ORIGEN). Se hizo y quedo DESPLEGADO EN VIVO.
+- Archivos: `voz/manifest.json`, `voz/sw.js`, `voz/icono.png` (192),
+  `voz/icono-512.png` (512). Rutas nuevas en `servidor.py`
+  (`/manifest.json`, `/sw.js`, `/icono.png`, `/icono-512.png`).
+- `index.html`: `<link rel="manifest">`, `apple-touch-icon`, `theme-color`,
+  y registro del service worker (`navigator.serviceWorker.register("/sw.js")`).
+- OIDO = Web Speech (el del navegador) en TODOS los dispositivos (instantaneo,
+  texto en vivo). La PWA recuerda el permiso por ORIGEN -> se pide UNA vez.
+- TRAMPA (BUG que arregle yo): el manifest declaraba un icono 512x512 apuntando
+  al PNG de 192 -> Chrome RECHAZA el mismatch y NO deja instalar. FIX: icono
+  512 REAL (`icono-512.png`, generado a mano sin PIL, escalando el diseno 192).
+- TRAMPA 2: el service worker debe tener un `fetch` handler que RESPONDA algo;
+  Chrome lo exige para considerar la app instalable. Antes era `fetch` vacio.
+- SIGUE: el permiso se pierde igual cuando el sandbox se RECICLA (la URL cambia
+  -> origen nuevo). Eso lo arregla un dominio fijo (Oracle/Cloudflare), sigue
+  pendiente.
+- VERIFICADO EN VIVO (work-2-aswrhciktrzuaris): /manifest.json 200, /sw.js 200,
+  /icono.png 200, /icono-512.png 200 (512x512 real), la pagina trae el manifest
+  y el registro del SW.
