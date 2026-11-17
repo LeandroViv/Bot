@@ -2381,3 +2381,22 @@ compartida, apk, bots y agenda que compartan todo basicamente".
 - PENDIENTE: unificar del todo la voz (perfil_voz ya lo usan los dos; falta
   que la app alimente el perfil con SU audio) y la APK (el WebAPK ya comparte el
   origen con la PWA).
+
+
+## EL LLAMADOR ESTABA CAIDO HACE 6.5 DIAS (2026-11-17) — CADENA ROTA
+El usuario: "con esto de la app continua el que me pueda llamar?".
+- DIAGNOSTICO: el proceso del razonador (`decidir.py --loop`) NO corria desde
+  hacia ~158 h. El cerebro andaba (probado: `decidir.una_vez()` decide bien,
+  hoy dijo "no llamar, es tarde y no hay urgencia"), pero el PROCESO no estaba.
+- CAUSA (cadena rota): `arrancar.sh` (lo que corre el LATIDO cada 4 min) NO
+  levantaba el razonador, NI los recordatorios, NI el vigilante. Y el
+  `vigilante.sh` SI sabe levantar el razonador... pero NADIE arrancaba el
+  vigilante. Ese era el eslabon que faltaba.
+- FIX en `arrancar.sh`: 5b) razonador (`tgbot/arrancar_llamador.sh 30`),
+  5c) recordatorios (`recordatorios.py --loop 20`), 5d) vigilante en loop
+  (`vigilante.sh` cada 300s). + `arrancar_llamador.sh` con `python3 -u`.
+- AHORA hay DOBLE supervision: el latido (cada 4 min) y el vigilante (cada 5
+  min). Verificado en vivo: los 8 procesos arriba.
+- REGLA: cuando se agrega un modulo con LOOP (razonador, recordatorios, mundo,
+  universidad), hay que ENGANCHARLO en `arrancar.sh` (o en `vigilante.sh`), si
+  no se cae y nadie lo levanta. Es la trampa mas cara del proyecto.
