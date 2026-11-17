@@ -2450,3 +2450,14 @@ El usuario: "arranca al toque pero hace un minisilencio raro entre partes".
 - La espera del turno ahora usa `_vozSonando()` (reloj de audio), no solo colas.
 - REGLA: para audio en serie sin huecos, agendar con el RELOJ DE AUDIO, nunca con
   `onended` (que deja el hueco del callback).
+
+
+## RECORTE DEL SILENCIO FINAL (2026-11-17)
+El usuario: "si hacelo che; continua con pausa".
+- edge-tts deja ~0.3-0.5s de cola MUDA al final de CADA frase; al unir las frases
+  (gapless) eso sonaba como "pausa rara". FIX: `_recortar_silencio_final(a, sr,
+  dejar_ms=120)`: busca el ultimo punto audible (umbral 0.012, cada 5ms) y corta
+  ahi + 120ms de pausa natural. NO toca el inicio (respiracion util).
+- MEDIDO: cola muda 300-500ms -> 70-116ms.
+- Se aplica en `sintetizar_edge` justo antes de armar el WAV (afecta a /decir,
+  /texto_stream y /probar_voz).
