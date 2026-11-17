@@ -506,6 +506,8 @@ async function arrancarMicro(){
     // origen) y lo DEJO TOMADO mientras dura la charla.
     if(SR){
       await _calentar();
+      // Respiro corto: que el micro quede LIBRE antes de arrancar el Web Speech.
+      await new Promise(r=>setTimeout(r, 250));
       _oidoOn();
       return;
     }
@@ -569,10 +571,11 @@ async function _calentar(){
   if(_calentado) return;
   _calentado=true;
   try{
-    if(!streamPerm){
-      streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
-        echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
-    }
+    // Pido el micro (autoriza el ORIGEN) y lo SUELTO al toque: el Web Speech
+    // necesita el micro LIBRE. Si lo dejo tomado, el reconocimiento no escucha
+    // (le robo el micro -> "falla en escucharme").
+    const st = await navigator.mediaDevices.getUserMedia({audio:true});
+    st.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} });
     pill($('pOido'),$('pOidoT'),"micro ok","ok");
   }catch(e){
     log("permiso micro: "+e.message);
