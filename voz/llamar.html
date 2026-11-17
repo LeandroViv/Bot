@@ -2,10 +2,10 @@
 <html lang="es-AR"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Vera · abriendo la llamada…</title>
+<title>Vera · abriendo…</title>
 <meta name="theme-color" content="#f6b73c">
 <style>
- :root{ --bg:#0b0d12; --card:#141821; --line:#252b36; --txt:#e8edf5; --dim:#8b93a3; --oro:#f6b73c; }
+ :root{ --bg:#0b0d12; --txt:#e8edf5; --dim:#8b93a3; --oro:#f6b73c; }
  *{box-sizing:border-box}
  html,body{margin:0;height:100%}
  body{background:var(--bg);color:var(--txt);
@@ -28,49 +28,53 @@
 <div class="caja">
   <div class="aro">📞</div>
   <h1>Vera te está llamando…</h1>
-  <p id="estado">Abriendo la llamada en tu navegador…</p>
+  <p id="estado">Abriendo la llamada…</p>
   <a class="boton" id="abrir" href="#">Tocar para atender</a>
-  <div class="nota">Si no abre sola, tocá el botón. La llamada va en tu navegador
-  (ahí el micrófono se pide <b>una sola vez</b>).</div>
+  <div class="nota">Si no abre sola, tocá el botón.</div>
 </div>
 <script>
-// PAGINA-PUENTE: el boton del bot abre ESTA pagina DENTRO de Telegram. Aca
-// intento abrir la APP INSTALADA (el WebAPK que Chrome crea al "Agregar a
-// inicio") y, si no esta, caigo al NAVEGADOR con la URL normal.
+// DOS SALTOS (Android):
+//   1) El WEBVIEW de Telegram NO entiende `intent://` (da ERR_UNKNOWN_URL_
+//      SCHEME). Entonces, desde el webview, mando a CHROME con ?app=1.
+//   2) Ya en CHROME, disparo `intent://...;package=<WebAPK>;S.browser_fallback_
+//      url=<destino>`: Chrome abre la APP INSTALADA y, si no esta, EL MISMO
+//      Chrome cae al destino (nunca queda una pagina de error).
 const QS=new URLSearchParams(location.search);
 const BASE=QS.get("destino")||(location.origin+"/");
 const DEST=BASE+(BASE.includes("?")?"&":"?")+"saluda=1";
+const APP_MODE=QS.get("app")==="1";
 const HOST=location.host;
 // Paquete del WebAPK de Vera (ver /.well-known/assetlinks.json).
 const PKG="org.chromium.webapk.a3d5e577d05b1157a_v2";
 const INTENT="intent://"+HOST+"/#Intent;scheme=https;package="+PKG+
              ";S.browser_fallback_url="+encodeURIComponent(DEST)+";end";
+const URL_APP=location.origin+"/llamar?app=1";
+// Si YA estoy DENTRO de la app instalada (standalone), no hago intent (loop).
+const EN_APP=(window.matchMedia && matchMedia("(display-mode: standalone)").matches)
+             || navigator.standalone===true;
 
 const tg=(window.Telegram&&window.Telegram.WebApp)||null;
 try{ if(tg){ tg.ready(); tg.expand&&tg.expand(); } }catch(e){}
 
-// Si la app se abre, la pagina queda OCULTA -> no hago el fallback.
-let abierto=false;
-document.addEventListener("visibilitychange",()=>{
-  if(document.hidden) abierto=true;
-});
-function alNavegador(){
-  try{ if(tg && tg.openLink){ tg.openLink(DEST); return; } }catch(e){}
-  location.href=DEST;
+const $abrir=document.getElementById("abrir");
+const $estado=document.getElementById("estado");
+
+function aLaApp(){ try{ location.href=INTENT; }catch(e){ location.href=DEST; } }
+function aChrome(){
+  try{ if(tg && tg.openLink){ tg.openLink(URL_APP); return; } }catch(e){}
+  aLaApp();   // sin Telegram: ya estamos en un navegador
 }
 function abrir(){
-  if(abierto) return;
-  // 1) INTENTO abrir la APP INSTALADA (intent:// lo maneja Android/Chrome).
-  try{ location.href=INTENT; }catch(e){}
-  // 2) Si en ~1.4s seguimos aca (no se abrio la app), voy al navegador.
-  setTimeout(()=>{ if(!abierto && !document.hidden) alNavegador(); }, 1400);
+  if(EN_APP){ location.replace(DEST); return; }   // ya en la app: a la llamada
+  if(APP_MODE){ aLaApp(); return; }               // en Chrome: abro la app
+  aChrome();                                      // en el webview: a Chrome
 }
-const $abrir=document.getElementById("abrir");
-$abrir.href=DEST;   // fallback visible: link normal
+
+$abrir.href = APP_MODE ? DEST : URL_APP;   // fallback visible (link normal)
 $abrir.addEventListener("click",(e)=>{ e.preventDefault(); abrir(); });
-// Primer intento apenas carga (y otro al toque, por las dudas).
-setTimeout(abrir, 250);
-setTimeout(()=>{ if(!abierto) document.getElementById("estado").textContent=
-  "Toca el boton para abrir Vera."; }, 2000);
+
+if(EN_APP){ location.replace(DEST); }
+else if(APP_MODE){ $estado.textContent="Abriendo la app de Vera…"; setTimeout(aLaApp,150); }
+else { $estado.textContent="Si no se abre sola, toca el boton."; setTimeout(aChrome,250); }
 </script>
 </body></html>
