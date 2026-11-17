@@ -204,7 +204,7 @@
 const $=id=>document.getElementById(id);
 const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
 const ahora=()=>performance.now();
-let activo=false, mudo=false, hablando=false, pensando=false;
+let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
 let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
 let rec=null, timer=null, audio=null;
@@ -336,7 +336,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; sordoHasta=Date.now()+2000; med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -410,7 +410,7 @@ function _decirPiperEntera(txt, t, res){
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
     if(terminado) return; terminado=true; decirFin=null;
-    hablando=false; med.voz=(ahora()-t)/1000; medir(); res();
+    hablando=false; sordoHasta=Date.now()+2000; med.voz=(ahora()-t)/1000; medir(); res();
   };
   fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({texto:txt})})
@@ -569,7 +569,7 @@ function _unirFinales(partes){
 function _oidoOn(){
   if(!SR || activoRec || pensando || hablando) return false;
   try{
-    if(!rec) armarRec();
+    if(!rec) armarRec();      // SOLO la primera vez (un unico objeto, vivo)
     rec.start();
     activoRec=true;
     return true;
@@ -587,7 +587,9 @@ function armarRec(){
   r.interimResults=true;
   r.onstart=()=>{ activoRec=true; pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
-    if(hablando || pensando){ return; }
+    // ECO: ignorar mientras Vera habla/piensa Y un rato despues (su voz llega
+    // al reconocimiento con RETRASO).
+    if(hablando || pensando || Date.now() < sordoHasta){ return; }
     const finales=[];
     let interino="";
     for(let i=0;i<ev.results.length;i++){
@@ -609,7 +611,14 @@ function armarRec(){
     }
     log("oido error: "+e.error);
   };
-  r.onend=()=>{ activoRec=false; rec=null; };
+  r.onend=()=>{
+    activoRec=false;
+    // REARMO EL MISMO objeto (NO lo tiro ni creo otro: recrear -> re-pide
+    // permiso). Asi el permiso se pide UNA vez y el oido no se muere.
+    if(activo && !pensando && !hablando){
+      setTimeout(()=>{ try{ r.start(); activoRec=true; }catch(e){} }, 200);
+    }
+  };
   rec=r;
 }
 
