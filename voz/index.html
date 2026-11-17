@@ -480,13 +480,12 @@ async function arrancarMicro(){
   if(SR){
     armarRec();
     _oidoOn();
-    if(activoRec){
-      // Barge-in por volumen: solo en ESCRITORIO. En el celular NO pedimos el
-      // micro (es justo lo que rompia todo). El oido sigue andando igual.
-      return;   // NO pedimos el micro aparte: el reconocimiento ya tiene el suyo
-    }
+    // SIEMPRE volvemos si hay Web Speech. NUNCA caemos al oido del SERVIDOR (que
+    // hace getUserMedia = PIDE PERMISO). Antes, si _oidoOn() no arrancaba (Vera
+    // hablando/pensando), caia al servidor -> permiso cada vez. ESO era.
+    return;
   }
-  // Sin soporte (o no arranco) -> oido del SERVIDOR (Whisper), que si necesita el micro.
+  // SOLO si el navegador NO tiene Web Speech -> oido del servidor (Whisper).
   await arrancarMicroServidor();
 }
 
