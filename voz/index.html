@@ -501,9 +501,14 @@ async function arrancarMicro(){
   // (lo pide por la app de Telegram y lo re-pide). Ahi conviene el oido del
   // SERVIDOR: pide el micro UNA vez y listo. En Chrome normal, Web Speech.
   if(_os === "auto"){
-    // Web Speech (el del NAVEGADOR) en TODOS, incluida la Mini App: transcribe
-    // INSTANTANEO (interim), sin modelo ni servidor.
-    if(SR){ _oidoOn(); return; }
+    // OIDO DE LA MINI APP = Web Speech (el del webview), instantaneo.
+    // Para que NO re-pida permiso: pido el micro UNA vez (queda autorizado el
+    // origen) y lo DEJO TOMADO mientras dura la charla.
+    if(SR){
+      await _calentar();
+      _oidoOn();
+      return;
+    }
   }
   await arrancarMicroServidor();
 }
@@ -555,6 +560,24 @@ function _unirFinales(partes){
     out=out.concat(a.slice(j));
   }
   return out.join(" ").trim();
+}
+
+// Pide el micro UNA vez (queda autorizado el ORIGEN de la Mini App) y lo deja
+// tomado. Asi el Web Speech del webview NO re-pide permiso en cada turno.
+let _calentado=false;
+async function _calentar(){
+  if(_calentado) return;
+  _calentado=true;
+  try{
+    if(!streamPerm){
+      streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
+        echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    }
+    pill($('pOido'),$('pOidoT'),"micro ok","ok");
+  }catch(e){
+    log("permiso micro: "+e.message);
+    pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
+  }
 }
 
 // UNICO lugar que arranca el reconocimiento. Con CANDADO: si ya esta activo, no
@@ -713,7 +736,14 @@ async function _enVivoPaso(){
     const r=await fetch('/oido_parcial',{method:'POST',
       headers:{'Content-Type':'audio/webm'},body:blob});
     const d=await r.json();
+    // ECO: entre que mande el audio y volvio, Vera pudo EMPEZAR a hablar. Si es
+    // asi, DESCART0 este resultado (sino transcribo SU voz).
+    if(hablando || pensando){ _vivoBusy=false; return; }
     const txt=(d.texto||'').trim();
+    // ECO: si lo transcripto es casi lo que dijo Vera, lo descarto.
+    if(txt && ultimaVera && _ecoDeVera(txt.toLowerCase(), ultimaVera)){
+      _vivoBusy=false; return;
+    }
     if(txt && !_basura(txt)){
       vivo(txt);
       if(txt !== _ultimoTxt){ _ultimoTxt=txt; _ultimoCambio=Date.now(); }
@@ -949,7 +979,8 @@ async function iniciarLlamada(saludar){
 function terminarLlamada(){
   activo=false; callar();
   pararOido();
-  if(streamPerm){ try{ streamPerm.getTracks().forEach(t=>t.stop()); }catch(e){} streamPerm=null; }
+  // NO suelto el micro: si lo suelto, la Mini App lo vuelve a pedir al reabrir.
+  // (Solo se suelta si el usuario cierra la pagina entera.)
   clearInterval(timer);
   $('principal').classList.remove('rojo'); $('mic').disabled=true; $('cortar').disabled=true;
   pintar("","llamada cortada","dim");
