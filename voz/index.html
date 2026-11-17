@@ -594,11 +594,11 @@ let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, an
 let hayVoz=false, silencioDesde=0, usandoServidor=false, _grabDesde=0, _piso=0;
 
 async function arrancarMicro(){
-  // OIDO = Web Speech (el del NAVEGADOR) en TODOS los dispositivos. Transcribe
-  // EN VIVO (interimResults) sin modelo ni servidor, y NO pide el micro aparte:
-  // el reconocimiento maneja su propio permiso (como la agenda, que en el celu
-  // SI anda). La pagina es PWA INSTALABLE -> el permiso se recuerda por ORIGEN.
-  // Si el navegador no tiene Web Speech, cae al oido del SERVIDOR (Whisper).
+  // OIDO = Web Speech (el del NAVEGADOR). El usuario lo eligio explicito:
+  // "quiero navegador". Es instantaneo (interimResults, se ve mientras hablas) y
+  // NO baja modelo ni manda audio al servidor. El eco se filtra por TEXTO
+  // (`_esEco`): si lo que "escucho" es lo que acabo de decir, lo descarto.
+  // Si el navegador NO tiene Web Speech, cae al oido del SERVIDOR (Whisper).
   if(SR){ _oidoOn(); return; }
   await arrancarMicroServidor();
 }
@@ -658,6 +658,9 @@ function _unirFinales(partes){
 let _ultimoArmado=0;
 function _oidoOn(){
   if(!SR || activoRec || pensando || hablando) return false;
+  // NO arranco si hay audio de Vera SONANDO: el reconocedor capturaria SU voz
+  // (eco). Con el gapless el audio sigue sonando despues del turno.
+  if(_vozSonando()) return false;
   const ahora=Date.now();
   if(ahora-_ultimoArmado < 400) return false;
   _ultimoArmado=ahora;
@@ -740,12 +743,14 @@ function cerrarTurno(){
 }
 
 function pararOido(){
-  // NO se detiene el reconocedor: en Android, cada stop/start re-pide el
-  // permiso del microfono. Solo se limpia lo acumulado. El eco de Vera se
-  // ignora en onresult (mientras `hablando`).
+  // CIERRO el reconocedor: si queda ABIERTO mientras Vera habla, captura SU voz
+  // (ECO). Antes NO se cerraba (por miedo al re-pedido de permiso); con la PWA el
+  // permiso esta recordado, asi que se puede cerrar y reabrir. El rearme lo hace
+  // el `finally` de turno() CUANDO TERMINA EL AUDIO.
   if(silencioTimer){ clearTimeout(silencioTimer); silencioTimer=null; }
   dichoAcum="";
   vivoFin();
+  if(rec){ try{ rec.onresult=null; rec.onend=null; rec.onerror=null; rec.stop(); }catch(e){} rec=null; activoRec=false; }
 }
 
 // --- Oido por MediaRecorder -> Whisper LOCAL del servidor (Android) ---
@@ -1102,10 +1107,17 @@ async function turno(texto){
       // Chrome Android PIDA PERMISO de nuevo. El reconocimiento sigue vivo (no lo
       // paramos), asi que no hace falta rearmarlo.
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
-      // OIDO NAVEGADOR: LO REARMO. Esto es lo que FALTABA: si el reconocimiento
-      // se habia cortado DURANTE el turno (mientras Vera hablaba), el onend no lo
-      // rearmaba y el oido quedaba MUERTO -> "anda un par de turnos y ahi falla".
-      else if(SR && !mudo){ setTimeout(_oidoOn, 250); }
+      // OIDO NAVEGADOR: rearmo, pero ESPERANDO a que Vera termine de sonar (si
+      // arranco mientras suena, captura SU voz -> ECO). Reintento hasta que el
+      // audio termina y recien ahi escucho. Asi no pierdo tus palabras.
+      else if(SR && !mudo){
+        const _rearmar=()=>{
+          if(!activo || mudo || pensando || hablando) return;
+          if(_vozSonando()){ setTimeout(_rearmar, 150); return; }
+          _oidoOn();
+        };
+        setTimeout(_rearmar, 250);
+      }
     }
   }
 }
@@ -1133,7 +1145,9 @@ let _ultimaSenal=0;
 setInterval(()=>{
   if(!activo || mudo || pensando || hablando) return;
   if(usandoServidor) return;              // el del servidor se maneja aparte
-  if(_vozSonando()) return;
+  // Mientras Vera suena, NO es "el oido esta muerto": reseteo el reloj (si no,
+  // rearmaba en cuanto terminaba el audio, pero con el contador vencido).
+  if(_vozSonando()){ _ultimaSenal=Date.now(); return; }
   if(activoRec){ _ultimaSenal=Date.now(); return; }
   if(!_ultimaSenal) _ultimaSenal=Date.now();
   if(Date.now()-_ultimaSenal > 2500){
