@@ -1995,3 +1995,23 @@ los goldfish".
   aplica a finanzas; el PRC si, pero faltan datos"); complejizar el TFA -> 2
   corolarios (Unicidad de la factorizacion, Divisibilidad/MCD) + 2 paralelos
   (Euclides, Bezout).
+
+
+## STREAMING: PENSAR Y DECIR JUNTOS (2026-11-14)
+El usuario: "que diga a medida que piensa la frase, en lugar de pensar antes y
+recien decir; que vayan juntos los procesos". Y: "aplica EGM para pulir".
+- SE LE APLICO EGM AL PROPIO PLAN (criticar_idea): el panel lo MEJORO -> (a) no
+  esperar la frase entera (latencia artificial), (b) pre-filtrar por delta en vez
+  de filtrar todo al final. Consenso: "factible con pre-filtrado ligero y asincrono".
+- TAMBIEN: los goldfish ESCRIBIERON el codigo (egm._llm) y el EGM lo CRITICO
+  (dialogar sobre el codigo) -> cazo bugs (headers del fallback). Se corrigio.
+- SERVIDOR:  (SSE token a token) +
+   (generador que ACUMULA y EMITE al llegar a . ? ! o ~50
+  chars; NVIDIA -> LLM7). Endpoint  (NDJSON chunked):
+  {delta:"..."} y al final {fin:true, respuesta:"..."}.
+- CLIENTE (): consume el stream con reader; por cada trozo lo
+  ENCOLA y  lo DICE ya (await decir(fr)) -> piensa y dice a la vez.
+- PROBADO EN VIVO: primera frase a los **0.45s** (antes: toda la respuesta). 5
+  trozos emitidos entre 0.45s y 0.76s.
+- NOTA: los filtros de  (muletilla, eco, EGM) NO se aplican en streaming
+  (romperian el "en vivo"); el stream es la version cruda por frases.

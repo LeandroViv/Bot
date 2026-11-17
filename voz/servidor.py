@@ -1744,6 +1744,54 @@ def _pedir(url, modelo, texto, historial, headers=None, timeout=25, herramientas
         return None
 
 
+def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
+    import urllib.request as _ur
+    cuerpo = json.dumps({"model": modelo, "messages": mensajes, "max_tokens": 400, "stream": True}).encode()
+    h = {"Content-Type": "application/json"}
+    if headers:
+        h.update(headers)
+    try:
+        req = _ur.Request(url, data=cuerpo, method="POST", headers=h)
+        with _ur.urlopen(req, timeout=timeout) as r:
+            for linea in r:
+                ln = linea.decode("utf-8", "replace").strip()
+                if not ln or not ln.startswith("data:"):
+                    continue
+                try:
+                    d = json.loads(ln[5:].strip())
+                    trozo = d.get("choices",[{}])[0].get("delta",{}).get("content") or ""
+                    if trozo:
+                        yield trozo
+                except Exception:
+                    continue
+    except Exception as exc:
+        print(f"  [stream] fallo: {exc!r}")
+
+
+def pensar_stream(texto, historial=None):
+    """Generador: emite la respuesta POR TROZOS mientras el modelo la produce."""
+    mensajes = _mensajes(texto, historial)
+    gen = None
+    if NVIDIA_KEY:
+        gen = _pedir_stream(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b", mensajes, {"Authorization": f"Bearer {NVIDIA_KEY}"})
+    acumulado = ""
+    hubo = False
+    for trozo in (gen or []):
+        if not isinstance(trozo, str):
+            continue
+        hubo = True
+        acumulado += trozo
+        if acumulado[-1:] in ".?!" or len(acumulado) >= 50:
+            yield acumulado
+            acumulado = ""
+    if acumulado:
+        yield acumulado
+    if not hubo:
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
+        if r:
+            yield r
+
+
 def pensar_ollama(texto, historial=None):
     """Cerebro local: SIN TOPES (corre en la CPU propia)."""
     cuerpo = json.dumps({"model": OLLAMA_MODELO, "messages": _mensajes(texto, historial),
@@ -3276,6 +3324,33 @@ class Handler(BaseHTTPRequestHandler):
         texto = (datos.get("texto") or "").strip()
         if not texto:
             self._enviar(400, json.dumps({"error": "falta texto"}))
+            return
+        if ruta == "/texto_stream":
+            # STREAMING: emite la respuesta POR TROZOS (NDJSON) mientras el
+            # modelo la produce. El navegador la va diciendo/escribiendo a
+            # medida que se piensa, en vez de esperar toda la respuesta.
+            import sys as _ss
+            _ss.path.insert(0, "/workspace/tgbot")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            def _chunk(obj):
+                data = (json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8")
+                self.wfile.write(("%X" % len(data)).encode() + b"\r\n" + data + b"\r\n")
+                self.wfile.flush()
+            partes = []
+            try:
+                for tz in pensar_stream(texto, datos.get("historial")):
+                    partes.append(tz)
+                    _chunk({"delta": tz})
+                _chunk({"fin": True, "respuesta": "".join(partes)})
+            except Exception as exc:  # noqa: BLE001
+                _chunk({"error": str(exc)})
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
             return
         if ruta == "/texto":
             # `sistema` (opcional): instrucciones EXTRA de quien llama (ej: la
