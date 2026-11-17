@@ -34,37 +34,43 @@
   (ahí el micrófono se pide <b>una sola vez</b>).</div>
 </div>
 <script>
-// PAGINA-PUENTE: el boton del bot abre ESTA pagina DENTRO de Telegram (Mini App).
-// Aca, en respuesta al toque del usuario, llamo a Telegram.WebApp.openLink(url),
-// que abre la PWA de la llamada en el NAVEGADOR EXTERNO (Chrome). Asi el permiso
-// de microfono se recuerda por ORIGEN y se pide UNA sola vez.
+// PAGINA-PUENTE: el boton del bot abre ESTA pagina DENTRO de Telegram. Aca
+// intento abrir la APP INSTALADA (el WebAPK que Chrome crea al "Agregar a
+// inicio") y, si no esta, caigo al NAVEGADOR con la URL normal.
 const QS=new URLSearchParams(location.search);
-// Por defecto, la llamada va a la MISMA direccion donde vive esta pagina
-// (location.origin). Asi no hay que hardcodear el runtime (que rota).
 const BASE=QS.get("destino")||(location.origin+"/");
 const DEST=BASE+(BASE.includes("?")?"&":"?")+"saluda=1";
+const HOST=location.host;
+// Paquete del WebAPK de Vera (ver /.well-known/assetlinks.json).
+const PKG="org.chromium.webapk.a3d5e577d05b1157a_v2";
+const INTENT="intent://"+HOST+"/#Intent;scheme=https;package="+PKG+
+             ";S.browser_fallback_url="+encodeURIComponent(DEST)+";end";
 
 const tg=(window.Telegram&&window.Telegram.WebApp)||null;
 try{ if(tg){ tg.ready(); tg.expand&&tg.expand(); } }catch(e){}
 
-let yaAbri=false;
-function abrir(){
-  if(yaAbri) return true;
-  try{
-    // openLink -> NAVEGADOR EXTERNO (Chrome). Es lo unico que necesito.
-    if(tg && tg.openLink){ tg.openLink(DEST); yaAbri=true; return true; }
-  }catch(e){}
-  return false;
+// Si la app se abre, la pagina queda OCULTA -> no hago el fallback.
+let abierto=false;
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden) abierto=true;
+});
+function alNavegador(){
+  try{ if(tg && tg.openLink){ tg.openLink(DEST); return; } }catch(e){}
+  location.href=DEST;
 }
-
+function abrir(){
+  if(abierto) return;
+  // 1) INTENTO abrir la APP INSTALADA (intent:// lo maneja Android/Chrome).
+  try{ location.href=INTENT; }catch(e){}
+  // 2) Si en ~1.4s seguimos aca (no se abrio la app), voy al navegador.
+  setTimeout(()=>{ if(!abierto && !document.hidden) alNavegador(); }, 1400);
+}
 const $abrir=document.getElementById("abrir");
-$abrir.href=DEST;   // fallback: link normal (abre en el navegador)
-
-// Telegram exige que openLink salga DENTRO de un gesto del usuario; el toque es
-// el camino seguro. Tambien lo intento al cargar (algunos clientes lo permiten).
-$abrir.addEventListener("click",(e)=>{ if(abrir()) e.preventDefault(); });
-document.addEventListener("touchstart",()=>{ abrir(); },{once:true});
-setTimeout(()=>{ if(!abrir()) document.getElementById("estado").textContent=
-  "Toca el boton para abrir la llamada en tu navegador."; }, 500);
+$abrir.href=DEST;   // fallback visible: link normal
+$abrir.addEventListener("click",(e)=>{ e.preventDefault(); abrir(); });
+// Primer intento apenas carga (y otro al toque, por las dudas).
+setTimeout(abrir, 250);
+setTimeout(()=>{ if(!abierto) document.getElementById("estado").textContent=
+  "Toca el boton para abrir Vera."; }, 2000);
 </script>
 </body></html>

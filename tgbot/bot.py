@@ -788,6 +788,31 @@ async def al_voz(update: Update, context: ContextTypes.DEFAULT_TYPE):
                          parse_mode="Markdown")
 
 
+async def al_documento(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Archivo que te mandan (ej: un APK): lo GUARDA en /workspace/recibidos.
+
+    Sin este handler el archivo se DESCARTA en silencio (por eso un APK que se
+    mando antes no aparecio en ningun lado). Ahora se baja a disco y se avisa.
+    """
+    _guardar_chat(update.effective_chat)
+    msg = update.message
+    doc = msg.document
+    nombre = os.path.basename(doc.file_name or f"archivo_{doc.file_unique_id}")
+    destino_dir = "/workspace/recibidos"
+    try:
+        os.makedirs(destino_dir, exist_ok=True)
+        ruta = os.path.join(destino_dir, nombre)
+        f = await context.bot.get_file(doc.file_id)
+        await f.download_to_drive(ruta)
+        kb = os.path.getsize(ruta) / 1024.0
+        await msg.reply_text(
+            f"\U0001F4C1 Guarde *{nombre}* ({kb:.0f} KB) en `{ruta}`.",
+            parse_mode="Markdown")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [documento] no pude guardarlo: {exc!r}")
+        await msg.reply_text(f"No pude guardar el archivo, che: {exc}")
+
+
 async def al_arrancar(app: Application):
     """Configura el menu del bot.
 
@@ -863,6 +888,7 @@ def main():
     app.add_handler(CommandHandler("llamame", cmd_llamame))
     app.add_handler(CommandHandler("id", cmd_id))
     app.add_handler(MessageHandler(filters.VOICE, al_voz))
+    app.add_handler(MessageHandler(filters.Document.ALL, al_documento))
     app.add_handler(CommandHandler("tono", cmd_tono))
     app.add_handler(CommandHandler("ring", cmd_ring))
     app.add_handler(CommandHandler("tonos", cmd_tonos))

@@ -3011,6 +3011,15 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, f.read(), "text/html; charset=utf-8")
             except OSError:
                 self._enviar(404, json.dumps({"error": "no encuentro la pagina"}))
+        elif ruta in ("/.well-known/assetlinks.json", "/assetlinks.json"):
+            # DIGITAL ASSET LINKS: le dice a Android que ESTA app (el WebAPK que
+            # Chrome genera al instalar la PWA) es duena de este dominio. Con esto
+            # los links al dominio abren la APP INSTALADA en vez del navegador.
+            try:
+                with open(os.path.join(AQUI, "assetlinks.json"), "rb") as f:
+                    self._enviar(200, f.read(), "application/json; charset=utf-8")
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encuentro assetlinks.json"}))
         elif ruta.startswith("/cheq"):
             rel = ruta[len("/cheq"):].lstrip("/") or "index.html"
             try:
