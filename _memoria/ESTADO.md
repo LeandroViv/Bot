@@ -2400,3 +2400,20 @@ El usuario: "con esto de la app continua el que me pueda llamar?".
 - REGLA: cuando se agrega un modulo con LOOP (razonador, recordatorios, mundo,
   universidad), hay que ENGANCHARLO en `arrancar.sh` (o en `vigilante.sh`), si
   no se cae y nadie lo levanta. Es la trampa mas cara del proyecto.
+
+
+## LATENCIA ESCRITO->VOZ (PREFETCH) + CONTADOR A 0 (2026-11-17)
+El usuario: "veo que escribe y en un pelin suena; quiero que de escrito a voz se
+acelere; y que cuando cuelgo la app se ponga en 0 el contador".
+- MEDIDO: cada frase tarda 0.5-0.9s en sintetizar (`/decir`, edge-tts). Antes se
+  pedia el audio AL TERMINAR de decir la frase anterior -> esa espera se notaba.
+- FIX `_pedirVoz()` en index.html: CACHE + PREFETCH. Mientras SUENA una frase, ya
+  se pide el audio de la SIGUIENTE (`bombear()` prefetchea `cola[0]`). Cuando
+  termina, ya esta listo -> no hay pausa entre frases.
+  La cache (`_vozCache`, max 14) evita repetir la sintesis de frases repetidas.
+- Emision mas temprana: umbral de 60 -> 28 chars (y corta por . ? ! \n).
+- CONTADOR: `terminarLlamada()` ahora hace `$('timer').textContent="00:00"` (antes
+  quedaba con el tiempo de la llamada anterior).
+- PENDIENTE (si hace falta mas): sintetizar en el SERVIDOR y mandar el audio
+  junto con el delta del stream (ahorra el ida y vuelta). Hoy alcanza con el
+  prefetch.
