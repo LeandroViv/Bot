@@ -608,52 +608,39 @@ async function arrancarMicro(){
 // Barge-in por VOLUMEN: el micro persistente mira la energia. Si hablas fuerte
 // encima de Vera, la corta. Vale para CUALQUIER camino que use el oido del
 // navegador (escritorio y ahora tambien Android).
-// BARGE-IN: mientras Vera habla, miro el VOLUMEN del micro para detectar si la
-// interrumpis. CLAVE: uso un stream con CANCELACION DE ECO (echoCancellation), asi
-// el medidor NO ve la voz de Vera (que sale por el parlante) -> solo la tuya.
-// Si hablas encima ~200ms, la CORTO y te escucho.
-let _biStream=null, _biAn=null, _biAlto=0;
-async function _bargeInArrancar(){
-  if(_biAn) return true;
-  try{
-    _biStream = streamPerm || await navigator.mediaDevices.getUserMedia(
-      {audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
-    const ctx=desbloquearVoz();
-    const fuente=ctx.createMediaStreamSource(_biStream);
-    _biAn=ctx.createAnalyser(); _biAn.fftSize=1024;
-    fuente.connect(_biAn);
-    _bargeInMirar();
-    return true;
-  }catch(e){ log("barge-in no disponible: "+e.message); return false; }
+// BARGE-IN SIN PEDIR EL MICRO APARTE.
+// OJO (error que ya habia cometido): pedir `getUserMedia` APARTE le ROBA el micro
+// al reconocimiento -> el Web Speech se queda sin micro y "falla en escuchar".
+// SOLUCION: NO uso un AnalyserNode. Uso los RESULTADOS del PROPIO reconocimiento:
+// mientras Vera habla, el micro sigue escuchando; si llega TEXTO TUYO (que NO sea
+// eco de lo que ella dijo), es una INTERRUPCION -> la corto y te escucho.
+// En onresult: si estamos hablando/pensando y el texto NO es eco -> interrumpir.
+function _bargeInResultado(txt){
+  if(!txt) return false;
+  if(_interrumpido) return false;   // ya interrumpio en este turno: no repetir
+  if(!(hablando || pensando || _vozSonando())) return false;
+  // Si es eco de lo que dije, NO es interrupcion (lo maneja el filtro de eco).
+  if(_esEco(txt)) return false;
+  const w=_normTxt(txt).split(" ").filter(Boolean);
+  if(w.length<2) return false;   // 2+ palabras: no me interrumpo por un ruido
+  log("barge-in: te escucho, me callo");
+  // DIFERIDO: no toco el reconocedor DESDE SU PROPIO evento (se pisaria). Corto la
+  // voz y rearmo en el proximo tick.
+  setTimeout(()=>_interrumpir(), 0);
+  return true;
 }
-function _bargeInMirar(){
-  if(!_biAn) return;
-  const buf=new Uint8Array(_biAn.fftSize);
-  const paso=()=>{
-    if(!activo){ return; }
-    try{
-      _biAn.getByteTimeDomainData(buf);
-      let s=0; for(let k=0;k<buf.length;k++){ const v=(buf[k]-128)/128; s+=v*v; }
-      const rms=Math.sqrt(s/buf.length);
-      // Umbral alto (0.10) + racha: solo voz FUERTE sostenida interrumpe.
-      if(rms>0.10){ _biAlto++; } else { _biAlto=Math.max(0,_biAlto-1); }
-      if(_biAlto>=6 && (hablando || pensando || _vozSonando())){
-        _biAlto=0;
-        log("barge-in: te escucho, me callo");
-        _interrumpir();
-      }
-    }catch(e){}
-    setTimeout(paso, 33);
-  };
-  paso();
-}
+// (compat: ya no se usa, pero por si algo lo llama)
+async function _bargeInArrancar(){ return true; }
 // Me interrumpieron: corto la voz, ABORTO el pedido en curso y vuelvo a escuchar.
 function _interrumpir(){
   _interrumpido=true;
   try{ callar(); }catch(e){}
   try{ if(_streamCtl){ _streamCtl.abort(); _streamCtl=null; } }catch(e){}
   pensando=false;
-  if(activo && !activoRec && !mudo){ _oidoOn(); }
+  // NO rearmo el reconocedor: sigue VIVO (no lo cerramos mientras Vera habla en
+  // modo navegador). Solo limpio para que TU frase arme el turno nuevo.
+  sordoHasta=0;
+  silencioTimer = setTimeout(cerrarTurno, 1400);
   pintar("escuchando","te escucho…","");
 }
 
@@ -721,6 +708,19 @@ function armarRec(){
   r.interimResults=true;
   r.onstart=()=>{ activoRec=true; pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
+    // Junto lo transcripto (final + interino) SIEMPRE, para poder decidir.
+    const _fin=[], _int=[];
+    for(let i=0;i<ev.results.length;i++){
+      const res=ev.results[i];
+      if(res.isFinal) _fin.push(res[0].transcript); else _int.push(res[0].transcript);
+    }
+    const _oigoRaw=(_fin.join(" ")+" "+_int.join(" ")).trim();
+    // BARGE-IN: si Vera esta hablando/piensa y lo que llega NO es eco -> me
+    // interrumpio. La corto y le paso el texto para que siga la charla.
+    if(_bargeInResultado(_oigoRaw)){
+      dichoAcum=_oigoRaw;   // lo que dijiste, para el turno
+      return;
+    }
     // ECO: ignorar mientras Vera habla/piensa, un rato despues (su voz llega con
     // RETRASO) o si hay audio agendado SONANDO. ADEMAS limpio lo acumulado y el
     // timer: si entro eco, no quiero que se sume al turno ni que dispare un cierre
@@ -729,13 +729,7 @@ function armarRec(){
       if(hablando || _vozSonando()){ _ecoIgnorados++; if(silencioTimer){clearTimeout(silencioTimer); silencioTimer=null;} dichoAcum=""; }
       return;
     }
-    const finales=[];
-    let interino="";
-    for(let i=0;i<ev.results.length;i++){
-      const res=ev.results[i];
-      if(res.isFinal) finales.push(res[0].transcript);
-      else interino = res[0].transcript;
-    }
+    const finales=_fin, interino=_int.join(" ");
     dichoAcum = _unirFinales(finales);
     // ECO POR TEXTO: si lo que "escucho" es lo que acabo de decir, lo tiro.
     if(_esEco(dichoAcum+" "+interino)){ _ecoIgnorados++; dichoAcum=""; return; }
@@ -775,14 +769,14 @@ function cerrarTurno(){
 }
 
 function pararOido(){
-  // CIERRO el reconocedor: si queda ABIERTO mientras Vera habla, captura SU voz
-  // (ECO). Antes NO se cerraba (por miedo al re-pedido de permiso); con la PWA el
-  // permiso esta recordado, asi que se puede cerrar y reabrir. El rearme lo hace
-  // el `finally` de turno() CUANDO TERMINA EL AUDIO.
+  // NO cierro el reconocedor: lo necesito ABIERTO para poder INTERRUMPIR a Vera
+  // (barge-in). El eco se evita con: (a) la CANCELACION DE ECO que el navegador
+  // aplica al reconocimiento, y (b) el filtro por TEXTO `_esEco` (si lo que capto
+  // es lo que ella dijo, lo descarto) + las guardas de `hablando`/`_vozSonando()`.
+  // Solo limpio lo acumulado para que la frase siguiente arranque limpia.
   if(silencioTimer){ clearTimeout(silencioTimer); silencioTimer=null; }
   dichoAcum="";
   vivoFin();
-  if(rec){ try{ rec.onresult=null; rec.onend=null; rec.onerror=null; rec.stop(); }catch(e){} rec=null; activoRec=false; }
 }
 
 // --- Oido por MediaRecorder -> Whisper LOCAL del servidor (Android) ---
