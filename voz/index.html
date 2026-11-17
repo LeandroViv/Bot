@@ -325,7 +325,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; ultimaVera=txt; sordoHasta=Date.now()+2500; med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; ultimaVera=txt; sordoHasta=Date.now()+700; med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -399,7 +399,7 @@ function _decirPiperEntera(txt, t, res){
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
     if(terminado) return; terminado=true; decirFin=null;
-    hablando=false; ultimaVera=txt; sordoHasta=Date.now()+2500;
+    hablando=false; ultimaVera=txt; sordoHasta=Date.now()+700;
     med.voz=(ahora()-t)/1000; medir(); res();
   };
   fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -555,9 +555,13 @@ function armarRec(){
       if(res.isFinal) dichoAcum += res[0].transcript + " ";
       else interino += res[0].transcript;
     }
-    // ECO 3: si lo reconocido es CASI lo que dijo Vera, es eco: lo descarto.
+    // ECO 3: si lo reconocido es CASI TODO lo que dijo Vera, es eco -> descarto.
+    // Si es LARGO, probablemente tiene TU voz mezclada -> lo dejo (no te corto).
     const _nuevo=(dichoAcum+" "+interino).trim().toLowerCase();
-    if(_nuevo && ultimaVera && _ecoDeVera(_nuevo, ultimaVera)){ dichoAcum=""; return; }
+    if(_nuevo && ultimaVera){
+      const _pal=_nuevo.split(/\s+/).filter(Boolean).length;
+      if(_pal<=8 && _ecoDeVera(_nuevo, ultimaVera)){ dichoAcum=""; return; }
+    }
     // EN VIVO: muestro lo que ya dijiste + lo que estas diciendo ahora.
     vivo((dichoAcum+" "+interino).trim());
     // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
