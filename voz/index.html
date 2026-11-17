@@ -505,9 +505,20 @@ async function arrancarMicro(){
     // Para que NO re-pida permiso: pido el micro UNA vez (queda autorizado el
     // origen) y lo DEJO TOMADO mientras dura la charla.
     if(SR){
-      // SOLO el reconocimiento del navegador: NO llamo getUserMedia (eso PIDE
-      // PERMISO y el webview lo re-pide cada vez). El Web Speech maneja su
-      // propio permiso, como la agenda (que anda sin re-pedirlo).
+      // PERMISO UNA VEZ: en el webview de Telegram el Web Speech RE-PIDE permiso
+      // en cada start(). La unica forma: dejar UNA sesion de micro ABIERTA (el
+      // origen queda autorizado). Pido el micro UNA vez y lo MANTENGO abierto;
+      // el Web Speech usa el mismo permiso.
+      try{
+        if(!streamPerm){
+          streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
+            echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+        }
+        pill($('pOido'),$('pOidoT'),"micro ok","ok");
+      }catch(e){
+        log("sin micro: "+e.message);
+        pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
+      }
       _oidoOn();
       return;
     }
@@ -613,11 +624,10 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // REARMO EL MISMO objeto (NO lo tiro ni creo otro: recrear -> re-pide
-    // permiso). Asi el permiso se pide UNA vez y el oido no se muere.
-    if(activo && !pensando && !hablando){
-      setTimeout(()=>{ try{ r.start(); activoRec=true; }catch(e){} }, 200);
-    }
+    // COMO LA AGENDA: NO rearmo. Cada start() en el webview de Telegram vuelve a
+    // PEDIR PERMISO. Con continuous=true el reconocimiento se mantiene; si el
+    // navegador lo corta, se reanuda solo al empezar TU turno (gesto o fin de
+    // Vera), no con un timer.
   };
   rec=r;
 }
@@ -901,7 +911,8 @@ async function turno(texto){
       // Chrome Android PIDA PERMISO de nuevo. El reconocimiento sigue vivo (no lo
       // paramos), asi que no hace falta rearmarlo.
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
-      else if(SR && !activoRec){ _oidoOn(); }
+      // OIDO NAVEGADOR: NO rearmo (cada start() re-pide permiso). El
+      // reconocimiento sigue vivo por continuous=true.
     }
   }
 }
