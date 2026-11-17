@@ -654,10 +654,12 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // COMO LA AGENDA: NO rearmo. Cada start() en el webview de Telegram vuelve a
-    // PEDIR PERMISO. Con continuous=true el reconocimiento se mantiene; si el
-    // navegador lo corta, se reanuda solo al empezar TU turno (gesto o fin de
-    // Vera), no con un timer.
+    // REARMO EL MISMO objeto (NO lo recreo) para que el oido NUNCA se muera:
+    // asi queda vivo toda la llamada, igual que en la compu. Como dejo el micro
+    // ABIERTO (silenciado), el rearme NO re-pide permiso.
+    if(activo && !pensando && !hablando){
+      setTimeout(()=>{ try{ r.start(); activoRec=true; }catch(e){} }, 150);
+    }
   };
   rec=r;
 }
@@ -1152,7 +1154,10 @@ function _pttArrancar(e){
   if(!activo || _ptt || !SR) return;
   _ptt=true;
   try{ callar(); }catch(err){}
-  _oidoOn();
+  dichoAcum="";
+  // SOLO arranco si NO esta andando (como la compu: arranca 1 vez). Si ya esta
+  // activo, NO hago start() (cada start() en el webview = permiso).
+  if(!activoRec){ _oidoOn(); }
   pintar("escuchando","hablá… (soltá para mandar)");
   $('principal').classList.add('rojo');
 }
