@@ -1108,9 +1108,38 @@ function reproducirRingYEntrar(){
 
 // ---------------- BOTONES ----------------
 $('principal').onclick=async()=>{
+  // El click SOLO inicia la llamada. Cuando esta activa, manda el push-to-talk
+  // (mantener apretado); para cortar esta el boton "cortar".
   if(!activo){ await iniciarLlamada(true); }
-  else{ terminarLlamada(); }
 };
+
+// PUSH-TO-TALK: mantener APRETADO -> habla; SOLTAR -> manda. CLAVE: el
+// rec.start() sale DENTRO del gesto (el toque) -> el webview de Telegram NO
+// vuelve a pedir permiso (un start() automatico si lo pide).
+let _ptt=false;
+function _pttArrancar(e){
+  if(e){ e.preventDefault(); }
+  if(!activo || _ptt || !SR) return;
+  _ptt=true;
+  try{ callar(); }catch(err){}
+  _oidoOn();
+  pintar("escuchando","hablá… (soltá para mandar)");
+  $('principal').classList.add('rojo');
+}
+function _pttSoltar(e){
+  if(e){ e.preventDefault(); }
+  if(!_ptt) return;
+  _ptt=false;
+  $('principal').classList.remove('rojo');
+  cerrarTurno();
+}
+{
+  const b=$('principal');
+  b.addEventListener('pointerdown', _pttArrancar);
+  b.addEventListener('pointerup', _pttSoltar);
+  b.addEventListener('pointercancel', _pttSoltar);
+  b.addEventListener('pointerleave', _pttSoltar);
+}
 $('mic').onclick=()=>{
   mudo=!mudo;
   if(mudo){ pararOido(); }
