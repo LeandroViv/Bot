@@ -483,7 +483,11 @@ async function arrancarMicro(){
     try{ rec.start(); activoRec=true; }
     catch(e){ log("oido navegador fallo: "+e.message); rec=null; }
     if(activoRec){
-      _pedirMicroLuego();     // el micro se pide DESPUES (para el barge-in)
+      // OJO: en ANDROID NO pedimos el micro aparte. Solo uno puede usar el micro
+      // a la vez: un getUserMedia le ROBA el micro al reconocimiento -> deja de
+      // escuchar. (La agenda nunca lo pide, y por eso anda.) El barge-in por
+      // volumen queda solo en escritorio.
+      if(!ES_ANDROID && !ES_WEBVIEW) _pedirMicroLuego();
       return;
     }
   }
