@@ -2032,3 +2032,15 @@ multiplica".
   burbuja que se va llenando (primeraBurbuja) a medida que llegan los trozos.
 - PROBADO: el endpoint /texto_stream devuelve 1 delta correcto (no duplica); la
   pagina sirve cerrandoTurno y primeraBurbuja.
+
+
+## FIX ANDROID: PERMISO UNA VEZ + OIDO DEL SERVIDOR (2026-11-14)
+El usuario: "que me pida permiso al principio y listo" y "anda raro en android".
+- BUG: en Android la charla usaba el reconocimiento del NAVEGADOR (SR). Ese es el
+  mañoso: se corta solo y RE-PIDE permiso. Ademas el permiso se pedia desordenado.
+- FIX `arrancarMicro()`: (1) se pide el micro UNA SOLA VEZ al arrancar la llamada
+  (dentro del gesto) y se guarda en `streamPerm` para reusar; (2) en ANDROID/
+  WEBVIEW se usa el oido del SERVIDOR (Whisper, estable) en vez del del navegador;
+  (3) en ESCRITORIO se mantiene el del navegador (instantaneo) + barge-in.
+- Se saco la funcion huerfana `_bargeInVolumenOpcional` (ya no se usa).
+- El barge-in en Android lo hace el analizador del oido del servidor.
