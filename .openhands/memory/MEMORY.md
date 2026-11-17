@@ -32,7 +32,15 @@ Todo se aplica al AGENTE al Guardar.
 /critica /cerrar /universidad /estudiar /mundo /saga /resumen /debate /equipo
 /depurar /criticar /codigo /optimizar /id /congreso /reglas /refutar
 
+## OIDO (lo que ANDA)
+Web Speech API del navegador, arrancado SINCRONICO dentro del gesto. En Android
+NO pedir getUserMedia aparte (le roba el micro al reconocimiento). WebGPU/Whisper
+COLGABA -> sacado. Eco: ignorar en onresult si `hablando || pensando`. Un solo
+`_oidoOn()` (no re-pedir permiso).
+
 ## Reglas aprendidas
 - No frases sueltas como gatillos. Re-muestrear cambia el pitch.
 - HTTP/1.1 para chunked. No cachear fallbacks (429). PNG a mano (sin PIL).
 - Token del bot expuesto -> ROTAR (@BotFather).
+- Harness: comandos largos/multilinea fallan -> escribir por pedazos chicos.
+- Verificar md5sum local vs live + curl a la pagina (el upload falla silencioso).
