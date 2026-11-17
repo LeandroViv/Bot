@@ -2211,3 +2211,34 @@ El usuario: "la app va barbaro; el tema es como llamarla desde telegram".
   /llamar responde 200 y trae el openLink; el <a> de respaldo apunta a ?saluda=1.
 - OJO: si el sandbox se recicla, MINIAPP_URL cambia -> hay que re-setear el boton
   de menu (lo hace bot.py al arrancar). Sigue pendiente el dominio fijo.
+
+
+## EL "APK" ERA EL WEBAPK DE LA PWA (2026-11-17) — CLAVE
+El usuario compartio `base.apk` (127 KB) y dijo "es el agente". ANALIZADO:
+ES UN **WebAPK** — el APK que **Chrome genera SOLO** cuando instalas la PWA
+("Agregar a inicio"). No es una app hecha a mano.
+- Pruebas: paquete `org.chromium.webapk.a3d5e577d05b1157a_v2`; archivos
+  `webapp_splash_screen.xml`, `ic_site_settings.png`, `notification_badge.png`;
+  firmas `META-INF/BROWSER.RSA` (firmado por Chrome) + `APP.RSA`.
+- Atado a: `https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev/`
+  con `autoVerify` (App Links) y scope `/`.
+- Huella sha256 del firmante (BROWSER.RSA):
+  `F9:A8:F7:5A:7F:0B:5D:2C:CA:E8:C2:B5:70:85:56:40:E7:09:99:55:58:CD:97:06:AF:74:B8:4E:68:96:2F:AA`
+- COMO SE ANALIZA UN APK SIN `file` NI `aapt`: es un ZIP; el AndroidManifest.xml
+  es binario (AXML) -> se saca el STRING POOL (chunk tipo 0x0001) con struct y
+  ahi aparecen la URL, el paquete y los meta-data.
+
+## LLAMAR ABRE LA APP INSTALADA (2026-11-17)
+Pedido: "cuando llame desde telegram se conecte con esa apk" (la app instalada).
+- `voz/assetlinks.json` servido en `/.well-known/assetlinks.json` (Digital Asset
+  Links): declara package_name + huella sha256 -> Android asocia el DOMINIO a la
+  app instalada (autoVerify). Asi un link al dominio abre la APP, no el navegador.
+- `voz/llamar.html` (la puente): ahora dispara
+  `intent://<host>/#Intent;scheme=https;package=<webapk>;S.browser_fallback_url=<destino>;end`
+  -> abre la APP INSTALADA; si no esta, cae al navegador (openLink).
+- TRAMPA: el bot NO tenia handler de documentos -> el APK que mandaron se
+  DESCARTO en silencio (y `drop_pending_updates=True` al reiniciar lo borro).
+  FIX: `al_documento` con `filters.Document.ALL` -> guarda en `/workspace/recibidos`.
+- PENDIENTE/PROBAR: que Chrome RE-VERIFIQUE el WebAPK con el assetlinks nuevo
+  (puede tardar o requerir reinstalar la PWA). Y sigue: si el sandbox se recicla
+  cambia el origen -> el WebAPK viejo queda atado a la URL muerta (dominio fijo).
