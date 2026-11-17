@@ -266,6 +266,72 @@ def _revisar_agenda(consulta):
     return _revisar_agenda_todo(consulta)
 
 
+def _agenda_dicha(consulta):
+    """La agenda en formato HABLABLE (para la VOZ): sin fechas ISO, con dia de
+    semana, y corta. Es instantaneo (no pasa por el modelo -> no tarda 17s)."""
+    import datetime as _dt
+    import re as _re
+    _dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+    crudo = _revisar_agenda(consulta or "")
+    if not crudo:
+        return "No tenes nada anotado, che."
+    if crudo.startswith("No pude leer"):
+        return crudo
+    if crudo.startswith("No tenes nada"):
+        # "No tenes nada para el 2026-11-19." -> "No tenes nada para el jueves 19."
+        _m = _re.search(r"(\d{4})-(\d{2})-(\d{2})", crudo)
+        if _m:
+            try:
+                _d = _dt.date(int(_m.group(1)), int(_m.group(2)), int(_m.group(3)))
+                return f"No tenes nada para el {_dias[_d.weekday()]} {_d.day}."
+            except Exception:  # noqa: BLE001
+                pass
+        return crudo
+    # Traduzco "2026-11-01 09:00 - Titulo (120min, mañana)" a algo hablable.
+    try:
+        hoy = _dt.date.today()
+    except Exception:  # noqa: BLE001
+        hoy = None
+    partes = []
+    for ln in crudo.splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        cuando, _, titulo = ln.partition(" - ")
+        titulo = titulo.split("(")[0].strip()      # saco "(120min, mañana)"
+        # "2026-11-01 09:00" -> "el domingo 1 a las 9"
+        etiqueta = cuando
+        try:
+            f, _, h = cuando.partition(" ")
+            y, m, d = (int(x) for x in f.split("-"))
+            dia = _dt.date(y, m, d)
+            hh, _, mm = h.partition(":")
+            hh = int(hh)
+            rel = ""
+            if hoy:
+                dif = (dia - hoy).days
+                if dif == 0:
+                    rel = "hoy"
+                elif dif == 1:
+                    rel = "mañana"
+            nombre = _dias[dia.weekday()]
+            if rel:
+                etiqueta = f"{rel} a las {hh}" + (f":{mm}" if mm and mm != "00" else "")
+            else:
+                etiqueta = (f"el {nombre} {d} a las {hh}" +
+                            (f":{mm}" if mm and mm != "00" else ""))
+        except Exception:  # noqa: BLE001
+            pass
+        partes.append(f"{etiqueta}, {titulo}" if titulo else etiqueta)
+    if not partes:
+        return "No tenes nada anotado, che."
+    # Corto: en una llamada no leo 20 eventos.
+    if len(partes) > 4:
+        extra = len(partes) - 4
+        partes = partes[:4] + [f"y {extra} mas"]
+    return "Mira, tenes: " + "; ".join(partes) + "."
+
+
 def _revisar_agenda_todo(consulta):
     """Todos los eventos (sin filtro de fecha)."""
     try:
@@ -1823,27 +1889,93 @@ def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
         print(f"  [stream] fallo: {exc!r}")
 
 
+# Centinela: el primer "trozo" que avisa que hay que PENSAR (el cliente dice
+# "bueno, ahi lo pienso" al toque, en vez de quedarse en silencio).
+AVISO_PENSAR = "\x00PENSAR"
+
+def _pedido_pesado(texto):
+    """True si el pedido va a tardar (tools, goldfish, analisis). Lo decide el
+    SERVIDOR: asi el cliente no adivina con heuristicas."""
+    t = (texto or "").lower()
+    if len(t) >= 60:
+        return True
+    marcas = ("pensa", "pensá", "analiza", "analizá", "critica", "criticá",
+              "planifica", "planificá", "resolv", "compar", "explica", "explicá",
+              "evalua", "evaluá", "resumi", "resumí", "estudia", "estudiá",
+              "investiga", "investigá", "convoca", "congreso", "debate", "mundo",
+              "universidad", "teorema", "demostra", "demostrá", "razona", "razoná",
+              "agenda", "calendario", "pendiente", "que tengo", "qué tengo",
+              "reglas", "refutá", "refuta", "descubri", "descubrí")
+    return any(m in t for m in marcas)
+
+
 def pensar_stream(texto, historial=None):
     """Generador: emite la respuesta TOKEN A TOKEN mientras el modelo la produce.
 
-    No espera la frase: cada pedacito (token) sale al toque. El cliente lo va
-    mostrando (texto) y lo va diciendo. Asi el pensamiento y el habla van juntos.
+    AHORA ES EL MISMO CEREBRO que `pensar()`: pistas (memoria, universidad,
+    mundo, popper, matematica), HERRAMIENTAS (agenda, buscar web, programar) y
+    goldfish. La unica diferencia es que va emitiendo por trozos.
+
+    Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
+    diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
-    mensajes = _mensajes(texto, historial)
-    gen = None
-    if NVIDIA_KEY:
-        gen = _pedir_stream(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b", mensajes, {"Authorization": f"Bearer {NVIDIA_KEY}"})
-    hubo = False
-    for trozo in (gen or []):
-        if not isinstance(trozo, str) or not trozo:
-            continue
-        hubo = True
-        yield trozo          # TOKEN A TOKEN: sale apenas lo produce el modelo
-    if not hubo:
-        # Respaldo sin streaming: LLM7 (de una).
-        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
-        if r:
-            yield r
+    _EXTRA.canal = "voz"
+    # PISTAS: igual que pensar() -> la app hereda TODO lo aprendido.
+    try:
+        sistema_extra = _pistas_extra(texto)
+    except Exception:  # noqa: BLE001
+        sistema_extra = ""
+    _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
+    try:
+        # HERRAMIENTAS PRIMERO (agenda, universidad, mundo, popper, matematica):
+        # son INSTANTANEAS -> no hace falta avisar que piensa. Devuelven el
+        # resultado listo y se emite tal cual.
+        res = _usar_herramienta(texto, historial)
+        if res is not None:
+            _EXTRA.es_herramienta = True
+            yield res
+            return
+        _EXTRA.es_herramienta = False
+        # AVISO: solo si va al MODELO y el pedido es pesado (aca SI puede tardar).
+        if _pedido_pesado(texto):
+            yield AVISO_PENSAR
+        mensajes = _mensajes(texto, historial)
+        gen = None
+        if NVIDIA_KEY:
+            gen = _pedir_stream(f"{NVIDIA_BASE}/chat/completions",
+                                "nvidia/nemotron-3.5-bolt-e4b", mensajes,
+                                {"Authorization": f"Bearer {NVIDIA_KEY}"})
+        # BUFFER del arranque: si el modelo decide usar una HERRAMIENTA, lo dice
+        # como primera palabra ("REVISAR_AGENDA ..."). Junto el principio y, si
+        # es una herramienta, la EJECUTO en vez de leer el comando crudo.
+        buf = ""
+        decidido = False
+        for trozo in (gen or []):
+            if not isinstance(trozo, str) or not trozo:
+                continue
+            if not decidido:
+                buf += trozo
+                if len(buf) < 16 and "\n" not in buf:
+                    continue          # todavia puede ser un comando
+                herr = _respuesta_es_herramienta(buf.strip())
+                if herr:
+                    yield herr        # la herramienta contesto
+                    return
+                decidido = True
+                yield buf         # era respuesta normal: la suelto y sigo
+                continue
+            yield trozo
+        if not decidido and buf:
+            herr = _respuesta_es_herramienta(buf.strip())
+            yield herr if herr else buf
+            decidido = True
+        if not decidido:
+            # Respaldo sin streaming: LLM7 (de una).
+            r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
+            if r:
+                yield _respuesta_es_herramienta(r) or r
+    finally:
+        _EXTRA.sistema = ""
 
 
 def pensar_ollama(texto, historial=None):
@@ -2327,6 +2459,21 @@ def _usar_herramienta(texto, historial=None):
         import mundo as _mundo
         import popper as _pop
         import matematicas as _mat
+        # AGENDA: si el pedido es sobre lo que tiene pendiente, la CONSULTO
+        # directo (sin depender de que el modelo emita REVISAR_AGENDA, que los
+        # modelos chicos no hacen). Asi la app SIEMPRE puede leer la agenda.
+        _tag = (texto or "").lower()
+        if any(k in _tag for k in ("agenda", "calendario", "que tengo anotado",
+                                   "qué tengo anotado", "que tengo para",
+                                   "qué tengo para", "mis turnos", "mis eventos",
+                                   "que tengo pendiente", "qué tengo pendiente",
+                                   "tengo algo", "que hay en la agenda",
+                                   "qué hay en la agenda", "que tengo hoy",
+                                   "qué tengo hoy", "que tengo manana",
+                                   "qué tengo mañana")):
+            # Formato HABLABLE, instantaneo (sin modelo: leer fechas crudas en
+            # voz suena robotico y pasar por el modelo tarda 17s si se satura).
+            return _agenda_dicha(texto)
         # MATEMATICAS: descubrir reglas y aconsejar con criterio probabilistico.
         _tm = (texto or "").lower()
         if any(k in _tm for k in ("descubri reglas matematicas", "descubrí reglas matemáticas",
@@ -3456,6 +3603,9 @@ class Handler(BaseHTTPRequestHandler):
             partes = []
             try:
                 for tz in pensar_stream(texto, datos.get("historial")):
+                    if tz == AVISO_PENSAR:
+                        _chunk({"delta": tz})   # centinela: NO va a la respuesta
+                        continue
                     partes.append(tz)
                     _chunk({"delta": tz})
                 _chunk({"fin": True, "respuesta": "".join(partes)})

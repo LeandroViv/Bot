@@ -845,10 +845,8 @@ async function turno(texto){
   historial.push({role:"user",content:texto});
   pintar("pensando","pensando…","warn");
 
-  // Si el pedido va a tardar, avisa PRIMERO que lo piensa (y despues piensa).
-  if(pidePensar(texto)){
-    try{ await avisarQuePiensa(texto); }catch(e){}
-  }
+  // El AVISO de "lo pienso" lo manda el SERVIDOR al principio del stream
+  // (centinela). Asi no adivinamos con heuristicas y el aviso sale AL TOQUE.
 
   try{
     const a=ahora();
@@ -858,12 +856,20 @@ async function turno(texto){
     let primera=true, primeraBurbuja=true, _acumVoz="";
     const cola=[];        // frases a decir
     let diciendo=false;
+    // LIMPIEZA PARA LA VOZ: el TTS lee LITERAL. Saco markdown (**negrita**,
+    // # titulos, `codigo`, vinetas) para que no diga "asterisco asterisco".
+    function _paraVoz(t){
+      return (t||"").replace(/\*\*|__|\*|#+|`+|^\s*[-•]\s*/gm,"")
+                    .replace(/\s{2,}/g," ").trim();
+    }
     async function bombear(){
       if(diciendo) return;
       diciendo=true;
       while(cola.length){
         const fr=cola.shift();
-        try{ await decir(fr); }catch(e){}
+        const limpio=_paraVoz(fr);
+        if(!limpio) continue;
+        try{ await decir(limpio); }catch(e){}
       }
       diciendo=false;
     }
@@ -883,6 +889,18 @@ async function turno(texto){
           if(!linea) continue;
           let d; try{ d=JSON.parse(linea); }catch(e){ continue; }
           if(d.delta){
+            // CENTINELA del servidor: hay que avisar que lo piensa. Digo una
+            // frase corta YA (no espero al modelo) y sigo con la respuesta.
+            if(d.delta.indexOf("\u0000PENSAR")>=0){
+              try{
+                const rp=await fetch("/pensando?texto="+encodeURIComponent(texto));
+                const dp=await rp.json();
+                const fp=(dp.frase||"").trim();
+                if(fp){ chat("ag", fp); historial.push({role:"assistant",content:fp});
+                        await decir(fp); }
+              }catch(e){}
+              continue;   // el centinela no es texto de la respuesta
+            }
             resp+=d.delta;
             if(primera){ med.cerebro=(ahora()-a)/1000; pintar("hablando","hablando…"); primera=false; }
             // MUESTRO token a token (el texto aparece al instante).
