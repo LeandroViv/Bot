@@ -505,9 +505,9 @@ async function arrancarMicro(){
     // Para que NO re-pida permiso: pido el micro UNA vez (queda autorizado el
     // origen) y lo DEJO TOMADO mientras dura la charla.
     if(SR){
-      await _calentar();
-      // Respiro corto: que el micro quede LIBRE antes de arrancar el Web Speech.
-      await new Promise(r=>setTimeout(r, 250));
+      // SOLO el reconocimiento del navegador: NO llamo getUserMedia (eso PIDE
+      // PERMISO y el webview lo re-pide cada vez). El Web Speech maneja su
+      // propio permiso, como la agenda (que anda sin re-pedirlo).
       _oidoOn();
       return;
     }
@@ -562,25 +562,6 @@ function _unirFinales(partes){
     out=out.concat(a.slice(j));
   }
   return out.join(" ").trim();
-}
-
-// Pide el micro UNA vez (queda autorizado el ORIGEN de la Mini App) y lo deja
-// tomado. Asi el Web Speech del webview NO re-pide permiso en cada turno.
-let _calentado=false;
-async function _calentar(){
-  if(_calentado) return;
-  _calentado=true;
-  try{
-    // Pido el micro (autoriza el ORIGEN) y lo SUELTO al toque: el Web Speech
-    // necesita el micro LIBRE. Si lo dejo tomado, el reconocimiento no escucha
-    // (le robo el micro -> "falla en escucharme").
-    const st = await navigator.mediaDevices.getUserMedia({audio:true});
-    st.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} });
-    pill($('pOido'),$('pOidoT'),"micro ok","ok");
-  }catch(e){
-    log("permiso micro: "+e.message);
-    pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
-  }
 }
 
 // UNICO lugar que arranca el reconocimiento. Con CANDADO: si ya esta activo, no
