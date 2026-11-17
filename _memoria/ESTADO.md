@@ -2679,3 +2679,29 @@ El usuario: "fallo barge" (despues de arreglar el eco por arquitectura).
   pagina (para calibrar el umbral con el volumen real de Leandro).
 - REGLA: un AnalyserNode sobre un stream recien abierto NO sirve para detectar
   interrupciones: hay que abrirlo ANTES y dejarlo vivo.
+
+
+## FIX GRAVE: RECURSION + MEDIDOR QUE ROBABA EL MICRO (2026-11-17)
+El usuario: "lee los log; falla en escucharme". Los LOGS + el codigo mostraron:
+1. **DOS SERVIDORES DE VOZ** peleando el 12001: "Address already in use" -> el
+   NUEVO no arrancaba -> MIS CAMBIOS NO CORRIAN (por eso "falla" aunque yo
+   "arreglaba"). Limpieza: matar por PUERTO + cwd (`/workspace/voz`), no solo por
+   nombre (`pkill -f servidor.py` mataba tambien la AGENDA... y a veces no mataba
+   el de voz).
+2. **RECURSION INFINITA**: `_hablandoOn()` se llamaba A SI MISMA (mi reemplazo
+   masivo la rompio) -> la pagina CRASHEABA al empezar a hablar.
+3. **EL MEDIDOR DE BARGE-IN ROBABA EL MICRO**: pedia `getUserMedia` APARTE para el
+   AnalyserNode -> el Web Speech se quedaba sin micro -> "falla en escuchar". ESTE
+   ERROR YA ESTABA ANOTADO ("NO pedir getUserMedia aparte") y lo VOLVI a cometer.
+- FIX FINAL (el que hay que respetar):
+  * `_hablandoOn()` = solo marca el flag (SIN recursion, SIN cerrar el SR).
+  * NO hay medidor de volumen. El BARGE-IN es POR TEXTO: el SR queda ABIERTO
+    mientras Vera habla; si llega TEXTO TUYO (>=2 palabras y NO eco) -> interrupcion.
+  * `pararOido()` y el arranque de audio NO cierran el SR.
+  * UN SOLO getUserMedia en toda la app (el del oido del servidor, si se usa).
+- REGLAS DURAS (grabar a fuego):
+  1. NUNCA pedir getUserMedia aparte del reconocimiento -> le roba el micro.
+  2. El SR va ABIERTO siempre (barge-in + escucha); el eco se filtra por TEXTO.
+  3. Antes de "arreglar", LIMPIAR los servidores duplicados (si no, probas el
+     viejo y crees que tu cambio no sirve).
+  4. Chequear que una funcion NO se llame a si misma al reemplazar texto masivo.
