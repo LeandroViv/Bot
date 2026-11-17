@@ -233,6 +233,7 @@ try{
 const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
+let _ecoIgnorados=0;   // diagnostico: cuantos resultados ignoramos por eco
 let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
 let rec=null, timer=null, audio=null;
@@ -658,9 +659,14 @@ function armarRec(){
   r.interimResults=true;
   r.onstart=()=>{ activoRec=true; pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
-    // ECO: ignorar mientras Vera habla/piensa Y un rato despues (su voz llega
-    // al reconocimiento con RETRASO).
-    if(hablando || pensando || Date.now() < sordoHasta || _vozSonando()){ return; }
+    // ECO: ignorar mientras Vera habla/piensa, un rato despues (su voz llega con
+    // RETRASO) o si hay audio agendado SONANDO. ADEMAS limpio lo acumulado y el
+    // timer: si entro eco, no quiero que se sume al turno ni que dispare un cierre
+    // con texto que no es mio.
+    if(hablando || pensando || Date.now() < sordoHasta || _vozSonando()){
+      if(hablando || _vozSonando()){ _ecoIgnorados++; if(silencioTimer){clearTimeout(silencioTimer); silencioTimer=null;} dichoAcum=""; }
+      return;
+    }
     const finales=[];
     let interino="";
     for(let i=0;i<ev.results.length;i++){
