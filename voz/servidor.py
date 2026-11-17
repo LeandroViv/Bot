@@ -2236,6 +2236,70 @@ def _usar_herramienta(texto, historial=None):
                         "\n".join(f"- {x.get('regla')}" for x in _r)) if _r \
                     else "No pude descubrir reglas, che."
             return _mat.listar()
+        # DESCUBRIR UN TEOREMA PURO (matematica/logica, estilo Pitagoras).
+        if any(k in _tm for k in ("descubri un teorema", "descubrí un teorema",
+                                  "descubri teorema", "descubrí teorema",
+                                  "inventa un teorema", "inventá un teorema",
+                                  "formula un teorema", "formulá un teorema",
+                                  "un teorema de", "teorema nuevo")):
+            _t = texto
+            for _m in ("descubri un teorema sobre", "descubrí un teorema sobre",
+                       "inventa un teorema sobre", "inventá un teorema sobre",
+                       "formula un teorema sobre", "formulá un teorema sobre",
+                       "descubri un teorema de", "descubrí un teorema de",
+                       "un teorema de", "descubri un teorema", "descubrí un teorema",
+                       "teorema nuevo sobre"):
+                if _m in _tm:
+                    _t = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _g = _mat.descubrir_teorema(_t or texto)
+            if not _g:
+                return "No pude formular un teorema, che. Decime el area."
+            log(f"📐 teorema: {_g.get('regla')}")
+            return (f"Formule un teorema:\n*{_g.get('regla')}*\n"
+                    f"Formula: {_g.get('formula','')}\n"
+                    f"Hipotesis: {_g.get('hipotesis','')}\n"
+                    f"Tesis: {_g.get('tesis','')}\n"
+                    f"Demo: {_g.get('demo','')}\n"
+                    f"Uso: {_g.get('uso','')}")
+        # USO de un teorema (aplicarlo a un caso).
+        if any(k in _tm for k in ("usa el teorema", "usá el teorema",
+                                  "aplica el teorema", "aplicá el teorema",
+                                  "como se usa el teorema", "cómo se usa el teorema",
+                                  "para que sirve el teorema", "para qué sirve el teorema",
+                                  "dame uso de")):
+            _t = texto
+            for _m in ("usa el teorema", "usá el teorema", "aplica el teorema",
+                       "aplicá el teorema", "dame uso de", "para que sirve el teorema",
+                       "para qué sirve el teorema"):
+                if _m in _tm:
+                    _t = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _c = ""
+            if " para " in _t:
+                _teo, _, _c = _t.partition(" para ")
+            else:
+                _teo = _t
+            _r = _mat.usar_teorema(_teo or None, _c)
+            if _r:
+                return _r
+        # RAZONAR un problema ENCADENANDO teoremas + reglas + logica.
+        if any(k in _tm for k in ("razona sobre", "razoná sobre", "razona con",
+                                  "razoná con", "razona esto", "razoná esto",
+                                  "resolvelo razonando", "resolvelo con logica",
+                                  "resolvelo con lógica", "mejora tu razonamiento",
+                                  "razona paso a paso", "razoná paso a paso")):
+            _p = texto
+            for _m in ("razona sobre", "razoná sobre", "razona con", "razoná con",
+                       "razona esto", "razoná esto", "razona paso a paso",
+                       "razoná paso a paso", "resolvelo razonando"):
+                if _m in _tm:
+                    _p = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _r = _mat.razonar(_p or texto)
+            if _r.get("razonamiento"):
+                log(f"📐 razonar: {len(_r.get('usadas', []))} regla(s)")
+                return _r["razonamiento"]
         # DESCUBRIR LEYES ORIGINALES (no de manual).
         if any(k in _tm for k in ("descubri leyes originales", "descubrí leyes originales",
                                   "leyes originales", "reglas originales",

@@ -1967,3 +1967,31 @@ alternativas)".
   Transicion)) con su refutacion; y al aplicarlo a "mudarme solo o compartir"
   dio 3 alternativas con pro/contra/riesgo y recomendo "buscar un tercero PORQUE
   el PRC se cumple" -> uso SU PROPIA LEY para decidir.
+
+## TEOREMAS PUROS + RAZONAR + COMPLEJIZAR TEOREMAS (2026-11-14)
+El usuario: "algo como eso pero en cuanto a leyes PURAMENTE matematicas o logicas:
+que descubra un teorema tipo el de Pitagoras; y que de uso a esas reglas. Que las
+reglas cotidianas tambien esten, que todo se vaya complejizando a pedido (logica
+horizontal/vertical) y que esas reglas MEJOREN la capacidad de razonamiento de
+los goldfish".
+- `descubrir_teorema(area)`: formula un TEOREMA PURO estilo Pitagoras con
+  nombre, formula, HIPOTESIS, TESIS, DEMOSTRACION y USO. tipo="teorema".
+- `usar_teorema(teorema, caso)`: lo APLICA paso a paso a un caso (o da 2 usos).
+- `razonar(problema)`: ENCADENA teoremas + reglas cotidianas + leyes logicas,
+  paso a paso, diciendo QUE regla usa y por que (mejora el razonamiento). Si una
+  regla no aplica, lo dice.
+- `complejizar` ahora soporta TEOREMAS: da COROLARIOS (vertical) y teoremas
+  PARALELOS (horizontal). Los hijos de un teorema se guardan tipo="teorema".
+- VOZ: "descubri un teorema sobre X", "usa el teorema X para <caso>",
+  "razona sobre X", "complejiza la regla/teorema X".
+- BUGS ARREGLADOS en `_json_tolerante` (los modelos mandan LaTeX + JSON truncado):
+  * LaTeX (`\lim`, `\frac`, `\mathbb`) rompia el JSON -> escapo los backslashes
+    sueltos (dejo \\ y \" que son validos).
+  * JSON TRUNCADO por max_tokens -> `_cerrar_json()` corta en el ultimo punto
+    coherente y agrega los cierres que faltan. Y complejizar un teorema usa 900
+    tokens (antes 600 -> se cortaba).
+- PROBADO EN VIVO: teorema (TFA) formulado con hipotesis/tesis/demo/uso; aplicado
+  al 91 ("91=7x13, no es primo"); razonar encadeno y fue honesto ("el TFA no
+  aplica a finanzas; el PRC si, pero faltan datos"); complejizar el TFA -> 2
+  corolarios (Unicidad de la factorizacion, Divisibilidad/MCD) + 2 paralelos
+  (Euclides, Bezout).

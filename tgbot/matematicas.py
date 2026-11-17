@@ -62,7 +62,7 @@ def _slug(regla):
 
 
 def guardar(regla, formula="", cuando="", fuente="descubrimiento", padre="",
-           tipo="matematica"):
+           tipo="matematica", hipotesis="", tesis="", demo="", uso=""):
     """Guarda una regla (no repite la misma).
 
     `padre`: id de la regla de la que DEPENDE -> arma la JERARQUIA VERTICAL
@@ -84,7 +84,9 @@ def guardar(regla, formula="", cuando="", fuente="descubrimiento", padre="",
     nueva = {"id": sid, "regla": regla[:220], "formula": (formula or "")[:160],
              "cuando": (cuando or "")[:200], "fuente": fuente, "t": time.time(),
              "usos": 0, "padre": padre or "", "tipo": tipo, "nivel": 0,
-             "hijos": []}
+             "hijos": [], "hipotesis": (hipotesis or "")[:200],
+             "tesis": (tesis or "")[:200], "demo": (demo or "")[:400],
+             "uso": (uso or "")[:200]}
     lista.append(nueva)
     _recalcular_niveles(lista)
     _escribir(lista)
@@ -129,8 +131,9 @@ def _json_tolerante(txt):
         return json.loads(txt)
     except ValueError:
         pass
-    # Escapo los backslashes sueltos (LaTeX) que rompen el JSON.
-    t = re.sub(r'(?<!\\)\\(?![\\/"bfnrtu])', r"\\\\", txt)
+    # Escapo los backslashes sueltos (LaTeX: \lim, \frac, \u...) que rompen el
+    # JSON. Dejo intactos \\ y \" (esos son escapes validos de JSON).
+    t = re.sub(r'(?<!\\)\\(?![\\"])', r"\\\\", txt)
     try:
         return json.loads(t)
     except ValueError:
@@ -140,7 +143,55 @@ def _json_tolerante(txt):
     try:
         return json.loads(t2)
     except ValueError:
+        pass
+    # ULTIMO intento: el JSON puede estar TRUNCADO (se corto por max_tokens).
+    # Cierro los corchetes/llaves que falten y recorto al ultimo cierre valido.
+    cierre = _cerrar_json(t2)
+    if cierre:
+        try:
+            return json.loads(cierre)
+        except ValueError:
+            return None
+    return None
+
+
+def _cerrar_json(t):
+    """Cierra un JSON truncado: corta en el ultimo punto coherente y agrega los
+    cierres que faltan (], }). Devuelve el texto arreglado o None."""
+    if not t:
         return None
+    # Recorto hasta el ultimo cierre de objeto/valor razonable.
+    corte = max(t.rfind("}"), t.rfind("]"), t.rfind('"'))
+    if corte <= 0:
+        return None
+    t = t[:corte + 1]
+    # Cuento lo abierto (fuera de strings).
+    abre_llave = abre_cor = 0
+    en_str = False
+    esc = False
+    for ch in t:
+        if esc:
+            esc = False
+            continue
+        if ch == "\\":
+            esc = True
+            continue
+        if ch == '"':
+            en_str = not en_str
+            continue
+        if en_str:
+            continue
+        if ch == "{":
+            abre_llave += 1
+        elif ch == "}":
+            abre_llave -= 1
+        elif ch == "[":
+            abre_cor += 1
+        elif ch == "]":
+            abre_cor -= 1
+    # Saco una coma/espacio colgante antes de cerrar.
+    t = t.rstrip().rstrip(",")
+    return t + ("]" * max(0, abre_cor)) + ("}" * max(0, abre_llave))
 
 
 def _por_id(sid):
@@ -173,19 +224,27 @@ def complejizar(regla=None, n=3, tipo="matematica"):
     if not regla:
         return {"padre": None, "hijos": [], "hermanas": []}
     base = _por_id(_slug(regla)) or guardar(regla, fuente="complejizar")
+    _es_teo = (base.get("tipo") == "teorema")
     r = None
     for _int in range(2):
         r = _llm(
-        "Sos un GOLDFISH MATEMATICO/LOGICO. Te doy una LEY o REGLA. Complejizala:\n"
+        ("Sos un MATEMATICO/LOGICO. Te doy un TEOREMA. Complejizalo: da 2 COROLARIOS "
+         "(teoremas que se desprenden) y 2 teoremas PARALELOS. Responde SOLO JSON: "
+         '{"hijos":[{"regla":"...","formula":"...","hipotesis":"...","tesis":"...",'
+         '"demo":"...","uso":"..."}],"hermanas":[{"regla":"...","formula":"..."}]}'
+         if _es_teo else
+         "Sos un GOLDFISH MATEMATICO/LOGICO. Te doy una LEY o REGLA. Complejizala:\n"
         "- VERTICAL: 2 o 3 DERIVADAS o casos particulares (leyes MAS especificas "
         "que se desprenden de ella).\n"
         "- HORIZONTAL: 2 reglas PARALELAS (mismo nivel, otro angulo o disciplina).\n"
         "Usa leyes REALES, no inventes. Responde SOLO JSON: "
         '{"hijos":[{"regla":"...","formula":"...","cuando":"..."}],'
-        '"hermanas":[{"regla":"...","formula":"...","cuando":"..."}]}',
-        f"REGLA: {regla}", max_tokens=600)
+        '"hermanas":[{"regla":"...","formula":"...","cuando":"..."}]}'),
+        f"REGLA: {regla}", max_tokens=900 if _es_teo else 600)
         if r and "{" in r:
             break
+    _tp = base.get("tipo", "matematica")
+    _fuente = "corolario" if _tp == "teorema" else "derivada"
     hijos, hermanas = [], []
     if r:
         m = re.search(r"\{.*\}", r, re.S)
@@ -194,8 +253,12 @@ def complejizar(regla=None, n=3, tipo="matematica"):
             if d:
                 for it in (d.get("hijos") or []):
                     g = guardar(str(it.get("regla", "")), str(it.get("formula", "")),
-                                str(it.get("cuando", "")), fuente="derivada",
-                                padre=base.get("id", ""), tipo=base.get("tipo", "matematica"))
+                                str(it.get("cuando", "")), fuente=_fuente,
+                                padre=base.get("id", ""), tipo=_tp,
+                                hipotesis=str(it.get("hipotesis", "")),
+                                tesis=str(it.get("tesis", "")),
+                                demo=str(it.get("demo", "")),
+                                uso=str(it.get("uso", "")))
                     if g:
                         hijos.append(g)
                 for it in (d.get("hermanas") or []):
@@ -348,6 +411,105 @@ def aplicar(problema):
         f"PROBLEMA: {problema}{pistas_txt}", max_tokens=500)
     return {"recomendacion": (r or "").strip(), "reglas": reglas_rel,
             "leyes": leyes}
+
+
+def descubrir_teorema(tema):
+    """Descubre un TEOREMA PURO (matematica o logica), estilo Pitagoras: enunciado
+    formal con HIPOTESIS, TESIS y una DEMOSTRACION (o bosquejo), + USO practico.
+
+    NO es una regla cotidiana: es matematica/logica dura. Se guarda tipo="teorema".
+    """
+    tema = (tema or "").strip()
+    if not tema:
+        return None
+    r = None
+    for _ in range(2):
+        r = _llm(
+            "Sos un MATEMATICO/LOGICO que FORMULA UN TEOREMA PURO sobre el area que "
+            "te pido (como el de Pitagoras: enunciado formal). Debe ser COHERENTE y "
+            "VERDADERO dentro de un sistema (no una metáfora cotidiana). Da: "
+            "nombre, enunciado, HIPOTESIS, TESIS, DEMOSTRACION (bosquejo en 2-3 "
+            "pasos) y USO (para que sirve). Si el area no da para un teorema nuevo, "
+            "usa uno REAL conocido y explicitalo formalmente. Responde SOLO JSON: "
+            '{"nombre":"...","formula":"...","hipotesis":"...","tesis":"...",'
+            '"demo":"...","uso":"..."}',
+            f"AREA/TEMA: {tema}", max_tokens=600)
+        if r and "{" in r:
+            break
+    d = _json_tolerante(re.search(r"\{.*\}", r or "", re.S).group(0)) \
+        if r and re.search(r"\{.*\}", r, re.S) else None
+    if not d:
+        return None
+    g = guardar(str(d.get("nombre", "Teorema")), str(d.get("formula", "")),
+                "", fuente="teorema", tipo="teorema",
+                hipotesis=str(d.get("hipotesis", "")), tesis=str(d.get("tesis", "")),
+                demo=str(d.get("demo", "")), uso=str(d.get("uso", "")))
+    return g
+
+
+def usar_teorema(teorema=None, caso=None):
+    """Da USO a un teorema: lo aplica a un caso concreto (paso a paso).
+
+    Si no le paso teorema, toma uno de los guardados (los mas usados).
+    """
+    if not teorema:
+        ts = [r for r in reglas(40) if r.get("tipo") == "teorema"]
+        teorema = (ts[0].get("regla") if ts else "")
+    teorema = (teorema or "").strip()
+    if not teorema:
+        return ""
+    base = _por_id(_slug(teorema)) or guardar(teorema, tipo="teorema")
+    det = ""
+    if base:
+        det = (f"ENUNCIADO: {base.get('regla')}\nFORMULA: {base.get('formula','')}\n"
+               f"HIPOTESIS: {base.get('hipotesis','')}\nTESIS: {base.get('tesis','')}\n"
+               f"DEMO: {base.get('demo','')}")
+    caso = (caso or "").strip()
+    r = _llm(
+        "Sos un MATEMATICO que EXPLICA COMO SE USA un teorema. Te doy el teorema "
+        "(enunciado, hipotesis, tesis) y, si hay, un CASO concreto. Explica en "
+        "rioplatense y CORTO (4-6 lineas): (1) que dice el teorema, (2) COMO se "
+        "aplica al caso paso a paso, (3) un ejemplo numerico o concreto. Si no hay "
+        "caso, da 2 usos practicos distintos.",
+        f"TEOREMA:\n{det}" + (f"\n\nCASO: {caso}" if caso else ""), max_tokens=450)
+    return (r or "").strip()
+
+
+def razonar(problema, teoremas=True, cotidianas=True):
+    """RAZONA un problema usando TODO lo que sabe: teoremas puros, reglas
+    cotidianas y leyes logicas. Mejora la capacidad de razonamiento del goldfish:
+    encadena reglas y muestra el paso a paso.
+
+    Devuelve {"razonamiento": "...", "usadas": [...]}.
+    """
+    problema = (problema or "").strip()
+    if not problema:
+        return {"razonamiento": "", "usadas": []}
+    usadas = []
+    if teoremas:
+        usadas += [r for r in reglas(40) if r.get("tipo") == "teorema"]
+    if cotidianas:
+        usadas += [r for r in reglas(40) if r.get("tipo") == "original"]
+    usadas += _buscar(problema, 1)[:4]
+    vistas, u = set(), []
+    for r in usadas:
+        if r.get("id") not in vistas:
+            vistas.add(r.get("id")); u.append(r)
+    u = u[:7]
+    leyes = leyes_logicas()[:6]
+    pistas = "\n".join(
+        f"- {r.get('regla')} [{r.get('formula','')}]"
+        f"{(' | hipotesis: ' + r['hipotesis']) if r.get('hipotesis') else ''}"
+        f"{(' | uso: ' + r['uso']) if r.get('uso') else ''}" for r in u)
+    logica = "\n".join(f"- {x.get('regla')}: {x.get('formula')}" for x in leyes)
+    r = _llm(
+        "Sos un GOLDFISH que RAZONA con RIGOR. Te doy un PROBLEMA, TEOREMAS/REGLAS "
+        "y LEYES LOGICAS. Resolvelo ENCADENANDO las reglas: paso 1, paso 2... "
+        "Mostra QUE regla usas en cada paso (por su nombre) y por que. Si una regla "
+        "no aplica, decilo. Cerra con la conclusion. Rioplatense, claro, 5-8 lineas.",
+        f"PROBLEMA: {problema}\n\nREGLAS/TEOREMAS:\n{pistas}\n\nLEYES LOGICAS:\n{logica}",
+        max_tokens=550)
+    return {"razonamiento": (r or "").strip(), "usadas": u, "leyes": leyes}
 
 
 def descubrir(tema, n=3):
