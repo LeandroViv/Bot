@@ -260,15 +260,58 @@ def _sacar_repetidas(criticas, umbral=0.75):
     return quedan
 
 
-def _vale_revisar(texto, respuesta):
-    """Solo revisa respuestas que valen la pena (largas o delicadas)."""
-    if not respuesta or len(respuesta) < 100:
-        return False
+# TEMAS que AMERITAN pensar (se revisan solos, sin que el usuario lo pida).
+# No es lista cerrada: es el "olor" a tema que necesita criterio.
+_AMERITA = (
+    # economia / plata
+    "economia", "economía", "inflacion", "inflación", "dolar", "dólar", "plata",
+    "invertir", "inversion", "inversión", "ahorro", "prestamo", "préstamo",
+    "impuesto", "sueldo", "salario", "deuda", "costo", "precio", "presupuesto",
+    # decisiones / consejo
+    "conviene", "mejor", "deberia", "debería", "recomendas", "recomendás",
+    "aconseja", "consejo", "que hago", "qué hago", "como hago", "cómo hago",
+    "vale la pena", "riesgo", "ventaja", "desventaja",
+    # codigo / tecnico
+    "codigo", "código", "bug", "error", "optimiz", "refactor", "funcion",
+    "función", "algoritmo", "latencia", "rendimiento", "arquitectura",
+    # datos / hechos
+    "cuanto", "cuánto", "cuantos", "cuántos", "porcentaje", "estadistica",
+    "estadística", "probabilidad", "promedio", "compara", "comparar",
+    # salud / legal / estudio
+    "salud", "medic", "sintoma", "síntoma", "legal", "abogado", "contrato",
+    "estudiar", "tesis", "examen", "coloquio", "trabajo",
+)
+
+
+def _amerita_pensar(texto, respuesta=""):
+    """TRUE si el asunto AMERITA que se arme el panel (sin que lo pidan).
+
+    Criterio: (a) la respuesta es larga (hubo elaboracion), (b) el pedido toca un
+    TEMA que necesita criterio (economia, codigo, decision, datos...), o (c) el
+    usuario pide opinion/analisis explicitamente.
+    """
     t = (texto or "").lower()
-    claves = ("agenda", "turno", "anota", "recorda", "recordá", "llamame",
-              "consejo", "que hago", "como hago", "buscame", "busca", "hacer",
-              "mañana", "manana", "tengo")
-    return any(k in t for k in claves) or len(respuesta) > 150
+    r = (respuesta or "")
+    # (c) pide pensar/opinar/analizar de forma explicita
+    if any(k in t for k in ("opinas", "opiná", "que pensas", "qué pensás",
+                            "analiza", "analizá", "critica", "criticá",
+                            "conviene", "evaluá", "evalua", "explicame",
+                            "explicá", "por que", "por qué")):
+        return True
+    # (b) toca un tema que amerita criterio
+    if any(k in t for k in _AMERITA):
+        return True
+    # (a) la respuesta es larga (el modelo se explayo -> vale revisarla)
+    if len(r) > 260:
+        return True
+    return False
+
+
+def _vale_revisar(texto, respuesta):
+    """Compatibilidad: ahora delega en `_amerita_pensar` (mas amplio)."""
+    if not respuesta or len(respuesta) < 60:
+        return False
+    return _amerita_pensar(texto, respuesta)
 
 
 _CACHE_WEB = {}          # consulta -> material (evita repetir la misma busqueda)
@@ -814,6 +857,20 @@ def revisar(texto, respuesta, goldfish=None):
     # material lo uso para armar el panel Y para criticar (info real, no memoria).
     tema, material = _material_para(texto, respuesta)
     panel = goldfish if goldfish else _generar_goldfish(texto, respuesta, material)
+    # WEB POR ANGULO: cada goldfish busca SU propia consulta (segun su persona) y
+    # recibe SOLO ese material. Antes todos veian el mismo material -> repetian la
+    # misma critica. Ahora cada uno trae su dato desde su angulo.
+    material_por_goldfish = {}
+    if material and panel:
+        try:
+            _conss = []
+            for _nom, _per in panel[:6]:
+                _conss.append(f"{texto[:70]} {_per[:50]}")
+            _mats = _en_paralelo(_web, _conss)
+            for (_nom, _per), _m in zip(panel[:6], _mats):
+                material_por_goldfish[_nom] = _m or ""
+        except Exception:  # noqa: BLE001
+            material_por_goldfish = {}
     # GOLDFISH MATEMATICOS: si el tema pide criterio matematico/estadistico o
     # logico, los ESPONTANEOS traen las REGLAS y las LEYES LOGICAS para criticar
     # con numeros y detectar contradicciones.
@@ -838,6 +895,8 @@ def revisar(texto, respuesta, goldfish=None):
 
     def _criticar_uno(item):
         nombre, persona = item
+        # MATERIAL POR ANGULO: cada goldfish usa SU material (o el comun si no hay).
+        _mat_g = material_por_goldfish.get(nombre, material)
         # El MATERIAL WEB es un DATO, NO la verdad. El goldfish lo USA PARA
         # VERIFICAR y tambien LO CRITICA (puede estar sesgado, viejo, ser SEO).
         # NO lo copia. Cada uno aporta desde SU angulo -> no dicen los 10 lo mismo.
@@ -847,7 +906,7 @@ def revisar(texto, respuesta, goldfish=None):
             "hechos de la respuesta y, si el material se contradice o es flojo, "
             "DECILO. PROHIBIDO copiar el material o repetir sus frases: aporta "
             "desde TU angulo propio (lo que vos miras, no lo que dice la web)."
-        ) if material else ""
+        ) if _mat_g else ""
         regla_mat = (
             " Tenes REGLAS MATEMATICAS/LOGICAS. Usalas para VERIFICAR la respuesta: "
             "si un numero no cierra, si la probabilidad esta mal, si hay una "
@@ -858,8 +917,8 @@ def revisar(texto, respuesta, goldfish=None):
             "Responde en 1-2 lineas. Si NO hay problema, responde exactamente "
             "'OK'. Si HAY, decime el problema en una linea." + regla_web + regla_mat,
             f"Lo que pidio el usuario: {texto}\n\nRespuesta de Vera:\n{respuesta}"
-            + (f"\n\nMATERIAL WEB ({tema}) [dato a verificar, no a copiar]:\n{material}"
-               if material else "")
+            + (f"\n\nMATERIAL WEB ({tema}) [dato a verificar, no a copiar]:\n{_mat_g}"
+               if _mat_g else "")
             + (f"\n\n{reglas_mat}" if reglas_mat else ""))
         if r and r.strip().upper() != "OK" and len(r.strip()) > 5:
             return f"[{nombre}] {r.strip()[:200]}"
@@ -876,6 +935,22 @@ def revisar(texto, respuesta, goldfish=None):
         criticas.append(f"[debate] {e[:200]}")
     if not criticas:
         return respuesta, []
+    # CONSENSO INTERNO: el panel, ademas de criticar, cierra con SU consenso (que
+    # se pone de acuerdo) ANTES de corregir. Eso es lo que lo hace "colectivo".
+    consenso_interno = ""
+    try:
+        _ci = _llm(
+            "Sos el PANEL de Goldfish que ya critico. Ahora CERRÁ el consenso "
+            "INTERNO: en 2-3 lineas, decí en que coincide el panel y QUE HAY "
+            "QUE CORREGIR (concreto). Si el panel no coincide en nada, decí "
+            "'sin consenso' y por que.",
+            f"Pedido: {texto}\n\nRespuesta: {respuesta}\n\n"
+            "CRITICAS DEL PANEL:\n" + "\n".join(criticas[:8]), max_tokens=300)
+        consenso_interno = (_ci or "").strip()[:600]
+    except Exception:  # noqa: BLE001
+        consenso_interno = ""
+    if consenso_interno:
+        criticas.append(f"[consenso del panel] {consenso_interno[:300]}")
     corregida = _llm(
         "Sos Vera (argentina, rioplatense, corta). Te doy tu respuesta y las "
         "criticas de un panel de revisores. Reescribi la respuesta corrigiendo "
