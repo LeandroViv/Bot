@@ -433,6 +433,21 @@ function decirPiper(txt, t, res){
   _decirPiperEntera(txt, t, res);
 }
 
+// CACHE + PREFETCH de la voz: mientras SUENA una frase, ya pido el audio de la
+// SIGUIENTE. Asi, cuando termina, la otra ya esta lista (sin esperar el viaje
+// al servidor). Es lo que hace que "de escrito a voz" se sienta instantaneo.
+const _vozCache=new Map();          // texto -> Promise<ArrayBuffer>
+function _pedirVoz(txt){
+  if(_vozCache.has(txt)) return _vozCache.get(txt);
+  const p=fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({texto:txt})})
+    .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.arrayBuffer(); })
+    .catch(e=>{ _vozCache.delete(txt); throw e; });
+  _vozCache.set(txt,p);
+  if(_vozCache.size>14){ const k=_vozCache.keys().next().value; _vozCache.delete(k); }
+  return p;
+}
+
 function _decirPiperEntera(txt, t, res){
   let terminado=false;
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
@@ -440,9 +455,7 @@ function _decirPiperEntera(txt, t, res){
     if(terminado) return; terminado=true; decirFin=null;
     hablando=false; sordoHasta=Date.now()+2000; med.voz=(ahora()-t)/1000; medir(); res();
   };
-  fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({texto:txt})})
-    .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.arrayBuffer(); })
+  _pedirVoz(txt)
     .then(async buf=>{
       const ctx=desbloquearVoz();
       if(ctx && ctx.state==="suspended"){ try{ await ctx.resume(); }catch(e){} }
@@ -869,6 +882,12 @@ async function turno(texto){
         const fr=cola.shift();
         const limpio=_paraVoz(fr);
         if(!limpio) continue;
+        // PREFETCH: pido YA el audio de la proxima frase (si hay) mientras suena
+        // esta. Asi no hay pausa entre frase y frase.
+        if(cola.length){
+          const sig=_paraVoz(cola[0]);
+          if(sig){ try{ _pedirVoz(sig); }catch(e){} }
+        }
         try{ await decir(limpio); }catch(e){}
       }
       diciendo=false;
@@ -917,7 +936,7 @@ async function turno(texto){
             $('chat').scrollTop=1e6;
             // DIGO por FRASE (no token a token: un TTS por palabra seria lento).
             _acumVoz += d.delta;
-            if(/[.?!\n]$/.test(_acumVoz.trim()) || _acumVoz.length>=60){
+            if(/[.?!\n]$/.test(_acumVoz.trim()) || _acumVoz.length>=28){
               cola.push(_acumVoz); _acumVoz=""; bombear();
             }
           }
@@ -1046,7 +1065,8 @@ function terminarLlamada(){
   pararOido();
   // NO suelto el micro: si lo suelto, la Mini App lo vuelve a pedir al reabrir.
   // (Solo se suelta si el usuario cierra la pagina entera.)
-  clearInterval(timer);
+  clearInterval(timer); timer=null;
+  $('timer').textContent="00:00";   // el contador vuelve a cero al colgar
   $('principal').classList.remove('rojo'); $('mic').disabled=true; $('cortar').disabled=true; $('colgar').disabled=true;
   pintar("","llamada cortada","dim");
   pill($('pOido'),$('pOidoT'),"oído listo","");
