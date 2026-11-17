@@ -1394,7 +1394,7 @@ def transcribir_rapido(audio_bytes):
         import numpy as _np
         if _whisper_rapido is None:
             from faster_whisper import WhisperModel
-            _whisper_rapido = WhisperModel("tiny", device="cpu", compute_type="int8")
+            _whisper_rapido = WhisperModel("base", device="cpu", compute_type="int8")
         audio = None
         if audio_bytes[:4] == b"RIFF":
             with _wave.open(_io.BytesIO(audio_bytes)) as w:
@@ -1451,7 +1451,7 @@ def _whisper_pasada(audio_bytes, beam=5, prompt=True):
         import numpy as _np
         if _whisper_local is None:
             from faster_whisper import WhisperModel
-            modelo = os.environ.get("WHISPER_LOCAL", "small")
+            modelo = os.environ.get("WHISPER_LOCAL", "base")
             _whisper_local = WhisperModel(modelo, device="cpu", compute_type="int8")
         # ¿Es WAV? Lo leo directo. Si no, lo decodifico (webm/opus del celu).
         audio = None

@@ -14,7 +14,7 @@ el chat de Vera -> tono personalizado.
 
 import os
 from telegram import (BotCommand, InlineKeyboardButton, InlineKeyboardMarkup,
-                      MenuButtonWebApp, Update, WebAppInfo)
+                      MenuButtonCommands, Update, WebAppInfo)
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
@@ -793,10 +793,13 @@ async def al_arrancar(app: Application):
             print(f"no pude poner los comandos: {exc!r}")
         return
     try:
-        await app.bot.set_chat_menu_button(
-            menu_button=MenuButtonWebApp(text="\U0001F4DE Llamar",
-                                         web_app=WebAppInfo(url=_url_llamada())))
-        print("boton de menu configurado (llamada)")
+        # OJO: el menu se deja en COMANDOS (no en Mini App). La Mini App (webview)
+        # RE-PIDE el permiso de microfono por un bug del cliente Android de
+        # Telegram (PR TelegramMessenger/Telegram-Android#1947, sin arreglar). La
+        # LLAMADA va por el boton inline (`url`), que abre en CHROME: ahi el
+        # permiso se recuerda y se pide UNA sola vez.
+        await app.bot.set_chat_menu_button(menu_button=MenuButtonCommands())
+        print("boton de menu: comandos (la llamada va por el boton que abre en Chrome)")
         await app.bot.set_my_commands([
             BotCommand("critica", "Critica mutua: te critico y me contestas"),
             BotCommand("cerrar", "Cerrar la critica y ver el consenso"),
