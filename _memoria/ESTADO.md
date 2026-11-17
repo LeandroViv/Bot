@@ -2098,3 +2098,18 @@ El usuario: "webgpu ponelo sin el whisper; webgpu con modelo del navegador" y
 - ECO: se mantiene la guarda `if(hablando){ dichoAcum=""; return; }` en onresult
   (mientras Vera habla, ignora el audio).
 - PERMISO: se pide una sola vez (streamPerm).
+
+
+## ECO + PERMISO REPETIDO + TEXTO EN VIVO (2026-11-14)
+El usuario: "se sigue escuchando y pidiendo [permiso]; arregla eso; se tiene que
+ver lo que digo mientras pronuncio, y eso para los DOS (voz y agenda)".
+- ECO (se escuchaba a si misma): `hablando` PARPADEA por trozo del stream; en el
+  hueco entre trozos queda false y el micro escuchaba a Vera. FIX: en `onresult`
+  ignorar si `hablando || pensando` (pensando cubre TODO el turno).
+- PERMISO REPETIDO: habia ~6 `rec.start()` sueltos (onend, cerrarTurno, watchdog,
+  finally, mic). Cada uno puede re-pedir permiso. FIX: un solo `_oidoOn()` que
+  arranca solo si `!activoRec && !pensando`; se reemplazaron los 6.
+- TEXTO EN VIVO: la VOZ ya tiene la burbuja `vivo()` (muestra dichoAcum+interino
+  mientras hablas). La AGENDA ya escribe el interino en el textarea (onresult).
+  Las dos muestran lo que decis mientras lo pronuncias.
+- ANDROID: NO pedir getUserMedia aparte (le roba el micro al reconocimiento).

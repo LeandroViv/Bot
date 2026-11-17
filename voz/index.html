@@ -569,7 +569,7 @@ function armarRec(){
   r.onend=()=>{
     activoRec=false;
     // El navegador corta solo cada tanto: lo rearmo mientras siga la llamada.
-    if(activo && !pensando && !activoRec){ setTimeout(()=>{ if(!activoRec){ try{ rec.start(); activoRec=true; }catch(e){} } }, 250); }
+    if(activo && !pensando){ setTimeout(()=>{ _oidoOn(); }, 250); }
   };
   rec=r;
 }
@@ -584,7 +584,7 @@ function cerrarTurno(){
     cerrandoTurno=true;
     try{ turno(txt); }finally{ cerrandoTurno=false; }
   }
-  else if(activo && !activoRec){ try{ rec.start(); activoRec=true; }catch(e){} }
+  else if(activo){ _oidoOn(); }
 }
 
 function pararOido(){
@@ -789,11 +789,7 @@ async function turno(texto){
         if(usandoServidor){
           // Android: volver a grabar (el oido del servidor).
           try{ empezarGrabacion(); }catch(e){}
-        }else if(SR && !activoRec){
-          // OJO: solo si NO esta escuchando. Un rec.start() sobre uno ya
-          // arrancado hace que el navegador RE-PIDA permiso de microfono.
-          try{ rec.start(); activoRec=true; }catch(e){}
-        }
+        }else if(SR){ _oidoOn(); }
       }, 500);
     }
   }
@@ -812,7 +808,7 @@ setInterval(()=>{
     pensando=false; callar();
     if(activo){ pintar("escuchando","te escucho…","");
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
-      else if(SR && !activoRec){ try{ rec.start(); activoRec=true; }catch(e){} } }
+      else if(SR){ _oidoOn(); } }
   }
 }, 5000);
 
@@ -996,7 +992,7 @@ $('principal').onclick=async()=>{
 $('mic').onclick=()=>{
   mudo=!mudo;
   if(mudo){ pararOido(); }
-  else if(SR){ try{ rec.start(); activoRec=true; }catch(e){} }
+  else if(SR){ _oidoOn(); }
   $('mic').classList.toggle('off',mudo);
   pintar($('stage').className.includes('hablando')?"hablando":"escuchando",
          mudo?"micrófono en silencio":"te escucho…", mudo?"warn":"");
