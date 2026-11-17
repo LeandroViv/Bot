@@ -659,24 +659,39 @@ function _hablandoOff(){
 //     Vera la cancela el navegador) -> si hablas fuerte, interrumpis.
 //   * Cuando Vera CALLA: paro el medidor y ABRO el reconocimiento (escucha normal).
 //   Asi el SR y el medidor NUNCA usan el micro a la vez (no se roban).
-let _biStream=null, _biAn=null, _biAlto=0, _biCtx=null;
+// MEDIDOR DE BARGE-IN: se abre UNA VEZ al iniciar la llamada y queda vivo TODO
+// el llamado. Antes se abria/cerraba por frase: getUserMedia tarda ~300ms y,
+// cuando estaba listo, Vera ya habia terminado -> el barge-in nunca llegaba.
+// Se ACTIVA solo cuando Vera habla (flag `_biActivo`) y se DESACTIVA cuando calla
+// (para no competir con el reconocimiento).
+let _biStream=null, _biAn=null, _biAlto=0, _biCtx=null, _biActivo=false, _biPico=0;
 async function _bargeInArrancar(){
-  if(_biAn) return true;
+  if(_biAn){ _biActivo=true; return true; }
   try{
-    _biStream = await navigator.mediaDevices.getUserMedia(
+    _biStream = streamPerm || await navigator.mediaDevices.getUserMedia(
       {audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    streamPerm = _biStream;   // el resto reusa ESTE stream (un solo permiso)
     _biCtx=desbloquearVoz();
     if(_biCtx.state==="suspended"){ try{ await _biCtx.resume(); }catch(e){} }
     const fuente=_biCtx.createMediaStreamSource(_biStream);
     _biAn=_biCtx.createAnalyser(); _biAn.fftSize=1024;
     fuente.connect(_biAn);
+    _biActivo=true;
     _bargeInMirar();
     return true;
   }catch(e){ log("barge-in no disponible: "+e.message); return false; }
 }
+// Vera CALLO: desactivo la DETECCION (pero dejo el stream abierto).
 function _bargeInParar(){
+  // DIAGNOSTICO: cuanto llego a oir el medidor mientras Vera hablaba.
+  if(_biActivo && _biPico>0){ log("barge-in: pico de volumen oido = "+_biPico.toFixed(3)); }
+  _biActivo=false; _biAlto=0; _biPico=0;
+}
+// Fin de la llamada: ahi SI libero el micro.
+function _bargeInSoltar(){
+  _biActivo=false; _biAlto=0;
   if(_biStream){ try{ _biStream.getTracks().forEach(t=>t.stop()); }catch(e){} _biStream=null; }
-  _biAn=null; _biAlto=0;
+  _biAn=null;
 }
 function _bargeInMirar(){
   if(!_biAn) return;
@@ -684,15 +699,18 @@ function _bargeInMirar(){
   const paso=()=>{
     if(!activo || !_biAn) return;
     try{
-      _biAn.getByteTimeDomainData(buf);
-      let s=0; for(let k=0;k<buf.length;k++){ const v=(buf[k]-128)/128; s+=v*v; }
-      const rms=Math.sqrt(s/buf.length);
-      if(rms>0.12){ _biAlto++; } else { _biAlto=Math.max(0,_biAlto-1); }
-      // Racha de ~200ms (6 x 33ms) -> interrupcion.
-      if(_biAlto>=6 && !_interrumpido && (hablando || pensando || _vozSonando())){
-        _biAlto=0;
-        log("barge-in: te escucho, me callo");
-        _interrumpir();
+      if(_biActivo && _biAn){
+        _biAn.getByteTimeDomainData(buf);
+        let s=0; for(let k=0;k<buf.length;k++){ const v=(buf[k]-128)/128; s+=v*v; }
+        const rms=Math.sqrt(s/buf.length);
+        if(rms>_biPico) _biPico=rms;                 // diagnostico
+        if(rms>0.06){ _biAlto++; } else { _biAlto=Math.max(0,_biAlto-1); }
+        // Racha de ~100ms (3 x 33ms) -> interrupcion.
+        if(_biAlto>=3 && !_interrumpido){
+          _biAlto=0;
+          log("barge-in: te escucho, me callo (rms="+rms.toFixed(3)+")");
+          _interrumpir();
+        }
       }
     }catch(e){}
     setTimeout(paso, 33);
@@ -1261,6 +1279,10 @@ async function iniciarLlamada(saludar){
   // Desbloquear el audio DENTRO del gesto (tocar Atender/Hablar). Asi despues
   // Web Audio suena cuando quiera (Android exige el gesto).
   desbloquearVoz();
+  // ORDEN IMPORTANTE: abro el MEDIDOR (barge-in) PRIMERO. Su stream queda como
+  // `streamPerm` y lo reusan todos: asi hay UN SOLO getUserMedia y NO se pelean
+  // por el micro. (Pedirlo DESPUES del reconocimiento le robaba el micro.)
+  try{ await _bargeInArrancar(); }catch(e){}
   try{
     await arrancarMicro();
   }catch(e){
@@ -1268,8 +1290,6 @@ async function iniciarLlamada(saludar){
     pintar("","no pude usar el micrófono","err"); activo=false; return;
   }
   $('principal').classList.add('rojo'); $('mic').disabled=false; $('cortar').disabled=false; $('colgar').disabled=false;
-  // BARGE-IN: arranco el medidor de volumen (con AEC) para poder interrumpirla.
-  try{ await _bargeInArrancar(); }catch(e){}
   pintar("escuchando","te escucho…");
   $('timer').textContent="00:00";
   const ini=Date.now();
@@ -1297,7 +1317,7 @@ async function iniciarLlamada(saludar){
 
 function terminarLlamada(){
   activo=false; callar();
-  _bargeInParar();
+  _bargeInSoltar();
   pararOido();
   // NO suelto el micro: si lo suelto, la Mini App lo vuelve a pedir al reabrir.
   // (Solo se suelta si el usuario cierra la pagina entera.)
