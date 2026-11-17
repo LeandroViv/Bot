@@ -626,9 +626,9 @@ async function arrancarMicro(){
   await arrancarMicroServidor();
 }
 
-// Barge-in por VOLUMEN: el micro persistente mira la energia. Si hablas fuerte
-// encima de Vera, la corta. Vale para CUALQUIER camino que use el oido del
-// navegador (escritorio y ahora tambien Android).
+// BARGE-IN POR TEXTO: mientras Vera habla, el SR queda ABIERTO; si llega TEXTO
+// TUYO (3+ palabras, no eco) -> la corto. NO se usa un medidor de volumen aparte
+// (getUserMedia extra le ROBA el micro al reconocimiento).
 // BARGE-IN SIN PEDIR EL MICRO APARTE.
 // OJO (error que ya habia cometido): pedir `getUserMedia` APARTE le ROBA el micro
 // al reconocimiento -> el Web Speech se queda sin micro y "falla en escuchar".
