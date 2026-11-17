@@ -483,7 +483,7 @@ const ES_ANDROID = /Android/i.test(navigator.userAgent);
 const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
-let hayVoz=false, silencioDesde=0, usandoServidor=false;
+let hayVoz=false, silencioDesde=0, usandoServidor=false, _grabDesde=0;
 
 async function arrancarMicro(){
   // LA DIFERENCIA CON LA AGENDA (que en el celular SI anda): la agenda NUNCA
@@ -664,11 +664,14 @@ async function arrancarMicroServidor(){
     const silencioMin = hablando ? 3500 : 1200;
     if(rms>umbral){
       hayVoz=true; silencioDesde=0;
+      if(!_grabDesde) _grabDesde=ahoraMs;
       if(hablando){ callar(); log("barge-in"); }
     }else if(hayVoz){
       if(!silencioDesde) silencioDesde=ahoraMs;
       if(ahoraMs-silencioDesde>silencioMin){ hayVoz=false; silencioDesde=0; cortarGrabacion(); }
     }
+    // TOPE: si llevo >12s grabando sin cerrar (VAD roto por ruido), corto igual.
+    if(_grabDesde && (ahoraMs-_grabDesde) > 12000){ _grabDesde=0; cortarGrabacion(); }
     requestAnimationFrame(mirar);
   };
   mirar();
@@ -681,7 +684,7 @@ function empezarGrabacion(){
   // Si quedo un grabador viejo, lo cierro antes (evita que dos graben juntos
   // y mezclen los trozos -> webm corrupto -> "el oido no respondio").
   if(medRec){ try{ medRec.onstop=null; medRec.stop(); }catch(e){} }
-  trozos=[];
+  trozos=[]; _grabDesde=Date.now();
   try{ medRec=new MediaRecorder(streamMicro,{mimeType:"audio/webm;codecs=opus",audioBitsPerSecond:128000}); }
   catch(e){ medRec=new MediaRecorder(streamMicro); }
   medRec.ondataavailable=e=>{ if(e.data.size) trozos.push(e.data); };
@@ -692,8 +695,12 @@ function empezarGrabacion(){
 
 // TRANSCRIPCION EN VIVO: cada ~1.2s mando TODO lo grabado a /oido_parcial
 // (Whisper rapido, sin auditoria) y muestro el texto mientras hablas.
-let _vivoTimer=null, _vivoBusy=false;
-function _enVivoArrancar(){ _enVivoParar(); _vivoTimer=setInterval(_enVivoPaso, 500); }
+let _vivoTimer=null, _vivoBusy=false, _ultimoTxt="", _ultimoCambio=0, _cerradoPorTexto="";
+function _enVivoArrancar(){
+  _enVivoParar();
+  _ultimoTxt=""; _ultimoCambio=0;
+  _vivoTimer=setInterval(_enVivoPaso, 500);
+}
 function _enVivoParar(){ if(_vivoTimer){ clearInterval(_vivoTimer); _vivoTimer=null; } }
 async function _enVivoPaso(){
   if(_vivoBusy || !trozos.length || hablando || pensando) return;
@@ -704,9 +711,16 @@ async function _enVivoPaso(){
       headers:{'Content-Type':'audio/webm'},body:blob});
     const d=await r.json();
     const txt=(d.texto||'').trim();
-    // Filtro: audio corto -> Whisper INVENTA. Solo muestro si parece real.
     if(txt && !_basura(txt)){
       vivo(txt);
+      if(txt !== _ultimoTxt){ _ultimoTxt=txt; _ultimoCambio=Date.now(); }
+    }
+    // CIERRE POR TEXTO (no por volumen: el ruido de fondo rompia el VAD).
+    // Si ya hay texto y se quedo QUIETO 1.6s -> cerre el turno.
+    if(_ultimoTxt && _ultimoCambio && (Date.now()-_ultimoCambio) > 1600){
+      _enVivoParar();
+      _cerradoPorTexto=_ultimoTxt;
+      cortarGrabacion();
     }
   }catch(e){}
   _vivoBusy=false;
@@ -720,6 +734,12 @@ function cortarGrabacion(){
 
 async function procesarTurno(){
   const blob=new Blob(trozos,{type:'audio/webm'}); trozos=[];
+  // CIERRE POR TEXTO: ya tengo la transcripcion del parcial -> la uso y listo
+  // (no vuelvo a mandar al /oido ni a llamar turno dos veces).
+  if(_cerradoPorTexto){
+    const t=_cerradoPorTexto; _cerradoPorTexto="";
+    if(t && !pensando){ turno(t); return; }
+  }
   // Un blob muy chico es silencio: seguimos escuchando (sin trabar).
   if(blob.size<1200){ log("audio muy corto ("+blob.size+"b), sigo escuchando"); empezarGrabacion(); return; }
   const t=ahora();
