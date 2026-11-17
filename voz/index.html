@@ -206,6 +206,8 @@ const $=id=>document.getElementById(id);
 const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false;
+let sordoHasta=0;          // el micro ignora el audio hasta este momento
+let ultimaVera="";         // lo ultimo que dijo Vera (para detectar eco)
 let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
 let rec=null, timer=null, audio=null;
@@ -323,7 +325,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; ultimaVera=txt; sordoHasta=Date.now()+2500; med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -397,7 +399,8 @@ function _decirPiperEntera(txt, t, res){
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
     if(terminado) return; terminado=true; decirFin=null;
-    hablando=false; med.voz=(ahora()-t)/1000; medir(); res();
+    hablando=false; ultimaVera=txt; sordoHasta=Date.now()+2500;
+    med.voz=(ahora()-t)/1000; medir(); res();
   };
   fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({texto:txt})})
@@ -542,14 +545,19 @@ function armarRec(){
   let parcial="";
   r.onstart=()=>{ pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
-    // Mientras Vera habla, el micro la escucha a ELLA (eco). Se ignora.
-    if(hablando){ dichoAcum=""; return; }
+    // ECO 1: mientras Vera habla (o piensa) el micro la escucha a ELLA. Se ignora.
+    // ECO 2: el reconocimiento llega con RETRASO -> su voz entra un toque DESPUES
+    // de que termina. Por eso ademas quedo "sordo" unos segundos tras hablar.
+    if(hablando || pensando || Date.now() < sordoHasta){ dichoAcum=""; return; }
     let interino="";
     for(let i=ev.resultIndex;i<ev.results.length;i++){
       const res=ev.results[i];
       if(res.isFinal) dichoAcum += res[0].transcript + " ";
       else interino += res[0].transcript;
     }
+    // ECO 3: si lo reconocido es CASI lo que dijo Vera, es eco: lo descarto.
+    const _nuevo=(dichoAcum+" "+interino).trim().toLowerCase();
+    if(_nuevo && ultimaVera && _ecoDeVera(_nuevo, ultimaVera)){ dichoAcum=""; return; }
     // EN VIVO: muestro lo que ya dijiste + lo que estas diciendo ahora.
     vivo((dichoAcum+" "+interino).trim());
     // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
@@ -575,6 +583,16 @@ function armarRec(){
 }
 
 let cerrandoTurno=false;
+// TRUE si lo que se reconocio es CASI lo mismo que dijo Vera (eco).
+function _ecoDeVera(reconocido, dicho){
+  const a=(reconocido||"").toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g," ").split(/\s+/).filter(Boolean);
+  const b=(dicho||"").toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g," ").split(/\s+/).filter(Boolean);
+  if(a.length<3 || b.length<3) return false;
+  let iguales=0; const setB=new Set(b);
+  for(const w of a){ if(setB.has(w)) iguales++; }
+  return iguales/Math.max(a.length,1) >= 0.6;   // 60%+ de las palabras coinciden
+}
+
 function cerrarTurno(){
   if(cerrandoTurno) return;        // ya estoy cerrando este turno
   const txt=(dichoAcum||"").trim();
