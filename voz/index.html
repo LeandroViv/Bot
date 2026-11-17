@@ -285,8 +285,22 @@ function vivo(txt){
   // Reflejo lo que escucho en el cartel de estado (feedback inmediato).
   pintar("escuchando","te escucho: "+txt);
 }
+// TRUE si el texto del parcial parece INVENTADO (Whisper alucina con silencio o
+// audio corto: repite frases, subtitulos, "gracias por ver el video"...).
+function _basura(t){
+  const x=(t||"").toLowerCase().trim();
+  if(x.length<3) return true;
+  if(/(gracias por ver|subtitul|suscr|amara\.org|www\.|http)/.test(x)) return true;
+  // Mucha repeticion de la misma palabra -> alucinacion.
+  const w=x.split(/\s+/);
+  if(w.length>=4){ const u=new Set(w); if(u.size<=2) return true; }
+  return false;
+}
+
 function vivoFin(){
   if(vivoEl){ try{ vivoEl.remove(); }catch(e){} vivoEl=null; vivoTxt=null; }
+  // Vuelvo el cartel a "te escucho…" (antes quedaba pegado el texto).
+  if(activo && !hablando && !pensando) pintar("escuchando","te escucho…");
 }
 
 // ---------------- VOZ ----------------
@@ -677,7 +691,7 @@ function empezarGrabacion(){
 // TRANSCRIPCION EN VIVO: cada ~1.2s mando TODO lo grabado a /oido_parcial
 // (Whisper rapido, sin auditoria) y muestro el texto mientras hablas.
 let _vivoTimer=null, _vivoBusy=false;
-function _enVivoArrancar(){ _enVivoParar(); _vivoTimer=setInterval(_enVivoPaso, 600); }
+function _enVivoArrancar(){ _enVivoParar(); _vivoTimer=setInterval(_enVivoPaso, 500); }
 function _enVivoParar(){ if(_vivoTimer){ clearInterval(_vivoTimer); _vivoTimer=null; } }
 async function _enVivoPaso(){
   if(_vivoBusy || !trozos.length || hablando || pensando) return;
@@ -688,7 +702,10 @@ async function _enVivoPaso(){
       headers:{'Content-Type':'audio/webm'},body:blob});
     const d=await r.json();
     const txt=(d.texto||'').trim();
-    if(txt){ vivo(txt); }
+    // Filtro: audio corto -> Whisper INVENTA. Solo muestro si parece real.
+    if(txt && !_basura(txt)){
+      vivo(txt);
+    }
   }catch(e){}
   _vivoBusy=false;
 }

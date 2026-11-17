@@ -3254,10 +3254,15 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError):
                 wav = b""
             txt = ""
-            try:
-                txt = transcribir_local(wav) or ""
-            except Exception as exc:  # noqa: BLE001
-                log(f"parcial fallo: {exc!r}")
+            # OJO: con audio MUY CORTO Whisper INVENTA ("gracias por ver el
+            # video"...). Solo transcribo si hay >= ~0.6s de audio real.
+            if len(wav) >= 4000:
+                try:
+                    txt = transcribir_local(wav) or ""
+                except Exception as exc:  # noqa: BLE001
+                    log(f"parcial fallo: {exc!r}")
+                if txt and _es_alucinacion(txt):
+                    txt = ""
             self._enviar(200, json.dumps({"texto": txt}, ensure_ascii=False))
             return
         if ruta == "/oido":
