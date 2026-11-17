@@ -260,12 +260,15 @@ function _esEco(t){
   // Fuera de la ventana, no hay eco posible (lo que dije fue hace rato).
   if(Date.now()-_dichoMarca > ECO_VENTANA_MS) return false;
   const w=n.split(" ").filter(Boolean);
-  // Exijo 3+ palabras: con 2 hay FALSOS POSITIVOS (el usuario repite "el camino").
-  if(w.length<3) return false;
-  // DIFUSO (no exacto): Whisper escucha mal ("que querés" -> "te querés"), asi que
-  // comparo por PALABRAS (>= 4 letras) y si el 60% de lo que escuche ya lo dije,
-  // es eco. Probado con los casos reales del diario: umbral 0.6 = todos OK.
-  const dichas=new Set(_normTxt(_dichoReciente).split(" ").filter(x=>x.length>3));
+  if(w.length<2) return false;                 // 1 palabra: no puedo decidir
+  const dicho=_normTxt(_dichoReciente);
+  // 2 PALABRAS: coincidencia EXACTA (la frasecita aparece en lo que dije). El eco
+  // de 2 palabras es TEXTUAL: si Vera dijo "te entiendo" y el micro lo capta, es
+  // identico -> eco. (Con 2 palabras el difuso 60% daba falsos positivos; exacto no.)
+  if(w.length<3) return dicho.indexOf(n) >= 0;
+  // 3+ PALABRAS: DIFUSO (Whisper escucha mal: "que querés"->"te querés"). Si el
+  // 60% de las palabras (>3 letras) ya las dije, es eco.
+  const dichas=new Set(dicho.split(" ").filter(x=>x.length>3));
   const mias=new Set(w.filter(x=>x.length>3));
   if(!mias.size) return false;
   let m=0; for(const x of mias){ if(dichas.has(x)) m++; }
@@ -739,7 +742,10 @@ function armarRec(){
     if(hablando || pensando || _vozSonando()){
       if(_esEco(_todo)) return;               // eco de Vera -> ignoro
       const _w=_normTxt(_todo).split(" ").filter(Boolean);
-      if(_w.length>=2 && !_interrumpido){     // TEXTO TUYO -> me interrumpio
+      // 3+ palabras para INTERRUMPIR: con 2, el ECO corto de Vera ("te entiendo")
+      // disparaba un barge-in FALSO. 3+ es mas seguro (y natural: "che para un
+      // segundo"). El eco de 2 palabras se filtra en el flujo normal.
+      if(_w.length>=3 && !_interrumpido){     // TEXTO TUYO -> me interrumpio
         log("barge-in: te escucho, me callo");
         _interrumpido=true;
         setTimeout(()=>_interrumpir(), 0);
