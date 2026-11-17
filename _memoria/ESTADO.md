@@ -2504,3 +2504,19 @@ El usuario: "revisa porque fallo en escuchar; decia cosas yo y sin aparecer".
 - REGLA: la ventana de sordera tiene que ser CORTA (300-400ms). Si es larga, te
   come lo que decis; si es 0, entra eco. El equilibrio esta en la guarda
   `_vozSonando()` (audio sonando) + margen corto.
+
+
+## ECO POR TEXTO (2026-11-17) — el fin del pendulo
+El usuario: "ahi hubo eco" (despues de bajar la sordera para que lo escuche).
+- EL PENDULO: sordera LARGA -> se come lo que decis ("hablo y no aparece nada");
+  sordera CORTA -> entra eco. La solucion por TIEMPO no sirve.
+- FIX (por TEXTO): `_anotarDicho()` guarda lo que Vera ACABA de decir (se anota en
+  el delta del stream, con `wav` o sin el); `_esEco(t)` descarta el resultado si
+  coincide con eso. Exige >= 3 palabras (con 2 hay FALSOS POSITIVOS: el usuario
+  repite "el camino" y lo tomaba como eco).
+- La guarda REAL del eco es el TEXTO -> la sordera por tiempo baja a 150ms (solo
+  cubre el retraso del reconocimiento).
+- TESTEADO con node (casos reales del diario): eco real -> true; usuario nuevo ->
+  false; "el camino" -> false; frase propia -> false. PASA todos.
+- REGLA: para distinguir eco de usuario, comparar TEXTO (lo que dije vs lo que
+  "escucho"), no usar ventanas de tiempo.
