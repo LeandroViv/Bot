@@ -239,16 +239,24 @@ let _interrumpido=false;   // el usuario me interrumpio en este turno
 // ECO POR TEXTO: guardo lo que Vera ACABA de decir. Si el reconocedor "escucha"
 // algo que coincide con eso, es eco (su propia voz), no el usuario. Es mas
 // preciso que la sordera por tiempo (que o te come lo que decis, o deja pasar eco).
-let _dichoReciente="";
+let _dichoReciente="";      // lo ultimo que dijo Vera (dentro de la ventana)
+let _dichoMarca=0;          // cuando lo dijo (para la ventana de tiempo)
+const ECO_VENTANA_MS=4000;  // solo cuenta lo dicho en los ultimos 4s
 function _normTxt(t){
   return (t||"").toLowerCase().replace(/[^a-z0-9áéíóúñü ]/g," ").replace(/\s+/g," ").trim();
 }
 function _anotarDicho(t){
   const n=_normTxt(t); if(!n) return;
+  // Reinicio la ventana si pasaron >4s (sino, palabras VIEJAS quedan "recientes"
+  // y el usuario que sigue el MISMO tema se toma como eco -> falso positivo).
+  if(Date.now()-_dichoMarca > ECO_VENTANA_MS){ _dichoReciente=""; }
+  _dichoMarca=Date.now();
   _dichoReciente=((_dichoReciente+" ")+n).slice(-500);
 }
 function _esEco(t){
   const n=_normTxt(t); if(!n) return false;
+  // Fuera de la ventana, no hay eco posible (lo que dije fue hace rato).
+  if(Date.now()-_dichoMarca > ECO_VENTANA_MS) return false;
   const w=n.split(" ").filter(Boolean);
   // Exijo 3+ palabras: con 2 hay FALSOS POSITIVOS (el usuario repite "el camino").
   if(w.length<3) return false;
@@ -382,6 +390,7 @@ if(window.speechSynthesis){ cargarVoces(); speechSynthesis.onvoiceschanged=carga
 function decir(txt){
   return new Promise(async res=>{
     decirFin=res;               // para poder RESOLVERLA si cortan (barge-in)
+    _anotarDicho(txt);          // TODO lo que digo queda anotado (filtro de eco)
     const t=ahora();
     const sel=$('vozsel');
     let eleccion = sel? sel.value : 'navegador';
@@ -1221,7 +1230,9 @@ async function iniciarLlamada(saludar){
     }catch(e){ log("no pude traer el saludo: "+e.message); }
     chat("ag", saludo);
     historial.push({role:"assistant", content:saludo});
-    await decir(saludo);
+    _anotarDicho(saludo);   // <-- FALTABA: sin esto el saludo se tomaba como ECO
+    hablando=true;          // marco "hablando" YA (el decir() lo hace recien al sonar)
+    try{ await decir(saludo); }finally{ hablando=false; sordoHasta=Date.now()+600; }
     if(activo){ pintar("escuchando","te escucho…"); }
   }
 }
