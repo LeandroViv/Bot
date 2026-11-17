@@ -2005,13 +2005,13 @@ recien decir; que vayan juntos los procesos". Y: "aplica EGM para pulir".
   de filtrar todo al final. Consenso: "factible con pre-filtrado ligero y asincrono".
 - TAMBIEN: los goldfish ESCRIBIERON el codigo (egm._llm) y el EGM lo CRITICO
   (dialogar sobre el codigo) -> cazo bugs (headers del fallback). Se corrigio.
-- SERVIDOR:  (SSE token a token) +
-   (generador que ACUMULA y EMITE al llegar a . ? ! o ~50
-  chars; NVIDIA -> LLM7). Endpoint  (NDJSON chunked):
+- SERVIDOR: _pedir_stream(url, modelo, mensajes, headers) (SSE token a token) +
+  pensar_stream(texto) (generador que ACUMULA y EMITE al llegar a . ? ! o ~50
+  chars; NVIDIA -> LLM7). Endpoint POST /texto_stream (NDJSON chunked):
   {delta:"..."} y al final {fin:true, respuesta:"..."}.
-- CLIENTE (): consume el stream con reader; por cada trozo lo
-  ENCOLA y  lo DICE ya (await decir(fr)) -> piensa y dice a la vez.
+- CLIENTE (voz/index.html): consume el stream con reader; por cada trozo lo
+  ENCOLA y bombear() lo DICE ya (await decir(fr)) -> piensa y dice a la vez.
 - PROBADO EN VIVO: primera frase a los **0.45s** (antes: toda la respuesta). 5
   trozos emitidos entre 0.45s y 0.76s.
-- NOTA: los filtros de  (muletilla, eco, EGM) NO se aplican en streaming
+- NOTA: los filtros de pensar() (muletilla, eco, EGM) NO se aplican en streaming
   (romperian el "en vivo"); el stream es la version cruda por frases.
