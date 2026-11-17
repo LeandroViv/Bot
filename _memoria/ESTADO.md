@@ -2540,3 +2540,23 @@ para lo que necesites" (ECO).
 - REGLA: chequear SIEMPRE que las funciones existan (un `if(a && f())` con `a`
   undefined NO tira error: se saltea el filtro en silencio). Buscar los caminos
   DUPLICADOS del mismo filtro (aqui: navegador vs servidor).
+
+
+## ECO: LA CAUSA ERA EL MICRO ABIERTO (fix de raiz) (2026-11-17)
+El usuario: "igual hubo eco; arreglaste mal che". TENIA RAZON: el filtro por
+TEXTO era un PARCHE. La causa real: el RECONOCEDOR quedaba ABIERTO mientras Vera
+hablaba y capturaba SU voz. Con el GAPLESS el audio sigue sonando despues del
+turno, y el rearme arrancaba el micro ENCIMA del audio.
+- FIX DE RAIZ (voz/index.html):
+  1. `pararOido()` CIERRA el reconocedor (`rec.stop()` + `rec=null`). Se llama al
+     arrancar `turno()` -> el micro queda CERRADO mientras Vera piensa y habla.
+     (Antes NO se cerraba por miedo al re-pedido de permiso; con la PWA el permiso
+     esta recordado -> se puede cerrar y reabrir. ESE era el bloqueo mental.)
+  2. `_oidoOn()` NO arranca si `_vozSonando()`.
+  3. Al terminar el turno, `_rearmar()` reintenta cada 150ms HASTA que el audio
+     termina; recien ahi escucha (no pierde lo que decis despues).
+  4. El watchdog del oido tambien respeta el audio sonando.
+  El filtro por texto (`_esEco`) queda como SEGUNDA red.
+- REGLA DE ORO ANTI-ECO: el micro se CIERRA mientras suena la voz. No alcanza con
+  "ignorar" los resultados (el navegador los reemite despues) ni con filtrar por
+  texto (parche). Cerrar + reabrir cuando hay silencio.
