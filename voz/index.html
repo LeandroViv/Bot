@@ -269,24 +269,35 @@ function _anotarDicho(t){
   _dichoMarca=Math.max(_dichoMarca, Date.now());
   _dichoReciente=((_dichoReciente+" ")+n).slice(-500);
 }
-function _esEco(t){
-  const n=_normTxt(t); if(!n) return false;
-  // Fuera de la ventana, no hay eco posible (lo que dije fue hace rato).
-  if(Date.now()-_dichoMarca > ECO_VENTANA_MS) return false;
+// ECO CON CRITERIO BAYESIANO (lo pidieron los goldfish LOGICOS):
+//   P(ECO|texto) ~ P(texto|ECO) * P(ECO)
+// En vez de reglas duras (2 exacto / 3+ difuso), calculo un PUNTAJE continuo y
+// decido con un UMBRAL. Combina: (a) proporcion de palabras que ya dije,
+// (b) coincidencia EXACTA de la frasecita, (c) cuanto texto hay (mas texto =
+// mas confiable). Asi el eco de 2 palabras Y el difuso de frases largas se
+// manejan con la MISMA logica.
+function _pEco(t){
+  const n=_normTxt(t); if(!n) return 0;
+  if(Date.now()-_dichoMarca > ECO_VENTANA_MS) return 0;   // fuera de ventana: P=0
   const w=n.split(" ").filter(Boolean);
-  if(w.length<2) return false;                 // 1 palabra: no puedo decidir
+  if(!w.length) return 0;
   const dicho=_normTxt(_dichoReciente);
-  // 2 PALABRAS: coincidencia EXACTA (la frasecita aparece en lo que dije). El eco
-  // de 2 palabras es TEXTUAL: si Vera dijo "te entiendo" y el micro lo capta, es
-  // identico -> eco. (Con 2 palabras el difuso 60% daba falsos positivos; exacto no.)
-  if(w.length<3) return dicho.indexOf(n) >= 0;
-  // 3+ PALABRAS: DIFUSO (Whisper escucha mal: "que querés"->"te querés"). Si el
-  // 60% de las palabras (>3 letras) ya las dije, es eco.
+  // (b) coincidencia EXACTA (la frasecita aparece textual en lo que dije): alta P.
+  const exacto = dicho.indexOf(n) >= 0;
+  // (a) proporcion de palabras "significativas" (>3 letras) que ya dije.
   const dichas=new Set(dicho.split(" ").filter(x=>x.length>3));
-  const mias=new Set(w.filter(x=>x.length>3));
-  if(!mias.size) return false;
-  let m=0; for(const x of mias){ if(dichas.has(x)) m++; }
-  return (m/mias.size) >= 0.6;
+  const mias=[...new Set(w.filter(x=>x.length>3))];
+  const prop = mias.length ? (mias.filter(x=>dichas.has(x)).length / mias.length) : 0;
+  // (c) confianza por largo: 1 palabra = poca; 2 = media; 3+ = alta.
+  const conf = w.length<=1 ? 0.25 : (w.length===2 ? 0.7 : 1.0);
+  // PUNTAJE: exacto manda; si no, la proporcion pesada por la confianza.
+  let p = exacto ? Math.max(0.85, prop) : prop * conf;
+  return Math.min(1, p);
+}
+function _esEco(t){
+  // UMBRAL (goldfish logicos: "P(ECO|audio) > umbral"). 0.62 sale de los casos
+  // reales: filtra el eco de 2 palabras y el difuso, sin comerse al usuario.
+  return _pEco(t) > 0.62;
 }
 let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
