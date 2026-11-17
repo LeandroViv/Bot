@@ -607,7 +607,8 @@ function cerrarTurno(){
   dichoAcum="";
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
   if(txt && !pensando) turno(txt);
-  else if(activo){ _oidoOn(); }
+  // Si no hay texto, NO rearmo (viene del timer de silencio -> sin gesto ->
+  // Chrome Android pediria permiso). El reconocimiento sigue vivo igual.
 }
 
 function pararOido(){
@@ -801,16 +802,10 @@ async function turno(texto){
     pensando=false;
     if(activo){
       pintar("escuchando","te escucho…","");
-      // Respiro: que el eco de Vera se apague antes de volver a escuchar.
-      setTimeout(()=>{
-        if(!activo || pensando) return;
-        if(usandoServidor){
-          // Android: volver a grabar (el oido del servidor).
-          try{ empezarGrabacion(); }catch(e){}
-        }else if(SR){
-          _oidoOn();
-        }
-      }, 500);
+      // NO rearmo desde un timer: un rec.start() SIN gesto del usuario hace que
+      // Chrome Android PIDA PERMISO de nuevo. El reconocimiento sigue vivo (no lo
+      // paramos), asi que no hace falta rearmarlo.
+      if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
     }
   }
 }
@@ -826,9 +821,8 @@ setInterval(()=>{
   if(ms > 95000){
     log("watchdog: libero un turno trabado ("+(ms/1000).toFixed(0)+"s)");
     pensando=false; callar();
-    if(activo){ pintar("escuchando","te escucho…","");
-      if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
-      else if(SR){ _oidoOn(); } }
+    if(activo){ pintar("escuchando","te escucho…");
+      if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} } }
   }
 }, 5000);
 
