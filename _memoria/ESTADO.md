@@ -2141,3 +2141,23 @@ mientras habla, que conteste AL CERRAR la frase, y streaming.
   cambios NO. Limpiar SIEMPRE: pkill de supervisor_voz + voz/servidor.py antes.
 - PENDIENTE: el usuario quiere el oido del NAVEGADOR (Web Speech, instantaneo) en
   la MINI APP tambien (hoy ahi usa el del servidor por el tema del permiso).
+
+
+## CIERRE DEL OIDO: LA CAUSA ERA UN BUG DE TELEGRAM (2026-11-17)
+El usuario encontro el PR: TelegramMessenger/Telegram-Android#1947
+"TMA: repeated camera/microphone permission dialog on every WebView
+PermissionRequest in the same session".
+- CONFIRMA: en la MINI APP (webview de Telegram Android) el permiso de microfono
+  se RE-PIDE en cada PermissionRequest, aunque ya este concedido. Es un BUG del
+  CLIENTE de Telegram (onPermissionRequest), NO del codigo de la pagina.
+- ESTADO: el PR esta ABIERTO desde marzo 2026, SIN mergear; comentarios de junio y
+  julio dicen "the issue still persists". NO esta arreglado.
+- "Issue is NOT present on iOS client".
+- CONCLUSION: dentro de la Mini App en Android, el permiso VA A SEGUIR. Ninguna
+  tecnica de la pagina lo evita (ni enabled=false, ni disableVerticalSwipes).
+- DECISION DEL USUARIO: opcion A -> la LLAMADA abre en CHROME (boton inline `url`
+  en bot.py/llamar.py), que SI recuerda el permiso. El menu del bot queda en
+  COMANDOS (MenuButtonCommands), no en Mini App.
+- OIDO: en la Mini App (si se abre) cae al del SERVIDOR; en Chrome, Web Speech.
+- MODELO: se cambio small -> BASE para el oido (medido: tiny 0.55s flojo, BASE
+  0.67s bueno, small 2.24s lento). Base = rapido Y preciso.
