@@ -548,6 +548,7 @@ function armarRec(){
     // EN VIVO: muestro lo que ya dijiste + lo que estas diciendo ahora.
     vivo((dichoAcum+" "+interino).trim());
     // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
+    if(cerrandoTurno) return;   // no rearmo mientras cierro
     if(silencioTimer) clearTimeout(silencioTimer);
     silencioTimer = setTimeout(cerrarTurno, 1400);
   };
@@ -563,16 +564,21 @@ function armarRec(){
   r.onend=()=>{
     activoRec=false;
     // El navegador corta solo cada tanto: lo rearmo mientras siga la llamada.
-    if(activo && !pensando){ setTimeout(()=>{ try{ rec.start(); activoRec=true; }catch(e){} }, 250); }
+    if(activo && !pensando && !activoRec){ setTimeout(()=>{ if(!activoRec){ try{ rec.start(); activoRec=true; }catch(e){} } }, 250); }
   };
   rec=r;
 }
 
+let cerrandoTurno=false;
 function cerrarTurno(){
+  if(cerrandoTurno) return;        // ya estoy cerrando este turno
   const txt=(dichoAcum||"").trim();
   dichoAcum="";
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
-  if(txt && !pensando) turno(txt);
+  if(txt && !pensando){
+    cerrandoTurno=true;
+    try{ turno(txt); }finally{ cerrandoTurno=false; }
+  }
   else if(activo && !activoRec){ try{ rec.start(); activoRec=true; }catch(e){} }
 }
 
@@ -712,7 +718,7 @@ async function turno(texto){
     let resp="";
     // STREAMING: pido la respuesta por TROZOS y la VOY DICIENDO a medida que
     // llega (pensar y decir juntos), en vez de esperar toda la respuesta.
-    let primera=true;
+    let primera=true, primeraBurbuja=true;
     const cola=[];        // frases a decir
     let diciendo=false;
     async function bombear(){
@@ -742,6 +748,11 @@ async function turno(texto){
           if(d.delta){
             resp+=d.delta;
             if(primera){ med.cerebro=(ahora()-a)/1000; pintar("hablando","hablando…"); primera=false; }
+            // Muestro el texto en UNA burbuja que se va llenando.
+            if(primeraBurbuja){ chat("ag", ""); primeraBurbuja=false; }
+            const _ult=$('chat').lastElementChild;
+            if(_ult) _ult.appendChild(document.createTextNode(d.delta));
+            $('chat').scrollTop=1e6;
             cola.push(d.delta);   // una frase/trozo listo -> a la cola de voz
             bombear();            // la dice YA, sin esperar el resto
           }
@@ -773,7 +784,9 @@ async function turno(texto){
         if(usandoServidor){
           // Android: volver a grabar (el oido del servidor).
           try{ empezarGrabacion(); }catch(e){}
-        }else if(SR){
+        }else if(SR && !activoRec){
+          // OJO: solo si NO esta escuchando. Un rec.start() sobre uno ya
+          // arrancado hace que el navegador RE-PIDA permiso de microfono.
           try{ rec.start(); activoRec=true; }catch(e){}
         }
       }, 500);
@@ -794,7 +807,7 @@ setInterval(()=>{
     pensando=false; callar();
     if(activo){ pintar("escuchando","te escucho…","");
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
-      else if(SR){ try{ rec.start(); activoRec=true; }catch(e){} } }
+      else if(SR && !activoRec){ try{ rec.start(); activoRec=true; }catch(e){} } }
   }
 }, 5000);
 

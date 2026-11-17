@@ -2015,3 +2015,20 @@ recien decir; que vayan juntos los procesos". Y: "aplica EGM para pulir".
   trozos emitidos entre 0.45s y 0.76s.
 - NOTA: los filtros de pensar() (muletilla, eco, EGM) NO se aplican en streaming
   (romperian el "en vivo"); el stream es la version cruda por frases.
+
+
+## FIX: PERMISO DE MICRO EN CADA TURNO + CHARLA DUPLICADA (2026-11-14)
+El usuario: "en cada turno me pide permiso de microfono" y "revisa charla me la
+multiplica".
+- BUG 1 (permiso en cada turno): habia TRES lugares que hacian rec.start(): el
+  `finally` de turno(), el `onend` y el WATCHDOG. Un rec.start() sobre un
+  reconocimiento YA arrancado hace que el navegador RE-PIDA permiso. FIX: guardar
+  con `&& !activoRec` en los tres -> solo arranca si NO esta escuchando.
+- BUG 2 (charla duplicada): `cerrarTurno()` se disparaba VARIAS veces (el timer de
+  silencio + los rearmes) -> mandaba la MISMA frase repetida a turno(). FIX: candado
+  `cerrandoTurno` (una sola vez por frase) + en onresult no rearmar el timer si ya
+  estoy cerrando.
+- ADEMAS: la respuesta del stream NO se mostraba en el chat. Ahora se ve en UNA
+  burbuja que se va llenando (primeraBurbuja) a medida que llegan los trozos.
+- PROBADO: el endpoint /texto_stream devuelve 1 delta correcto (no duplica); la
+  pagina sirve cerrandoTurno y primeraBurbuja.
