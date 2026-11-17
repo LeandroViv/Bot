@@ -524,11 +524,7 @@ function _reproducirBuffer(buf){
     _vozFuentes.push(src);
     src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); };
     vozActual=src;
-    _hablandoOn();
-    // Vera EMPEZO a hablar: cierro el SR (eco imposible) y abro el medidor de
-    // barge-in (AEC: solo te oye a vos).
-    if(rec){ try{ rec.onresult=null; rec.onend=null; rec.onerror=null; rec.stop(); }catch(e){} rec=null; activoRec=false; }
-    _bargeInArrancar();
+    _hablandoOn();   // marca "hablando". El SR queda ABIERTO (para el barge-in).
   }catch(e){ log("reproducirBuffer fallo: "+e.message); }
   return Promise.resolve();
 }
@@ -640,93 +636,29 @@ async function arrancarMicro(){
 // UNICO lugar que marca "Vera hablando": cierra el reconocimiento (eco imposible)
 // y arranca el medidor de barge-in (AEC). Centralizarlo evita OLVIDARSE un camino
 // (era el bug: el saludo iba por otro lado y no cerraba el SR).
+// UNICO lugar que marca "Vera hablando". NO cierra el SR: el oido tiene que
+// quedar ABIERTO para poder detectar tu INTERRUPCION (barge-in por texto).
 function _hablandoOn(){
   if(hablando) return;
-  _hablandoOn();
-  if(rec){ try{ rec.onresult=null; rec.onend=null; rec.onerror=null; rec.stop(); }catch(e){} rec=null; activoRec=false; }
-  _bargeInArrancar();
+  hablando=true; pintar("hablando","hablando…");
 }
-
-// Vera CALLO: bajo el flag y paro el medidor (el SR lo reabre el turno).
-function _hablandoOff(){
-  hablando=false;
-  _bargeInParar();
-}
-// ---- BARGE-IN POR VOLUMEN (con CANCELACION DE ECO) ----
-// ARQUITECTURA (la que resuelve el conflicto eco<->barge-in):
-//   * Mientras Vera HABLA: el reconocimiento (SR) esta CERRADO (eco imposible) y
-//     corre ESTE medidor: un stream con echoCancellation -> oye SOLO tu voz (la de
-//     Vera la cancela el navegador) -> si hablas fuerte, interrumpis.
-//   * Cuando Vera CALLA: paro el medidor y ABRO el reconocimiento (escucha normal).
-//   Asi el SR y el medidor NUNCA usan el micro a la vez (no se roban).
-// MEDIDOR DE BARGE-IN: se abre UNA VEZ al iniciar la llamada y queda vivo TODO
-// el llamado. Antes se abria/cerraba por frase: getUserMedia tarda ~300ms y,
-// cuando estaba listo, Vera ya habia terminado -> el barge-in nunca llegaba.
-// Se ACTIVA solo cuando Vera habla (flag `_biActivo`) y se DESACTIVA cuando calla
-// (para no competir con el reconocimiento).
-let _biStream=null, _biAn=null, _biAlto=0, _biCtx=null, _biActivo=false, _biPico=0;
-async function _bargeInArrancar(){
-  if(_biAn){ _biActivo=true; return true; }
-  try{
-    _biStream = streamPerm || await navigator.mediaDevices.getUserMedia(
-      {audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
-    streamPerm = _biStream;   // el resto reusa ESTE stream (un solo permiso)
-    _biCtx=desbloquearVoz();
-    if(_biCtx.state==="suspended"){ try{ await _biCtx.resume(); }catch(e){} }
-    const fuente=_biCtx.createMediaStreamSource(_biStream);
-    _biAn=_biCtx.createAnalyser(); _biAn.fftSize=1024;
-    fuente.connect(_biAn);
-    _biActivo=true;
-    _bargeInMirar();
-    return true;
-  }catch(e){ log("barge-in no disponible: "+e.message); return false; }
-}
-// Vera CALLO: desactivo la DETECCION (pero dejo el stream abierto).
-function _bargeInParar(){
-  // DIAGNOSTICO: cuanto llego a oir el medidor mientras Vera hablaba.
-  if(_biActivo && _biPico>0){ log("barge-in: pico de volumen oido = "+_biPico.toFixed(3)); }
-  _biActivo=false; _biAlto=0; _biPico=0;
-}
-// Fin de la llamada: ahi SI libero el micro.
-function _bargeInSoltar(){
-  _biActivo=false; _biAlto=0;
-  if(_biStream){ try{ _biStream.getTracks().forEach(t=>t.stop()); }catch(e){} _biStream=null; }
-  _biAn=null;
-}
-function _bargeInMirar(){
-  if(!_biAn) return;
-  const buf=new Uint8Array(_biAn.fftSize);
-  const paso=()=>{
-    if(!activo || !_biAn) return;
-    try{
-      if(_biActivo && _biAn){
-        _biAn.getByteTimeDomainData(buf);
-        let s=0; for(let k=0;k<buf.length;k++){ const v=(buf[k]-128)/128; s+=v*v; }
-        const rms=Math.sqrt(s/buf.length);
-        if(rms>_biPico) _biPico=rms;                 // diagnostico
-        if(rms>0.06){ _biAlto++; } else { _biAlto=Math.max(0,_biAlto-1); }
-        // Racha de ~100ms (3 x 33ms) -> interrupcion.
-        if(_biAlto>=3 && !_interrumpido){
-          _biAlto=0;
-          log("barge-in: te escucho, me callo (rms="+rms.toFixed(3)+")");
-          _interrumpir();
-        }
-      }
-    }catch(e){}
-    setTimeout(paso, 33);
-  };
-  paso();
-}
-// Me interrumpieron: corto la voz, ABORTO el pedido en curso y vuelvo a escuchar.
+function _hablandoOff(){ hablando=false; }
+// ---- BARGE-IN ----
+// OJO (error repetido): NO se puede pedir `getUserMedia` APARTE para medir
+// volumen -> LE ROBA EL MICRO al reconocimiento (Web Speech) -> "falla en
+// escuchar". El barge-in se detecta con el PROPIO reconocimiento: mientras Vera
+// habla, si llega TEXTO TUYO (que NO sea eco) -> interrupcion.
+function _bargeInArrancar(){ return true; }
+function _bargeInParar(){}
+function _bargeInSoltar(){}
+// Me interrumpieron: corto la voz y ABORTO el pedido en curso.
 function _interrumpir(){
   _interrumpido=true;
   try{ callar(); }catch(e){}
   try{ if(_streamCtl){ _streamCtl.abort(); _streamCtl=null; } }catch(e){}
   pensando=false;
-  // Ahora que Vera CALLO: paro el medidor y ABRO el reconocimiento (para escucharte).
-  _bargeInParar();
   sordoHasta=0;
-  if(activo && !mudo){ _oidoOn(); }
+  if(activo && !mudo && !activoRec){ _oidoOn(); }
   silencioTimer = setTimeout(cerrarTurno, 1400);
   pintar("escuchando","te escucho…","");
 }
@@ -802,10 +734,20 @@ function armarRec(){
       if(res.isFinal) _fin.push(res[0].transcript); else _int.push(res[0].transcript);
     }
     const _oigo=_fin.join(" ").trim(), _inter=_int.join(" ").trim();
-    // El SR solo esta ABIERTO cuando Vera NO habla (mientras habla lo cerramos y
-    // el barge-in lo hace el medidor de volumen). Asi que aca es SIEMPRE tu voz.
-    // Igual dejo la guarda por las dudas (si llega eco, lo descarto).
-    if(hablando || pensando || _vozSonando()) return;
+    const _todo=(_oigo+" "+_inter).trim();
+    // EN TURNO (Vera habla/piensa): el SR esta ABIERTO para detectar INTERRUPCION.
+    if(hablando || pensando || _vozSonando()){
+      if(_esEco(_todo)) return;               // eco de Vera -> ignoro
+      const _w=_normTxt(_todo).split(" ").filter(Boolean);
+      if(_w.length>=2 && !_interrumpido){     // TEXTO TUYO -> me interrumpio
+        log("barge-in: te escucho, me callo");
+        _interrumpido=true;
+        setTimeout(()=>_interrumpir(), 0);
+        dichoAcum=_todo;
+      }
+      return;
+    }
+    // FUERA del turno: flujo normal.
     dichoAcum = _unirFinales(_fin);
     if(_esEco(dichoAcum+" "+_inter)){ _ecoIgnorados++; dichoAcum=""; return; }
     vivo((dichoAcum+" "+_inter).trim());
@@ -842,13 +784,11 @@ function cerrarTurno(){
 }
 
 function pararOido(){
-  // CIERRO el reconocimiento mientras Vera habla: asi NO puede capturar SU voz
-  // (eco imposible, de raiz). El BARGE-IN lo hace el medidor de volumen aparte
-  // (con AEC), que corre justo en este momento. Cuando Vera calla, se reabre.
+  // NO cierro el SR: lo necesito ABIERTO para detectar tu INTERRUPCION. El eco de
+  // Vera se filtra por TEXTO (`_esEco`). Solo limpio lo acumulado.
   if(silencioTimer){ clearTimeout(silencioTimer); silencioTimer=null; }
   dichoAcum="";
   vivoFin();
-  if(rec){ try{ rec.onresult=null; rec.onend=null; rec.onerror=null; rec.stop(); }catch(e){} rec=null; activoRec=false; }
 }
 
 // --- Oido por MediaRecorder -> Whisper LOCAL del servidor (Android) ---
