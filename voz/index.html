@@ -482,9 +482,35 @@ async function arrancarMicro(){
   // el micro aparte: el reconocimiento maneja su propio permiso.
   const _os = ($('oidosel')||{}).value || "auto";
   if(_os === "servidor"){ await arrancarMicroServidor(); return; }
-  if(_os === "navegador" && SR){ armarRec(); _oidoOn(); return; }
-  if(SR){ armarRec(); _oidoOn(); return; }
+  if(SR){
+    // PERMISO UNA VEZ: pedimos el micro UNA vez (dentro del gesto), lo SOLTAMOS
+    // enseguida (no lo dejamos tomado) y marcamos el sitio como autorizado. Con
+    // el permiso concedido a nivel SITIO, los rec.start() del reconocimiento ya
+    // NO vuelven a pedirlo. (Si ya estaba autorizado, no hace nada.)
+    await _calentarPermiso();
+    armarRec();
+    _oidoOn();
+    return;
+  }
   await arrancarMicroServidor();
+}
+
+// PERMISO UNA VEZ: pide el microfono (dentro del gesto) y lo SUELTA al toque.
+// Asi el sitio queda AUTORIZADO (permiso a nivel sitio) y el reconocimiento ya
+// no vuelve a pedirlo. Se hace UNA sola vez por sesion.
+let _permCalentado=false;
+async function _calentarPermiso(){
+  if(_permCalentado) return;
+  _permCalentado=true;
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    // Lo suelto enseguida: el reconocimiento necesita el micro libre.
+    st.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} });
+    pill($('pOido'),$('pOidoT'),"micro ok","ok");
+  }catch(e){
+    log("permiso micro: "+e.message);
+    pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
+  }
 }
 
 // Barge-in por volumen OPCIONAL (escritorio). Pide el micro en SEGUNDO PLANO,
