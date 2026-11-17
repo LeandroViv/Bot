@@ -478,11 +478,21 @@ async function arrancarMicro(){
   // bloqueaba en el telefono (y encima tumbaba el reconocimiento). Asi que en
   // el camino normal NO pedimos el micro: arrancamos el oido, como la agenda.
   if(SR){
+    // CLAVE: pedimos el micro UNA VEZ aca (dentro del gesto) y lo MANTENEMOS
+    // ABIERTO. Con el stream vivo, el permiso queda concedido -> los rearmes de
+    // rec.start() YA NO vuelven a pedir permiso.
+    try{
+      if(!streamPerm){
+        streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
+          echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+      }
+      pill($('pOido'),$('pOidoT'),"micro ok","ok");
+    }catch(e){
+      log("sin micro: "+e.message);
+      pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
+    }
     armarRec();
     _oidoOn();
-    // SIEMPRE volvemos si hay Web Speech. NUNCA caemos al oido del SERVIDOR (que
-    // hace getUserMedia = PIDE PERMISO). Antes, si _oidoOn() no arrancaba (Vera
-    // hablando/pensando), caia al servidor -> permiso cada vez. ESO era.
     return;
   }
   // SOLO si el navegador NO tiene Web Speech -> oido del servidor (Whisper).
@@ -595,9 +605,9 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // COMO LA AGENDA: NO rearmo aca. Rearmar en onend es lo que hacia que Chrome
-    // Android RE-PIDA permiso (cada rec.start() = permiso nuevo). Se vuelve a
-    // arrancar SOLO al empezar TU turno, en un unico lugar.
+    // Chrome Android corta el reconocimiento solo cada tanto. Lo REARMO (es
+    // seguro: el stream vive -> NO re-pide permiso).
+    if(activo && !pensando && !hablando){ setTimeout(()=>{ _oidoOn(); }, 300); }
   };
   rec=r;
 }
@@ -806,6 +816,7 @@ async function turno(texto){
       // Chrome Android PIDA PERMISO de nuevo. El reconocimiento sigue vivo (no lo
       // paramos), asi que no hace falta rearmarlo.
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
+      else if(SR){ setTimeout(()=>{ if(activo && !pensando) _oidoOn(); }, 400); }
     }
   }
 }
