@@ -616,17 +616,11 @@ async function arrancarMicro(){
 // eco de lo que ella dijo), es una INTERRUPCION -> la corto y te escucho.
 // En onresult: si estamos hablando/pensando y el texto NO es eco -> interrumpir.
 function _bargeInResultado(txt){
-  if(!txt) return false;
-  if(_interrumpido) return false;   // ya interrumpio en este turno: no repetir
-  if(!(hablando || pensando || _vozSonando())) return false;
-  // Si es eco de lo que dije, NO es interrupcion (lo maneja el filtro de eco).
-  if(_esEco(txt)) return false;
+  if(!txt || _interrumpido) return false;   // ya interrumpio: no repetir
   const w=_normTxt(txt).split(" ").filter(Boolean);
-  if(w.length<2) return false;   // 2+ palabras: no me interrumpo por un ruido
+  if(w.length<2) return false;               // 2+ palabras: no me corto por ruido
   log("barge-in: te escucho, me callo");
-  // DIFERIDO: no toco el reconocedor DESDE SU PROPIO evento (se pisaria). Corto la
-  // voz y rearmo en el proximo tick.
-  setTimeout(()=>_interrumpir(), 0);
+  setTimeout(()=>_interrumpir(), 0);         // diferido (no toco el SR en su evento)
   return true;
 }
 // (compat: ya no se usa, pero por si algo lo llama)
@@ -676,10 +670,10 @@ function _unirFinales(partes){
 // GUARDA anti-bucle: no rearmar mas de una vez cada 400ms.
 let _ultimoArmado=0;
 function _oidoOn(){
-  if(!SR || activoRec || pensando || hablando) return false;
-  // NO arranco si hay audio de Vera SONANDO: el reconocedor capturaria SU voz
-  // (eco). Con el gapless el audio sigue sonando despues del turno.
-  if(_vozSonando()) return false;
+  // OJO: NO bloqueo por `pensando`/`hablando`/`_vozSonando()`. El oido tiene que
+  // quedar ABIERTO mientras Vera habla, si no NO puedo detectar tu INTERRUPCION
+  // (barge-in). El eco de ella se filtra por TEXTO (`_esEco`).
+  if(!SR || activoRec || mudo) return false;
   const ahora=Date.now();
   if(ahora-_ultimoArmado < 400) return false;
   _ultimoArmado=ahora;
@@ -708,32 +702,28 @@ function armarRec(){
   r.interimResults=true;
   r.onstart=()=>{ activoRec=true; pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
-    // Junto lo transcripto (final + interino) SIEMPRE, para poder decidir.
+    // Junto lo transcripto (final + interino) para decidir.
     const _fin=[], _int=[];
     for(let i=0;i<ev.results.length;i++){
       const res=ev.results[i];
       if(res.isFinal) _fin.push(res[0].transcript); else _int.push(res[0].transcript);
     }
-    const _oigoRaw=(_fin.join(" ")+" "+_int.join(" ")).trim();
-    // BARGE-IN: si Vera esta hablando/piensa y lo que llega NO es eco -> me
-    // interrumpio. La corto y le paso el texto para que siga la charla.
-    if(_bargeInResultado(_oigoRaw)){
-      dichoAcum=_oigoRaw;   // lo que dijiste, para el turno
-      return;
+    const _oigo=_fin.join(" ").trim(), _inter=_int.join(" ").trim();
+    const _todo=(_oigo+" "+_inter).trim();
+    const enTurno=(hablando || pensando || _vozSonando());
+
+    if(enTurno){
+      // Estamos en un turno (Vera habla/piensa). El micro esta ABIERTO para
+      // detectar si INTERRUMPIS. Si lo que llega es ECO de Vera, lo ignoro.
+      if(_esEco(_todo)) return;
+      if(_bargeInResultado(_todo)){ dichoAcum=_todo; return; }
+      return;   // fragmento suelto mientras Vera habla: no hago nada
     }
-    // ECO: ignorar mientras Vera habla/piensa, un rato despues (su voz llega con
-    // RETRASO) o si hay audio agendado SONANDO. ADEMAS limpio lo acumulado y el
-    // timer: si entro eco, no quiero que se sume al turno ni que dispare un cierre
-    // con texto que no es mio.
-    if(hablando || pensando || Date.now() < sordoHasta || _vozSonando()){
-      if(hablando || _vozSonando()){ _ecoIgnorados++; if(silencioTimer){clearTimeout(silencioTimer); silencioTimer=null;} dichoAcum=""; }
-      return;
-    }
-    const finales=_fin, interino=_int.join(" ");
-    dichoAcum = _unirFinales(finales);
-    // ECO POR TEXTO: si lo que "escucho" es lo que acabo de decir, lo tiro.
-    if(_esEco(dichoAcum+" "+interino)){ _ecoIgnorados++; dichoAcum=""; return; }
-    vivo((dichoAcum+" "+interino).trim());
+
+    // FUERA del turno: flujo normal (lo que decis vos).
+    dichoAcum = _unirFinales(_fin);
+    if(_esEco(dichoAcum+" "+_inter)){ _ecoIgnorados++; dichoAcum=""; return; }
+    vivo((dichoAcum+" "+_inter).trim());
     if(silencioTimer) clearTimeout(silencioTimer);
     silencioTimer = setTimeout(cerrarTurno, 1400);
   };
@@ -748,11 +738,9 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // El navegador CORTA el reconocimiento solo (por silencio o por tiempo). Lo
-    // rearmo con un objeto NUEVO, salvo que Vera este hablando/pensando (ahi no
-    // hay que escuchar: es el eco). Si queda en pensando/hablando, el turno se
-    // encarga de rearmar al terminar (ver el `finally` de turno()).
-    if(activo && !pensando && !hablando && !mudo){ setTimeout(_oidoOn, 200); }
+    // El navegador CORTA el reconocimiento solo. Lo rearmo SIEMPRE (tambien
+    // durante el turno): el oido tiene que estar ABIERTO para poder interrumpir.
+    if(activo && !mudo){ setTimeout(_oidoOn, 150); }
   };
   rec=r;
 }
