@@ -46,9 +46,11 @@ def _url_llamada():
 
 
 def _teclado():
+    # `url` (NO `web_app`): abre en CHROME (Custom Tabs), que RECUERDA el permiso
+    # de microfono. El `web_app` abre en el webview de Telegram, que lo re-pide.
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("\U0001F4DE Atender llamada de Vera",
-                             web_app=WebAppInfo(url=_url_llamada()))
+                             url=_url_llamada())
     ]])
 
 

@@ -28,9 +28,10 @@ def _teclado(motivo=None):
     url = f"{MINIAPP}{sep}saluda=1"
     if motivo:
         url += "&motivo=" + urllib.parse.quote(motivo[:200])
+    # `url` (NO `web_app`): abre en CHROME (recuerda el permiso de microfono).
     return {"inline_keyboard": [[
         {"text": "\U0001F4DE Atender llamada de Vera",
-         "web_app": {"url": url}}]]}
+         "url": url}]]}
 
 
 def _post(metodo, campos, archivos=None):
