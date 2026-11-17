@@ -2461,3 +2461,14 @@ El usuario: "si hacelo che; continua con pausa".
 - MEDIDO: cola muda 300-500ms -> 70-116ms.
 - Se aplica en `sintetizar_edge` justo antes de armar el WAV (afecta a /decir,
   /texto_stream y /probar_voz).
+
+
+## PAUSAS SOLO EN PUNTUACION (2026-11-17)
+El usuario: "que las pausas sean en puntos y comas; ahora las mete en una parte
+cualquiera".
+- CAUSA: el corte de frase era a los 40 chars o al ultimo espacio -> la pausa
+  caia EN MEDIO de una idea.
+- FIX (en `/texto_stream`): corto SOLO en puntuacion (. ? ! , ; : \n), buscando
+  de atras hacia adelante. TOPE de seguridad: si pasa de 180 chars sin puntuacion
+  (modelo que no puntua), corto en el ultimo espacio (>=60) para no perder el
+  "en vivo". TESTEADO: 3 pedidos, TODOS los cortes en puntuacion.
