@@ -114,7 +114,9 @@
  .llamada .ring2{display:none}
  #log{width:100%;max-width:620px;font-size:10.5px;color:#5a6472;white-space:pre-wrap;
       font-family:ui-monospace,Menlo,monospace;max-height:80px;overflow:auto}
-</style></head><body>
+</style>
+<script src="/oido_gpu.js"></script>
+</head><body>
 
 <!-- Pantalla de LLAMADA ENTRANTE: suena el ring y atendés tocando Atender -->
 <div class="llamada oculto" id="llamada">
@@ -466,6 +468,18 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 // Ahi usamos el oido del SERVIDOR (MediaRecorder -> whisper). En compu, el del
 // navegador (instantaneo y preciso).
 const ES_ANDROID = /Android/i.test(navigator.userAgent);
+// OIDO POR WEBGPU: si el navegador tiene WebGPU, Whisper corre en la GPU local
+// (mucho mas confiable que Web Speech, que en Android se corta y transcribe mal).
+let oidoGPU=null, usarGPU=false;
+(async ()=>{
+  try{
+    if(navigator.gpu && window.OidoGPU){
+      oidoGPU=window.OidoGPU.nuevo();
+      usarGPU=true;
+      log("oido WebGPU disponible");
+    }
+  }catch(e){ log("sin WebGPU: "+e.message); }
+})();
 const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
@@ -488,6 +502,20 @@ async function arrancarMicro(){
     pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
   }
 
+  // WEBGPU: Whisper en la GPU del navegador (lo mas confiable). Si el celu tiene
+  // WebGPU, va por aca y listo (no se corta ni re-pide permiso).
+  if(usarGPU && hayMicro){
+    try{
+      if(!oidoGPU.listo){
+        pintar("pensando","cargando oido…","warn");
+        await oidoGPU.cargar();
+      }
+      await oidoGPU.empezar(txt=>{ if(txt && !pensando) turno(txt); });
+      pill($('pOido'),$('pOidoT'),"oido GPU","ok");
+      pintar("escuchando","te escucho…");
+      return;
+    }catch(e){ log("oido GPU fallo: "+e.message); usarGPU=false; }
+  }
   // ANDROID/WEBVIEW: oido del SERVIDOR (Whisper). Es ESTABLE; el reconocimiento
   // del navegador en Android se corta solo y re-pide permiso (eso era lo "raro").
   if((ES_ANDROID || ES_WEBVIEW) && hayMicro){

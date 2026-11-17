@@ -3043,6 +3043,13 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, f.read(), tipo)
             except OSError:
                 self._enviar(404, json.dumps({"error": "no encontre el tono"}))
+        elif ruta in ("/oido_gpu.js", "/oido_gpu"):
+            # El OIDO por WebGPU (Whisper en el navegador). Se sirve como JS.
+            try:
+                with open(os.path.join(AQUI, "oido_gpu.js"), "rb") as f:
+                    self._enviar(200, f.read(), "text/javascript; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre oido_gpu.js")
         elif ruta == "/vivo":
             # LATIDO explicito del celu (y consulta del estado).
             try:

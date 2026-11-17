@@ -2044,3 +2044,24 @@ El usuario: "que me pida permiso al principio y listo" y "anda raro en android".
   (3) en ESCRITORIO se mantiene el del navegador (instantaneo) + barge-in.
 - Se saco la funcion huerfana `_bargeInVolumenOpcional` (ya no se usa).
 - El barge-in en Android lo hace el analizador del oido del servidor.
+
+
+## OIDO POR WEBGPU (Whisper en el navegador) (2026-11-14)
+El usuario: "tengo webgpu aplicalo; falla en escucharme".
+- CAUSA del "falla en escucharme": el reconocimiento del NAVEGADOR (Web Speech)
+  en Android se corta, re-pide permiso y transcribe mal (visto en el log: el
+  goldfish auditivo marcaba ok=False con texto basura). El oido del SERVIDOR
+  (Whisper) tambien daba transcripciones raras.
+- NUEVO `voz/oido_gpu.js`: Whisper corriendo EN EL NAVEGADOR con la GPU
+  (transformers.js / @xenova/transformers, modelo Xenova/whisper-base,
+  device:"webgpu" si hay navigator.gpu, si no wasm). Graba con AudioContext a
+  16 kHz + ScriptProcessor, corta por SILENCIO (1.2s, umbral rms 0.02) y
+  transcribe. `OidoGPU.nuevo()` -> cargar()/empezar(cb)/parar().
+- Servido en `GET /oido_gpu.js` (nueva ruta en servidor.py).
+- En la pagina: se carga el modulo en el <head>; en `arrancarMicro()`, si hay
+  `navigator.gpu` + hayMicro -> usa el oido GPU (lo mas confiable). Si falla,
+  cae al del servidor. El de escritorio (Web Speech) queda como ultimo recurso.
+- PERMISO: se pide UNA sola vez al arrancar (streamPerm) y el oido GPU reusa el
+  mismo stream.
+- NOTA: el modelo whisper-base se baja la 1ra vez desde el CDN de jsDelivr y
+  queda cacheado en el navegador (useBrowserCache). Requiere internet la 1ra vez.
