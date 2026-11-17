@@ -2113,3 +2113,31 @@ ver lo que digo mientras pronuncio, y eso para los DOS (voz y agenda)".
   mientras hablas). La AGENDA ya escribe el interino en el textarea (onresult).
   Las dos muestran lo que decis mientras lo pronuncias.
 - ANDROID: NO pedir getUserMedia aparte (le roba el micro al reconocimiento).
+
+
+## OIDO: LA SAGA COMPLETA (2026-11-17)
+El usuario queria: oido del NAVEGADOR (Web Speech), permiso UNA vez, que escriba
+mientras habla, que conteste AL CERRAR la frase, y streaming.
+- PERMISO: la Mini App abre en el WEBVIEW de Telegram (permiso DISTINTO a Chrome).
+  CLAVE: la agenda (que anda) crea un objeto SR NUEVO en cada arranque y NO llama
+  getUserMedia. Reutilizar el SR + getUserMedia -> Chrome/webview re-pide permiso.
+  Se sacaron TODOS los getUserMedia del camino del navegador.
+- TEXTO QUE SE MULTIPLICABA: `dichoAcum += ...` acumulaba y Android re-emite los
+  finales -> se duplicaba. FIX: reconstruir desde TODA la lista con `_unirFinales`
+  (idempotente, dedupe por PALABRAS; el EGM aviso que includes() era permisivo).
+- CIERRE DEL TURNO: el VAD por VOLUMEN (umbral fijo 0.02) se rompia con el RUIDO
+  de fondo -> creia que hablabas siempre -> solo cerraba al COLGAR. FIX: umbral
+  ADAPTATIVO (aprende el piso del ruido, umbral = max(0.03, piso*2.2)) + cierre
+  por TEXTO (si el parcial se queda quieto 450ms -> cierra).
+- INMEDIATO: al cerrar, contesta con el TEXTO DEL PARCIAL (no espera Whisper
+  completo, que tarda 10s con small).
+- PARCIAL: endpoint `/oido_parcial`; el cliente manda lo grabado cada 300ms.
+  Con modelo `tiny` tarda ~1.4s (vs 10.7s con `small`). Se agrego
+  `transcribir_rapido()` (tiny) SOLO para el parcial.
+- ALUCINACIONES: Whisper con audio corto/silencio INVENTA ("gracias por ver el
+  video"). Filtro: servidor (min 0.4s + `_es_alucinacion`) y cliente (`_basura`).
+- TRAMPA GRAVE: "Address already in use" -> DOS servidores de voz peleando por el
+  12001. El server "parecia" andar (el viejo respondia) pero el parcial y los
+  cambios NO. Limpiar SIEMPRE: pkill de supervisor_voz + voz/servidor.py antes.
+- PENDIENTE: el usuario quiere el oido del NAVEGADOR (Web Speech, instantaneo) en
+  la MINI APP tambien (hoy ahi usa el del servidor por el tema del permiso).

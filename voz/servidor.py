@@ -1380,6 +1380,45 @@ def _decodificar_a_pcm(audio_bytes):
         return None
 
 
+_whisper_rapido = None
+
+
+def transcribir_rapido(audio_bytes):
+    """Version RAPIDA para la transcripcion SIMULTANEA: usa el modelo 'tiny'
+    (3-4x mas rapido que 'small'). Menos preciso, pero es solo para el texto en
+    vivo; el turno final usa el modelo bueno."""
+    global _whisper_rapido
+    try:
+        import io as _io
+        import wave as _wave
+        import numpy as _np
+        if _whisper_rapido is None:
+            from faster_whisper import WhisperModel
+            _whisper_rapido = WhisperModel("tiny", device="cpu", compute_type="int8")
+        audio = None
+        if audio_bytes[:4] == b"RIFF":
+            with _wave.open(_io.BytesIO(audio_bytes)) as w:
+                sr = w.getframerate()
+                pcm = _np.frombuffer(w.readframes(w.getnframes()), dtype=_np.int16)
+            audio = pcm.astype(_np.float32) / 32768.0
+            if sr != 16000:
+                idx = (_np.arange(int(len(audio) * 16000 / sr)) * sr / 16000).astype(int)
+                audio = audio[idx]
+        else:
+            audio = _decodificar_a_pcm(audio_bytes)
+        if audio is None or len(audio) < 1600:
+            return None
+        segs, _ = _whisper_rapido.transcribe(
+            audio, language="es", beam_size=1, vad_filter=True,
+            condition_on_previous_text=False, no_speech_threshold=0.6,
+            log_prob_threshold=-1.0)
+        texto = " ".join(x.text for x in segs).strip() or None
+        return texto
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [whisper rapido] fallo: {exc!r}")
+        return None
+
+
 def transcribir_local(audio_bytes):
     """Oido local (faster-whisper). SIN TOPES: corre en la CPU propia.
 
@@ -3258,7 +3297,7 @@ class Handler(BaseHTTPRequestHandler):
             # video"...). Solo transcribo si hay >= ~0.6s de audio real.
             if len(wav) >= 4000:
                 try:
-                    txt = transcribir_local(wav) or ""
+                    txt = transcribir_rapido(wav) or ""
                 except Exception as exc:  # noqa: BLE001
                     log(f"parcial fallo: {exc!r}")
                 if txt and _es_alucinacion(txt):

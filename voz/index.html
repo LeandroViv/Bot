@@ -501,7 +501,8 @@ async function arrancarMicro(){
   // (lo pide por la app de Telegram y lo re-pide). Ahi conviene el oido del
   // SERVIDOR: pide el micro UNA vez y listo. En Chrome normal, Web Speech.
   if(_os === "auto"){
-    if(ES_WEBVIEW || ES_ANDROID){ await arrancarMicroServidor(); return; }
+    // Web Speech (el del NAVEGADOR) en TODOS, incluida la Mini App: transcribe
+    // INSTANTANEO (interim), sin modelo ni servidor.
     if(SR){ _oidoOn(); return; }
   }
   await arrancarMicroServidor();
