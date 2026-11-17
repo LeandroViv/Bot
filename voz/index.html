@@ -528,6 +528,30 @@ function _bargeInVolumen(){
 // Prueba el oido del NAVEGADOR en Android/webview. Devuelve true si arranca.
 // Se usa para no perder el "escribe mientras hablas" en el celular (que en la
 // agenda anduvo). Si en ~2.5s no arranco, devolvemos false y va el del servidor.
+// Une los finales SIN duplicar. Android re-emite el mismo final CRECIENDO
+// ("estan" -> "estan dando" -> "estan dando mal"): si el nuevo EMPIEZA con lo
+// que ya tenia, lo REEMPLAZA (crecimiento); si ya esta, lo saltea. Idempotente.
+function _unirFinales(partes){
+  // Comparo por PALABRAS (no por substring: el EGM aviso que includes() es
+  // demasiado permisivo y fusiona cosas que no van).
+  const pal=s=>s.toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g," ").split(/\s+/).filter(Boolean);
+  let out=[];
+  for(const raw of partes){
+    const t=(raw||"").trim(); if(!t) continue;
+    const a=pal(t);
+    if(!a.length) continue;
+    // Si "t" CONTIENE lo que ya tengo (crecimiento), reemplazo.
+    const ojo=out.join(" ");
+    if(a.join(" ").startsWith(ojo) && ojo){ out=a; continue; }
+    // Si ya lo tengo entero (o al reves), salteo.
+    if(out.length>=a.length && a.every((w,i)=>out[i]===w)) continue;
+    // Si no, agrego solo las palabras NUEVAS.
+    let j=0; while(j<a.length && j<out.length && a[j]===out[j]) j++;
+    out=out.concat(a.slice(j));
+  }
+  return out.join(" ").trim();
+}
+
 function armarRec(){
   if(rec) return;
   const r=new SR();
@@ -538,13 +562,17 @@ function armarRec(){
   r.onstart=()=>{ pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
     // Mientras Vera habla, el micro la escucha a ELLA (eco). Se ignora.
-    if(hablando){ dichoAcum=""; return; }
+    if(hablando || pensando){ return; }
+    // RECONSTRUYO desde TODA la lista (IDEMPOTENTE): aunque Android re-emita los
+    // mismos finales, el resultado es siempre el mismo -> no se duplica.
+    const finales=[];
     let interino="";
-    for(let i=ev.resultIndex;i<ev.results.length;i++){
+    for(let i=0;i<ev.results.length;i++){
       const res=ev.results[i];
-      if(res.isFinal) dichoAcum += res[0].transcript + " ";
-      else interino = res[0].transcript;   // el interim repite todo: el ULTIMO
+      if(res.isFinal) finales.push(res[0].transcript);
+      else interino = res[0].transcript;
     }
+    dichoAcum = _unirFinales(finales);
     // EN VIVO: muestro lo que ya dijiste + lo que estas diciendo ahora.
     vivo((dichoAcum+" "+interino).trim());
     // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
