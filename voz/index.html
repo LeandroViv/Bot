@@ -560,13 +560,17 @@ function armarRec(){
   r.onstart=()=>{ pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
     // Mientras Vera habla, el micro la escucha a ELLA (eco). Se ignora.
-    if(hablando){ dichoAcum=""; return; }
+    if(hablando || pensando){ return; }
+    // RECONSTRUYO desde TODA la lista con _unirFinales (IDEMPOTENTE): aunque
+    // Android re-emita los mismos finales, el texto NO se multiplica.
+    const finales=[];
     let interino="";
-    for(let i=ev.resultIndex;i<ev.results.length;i++){
+    for(let i=0;i<ev.results.length;i++){
       const res=ev.results[i];
-      if(res.isFinal) dichoAcum += res[0].transcript + " ";
-      else interino += res[0].transcript;
+      if(res.isFinal) finales.push(res[0].transcript);
+      else interino = res[0].transcript;
     }
+    dichoAcum = _unirFinales(finales);
     // EN VIVO: muestro lo que ya dijiste + lo que estas diciendo ahora.
     vivo((dichoAcum+" "+interino).trim());
     // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
@@ -584,8 +588,9 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // El navegador corta solo cada tanto: lo rearmo mientras siga la llamada.
-    if(activo && !pensando){ setTimeout(()=>{ try{ rec.start(); activoRec=true; }catch(e){} }, 250); }
+    // Rearmo AL TOQUE, en el MISMO tick del evento (un start() desde un timer NO
+    // es gesto -> Chrome Android pide permiso; directo en el evento, no).
+    if(activo && !pensando && !hablando){ _oidoOn(); }
   };
   rec=r;
 }
@@ -827,7 +832,7 @@ async function turno(texto){
       // Chrome Android PIDA PERMISO de nuevo. El reconocimiento sigue vivo (no lo
       // paramos), asi que no hace falta rearmarlo.
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
-      else if(SR){ setTimeout(()=>{ if(activo && !pensando) _oidoOn(); }, 400); }
+      else if(SR && !activoRec){ _oidoOn(); }
     }
   }
 }
