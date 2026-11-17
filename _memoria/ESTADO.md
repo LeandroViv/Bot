@@ -2628,3 +2628,17 @@ necesites ahora" = era el SALUDO de Vera.
 - REGLA: anotar lo que se dice en UN SOLO lugar (dentro de `decir`), no en cada
   llamador (es facil olvidarse uno -> el saludo). Y el eco SIEMPRE con ventana de
   tiempo, si no confunde "mismo tema" con "eco".
+
+
+## ECO: LA VENTANA VENCIA ANTES DE TERMINAR LA FRASE (2026-11-17)
+El usuario: "eco; revisar". Diario: U "en qué te puedo ayudar hoy" = era VERA.
+- CAUSA: `_dichoMarca` se ponia al ARRANQUE de la frase. Con una frase LARGA (el
+  saludo tarda ~6s en sonar), la ventana de 4s VENCIA mientras TODAVIA sonaba ->
+  el micro capturaba el FINAL -> `_esEco` decia "no es eco" -> pasaba como usuario.
+- FIX: al agendar el audio (`_reproducirBuffer`), EXTENDER `_dichoMarca` hasta el
+  FIN del audio: `_dichoMarca=max(_dichoMarca, now+restoMs+400)`. Y `_anotarDicho`
+  ya NO retrocede la marca (usa Math.max).
+- TESTEADO: eco inmediato -> true; FINAL de saludo de 6s (T+5.5) -> true; mismo
+  texto a los 12s (usuario) -> false.
+- REGLA: la ventana de eco se mide desde el FIN del audio, NO desde el arranque de
+  la frase. Si no, las frases largas "vencen" mientras suenan.
