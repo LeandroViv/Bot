@@ -659,7 +659,9 @@ async function arrancarMicroServidor(){
     // silencio real (y 3.5s mientras Vera habla) antes de cerrar el turno.
     // El umbral bajo evita que un silencio con ruido de fondo corte antes.
     const umbral = hablando ? 0.20 : 0.02;
-    const silencioMin = hablando ? 3500 : 2500;
+    // CIERRE DE FRASE: 1.2s de silencio -> te contesta al cerrar (antes 2.5s,
+    // que se sentia como que "no te escuchaba").
+    const silencioMin = hablando ? 3500 : 1200;
     if(rms>umbral){
       hayVoz=true; silencioDesde=0;
       if(hablando){ callar(); log("barge-in"); }
