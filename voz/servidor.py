@@ -93,6 +93,11 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 # Va por threading.local para que la vea toda la cascada sin pasar parametros.
 _EXTRA = threading.local()
 
+# Candado del TTS: el server es MULTIHILO y el streaming pide varias frases casi
+# juntas. edge-tts es un servicio EXTERNO: si lo bombardeamos en paralelo se
+# degrada o falla. Con el candado, una sintesis a la vez (rapido igual).
+_TTS_LOCK = threading.Lock()
+
 # La agenda escucha en 12000 (work-1 publico). Antes el codigo pegaba al 12002
 # (que no existe) -> "Connection refused" -> Vera decia "mira tu agenda".
 AGENDA_URL = os.environ.get("AGENDA_URL", "http://127.0.0.1:12000")
@@ -966,7 +971,11 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
         import edge_tts
         import av as _av
         import numpy as _np
-        mp3 = "/tmp/edge_voz.mp3"
+        # ARCHIVO UNICO POR PEDIDO: el server es MULTIHILO y el streaming pide
+        # varias frases casi juntas. Con un nombre FIJO se pisaban entre si ->
+        # audio corrupto/vacio -> el turno quedaba trabado. Ahora cada pedido
+        # usa su propio archivo (y se borra al final).
+        mp3 = f"/tmp/edge_voz_{uuid.uuid4().hex}.mp3"
         aj = _ajustes(aj_override)
         # TOMO EL PERFIL DEL USUARIO (ritmo y volumen), SIN copiar su timbre.
         # El bot habla con SU voz (Tomas) pero con TU cadencia y tu volumen.
@@ -1033,11 +1042,12 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                 rate = f"{max(-50, min(50, base_pct + fr['rate_extra'])):+d}%"
         except Exception as exc:  # noqa: BLE001
             print(f"  [fraseo] {exc!r}")
-        asyncio.run(edge_tts.Communicate(
-            texto, voz or VOZ_EDGE,
-            rate=rate, volume=vol,
-            pitch=(f"{int(aj.get('pitch_hz', 0)):+d}Hz" if aj.get("pitch_hz")
-                   else os.environ.get("VOZ_PITCH", "+0Hz"))).save(mp3))
+        with _TTS_LOCK:
+            asyncio.run(edge_tts.Communicate(
+                texto, voz or VOZ_EDGE,
+                rate=rate, volume=vol,
+                pitch=(f"{int(aj.get('pitch_hz', 0)):+d}Hz" if aj.get("pitch_hz")
+                       else os.environ.get("VOZ_PITCH", "+0Hz"))).save(mp3))
         cont = _av.open(mp3)
         frames, sr = [], None
         for fr in cont.decode(audio=0):
@@ -1186,6 +1196,12 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
     except Exception as exc:
         print(f"  [edge-tts] fallo: {exc!r}")
         return None
+    finally:
+        # Borro el mp3 temporal del pedido (evita llenar /tmp con el streaming).
+        try:
+            os.remove(mp3)
+        except OSError:
+            pass
 
 
 def _aplicar_cadencia(a, sr, perfil=None, intencion=None):

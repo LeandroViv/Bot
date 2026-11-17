@@ -73,6 +73,8 @@
  .btn.principal svg{width:27px;height:27px}
  .btn.rojo{background:rgba(239,106,94,.15);border-color:rgba(239,106,94,.45);color:var(--err)}
  .btn.off{background:rgba(239,106,94,.12);border-color:rgba(239,106,94,.4);color:var(--err)}
+ .btn.colgar{background:#ef6a5e;color:#1a0704;border:0}
+ .btn.colgar svg{width:24px;height:24px}
 
  .medidas{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
  .celda{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;text-align:center}
@@ -180,8 +182,11 @@
     <button class="btn principal" id="principal" title="Hablar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
     </button>
-    <button class="btn" id="cortar" title="Cortar la voz del agente" disabled>
+    <button class="btn" id="cortar" title="Cortar la voz de Vera" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M22 9l-5 6M17 9l5 6"/></svg>
+    </button>
+    <button class="btn colgar" id="colgar" title="Colgar la llamada" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/><path d="M2 2l20 20"/></svg>
     </button>
   </div>
 </div>
@@ -569,10 +574,19 @@ function _unirFinales(partes){
 
 // UNICO lugar que arranca el reconocimiento. Con CANDADO: si ya esta activo, no
 // hace nada. Asi no se pisan los arranques (que es lo que re-pedia permiso).
+// GUARDA anti-bucle: no rearmar mas de una vez cada 400ms.
+let _ultimoArmado=0;
 function _oidoOn(){
   if(!SR || activoRec || pensando || hablando) return false;
+  const ahora=Date.now();
+  if(ahora-_ultimoArmado < 400) return false;
+  _ultimoArmado=ahora;
   try{
-    if(!rec) armarRec();      // SOLO la primera vez (un unico objeto, vivo)
+    // OBJETO NUEVO CADA VEZ (como la agenda, que es la que anda de verdad).
+    // Reutilizar el MISMO objeto hacía que, tras unos turnos, quedara en un
+    // estado muerto y el oido no volviera a escuchar ("anda un par de turnos y
+    // ahi falla"). La agenda crea uno nuevo en cada arranque y no falla.
+    armarRec();
     rec.start();
     activoRec=true;
     return true;
@@ -582,8 +596,10 @@ function _oidoOn(){
 
 function armarRec(){
   // COMO LA AGENDA: creo un objeto NUEVO en cada arranque (no reutilizo el
-  // mismo). Reutilizar + start() repetido es lo que hace que Chrome Android
-  // vuelva a pedir permiso.
+  // mismo). Reutilizar el mismo objeto lo dejaba en un estado muerto tras unos
+  // turnos -> el oido no volvia a escuchar.
+  // Red de seguridad: si quedo un objeto viejo vivo, lo detengo (sin romper nada).
+  if(rec){ try{ rec.onend=null; rec.onerror=null; rec.stop(); }catch(e){} }
   const r=new SR();
   r.lang="es-AR";
   r.continuous=true;
@@ -616,12 +632,11 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // REARMO EL MISMO objeto (NO lo recreo) para que el oido NUNCA se muera:
-    // asi queda vivo toda la llamada, igual que en la compu. Como dejo el micro
-    // ABIERTO (silenciado), el rearme NO re-pide permiso.
-    if(activo && !pensando && !hablando){
-      setTimeout(()=>{ try{ r.start(); activoRec=true; }catch(e){} }, 150);
-    }
+    // El navegador CORTA el reconocimiento solo (por silencio o por tiempo). Lo
+    // rearmo con un objeto NUEVO, salvo que Vera este hablando/pensando (ahi no
+    // hay que escuchar: es el eco). Si queda en pensando/hablando, el turno se
+    // encarga de rearmar al terminar (ver el `finally` de turno()).
+    if(activo && !pensando && !hablando && !mudo){ setTimeout(_oidoOn, 200); }
   };
   rec=r;
 }
@@ -908,8 +923,10 @@ async function turno(texto){
       // Chrome Android PIDA PERMISO de nuevo. El reconocimiento sigue vivo (no lo
       // paramos), asi que no hace falta rearmarlo.
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
-      // OIDO NAVEGADOR: NO rearmo (cada start() re-pide permiso). El
-      // reconocimiento sigue vivo por continuous=true.
+      // OIDO NAVEGADOR: LO REARMO. Esto es lo que FALTABA: si el reconocimiento
+      // se habia cortado DURANTE el turno (mientras Vera hablaba), el onend no lo
+      // rearmaba y el oido quedaba MUERTO -> "anda un par de turnos y ahi falla".
+      else if(SR && !mudo){ setTimeout(_oidoOn, 250); }
     }
   }
 }
@@ -952,7 +969,7 @@ async function iniciarLlamada(saludar){
     log("no pude abrir el micro: "+e.message);
     pintar("","no pude usar el micrófono","err"); activo=false; return;
   }
-  $('principal').classList.add('rojo'); $('mic').disabled=false; $('cortar').disabled=false;
+  $('principal').classList.add('rojo'); $('mic').disabled=false; $('cortar').disabled=false; $('colgar').disabled=false;
   pintar("escuchando","te escucho…");
   $('timer').textContent="00:00";
   const ini=Date.now();
@@ -983,7 +1000,7 @@ function terminarLlamada(){
   // NO suelto el micro: si lo suelto, la Mini App lo vuelve a pedir al reabrir.
   // (Solo se suelta si el usuario cierra la pagina entera.)
   clearInterval(timer);
-  $('principal').classList.remove('rojo'); $('mic').disabled=true; $('cortar').disabled=true;
+  $('principal').classList.remove('rojo'); $('mic').disabled=true; $('cortar').disabled=true; $('colgar').disabled=true;
   pintar("","llamada cortada","dim");
   pill($('pOido'),$('pOidoT'),"oído listo","");
 }
@@ -1149,6 +1166,7 @@ $('mic').onclick=()=>{
          mudo?"micrófono en silencio":"te escucho…", mudo?"warn":"");
 };
 $('cortar').onclick=()=>{ callar(); log("cortaste la voz de Vera"); };
+$('colgar').onclick=()=>{ terminarLlamada(); log("colgaste la llamada"); };
 $('enviar').onclick=()=>{ const t=$('texto').value.trim(); if(!t) return; $('texto').value=""; turno(t); };
 $('texto').addEventListener('keydown',e=>{ if(e.key==="Enter") $('enviar').click(); });
 
