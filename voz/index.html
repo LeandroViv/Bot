@@ -479,13 +479,11 @@ async function arrancarMicro(){
   // el camino normal NO pedimos el micro: arrancamos el oido, como la agenda.
   if(SR){
     armarRec();
-    try{ rec.start(); activoRec=true; }
-    catch(e){ log("no pude arrancar el oido del navegador: "+e.message); rec=null; }
+    _oidoOn();
     if(activoRec){
       // Barge-in por volumen: solo en ESCRITORIO. En el celular NO pedimos el
       // micro (es justo lo que rompia todo). El oido sigue andando igual.
-      if(!ES_ANDROID && !ES_WEBVIEW) _bargeInVolumenOpcional();
-      return;
+      return;   // NO pedimos el micro aparte: el reconocimiento ya tiene el suyo
     }
   }
   // Sin soporte (o no arranco) -> oido del SERVIDOR (Whisper), que si necesita el micro.
@@ -552,6 +550,14 @@ function _unirFinales(partes){
   return out.join(" ").trim();
 }
 
+// UNICO lugar que arranca el reconocimiento. Con CANDADO: si ya esta activo, no
+// hace nada. Asi no se pisan los arranques (que es lo que re-pedia permiso).
+function _oidoOn(){
+  if(!SR || !rec || activoRec || pensando || hablando) return false;
+  try{ rec.start(); activoRec=true; return true; }
+  catch(e){ activoRec=false; return false; }
+}
+
 function armarRec(){
   if(rec) return;
   const r=new SR();
@@ -590,8 +596,9 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // El navegador corta solo cada tanto: lo rearmo mientras siga la llamada.
-    if(activo && !pensando){ setTimeout(()=>{ try{ rec.start(); activoRec=true; }catch(e){} }, 250); }
+    // El navegador corta solo cada tanto. Lo rearmo SOLO si sigue la llamada y es
+    // TU turno (no mientras Vera habla/piensa). Un solo lugar lo arranca.
+    if(activo && !pensando && !hablando){ setTimeout(()=>{ _oidoOn(); }, 300); }
   };
   rec=r;
 }
@@ -601,7 +608,7 @@ function cerrarTurno(){
   dichoAcum="";
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
   if(txt && !pensando) turno(txt);
-  else if(activo && !activoRec){ try{ rec.start(); activoRec=true; }catch(e){} }
+  else if(activo){ _oidoOn(); }
 }
 
 function pararOido(){
@@ -802,7 +809,7 @@ async function turno(texto){
           // Android: volver a grabar (el oido del servidor).
           try{ empezarGrabacion(); }catch(e){}
         }else if(SR){
-          try{ rec.start(); activoRec=true; }catch(e){}
+          _oidoOn();
         }
       }, 500);
     }
@@ -822,7 +829,7 @@ setInterval(()=>{
     pensando=false; callar();
     if(activo){ pintar("escuchando","te escucho…","");
       if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
-      else if(SR){ try{ rec.start(); activoRec=true; }catch(e){} } }
+      else if(SR){ _oidoOn(); } }
   }
 }, 5000);
 
@@ -1006,7 +1013,7 @@ $('principal').onclick=async()=>{
 $('mic').onclick=()=>{
   mudo=!mudo;
   if(mudo){ pararOido(); }
-  else if(SR){ try{ rec.start(); activoRec=true; }catch(e){} }
+  else if(SR){ _oidoOn(); }
   $('mic').classList.toggle('off',mudo);
   pintar($('stage').className.includes('hablando')?"hablando":"escuchando",
          mudo?"micrófono en silencio":"te escucho…", mudo?"warn":"");
