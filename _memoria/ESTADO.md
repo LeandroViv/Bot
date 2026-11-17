@@ -2841,3 +2841,25 @@ critiquen mutuamente; eso en apk, bots y la agenda". + "colectivo el agente".
   nvidia-nim (NVIDIA_API_KEY). ollama necesita el TAG. openrouter pide credito.
   Tiene un tool `swarm` PROPIO (coordina workers) que podriamos usar en vez de
   lanzar procesos a mano (PENDIENTE de explorar).
+
+
+## GOLDFISH ESPONTANEOS + GATILLO AUTOMATICO + WEB POR ANGULO (2026-11-17)
+El usuario: "que los goldfish sean espontaneos con nombre y acceso web segun el
+asunto; que se active automaticamente en cualquier cosa que amerite pensar; ponele
+en economia que surjan los espontaneos en paneles con consenso interno que debaten".
+- GATILLO AUTOMATICO: `egm._amerita_pensar(texto, respuesta)` reemplaza al viejo
+  `_vale_revisar` (que solo miraba agenda). Se activa SOLO si: (a) el tema necesita
+  criterio (ECONOMIA/plata, decisiones, codigo, datos, salud, legal, estudio), (b)
+  el usuario pide opinion/analisis, o (c) la respuesta es larga (>260 chars).
+- WEB POR ANGULO: cada goldfish busca SU consulta (segun su persona) y usa SOLO ese
+  material -> antes todos veian el mismo y repetian la misma critica.
+- CONSENSO INTERNO: el panel cierra con "en que coincide y que corregir" antes de
+  corregir la respuesta (capa colectiva).
+- NOMBRES: los goldfish ya se generan solos con nombre+persona por tema (Elephant).
+- PROBADO (economia: "plazo fijo o dolares con la inflacion?"):
+  `_amerita_pensar`=True; surgieron Analista Financiero Experto, Inversor
+  Conservador, Especialista en Riesgo Cambiario, Planificador de Objetivos,
+  Psicólogo Financiero; 12 criticas + debate; correccion concreta (UVA vs dolares).
+- TRAMPA: con panel grande se saturan los TOPES 429 de NVIDIA (los proveedores
+  gratis tienen tope POR MODELO y el egm ya rota, pero se agota). El consenso
+  interno no se vio en el test por eso (no por codigo).
