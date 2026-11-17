@@ -483,7 +483,7 @@ const ES_ANDROID = /Android/i.test(navigator.userAgent);
 const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
-let hayVoz=false, silencioDesde=0, usandoServidor=false, _grabDesde=0;
+let hayVoz=false, silencioDesde=0, usandoServidor=false, _grabDesde=0, _piso=0;
 
 async function arrancarMicro(){
   // LA DIFERENCIA CON LA AGENDA (que en el celular SI anda): la agenda NUNCA
@@ -658,10 +658,12 @@ async function arrancarMicroServidor(){
     // PACIENTE: si haces una pausa para pensar, NO corta. Espera 2.5s de
     // silencio real (y 3.5s mientras Vera habla) antes de cerrar el turno.
     // El umbral bajo evita que un silencio con ruido de fondo corte antes.
-    const umbral = hablando ? 0.20 : 0.02;
-    // CIERRE DE FRASE: 1.2s de silencio -> te contesta al cerrar (antes 2.5s,
-    // que se sentia como que "no te escuchaba").
-    const silencioMin = hablando ? 3500 : 1200;
+    // CIERRE POR VOZ con UMBRAL ADAPTATIVO: aprendo el RUIDO de fondo (piso) y
+    // cierro cuando tu voz CAE respecto de ese piso. Antes el umbral fijo (0.02)
+    // lo rompia el ruido -> solo cerraba al colgar.
+    if(!_piso || rms < _piso) _piso = _piso ? (_piso*0.95 + rms*0.05) : rms;
+    const umbral = hablando ? 0.20 : Math.max(0.03, _piso * 2.2);
+    const silencioMin = hablando ? 3500 : 1000;
     if(rms>umbral){
       hayVoz=true; silencioDesde=0;
       if(!_grabDesde) _grabDesde=ahoraMs;
@@ -699,7 +701,7 @@ let _vivoTimer=null, _vivoBusy=false, _ultimoTxt="", _ultimoCambio=0, _cerradoPo
 function _enVivoArrancar(){
   _enVivoParar();
   _ultimoTxt=""; _ultimoCambio=0;
-  _vivoTimer=setInterval(_enVivoPaso, 500);
+  _vivoTimer=setInterval(_enVivoPaso, 300);
 }
 function _enVivoParar(){ if(_vivoTimer){ clearInterval(_vivoTimer); _vivoTimer=null; } }
 async function _enVivoPaso(){
@@ -717,7 +719,7 @@ async function _enVivoPaso(){
     }
     // CIERRE POR TEXTO (no por volumen: el ruido de fondo rompia el VAD).
     // Si ya hay texto y se quedo QUIETO 1.6s -> cerre el turno.
-    if(_ultimoTxt && _ultimoCambio && (Date.now()-_ultimoCambio) > 1600){
+    if(_ultimoTxt && _ultimoCambio && (Date.now()-_ultimoCambio) > 1000){
       _enVivoParar();
       _cerradoPorTexto=_ultimoTxt;
       cortarGrabacion();
