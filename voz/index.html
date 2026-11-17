@@ -853,7 +853,7 @@ async function turno(texto){
     let resp="";
     // STREAMING: pido la respuesta por TROZOS y la VOY DICIENDO a medida que
     // llega (pensar y decir juntos), en vez de esperar toda la respuesta.
-    let primera=true, primeraBurbuja=true, _acumVoz="";
+    let primera=true, primeraBurbuja=true, _acumVoz="", _revisarAlFinal=false;
     const cola=[];        // frases a decir
     let diciendo=false;
     // LIMPIEZA PARA LA VOZ: el TTS lee LITERAL. Saco markdown (**negrita**,
@@ -901,6 +901,13 @@ async function turno(texto){
               }catch(e){}
               continue;   // el centinela no es texto de la respuesta
             }
+            // CENTINELA de REVISION: lo que ya dije esta bien dicho, pero el
+            // goldfish lo revisa. Si lo corrige, digo "che, me corrijo" + la
+            // version corregida (no espero: primero tiro lo que me sale).
+            if(d.delta.indexOf("\u0000REVISAR")>=0){
+              _revisarAlFinal=true;
+              continue;
+            }
             resp+=d.delta;
             if(primera){ med.cerebro=(ahora()-a)/1000; pintar("hablando","hablando…"); primera=false; }
             // MUESTRO token a token (el texto aparece al instante).
@@ -925,6 +932,28 @@ async function turno(texto){
     const _ini=ahora();
     while((diciendo||cola.length) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,60)); }
     callar();
+
+    // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a
+    // revisar. Si lo corrigen, aviso y digo la version corregida.
+    if(_revisarAlFinal && resp){
+      try{
+        pintar("pensando","revisando…","warn");
+        const rr=await fetch("/revisar",{method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({texto, respuesta:resp})});
+        const dr=await rr.json();
+        const corr=(dr.corregida||"").trim();
+        if(corr && corr!==resp){
+          const av="Che, me corrijo:";
+          chat("ag", av);
+          historial.push({role:"assistant",content:av});
+          await decir(av);
+          chat("ag", corr);
+          const _ult=$('chat').lastElementChild;
+          resp=corr;
+        }
+      }catch(e){ log("revisar fallo: "+e.message); }
+    }
 
     if(!resp){ pintar("","no pude pensar, che","err"); return; }
     historial.push({role:"assistant",content:resp});

@@ -1892,6 +1892,10 @@ def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
 # Centinela: el primer "trozo" que avisa que hay que PENSAR (el cliente dice
 # "bueno, ahi lo pienso" al toque, en vez de quedarse en silencio).
 AVISO_PENSAR = "\x00PENSAR"
+# Centinela de REVISION: al final del stream. El cliente toma lo que ya dijo,
+# lo manda a revisar al goldfish y, si lo corrige, dice "che, me corrijo" + la
+# version corregida. Asi el agente tira lo que le sale YA y se autocorrige.
+AVISO_REVISAR = "\x00REVISAR"
 
 def _pedido_pesado(texto):
     """True si el pedido va a tardar (tools, goldfish, analisis). Lo decide el
@@ -1899,13 +1903,15 @@ def _pedido_pesado(texto):
     t = (texto or "").lower()
     if len(t) >= 60:
         return True
-    marcas = ("pensa", "pensá", "analiza", "analizá", "critica", "criticá",
+    # SOLO lo que TARDA de verdad. Los tools instantaneos (agenda, reglas) NO
+    # van aca: si avisara, diria "lo pienso" y contestaria en 0.05s.
+    marcas = ("opina", "opiná", "conviene", "pensa", "pensá", "analiza", "analizá",
+              "critica", "criticá",
               "planifica", "planificá", "resolv", "compar", "explica", "explicá",
               "evalua", "evaluá", "resumi", "resumí", "estudia", "estudiá",
               "investiga", "investigá", "convoca", "congreso", "debate", "mundo",
               "universidad", "teorema", "demostra", "demostrá", "razona", "razoná",
-              "agenda", "calendario", "pendiente", "que tengo", "qué tengo",
-              "reglas", "refutá", "refuta", "descubri", "descubrí")
+              "refutá", "refuta", "descubri", "descubrí")
     return any(m in t for m in marcas)
 
 
@@ -1926,19 +1932,19 @@ def pensar_stream(texto, historial=None):
     except Exception:  # noqa: BLE001
         sistema_extra = ""
     _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
+    # AVISO: si el pedido puede tardar, aviso ANTES de hacer nada (los tools
+    # lentos, como el debate de pensadores, tambien avisan). Los instantaneos
+    # (agenda, reglas) NO estan en `_pedido_pesado` -> contestan directo.
+    if _pedido_pesado(texto):
+        yield AVISO_PENSAR
     try:
-        # HERRAMIENTAS PRIMERO (agenda, universidad, mundo, popper, matematica):
-        # son INSTANTANEAS -> no hace falta avisar que piensa. Devuelven el
-        # resultado listo y se emite tal cual.
+        # HERRAMIENTAS: agenda, universidad, mundo, popper, matematica, debate...
         res = _usar_herramienta(texto, historial)
         if res is not None:
             _EXTRA.es_herramienta = True
             yield res
             return
         _EXTRA.es_herramienta = False
-        # AVISO: solo si va al MODELO y el pedido es pesado (aca SI puede tardar).
-        if _pedido_pesado(texto):
-            yield AVISO_PENSAR
         mensajes = _mensajes(texto, historial)
         gen = None
         if NVIDIA_KEY:
@@ -1974,6 +1980,9 @@ def pensar_stream(texto, historial=None):
             r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
             if r:
                 yield _respuesta_es_herramienta(r) or r
+        # AVISO DE REVISION: lo dijo el MODELO -> el cliente lo manda al goldfish
+        # revisor. Si lo corrige, dice "che, me corrijo" + la version corregida.
+        yield AVISO_REVISAR
     finally:
         _EXTRA.sistema = ""
 
@@ -3580,6 +3589,47 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
             return
+        elif ruta == "/revisar":
+            # GOLDFISH REVISOR: toma lo que Vera YA DIJO y lo revisa con ojos
+            # frescos. Si encuentra algo real, devuelve la version CORREGIDA y
+            # las criticas; si no, `corregida` vacio (el cliente no cambia nada).
+            _txt = (datos.get("texto") or "").strip()
+            _resp = (datos.get("respuesta") or "").strip()
+            _nueva, _crit = _resp, []
+            if _txt and _resp:
+                try:
+                    import sys as _sr
+                    _sr.path.insert(0, "/workspace/tgbot")
+                    import egm as _eg
+                    _nueva, _crit = _eg.revisar(_txt, _resp)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"  [revisar] fallo: {exc!r}")
+            _nueva = (_nueva or "").strip()
+            _cambio = bool(_nueva) and _nueva != _resp
+            if _cambio:
+                log(f"🐠 goldfish reviso: {len(_crit)} critica(s)")
+            self._enviar(200, json.dumps({
+                "corregida": _nueva if _cambio else "",
+                "criticas": _crit,
+            }, ensure_ascii=False))
+        elif ruta == "/diario":
+            # MEMORIA COMPARTIDA: los ultimos turnos del diario (los escriben
+            # TODOS los canales: voz, app, telegram, llamada).
+            _n = 25
+            try:
+                from urllib.parse import urlparse as _up3, parse_qs as _pq3
+                _n = int((_pq3(_up3(self.path).query).get("n") or ["25"])[0])
+            except Exception:  # noqa: BLE001
+                pass
+            _t = []
+            try:
+                import sys as _sd
+                _sd.path.insert(0, "/workspace/tgbot")
+                import cerebro as _ce
+                _t = _ce.leer_diario(_n)
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [diario] {exc!r}")
+            self._enviar(200, json.dumps({"turnos": _t}, ensure_ascii=False))
         texto = (datos.get("texto") or "").strip()
         if not texto:
             self._enviar(400, json.dumps({"error": "falta texto"}))
@@ -3603,12 +3653,23 @@ class Handler(BaseHTTPRequestHandler):
             partes = []
             try:
                 for tz in pensar_stream(texto, datos.get("historial")):
-                    if tz == AVISO_PENSAR:
+                    if tz in (AVISO_PENSAR, AVISO_REVISAR):
                         _chunk({"delta": tz})   # centinela: NO va a la respuesta
                         continue
                     partes.append(tz)
                     _chunk({"delta": tz})
-                _chunk({"fin": True, "respuesta": "".join(partes)})
+                respuesta = "".join(partes)
+                _chunk({"fin": True, "respuesta": respuesta})
+                # DIARIO COMPARTIDO: la charla de la APP tambien se guarda, para
+                # que la recuerden el bot, la agenda y la proxima llamada.
+                if respuesta:
+                    try:
+                        import sys as _sysd
+                        _sysd.path.insert(0, "/workspace/tgbot")
+                        import cerebro as _cer
+                        _cer.registrar_turno(texto, respuesta, canal="voz")
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"  [diario stream] {exc!r}")
             except Exception as exc:  # noqa: BLE001
                 _chunk({"error": str(exc)})
             self.wfile.write(b"0\r\n\r\n")
