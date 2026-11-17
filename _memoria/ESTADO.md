@@ -2705,3 +2705,27 @@ El usuario: "lee los log; falla en escucharme". Los LOGS + el codigo mostraron:
   3. Antes de "arreglar", LIMPIAR los servidores duplicados (si no, probas el
      viejo y crees que tu cambio no sirve).
   4. Chequear que una funcion NO se llame a si misma al reemplazar texto masivo.
+
+
+## ECO DE 2 PALABRAS + CONSULTA AL EGM (2026-11-17)
+El usuario: "interrumpe pero eco; revisa charla; consulta egm".
+- EVIDENCIA (diario): V "Dale, te entiendo, cambiemos de tema si querés." /
+  U "te entiendo" -> eco de 2 PALABRAS se colaba (y disparaba barge-in FALSO).
+- **CONSULTA AL EGM** (panel de 6, consenso UNANIME — corrido en el sandbox):
+  * "La solucion radica en la CANCELACION ACUSTICA DE ECO (AEC) ANTES de la
+    transcripcion, preservando el barge-in."
+  * Coinciden: AEC dedicado; operar en la CAPA DE SEÑAL (pre-transcripcion);
+    filtrar por PATRON ACUSTICO (timbre/frecuencia), no solo textual; AEC en
+    PARALELO con la logica de barge-in.
+  * Que hacer: modelo AEC para la voz del agente; ajustar barge-in sobre señal
+    limpia; revisar umbrales de texto SOLO DESPUES de la supresion de eco.
+- APLICADO (lo posible en web, sin DSP propio):
+  * Eco de 2 palabras -> coincidencia EXACTA (el eco corto es textual). El difuso
+    60% con 2 palabras daba falsos positivos.
+  * BARGE-IN ahora exige 3+ palabras (con 2, el eco corto cortaba la charla).
+  * El eco de 2 palabras se filtra en el flujo normal (no interrumpe).
+- LIMITE HONESTO: la recomendacion DE FONDO del EGM (AEC acustico pre-ASR) NO se
+  puede hacer del todo en JS web: el Web Speech API no expone el audio. Lo unico
+  con AEC real seria el OIDO DEL SERVIDOR (getUserMedia con echoCancellation), pero
+  eso ya probamos que ROMPE la escucha si convive con el SR. Queda pendiente:
+  usar SOLO el oido del servidor (con AEC) y sacar el SR (decide el usuario).
