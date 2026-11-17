@@ -503,7 +503,10 @@ async function arrancarMicro(){
   // OIDO = el del NAVEGADOR (Web Speech), en TODOS los dispositivos. Es el que
   // andaba: transcribe EN VIVO (interimResults) sin modelo ni servidor. NO pide
   // el micro aparte: el reconocimiento maneja su propio permiso.
-  // SOLO Web Speech: sin Whisper, sin servidor, sin getUserMedia.
+  // SOLO Web Speech. PERMISO UNA VEZ: dejo UNA sesion de micro ABIERTA pero
+  // SILENCIADA (track.enabled=false, NO stop()): asi el permiso del origen queda
+  // CONCEDIDO y el Web Speech NO vuelve a pedirlo en cada push (Google).
+  await _permisoVivo();
   if(SR){ _oidoOn(); return; }
   pintar("","este navegador no tiene oido (Web Speech)","err");
   return;
@@ -587,6 +590,19 @@ function _unirFinales(partes){
     out=out.concat(a.slice(j));
   }
   return out.join(" ").trim();
+}
+
+// PERMISO UNA VEZ (Google): pido el micro UNA vez y lo dejo ABIERTO pero
+// SILENCIADO (enabled=false). Asi NO libero el hardware ni el permiso -> el
+// Web Speech no vuelve a pedir permiso en cada push. Nunca hago track.stop().
+let _permStream=null;
+async function _permisoVivo(){
+  if(_permStream) return;
+  try{
+    _permStream = await navigator.mediaDevices.getUserMedia({audio:true});
+    _permStream.getAudioTracks().forEach(t=>{ t.enabled=false; });  // silenciado
+    pill($('pOido'),$('pOidoT'),"micro ok","ok");
+  }catch(e){ log("permiso micro: "+e.message); }
 }
 
 // UNICO lugar que arranca el reconocimiento. Con CANDADO: si ya esta activo, no
