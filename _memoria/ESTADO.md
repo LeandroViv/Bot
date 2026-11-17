@@ -2417,3 +2417,21 @@ acelere; y que cuando cuelgo la app se ponga en 0 el contador".
 - PENDIENTE (si hace falta mas): sintetizar en el SERVIDOR y mandar el audio
   junto con el delta del stream (ahorra el ida y vuelta). Hoy alcanza con el
   prefetch.
+
+
+## TEXTO Y VOZ JUNTOS (2026-11-17) — el "escribe, silencio, suena"
+El usuario: "lo escrito y lo que me dice (la misma frase) que aparezcan mas en
+simultaneo; ahora me escribe, hay un silencio y suena la voz".
+- CAUSA: el texto salia TOKEN A TOKEN (instantaneo) pero la VOZ esperaba a juntar
+  ~28 chars Y ADEMAS hacia un IDA Y VUELTA a `/decir` para sintetizar (0.5-0.9s).
+  Resultado: el texto aparecia ~1s antes que la voz.
+- FIX (lo bueno): el SERVIDOR sintetiza cada frase y la manda EN EL MISMO mensaje
+  del stream: `{"delta": "<frase>", "wav": "<base64>"}`. El cliente escribe el
+  texto Y arranca el audio en el MISMO instante (sin ida y vuelta).
+  - Corte por frase (`. ? ! \n`) o a los 18 chars; la frase ENTERA va con su audio.
+  - Cliente: `colaVoz` (ArrayBuffers) + `_reproducirBuffer()` (Web Audio, reusa
+    `wavAAudioBuffer`). Si un mensaje NO trae `wav`, cae al camino viejo (texto -> /decir).
+  - La espera final del turno tambien cuenta `diciendoVoz||colaVoz.length`.
+- MEDIDO: cada frase (texto+voz juntos) sale cada ~0.5-0.6s.
+- TRAMPA: al principio mandaba los trozos del modelo Y ADEMAS la frase con audio
+  -> el texto se DUPLICABA. Ahora solo se manda la frase entera al cerrarla.
