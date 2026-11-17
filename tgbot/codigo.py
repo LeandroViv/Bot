@@ -286,6 +286,14 @@ def optimizar_codigo(objetivo, aprobado=False, directo=False):
     archivos = _buscar_archivos(objetivo)
     trozos = "\n\n".join(_trozo_relevante(f, objetivo) for f in archivos)
     panel = _generar_panel_codigo("OPTIMIZAR: " + objetivo)
+    # REGLAS 'GPU EN CPU' (SIMD/FMA/BLAS, descubiertas por los goldfish): se las
+    # paso al panel para que busque bucles de Python que se puedan VECTORIZAR.
+    # Aplica a CUALQUIER modulo (voz, bots, agenda, apk).
+    try:
+        import gpu_cpu as _gc
+        _reglas_gpu = "\n".join(f"- {r['regla']}" for r in _gc.REGLAS)
+    except Exception:  # noqa: BLE001
+        _reglas_gpu = ""
     angulos = "\n".join(f"- {n}: {p}" for n, p in panel)
     # 1) El panel busca DONDE optimizar (batch).
     hall = _llm(
@@ -293,7 +301,10 @@ def optimizar_codigo(objetivo, aprobado=False, directo=False):
         "usuario y el codigo. Encontra los puntos DONDE se puede optimizar/mejorar "
         "para lograr ese objetivo (sin romper nada). Por cada uno, una linea "
         "'ANGULO: archivo/funcion, que cambiar y cuanto se ganaria'. Se concreto.",
-        f"OBJETIVO: {objetivo}\n\nCODIGO:\n{trozos}\n\nANGULOS:\n{angulos}",
+        f"OBJETIVO: {objetivo}\n\nCODIGO:\n{trozos}\n\nANGULOS:\n{angulos}"
+        + (f"\n\nREGLAS DE ACELERACION (GPU EN CPU) que podes aplicar:\n{_reglas_gpu}"
+           "\nBuscá sobre todo BUCLE DE PYTHON sobre arrays que se pueda vectorizar "
+           "con numpy/BLAS (mover el bucle de Python al C)." if _reglas_gpu else ""),
         max_tokens=800)
     if not hall:
         return {"error": "no pude leer el codigo"}

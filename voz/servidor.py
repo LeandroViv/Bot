@@ -1288,16 +1288,12 @@ def _recortar_silencio_final(a, sr, dejar_ms=120, umbral=0.012):
     n = len(a)
     if n < sr // 10:
         return a
-    # ultimo indice con senal audible (busco de atras para adelante).
-    v = _np2.abs(a)
-    paso = max(1, sr // 200)                  # miro cada 5 ms (rapido)
-    ult = n
-    i = n - 1
-    while i > 0:
-        if v[i] > umbral:
-            ult = i
-            break
-        i -= paso
+    # VECTORIZADO (regla "GPU en CPU"): el `while` por muestra era un bucle de
+    # Python (lento). Con numpy, el bucle va al C (SIMD): miro solo los puntos
+    # cada 5 ms y busco el ULTIMO audible con `np.flatnonzero` (sin `for`).
+    v = _np2.abs(a[::max(1, sr // 200)])       # muestreo cada 5 ms
+    idx = _np2.flatnonzero(v > umbral)
+    ult = int(idx[-1]) * max(1, sr // 200) if idx.size else n
     # dejo `dejar_ms` de cola (pero nunca menos de 40 ms ni mas que el total).
     cola = int(sr * dejar_ms / 1000.0)
     fin = min(n, ult + cola)
@@ -2235,6 +2231,15 @@ def _pistas_extra(texto, sistema_extra=None):
                 sistema_extra = (sistema_extra or "") + _ve
     except Exception:  # noqa: BLE001
         pass
+    # GPU EN CPU: reglas de aceleracion (SIMD/FMA/BLAS) descubiertas por los
+    # goldfish, para cuando el pedido es de rendimiento/vectorizacion.
+    try:
+        import gpu_cpu as _gpu
+        gp = _gpu.pistas(texto)
+        if gp:
+            sistema_extra = (sistema_extra or "") + gp
+    except Exception:  # noqa: BLE001
+        pass
     # POPPER: las REGLAS VIGENTES del agente, para que las aplique y, si un caso
     # las contradice, las reformule en vez de ignorarlas.
     try:
@@ -2504,6 +2509,29 @@ def _usar_herramienta(texto, historial=None):
         import mundo as _mundo
         import popper as _pop
         import matematicas as _mat
+        # GPU EN CPU: medir los speedups, ver las reglas, o APLICAR una funcion
+        # de verdad (matmul/softmax/dot/conv). "gpu en cpu" es el gatillo.
+        _tg = (texto or "").lower()
+        if any(k in _tg for k in ("gpu en cpu", "gpu-en-cpu", "gpu en el cpu",
+                                  "gpu sin gpu", "acelerar con la cpu")):
+            try:
+                import gpu_cpu as _gpu
+                if any(k in _tg for k in ("medir", "mide", "medicion", "tabla",
+                                          "speedup", "cuanto mejora")):
+                    return _gpu.tabla()
+                if any(k in _tg for k in ("reglas", "que reglas", "leyes")):
+                    _rs = _gpu.descubrir_reglas(enriquecer=False)
+                    return "Reglas GPU en CPU (goldfish):\n" + "\n".join(
+                        f"- {r['regla']}" for r in _rs)
+                if any(k in _tg for k in ("descubri", "descubrí", "nuevas reglas",
+                                          "inventa", "inventá")):
+                    _rs = _gpu.descubrir_reglas(enriquecer=True)
+                    return "Reglas GPU en CPU (base + nuevas de los goldfish):\n" + \
+                        "\n".join(f"- {r['regla']}" for r in _rs)
+                # si no, APLICO una funcion de verdad (o la de por defecto)
+                return _gpu.aplicar(texto)
+            except Exception as _eg:  # noqa: BLE001
+                log(f"gpu_cpu fallo: {_eg!r}")
         # AGENDA: si el pedido es sobre lo que tiene pendiente, la CONSULTO
         # directo (sin depender de que el modelo emita REVISAR_AGENDA, que los
         # modelos chicos no hacen). Asi la app SIEMPRE puede leer la agenda.
@@ -3666,6 +3694,16 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 print(f"  [diario] {exc!r}")
             self._enviar(200, json.dumps({"turnos": _t}, ensure_ascii=False))
+        elif ruta == "/log":
+            # LOG DEL CLIENTE: el celular manda su log aca (sino no lo puedo ver).
+            _m = (datos.get("m") or "").strip()
+            if _m:
+                try:
+                    with open("/tmp/cliente.log", "a", encoding="utf-8") as _f:
+                        _f.write(_m + "\n")
+                except OSError:
+                    pass
+            self._enviar(200, json.dumps({"ok": True}))
         texto = (datos.get("texto") or "").strip()
         if not texto:
             self._enviar(400, json.dumps({"error": "falta texto"}))

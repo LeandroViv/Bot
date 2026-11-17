@@ -230,7 +230,21 @@ try{
     if(Telegram.WebApp.disableVerticalSwipes) Telegram.WebApp.disableVerticalSwipes();
   }
 }catch(e){}
-const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
+// LOG del cliente: se muestra en pantalla Y se manda al servidor (/log) para
+// poder diagnosticar desde afuera (el log del celu no lo veo).
+let _logBuf=[], _logTimer=null;
+const log=m=>{
+  $('log').textContent += m+"\n"; $('log').scrollTop=1e6;
+  try{
+    _logBuf.push(new Date().toISOString().slice(11,19)+" "+m);
+    if(!_logTimer){ _logTimer=setTimeout(()=>{
+      _logTimer=null;
+      const txt=_logBuf.join("\n"); _logBuf=[];
+      try{ fetch("/log",{method:"POST",headers:{"Content-Type":"application/json"},
+             body:JSON.stringify({m:txt})}).catch(()=>{}); }catch(e){}
+    }, 1200); }
+  }catch(e){}
+};
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
 let _ecoIgnorados=0;   // diagnostico: cuantos resultados ignoramos por eco
