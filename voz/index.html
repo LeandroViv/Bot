@@ -505,7 +505,10 @@ async function arrancarMicro(){
   // el micro aparte: el reconocimiento maneja su propio permiso.
   // MINI APP (webview de Telegram): oido del SERVIDOR (Whisper 'base' = 0.67s,
   // tan rapido como el navegador pero SIN pedir permiso en cada turno).
-  if(ES_WEBVIEW || ES_ANDROID){ await arrancarMicroServidor(); return; }
+  // SOLO el WEBVIEW de Telegram (que re-pide permiso por el bug del cliente)
+  // cae al oido del servidor. En CHROME (incluido Android) va Web Speech: es
+  // INSTANTANEO y muestra el texto EN VIVO (interimResults).
+  if(ES_WEBVIEW){ await arrancarMicroServidor(); return; }
   // COMPU (Chrome, que RECUERDA el permiso): Web Speech (instantaneo).
   if(SR){ _oidoOn(); return; }
   await arrancarMicroServidor();
@@ -740,7 +743,10 @@ async function _enVivoPaso(){
     }
     // CIERRE POR TEXTO (no por volumen: el ruido de fondo rompia el VAD).
     // Si ya hay texto y se quedo QUIETO 1.6s -> cerre el turno.
-    if(_ultimoTxt && _ultimoCambio && (Date.now()-_ultimoCambio) > 450){
+    // CIERRE POR TEXTO: tiene que ser MAYOR que lo que tarda el parcial (~1s con
+    // Whisper en CPU). Si es menor, cierra ANTES de que llegue el proximo parcial
+    // -> no se ve el texto en vivo. 2.2s = seguro.
+    if(_ultimoTxt && _ultimoCambio && (Date.now()-_ultimoCambio) > 2200){
       _enVivoParar();
       _cerradoPorTexto=_ultimoTxt;
       cortarGrabacion();
