@@ -2790,3 +2790,31 @@ interrumpir a vos; testealo emulador android".
   B) eco -> _interrumpido=False OK; C) monologo tuyo -> Vera te interrumpe OK. 3/3.
 - HERRAMIENTA DE TEST reutilizable: /tmp/cdptest/test_barge.py (chromium + websockets
   + CDP). Sirve para probar CUALQUIER flujo del cliente sin celular.
+
+
+## TEXTO DUPLICADO + JCODE (2026-11-17)
+El usuario: "se replico el texto de lo que dije; y jcode de github con vibecoding;
+implementa aca en el sandbox".
+### TEXTO DUPLICADO (arreglado)
+- CAUSA: Chrome RE-EMITE el interino INCLUYENDO el final consolidado
+  ("hola che" + interino "hola che como andas"). `_unirFinales` deduplicaba los
+  FINALES pero el INTERINO se pegaba crudo -> "hola che hola che como andas".
+- FIX: `_conInterino(final, inter)`: si el interino EMPIEZA con el final, muestra
+  solo el interino; si el final incluye el interino, muestra el final; si no, pega.
+- TESTEADO con el arnes de Chromium (CDP, eventos reales): 6/6 OK.
+### JCODE (instalado y andando)
+- QUE ES: `1jehuang/jcode` = harness de agentes de CODIGO en Rust (21.8k estrellas,
+  MIT, de Y Combinator, jcode.sh). Para "vibecoding": le pedis en criollo y
+  escribe/edita codigo. Corre decenas de agentes con poca RAM.
+- INSTALADO en el sandbox: `curl -fsSL https://jcode.sh/install | bash` con
+  `DO_NOT_TRACK=1 JCODE_NO_TELEMETRY=1` (el instalador tiene telemetria anonima).
+  ANTES lo INSPECCIONE: descarga de los releases de GitHub + verifica SHA-256.
+  Queda en `~/.local/bin/jcode` -> `~/.jcode/builds/stable/jcode`.
+- PROBADO: `jcode -p nvidia-nim --model nvidia/nemotron-3.5-bolt-e4b run "..."`
+  -> FUNCIONA y ADEMAS ESCRIBE CODIGO (le pedi fizz.py y lo creo correcto).
+  * nvidia-nim: usa NVIDIA_API_KEY (gratis). EL QUE ANDA.
+  * ollama: necesita el TAG (llama3.2:3b). Sin tag da 404.
+  * openrouter: 402 (la cuenta no tiene credito). OJO: pide 65k max_tokens.
+- WRAPPER: `/workspace/tgbot/jcode.sh "pedido"` (PATH + sin telemetria + key).
+- PENDIENTE: si el usuario quiere usarlo desde el BOT (comando /jcode que corra
+  jcode y devuelva el resultado).
