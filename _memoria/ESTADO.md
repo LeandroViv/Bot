@@ -2242,3 +2242,17 @@ Pedido: "cuando llame desde telegram se conecte con esa apk" (la app instalada).
 - PENDIENTE/PROBAR: que Chrome RE-VERIFIQUE el WebAPK con el assetlinks nuevo
   (puede tardar o requerir reinstalar la PWA). Y sigue: si el sandbox se recicla
   cambia el origen -> el WebAPK viejo queda atado a la URL muerta (dominio fijo).
+
+
+## TRAMPA: EL WEBVIEW NO ACEPTA `intent://` (2026-11-17)
+- El usuario: "ERR_UNKNOWN_URL_SCHEME" en Android (en la compu andaba).
+- CAUSA: el WEBVIEW de Telegram no entiende el esquema `intent://` -> error.
+  (En la compu anda porque ahi el navegador SI lo entiende.)
+- FIX (DOS SALTOS): 1) desde el webview, `Telegram.WebApp.openLink(/llamar?app=1)`
+  abre la pagina en CHROME. 2) ya en CHROME, disparo
+  `intent://<host>/#Intent;scheme=https;package=<webapk>;S.browser_fallback_url=<destino>;end`
+  -> Chrome abre la APP INSTALADA o cae al destino (nunca queda pagina de error).
+- GUARD anti-loop: si `display-mode: standalone` (ya estoy DENTRO de la app),
+  NO hago intent: voy directo a la llamada.
+- REGLA GENERAL: `intent://` (y otros esquemas raros) SOLO andan en un navegador
+  real, NUNCA en el webview de Telegram. Si hace falta, primero salir a Chrome.
