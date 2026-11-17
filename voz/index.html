@@ -474,35 +474,34 @@ let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, an
 let hayVoz=false, silencioDesde=0, usandoServidor=false;
 
 async function arrancarMicro(){
-  // PERMISO UNA SOLA VEZ: al arrancar la llamada (dentro del gesto) pedimos el
-  // microfono. Se guarda en streamPerm y se reusa para TODO: nunca se vuelve a
-  // pedir. Si no lo dan, igual seguimos (no trabamos la llamada).
-  let hayMicro = false;
-  try{
-    if(!streamPerm){
-      streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
-        echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
-    }
-    hayMicro = !!streamPerm;
-    pill($('pOido'),$('pOidoT'),"micro ok","ok");
-  }catch(e){
-    log("sin micro: "+e.message);
-    pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
-  }
-
-  // OIDO = WEB SPEECH API (el del NAVEGADOR): instantaneo, no baja modelo, no
-  // cuelga. Es el mismo que usa el dictado de la agenda (que anda en el celu).
-  // Va PRIMERO en todos los dispositivos.
+  // CLAVE (lo que hace la agenda, que en el celu SI anda): el reconocimiento
+  // del navegador tiene que arrancar PRIMERO y SINCRONICO, DENTRO del gesto
+  // (tocar Hablar/Atender). Si antes haces await getUserMedia, el gesto se
+  // "gasta" y Android RECHAZA el rec.start -> no escucha ni escribe.
   if(SR){
     armarRec();
-    try{ rec.start(); activoRec=true; }catch(e){ log("oido navegador fallo: "+e.message); rec=null; }
+    try{ rec.start(); activoRec=true; }
+    catch(e){ log("oido navegador fallo: "+e.message); rec=null; }
     if(activoRec){
-      if(hayMicro) _bargeInVolumen();     // barge-in si tenemos el micro abierto
+      _pedirMicroLuego();     // el micro se pide DESPUES (para el barge-in)
       return;
     }
   }
   // Si el navegador NO tiene Web Speech -> oido del SERVIDOR (Whisper).
   await arrancarMicroServidor();
+}
+
+// Pide el micro DESPUES de arrancar el reconocimiento (no gasta el gesto del
+// toque). Sirve solo para el barge-in por volumen; si lo niegan, no pasa nada.
+async function _pedirMicroLuego(){
+  try{
+    if(!streamPerm){
+      streamPerm = await navigator.mediaDevices.getUserMedia({audio:{
+        echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    }
+    pill($('pOido'),$('pOidoT'),"oído navegador","ok");
+    if(streamPerm) _bargeInVolumen();
+  }catch(e){ log("sin micro para barge-in: "+e.message); }
 }
 
 // Barge-in por VOLUMEN: el micro persistente mira la energia. Si hablas fuerte
