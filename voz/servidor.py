@@ -3144,6 +3144,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps({"ok": True, "ping": "vigilante lanzado"}))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta in ("/manifest.json", "/sw.js", "/icono.png", "/icono-512.png"):
+            # PWA: manifest + service worker + icono -> la pagina es INSTALABLE
+            # ("Agregar a inicio") y el permiso de microfono se recuerda por ORIGEN.
+            _tipos = {".json": "application/manifest+json",
+                      ".js": "text/javascript; charset=utf-8",
+                      ".png": "image/png"}
+            _ext = os.path.splitext(ruta)[1]
+            try:
+                with open(os.path.join(AQUI, ruta.lstrip("/")), "rb") as f:
+                    self._enviar(200, f.read(), _tipos.get(_ext, "application/octet-stream"))
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encontre " + ruta}))
         elif ruta == "/perillas":
             # GUI de perillas de la voz (sliders). Se sirve el HTML.
             try:
