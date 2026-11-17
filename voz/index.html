@@ -483,11 +483,9 @@ async function arrancarMicro(){
   const _os = ($('oidosel')||{}).value || "auto";
   if(_os === "servidor"){ await arrancarMicroServidor(); return; }
   if(SR){
-    // COMO LA AGENDA (que NO re-pide permiso): arrancamos el reconocimiento del
-    // navegador y NADA MAS. NO llamamos getUserMedia (eso disparaba el permiso
-    // por turno en Chrome Android).
-    armarRec();
-    _oidoOn();
+    // PERMISO UNA VEZ: tomo el micro (dentro del gesto) y lo DEJO TOMADO. Con el
+    // micro EN USO, Chrome Android no vuelve a pedir permiso en los start().
+    _oidoOn();       // COMO LA AGENDA: solo arranca el reconocimiento, nada mas
     return;
   }
   await arrancarMicroServidor();
@@ -545,24 +543,27 @@ function _unirFinales(partes){
 // UNICO lugar que arranca el reconocimiento. Con CANDADO: si ya esta activo, no
 // hace nada. Asi no se pisan los arranques (que es lo que re-pedia permiso).
 function _oidoOn(){
-  if(!SR || !rec || activoRec || pensando || hablando) return false;
-  try{ rec.start(); activoRec=true; return true; }
-  catch(e){ activoRec=false; return false; }
+  if(!SR || activoRec || pensando || hablando) return false;
+  try{
+    if(!rec) armarRec();
+    rec.start();
+    activoRec=true;
+    return true;
+  }catch(e){ activoRec=false; return false; }
 }
 
+
 function armarRec(){
-  if(rec) return;
+  // COMO LA AGENDA: creo un objeto NUEVO en cada arranque (no reutilizo el
+  // mismo). Reutilizar + start() repetido es lo que hace que Chrome Android
+  // vuelva a pedir permiso.
   const r=new SR();
   r.lang="es-AR";
-  r.continuous=true;          // NO corta al primer silencio
+  r.continuous=true;
   r.interimResults=true;
-  let parcial="";
-  r.onstart=()=>{ pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
+  r.onstart=()=>{ activoRec=true; pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
-    // Mientras Vera habla, el micro la escucha a ELLA (eco). Se ignora.
     if(hablando || pensando){ return; }
-    // RECONSTRUYO desde TODA la lista con _unirFinales (IDEMPOTENTE): aunque
-    // Android re-emita los mismos finales, el texto NO se multiplica.
     const finales=[];
     let interino="";
     for(let i=0;i<ev.results.length;i++){
@@ -571,9 +572,7 @@ function armarRec(){
       else interino = res[0].transcript;
     }
     dichoAcum = _unirFinales(finales);
-    // EN VIVO: muestro lo que ya dijiste + lo que estas diciendo ahora.
     vivo((dichoAcum+" "+interino).trim());
-    // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
     if(silencioTimer) clearTimeout(silencioTimer);
     silencioTimer = setTimeout(cerrarTurno, 1400);
   };
@@ -586,14 +585,10 @@ function armarRec(){
     }
     log("oido error: "+e.error);
   };
-  r.onend=()=>{
-    activoRec=false;
-    // Rearmo AL TOQUE, en el MISMO tick del evento (un start() desde un timer NO
-    // es gesto -> Chrome Android pide permiso; directo en el evento, no).
-    if(activo && !pensando && !hablando){ _oidoOn(); }
-  };
+  r.onend=()=>{ activoRec=false; rec=null; };
   rec=r;
 }
+
 function cerrarTurno(){
   const txt=(dichoAcum||"").trim();
   dichoAcum="";
