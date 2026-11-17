@@ -2769,3 +2769,24 @@ codigo de apk, bots y agenda".
   50 llamadas en 0.3 ms.
 - COMANDO DE VOZ: "gpu en cpu medir" / "gpu en cpu aplica matmul" / "gpu en cpu
   reglas" / "gpu en cpu descubri reglas nuevas".
+
+
+## BARGE-IN MUTUO + TEST EN CHROMIUM REAL (2026-11-17)
+El usuario: "revisa eco con los matematicos; testea que el agente te pueda
+interrumpir a vos; testealo emulador android".
+- ECO CON GOLDFISH (lo pidio el usuario):
+  * MATEMATICOS: modelar el eco como CONVOLUCION (audio emitido * respuesta sala).
+  * LOGICOS: decidir con BAYES: P(ECO|audio)>umbral (no reglas duras).
+  * APLICADO: `_pEco(t)` = puntaje continuo 0..1 (proporcion de palabras + exacto +
+    confianza por largo); `_esEco` con UMBRAL 0.62. TESTEADO 8 casos: eco P=1.00,
+    usuario P=0.00-0.25. 8/8 OK.
+- BARGE-IN MUTUO: `_agenteInterrumpeSiToca()` -> si hablas LARGO (12+ palabras,
+  +12s) Vera mete una frase corta y TOMA el turno. Watchdog cada 2s.
+- TEST REAL EN CHROMIUM (headless + CDP): el "emulador android" NO se puede (sin
+  /dev/kvm, sin Java; docker solo con sudo). Se usa Chromium con
+  `Page.addScriptToEvaluateOnNewDocument` para INYECTAR un SpeechRecognition falso
+  ANTES de cargar (clave: si se inyecta despues, `const SR` ya tomo el nativo).
+  Resultados: A) vos interrumpis -> _interrumpido=True + aborta stream OK;
+  B) eco -> _interrumpido=False OK; C) monologo tuyo -> Vera te interrumpe OK. 3/3.
+- HERRAMIENTA DE TEST reutilizable: /tmp/cdptest/test_barge.py (chromium + websockets
+  + CDP). Sirve para probar CUALQUIER flujo del cliente sin celular.
