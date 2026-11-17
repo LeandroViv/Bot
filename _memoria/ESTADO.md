@@ -2490,3 +2490,17 @@ El usuario: "revisa la charla que hubo eco".
   `sordoHasta=max(sordoHasta, now+1500)`.
 - REGLA: toda funcion que REPRODUCE voz debe (a) marcar `hablando` y (b) extender
   `sordoHasta` hasta el fin del audio. Si no, el micro se escucha a si mismo.
+
+
+## FIX "HABLO Y NO APARECE NADA" (2026-11-17) — REGRESION DEL FIX DE ECO
+El usuario: "revisa porque fallo en escuchar; decia cosas yo y sin aparecer".
+- CAUSA: al arreglar el ECO deje la sordera DEMASIADO larga: +1200ms despues del
+  fin del audio y +1500ms al cerrar el turno. Lo que decis corto justo despues de
+  que Vera termina CAE ENTERO en esa ventana -> no aparece.
+- FIX: margen a +350ms (solo cubre el retraso del reconocimiento; la guarda REAL
+  del eco es `_vozSonando()`) y +600ms al cerrar.
+- ADEMAS: WATCHDOG DEL OIDO (cada 1.5s): si la llamada esta activa, no
+  hablamos/pensamos y hace >2.5s que NO hay `activoRec`, rearma `_oidoOn()`.
+- REGLA: la ventana de sordera tiene que ser CORTA (300-400ms). Si es larga, te
+  come lo que decis; si es 0, entra eco. El equilibrio esta en la guarda
+  `_vozSonando()` (audio sonando) + margen corto.
