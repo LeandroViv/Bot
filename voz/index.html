@@ -482,11 +482,13 @@ async function arrancarMicro(){
   // el micro aparte: el reconocimiento maneja su propio permiso.
   const _os = ($('oidosel')||{}).value || "auto";
   if(_os === "servidor"){ await arrancarMicroServidor(); return; }
-  if(SR){
-    // PERMISO UNA VEZ: tomo el micro (dentro del gesto) y lo DEJO TOMADO. Con el
-    // micro EN USO, Chrome Android no vuelve a pedir permiso en los start().
-    _oidoOn();       // COMO LA AGENDA: solo arranca el reconocimiento, nada mas
-    return;
+  if(_os === "navegador" && SR){ _oidoOn(); return; }
+  // AUTO: la MINI APP de Telegram (webview) maneja el permiso DISTINTO que Chrome
+  // (lo pide por la app de Telegram y lo re-pide). Ahi conviene el oido del
+  // SERVIDOR: pide el micro UNA vez y listo. En Chrome normal, Web Speech.
+  if(_os === "auto"){
+    if(ES_WEBVIEW || ES_ANDROID){ await arrancarMicroServidor(); return; }
+    if(SR){ _oidoOn(); return; }
   }
   await arrancarMicroServidor();
 }
