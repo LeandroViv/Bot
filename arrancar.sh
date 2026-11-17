@@ -40,6 +40,28 @@ if ! pgrep -f 'tgbot/bot.py' >/dev/null; then
   bash /workspace/tgbot/arrancar.sh >> "$LOG" 2>&1
 fi
 
+# 5b) RAZONADOR: el bot que DECIDE llamarte (razona, sin horario fijo).
+#     ESTABA CAIDO HACE DIAS: arrancar.sh no lo levantaba y el vigilante (que si
+#     lo sabe levantar) tampoco corria. Ahora el latido lo mantiene vivo.
+if ! pgrep -f 'decidir.py --loop' >/dev/null; then
+  echo "levantando razonador (llamador)…" >> "$LOG"
+  bash /workspace/tgbot/arrancar_llamador.sh 30 >> "$LOG" 2>&1
+fi
+
+# 5c) RECORDATORIOS: llamadas diferidas ("llamame en 5 minutos").
+if ! pgrep -f 'recordatorios.py --loop' >/dev/null; then
+  echo "levantando recordatorios…" >> "$LOG"
+  setsid python3 /workspace/tgbot/recordatorios.py --loop 20 >> "$LOG" 2>&1 < /dev/null &
+fi
+
+# 5d) VIGILANTE: revisa que TODO este arriba y levanta lo que falte (incluye el
+#     razonador, los recordatorios, la universidad y el mundo de los goldfish).
+#     NADIE lo arrancaba: era el eslabon que faltaba de la cadena.
+if ! pgrep -f 'vigilante.sh' >/dev/null; then
+  echo "levantando vigilante…" >> "$LOG"
+  setsid bash -c 'while true; do bash /workspace/vigilante.sh; sleep 300; done' >> "$LOG" 2>&1 < /dev/null &
+fi
+
 # 6) LATIDO: corre bash por el agent-server cada 4 min. Eso RESETEA el contador
 #    de inactividad (el sandbox NO se recicla) y levanta lo que falte.
 if ! pgrep -f 'latido.sh' >/dev/null; then
