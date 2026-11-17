@@ -557,8 +557,8 @@ function armarRec(){
     for(let i=recBase;i<ev.results.length;i++){
       const res=ev.results[i];
       if(res.isFinal) final += res[0].transcript + " ";
-      else interino += res[0].transcript;
-    }
+      else interino = res[0].transcript;   // el interim REPITE todo -> me quedo
+    }                                       // con el ULTIMO (no los sumo)
     _nRes = ev.results.length;      // donde vamos (base del proximo turno)
     dichoAcum = final;
     // ECO 3: si lo reconocido es CASI TODO lo que dijo Vera, es eco -> descarto.
