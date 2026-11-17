@@ -473,6 +473,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const ES_ANDROID = /Android/i.test(navigator.userAgent);
 const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
+let finales=new Set();   // indices de finales YA contados (anti-duplicado)
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
 let hayVoz=false, silencioDesde=0, usandoServidor=false;
 
@@ -543,23 +544,25 @@ function armarRec(){
   r.continuous=true;          // NO corta al primer silencio
   r.interimResults=true;
   let parcial="";
-  r.onstart=()=>{ dichoAcum=""; pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
+  r.onstart=()=>{ finales=new Set(); pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
-    // ECO: mientras Vera habla/piensa (o recien termino) el micro la escucha a
-    // ELLA. Se ignora. `hablando` parpadea por trozo -> uso `pensando` + sordera.
+    // ECO: mientras Vera habla/piensa (o recien termino) ignoro (micro oye a Vera).
     if(hablando || pensando || Date.now() < sordoHasta){ return; }
-    // PATRON ESTANDAR del navegador: ev.resultIndex = indice del PRIMER resultado
-    // NUEVO. Recorro SOLO esos. Los FINALES se acumulan; el INTERIM se REPITE
-    // entero -> me quedo con el ULTIMO (no lo sumo, si no se duplica).
+    // A PRUEBA DE BALAS: recorro TODOS los resultados y anoto cada FINAL una sola
+    // vez (por indice). Android a veces repite el mismo final -> sin el Set se
+    // duplicaba ("bueno bueno bueno..."). El INTERIM se REPITE entero -> me quedo
+    // con el ULTIMO.
     let interino="";
-    for(let i=ev.resultIndex;i<ev.results.length;i++){
+    for(let i=0;i<ev.results.length;i++){
       const res=ev.results[i];
-      if(res.isFinal) dichoAcum += res[0].transcript + " ";
-      else interino = res[0].transcript;
+      if(res.isFinal){
+        if(!finales.has(i)){ finales.add(i); dichoAcum += res[0].transcript + " "; }
+      } else {
+        interino = res[0].transcript;
+      }
     }
     const texto=(dichoAcum+" "+interino).trim();
     if(!texto) return;
-    // ECO: si es CASI lo que dijo Vera y es corto, es eco -> descarto.
     if(ultimaVera && texto.split(/\s+/).filter(Boolean).length<=8
        && _ecoDeVera(texto.toLowerCase(), ultimaVera)){ return; }
     vivo(texto);
