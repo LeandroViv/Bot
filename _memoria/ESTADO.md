@@ -2065,3 +2065,22 @@ El usuario: "tengo webgpu aplicalo; falla en escucharme".
   mismo stream.
 - NOTA: el modelo whisper-base se baja la 1ra vez desde el CDN de jsDelivr y
   queda cacheado en el navegador (useBrowserCache). Requiere internet la 1ra vez.
+
+
+## ECO DEL OIDO GPU + LIMPIEZA DE PROCESOS DUPLICADOS (2026-11-14)
+El usuario: "revisa que me pone cartel de musica y falla escucha; revisar eco".
+- PROCESOS DUPLICADOS (causa de "falla la escucha"): habia DOS servidores de voz
+  peleando por el puerto 12001 ("Address already in use") + dos arrancar.sh. Eso
+  rompia el oido y el server reiniciaba en loop. FIX: matar todo y arrancar UNA
+  sola instancia (pkill de arrancar.sh/servidor.py/supervisor_voz/agenda/vigilante
+  y `setsid bash /workspace/arrancar.sh`).
+- CARTEL DE MUSICA: lo manda el BOT (tgbot/bot.py: "🎵 Te pongo X en Y") cuando
+  `musica.encolar(texto)` devuelve algo. El gatillo ya estaba arreglado (verificado:
+  "tema de la voz" -> False; "hola" -> no encola). El cartel aparece solo si de
+  verdad pide musica.
+- ECO (el oido GPU se escuchaba a si mismo): `oido_gpu.js` grababa SIEMPRE, incluso
+  mientras Vera hablaba -> transcribia la voz de Vera. FIX: `callar()`/`seguir()`
+  (flag `mudo`): mientras Vera habla se DESCARTA el audio y se resetea. Enganchado
+  en la pagina: u.onstart/a.onplay/src.start -> callar(); terminar/callar() -> seguir().
+- WEBGPU CON EL NAVEGADOR: el oido GPU tiene PRIORIDAD en cualquier dispositivo
+  (incluido Android) si hay navigator.gpu: 1) GPU, 2) servidor, 3) Web Speech.
