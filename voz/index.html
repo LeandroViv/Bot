@@ -234,6 +234,8 @@ const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
 let _ecoIgnorados=0;   // diagnostico: cuantos resultados ignoramos por eco
+let _streamCtl=null;   // AbortController del stream EN CURSO (para el barge-in)
+let _interrumpido=false;   // el usuario me interrumpio en este turno
 // ECO POR TEXTO: guardo lo que Vera ACABA de decir. Si el reconocedor "escucha"
 // algo que coincide con eso, es eco (su propia voz), no el usuario. Es mas
 // preciso que la sordera por tiempo (que o te come lo que decis, o deja pasar eco).
@@ -606,23 +608,53 @@ async function arrancarMicro(){
 // Barge-in por VOLUMEN: el micro persistente mira la energia. Si hablas fuerte
 // encima de Vera, la corta. Vale para CUALQUIER camino que use el oido del
 // navegador (escritorio y ahora tambien Android).
-function _bargeInVolumen(){
-  if(!streamPerm) return;         // sin micro abierto no hay barge-in por volumen
+// BARGE-IN: mientras Vera habla, miro el VOLUMEN del micro para detectar si la
+// interrumpis. CLAVE: uso un stream con CANCELACION DE ECO (echoCancellation), asi
+// el medidor NO ve la voz de Vera (que sale por el parlante) -> solo la tuya.
+// Si hablas encima ~200ms, la CORTO y te escucho.
+let _biStream=null, _biAn=null, _biAlto=0;
+async function _bargeInArrancar(){
+  if(_biAn) return true;
   try{
-    if(!audioCtx){ audioCtx=new AudioContext(); }
-    const fuente=audioCtx.createMediaStreamSource(streamPerm);
-    const an=audioCtx.createAnalyser(); an.fftSize=1024;
-    fuente.connect(an);
-    const buf=new Uint8Array(an.fftSize);
-    const mirar=()=>{
-      if(!activo){ requestAnimationFrame(mirar); return; }
-      an.getByteTimeDomainData(buf);
+    _biStream = streamPerm || await navigator.mediaDevices.getUserMedia(
+      {audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    const ctx=desbloquearVoz();
+    const fuente=ctx.createMediaStreamSource(_biStream);
+    _biAn=ctx.createAnalyser(); _biAn.fftSize=1024;
+    fuente.connect(_biAn);
+    _bargeInMirar();
+    return true;
+  }catch(e){ log("barge-in no disponible: "+e.message); return false; }
+}
+function _bargeInMirar(){
+  if(!_biAn) return;
+  const buf=new Uint8Array(_biAn.fftSize);
+  const paso=()=>{
+    if(!activo){ return; }
+    try{
+      _biAn.getByteTimeDomainData(buf);
       let s=0; for(let k=0;k<buf.length;k++){ const v=(buf[k]-128)/128; s+=v*v; }
-      if(hablando && Math.sqrt(s/buf.length) > 0.10){ callar(); log("barge-in: te escuché"); }
-      requestAnimationFrame(mirar);
-    };
-    mirar();
-  }catch(e){ log("barge-in no disponible: "+e.message); }
+      const rms=Math.sqrt(s/buf.length);
+      // Umbral alto (0.10) + racha: solo voz FUERTE sostenida interrumpe.
+      if(rms>0.10){ _biAlto++; } else { _biAlto=Math.max(0,_biAlto-1); }
+      if(_biAlto>=6 && (hablando || pensando || _vozSonando())){
+        _biAlto=0;
+        log("barge-in: te escucho, me callo");
+        _interrumpir();
+      }
+    }catch(e){}
+    setTimeout(paso, 33);
+  };
+  paso();
+}
+// Me interrumpieron: corto la voz, ABORTO el pedido en curso y vuelvo a escuchar.
+function _interrumpir(){
+  _interrumpido=true;
+  try{ callar(); }catch(e){}
+  try{ if(_streamCtl){ _streamCtl.abort(); _streamCtl=null; } }catch(e){}
+  pensando=false;
+  if(activo && !activoRec && !mudo){ _oidoOn(); }
+  pintar("escuchando","te escucho…","");
 }
 
 // Prueba el oido del NAVEGADOR en Android/webview. Devuelve true si arranca.
@@ -936,6 +968,7 @@ async function avisarQuePiensa(texto){
 async function turno(texto){
   if(pensando) return;
   pensando=true; pensandoDesde=Date.now();
+  _interrumpido=false;
   pararOido();
   chat("yo", texto);
   historial.push({role:"user",content:texto});
@@ -988,7 +1021,9 @@ async function turno(texto){
       diciendo=false;
     }
     try{
+      _streamCtl=new AbortController();
       const r=await fetch("/texto_stream",{method:"POST",headers:{"Content-Type":"application/json"},
+        signal:_streamCtl.signal,
         body:JSON.stringify({texto, historial:historial.slice(-8,-1)})});
       const lector=r.body.getReader();
       const dec=new TextDecoder();
@@ -1060,7 +1095,10 @@ async function turno(texto){
         }
       }
       if(_acumVoz){ cola.push(_acumVoz); _acumVoz=""; bombear(); }
-    }catch(e){ log("stream fallo: "+e.message); }
+    }catch(e){
+      if(e && e.name==="AbortError"){ log("(me interrumpiste, corto la respuesta)"); }
+      else { log("stream fallo: "+e.message); }
+    }
     med.cerebro=med.cerebro||(ahora()-a)/1000;
     // Espero a que termine de decir lo que quedo en la cola.
     const _tope=Math.min(90000, 6000 + resp.length * 140);
@@ -1110,7 +1148,7 @@ async function turno(texto){
       // OIDO NAVEGADOR: rearmo, pero ESPERANDO a que Vera termine de sonar (si
       // arranco mientras suena, captura SU voz -> ECO). Reintento hasta que el
       // audio termina y recien ahi escucho. Asi no pierdo tus palabras.
-      else if(SR && !mudo){
+      else if(SR && !mudo && !_interrumpido){
         const _rearmar=()=>{
           if(!activo || mudo || pensando || hablando) return;
           if(_vozSonando()){ setTimeout(_rearmar, 150); return; }
@@ -1180,6 +1218,8 @@ async function iniciarLlamada(saludar){
     pintar("","no pude usar el micrófono","err"); activo=false; return;
   }
   $('principal').classList.add('rojo'); $('mic').disabled=false; $('cortar').disabled=false; $('colgar').disabled=false;
+  // BARGE-IN: arranco el medidor de volumen (con AEC) para poder interrumpirla.
+  try{ await _bargeInArrancar(); }catch(e){}
   pintar("escuchando","te escucho…");
   $('timer').textContent="00:00";
   const ini=Date.now();
