@@ -483,45 +483,14 @@ async function arrancarMicro(){
   const _os = ($('oidosel')||{}).value || "auto";
   if(_os === "servidor"){ await arrancarMicroServidor(); return; }
   if(SR){
-    // PERMISO UNA VEZ: pedimos el micro UNA vez (dentro del gesto), lo SOLTAMOS
-    // enseguida (no lo dejamos tomado) y marcamos el sitio como autorizado. Con
-    // el permiso concedido a nivel SITIO, los rec.start() del reconocimiento ya
-    // NO vuelven a pedirlo. (Si ya estaba autorizado, no hace nada.)
-    await _calentarPermiso();
+    // COMO LA AGENDA (que NO re-pide permiso): arrancamos el reconocimiento del
+    // navegador y NADA MAS. NO llamamos getUserMedia (eso disparaba el permiso
+    // por turno en Chrome Android).
     armarRec();
     _oidoOn();
     return;
   }
   await arrancarMicroServidor();
-}
-
-// PERMISO UNA VEZ: pide el microfono (dentro del gesto) y lo SUELTA al toque.
-// Asi el sitio queda AUTORIZADO (permiso a nivel sitio) y el reconocimiento ya
-// no vuelve a pedirlo. Se hace UNA sola vez por sesion.
-let _permCalentado=false;
-async function _calentarPermiso(){
-  if(_permCalentado) return;
-  _permCalentado=true;
-  try{
-    const st=await navigator.mediaDevices.getUserMedia({audio:true});
-    // Lo suelto enseguida: el reconocimiento necesita el micro libre.
-    st.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} });
-    pill($('pOido'),$('pOidoT'),"micro ok","ok");
-  }catch(e){
-    log("permiso micro: "+e.message);
-    pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
-  }
-}
-
-// Barge-in por volumen OPCIONAL (escritorio). Pide el micro en SEGUNDO PLANO,
-// sin await y SIN marcar error: si el navegador lo concede, mira la energia y
-// corta a Vera cuando hablas encima; si no, no pasa nada (el oido sigue).
-function _bargeInVolumenOpcional(){
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,
-      noiseSuppression:true,autoGainControl:true}})
-    .then(st=>{ streamPerm=st; _bargeInVolumen(); })
-    .catch(()=>{ /* silencioso: sin barge-in por volumen, pero el oido anda */ });
 }
 
 // Barge-in por VOLUMEN: el micro persistente mira la energia. Si hablas fuerte
@@ -591,17 +560,13 @@ function armarRec(){
   r.onstart=()=>{ pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
     // Mientras Vera habla, el micro la escucha a ELLA (eco). Se ignora.
-    if(hablando || pensando){ return; }
-    // RECONSTRUYO desde TODA la lista (IDEMPOTENTE): aunque Android re-emita los
-    // mismos finales, el resultado es siempre el mismo -> no se duplica.
-    const finales=[];
+    if(hablando){ dichoAcum=""; return; }
     let interino="";
-    for(let i=0;i<ev.results.length;i++){
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
       const res=ev.results[i];
-      if(res.isFinal) finales.push(res[0].transcript);
-      else interino = res[0].transcript;
+      if(res.isFinal) dichoAcum += res[0].transcript + " ";
+      else interino += res[0].transcript;
     }
-    dichoAcum = _unirFinales(finales);
     // EN VIVO: muestro lo que ya dijiste + lo que estas diciendo ahora.
     vivo((dichoAcum+" "+interino).trim());
     // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
@@ -619,13 +584,11 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // Chrome Android corta el reconocimiento solo cada tanto. Lo REARMO AL TOQUE
-    // (sin setTimeout: un start() desde un timer NO es gesto -> pide permiso).
-    if(activo && !pensando && !hablando){ _oidoOn(); }
+    // El navegador corta solo cada tanto: lo rearmo mientras siga la llamada.
+    if(activo && !pensando){ setTimeout(()=>{ try{ rec.start(); activoRec=true; }catch(e){} }, 250); }
   };
   rec=r;
 }
-
 function cerrarTurno(){
   const txt=(dichoAcum||"").trim();
   dichoAcum="";
