@@ -2272,3 +2272,23 @@ Pedido: "cuando llame desde telegram se conecte con esa apk" (la app instalada).
 - REGLA GENERAL: en una Mini App, SIEMPRE cargar el SDK de Telegram antes de
   usar `Telegram.WebApp.*`. Sin el, cualquier metodo es undefined y se cae a
   ramas peligrosas (esquemas que el webview no entiende).
+
+
+## FIX FINAL DEL LLAMADOR (2026-11-17) — resumen para retomar
+1. El boton de menu de Telegram NO acepta `url` -> abre en el WEBVIEW.
+2. El WEBVIEW: (a) NO entiende `intent://` (ERR_UNKNOWN_URL_SCHEME) y (b) tiene
+   el bug que RE-PIDE el permiso de microfono.
+3. SOLUCION: boton de menu -> `/llamar` (la PUENTE). La puente:
+   - carga el SDK de Telegram (IMPRESCINDIBLE: sin el, `Telegram.WebApp` no
+     existe y todo se cae a ramas rotas);
+   - en el webview: `Telegram.WebApp.openLink("/llamar?app=1")` -> abre CHROME;
+   - ya en Chrome (`?app=1`): dispara `intent://<host>/?saluda=1#Intent;scheme=
+     https;package=org.chromium.webapk.a3d5e577d05b1157a_v2;S.browser_fallback_
+     url=<destino>;end` -> abre la APP INSTALADA (WebAPK) o cae al destino;
+   - guard: si `display-mode: standalone` (ya estoy en la app) -> va directo a
+     la llamada (evita el loop).
+4. `/.well-known/assetlinks.json` declara el paquete + huella del WebAPK -> Android
+   asocia el dominio a la app (autoVerify). Puede tardar en re-verificar o requerir
+   REINSTALAR la PWA.
+5. Si el sandbox se recicla, cambia el origen -> el WebAPK viejo apunta a una URL
+   muerta. Dominio fijo (Oracle/Cloudflare) sigue PENDIENTE.
