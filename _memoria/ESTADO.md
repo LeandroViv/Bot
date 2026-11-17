@@ -1943,3 +1943,27 @@ activen los goldfish espontaneos con eso y que se incluyan leyes logicas".
   forma debil) + 2 paralelas (Bayes, Pitagoras); arbol muestra la jerarquia; leyes
   logicas cargadas.
 - LECCION: los modelos escriben LaTeX en el JSON -> hay que tolerar los backslashes.
+
+## LEYES ORIGINALES + APLICAR A PROBLEMAS COTIDIANOS (2026-11-14)
+El usuario: "las leyes de manual estan barbaras, pero quiero que DESCUBRA leyes
+de manera ORIGINAL en lo matematico/logico/estadistico y que a pedido lo pueda
+APLICAR a cualquier problema cotidiano mas cualitativo (consejos sobre mejores
+alternativas)".
+- `matematicas.descubrir_original(tema)`: el goldfish PROPONE conjeturas PROPIAS
+  (le PROHIBE repetir Bayes/TLC/Modus Ponens/valor esperado). Cada una trae
+  regla + formula + cuando + **refuta** (como se refutaria). Se guardan con
+  `tipo="original"` -> Popper las puede refutar despues (son conjeturas).
+- `matematicas.aplicar(problema)`: aplica el criterio a un PROBLEMA COTIDIANO
+  (puede ser cualitativo, sin numeros). Devuelve 2-3 ALTERNATIVAS (mejor a peor,
+  con pro/contra), el RIESGO de cada una (y como se refuta) y UNA recomendacion
+  con el porque. Usa las reglas ORIGINALES como criterio propio + las leyes
+  logicas.
+- VOZ: "descubri leyes originales sobre X", "inventa una ley sobre X",
+  "aplica eso a X", "que hago con X", "dame alternativas", "aplica el criterio a X".
+- BUG ARREGLADO: el modelo a veces devuelve un OBJETO {...} en vez de un ARRAY
+  [...] -> el parseo ahora tolera los dos.
+- PROBADO EN VIVO: descubrio "Principio de Resonancia de Crecimiento (PRC)"
+  (formula: (Satisfaccion x Tasa de Aprendizaje) > (Incertidumbre x Costo de
+  Transicion)) con su refutacion; y al aplicarlo a "mudarme solo o compartir"
+  dio 3 alternativas con pro/contra/riesgo y recomendo "buscar un tercero PORQUE
+  el PRC se cumple" -> uso SU PROPIA LEY para decidir.

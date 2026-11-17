@@ -254,6 +254,102 @@ def arbol(raiz=None, maxn=40):
     return "\n".join(lineas) if lineas else "No hay reglas en el arbol todavia."
 
 
+def descubrir_original(tema, n=2):
+    """DESCUBRE reglas ORIGINALES (no de manual): el goldfish PROPONE conjeturas
+    propias para ese tema, con su CONDICION de validez y COMO se refutaria.
+
+    Distinto de `descubrir` (que trae leyes reales conocidas): aca se le pide
+    EXPLICITAMENTE no repetir Bayes/TLC/Modus Ponens, sino inventar una
+    regularidad plausible y util. Se guardan con fuente="original" -> despues
+    Popper las puede refutar (una conjetura).
+    """
+    tema = (tema or "").strip()
+    if not tema:
+        return []
+    r = None
+    for _ in range(2):
+        r = _llm(
+            "Sos un GOLDFISH MATEMATICO/LOGICO ORIGINAL. Te doy un TEMA. NO repitas "
+            "leyes de manual (PROHIBIDO Bayes, TLC, Modus Ponens, valor esperado: "
+            "esas ya las se). INVENTA 1 o 2 REGLAS o REGULARIDADES PROPIAS "
+            "(conjeturas originales) que sirvan para DECIDIR en ese tema: una "
+            "regularidad que observas o propones, con su CONDICION de validez y "
+            "COMO SE REFUTARIA. Que sean plausibles y utiles, no obviedades. "
+            'Responde SOLO JSON: [{"regla":"...","formula":"...","cuando":"...",'
+            '"refuta":"..."}]',
+            f"TEMA: {tema}", max_tokens=500)
+        if r and "{" in r:
+            break
+    out = []
+    if r:
+        # El modelo a veces devuelve un ARRAY [...] y a veces un OBJETO {...}.
+        m = re.search(r"\[.*\]", r, re.S)
+        d = _json_tolerante(m.group(0)) if m else None
+        if d is None:
+            m2 = re.search(r"\{.*\}", r, re.S)
+            d = _json_tolerante(m2.group(0)) if m2 else None
+            if isinstance(d, dict):
+                d = [d]
+        for it in (d or []):
+            g = guardar(str(it.get("regla", "")), str(it.get("formula", "")),
+                        str(it.get("cuando", "")), fuente="original",
+                        tipo="original")
+            if g:
+                g["refuta"] = str(it.get("refuta", ""))[:200]
+                out.append(g)
+        if out:
+            lista = _leer()
+            for x in lista:
+                for g in out:
+                    if x.get("id") == g.get("id"):
+                        x["refuta"] = g.get("refuta", "")
+            _escribir(lista)
+    return out
+
+
+def aplicar(problema):
+    """Aplica el criterio matematico/logico a un PROBLEMA COTIDIANO cualitativo.
+
+    No busca un numero: da las MEJORES ALTERNATIVAS. Usa las reglas (originales
+    y clasicas) + las leyes logicas para ordenar opciones, marcar riesgos y
+    recomendar. Devuelve {"alternativas":[...], "recomendacion":"...", "reglas":[]}.
+    """
+    problema = (problema or "").strip()
+    if not problema:
+        return {"alternativas": [], "recomendacion": "", "reglas": []}
+    # Reglas relevantes: las originales primero (son las "propias"), despues las
+    # clasicas y las leyes logicas.
+    orig = [r for r in reglas(40) if r.get("tipo") == "original"]
+    rel = _buscar(problema, 1)[:5]
+    vistas, reglas_rel = set(), []
+    for r in orig + rel:
+        if r.get("id") not in vistas:
+            vistas.add(r.get("id")); reglas_rel.append(r)
+    reglas_rel = reglas_rel[:6]
+    leyes = leyes_logicas()[:6]
+    pistas_txt = ""
+    if reglas_rel:
+        pistas_txt += "\n\nREGLAS (usa las ORIGINALES como criterio propio):\n" + \
+            "\n".join(f"- {r.get('regla')} [{r.get('formula','')}]"
+                       f"{(' (refuta: ' + r['refuta'] + ')') if r.get('refuta') else ''}"
+                       for r in reglas_rel)
+    if leyes:
+        pistas_txt += "\n\nLEYES LOGICAS:\n" + "\n".join(
+            f"- {x.get('regla')}: {x.get('formula')}" for x in leyes)
+    r = _llm(
+        "Sos un GOLDFISH que ACONSEJA sobre un PROBLEMA COTIDIANO (puede ser "
+        "cualitativo, sin numeros). Aplica el criterio matematico/logico y las "
+        "reglas de la lista. Contesta en rioplatense, CORTO (4-6 lineas):\n"
+        "- Da 2 o 3 ALTERNATIVAS concretas (mejor a peor), con el pro y el contra "
+        "de cada una.\n"
+        "- Marca el RIESGO de cada una y que la haria fallar (como se refuta).\n"
+        "- Cierra con UNA recomendacion clara y el porque.\n"
+        "- Si falta un dato clave, decilo.",
+        f"PROBLEMA: {problema}{pistas_txt}", max_tokens=500)
+    return {"recomendacion": (r or "").strip(), "reglas": reglas_rel,
+            "leyes": leyes}
+
+
 def descubrir(tema, n=3):
     """Los goldfish DESCUBREN reglas matematicas/estadisticas para un tema.
 

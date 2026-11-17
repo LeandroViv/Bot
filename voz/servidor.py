@@ -2236,6 +2236,50 @@ def _usar_herramienta(texto, historial=None):
                         "\n".join(f"- {x.get('regla')}" for x in _r)) if _r \
                     else "No pude descubrir reglas, che."
             return _mat.listar()
+        # DESCUBRIR LEYES ORIGINALES (no de manual).
+        if any(k in _tm for k in ("descubri leyes originales", "descubrí leyes originales",
+                                  "leyes originales", "reglas originales",
+                                  "inventa una ley", "inventá una ley",
+                                  "leyes propias", "reglas propias",
+                                  "descubri una regla original",
+                                  "descubrí una regla original")):
+            _t = texto
+            for _m in ("descubri leyes originales", "descubrí leyes originales",
+                       "leyes originales sobre", "reglas originales sobre",
+                       "inventa una ley sobre", "inventá una ley sobre",
+                       "leyes originales", "reglas originales", "leyes propias"):
+                if _m in _tm:
+                    _t = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _r = _mat.descubrir_original(_t or texto)
+            if not _r:
+                return "No pude descubrir una ley original, che. Probá con un tema mas concreto."
+            return ("Descubri leyes ORIGINALES (propias, no de manual):\n" +
+                    "\n".join(f"- {x.get('regla')} [{x.get('formula','')}]"
+                              f"{(' (se refuta si: ' + x['refuta'] + ')') if x.get('refuta') else ''}"
+                              for x in _r))
+        # APLICAR a un PROBLEMA COTIDIANO (cualitativo) -> mejores alternativas.
+        if any(k in _tm for k in ("aplica eso a", "aplicá eso a", "aplicalo a",
+                                  "aplica el criterio a", "aplicá el criterio a",
+                                  "que me conviene con", "que hago con",
+                                  "qué hago con", "mejores alternativas",
+                                  "dame alternativas", "que alternativas tengo",
+                                  "qué alternativas tengo", "aplica la matematica a",
+                                  "aplicá la matemática a", "aplica la logica a",
+                                  "aplicá la lógica a")):
+            _p = texto
+            for _m in ("aplica eso a", "aplicá eso a", "aplicalo a",
+                       "aplica el criterio a", "aplicá el criterio a",
+                       "aplica la matematica a", "aplicá la matemática a",
+                       "aplica la logica a", "aplicá la lógica a",
+                       "mejores alternativas sobre", "dame alternativas sobre"):
+                if _m in _tm:
+                    _p = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _r = _mat.aplicar(_p or texto)
+            if _r.get("recomendacion"):
+                log(f"📐 aplicar: {len(_r.get('reglas', []))} regla(s)")
+                return _r["recomendacion"]
         # JERARQUIA DE REGLAS (vertical) + paralelas (horizontal) + logica.
         if any(k in _tm for k in ("complejiza la regla", "complejizá la regla",
                                   "complejiza las reglas", "complejizá las reglas",
