@@ -706,6 +706,19 @@ function _unirFinales(partes){
     const t=(raw||"").trim(); if(!t) continue;
     const a=pal(t);
     if(!a.length) continue;
+    // SI YA ESTA DICHO (la nueva parte aparece como corrida CONTIGUA en lo ya
+    // acumulado), la salteo. Esto caza la REPLICA de Chrome: re-emite la MISMA
+    // frase como final nuevo (empieza distinto a lo acumulado -> no hay
+    // solapamiento sufijo-prefijo -> se agregaba y multiplicaba el texto).
+    let yaEsta=false;
+    if(a.length && a.length<=out.length){
+      for(let s=0; s+a.length<=out.length && !yaEsta; s++){
+        let eq=true;
+        for(let z=0; z<a.length; z++){ if(out[s+z]!==a[z]){ eq=false; break; } }
+        if(eq) yaEsta=true;
+      }
+    }
+    if(yaEsta) continue;
     // Si "t" CONTIENE lo que ya tengo (crecimiento), reemplazo.
     const ojo=out.join(" ");
     if(a.join(" ").startsWith(ojo) && ojo){ out=a; continue; }
