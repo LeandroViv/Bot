@@ -1,54 +1,59 @@
-# CÓMO SEGUIR ESTE PROYECTO (bot de voz "Vera" de Leandro)
+# CÓMO SEGUIR (bot de voz "Vera" de Leandro) — ACTUALIZADO 2026-11-18
 
-## Lo primero
-- El proyecto vive EN VIVO en el sandbox de trabajo `48TdJIi3TKxeH7PnRlvuAl`
-  (runtime `aswrhciktrzuaris`), en `/workspace`. Los links ROTAN: sacarlos con
-  `sandboxes/search` o `bash /workspace/urls.sh`.
-- Leé **`_memoria/ESTADO.md`** (índice completo, muy largo) — ahí está TODO.
-- Si el sandbox esta PAUSED: resumirlo con `POST /api/v1/sandboxes/<id>/resume`
-  y correr `bash /workspace/arrancar.sh` (los procesos mueren al reciclar).
+## LEER PRIMERO
+1. `_memoria/CONTEXTO.md`  <- leyes, modulos, oido, trampas (lo mas nuevo)
+2. `_memoria/ESTADO.md`    <- indice historico (MUY largo)
+3. Este archivo            <- estado actual + pendientes
 
-## Cómo editar/probar en vivo (desde otra conversación)
-- Datos: `GET /api/v1/app-conversations?ids=<id>` -> `session_api_key` + `conversation_url`.
-- Bash: `POST <agent_server>/api/bash/execute_bash_command` (header X-Session-API-Key).
-- Archivos: `GET /api/file/download?path=<abs>` y `POST /api/file/upload?path=<abs>`
-  (multipart `file=@...`).
-- Recargar código del server de voz: reiniciar el SUPERVISOR
-  (`pkill -9 -f supervisor_voz.sh; pkill -9 -f voz/servidor.py` y relanzarlo).
-- **OJO con el host**: `/salud`, `/perillas`, `/ajustes` viven en **WORK-2 (12001)**;
-  la agenda en **WORK-1 (12000)**; el agent-server es otra URL (puerto 60000).
+## DONDE VIVE
+- Sandbox `48TdJIi3TKxeH7PnRlvuAl` (runtime `aswrhciktrzuaris`), `/workspace`.
+- Agent-server `https://aswrhciktrzuaris.prod-runtime.all-hands.dev`.
+- Key fresca: `GET /api/v1/app-conversations?ids=2e0bc76346c744adb827ce7fa147bb7c`
+  -> `session_api_key`. (Si da 401, sacar la key de nuevo; rota al reciclar.)
+- Bash: `POST <AS>/api/bash/execute_bash_command` (X-Session-API-Key).
+- Archivos: `GET/POST /api/file/download|upload?path=<abs>`.
+- **/salud /perillas /ajustes = WORK-2 (12001). agenda = WORK-1 (12000).**
 
-## Módulos (todos en /workspace)
-| Módulo | Qué hace |
-|---|---|
-| `tgbot/egm.py` | Panel Goldfish (dialogo+consenso), CACHE de LLM, `_llm_batch`, oido auditivo |
-| `tgbot/equipos.py` | Equipos de goldfish a demanda (subdivisiones generadas al vuelo) |
-| `tgbot/pensadores.py` | Escuelas generadas (escuela vs disciplina), debate->leccion |
-| `tgbot/universidad.py` | Departamentos con goldfish fijos; estudiar (web+reflexion) |
-| `tgbot/mundo.py` | Simulacion de paises/regimenes (motor causal, snapshot, SAGA en prosa) |
-| `tgbot/historia.py` | Alimentador historico (causalidades reales de la web) |
-| `tgbot/resumen.py` | Reporte multi-pagina PNG + narrativo en prosa |
-| `voz/ajustes.py` + `voz/perillas.html` | GUI `/perillas`: TODAS las perillas de voz |
-| `voz/perfil_voz.py` | Perfil de tu voz (dB, ritmo, silabas/palabras/intencion) + receta |
-| `voz/rioplatense.py` | Diccionario del oido (prompt+hotwords+normalizar) |
+## OJO: ESTA SESION (d004e4ac) corre en OTRO sandbox
+- El repo local (aca) es `/workspace/project/46f8fa06c9da45968718351458471c11`.
+- Los archivos se editan ACA y se SUBEN al sandbox 48TdJIi3 con /api/file/upload.
 
-## GUI /perillas (todo aplica al agente al Guardar)
-- Ritmo/volumen, tono/timbre, formantes, vibrato, jitter, ADSR.
-- **Espectro** (fundamental+armonicos, envolvente editable, nro de armonicos).
-- **Onda por muestra** (osciloscopio editable, colores cian/magenta).
-- **Pitch por tramo** (curva de tono).
-- **Onda por armonico** (envolvente por armonico; f0 auto/fija).
-- **Dibujar la onda** (sintesis aditiva: forma por armonico, POR TRAMOS, crossfade).
-- **Imitar mi cadencia** (ON/OFF; abstrae tu voz y la aplica).
+## ESTADO DEL OIDO (mucho trabajo hoy) — leer `_memoria/CONTEXTO.md`
+El usuario reporto (en orden): replica de texto (crece y se multiplica), eco, y
+"burbujas dobles de Vos". TODOS arreglados:
+1. `onresult` iteraba DESDE 0 -> al cerrar el turno RE-ARMABA la frase entera
+   (burbuja doble). FIX: `for(i=ev.resultIndex...)` + ACUMULAR.
+2. Interinos: usar SOLO EL ULTIMO (join concatenaba).
+3. `_colapsar()`: repeticiones adyacentes de n-gramas.
+4. `_unirFinales`: saltar finales ya dichos + MAX solapamiento sufijo-prefijo.
+5. ECO del principio (saludo): extender `_dichoMarca`/`sordoHasta` al FIN del audio
+   en TODOS los caminos (Piper y navegador).
+6. Barge-in: TIME-GATING (5+ palabras mientras suena el audio de Vera).
 
-## Comandos bot
-/critica /cerrar /universidad /estudiar /mundo /saga /resumen /debate /equipo
-/depurar /criticar /codigo /optimizar /id
+## REGLAS DE ORO DEL OIDO (grabar)
+- OIDO = Web Speech, SIEMPRE ABIERTO. NUNCA cerrar el SR ni pedir getUserMedia aparte.
+- TODO camino que reproduce voz DEBE extender `_dichoMarca` hasta el FIN del audio.
+- Al unir texto: usar `ev.resultIndex` (solo nuevos) + max solapamiento + colapsar.
 
-## Reglas aprendidas (caras de descubrir)
-- NO usar frases sueltas como gatillos ("mas rapido" disparaba optimizar).
-- Re-muestrear SIEMPRE cambia el pitch; para variar prosodia usar energia.
-- HTTP/1.1 (`protocol_version`) para streaming chunked.
-- NO cachear fallbacks (un 429 envenena la cache).
-- Sin PIL/matplotlib -> PNG a mano (IHDR+IDAT) + fuente bitmap 5x7.
-- El token del bot quedo expuesto en logs -> ROTAR con @BotFather.
+## LO NUEVO GRANDE (leyes + vibecoding)
+- `tgbot/leyes.py`: descubrir leyes MATEMATICAS y SILOGISMOS. Los goldfish proponen
+  y **jcode ESCRIBE el test .py, lo EJECUTA y deja el veredicto en .out** (vibecoding).
+  Sin hardcodeo: `es_pedido()` = clasificador del modelo.
+- `tgbot/abstraer_mas.py`: junta TODO lo descubierto y lo mete SIEMPRE al prompt.
+- `tgbot/swarm.py`: N paneles con el MISMO plantel (se comparan entre si).
+- `tgbot/jcode.sh`: jcode con nvidia-nim; openrouter SOLO `:free`.
+- `tgbot/github.py`: leer/buscar/clonar tus repos (usuario LeandroViv).
+- `tgbot/gpu_cpu.py`: "GPU en CPU" (SIMD/BLAS) x26 medido.
+
+## PENDIENTES
+1. El usuario debe PROBAR el oido en el celular (replica/eco) tras estos fixes.
+2. NCC real (lo pidio el panel) NO se puede con Web Speech -> requeriria el oido del
+   servidor (getUserMedia+AEC), que el usuario no quiso por latencia.
+3. Dominio fijo (Oracle/Cloudflare) para que el permiso no se pierda al reciclar.
+4. jcode tiene su propio tool `swarm` (explorar para reemplazar procesos manuales).
+
+## TRAMPAS DE ENTORNO (caras)
+- Comandos largos/multilinea fallan intermitente -> escribir por pedazos chicos.
+- El sandbox se PAUSEA: resume + sacar key + `bash /workspace/arrancar.sh`.
+- Procesos DUPLICADOS de voz pelean el 12001 -> limpiar por PUERTO, no por nombre.
+- Verificar SIEMPRE md5sum local vs live + curl a la pagina.
