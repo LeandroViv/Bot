@@ -57,6 +57,17 @@ def plantel(asunto, n=5):
 
 
 # ---------------- UN PANEL (equipo completo con ESE plantel) ----------------
+def _acervo(pedido):
+    """El ACERVO acumulado (leyes, silogismos, reglas) para que CADA plantel lo
+    consulte al armarse (lo pidio el usuario: "que cada plantel consulte el acervo").
+    """
+    try:
+        import abstraer_mas as _am
+        return _am.resumen(pedido, maxn=8)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _panel_uno(pedido, equipo, etiqueta, timeout=240):
     """Un panel = el equipo completo (mismos nombres que los demas paneles).
 
@@ -65,13 +76,16 @@ def _panel_uno(pedido, equipo, etiqueta, timeout=240):
     "consenso":"..."}.
     """
     import egm as _eg
+    # ACERVO: cada plantel CONSULTA lo ya descubierto (leyes, silogismos, reglas).
+    _ac = _acervo(pedido)
     # Cada goldfish opina desde su angulo (BATCH: en tandas, con reintentos).
     consultas = []
     for g in equipo:
         consultas.append((
             f"Sos '{g['nombre']}' ({g['persona']}). Estas en el PANEL '{etiqueta}'. "
             "Opina en 2-3 lineas, concreto y desde TU angulo. Si no tenes nada "
-            "que aportar, decí 'sin aporte'.",
+            "que aportar, decí 'sin aporte'."
+            + ("\n\nACERVO QUE YA DESCUBRIMOS (usalO si aplica):" + _ac if _ac else ""),
             f"PEDIDO: {pedido}"))
     voces = _eg._llm_batch(consultas, max_tokens=300)
     voces = [(equipo[i]["nombre"], (v or "").strip()) for i, v in enumerate(voces)]
@@ -99,13 +113,15 @@ def _superar(pedido, equipo, etiqueta, base, ronda, timeout=240):
     la anterior en vez de repetirla.
     """
     import egm as _eg
+    _ac = _acervo(pedido)
     consultas = []
     for g in equipo:
         consultas.append((
             f"Sos '{g['nombre']}' ({g['persona']}), en el panel '{etiqueta}' "
             f"(ronda {ronda}). Te doy la propuesta de la ronda ANTERIOR. Tu trabajo: "
             "CRITICARLA y SUPERARLA (mejorarla, completar lo que falta, corregir lo "
-            "flojo). NO la repitas: aporta algo NUEVO y mejor. 2-3 lineas.",
+            "flojo). NO la repitas: aporta algo NUEVO y mejor. 2-3 lineas."
+            + ("\n\nACERVO QUE YA DESCUBRIMOS (usalO si aplica):" + _ac if _ac else ""),
             f"PEDIDO: {pedido}\n\nPROPUESTA ANTERIOR (a superar):\n{base[:1200]}"))
     voces = _eg._llm_batch(consultas, max_tokens=300)
     voces = [(equipo[i]["nombre"], (v or "").strip()) for i, v in enumerate(voces)]
