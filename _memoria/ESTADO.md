@@ -2909,3 +2909,23 @@ sistema lo llame automatico; SIN hardcodeo".
 - COMANDOS: `/leyes <tema>` en el bot; `POST /leyes {tema}`; por voz, palabras comunes.
 - PROBADO: "divisibilidad y numeros primos" -> d(n*m)<=d(n)*d(m) VERIFICADA por
   jcode y guardada; la del sesgo de primos REFUTADA (contraejemplo 17).
+
+
+## OPENROUTER: LA CUOTA NO ERA EL PROBLEMA (2026-11-17)
+El usuario: "por que openrouter da cuota si tiene modelo gratis".
+- RESPUESTA (verificada en vivo): OpenRouter tiene 14 modelos con precio 0
+  (`:free`). El 402 NO era falta de cuota: jcode usaba por DEFECTO
+  `anthropic/claude-opus-5.5` (PAGO) -> "402 Payment Required".
+  PRUEBA: el MISMO jcode con `--model nvidia/nemotron-3.5-super-vl:free` -> ANDA.
+- FIX 1 (`tgbot/jcode.sh`): con `JCODE_PROV=openrouter`, si el modelo NO termina en
+  `:free`, uso uno GRATIS por defecto (y avisa). Nunca mas 402.
+- FIX 2 (`tgbot/egm.py`): los topes de OpenRouter son POR MODELO -> pase la rotacion
+  de 2 a 7 modelos gratis -> mas cuota total -> menos 429 en paneles grandes.
+  Modelos gratis VERIFICADOS: nvidia/nemotron-3-ultra-550b-a55b:free,
+  nvidia/nemotron-3.5-super-vl:free, liquid/lfm-3-1.7b:free,
+  inclusionai/ling-3.2-flash:free, particle-ai/particle-1:free,
+  recursive/flint-v1.0:free, dots-studio/dots-3-note-preview:free.
+  (thinkingmachines/inkling-2-small:free da 403 -> EXCLUIDO.)
+- CUENTA: saldo 0, uso 0.019 (todo gratis). Con `:free` NO cobra.
+- REGLA: con OpenRouter SIEMPRE usar modelos `:free`; los topes son por modelo, asi
+  que rotar entre varios multiplica la cuota.
