@@ -53,8 +53,18 @@ _NV_MODELOS = ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55
 _LLM7 = "https://api.llm7.io/v1/chat/completions"
 _LLM7_MODELO = "mistral-Nemo-Instruct-2407"
 _OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
-_OPENROUTER_MODELOS = ("nvidia/nemotron-3-ultra-550b-a55b:free",
-                       "nvidia/nemotron-3.5-super-vl:free")
+# MODELOS GRATIS de OpenRouter (:free = precio 0). VERIFICADOS en vivo: 7 de 8
+# andan (thinkingmachines/inkling da 403). Los topes son POR MODELO -> cuantos mas
+# roto, mas cuota total. Esto evita los 429 cuando el panel es grande.
+_OPENROUTER_MODELOS = (
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "liquid/lfm-3-1.7b:free",
+    "inclusionai/ling-3.2-flash:free",
+    "particle-ai/particle-1:free",
+    "recursive/flint-v1.0:free",
+    "dots-studio/dots-3-note-preview:free",
+)
 _TANDAS = 4          # cuantos pedidos en paralelo por tanda (evita el tope de RPM)
 
 
