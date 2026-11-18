@@ -9,3 +9,9 @@
   Speech; quedaria con el OIDO DEL SERVIDOR (getUserMedia+AEC), que el usuario no
   quiso por la latencia.
 - TEST: /tmp/cdptest/test_rep3.py y test_fix2.py (Chromium+CDP, sin celular).
+
+## ECO DEL PRINCIPIO (saludo) — ARREGLADO
+- `_decirPiperEntera` (voz de Android) y la voz del NAVEGADOR NO extendian
+  `_dichoMarca`/`sordoHasta` al FIN del audio -> un saludo largo vencia la ventana
+  y el micro captaba su final -> ECO al arrancar. FIX: extender en ambos caminos.
+- REGLA: todo camino que reproduce voz DEBE extender `_dichoMarca` hasta el fin.
