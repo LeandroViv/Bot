@@ -44,3 +44,12 @@ COLGABA -> sacado. Eco: ignorar en onresult si `hablando || pensando`. Un solo
 - Token del bot expuesto -> ROTAR (@BotFather).
 - Harness: comandos largos/multilinea fallan -> escribir por pedazos chicos.
 - Verificar md5sum local vs live + curl a la pagina (el upload falla silencioso).
+
+## PARA CONTINUAR (2026-11-18)
+- Leer `_memoria/CONTEXTO.md` (leyes/modulos/oido/trampas) y `_memoria/CONTINUAR.md`.
+- OIDO: TODOS los bugs de replica/eco/burbuja-doble ARREGLADOS hoy. Reglas de oro en
+  CONTINUAR.md. PROBAR en el celular.
+- NUEVO GRANDE: `leyes.py` (goldfish+jcode descubren leyes y SILOGISMOS, verificados
+  por codigo), `abstraer_mas.py` (todo lo descubierto -> al prompt SIEMPRE),
+  `swarm.py` (paneles con el mismo plantel), `github.py`, `gpu_cpu.py`, `jcode.sh`.
+- Test del cliente SIN celular: Chromium + CDP (`/tmp/cdptest/*.py`).
