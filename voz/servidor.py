@@ -2273,22 +2273,15 @@ def _pistas_extra(texto, sistema_extra=None):
             sistema_extra = (sistema_extra or "") + pp
     except Exception:  # noqa: BLE001
         pass
-    # LEYES DESCUBIERTAS -> AL RAZONAMIENTO SIEMPRE: las leyes que los goldfish
-    # descubrieron y VERIFICARON (fuente 'ley-swarm') + las originales, se le pasan
-    # al modelo como parte de su poder de razonamiento en CUALQUIER charla. Asi lo
-    # aprendido no queda guardado y sin usar.
+    # ABSTRACCION ACUMULADA -> A CUALQUIER PEDIDO: todo lo descubierto por los
+    # goldfish (leyes verificadas, leyes logicas/silogismos, reglas de Popper y
+    # silogismos del modulo abstraer) se le pasa SIEMPRE al modelo, ordenado por
+    # cuanto aplica al pedido. Asi sirve hasta para "como hacer un guiso".
     try:
-        import matematicas as _mat
-        _leyes = [r for r in _mat._leer()
-                  if r.get("fuente") in ("ley-swarm", "original")]
-        if _leyes:
-            _top = _leyes[-8:]      # las mas recientes
-            sistema_extra = (sistema_extra or "") + (
-                "\n\nLEYES QUE DESCUBRISTE Y VERIFICASTE (usalas para razonar; "
-                "si un caso las contradice, REFORMULALAS):\n" +
-                "\n".join(f"- {str(r.get('regla'))[:120]}"
-                           + (f"  [{str(r.get('formula'))[:80]}]" if r.get('formula') else "")
-                           for r in _top))
+        import abstraer_mas as _am
+        _bl = _am.resumen(texto, maxn=10)
+        if _bl:
+            sistema_extra = (sistema_extra or "") + _bl
     except Exception:  # noqa: BLE001
         pass
     # MATEMATICAS/ESTADISTICA: si el pedido pide criterio probabilistico, le paso
@@ -2561,6 +2554,29 @@ def _usar_herramienta(texto, historial=None):
         import mundo as _mundo
         import popper as _pop
         import matematicas as _mat
+        # SILOGISMOS / LEYES LOGICAS: "descubri un silogismo sobre X", "sacame una
+        # ley logica de X" -> los goldfish proponen y jcode verifica con tabla de verdad.
+        _ts = (texto or "").lower()
+        if any(k in _ts for k in ("silogismo", "ley logica", "ley lógica",
+                                  "regla logica", "regla lógica",
+                                  "razonamiento valido", "forma logica")):
+            try:
+                import sys as _ssl
+                _ssl.path.insert(0, "/workspace/tgbot")
+                import leyes as _ly
+                _tema = texto
+                for _k in ("silogismo sobre", "silogismo de", "silogismo",
+                           "ley logica sobre", "ley lógica sobre", "ley logica de",
+                           "ley lógica de", "ley logica", "ley lógica",
+                           "regla logica sobre", "regla lógica sobre",
+                           "regla logica", "regla lógica", "forma logica"):
+                    if _k in _ts:
+                        _tema = texto[_ts.index(_k) + len(_k):].strip(" :,de")
+                        break
+                return _ly.render_logica(_ly.descubrir_logica(_tema or texto,
+                                                              n_paneles=1, n_equipo=2))
+            except Exception as _esl:  # noqa: BLE001
+                log(f"silogismos fallo: {_esl!r}")
         # GITHUB: consultas sobre SUS repos ("que repos tengo", "busca X en mi
         # github", "leeme <archivo> de <repo>", "ultimos commits de <repo>").
         _tg = (texto or "").lower()

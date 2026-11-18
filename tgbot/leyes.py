@@ -238,6 +238,138 @@ def _verificar(conj):
     return _verificar_numerico(conj)
 
 
+# ---------------- 3b) DESCUBRIR SILOGISMOS (leyes LOGICAS) ----------------
+def _proponer_logica(pedido, equipo, etiqueta):
+    """Los goldfish proponen FORMAS de razonamiento (silogismos/leyes logicas)."""
+    import egm as _eg
+    consultas = []
+    for g in equipo:
+        consultas.append((
+            f"Sos '{g['nombre']}' ({g['persona']}), panel '{etiqueta}'. Proponé UNA "
+            "FORMA DE RAZONAMIENTO VALIDA (silogismo o ley logica) sobre el asunto, "
+            "expresada como PREMISA MAYOR + PREMISA MENOR -> CONCLUSION. "
+            "Responde SOLO JSON: "
+            '{"nombre":"<nombre corto>","mayor":"<premisa mayor>",'
+            '"menor":"<premisa menor>","conclusion":"<conclusion>",'
+            '"forma":"<la forma abstracta, ej: Si todo A es B y todo B es C, todo A es C>"}',
+            f"ASUNTO: {pedido}"))
+    out = _eg._llm_batch(consultas, max_tokens=350)
+    props = []
+    for g, txt in zip(equipo, out):
+        try:
+            m = re.search(r"\{.*\}", (txt or ""), re.S)
+            if not m:
+                continue
+            d = json.loads(re.sub(r",\s*([}\]])", r"\1", m.group(0)))
+            if d.get("forma") and d.get("conclusion"):
+                props.append({"autor": g["nombre"], "panel": etiqueta,
+                              "nombre": str(d.get("nombre", ""))[:60],
+                              "mayor": str(d.get("mayor", ""))[:160],
+                              "menor": str(d.get("menor", ""))[:160],
+                              "conclusion": str(d.get("conclusion", ""))[:160],
+                              "forma": str(d.get("forma", ""))[:200]})
+        except Exception:  # noqa: BLE001
+            continue
+    return props
+
+
+def _verificar_logica(prop):
+    """jcode ESCRIBE el test (archivo) y LO CORRE EL MISMO; me dice el resultado.
+
+    OJO (trampa): si le pido el codigo EN EL TEXTO, jcode a veces contesta en
+    PROSA ("el script imprimio VALIDA") sin mostrar el codigo -> no lo puedo
+    parsear. Solucion: que jcode ESCRIBA el archivo y lo EJECUTE el, y me deje el
+    veredicto en un archivo de salida que yo leo.
+    """
+    import uuid as _u
+    base = f"/tmp/log_{_u.uuid4().hex[:8]}"
+    prompt = (
+        f"Escribi un script Python AUTOCONTENIDO en el archivo {base}.py que "
+        "compruebe si la FORMA LOGICA dada es una TAUTOLOGIA (valida en TODOS los "
+        "casos) con una TABLA DE VERDAD exhaustiva sobre las proposiciones. "
+        f"Despues EJECUTALO con python3 y guarda su salida en {base}.out. "
+        "El script debe imprimir 'VALIDA' si es tautologia, o "
+        "'INVALIDA: <contraejemplo>' si hay una asignacion que la hace falsa.\n"
+        "Cuando termines, responde SOLO 'LISTO'.\n\n"
+        f"FORMA: {prop['forma']}\nMAYOR: {prop['mayor']}\n"
+        f"MENOR: {prop['menor']}\nCONCLUSION: {prop['conclusion']}")
+    _jcode(prompt, timeout=240)
+    # LEO el veredicto del archivo de salida (lo escribio jcode).
+    salida = ""
+    for cand in (base + ".out", base + ".py.out"):
+        try:
+            salida = open(cand, encoding="utf-8", errors="replace").read()
+            if salida.strip():
+                break
+        except OSError:
+            continue
+    # Si jcode no dejo salida, pruebo CORRER su script yo mismo.
+    if not salida.strip():
+        try:
+            r = subprocess.run([sys.executable, base + ".py"],
+                               capture_output=True, text=True, timeout=60)
+            salida = ((r.stdout or "") + (r.stderr or "")).strip()
+        except Exception:  # noqa: BLE001
+            salida = ""
+    if not salida.strip():
+        return None
+    up = salida.upper()
+    valida = "VALIDA" in up and "INVALIDA" not in up
+    contra = ""
+    if not valida:
+        mm = re.search(r"INVALIDA[: ]+(.{0,160})", salida, re.I)
+        contra = mm.group(1).strip() if mm else salida[:160]
+    return {"verificada": valida, "contraejemplo": contra,
+            "metodo": "jcode (tabla de verdad)", "codigo": salida[:500]}
+
+
+def descubrir_logica(pedido, n_paneles=1, n_equipo=2, guardar=True):
+    """Descubre SILOGISMOS/leyes logicas: los goldfish proponen, jcode verifica."""
+    if not pedido or len(pedido) < 4:
+        return {"error": "decime el asunto"}
+    eq = plantel(n_equipo, pedido)
+    props = []
+    for et in [chr(ord("A") + i) for i in range(n_paneles)]:
+        props.extend(_proponer_logica(pedido, eq, et))
+    for p in props:
+        p["verif"] = _verificar_logica(p)
+    guardadas = 0
+    if guardar:
+        try:
+            import matematicas as _mat
+            for p in props:
+                if (p.get("verif") or {}).get("verificada"):
+                    _mat.guardar(p["nombre"] or p["forma"],
+                                 formula=p["forma"], cuando=p["conclusion"],
+                                 fuente="ley-logica", tipo="logica")
+                    guardadas += 1
+        except Exception:  # noqa: BLE001
+            pass
+    return {"equipo": eq, "silogismos": props, "guardadas": guardadas}
+
+
+def render_logica(r):
+    if not r or r.get("error"):
+        return f"No pude: {(r or {}).get('error', 'error')}"
+    out = ["⚖️ DESCUBRIMIENTO DE SILOGISMOS (verificados con tabla de verdad)"]
+    out.append("Plantel: " + ", ".join(g["nombre"] for g in r["equipo"]))
+    ok = sum(1 for p in r["silogismos"] if (p.get("verif") or {}).get("verificada"))
+    out.append(f"Formas: {len(r['silogismos'])} | VALIDAS: {ok} | guardadas: {r.get('guardadas')}")
+    for p in r["silogismos"]:
+        v = p.get("verif") or {}
+        est = ("✅ VALIDA" if v.get("verificada") else
+               ("❌ INVALIDA" if v.get("verificada") is False else "⚠️ sin verificar"))
+        out.append(f"\n{est} — {p['nombre']} (por {p['autor']}, panel {p['panel']})")
+        out.append(f"  forma: {p['forma']}")
+        out.append(f"  mayor: {p['mayor']}")
+        out.append(f"  menor: {p['menor']}")
+        out.append(f"  -> {p['conclusion']}")
+        out.append(f"  verificado con: {v.get('metodo')}")
+        if v.get("contraejemplo"):
+            out.append(f"  contraejemplo: {v['contraejemplo'][:120]}")
+    return "\n".join(out)
+
+
 # ---------------- 4) DESCUBRIR (orquesta todo) ----------------
 def descubrir(pedido, n_paneles=2, n_equipo=4, guardar=True):
     """Descubre leyes matematicas: paneles proponen y SE VERIFICA con codigo."""
