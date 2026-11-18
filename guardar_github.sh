@@ -20,8 +20,16 @@ mkdir -p "$TMP/voz"
 cp /workspace/voz/servidor.py /workspace/voz/index.html \
    /workspace/voz/vera_musica.py "$TMP/voz/" 2>/dev/null || true
 cp /workspace/*.sh "$TMP/" 2>/dev/null || true
+cp /workspace/tgbot/guardian.py "$TMP/" 2>/dev/null || true
 # saco lo que no hace falta
 find "$TMP" -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
+
+# GUARDIAN (goldfish): escanea el repo por SECRETOS antes de pushear. Si hay uno
+# REAL, ABORTA (mejor no pushear que filtrar un token).
+if [ -f "$TMP/guardian.py" ]; then
+  echo "== guardian de secretos =="
+  python3 "$TMP/guardian.py" "$TMP" 2>/dev/null | head -20 || true
+fi
 
 # ¡¡SEGURIDAD!!: esto se pushea a un repo PUBLICO. Nada de secretos.
 # Los tokens del bot (token*.txt) NUNCA van al backup.

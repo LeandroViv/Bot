@@ -275,6 +275,19 @@ async def cmd_criticar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(txt[:3900], parse_mode="Markdown")
 
 
+async def cmd_guardian(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/guardian -> escanea el repo por SECRETOS (goldfish verifican real/falso)."""
+    await update.message.reply_text("\U0001F6E1 Revisando el repo por secretos…")
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import guardian as _g
+        r = _g.revisar("/workspace")
+        await update.message.reply_text(_g.render(r)[:3900])
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"Fallo, che: {exc}")
+
+
 async def cmd_github(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/github [repos|buscar <x>|leer <repo> <archivo>|commits <repo>]"""
     args = context.args or []
@@ -932,6 +945,7 @@ async def al_arrancar(app: Application):
             BotCommand("refutar", "Reformular una regla con un ejemplo que la contradice"),
             BotCommand("depurar", "Depurar reglas causales flojas"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
+            BotCommand("guardian", "Revisar el repo por secretos filtrados"),
             BotCommand("github", "Ver/buscar en tus repos de GitHub"),
             BotCommand("leyes", "Descubrir leyes matematicas (jcode las verifica)"),
             BotCommand("swarm", "N paneles de goldfish en paralelo (se critican)"),
@@ -983,6 +997,7 @@ def main():
     app.add_handler(CommandHandler("swarm", cmd_swarm))
     app.add_handler(CommandHandler("leyes", cmd_leyes))
     app.add_handler(CommandHandler("github", cmd_github))
+    app.add_handler(CommandHandler("guardian", cmd_guardian))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.
     # Va ULTIMO para no pisar los CommandHandler.
