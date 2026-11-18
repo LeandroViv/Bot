@@ -57,3 +57,16 @@ El usuario reporto (en orden): replica de texto (crece y se multiplica), eco, y
 - El sandbox se PAUSEA: resume + sacar key + `bash /workspace/arrancar.sh`.
 - Procesos DUPLICADOS de voz pelean el 12001 -> limpiar por PUERTO, no por nombre.
 - Verificar SIEMPRE md5sum local vs live + curl a la pagina.
+
+## PENDIENTE URGENTE (18/11): DESPLEGAR lo nuevo + el sandbox perdio auth
+- El sandbox 48TdJIi3 quedo en ERROR al resumir; ahora dice RUNNING pero el
+  AGENT-SERVER da **401 en TODO** (perdio las sesiones). No se pudo desplegar.
+- LO QUE FALTA DESPLEGAR (ya commiteado en el repo local):
+  1. `tgbot/guardian.py` (guardian de secretos) + `/guardian` en el bot.
+  2. `tgbot/automejora.py` (auto-mejora: lee logs, propone fix con jcode) +
+     `/automejora [aplicar]` + el vigilante lo corre en modo reporte.
+  3. `swarm.py` superador + acervo, `voz/index.html` (fixes de replica difusa).
+- COMO DESPLEGAR: subir esos archivos con /api/file/upload al sandbox y reiniciar
+  el stack (`arrancar.sh`). OJO: la key rota al resumir -> sacarla fresca.
+- SI EL 401 PERSISTE: el sandbox quedo roto; probar resumirlo de nuevo o esperar a
+  que el harness lo recree. El trabajo NO se pierde: esta en el repo + en git.
