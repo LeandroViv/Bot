@@ -2863,3 +2863,25 @@ en economia que surjan los espontaneos en paneles con consenso interno que debat
 - TRAMPA: con panel grande se saturan los TOPES 429 de NVIDIA (los proveedores
   gratis tienen tope POR MODELO y el egm ya rota, pero se agota). El consenso
   interno no se vio en el test por eso (no por codigo).
+
+
+## SWARM: MISMO PLANTEL EN TODOS LOS PANELES (2026-11-17)
+El usuario: "que panel A y panel B tengan goldfish con NOMBRES IDENTICOS entre
+paneles (los dos con Analista Financiero Experto, Inversor Conservador,
+Especialista en Riesgo Cambiario, Planificador de Objetivos, Psicologo Financiero
+o lo que surja espontaneo). Si hay cuota que divida requests o batchee pero que el
+proceso se realice".
+- ANTES: cada panel tenia goldfish DISTINTOS -> no se podian comparar entre paneles.
+- AHORA `swarm.py`: se elige UN PLANTEL (los goldfish espontaneos del asunto, via
+  `egm._generar_goldfish`) UNA VEZ y el MISMO plantel se usa en TODOS los paneles.
+  Cada panel = el equipo completo opina (TANDAS con `egm._llm_batch`) + cierra su
+  CONSENSO INTERNO. Despues los consensos se critican ENTRE SI citando el contenido.
+- CUOTA (clave de lo que pidio): `_llm_batch` hace TANDAS + reintento secuencial de
+  los None; `_llm` rota NVIDIA (por modelo) -> LLM7 -> OpenRouter. VERIFICADO: con
+  429 de NVIDIA igual salieron 4/4 voces por panel -> EL PROCESO SE COMPLETA.
+- PROBADO (economia, 2 paneles): plantel "Analista Financiero, Economista
+  Macroeconomico, Inversionista Conservador, Especialista en Riesgo Cambiario" en
+  LOS DOS; PANEL A dijo "depende del horizonte"; PANEL B "descartar plazo fijo,
+  priorizar moneda dura" -> y se critican.
+- FIRMAS: `swarm(pedido, n_paneles=3, n_equipo=5)` (antes era `n`). El endpoint
+  /swarm y el comando /swarm del bot siguen andando (usan los defaults).
