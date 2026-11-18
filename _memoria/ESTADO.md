@@ -2948,3 +2948,23 @@ El usuario: "dale acceso a github a los goldfish".
 - REPOS DEL USUARIO (LeandroViv): Bot, vibe_agent, Botfps, openclaw-telegram-bot,
   ollama-server, okama-dash, Finance, crypto-data-aggregator, Ml.
 - PENDIENTE: escritura (abrir PR/commit) si el usuario lo pide; hoy es solo lectura.
+
+
+## LAS LEYES AL RAZONAMIENTO (2026-11-17)
+El usuario: "mostrame ejemplo concreto con una ley matematica que cree el sistema
+jcode goldfish; todas estas leyes que se incorporen al poder de razonamiento de los
+agentes y del modelo".
+- EJEMPLO CONCRETO (fresco, 24.6s): le pedi "suma de los primeros n impares" ->
+  plantel espontaneo [Matematico Puro, Educador Primario] ->
+    LEY: SumaImparesCuadrado | sum_{k=1}^{n}(2k-1) = n^2
+    predice: la suma de los primeros n impares es n al cuadrado
+    autor: "Matematico Puro" (panel A)
+    estado: VERIFICADA por jcode (escribio el test, lo corrio: 1000 casos, PASA)
+  (es una ley REAL: 1+3+5+...=n^2)
+- AL RAZONAMIENTO SIEMPRE: `_pistas_extra` ahora mete SIEMPRE un bloque "LEYES QUE
+  DESCUBRISTE Y VERIFICASTE" (fuente ley-swarm + original) con su formula, en
+  CUALQUIER charla (antes solo si el pedido parecia matematico -> quedaban sin usar).
+  El prompt dice: usalas para razonar; si un caso las contradice, REFORMULALAS.
+- VERIFICADO: `_pistas_extra("dame un consejo para ahorrar")` ya incluye
+  Divisibilidad_Primos [d(n*m)<=d(n)*d(m)], SumaImparesCuadrado [sum(2k-1)=n^2], PRC.
+- LEYES GUARDADAS hoy: 36 reglas, entre ellas fuente ley-swarm/original.
