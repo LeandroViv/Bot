@@ -15,3 +15,10 @@
   `_dichoMarca`/`sordoHasta` al FIN del audio -> un saludo largo vencia la ventana
   y el micro captaba su final -> ECO al arrancar. FIX: extender en ambos caminos.
 - REGLA: todo camino que reproduce voz DEBE extender `_dichoMarca` hasta el fin.
+
+## REPLICA DEL INTERINO (la mas comun) — ARREGLADA
+- `_int.join(" ")` concatenaba TODOS los interinos (Chrome manda varios que crecen)
+  -> FIX: solo el ULTIMO interino.
+- Repeticiones adyacentes dentro del interino -> `_colapsar()` (n-gramas).
+- `_todo` ahora usa `_conInterino` (sin duplicar) para el filtro de eco/barge-in.
+- TESTEADO en vivo (Chromium): 5/5.
