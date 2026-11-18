@@ -36,3 +36,16 @@
 - `swarm.superar=True` (default): los paneles van EN CADENA (A -> B supera a A ->
   C supera a B). Cada uno recibe el consenso anterior, lo critica y lo MEJORA.
 - `render` muestra primero el RESULTADO FINAL (superador).
+
+## FIXES 18/11 (tarde): REPLICA DIFUSA + ACERVO EN CADA PLANTEL
+- REPLICA DIFUSA: Chrome re-transcribe distinto ("fileto" vs "filetto") -> el
+  chequeo EXACTO no la cazaba. FIX: si lo nuevo comparte >=60% de sus palabras con
+  lo acumulado (>=4 palabras), es la misma frase creciendo -> me quedo con la MAS
+  LARGA. TEST 3/3.
+- BURBUJAS REPETIDAS (Android): guarda de CONTINUACION en `cerrarTurno` (si el texto
+  nuevo empieza con el anterior y es seguido <6s, es la misma frase -> actualizo la
+  burbuja, no abro turno nuevo).
+- PANELES QUE SE SUPERAN: `swarm(superar=True)` -> en CADENA (B supera a A, C a B).
+- CADA PLANTEL CONSULTA EL ACERVO: `_acervo()` (leyes+silogismos+reglas) va al
+  prompt de cada goldfish ("ACERVO QUE YA DESCUBRIMOS"). VERIFICADO.
+- REGLA CLAVE: para unir transcripciones, el chequeo EXACTO no alcanza -> SIMILITUD.
