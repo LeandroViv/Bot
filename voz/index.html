@@ -731,13 +731,25 @@ function _unirFinales(partes){
 // final ya consolidado ("hola che" + "hola che como andas"): si el interino
 // EMPIEZA con el final, muestro solo el interino (crecimiento). Si no, los pego.
 function _conInterino(finalTxt, inter){
+  // MAXIMO SOLAPAMIENTO SUFIJO-PREFIJO (lo pidio el panel de goldfish): el interino
+  // de Chrome puede REPETIR parte del final (no solo al principio). Busco el mayor k
+  // tal que las ULTIMAS k palabras del final == las PRIMERAS k del interino, y pego
+  // solo lo que sigue. Asi NO se replica ("no esta"+"esta bien" -> "no esta bien").
   const f=(finalTxt||"").trim(), i=(inter||"").trim();
   if(!f) return i;
   if(!i) return f;
-  const nf=_normTxt(f), ni=_normTxt(i);
-  if(ni.indexOf(nf)===0) return i;              // el interino ya incluye el final
-  if(nf.indexOf(ni)===0) return f;              // el final ya incluye el interino
-  return f+" "+i;
+  const wf=_normTxt(f).split(" ").filter(Boolean);
+  const wi=_normTxt(i).split(" ").filter(Boolean);
+  // si el interino ya CONTIENE todo el final, devuelvo el interino (crecimiento)
+  if(wi.join(" ").indexOf(wf.join(" "))>=0) return i;
+  let k=0; const mk=Math.min(wf.length, wi.length);
+  for(let t=mk; t>0; t--){
+    let ok=true;
+    for(let z=0; z<t; z++){ if(wf[wf.length-t+z]!==wi[z]){ ok=false; break; } }
+    if(ok){ k=t; break; }
+  }
+  const resto=i.split(/\s+/).slice(k).join(" ");
+  return (f+(resto?(" "+resto):"")).trim();
 }
 
 // UNICO lugar que arranca el reconocimiento. Con CANDADO: si ya esta activo, no
@@ -789,11 +801,15 @@ function armarRec(){
     if(hablando || pensando || _vozSonando()){
       if(_esEco(_todo)) return;               // eco de Vera -> ignoro
       const _w=_normTxt(_todo).split(" ").filter(Boolean);
-      // 3+ palabras para INTERRUMPIR: con 2, el ECO corto de Vera ("te entiendo")
-      // disparaba un barge-in FALSO. 3+ es mas seguro (y natural: "che para un
-      // segundo"). El eco de 2 palabras se filtra en el flujo normal.
-      if(_w.length>=3 && !_interrumpido){     // TEXTO TUYO -> me interrumpio
-        log("barge-in: te escucho, me callo");
+      // TIME-GATING (lo pidio el panel de audio): el ECO de Vera llega CON RETRASO,
+      // justo mientras su audio suena. Si el audio esta SONANDO, es mas probable que
+      // sea su propia voz -> exijo MAS palabras (5) y un pEco BAJO. Solo interrumpo
+      // de verdad si Vera ya CALLO o si el texto es claramente del usuario.
+      const _ecoProbable = _vozSonando();
+      const _minPalabras = _ecoProbable ? 5 : 4;
+      const _pEcoTxt = (typeof _pEco==="function") ? _pEco(_todo) : 0;
+      if(_w.length>=_minPalabras && _pEcoTxt < 0.45 && !_interrumpido){
+        log("barge-in: te escucho, me callo (pal="+_w.length+" pEco="+_pEcoTxt.toFixed(2)+")");
         _interrumpido=true;
         setTimeout(()=>_interrumpir(), 0);
         dichoAcum=_todo;
