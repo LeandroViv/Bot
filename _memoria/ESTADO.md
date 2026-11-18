@@ -2929,3 +2929,22 @@ El usuario: "por que openrouter da cuota si tiene modelo gratis".
 - CUENTA: saldo 0, uso 0.019 (todo gratis). Con `:free` NO cobra.
 - REGLA: con OpenRouter SIEMPRE usar modelos `:free`; los topes son por modelo, asi
   que rotar entre varios multiplica la cuota.
+
+
+## GITHUB PARA LOS GOLDFISH (2026-11-17)
+El usuario: "dale acceso a github a los goldfish".
+- MODULO `tgbot/github.py`: `repos()`, `buscar_codigo()`, `leer()`, `listar()`,
+  `commits()`, `issues()`, `clonar()` (shallow al sandbox) y `pistas()` (prompt).
+  Token de GITHUB_TOKEN o `.env.voz` (NUNCA hardcodeado). SOLO LEE.
+- TRAMPA 1 (carisima): la BUSQUEDA DE CODIGO de GitHub (`/search/code`) devuelve
+  403/422 **O UNA LISTA VACIA** con tokens OAuth. FIX: si falla O viene vacia ->
+  FALLBACK que CLONA el repo (shallow, con el token) y busca con `grep` LOCAL.
+  Probado: encuentra bot.py, bot_vibe.py, lanzar_finetuning.py.
+- TRAMPA 2: el SANDBOX NO TENIA GITHUB_TOKEN (el server corre sin el; el agente lo
+  tiene pero el sandbox no). Se lo puse en `/workspace/.env.voz` (chmod 600) ->
+  `usuario()` = LeandroViv.
+- ENGANCHE: pistas al prompt; herramienta por VOZ ("que repos tengo", "busca X en
+  mi github"); comando `/github [repos|buscar|leer|commits]` en el bot.
+- REPOS DEL USUARIO (LeandroViv): Bot, vibe_agent, Botfps, openclaw-telegram-bot,
+  ollama-server, okama-dash, Finance, crypto-data-aggregator, Ml.
+- PENDIENTE: escritura (abrir PR/commit) si el usuario lo pide; hoy es solo lectura.
