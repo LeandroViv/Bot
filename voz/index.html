@@ -439,7 +439,17 @@ function decir(txt){
       if(elegida) u.voice=elegida;
       u.lang = elegida? elegida.lang : 'es-AR';
       u.rate=1.05; u.pitch=1.0;
-      u.onstart=()=>{ _hablandoOn(); };
+      u.onstart=()=>{
+        _hablandoOn();
+        // VENTANA DE ECO + SORDERA hasta el FIN estimado de la locucion (misma
+        // razon que en Piper): sin esto, una locucion larga vencia la ventana y el
+        // micro captaba su final -> eco.
+        try{
+          const _ms=Math.min(60000, 2500 + txt.length*90);
+          sordoHasta=Math.max(sordoHasta, Date.now()+_ms);
+          _dichoMarca=Math.max(_dichoMarca, Date.now()+_ms);
+        }catch(e){}
+      };
       u.onend=terminar;
       u.onerror=terminar;
       // Chrome a veces no dispara onend: red de seguridad por tiempo.
@@ -581,6 +591,15 @@ function _decirPiperEntera(txt, t, res){
             src.onended=terminar;
             vozActual=src;                    // <-- para poder CORTARLO al interrumpir
             _hablandoOn();
+            // ECO DEL PRINCIPIO (era el bug del saludo en Android): extiendo la
+            // VENTANA DE ECO y la SORDERA hasta el FIN del audio. Sin esto, un
+            // saludo LARGO vencia la ventana mientras sonaba y el micro captaba su
+            // final -> el eco aparecia justo al arrancar.
+            try{
+              const _ms=Math.max(0, ab.duration)*1000;
+              sordoHasta=Math.max(sordoHasta, Date.now()+_ms+350);
+              _dichoMarca=Math.max(_dichoMarca, Date.now()+_ms+400);
+            }catch(e){}
             src.start(0);
             setTimeout(terminar, Math.min(60000, 4000 + txt.length*120));
             return;
