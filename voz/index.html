@@ -711,9 +711,18 @@ function _unirFinales(partes){
     if(a.join(" ").startsWith(ojo) && ojo){ out=a; continue; }
     // Si ya lo tengo entero (o al reves), salteo.
     if(out.length>=a.length && a.every((w,i)=>out[i]===w)) continue;
-    // Si no, agrego solo las palabras NUEVAS.
-    let j=0; while(j<a.length && j<out.length && a[j]===out[j]) j++;
-    out=out.concat(a.slice(j));
+    // MAXIMO SOLAPAMIENTO SUFIJO-PREFIJO (lo pidio el panel de goldfish): busco
+    // el mayor k tal que las ULTIMAS k palabras de `out` == las PRIMERAS k de `a`,
+    // y agrego solo lo que sigue. Antes comparaba desde j=0 -> si el solapamiento
+    // era PARCIAL (no al principio), duplicaba ("esta bien esta bien").
+    let k=0;
+    const maxk=Math.min(out.length, a.length);
+    for(let t=maxk; t>0; t--){
+      let ok=true;
+      for(let z=0; z<t; z++){ if(out[out.length-t+z]!==a[z]){ ok=false; break; } }
+      if(ok){ k=t; break; }
+    }
+    out=out.concat(a.slice(k));
   }
   return out.join(" ").trim();
 }
