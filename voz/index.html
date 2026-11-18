@@ -248,6 +248,7 @@ const log=m=>{
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
 let _ecoIgnorados=0;   // diagnostico: cuantos resultados ignoramos por eco
+let _ultimoTurnoTexto="", _ultimoTurnoTs=0;   // guarda anti-replica de turnos
 let _streamCtl=null;   // AbortController del stream EN CURSO (para el barge-in)
 let _interrumpido=false;   // el usuario me interrumpio en este turno
 // ECO POR TEXTO: guardo lo que Vera ACABA de decir. Si el reconocedor "escucha"
@@ -928,7 +929,26 @@ function cerrarTurno(){
   if(txt && _esEco(txt)){ _ecoIgnorados++; log("(eco al cerrar, lo descarto)"); txt=""; }
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
   _turnoUsuarioDesde=0;
-  if(txt && !pensando) turno(txt);
+  // GUARDA DE CONTINUACION (el bug de ANDROID: la MISMA frase crece y cierra el
+  // turno VARIAS veces -> burbujas repetidas). Si el texto nuevo EMPIEZA con el
+  // anterior (o el anterior empieza con el nuevo), es la MISMA frase: NO abro un
+  // turno nuevo, solo ACTUALIZO el ultimo. Asi no se multiplican las burbujas.
+  const nTxt=_normTxt(txt);
+  const nUlt=_normTxt(_ultimoTurnoTexto||"");
+  const _cerca=(Date.now()-_ultimoTurnoTs) < 6000;   // solo si es seguido
+  if(txt && nUlt && _cerca && (nTxt.indexOf(nUlt)===0 || nUlt.indexOf(nTxt)===0)){
+    const mejor=(nTxt.length>=nUlt.length)?txt:_ultimoTurnoTexto;
+    _ultimoTurnoTexto=mejor; _ultimoTurnoTs=Date.now();
+    // actualizo la ULTIMA burbuja "yo" (no creo otra)
+    try{
+      const _ch=$('chat'); const _last=_ch.lastElementChild;
+      if(_last && _last.classList.contains("yo")){
+        _last.lastChild.textContent=mejor;
+      }
+    }catch(e){}
+    return;
+  }
+  if(txt && !pensando){ _ultimoTurnoTexto=txt; _ultimoTurnoTs=Date.now(); turno(txt); }
   // Si no hay texto, NO rearmo (viene del timer de silencio -> sin gesto ->
   // Chrome Android pediria permiso). El reconocimiento sigue vivo igual.
 }
