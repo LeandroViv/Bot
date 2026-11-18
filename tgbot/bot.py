@@ -275,6 +275,24 @@ async def cmd_criticar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(txt[:3900], parse_mode="Markdown")
 
 
+async def cmd_leyes(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/leyes <tema> -> descubre leyes matematicas (jcode verifica con codigo)."""
+    tema = " ".join(context.args or []).strip()
+    if not tema:
+        await update.message.reply_text(
+            "Decime el tema, che. Ej: /leyes numeros primos")
+        return
+    await update.message.reply_text("\U0001F9EE Buscando leyes (jcode escribe y corre el test)...")
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import leyes as _ly
+        r = _ly.descubrir(tema, n_paneles=2, n_equipo=3)
+        await update.message.reply_text(_ly.render(r)[:3900])
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"Fallo, che: {exc}")
+
+
 async def cmd_swarm(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/swarm <pedido> -> N paneles de goldfish EN PARALELO, que se critican."""
     pedido = " ".join(context.args or []).strip()
@@ -882,6 +900,7 @@ async def al_arrancar(app: Application):
             BotCommand("refutar", "Reformular una regla con un ejemplo que la contradice"),
             BotCommand("depurar", "Depurar reglas causales flojas"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
+            BotCommand("leyes", "Descubrir leyes matematicas (jcode las verifica)"),
             BotCommand("swarm", "N paneles de goldfish en paralelo (se critican)"),
             BotCommand("codigo", "Que los Goldfish miren el codigo"),
             BotCommand("optimizar", "Proponer una mejora"),
@@ -929,6 +948,7 @@ def main():
     app.add_handler(CommandHandler("depurar", cmd_depurar))
     app.add_handler(CommandHandler("codigo", cmd_codigo))
     app.add_handler(CommandHandler("swarm", cmd_swarm))
+    app.add_handler(CommandHandler("leyes", cmd_leyes))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.
     # Va ULTIMO para no pisar los CommandHandler.

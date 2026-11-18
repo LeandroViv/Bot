@@ -1958,6 +1958,22 @@ def pensar_stream(texto, historial=None):
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
     _EXTRA.canal = "voz"
+    # DESCUBRIMIENTO DE LEYES, AUTOMATICO: si el pedido pide leyes/regularidades
+    # (lo decide el MODELO), se resuelve aca y se emite el resultado completo.
+    # GUARD ESTRUCTURAL (no lista de palabras): solo consulto al clasificador si
+    # el pedido es un pedido real (>=4 palabras) y NO es un saludo corto.
+    _t = (texto or "").strip()
+    if len(_t.split()) >= 4:
+        try:
+            import sys as _sls
+            _sls.path.insert(0, "/workspace/tgbot")
+            import leyes as _ly
+            if _ly.es_pedido(_t):
+                yield AVISO_PENSAR
+                yield _ly.render(_ly.descubrir(_t, n_paneles=2, n_equipo=3))
+                return
+        except Exception:  # noqa: BLE001
+            pass
     # PISTAS: igual que pensar() -> la app hereda TODO lo aprendido.
     try:
         sistema_extra = _pistas_extra(texto)
@@ -2285,6 +2301,16 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     Telegram, agenda) pasan por aca, todos comparten lo aprendido.
     """
     _EXTRA.canal = canal or "voz"
+    # AUTOMATICO (sin listas): si el pedido pide descubrir leyes/regularidades, el
+    # MODELO lo entiende y se dispara el descubrimiento con verificacion por codigo.
+    try:
+        import sys as _sla
+        _sla.path.insert(0, "/workspace/tgbot")
+        import leyes as _ly
+        if _ly.es_pedido(texto):
+            return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
+    except Exception:  # noqa: BLE001
+        pass
     sistema_extra = _pistas_extra(texto, sistema_extra)
     _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
     try:
@@ -2509,6 +2535,17 @@ def _usar_herramienta(texto, historial=None):
         import mundo as _mundo
         import popper as _pop
         import matematicas as _mat
+        # DESCUBRIMIENTO DE LEYES (vibecoding: jcode escribe y CORRE el test).
+        # SIN LISTAS de palabras: se lo pregunto al MODELO (`leyes.es_pedido`),
+        # asi entiende CUALQUIER forma de pedirlo.
+        try:
+            import sys as _sl
+            _sl.path.insert(0, "/workspace/tgbot")
+            import leyes as _ly
+            if _ly.es_pedido(texto):
+                return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
+        except Exception as _el:  # noqa: BLE001
+            log(f"leyes fallo: {_el!r}")
         # SWARM DE GOLDFISH: N paneles COMPLETOS de agentes jcode EN PARALELO,
         # que despues se critican entre si. Sirve para voz, bots y agenda.
         if any(k in (texto or "").lower() for k in ("swarm", "panel de paneles",
@@ -3712,6 +3749,20 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 print(f"  [diario] {exc!r}")
             self._enviar(200, json.dumps({"turnos": _t}, ensure_ascii=False))
+        elif ruta == "/leyes":
+            # DESCUBRIR LEYES a pedido (agenda u otro modulo).
+            _t = (datos.get("tema") or "").strip()
+            _out = "falta tema"
+            try:
+                import sys as _sly
+                _sly.path.insert(0, "/workspace/tgbot")
+                import leyes as _ly
+                if _t:
+                    _out = _ly.render(_ly.descubrir(_t, n_paneles=int(datos.get("n_paneles") or 2),
+                                                   n_equipo=int(datos.get("n_equipo") or 3)))
+            except Exception as _ely:  # noqa: BLE001
+                _out = f"leyes fallo: {_ely!r}"
+            self._enviar(200, json.dumps({"texto": _out}, ensure_ascii=False))
         elif ruta == "/swarm":
             # SWARM a pedido (la agenda u otro modulo lo pide por HTTP).
             _p = (datos.get("pedido") or "").strip()
