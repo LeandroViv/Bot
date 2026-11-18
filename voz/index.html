@@ -839,20 +839,22 @@ function armarRec(){
   r.interimResults=true;
   r.onstart=()=>{ activoRec=true; pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
   r.onresult=(ev)=>{
-    // Junto lo transcripto (final + interino) para decidir.
+    // SOLO LOS RESULTADOS NUEVOS (desde `ev.resultIndex`). ANTES iteraba desde 0 y
+    // RECONSTRUIA toda la lista de Chrome: al cerrar un turno (y resetear dichoAcum),
+    // el evento siguiente RE-ARMABA la frase ENTERA -> aparecian DOS burbujas "Vos"
+    // con el texto creciendo (el bug que reporto el usuario).
     const _fin=[], _int=[];
-    for(let i=0;i<ev.results.length;i++){
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
       const res=ev.results[i];
       if(res.isFinal) _fin.push(res[0].transcript); else _int.push(res[0].transcript);
     }
-    // INTERINO: uso SOLO EL ULTIMO (el mas completo). Chrome puede mandar VARIOS
-    // interinos que CRECEN ("bueno no", "bueno no estoy", "bueno no estoy pensando")
-    // -> unirlos con join() los CONCATENABA y multiplicaba el texto. El ultimo ya
-    // contiene a los anteriores.
-    const _oigo=_fin.join(" ").trim();
+    // ACUMULO (no reconstruyo): junto lo ya dicho con los finales NUEVOS. Asi cada
+    // final entra UNA vez y el cierre del turno NO se vuelve a armar.
+    dichoAcum = _unirFinales([dichoAcum].concat(_fin));
+    // INTERINO: SOLO EL ULTIMO (Chrome manda varios que CRECEN; join los concatenaba).
     const _inter=(_int.length ? _int[_int.length-1] : "").trim();
-    // _todo (para eco/barge-in) TAMBIEN sin duplicar: uso _conInterino (que saca el
-    // solapamiento). Antes era (oigo+" "+inter) -> duplicaba el texto.
+    const _oigo=dichoAcum;
+    // _todo (para eco/barge-in) sin duplicar: _conInterino saca el solapamiento.
     const _todo=_conInterino(_oigo, _inter);
     // EN TURNO (Vera habla/piensa): el SR esta ABIERTO para detectar INTERRUPCION.
     if(hablando || pensando || _vozSonando()){
@@ -873,9 +875,8 @@ function armarRec(){
       }
       return;
     }
-    // FUERA del turno: flujo normal.
-    dichoAcum = _unirFinales(_fin);
-    if(_esEco(dichoAcum+" "+_inter)){ _ecoIgnorados++; dichoAcum=""; return; }
+    // FUERA del turno: flujo normal. `dichoAcum` YA se acumulo arriba.
+    if(_esEco(_todo)){ _ecoIgnorados++; dichoAcum=""; return; }
     if(!_turnoUsuarioDesde) _turnoUsuarioDesde=Date.now();   // arrancaste a hablar
     vivo(_conInterino(dichoAcum, _inter));
     if(silencioTimer) clearTimeout(silencioTimer);
