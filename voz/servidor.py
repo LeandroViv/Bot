@@ -2273,6 +2273,24 @@ def _pistas_extra(texto, sistema_extra=None):
             sistema_extra = (sistema_extra or "") + pp
     except Exception:  # noqa: BLE001
         pass
+    # LEYES DESCUBIERTAS -> AL RAZONAMIENTO SIEMPRE: las leyes que los goldfish
+    # descubrieron y VERIFICARON (fuente 'ley-swarm') + las originales, se le pasan
+    # al modelo como parte de su poder de razonamiento en CUALQUIER charla. Asi lo
+    # aprendido no queda guardado y sin usar.
+    try:
+        import matematicas as _mat
+        _leyes = [r for r in _mat._leer()
+                  if r.get("fuente") in ("ley-swarm", "original")]
+        if _leyes:
+            _top = _leyes[-8:]      # las mas recientes
+            sistema_extra = (sistema_extra or "") + (
+                "\n\nLEYES QUE DESCUBRISTE Y VERIFICASTE (usalas para razonar; "
+                "si un caso las contradice, REFORMULALAS):\n" +
+                "\n".join(f"- {str(r.get('regla'))[:120]}"
+                           + (f"  [{str(r.get('formula'))[:80]}]" if r.get('formula') else "")
+                           for r in _top))
+    except Exception:  # noqa: BLE001
+        pass
     # MATEMATICAS/ESTADISTICA: si el pedido pide criterio probabilistico, le paso
     # las reglas descubiertas (para que aconseje con numeros y supuestos).
     try:
