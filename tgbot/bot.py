@@ -275,6 +275,38 @@ async def cmd_criticar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(txt[:3900], parse_mode="Markdown")
 
 
+async def cmd_github(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/github [repos|buscar <x>|leer <repo> <archivo>|commits <repo>]"""
+    args = context.args or []
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import github as _gh
+        if not _gh.hay_token():
+            await update.message.reply_text("No tengo el token de GitHub, che.")
+            return
+        if not args or args[0] in ("repos", "mis"):
+            rs = _gh.repos(10)
+            txt = "Tus repos:\n" + "\n".join(
+                f"- {r['full_name']} ({r['lang']}, {r['updated']})" for r in rs)
+        elif args[0] in ("buscar", "busca") and len(args) > 1:
+            hits = _gh.buscar_codigo(" ".join(args[1:]), n=8)
+            txt = "Encontre:\n" + "\n".join(
+                f"- {h['repo']}/{h['archivo']}" for h in hits) if hits else "nada"
+        elif args[0] == "leer" and len(args) > 2:
+            t, err = _gh.leer(args[1], " ".join(args[2:]))
+            txt = t[:3500] if t else f"error: {err}"
+        elif args[0] == "commits" and len(args) > 1:
+            cs = _gh.commits(args[1], 6)
+            txt = "\n".join(f"- {c['sha']} {c['fecha']} {c['msg']}" for c in cs)
+        else:
+            txt = ("Uso: /github repos | /github buscar <texto> | "
+                   "/github leer <repo> <archivo> | /github commits <repo>")
+        await update.message.reply_text(txt[:3900])
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"Fallo, che: {exc}")
+
+
 async def cmd_leyes(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/leyes <tema> -> descubre leyes matematicas (jcode verifica con codigo)."""
     tema = " ".join(context.args or []).strip()
@@ -900,6 +932,7 @@ async def al_arrancar(app: Application):
             BotCommand("refutar", "Reformular una regla con un ejemplo que la contradice"),
             BotCommand("depurar", "Depurar reglas causales flojas"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
+            BotCommand("github", "Ver/buscar en tus repos de GitHub"),
             BotCommand("leyes", "Descubrir leyes matematicas (jcode las verifica)"),
             BotCommand("swarm", "N paneles de goldfish en paralelo (se critican)"),
             BotCommand("codigo", "Que los Goldfish miren el codigo"),
@@ -949,6 +982,7 @@ def main():
     app.add_handler(CommandHandler("codigo", cmd_codigo))
     app.add_handler(CommandHandler("swarm", cmd_swarm))
     app.add_handler(CommandHandler("leyes", cmd_leyes))
+    app.add_handler(CommandHandler("github", cmd_github))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.
     # Va ULTIMO para no pisar los CommandHandler.

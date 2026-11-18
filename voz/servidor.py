@@ -2247,6 +2247,14 @@ def _pistas_extra(texto, sistema_extra=None):
                 sistema_extra = (sistema_extra or "") + _ve
     except Exception:  # noqa: BLE001
         pass
+    # GITHUB: si el pedido es sobre SUS repos, le doy el estado real (repos).
+    try:
+        import github as _gh
+        gp = _gh.pistas(texto)
+        if gp:
+            sistema_extra = (sistema_extra or "") + gp
+    except Exception:  # noqa: BLE001
+        pass
     # GPU EN CPU: reglas de aceleracion (SIMD/FMA/BLAS) descubiertas por los
     # goldfish, para cuando el pedido es de rendimiento/vectorizacion.
     try:
@@ -2535,6 +2543,49 @@ def _usar_herramienta(texto, historial=None):
         import mundo as _mundo
         import popper as _pop
         import matematicas as _mat
+        # GITHUB: consultas sobre SUS repos ("que repos tengo", "busca X en mi
+        # github", "leeme <archivo> de <repo>", "ultimos commits de <repo>").
+        _tg = (texto or "").lower()
+        if any(k in _tg for k in ("github", "repositorio", "que repos tengo",
+                                  "mis repos", "mi repo", "mis repositorios")):
+            try:
+                import sys as _sg
+                _sg.path.insert(0, "/workspace/tgbot")
+                import github as _gh
+                if not _gh.hay_token():
+                    return "No tengo el token de GitHub, che."
+                if any(k in _tg for k in ("que repos", "mis repos", "repositorios",
+                                          "que repositorios")):
+                    rs = _gh.repos(10)
+                    if not rs:
+                        return "No pude leer tus repos, che."
+                    return "Tus repos en GitHub:\n" + "\n".join(
+                        f"- {r['full_name']} ({r['lang']}, act {r['updated']})"
+                        for r in rs)
+                # "ultimos commits de <repo>"
+                if "commit" in _tg:
+                    for r in _gh.repos(10):
+                        if r["full_name"].split("/")[-1].lower() in _tg:
+                            cs = _gh.commits(r["full_name"], 5)
+                            return (f"Ultimos commits de {r['full_name']}:\n" +
+                                    "\n".join(f"- {c['sha']} {c['fecha']} {c['msg']}"
+                                              for c in cs))
+                # "busca X en mi github"
+                if any(k in _tg for k in ("busca", "buscá", "encontra", "encontrá")):
+                    q = texto
+                    for k in ("busca en mi github", "busca en github", "busca",
+                              "buscá en mi github", "buscá"):
+                        if k in _tg:
+                            q = texto[_tg.index(k) + len(k):].strip(" :,")
+                            break
+                    hits = _gh.buscar_codigo(q, n=6)
+                    if not hits:
+                        return f"No encontre nada de '{q}' en tus repos."
+                    return f"Encontre en GitHub:\n" + "\n".join(
+                        f"- {h['repo']}/{h['archivo']}" for h in hits)
+                return "Decime que queres: 'que repos tengo', 'busca X en mi github'."
+            except Exception as _egh:  # noqa: BLE001
+                log(f"github fallo: {_egh!r}")
         # DESCUBRIMIENTO DE LEYES (vibecoding: jcode escribe y CORRE el test).
         # SIN LISTAS de palabras: se lo pregunto al MODELO (`leyes.es_pedido`),
         # asi entiende CUALQUIER forma de pedirlo.
