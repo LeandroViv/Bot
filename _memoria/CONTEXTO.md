@@ -22,3 +22,12 @@
 - Repeticiones adyacentes dentro del interino -> `_colapsar()` (n-gramas).
 - `_todo` ahora usa `_conInterino` (sin duplicar) para el filtro de eco/barge-in.
 - TESTEADO en vivo (Chromium): 5/5.
+
+## CAUSA RAIZ DE LA REPLICA: onresult desde 0
+- `onresult` iteraba `i=0` y RECONSTRUIA toda la lista de Chrome. Al cerrar el turno
+  (dichoAcum="") el evento SIGUIENTE re-armaba la frase entera -> DOS burbujas "Vos"
+  con el texto creciendo.
+- FIX: `for(i=ev.resultIndex; ...)` (solo NUEVOS) + ACUMULAR con
+  `_unirFinales([dichoAcum].concat(_fin))` (no reconstruir).
+- ESTE era el bug de fondo; los fixes de texto (join/max-overlap/colapsar) eran
+  necesarios pero no alcanzaban.
