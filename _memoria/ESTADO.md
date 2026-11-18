@@ -2968,3 +2968,28 @@ agentes y del modelo".
 - VERIFICADO: `_pistas_extra("dame un consejo para ahorrar")` ya incluye
   Divisibilidad_Primos [d(n*m)<=d(n)*d(m)], SumaImparesCuadrado [sum(2k-1)=n^2], PRC.
 - LEYES GUARDADAS hoy: 36 reglas, entre ellas fuente ley-swarm/original.
+
+
+## SILOGISMOS VERIFICADOS + ABSTRACCION ACUMULADA (2026-11-17)
+El usuario: "que descubran una ley logica tipo de silogismos; que todo esto sume
+abstraccion al modelo; que se sume a todo lo ya descubierto y aplique a cualquier
+pedido, incluso como hacer guiso".
+- SILOGISMOS (`leyes.descubrir_logica`): los goldfish proponen FORMAS de
+  razonamiento (mayor+menor->conclusion) y jcode ESCRIBE una TABLA DE VERDAD y la
+  corre -> VALIDA (tautologia) o INVALIDA + CONTRAEJEMPLO.
+  PROBADO: "Seleccion Natural y Senescencia" (Modus Ponens) -> VALIDA;
+  "Universalidad de la Muerte" (Barbara AAA-1) -> INVALIDA (contraej T,T,F): el
+  "necesariamente" rompe la logica y el sistema lo CAZO.
+  Gatillo: "descubri un silogismo sobre X" / "sacame una ley logica de X".
+- TRAMPA (carisima): si le pido el CODIGO EN EL TEXTO, jcode contesta en PROSA
+  ("el script imprimio VALIDA") SIN mostrar el codigo -> no se puede parsear (por
+  eso antes quedaba "sin verificar"). FIX: jcode ESCRIBE el .py, lo EJECUTA el y
+  deja el veredicto en un .out que YO leo. Asi la verificacion SI anda.
+  (La verificacion MATEMATICA ya andaba asi; la logica se arreglo igual.)
+- ABSTRACCION ACUMULADA (`tgbot/abstraer_mas.py`): junta TODO lo descubierto
+  (leyes verificadas, leyes logicas/silogismos, reglas de Popper, silogismos de
+  abstraer) y lo mete SIEMPRE en el prompt, ordenado por cuanto aplica al pedido.
+  VERIFICADO: en "como hacer un guiso" el modelo recibe 10 leyes (32 en total):
+  Modus Ponens, Silogismo hipotetico, No contradiccion, Divisibilidad_Primos, PRC...
+- OJO LATENCIA: descubrir un silogismo tarda ~150s (proponer + jcode tabla de
+  verdad). Es de descubrimiento, no de charla.
