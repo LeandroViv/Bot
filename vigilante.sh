@@ -56,6 +56,12 @@ fi
 
 bash /workspace/podar_charlas.sh 1500 >> "$LOG" 2>&1
 
+# AUTO-MEJORA (solo REPORTE): los goldfish leen los logs y dejan las propuestas.
+# NO aplica nada solo (el usuario decide con /automejora aplicar).
+if [ -f /workspace/tgbot/automejora.py ]; then
+  python3 -c "import sys;sys.path.insert(0,'/workspace/tgbot');import automejora;print(automejora.render(automejora.correr(False)))" >> "$LOG" 2>&1 || true
+fi
+
 # 8) UNIVERSIDAD DE LOS GOLDFISH: si esta ACTIVA, estudia un tema nuevo cada
 #    tanto (el modo se prende/apaga por voz). Aprende de a poco, no de golpe.
 if [ -f /workspace/tgbot/universidad.py ]; then

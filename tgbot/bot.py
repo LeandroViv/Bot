@@ -275,6 +275,23 @@ async def cmd_criticar(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(txt[:3900], parse_mode="Markdown")
 
 
+async def cmd_automejora(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/automejora -> los goldfish LEEN LOS LOGS y proponen (jcode) el fix.
+    Con `aplicar` (arg) ademas APLICA el fix si pasa la verificacion."""
+    aplicar = any(a in ("aplicar", "si", "dale") for a in (context.args or []))
+    await update.message.reply_text(
+        "\U0001F527 Leyendo los logs y armando el panel…"
+        + (" (voy a APLICAR el fix)" if aplicar else ""))
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import automejora as _am
+        r = _am.correr(aplicar_fix=aplicar)
+        await update.message.reply_text(_am.render(r)[:3900])
+    except Exception as exc:  # noqa: BLE001
+        await update.message.reply_text(f"Fallo, che: {exc}")
+
+
 async def cmd_guardian(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/guardian -> escanea el repo por SECRETOS (goldfish verifican real/falso)."""
     await update.message.reply_text("\U0001F6E1 Revisando el repo por secretos…")
@@ -945,6 +962,7 @@ async def al_arrancar(app: Application):
             BotCommand("refutar", "Reformular una regla con un ejemplo que la contradice"),
             BotCommand("depurar", "Depurar reglas causales flojas"),
             BotCommand("criticar", "Criticar una idea (una sola vez)"),
+            BotCommand("automejora", "Los goldfish leen los logs y proponen el fix"),
             BotCommand("guardian", "Revisar el repo por secretos filtrados"),
             BotCommand("github", "Ver/buscar en tus repos de GitHub"),
             BotCommand("leyes", "Descubrir leyes matematicas (jcode las verifica)"),
@@ -998,6 +1016,7 @@ def main():
     app.add_handler(CommandHandler("leyes", cmd_leyes))
     app.add_handler(CommandHandler("github", cmd_github))
     app.add_handler(CommandHandler("guardian", cmd_guardian))
+    app.add_handler(CommandHandler("automejora", cmd_automejora))
     app.add_handler(CommandHandler("optimizar", cmd_optimizar))
     # Texto libre (NO comandos): le contesta con el mismo cerebro que la voz.
     # Va ULTIMO para no pisar los CommandHandler.
