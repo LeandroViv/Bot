@@ -1,0 +1,11 @@
+
+## FIXES DE OIDO APLICADOS (17/11, ultima sesion)
+- REPLICA: `_unirFinales` (1) SALTA finales que ya estan como corrida contigua
+  (caza la replica masiva: la misma frase N veces), y (2) usa MAX SOLAPAMIENTO
+  SUFIJO-PREFIJO para el resto. `_conInterino` tambien usa max solapamiento.
+- ECO/BARGE-IN: TIME-GATING (mientras el audio de Vera SUENA, exijo 5+ palabras y
+  pEco<0.45; si ya CALLO, 4). El log muestra pal= y pEco=.
+- PENDIENTE (lo dijo el panel): NCC real (correlacion cruzada) NO se puede con Web
+  Speech; quedaria con el OIDO DEL SERVIDOR (getUserMedia+AEC), que el usuario no
+  quiso por la latencia.
+- TEST: /tmp/cdptest/test_rep3.py y test_fix2.py (Chromium+CDP, sin celular).
