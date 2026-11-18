@@ -720,6 +720,22 @@ function _unirFinales(partes){
   // Comparo por PALABRAS (no por substring: el EGM aviso que includes() es
   // demasiado permisivo y fusiona cosas que no van).
   const pal=s=>s.toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g," ").split(/\s+/).filter(Boolean);
+  // COLAPSO de repeticiones ADYACENTES (n-gramas): Chrome a veces acumula el
+  // interino y queda "bueno no bueno no estoy" -> lo deja "bueno no estoy".
+  const _colapsar=w=>{
+    let cambio=true;
+    while(cambio){
+      cambio=false;
+      for(let n=Math.floor(w.length/2); n>=1 && !cambio; n--){
+        for(let i=0; i+2*n<=w.length; i++){
+          let eq=true;
+          for(let z=0; z<n; z++){ if(w[i+z]!==w[i+n+z]){ eq=false; break; } }
+          if(eq){ w=w.slice(0,i+n).concat(w.slice(i+2*n)); cambio=true; break; }
+        }
+      }
+    }
+    return w;
+  };
   let out=[];
   for(const raw of partes){
     const t=(raw||"").trim(); if(!t) continue;
@@ -756,7 +772,9 @@ function _unirFinales(partes){
     }
     out=out.concat(a.slice(k));
   }
-  return out.join(" ").trim();
+  // COLOPSO las repeticiones ADYACENTES al final (n-gramas): limpia el acumulado
+  // del interino ("bueno no bueno no estoy" -> "bueno no estoy").
+  return _colapsar(out).join(" ").trim();
 }
 
 // UNE final + interino SIN DUPLICAR. Chrome re-emite el interino INCLUYENDO el
@@ -827,8 +845,15 @@ function armarRec(){
       const res=ev.results[i];
       if(res.isFinal) _fin.push(res[0].transcript); else _int.push(res[0].transcript);
     }
-    const _oigo=_fin.join(" ").trim(), _inter=_int.join(" ").trim();
-    const _todo=(_oigo+" "+_inter).trim();
+    // INTERINO: uso SOLO EL ULTIMO (el mas completo). Chrome puede mandar VARIOS
+    // interinos que CRECEN ("bueno no", "bueno no estoy", "bueno no estoy pensando")
+    // -> unirlos con join() los CONCATENABA y multiplicaba el texto. El ultimo ya
+    // contiene a los anteriores.
+    const _oigo=_fin.join(" ").trim();
+    const _inter=(_int.length ? _int[_int.length-1] : "").trim();
+    // _todo (para eco/barge-in) TAMBIEN sin duplicar: uso _conInterino (que saca el
+    // solapamiento). Antes era (oigo+" "+inter) -> duplicaba el texto.
+    const _todo=_conInterino(_oigo, _inter);
     // EN TURNO (Vera habla/piensa): el SR esta ABIERTO para detectar INTERRUPCION.
     if(hablando || pensando || _vozSonando()){
       if(_esEco(_todo)) return;               // eco de Vera -> ignoro
