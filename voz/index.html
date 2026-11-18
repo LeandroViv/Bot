@@ -755,6 +755,20 @@ function _unirFinales(partes){
       }
     }
     if(yaEsta) continue;
+    // RE-EMISION QUE CRECE (lo que fallo): Chrome re-transcribe la MISMA frase con
+    // pequeñas diferencias ("fileto" vs "filetto") -> el chequeo EXACTO no la caza
+    // y se agrega -> se REPLICA. Regla DIFUSA: si el nuevo comparte >=60% de sus
+    // palabras con lo acumulado, es la MISMA frase creciendo -> me quedo con la MAS
+    // LARGA (no la agrego).
+    if(out.length>=4 && a.length>=4){
+      const so=new Set(out);
+      let _m=0; for(const w of new Set(a)){ if(so.has(w)) _m++; }
+      const _frac=_m/new Set(a).size;
+      if(_frac>=0.6){
+        if(a.length>out.length) out=a;   // me quedo con la version mas completa
+        continue;
+      }
+    }
     // Si "t" CONTIENE lo que ya tengo (crecimiento), reemplazo.
     const ojo=out.join(" ");
     if(a.join(" ").startsWith(ojo) && ojo){ out=a; continue; }
