@@ -31,3 +31,8 @@
   `_unirFinales([dichoAcum].concat(_fin))` (no reconstruir).
 - ESTE era el bug de fondo; los fixes de texto (join/max-overlap/colapsar) eran
   necesarios pero no alcanzaban.
+
+## PANELES QUE SE SUPERAN (swarm, 18/11)
+- `swarm.superar=True` (default): los paneles van EN CADENA (A -> B supera a A ->
+  C supera a B). Cada uno recibe el consenso anterior, lo critica y lo MEJORA.
+- `render` muestra primero el RESULTADO FINAL (superador).
