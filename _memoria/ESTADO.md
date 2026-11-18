@@ -2885,3 +2885,27 @@ proceso se realice".
   priorizar moneda dura" -> y se critican.
 - FIRMAS: `swarm(pedido, n_paneles=3, n_equipo=5)` (antes era `n`). El endpoint
   /swarm y el comando /swarm del bot siguen andando (usan los defaults).
+
+
+## DESCUBRIMIENTO DE LEYES MATEMATICAS (vibecoding, SIN HARDCODEO) (2026-11-17)
+El usuario: "armame uno de descubrimiento de leyes matematicas; que sea vibecoding;
+que lo pueda llamar con palabras comunes; que se active si amerita pensar y el
+modelo comprenda; que las leyes las propongan los goldfish; cualquier tema; que el
+sistema lo llame automatico; SIN hardcodeo".
+- MODULO NUEVO `tgbot/leyes.py`:
+  * PLANTEL: los goldfish los PROPONE EL MODELO para el asunto (via el Elephant de
+    egm -> jcode -> respaldo de roles GENERICOS). NO hay lista fija de especialistas.
+  * PANELES: cada panel propone conjeturas (nombre+formula+predice).
+  * VIBECODING (lo central): jcode ESCRIBE un script Python que prueba la conjetura
+    (>=1000 valores) y LO CORRE de verdad. Si imprime PASA -> verificada; si
+    FALLA -> refutada con el CONTRAEJEMPLO. Respaldo sin jcode: Popper logico.
+  * Las VERIFICADAS se guardan como LEYES en `matematicas` (fuente="ley-swarm").
+- SIN HARDCODEO: `leyes.es_pedido(texto)` = CLASIFICADOR del modelo (SI/NO,
+  cacheado). Entiende cualquier forma. TESTEADO 8/8 ("sacame una ley de...",
+  "hay algun patron en...", "que regularidad ves en..." -> SI; "hola", "que hora
+  es", "2+2", "un chiste" -> NO).
+- AUTOMATICO: enganchado en `pensar()` y `pensar_stream()` (voz, bot, agenda). Guard
+  ESTRUCTURAL: solo consulta al clasificador si el pedido tiene >=4 palabras.
+- COMANDOS: `/leyes <tema>` en el bot; `POST /leyes {tema}`; por voz, palabras comunes.
+- PROBADO: "divisibilidad y numeros primos" -> d(n*m)<=d(n)*d(m) VERIFICADA por
+  jcode y guardada; la del sesgo de primos REFUTADA (contraejemplo 17).
