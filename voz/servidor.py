@@ -130,6 +130,14 @@ def _silenciar_todo_seguro():
         detalle.append("musica")
     except Exception as exc:  # noqa: BLE001
         print("  [silencio musica] %r" % (exc,))
+    # EL REPRODUCTOR INTERNO: limpiar el pendiente hace que el vigia de la PWA
+    # llame ytParar() (limpia solo el server NO alcanza: el iframe sigue por su
+    # cuenta, y parar solo la PWA tampoco: el vigia lo vuelve a levantar).
+    try:
+        _YT_PEND.update({"id": None, "titulo": None, "ts": 0.0})
+        detalle.append("iframe")
+    except Exception as exc:  # noqa: BLE001
+        print("  [silencio iframe] %r" % (exc,))
     return bool(detalle), "+".join(detalle)
 
 
@@ -188,12 +196,30 @@ def _musica_encolar_seguro(texto):
             # TEMA -> RiPlay (UN SOLO camino). El iframe no arrancaba el player
             # (medido con Chromium: ytPlayer undefined) y competia con esto,
             # asi que el tema nunca llegaba a la cola.
+            _q = _mus._limpiar_query(texto) or texto
+            # CAMINO 1 (preferido): LA PROPIA PWA. El audio sale de la misma app
+            # que tiene el microfono, asi que Android no tiene a quien pausar y
+            # no se pelea el audio focus. Ademas no depende de RiPlay ni de
+            # Termux. Se usa si la PWA esta viva (late cada 3 s en /yt?estado=1).
+            import time as _tpp
+            _pwa_viva = (_tpp.time() - float(_PWA_VIDA.get("ts") or 0.0)
+                         ) <= _PWA_FRESCO
+            if _pwa_viva:
+                try:
+                    from urllib.parse import quote as _qc
+                    _r = urllib.request.urlopen(
+                        "http://127.0.0.1:%d/yt?q=%s" % (PUERTO, _qc(_q)),
+                        timeout=40)
+                    _d = json.loads(_r.read().decode())
+                    if _d.get("id"):
+                        return ("Dale, ahi va."), True
+                except Exception as _epwa:  # noqa: BLE001
+                    print("  [pwa tema] %r" % (_epwa,))
             try:
                 import sys as _sy2
                 _sy2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import musica3 as _m3
                 import musica_directa as _md3
-                _q = _mus._limpiar_query(texto) or texto
                 _vid = _md3._buscar_id(_q) or ""
                 _it = _m3.encolar(_q, video_id=_vid)
                 if _it:
@@ -267,6 +293,11 @@ def _marcar_hablando(segundos):
 # PENDIENTE DE YOUTUBE: la voz deja aca el tema y la PWA (con el <iframe>) lo
 # levanta cada 3 s. El iframe usa la IP del CELU -> suena entero, sin 403.
 _YT_PEND = {"id": None, "titulo": None, "ts": 0.0}
+# LATIDO DE LA PWA: se actualiza cada vez que la pagina pide /yt?estado=1 (cada
+# 3 s mientras esta abierta). Sirve para saber si PUEDE reproducir antes de
+# prometer musica (y para preferir el reproductor interno sobre RiPlay).
+_PWA_VIDA = {"ts": 0.0}
+_PWA_FRESCO = 15.0
 
 PUERTO = int(os.environ.get("PUERTO", "12001"))
 OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
@@ -3871,6 +3902,11 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, json.dumps({"ok": True}))
                     return
                 if (qy.get("estado") or [""])[0]:
+                    # La PWA consultando = esta viva y puede reproducir. Se anota
+                    # en una marca PROPIA (no en presencia.json, que lo escribe
+                    # el cliente del celu: se pisarian entre si).
+                    import time as _tpwa
+                    _PWA_VIDA["ts"] = _tpwa.time()
                     self._enviar(200, json.dumps(
                         {"pendiente": _YT_PEND if _YT_PEND.get("id") else None},
                         ensure_ascii=False))

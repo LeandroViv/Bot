@@ -1788,10 +1788,10 @@ function crearPlayerYT(){
     events:{
       onReady:function(){ ytListo=true; },
       onStateChange:function(e){
-        if(e.data===YT.PlayerState.PLAYING){ ytReprodujo=true; _hablandoOn(); }
-        if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){
-          if(ytUltimoId) _hablandoOff();
-        }
+        // OJO: NO tocar `hablando` aca. Ese flag es de VERA hablando; el iframe
+        // reproduciendo es MUSICA. Si se marca, la app cree que Vera habla y se
+        // calla a si misma. Solo se anota que el tema arranco.
+        if(e.data===YT.PlayerState.PLAYING){ ytReprodujo=true; }
       }
     }
   });
@@ -1846,6 +1846,22 @@ setInterval(()=>{
     }
   }).catch(()=>{});
 },3000);
+
+// MANTENER SONANDO: si el tema se PAUSA solo (Android bajando el audio, el
+// microfono tomando el foco, el iframe perdiendo visibilidad), se reanuda. El
+// audio sale de ESTA app, asi que no hay otra app a la que cederle el foco:
+// reanudar aca es lo unico que hace falta.
+setInterval(()=>{
+  if(!ytUltimoId||!ytPlayer||!ytPlayer.getPlayerState) return;
+  try{
+    const st=ytPlayer.getPlayerState();
+    // 2 = PAUSED, 5 = CUED (cargado pero sin arrancar)
+    if(st===2||st===5){
+      ytPlayer.playVideo();
+      if(typeof log==="function") log("reanudo el tema (estaba en pausa)");
+    }
+  }catch(e){}
+},2000);
 </script><script>
 // ===== SOLTAR EL MICRO AL CAMBIAR DE APP =====
 // Android: mientras una app tiene el microfono, el sistema pausa el audio de
