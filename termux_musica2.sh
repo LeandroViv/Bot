@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux21-subshell"
+VER="v2026-11-27-termux22-siempre"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -421,9 +421,17 @@ iniciar_vigia() {
       # revivir musica vieja.
       # LEE DEL ARCHIVO (no de variables del padre: el subshell no las ve).
       _ms="$(_est_get)"
-      # "pausa" en el archivo = el usuario pauso a mano: NO reanudar.
-      if [ "$_ms" != "pausa" ] && [ -n "$_ms" ] \
-         && [ $(( $(date +%s) - _ms )) -lt 600 ]; then
+      # REANUDA SIEMPRE que haya un tema puesto (dentro de 10 min), aunque el
+      # usuario lo haya pausado: Leandro lo pidio asi ("que reanude aunque lo
+      # pause"). Si el estado esta en "pausa" se renueva el timestamp para que la
+      # ventana siga viva.
+      # La UNICA forma de cortar es "silencio": detiene el vigilante y limpia el
+      # estado.
+      if [ "$_ms" = "pausa" ]; then
+        _est_set "$(date +%s)"
+        _ms="$(date +%s)"
+      fi
+      if [ -n "$_ms" ] && [ $(( $(date +%s) - _ms )) -lt 600 ]; then
         if ! _riplay_sonando; then
           _reanudar_riplay
         fi
