@@ -103,6 +103,41 @@ def _es_pedido_silencio(texto):
     return any(f in t for f in frases) and len(t) <= 40
 
 
+def esperar_confirmacion(video_id, segundos=8):
+    """Espera a que el CELU reporte que el tema arranco. Devuelve el estado.
+
+    POR QUE: antes Vera contestaba "dale, ahi va" ANTES de saber si sonaba, y
+    cuando mpv fallaba quedaba en la mentira. Ahora se mira el reporte real del
+    telefono:
+      "ok"      -> confirmo que arranco (reportar abrir 1 / tema 1)
+      "fallo"   -> reporto un fallo (mpv murio, URL vencida, etc.)
+      "offline" -> el celu no late: Termux no esta corriendo
+      "sin_dato"-> late pero no reporto nada en la ventana
+    """
+    import time as _tw
+    try:
+        import presencia as _pw
+        _est = _pw.estado()
+        if not _est.get("esta") or _est.get("nunca"):
+            return "offline"
+    except Exception:  # noqa: BLE001
+        pass
+    _t0 = _tw.time()
+    while _tw.time() - _t0 < segundos:
+        try:
+            _dir = os.path.join(BASE_PROYECTO, "voz", "memoria")
+            with open(os.path.join(_dir, "reportes.json"), encoding="utf-8") as _f:
+                _rep = json.load(_f)
+            for _k in ("abrir", "tema"):
+                _r = _rep.get(_k) or {}
+                if float(_r.get("t") or 0) >= _t0:
+                    return "ok" if _r.get("ok") else "fallo"
+        except (OSError, ValueError):  # noqa: BLE001
+            pass
+        _tw.sleep(0.4)
+    return "sin_dato"
+
+
 def _silenciar_todo_seguro():
     """Apaga la radio y limpia la musica pendiente. Devuelve (ok, detalle)."""
     detalle = []
@@ -250,16 +285,19 @@ def _musica_encolar_seguro(texto):
                 _vid = _md3._buscar_id(_q) or ""
                 _it = _m3.encolar(_q, video_id=_vid)
                 if _it:
-                    # Si el pedido ANTERIOR fallo, avisarlo en vez de prometer.
-                    import time as _t3
-                    if (_MUSICA_FALLO["consulta"]
-                            and _t3.time() - _MUSICA_FALLO["ts"] < 180):
-                        _m = ("Te lo mando, pero ojo: el anterior no sono. "
-                              "Fijate que RiPlay tenga el permiso "
-                              "'Mostrar sobre otras apps'.")
-                        _MUSICA_FALLO.update({"consulta": None, "ts": 0.0})
-                        return _m, True
-                    return ("Dale, ahi va."), True
+                    # NO PROMETER A CIEGAS: se espera (corto) a que el CELU
+                    # confirme que arranco. Si no confirma, Vera lo dice.
+                    _t_conf = esperar_confirmacion(_vid, segundos=8)
+                    if _t_conf == "ok":
+                        return ("Dale, ahi va."), True
+                    if _t_conf == "offline":
+                        return ("Te lo deje en la cola, pero no veo Termux. "
+                                "Abri Termux en el celular y arranca solo."), True
+                    if _t_conf == "fallo":
+                        return ("No pude hacerlo sonar. Mira el log de Termux: "
+                                "mpv no arranco con ese tema."), True
+                    return ("Te lo encolo, pero no me confirmo que arranque. "
+                            "Mira la pantalla de Termux."), True
                 return ("No encontre ese tema. Decime el nombre de otra forma."), False
             except Exception as _ey2:  # noqa: BLE001
                 print("  [riplay voz] %r" % (_ey2,))
@@ -4118,11 +4156,25 @@ class Handler(BaseHTTPRequestHandler):
                 if not _que:
                     self._enviar(200, json.dumps(_rep, ensure_ascii=False))
                     return
-                _rep[_que] = {
-                    "t": time.time(),
-                    "ok": (_q2.get("ok") or [""])[0] == "1",
-                    "detalle": (_q2.get("detalle") or [""])[0][:400],
-                }
+                _ok_rep = (_q2.get("ok") or [""])[0] == "1"
+                _det_rep = (_q2.get("detalle") or [""])[0][:400]
+                _rep[_que] = {"t": time.time(), "ok": _ok_rep,
+                              "detalle": _det_rep}
+                # SI EL CELU NO PUDO SONAR EL TEMA, se anota para que Vera lo
+                # avise en el proximo pedido en vez de prometer de nuevo.
+                # (Antes _MUSICA_FALLO se leia pero NUNCA se seteaba: Vera
+                # siempre decia "dale, ahi va" aunque no sonara nada.)
+                if _que in ("tema", "abrir") and not _ok_rep:
+                    try:
+                        _MUSICA_FALLO.update({"consulta": _det_rep or "?",
+                                             "ts": time.time()})
+                    except Exception:  # noqa: BLE001
+                        pass
+                elif _que in ("tema", "abrir") and _ok_rep:
+                    try:
+                        _MUSICA_FALLO.update({"consulta": None, "ts": 0.0})
+                    except Exception:  # noqa: BLE001
+                        pass
                 with open(_f, "w", encoding="utf-8") as _fh:
                     json.dump(_rep, _fh, ensure_ascii=False, indent=1)
                 self._enviar(200, json.dumps({"ok": True}))

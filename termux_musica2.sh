@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux3"
+VER="v2026-11-27-termux5"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -218,11 +218,23 @@ reproducir_termux() {
   termux_despertar
   if command -v mpv >/dev/null 2>&1; then
     log "   reproduciendo con mpv (Termux)"
+    # OJO: mpv se lanza en segundo plano, asi que el exit code NO dice nada.
+    # Hay que ESPERAR y comprobar que el proceso siga vivo: si murio (URL vencida,
+    # codec, red), es un FALLO real y hay que avisar en vez de decir "sonando".
     mpv --no-video --really-quiet --no-terminal --cache=yes \
-        --cache-secs=30 --audio-display=no "$URL_A" >/dev/null 2>&1 &
+        --cache-secs=30 --audio-display=no "$URL_A" >/tmp/mpv.log 2>&1 &
     REPRO_PID=$!
-    reportar abrir 1 "mpv $VID"
-    return 0
+    sleep 4
+    if kill -0 "$REPRO_PID" 2>/dev/null; then
+      log "   mpv sigue vivo: sonando"
+      reportar abrir 1 "mpv $VID"
+      return 0
+    fi
+    log "   mpv MURIO al arrancar:"
+    head -3 /tmp/mpv.log 2>/dev/null | sed 's/^/      /'
+    reportar abrir 0 "mpv murio: $(head -1 /tmp/mpv.log 2>/dev/null | cut -c1-120)"
+    REPRO_PID=""
+    return 1
   fi
   if command -v ffplay >/dev/null 2>&1; then
     log "   reproduciendo con ffplay (Termux)"
@@ -347,142 +359,78 @@ log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
 
 # ---------- bucle ----------
-ULTIMO=""
+# FLUJO SIMPLE Y UNICO: la cola manda. Hay UN solo camino:
+#   pedido -> (silencio?  cortar) | (tema?  mpv) | (fallo?  avisar)
+# Cada pedido se identifica por su `t` (timestamp del item), NO por el texto del
+# comando: antes se comparaba el comando contra ULTIMO y, si el tema fallaba, el
+# mismo comando quedaba ignorado PARA SIEMPRE (la cola se trababa y "prometia
+# sin sonar").
+ULTIMO_T=""
+REPRO_PID=""
+FALLOS_SEGUIDOS=0
+
+get_campo() {
+  # $1 = campo del primer pendiente ("t", "consulta", "comando")
+  printf '%s' "$RESP" | python3 -c "
+import json,sys
+try:
+    d=json.load(sys.stdin); p=(d.get('pendientes') or [])
+    v=p[0].get('$1','') if p else ''
+    print('' if v is None else v)
+except Exception:
+    print('')
+" 2>/dev/null
+}
+
+marcar_hecho() {
+  curl -s -m 8 --get --data-urlencode "hecho=$1" "$COLA" >/dev/null 2>&1
+}
+
+# Reporto la version al arrancar: asi se puede comprobar desde el server que el
+# telefono corra ESTE codigo y no una copia vieja.
+reportar version 1 "$VER"
+
 while true; do
+  # Si murio mpv (se corto el tema o lo mataron), lo damos por terminado.
+  if [ -n "$REPRO_PID" ] && ! kill -0 "$REPRO_PID" 2>/dev/null; then
+    REPRO_PID=""
+  fi
+
   RESP="$(curl -s -m 8 "$COLA" 2>/dev/null)"
+  if [ -z "$RESP" ]; then sleep 3; continue; fi
 
-  if [ -z "$RESP" ]; then
-    sleep 3
-    continue
-  fi
+  T="$(get_campo t)"
+  [ -z "$T" ] && { sleep 2; continue; }          # cola vacia
+  [ "$T" = "$ULTIMO_T" ] && { sleep 2; continue; } # ya procesado
 
-  # El comando ya viene armado por el servidor (detecta el paquete solo).
-  CMD="$(printf '%s' "$RESP" | python3 -c '
-import json,sys
-try:
-    d=json.load(sys.stdin); p=d.get("pendientes") or []
-    print(p[0].get("comando","") if p else "")
-except Exception:
-    print("")
-' 2>/dev/null)"
-  CONSULTA="$(printf '%s' "$RESP" | python3 -c '
-import json,sys
-try:
-    d=json.load(sys.stdin); p=d.get("pendientes") or []
-    print(p[0].get("consulta","") if p else "")
-except Exception:
-    print("")
-' 2>/dev/null)"
+  ULTIMO_T="$T"
+  CMD="$(get_campo comando)"
+  CONSULTA="$(get_campo consulta)"
 
-  if [ -n "$CMD" ] && [ "$CMD" != "$ULTIMO" ]; then
-    ULTIMO="$CMD"
-    log "-> ${CONSULTA:-pedido}"
-
-    case "$CMD" in
-      *SIN-APPMUSICA*)
-        log "   NO encontre RiPlay/RiMusic instalado"
-        ;;
-      *)
-        # El comando trae el marcador __APP__: lo reemplazo por el paquete que
-        # YA detecte al arrancar. Asi no hay dos detecciones distintas.
-        if [ -z "$APP" ]; then
-          detectar_app || true
-        fi
-        # TERMUX REPRODUCE PRIMERO (no necesita RiPlay instalado): el sonido lo
-        # emite un proceso de Termux, que no depende de ninguna app de Android.
-        if reproducir_termux "$CONSULTA"; then
-          curl -s -m 8 --get --data-urlencode "hecho=$CMD" "$COLA" >/dev/null 2>&1
-          sleep 2
-          continue
-        fi
-        if [ -z "$APP" ]; then
-          log "   NO encontre RiPlay/RiMusic instalado"
-        else
-          # saco la URL del comando (viene con comillas simples)
-          case "$CMD" in
-            *" ;; "*)
-              # Varios formatos de URL: se prueban todos.
-              N="$(probar_formatos "$CMD" "$APP")"
-              log "   probe $N formatos en $APP (uno de esos abrio el tema)"
-              ;;
-            *)
-              URL="$(printf '%s' "$CMD" | sed -n "s/.*-d '\([^']*\)'.*/\1/p")"
-              # TEMA: el ID se resuelve ACA, con la IP del celu. El que resuelve
-              # el sandbox sale del datacenter y suele ser un video de usuario
-              # (RiPlay lo abre pero con DURACION 0). Con el ID del celu suena.
-              VID="$(resolver_id "$CONSULTA")"
-              if [ -n "$VID" ]; then
-                # youtube.com (NO music.youtube.com): RiPlay trata el link de
-                # MUSIC como "catalogo" y si el id no es de Music lo abre con
-                # DURACION 0 / lo bloquea. Con youtube.com lo reproduce igual,
-                # y el id lo resuelve ESTE telefono (su IP, no la del sandbox).
-                URL="https://www.youtube.com/watch?v=$VID"
-                log "   id resuelto en el celu: $VID"
-                reportar id 1 "$VID"
-                VIA="$(abrir_con_alternativas "$URL" "$APP")"
-                if [ -n "$VIA" ]; then
-                  log "   abierto en $APP (via $VIA)"
-                  reportar abrir 1 "$VIA $URL"
-                  ( sleep 2; mandar_play ) >/dev/null 2>&1 &
-                else
-                  log "   NO pude abrir $APP"
-                  log "   FALTA el permiso: Ajustes > Apps > Termux"
-                  log "                     > Mostrar sobre otras apps > Permitir"
-                fi
-              else
-                # Sin yt-dlp: abro la busqueda y bajo hasta el primer resultado
-                # con el D-pad. NO usa uiautomator (falla en este Android).
-                log "   sin yt-dlp: abro la busqueda y navego con el D-pad"
-                reportar id 0 "sin id para: $CONSULTA"
-                case "$URL" in
-                  *music.youtube.com/search*|*youtube.com/results*) ;;
-                  *) URL="https://music.youtube.com/search?q=$(printf '%s' \
-                       "$CONSULTA" | sed 's/ /%20/g')" ;;
-                esac
-                VIA="$(abrir_con_alternativas "$URL" "$APP")"
-                if [ -n "$VIA" ]; then
-                  log "   abierto en $APP (via $VIA)"
-                  ( sleep 4; tocar_primer_resultado ) >/dev/null 2>&1 &
-                else
-                  log "   NO pude abrir $APP (falta el permiso de arriba)"
-                fi
-              fi
-              ;;
-          esac
-        fi
-        ;;
-    esac
-
-    # marcar HECHO con el comando completo (asi no se repite)
-    curl -s -m 8 --get --data-urlencode "hecho=$CMD" "$COLA" >/dev/null 2>&1
-  fi
-
-  # REANUDAR TRAS EL AUDIO FOCUS: si Vera esta hablando, Android le dio el
-  # QUE SE MANTENGA SONANDO (Leandro): se manda play cuando Vera habla Y
-  # cuando el micro esta abierto. NUNCA se pausa: solo el comando de silencio
-  # la para (esa rama esta arriba, con force-stop).
-  AUD="$(curl -s -m 4 "$SERVER/audio" 2>/dev/null)"
-  case "$AUD" in
-    *'"hablando": true'*|*'"hablando":true'*|\
-    *'"micro": true'*|*'"micro":true'*)
-      am broadcast -a android.intent.action.MEDIA_BUTTON --es command 126 \
-        >/dev/null 2>&1
-      input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
-      # VOLUMEN: Android lo baja en modo comunicacion y no lo devuelve.
-      if [ "${_VOL_OK:-0}" != "1" ]; then
-        if command -v cmd >/dev/null 2>&1; then
-          cmd audio set-stream-volume music 15 >/dev/null 2>&1 && _VOL_OK=1
-        fi
-        if [ "${_VOL_OK:-0}" != "1" ] && command -v media >/dev/null 2>&1; then
-          media volume --stream 3 --set 15 >/dev/null 2>&1 && _VOL_OK=1
-        fi
-        [ "${_VOL_OK:-0}" = "1" ] && log "   (musica sigue + volumen)"
-      fi
+  case "$CONSULTA" in
+    __parar__|__silencio__)
+      log "-> silencio"
+      parar_reproduccion
+      marcar_hecho "$CMD"
+      reportar silencio 1 "mpv detenido"
       ;;
     *)
-      _VOL_OK=0
+      log "-> ${CONSULTA:-pedido}"
+      # ---- UN SOLO CAMINO: mpv en Termux ----
+      if reproducir_termux "$CONSULTA"; then
+        marcar_hecho "$CMD"
+        FALLOS_SEGUIDOS=0
+        log "   sonando (mpv)"
+      else
+        FALLOS_SEGUIDOS=$((FALLOS_SEGUIDOS+1))
+        log "   NO pude reproducir (fallo $FALLOS_SEGUIDOS)"
+        # Se marca hecho IGUAL: si no, se reintenta en loop y la cola se traba.
+        # El fallo queda REPORTADO para poder verlo desde el server.
+        marcar_hecho "$CMD"
+        reportar tema 0 "$CONSULTA"
+      fi
       ;;
   esac
 
-  sleep 2
+  sleep 1
 done
