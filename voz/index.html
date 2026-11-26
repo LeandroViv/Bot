@@ -806,6 +806,9 @@ const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
 let hayVoz=false, silencioDesde=0, usandoServidor=false, _grabDesde=0, _piso=0;
+// Fallos de RED del Web Speech (transcribe en los servidores de Google) y marca
+// de "ya me pase al oido del servidor" para no hacerlo dos veces.
+let _fallosRed=0, _paseAServidor=false;
 
 // OIDO DEL SERVIDOR (Whisper). Es MUCHO mas sensible que el de Chrome: transcribe
 // bien audio al 15% de volumen, mientras que el Web Speech del navegador exige
@@ -1047,11 +1050,18 @@ function armarRec(){
       return;
     }
     // FUERA del turno: flujo normal. `dichoAcum` YA se acumulo arriba.
-    if(_esEco(_todo)){ _ecoIgnorados++; dichoAcum=""; return; }
+    // OJO: NO vaciar `dichoAcum` aca. Antes decia `dichoAcum=""` y eso BORRABA
+    // toda la frase ya dicha si UNA parte parecia eco ("poneme silencio ...
+    // poneme": la segunda parte matcheaba y se perdia la primera). Si es eco se
+    // ignora ESTE evento y listo: lo acumulado queda.
+    if(_esEco(_todo)){ _ecoIgnorados++; return; }
     if(!_turnoUsuarioDesde) _turnoUsuarioDesde=Date.now();   // arrancaste a hablar
     vivo(_conInterino(dichoAcum, _inter));
     if(silencioTimer) clearTimeout(silencioTimer);
-    silencioTimer = setTimeout(cerrarTurno, 1400);
+    // 1400 ms cortaba la frase cuando haces una pausa para pensar ("poneme
+    // silencio... [pausa] ...poneme otro"). 2600 ms deja respirar sin que se
+    // sienta lento. La pausa LARGA se sigue detectando igual.
+    silencioTimer = setTimeout(cerrarTurno, 2600);
   };
   r.onerror=(e)=>{
     if(e.error==="no-speech"||e.error==="aborted") return;
@@ -1061,6 +1071,21 @@ function armarRec(){
       return;
     }
     log("oido error: "+e.error);
+    // RED: el Web Speech de Chrome transcribe EN LOS SERVIDORES DE GOOGLE. Si la
+    // red falla, NO hay forma de arreglarlo desde aca: una vez que corta, sigue
+    // cortando cada 150 ms (medido: 138 errores "network" seguidos -> el oido
+    // quedaba sordo y por eso "no toma la frase").
+    // Se CAE AL OIDO DEL SERVIDOR (Whisper), que va por nuestra propia conexion.
+    if(e.error==="network"){
+      _fallosRed=(_fallosRed||0)+1;
+      if(_fallosRed>=3 && !usandoServidor && !_paseAServidor){
+        _paseAServidor=true;
+        log("oido: 3 fallos de red -> paso al oido SENSIBLE (Whisper del servidor)");
+        try{ pararOido(); }catch(err){}
+        pintar("escuchando","el oído del navegador falla: uso el sensible");
+        setTimeout(()=>{ try{ arrancarMicroServidor(); }catch(err){} }, 500);
+      }
+    }
   };
   r.onend=()=>{
     activoRec=false;
@@ -1860,7 +1885,13 @@ function crearPlayerYT(){
         // OJO: NO tocar `hablando` aca. Ese flag es de VERA hablando; el iframe
         // reproduciendo es MUSICA. Si se marca, la app cree que Vera habla y se
         // calla a si misma. Solo se anota que el tema arranco.
-        if(e.data===YT.PlayerState.PLAYING){ ytReprodujo=true; }
+        if(e.data===YT.PlayerState.PLAYING){
+          ytReprodujo=true;
+          try{ _mediaSesion(true); }catch(err){}
+        }
+        if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){
+          try{ _mediaSesion(false); }catch(err){}
+        }
       }
     }
   });
@@ -1875,6 +1906,37 @@ window.onYouTubeIframeAPIReady=crearPlayerYT;
   t.src="https://www.youtube.com/iframe_api";
   document.head.appendChild(t);
 })();
+
+// MEDIA SESSION: le dice a Android "esta app esta reproduciendo AUDIO". Sin
+// esto, al MINIMIZAR el sistema suspende el audio de la pagina (y con el iframe
+// adentro se corta el tema). Se declara UNA vez y se marca reproduciendo cuando
+// hay tema. Los handlers de play/pause sirven para los botones del auricular.
+if("mediaSession" in navigator){
+  try{
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: "Vera", artist: "Música", album: "Vera"
+    });
+  }catch(e){}
+  try{
+    navigator.mediaSession.setActionHandler("play", ()=>{ try{ reanudarTema(); }catch(e){} });
+  }catch(e){}
+  try{
+    navigator.mediaSession.setActionHandler("pause", ()=>{
+      try{ if(ytPlayer&&ytPlayer.pauseVideo) ytPlayer.pauseVideo(); }catch(e){}
+    });
+  }catch(e){}
+}
+function _mediaSesion(on, titulo){
+  if(!("mediaSession" in navigator)) return;
+  try{
+    navigator.mediaSession.playbackState = on ? "playing" : "none";
+    if(on && titulo){
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: String(titulo).slice(0,60), artist: "Vera", album: "Música"
+      });
+    }
+  }catch(e){}
+}
 
 // PONER un tema. Si el player no esta listo todavia, reintenta.
 function ytPoner(id){
@@ -1896,8 +1958,23 @@ function ytPoner(id){
 // PARAR: hacen falta las dos (stop + pause). Limpiar solo el server no alcanza
 // (el iframe sigue por su cuenta) y parar solo la PWA tampoco (el vigia lo
 // vuelve a levantar).
+// REANUDAR: si hay un tema cargado y quedo en pausa (Android al minimizar, el
+// micro tomando el foco, etc.), lo vuelvo a arrancar. NO hace nada si no hay tema.
+function reanudarTema(){
+  if(!ytUltimoId || !ytPlayer || !ytPlayer.playVideo) return;
+  try{
+    const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+    // 2 = PAUSED, 5 = CUED. Si esta PLAYING (1) o BUFFERING (3), no toco nada.
+    if(st === 2 || st === 5){
+      ytPlayer.playVideo();
+      if(typeof log==="function") log("reanude el tema (estaba en "+st+")");
+    }
+  }catch(e){}
+}
+
 function ytParar(){
   ytUltimoId=""; ytReprodujo=false;
+  try{ _mediaSesion(false); }catch(e){}
   try{ if(ytPlayer&&ytPlayer.stopVideo) ytPlayer.stopVideo(); }catch(e){}
   try{ if(ytPlayer&&ytPlayer.pauseVideo) ytPlayer.pauseVideo(); }catch(e){}
 }
@@ -1962,14 +2039,21 @@ function _soltarMicroFoco(){
   }catch(e){ log("soltar micro fallo: "+e.message); }
 }
 
-// Al ocultarse: soltar. Al volver: rearrancar el oido (si estaba activo).
+// Al ocultarse: soltar el micro (que es lo que pausa a otras apps). Al volver:
+// rearrancar el oido. En los DOS casos el tema tiene que seguir sonando.
 document.addEventListener("visibilitychange", ()=>{
   if(document.visibilityState==="hidden"){
+    // NO corto la musica: el iframe sigue sonando (es la misma app). Solo suelto
+    // el micro, que es lo que hacia que Android pausara a las otras apps.
     _soltarMicroFoco();
+    // Por si el sistema pauso el tema al perder el foco de la pagina.
+    setTimeout(()=>{ try{ reanudarTema(); }catch(e){} }, 300);
   }else{
     try{ if(activo && !mudo){ arrancarMicro(); } }catch(e){}
     try{ if(vozCtx && vozCtx.state==="suspended") vozCtx.resume(); }catch(e){}
     try{ if(ringCtx && ringCtx.state==="suspended") ringCtx.resume(); }catch(e){}
+    // Al volver a la app, si habia un tema sonando, que siga.
+    try{ reanudarTema(); }catch(e){}
   }
 });
 // Al cerrar/salir de la app (Android puede no disparar visibilitychange).
