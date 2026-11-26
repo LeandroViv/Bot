@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux17-notimeout"
+VER="v2026-11-27-termux18-vigia"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -335,6 +335,53 @@ arrancar_riplay() {
   return 0
 }
 
+
+# ---------- VIGILANTE: MANTENER RIPLAY SONANDO CON LA PWA ABIERTA ----------
+# Medido: RiPlay arranca bien y suena, pero se PAUSA cuando la PWA toma el
+# microfono (Android le da el audio a una sola app). Antes de arrancar con play,
+# RiPlay NO se recuperaba solo.
+# Este vigilante consulta /audio (que ya expone `micro` mientras la PWA escucha)
+# y le manda PLAY a RiPlay. Se llama desde el bucle, sin bloquear.
+# CON TIMEOUT: `input`/`am` pueden colgarse y trabar el bucle.
+VIGIA_PID=""
+VIGIA_ACTIVO=0
+
+_reanudar_riplay() {
+  timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \
+    --es command 126 >/dev/null 2>&1
+  timeout 4 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
+  timeout 4 input keyevent 126 >/dev/null 2>&1
+}
+
+iniciar_vigia() {
+  # Solo en modo riplay y si hay app. No lanza dos veces.
+  [ "${REPRODUCTOR:-mpv}" = "riplay" ] || return 0
+  [ -n "${APP:-}" ] || return 0
+  [ "$VIGIA_ACTIVO" = "1" ] && return 0
+  VIGIA_ACTIVO=1
+  (
+    while [ "$VIGIA_ACTIVO" = "1" ]; do
+      _a="$(curl -s -m 5 "$SERVER/audio" 2>/dev/null)"
+      # micro=true -> la PWA escucha -> Android pauso la musica -> reanudar
+      case "$_a" in
+        *'"micro": true'*|*'"micro":true'*)
+          _reanudar_riplay
+          ;;
+      esac
+      sleep 2
+    done
+  ) >/dev/null 2>&1 &
+  VIGIA_PID=$!
+  log "   vigilante activo (reanuda RiPlay si la PWA lo pausa)"
+}
+
+detener_vigia() {
+  [ -n "${VIGIA_PID:-}" ] || return 0
+  VIGIA_ACTIVO=0
+  kill "$VIGIA_PID" 2>/dev/null
+  VIGIA_PID=""
+}
+
 bajar_a_publica() {
   # $1 = consulta. Baja a /sdcard/Music en SEGUNDO PLANO y avisa el estado.
   CONSULTA="$1"
@@ -363,6 +410,7 @@ bajar_a_publica() {
     log "   ya estaba bajado: $(basename "$_ya")"
     indexar "$_ya"
     arrancar_riplay
+    iniciar_vigia
     reportar abrir 1 "riplay-media $VID (ya estaba)"
     return 0
   fi
@@ -404,6 +452,7 @@ bajar_a_publica() {
   indexar "$_ruta"
   log "   listo: $(basename "$_ruta") ($(du -h "$_ruta" 2>/dev/null | cut -f1))"
   arrancar_riplay
+  iniciar_vigia
   reportar abrir 1 "riplay-media $VID"
   return 0
 }
@@ -582,6 +631,9 @@ command -v yt-dlp >/dev/null 2>&1 && reportar ytdlp 1 "ok"   || reportar ytdlp 0
 log "reproductor: $REPRO"
 log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
+# En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
+# tambien hay que reanudarlo cuando la PWA tome el micro.
+[ "${REPRODUCTOR:-mpv}" = "riplay" ] && iniciar_vigia
 
 # ---------- bucle ----------
 # FLUJO SIMPLE Y UNICO: la cola manda. Hay UN solo camino:
@@ -635,6 +687,7 @@ while true; do
   case "$CONSULTA" in
     __parar__|__silencio__)
       log "-> silencio"
+      detener_vigia
       parar_reproduccion
       marcar_hecho "$CMD"
       reportar silencio 1 "mpv detenido"
