@@ -27,12 +27,22 @@ def _key():
     k = os.environ.get("NVIDIA_API_KEY", "").strip()
     if k:
         return k
-    try:
-        for ln in open("/workspace/.env.voz"):
-            if ln.startswith("NVIDIA_API_KEY="):
-                return ln.split("=", 1)[1].strip().strip('"')
-    except OSError:
-        pass
+    # OJO: el archivo puede traer "export NVIDIA_API_KEY=..." (asi esta escrito
+    # ~/.config/vera/nvidia.env). Buscar solo "NVIDIA_API_KEY=" al principio de
+    # la linea no lo encontraba -> key vacia -> 401 en cada pedido al cerebro.
+    for ruta in ("/workspace/.env.voz", os.path.expanduser(
+            "~/.config/vera/nvidia.env")):
+        try:
+            for ln in open(ruta, encoding="utf-8"):
+                ln = ln.strip()
+                if ln.startswith("export "):
+                    ln = ln[7:].lstrip()
+                if ln.startswith("NVIDIA_API_KEY="):
+                    v = ln.split("=", 1)[1].strip().strip('"').strip("'")
+                    if v:
+                        return v
+        except OSError:
+            continue
     return ""
 
 

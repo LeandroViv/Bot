@@ -18,8 +18,11 @@ import time
 import urllib.parse
 import urllib.request
 
-VERA_URL = os.environ.get("VERA_URL",
-    "https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev").rstrip("/")
+_RID = os.environ.get("RUNTIME_ID", "").strip()
+VERA_URL = os.environ.get(
+    "VERA_URL",
+    ("https://work-2-%s.prod-runtime.all-hands.dev" % _RID) if _RID
+    else "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev").rstrip("/")
 CADA = int(os.environ.get("CADA", "5"))
 
 

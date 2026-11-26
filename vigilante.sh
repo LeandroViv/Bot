@@ -37,7 +37,9 @@ if ! curl -s -m 3 http://127.0.0.1:12001/salud >/dev/null 2>&1; then
 fi
 
 # 5) Bot de Telegram
-if ! pgrep -f 'tgbot/bot.py' >/dev/null; then
+# `pgrep -f tgbot/bot.py` NO matchea "python3 -u bot.py" (sin ruta) -> arrancaba
+# duplicados que se peleaban por getUpdates. Se mira el cmdline real.
+if ! pgrep -f 'bot\.py' >/dev/null 2>&1; then
   echo "levanto bot" >> "$LOG"
   pkill -9 -f 'bot\.py' 2>/dev/null; sleep 2
   bash /workspace/tgbot/arrancar.sh >> "$LOG" 2>&1

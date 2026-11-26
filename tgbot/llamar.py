@@ -10,7 +10,11 @@ sys.path.insert(0, "/workspace/tgbot")
 import bots as B
 
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "")  # sin default: el token no va en el codigo
-MINIAPP = os.environ.get("MINIAPP_URL", "https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev/")
+_RID = os.environ.get("RUNTIME_ID", "").strip()
+MINIAPP = os.environ.get(
+    "MINIAPP_URL",
+    ("https://work-2-%s.prod-runtime.all-hands.dev/" % _RID) if _RID
+    else "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/")
 CHAT_FILE = "/workspace/tgbot/chat_id.txt"
 RINGTONE = "/workspace/voz/ringtone.mp3"
 

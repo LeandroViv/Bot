@@ -12,7 +12,7 @@
 #
 # Diagnostico:  bash fondo.sh --probar <video_id>
 # ============================================================
-VERA_URL="${VERA_URL:-https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev}"
+VERA_URL="${VERA_URL:-https://work-2-${RUNTIME_ID:-cggskukbpfpfmajs}.prod-runtime.all-hands.dev}"
 OPENHANDS_API_KEY="${OPENHANDS_API_KEY:-}"
 CADA="${CADA:-5}"
 LOG="${TMPDIR:-.}/vera_musica.log"

@@ -17,19 +17,37 @@ if [ -z "$TOKEN_LLAMADA" ]; then
   exit 1
 fi
 export TELEGRAM_TOKEN="$TOKEN_LLAMADA"
-export MINIAPP_URL="${MINIAPP_URL:-https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev/}"
+export MINIAPP_URL="${MINIAPP_URL:-https://work-2-${RUNTIME_ID:-cggskukbpfpfmajs}.prod-runtime.all-hands.dev/}"
 
 umask 077
 printf '%s' "$TOKEN_LLAMADA" > token.txt
 chmod 600 token.txt
 
 # Bot de LLAMADA
-if pgrep -f 'tgbot/bot\.py' >/dev/null; then
+# OJO: el proceso puede llamarse "python3 -u bot.py" (SIN la ruta), segun
+# desde donde se arranco. `pgrep -f tgbot/bot.py` no lo ve -> cada latido
+# arrancaba OTRO y se peleaban por getUpdates (7903 "Conflict" medidos).
+# Se mira el cmdline real, y se excluye bot_msg.py.
+bot_arriba() {
+  _p=$(pgrep -f 'bot\.py' 2>/dev/null)
+  [ -z "$_p" ] && return 1
+  for _x in $_p; do
+    _c=$(tr '\0' ' ' < "/proc/$_x/cmdline" 2>/dev/null)
+    case "$_c" in *bot_msg.py*) continue ;; esac
+    case "$_c" in *bot.py*) return 0 ;; esac
+  done
+  return 1
+}
+
+if bot_arriba; then
   echo "bot de llamada: ya estaba arriba"
 else
+  # barro los zombis/duplicados ANTES de arrancar: dos instancias se pelean
+  # por getUpdates y el bot queda sordo ("Conflict: terminated by other").
+  pkill -9 -f 'bot\.py' 2>/dev/null; sleep 2
   setsid python3 -u /workspace/tgbot/bot.py >> /tmp/tgbot.log 2>&1 < /dev/null &
   sleep 6
-  echo "bot de llamada: arrancado ($(pgrep -f 'tgbot/bot\.py' | wc -l) proceso)"
+  echo "bot de llamada: arrancado ($(pgrep -f 'bot\.py' | wc -l) proceso)"
 fi
 
 # Bot de MENSAJE (opcional): mismo codigo, otro token.

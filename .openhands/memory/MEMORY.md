@@ -1,11 +1,21 @@
 # MEMORY — bot de voz "Vera" (proyecto de Leandro)
 
-## PARA CONTINUAR: leer `_memoria/ESTADO.md` (índice) y `_memoria/CONTINUAR.md`.
-- Vive EN VIVO en el sandbox `48TdJIi3TKxeH7PnRlvuAl` (runtime `aswrhciktrzuaris`),
-  en `/workspace`. Links rotan (`bash /workspace/urls.sh`). Si esta PAUSED, resumir
-  y correr `arrancar.sh`.
-- Se edita/proba por el agent-server (bash + /api/file/download|upload).
+## 26/11 — EL SANDBOX ACTUAL (el de aswrhciktrzuaris MURIO)
+- Runtime **`cggskukbpfpfmajs`**, repo en **`/workspace/project/46f8fa06c9da45968718351458471c11`**
+  (NO en `/workspace`; solo hay symlinks de agenda/tgbot/voz).
+  Agenda `https://work-1-cggskukbpfpfmajs...` / voz `https://work-2-cggskukbpfpfmajs...`.
+- Arrancar TODO: `bash <repo>/arrancar.sh` (recrea symlinks + instala deps).
+  Voz sola: `bash <repo>/reinstalar/arrancar_voz_v3.sh`.
 - **/salud, /perillas, /ajustes = WORK-2 (12001); agenda = WORK-1 (12000).**
+- Bugs del reciclado y como se arreglaron: `.openhands/memory/2026-11-26.md`.
+- Reglas que siguen valiendo: bot.py se llama `python3 -u bot.py` (pgrep con
+  `tgbot/bot.py` NO lo ve -> duplicados -> `Conflict`); la key NVIDIA esta en
+  `~/.config/vera/nvidia.env` con prefijo `export `; `laut.fm/blues` NO es blues
+  (usar `listen.181fm.com/181-blues_128k.mp3`); para temas en RiPlay el ID lo
+  resuelve EL CELU (`yt-dlp ytsearch1`) y se manda `watch?v=` (autoplay);
+  `/search?q=` no matchea el manifest.
+
+## PARA CONTINUAR: leer `_memoria/ESTADO.md` (índice) y `_memoria/CONTINUAR.md`.
 
 ## Arquitectura (todo $0)
 | Etapa | Motor |

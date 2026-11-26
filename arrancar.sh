@@ -1,5 +1,19 @@
 #!/bin/bash
 # Levanta TODO el stack. Idempotente.
+#
+# OJO: el repo vive en /workspace/project/<id>/ y NO en /workspace. Los scripts
+# se referencian entre si como /workspace/<algo> (asi estaban escritos cuando el
+# repo vivia en /workspace). Si esos caminos no existen, `arrancar.sh` "andaba"
+# pero vigilante.sh y latido.sh NUNCA arrancaban: el sandbox se reciclaba y todo
+# se caia. Se recrean los symlinks al arranque.
+AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+for _n in agenda tgbot voz vigilante.sh latido.sh supervisor_voz.sh arrancar.sh \
+          urls.sh podar_charlas.sh reiniciar_voz.sh; do
+  if [ -e "$AQUI/$_n" ] && [ ! -e "/workspace/$_n" ]; then
+    ln -s "$AQUI/$_n" "/workspace/$_n" 2>/dev/null
+  fi
+done
+
 LOG=/tmp/arranque.log
 echo "=== arranque $(date) ===" > "$LOG"
 
@@ -34,7 +48,9 @@ if ! curl -s -m 3 http://127.0.0.1:12001/salud >/dev/null 2>&1; then
 fi
 
 # 5) Bot de Telegram (matar duplicados primero)
-if ! pgrep -f 'tgbot/bot.py' >/dev/null; then
+# `pgrep -f tgbot/bot.py` NO matchea "python3 -u bot.py" (sin ruta): arrancaba
+# un duplicado en cada latido y se peleaban por getUpdates.
+if ! pgrep -f 'bot\.py' >/dev/null 2>&1; then
   pkill -9 -f 'bot\.py' 2>/dev/null; sleep 2
   echo "levantando bot…" >> "$LOG"
   bash /workspace/tgbot/arrancar.sh >> "$LOG" 2>&1

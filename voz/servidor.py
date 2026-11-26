@@ -24,11 +24,257 @@ import uuid
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# Raiz del proyecto: la carpeta que CONTIENE a voz/, tgbot/, agenda/.
+# Se calcula del __file__ para que funcione sin importar donde este (antes
+# estaba fijo en /workspace y al mudarse todo daba "No module named").
+BASE_PROYECTO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _comando_directo(texto):
+    """Si el pedido es SILENCIO/REANUDAR/REINICIAR/MUSICA, devuelve el mensaje.
+
+    Se usa en pensar() Y en pensar_stream(): la PWA llama al stream, asi que
+    si el chequeo esta en un solo lado, "silencio" se lo lleva el modelo.
+    """
+    try:
+        if _es_pedido_silencio(texto):
+            _ok, _det = _silenciar_todo_seguro()
+            print("  [silencio] %s" % _det)
+            return "Listo, silencio."
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _m = _musica_control(texto)
+        if _m:
+            return _m
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _m2, _ok2 = _musica_encolar_seguro(texto)
+        if _m2:
+            return _m2
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _musica_control(texto):
+    """REANUDAR / REINICIAR por voz. Devuelve el mensaje, o None si no es eso."""
+    try:
+        import sys as _s
+        _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import comandos_musica as _cm
+        import musica3 as _m3
+    except Exception:  # noqa: BLE001
+        return None
+    try:
+        if _cm.es_reanudar(texto):
+            _m3.encolar_comando(_cm.CMD_REANUDAR, consulta="__reanudar__")
+            return "Dale, sigo."
+        if _cm.es_reiniciar(texto):
+            _url = ""
+            try:
+                _p = _m3.pendientes(1) or []
+                _url = (_p[0].get("url") if _p else "") or ""
+            except Exception:  # noqa: BLE001
+                _url = ""
+            _cmd = _cm.cmd_reiniciar(_url)
+            if _cmd:
+                _m3.encolar_comando(_cmd, consulta="__reiniciar__")
+                return "Listo, de nuevo desde el principio."
+            return ("Para reiniciar necesito que haya un tema puesto.")
+    except Exception as _e:  # noqa: BLE001
+        print("  [control musica] %r" % (_e,))
+    return None
+
+
+def _es_pedido_silencio(texto):
+    """TRUE si pide callar. Se compara SIN acentos (el oido transcribe distinto)."""
+    import unicodedata as _ud
+    t = (texto or "").strip().lower()
+    t = "".join(c for c in _ud.normalize("NFD", t) if _ud.category(c) != "Mn")
+    frases = ("silencio", "parala", "paralo", "cortala", "callate", "callese",
+              "apaga la radio", "apaga la musica", "baja la musica", "silencio total")
+    if t in frases:
+        return True
+    # "poneme silencio", "un poco de silencio", "silencia"
+    return any(f in t for f in frases) and len(t) <= 40
+
+
+def _silenciar_todo_seguro():
+    """Apaga la radio y limpia la musica pendiente. Devuelve (ok, detalle)."""
+    detalle = []
+    try:
+        import radio_live as _rl
+        _rl.silencio()
+        detalle.append("radio")
+    except Exception as exc:  # noqa: BLE001
+        print("  [silencio radio] %r" % (exc,))
+    try:
+        import sys as _s
+        _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import musica as _mus
+        # deja la cola vacia: el celu para lo que este sonando
+        try:
+            # SILENCIO con musica3 + mudo.mp3. Antes usaba musica.py, que
+            # encolaba el TEMA (por eso "silencio" ponia The Thrill).
+            try:
+                import musica3 as _m3s
+                # El reproductor es RiPlay (no VLC). __APP__ lo reemplaza el
+                # script por el paquete detectado.
+                _m3s.encolar_comando(
+                    'am force-stop __APP__ >/dev/null 2>&1',
+                    consulta="__silencio__")
+            except Exception:  # noqa: BLE001
+                _mus.encolar("silencio")
+        except Exception:  # noqa: BLE001
+            pass
+        detalle.append("musica")
+    except Exception as exc:  # noqa: BLE001
+        print("  [silencio musica] %r" % (exc,))
+    return bool(detalle), "+".join(detalle)
+
+
+def _musica_encolar_seguro(texto):
+    """Encola musica, pero NO promete si el celu no puede reproducirla.
+
+    Devuelve (mensaje, ok). Si es una RADIO (Icecast) no hace falta Termux:
+    se abre directo con /radio. Si es un TEMA puntual, hace falta Termux en el
+    celu; si no late, se avisa en vez de decir "te lo pongo" (el bug real).
+    """
+    try:
+        import sys as _s
+        _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import musica as _mus
+        import presencia as _pre
+    except Exception:  # noqa: BLE001
+        return None, False
+    try:
+        est = _pre.estado()
+        vivo = bool(est.get("esta")) and not est.get("nunca")
+    except Exception:  # noqa: BLE001
+        vivo = False
+    try:
+        if _mus.es_pedido_de_musica(texto):
+            # RADIO: no necesita Termux (es una URL publica de Icecast)
+            clave = None
+            try:
+                import radio_live as _rl
+                bajo = (texto or "").lower()
+                for k in _rl.RADIOS:
+                    if k in bajo:
+                        clave = k
+                        break
+                # generos con nombre distinto a la clave
+                if not clave:
+                    for k, alias in (("clasica", ("clasica", "clasico")),
+                                     ("jazz", ("jazz",)), ("rock", ("rock",)),
+                                     ("reggae", ("reggae",)), ("pop", ("pop",)),
+                                     ("metal", ("metal",)), ("electro", ("electro",)),
+                                     ("hiphop", ("hip hop", "rap")),
+                                     ("world", ("world", "latina")),
+                                     ("blues", ("blues",))):
+                        if any(a in bajo for a in alias):
+                            clave = k
+                            break
+            except Exception:  # noqa: BLE001
+                clave = None
+            if clave:
+                try:
+                    import radio_live as _rl2
+                    _rl2.poner(clave)
+                    return ("Listo, te pongo %s en la radio." % clave), True
+                except Exception:  # noqa: BLE001
+                    pass
+            # TEMA puntual: hace falta Termux
+            # TEMA -> RiPlay (UN SOLO camino). El iframe no arrancaba el player
+            # (medido con Chromium: ytPlayer undefined) y competia con esto,
+            # asi que el tema nunca llegaba a la cola.
+            try:
+                import sys as _sy2
+                _sy2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _m3
+                import musica_directa as _md3
+                _q = _mus._limpiar_query(texto) or texto
+                _vid = _md3._buscar_id(_q) or ""
+                _it = _m3.encolar(_q, video_id=_vid)
+                if _it:
+                    # Si el pedido ANTERIOR fallo, avisarlo en vez de prometer.
+                    import time as _t3
+                    if (_MUSICA_FALLO["consulta"]
+                            and _t3.time() - _MUSICA_FALLO["ts"] < 180):
+                        _m = ("Te lo mando, pero ojo: el anterior no sono. "
+                              "Fijate que RiPlay tenga el permiso "
+                              "'Mostrar sobre otras apps'.")
+                        _MUSICA_FALLO.update({"consulta": None, "ts": 0.0})
+                        return _m, True
+                    return ("Dale, ahi va."), True
+                return ("No encontre ese tema. Decime el nombre de otra forma."), False
+            except Exception as _ey2:  # noqa: BLE001
+                print("  [riplay voz] %r" % (_ey2,))
+            if not vivo:
+                return ("Para ponerte un tema necesito que abras Termux en el "
+                        "celular. Las radios andan sin eso: decime \"poneme "
+                        "una radio de blues\"."), False
+            # musica3: VLC + pista de audio resuelta EN EL CELU (su IP).
+            # musica.py encolaba la PAGINA del video, no el audio.
+            try:
+                import musica3 as _m3
+                import musica_directa as _md3
+                _vid = _md3._buscar_id(texto) or ""
+                _it = _m3.encolar(texto, video_id=_vid)
+                if _it:
+                    return ("Dale, te lo mando al celular."), True
+            except Exception as _e3:  # noqa: BLE001
+                print("  [musica3] %r" % (_e3,))
+            _mus.encolar(texto)
+            return ("Dale, te lo mando al celular."), True
+    except Exception as exc:  # noqa: BLE001
+        print("  [musica] %r" % (exc,))
+    return None, False
+
+
+# CUANDO VERA HABLA: Android da el audio focus a UNA app. Si Vera suena, VLC se
+# PAUSA (y VLC Android no tiene opcion de ignorarlo). El bucle del celu consulta
+# /audio y, mientras esto sea True, le manda play a VLC.
+_AUDIO_HABLANDO = {"hasta": 0.0}
+# MICRO TOMADO: mientras el reconocimiento escucha, Android tiene el telefono en
+# "modo comunicacion" y PAUSA la musica de las otras apps. El celu consulta
+# /audio y, si esto es True, reanuda RiPlay igual que cuando Vera habla.
+_MICRO_TOMADO = {"hasta": 0.0}
+# ULTIMO FALLO DE MUSICA: si el celu no pudo abrir el tema, se guarda para
+# avisar en el proximo pedido (antes Vera decia "te lo pongo" y no sonaba).
+_MUSICA_FALLO = {"consulta": None, "ts": 0.0}
+
+
+def _marcar_micro(segundos):
+    """El micro va a estar tomado `segundos` (la PWA lo renueva mientras escucha)."""
+    import time as _t
+    _MICRO_TOMADO["hasta"] = _t.time() + max(1.0, segundos)
+
+
+def _mudo_url():
+    """URL absoluta de /mudo.mp3 en ESTE servidor (el celu la abre con VLC)."""
+    base = os.environ.get("URL_PUBLICA", "").rstrip("/")
+    if not base:
+        base = "http://127.0.0.1:%d" % PUERTO
+    return base + "/mudo.mp3"
+
+
+def _marcar_hablando(segundos):
+    """Marca que Vera va a sonar `segundos` (lo consulta el celu en /audio)."""
+    import time as _t
+    _AUDIO_HABLANDO["hasta"] = max(_AUDIO_HABLANDO["hasta"], _t.time() + segundos)
+
+# PENDIENTE DE YOUTUBE: la voz deja aca el tema y la PWA (con el <iframe>) lo
+# levanta cada 3 s. El iframe usa la IP del CELU -> suena entero, sin 403.
+_YT_PEND = {"id": None, "titulo": None, "ts": 0.0}
+
 PUERTO = int(os.environ.get("PUERTO", "12001"))
 OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_BASE = "https://openrouter.ai/api/v1"
 NVIDIA_KEY = os.environ.get("NVIDIA_API_KEY", "").strip()
-VOZ_PATH = os.environ.get("VOZ_PATH", "/workspace/voz/voices/es_MX-ald-medium.onnx")
+VOZ_PATH = os.environ.get("VOZ_PATH",
+                      os.path.join(BASE_PROYECTO, "voz", "voices",
+                                   "es_MX-ald-medium.onnx"))
 
 MODELOS = [
     "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -1208,6 +1454,12 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
             a = _recortar_silencio_final(a, 22050, dejar_ms=_dejar)
         except Exception as exc:  # noqa: BLE001
             print(f"  [recorte] fallo: {exc!r}")
+        # AVISO AL CELU: mientras este wav suene, Vera tiene el audio focus.
+        # El bucle de Termux lo consulta en /audio y reanuda VLC.
+        try:
+            _marcar_hablando(len(a) / 22050.0 + 0.6)
+        except Exception:  # noqa: BLE001
+            pass
         pcm = (_np.clip(a, -1, 1) * 32767).astype(_np.int16).tobytes()
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
@@ -1588,7 +1840,7 @@ def transcribir_con_auditoria(wav_bytes, historial=None):
     # Las escuchas DIFIEREN (o la principal es rara): que decida el panel auditivo.
     try:
         import sys as _s
-        _s.path.insert(0, "/workspace/tgbot")
+        _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import egm as _eg
         res = _eg.auditar_transcripcion(principal, alternativa, historial)
         log(f"👂 goldfish auditivo: ok={res.get('ok')} {res.get('motivo','')[:60]}")
@@ -1897,6 +2149,16 @@ def pensar_stream(texto, historial=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
+    # COMANDOS DE MUSICA PRIMERO: la PWA entra por aca (no por pensar()), asi
+    # que sin esto "silencio" se lo llevaba el modelo y la musica seguia.
+    try:
+        _cmd_msg = _comando_directo(texto)
+        if _cmd_msg:
+            yield _cmd_msg
+            return
+    except Exception as _ec:  # noqa: BLE001
+        print("  [comando directo] %r" % (_ec,))
+
     _EXTRA.canal = "voz"
     # DESCUBRIMIENTO DE LEYES, AUTOMATICO: si el pedido pide leyes/regularidades
     # (lo decide el MODELO), se resuelve aca y se emite el resultado completo.
@@ -1906,7 +2168,7 @@ def pensar_stream(texto, historial=None):
     if len(_t.split()) >= 4:
         try:
             import sys as _sls
-            _sls.path.insert(0, "/workspace/tgbot")
+            _sls.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import leyes as _ly
             if _ly.es_pedido(_t):
                 yield AVISO_PENSAR
@@ -2012,7 +2274,7 @@ def _contexto():
               f"a las {ahora.hour}:{ahora.minute:02d} "
               f"(hora de Buenos Aires, Argentina)."]
     # Eventos de la agenda (si esta).
-    ruta = "/workspace/agenda/eventos.json"
+    ruta = os.path.join(BASE_PROYECTO, "agenda", "eventos.json")
     try:
         with open(ruta, encoding="utf-8") as f:
             eventos = json.load(f)
@@ -2143,7 +2405,7 @@ def _pistas_extra(texto, sistema_extra=None):
     """
     try:
         import sys as _sys
-        _sys.path.insert(0, "/workspace/tgbot")
+        _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import mejora as _mej
         pistas = _mej.pistas(texto)
         if pistas:
@@ -2249,6 +2511,31 @@ def _pistas_extra(texto, sistema_extra=None):
 
 
 def pensar(texto, historial=None, sistema_extra=None, canal=None):
+    # SILENCIO PRIMERO: "silencio"/"parala"/"cortala" tiene que callar YA, no
+    # irse al cerebro general (antes contestaba "¿Necesitás algo?").
+    try:
+        _msg_ctl = _musica_control(texto)
+        if _msg_ctl:
+            return _msg_ctl
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if _es_pedido_silencio(texto):
+            _ok_sil, _det_sil = _silenciar_todo_seguro()
+            print("  [silencio] %s" % _det_sil)
+            return "Listo, silencio."
+    except Exception:  # noqa: BLE001
+        pass
+
+    # MUSICA PRIMERO: si no, "poneme un blues" se lo lleva el agente y contesta
+    # cualquier cosa. Y si el celu no puede, se AVISA en vez de prometer.
+    try:
+        _msg_mus, _ok_mus = _musica_encolar_seguro(texto)
+        if _msg_mus:
+            return _msg_mus
+    except Exception:  # noqa: BLE001
+        pass
+
     """Cascada de cerebros gratis + herramientas (buscar web, programar).
 
     `sistema_extra` son instrucciones extra de quien llama (ej: la agenda). Se
@@ -2264,7 +2551,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     # MODELO lo entiende y se dispara el descubrimiento con verificacion por codigo.
     try:
         import sys as _sla
-        _sla.path.insert(0, "/workspace/tgbot")
+        _sla.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import leyes as _ly
         if _ly.es_pedido(texto):
             return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
@@ -2322,7 +2609,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     if not getattr(_EXTRA, "es_herramienta", False):
         try:
             import sys as _sys2
-            _sys2.path.insert(0, "/workspace/tgbot")
+            _sys2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import egm as _egm
             r, _cr = _egm.revisar(texto, r)
             if _cr:
@@ -2489,7 +2776,7 @@ def _usar_herramienta(texto, historial=None):
     # lo que saben. Los goldfish salen a aprender (web + modelo) y lo INCORPORAN.
     try:
         import sys as _su
-        _su.path.insert(0, "/workspace/tgbot")
+        _su.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import universidad as _uni
         import mundo as _mundo
         import popper as _pop
@@ -2502,7 +2789,7 @@ def _usar_herramienta(texto, historial=None):
                                   "razonamiento valido", "forma logica")):
             try:
                 import sys as _ssl
-                _ssl.path.insert(0, "/workspace/tgbot")
+                _ssl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import leyes as _ly
                 _tema = texto
                 for _k in ("silogismo sobre", "silogismo de", "silogismo",
@@ -2524,7 +2811,7 @@ def _usar_herramienta(texto, historial=None):
                                   "mis repos", "mi repo", "mis repositorios")):
             try:
                 import sys as _sg
-                _sg.path.insert(0, "/workspace/tgbot")
+                _sg.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import github as _gh
                 if not _gh.hay_token():
                     return "No tengo el token de GitHub, che."
@@ -2565,7 +2852,7 @@ def _usar_herramienta(texto, historial=None):
         # asi entiende CUALQUIER forma de pedirlo.
         try:
             import sys as _sl
-            _sl.path.insert(0, "/workspace/tgbot")
+            _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import leyes as _ly
             if _ly.es_pedido(texto):
                 return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
@@ -2578,7 +2865,7 @@ def _usar_herramienta(texto, historial=None):
                                                     "varios paneles")):
             try:
                 import sys as _sw
-                _sw.path.insert(0, "/workspace/tgbot")
+                _sw.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import swarm as _swm
                 _pedido = texto
                 for _k in ("swarm de", "swarm", "panel de paneles", "varios paneles"):
@@ -2979,7 +3266,7 @@ def _usar_herramienta(texto, historial=None):
     # tambien entra aca.
     try:
         import sys as _s2
-        _s2.path.insert(0, "/workspace/tgbot")
+        _s2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import egm as _eg
         import critica as _cr
         _t = (texto or "").lower()
@@ -3033,7 +3320,7 @@ def _usar_herramienta(texto, historial=None):
     # - Si solo pide "optimizame" -> propone y pide permiso.
     try:
         import sys as _so
-        _so.path.insert(0, "/workspace/tgbot")
+        _so.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import codigo as _codo
         _auto = _codo.parece_automodificacion(texto)
         if _auto or _codo.parece_optimizacion(texto):
@@ -3053,7 +3340,7 @@ def _usar_herramienta(texto, historial=None):
     # si hay alternativas, le preguntan.
     try:
         import sys as _sc
-        _sc.path.insert(0, "/workspace/tgbot")
+        _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import codigo as _cod
         if _cod.parece_bug(texto):
             _r = _cod.corregir_codigo(texto)
@@ -3065,7 +3352,7 @@ def _usar_herramienta(texto, historial=None):
     # devuelvo la linea TERMUX para que el celu abra la app (Spotify/VLC/etc).
     try:
         import sys as _sys
-        _sys.path.insert(0, "/workspace/tgbot")
+        _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import musica as _mus
         _l = _mus.linea_para_termux(texto)
         if _l:
@@ -3108,7 +3395,7 @@ def _usar_herramienta(texto, historial=None):
         # tarde" quedo 03:00). Corrijo sola antes de agendar.
         try:
             import sys as _sh
-            _sh.path.insert(0, "/workspace/tgbot")
+            _sh.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import codigo as _codh
             _hh, _ch = _codh.verificar_salida(texto, {"hora": hora_txt})
             if _ch.get("hora") and str(_ch["hora"]) != hora_txt:
@@ -3136,7 +3423,7 @@ def _usar_herramienta(texto, historial=None):
             resumen = _resumir_con_info(texto, info, historial) or resumen or consulta
         try:
             import sys as _sys
-            _sys.path.insert(0, "/workspace/tgbot")
+            _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import recordatorios as _rec
             _rec.agregar(cuando, tema=texto[:200], info=info,
                          motivo=resumen or f"Me pediste que te llame por: {texto[:120]}")
@@ -3204,7 +3491,7 @@ def _usar_herramienta(texto, historial=None):
         # lunes" y quedo en el pasado, lo corrijo sola.
         try:
             import sys as _sc
-            _sc.path.insert(0, "/workspace/tgbot")
+            _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import codigo as _cod
             _datos2, _corr = _cod.verificar_salida(texto, datos)
             if _corr:
@@ -3273,7 +3560,7 @@ def _usar_herramienta(texto, historial=None):
         log(f"📝 anotar tarea: {consulta[:60]!r}")
         try:
             import sys as _sys
-            _sys.path.insert(0, "/workspace/tgbot")
+            _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import tareas as _tar
             _tar.agregar(consulta)
             return f"Dale, lo anoté: {consulta}."
@@ -3297,6 +3584,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(cuerpo)))
         self.send_header("Access-Control-Allow-Origin", "*")
+        # NO CACHEAR: sin esto Chrome se queda con la version vieja de la
+        # pagina por horas y los arreglos (eco, voz) no llegan al celu.
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
         self.end_headers()
         try:
             self.wfile.write(cuerpo)
@@ -3353,6 +3645,54 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, f.read(), tipo)
             except OSError:
                 self._enviar(404, json.dumps({"error": "no encontre el tono"}))
+        elif ruta == "/radio":
+            # RADIO EN VIVO: UNA sola URL para VLC.
+            #   GET /radio                  -> stream MP3 continuo
+            #   GET /radio?poner=clave|url  -> cambia de emisora
+            #   GET /radio?silencio=1       -> vuelve al silencio
+            #   GET /radio?estado=1         -> que esta sonando (JSON)
+            #   GET /radio?precalentar=1    -> abre las conexiones de antemano
+            # VLC NO se reconecta: el relay cambia de origen por dentro.
+            try:
+                import radio_live as _rl
+                from urllib.parse import urlparse as _upr, parse_qs as _pqr
+                qr = _pqr(_upr(self.path).query)
+                if (qr.get("precalentar") or [""])[0]:
+                    _rl.precalentar()
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                if (qr.get("estado") or [""])[0]:
+                    self._enviar(200, json.dumps(_rl.estado(), ensure_ascii=False))
+                    return
+                if (qr.get("silencio") or [""])[0]:
+                    _rl.silencio()
+                    self._enviar(200, json.dumps({"ok": True, "estado": "silencio"}))
+                    return
+                poner = (qr.get("poner") or [""])[0]
+                if poner:
+                    ok = _rl.poner(poner, (qr.get("titulo") or [None])[0])
+                    self._enviar(200 if ok else 404,
+                                 json.dumps({"ok": ok, "estado": _rl.estado()},
+                                            ensure_ascii=False))
+                    return
+                # STREAM
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "close")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                for trozo in _rl.stream():
+                    self.wfile.write(trozo)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception as exc:  # noqa: BLE001
+                print("  [radio] fallo: %r" % (exc,))
+                try:
+                    self._enviar(500, json.dumps({"error": str(exc)[:200]}))
+                except Exception:  # noqa: BLE001
+                    pass
         elif ruta == "/ia":
             # RADIO DE MUSICA GENERADA POR IA (MusicGen). El puerto 12010 no
             # esta expuesto al exterior; el 12001 si, asi que la radio vive aca.
@@ -3416,24 +3756,232 @@ class Handler(BaseHTTPRequestHandler):
         elif ruta == "/musica.sh":
             # El script bash (sin python) para bajar en Termux.
             try:
-                with open("/workspace/tgbot/musica_celu.sh", "rb") as f:
+                with open(os.path.join(BASE_PROYECTO, "tgbot", "musica_celu.sh"), "rb") as f:
                     self._enviar(200, f.read(), "text/x-shellscript; charset=utf-8")
             except OSError:
                 self._enviar(404, "no encontre el script")
         elif ruta == "/vlc.sh":
             # Script de musica con VLC Android (streaming, 2do plano).
             try:
-                with open("/workspace/tgbot/musica_vlc.sh", "rb") as f:
+                with open(os.path.join(BASE_PROYECTO, "tgbot", "musica_vlc.sh"), "rb") as f:
                     self._enviar(200, f.read(), "text/x-shellscript; charset=utf-8")
             except OSError:
                 self._enviar(404, "no encontre el script")
         elif ruta == "/fondo.sh":
             # El script que reproduce EN SEGUNDO PLANO (mpv).
             try:
-                with open("/workspace/tgbot/musica_fondo.sh", "rb") as f:
+                with open(os.path.join(BASE_PROYECTO, "tgbot", "musica_fondo.sh"), "rb") as f:
                     self._enviar(200, f.read(), "text/x-shellscript; charset=utf-8")
             except OSError:
                 self._enviar(404, "no encontre el script")
+        elif ruta == "/diag_ui.sh":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "diag_ui.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _eu:
+                self._enviar(404, json.dumps({"error": str(_eu)}))
+        elif ruta == "/tocar_play.sh":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "tocar_play.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _et:
+                self._enviar(404, json.dumps({"error": str(_et)}))
+        elif ruta == "/probar_play.sh":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "probar_play.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _ep2:
+                self._enviar(404, json.dumps({"error": str(_ep2)}))
+        elif ruta == "/vera_musica.js":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "vera_musica.js"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "application/javascript; charset=utf-8")
+            except OSError as _ej:
+                self._enviar(404, json.dumps({"error": str(_ej)}))
+        elif ruta == "/diag_riplay.sh":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "diag_riplay.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _ed:
+                self._enviar(404, json.dumps({"error": str(_ed)}))
+        elif ruta == "/termux_musica2.sh":
+            # El CELU baja este script y se auto-actualiza con el.
+            # Si el sandbox se recicla cambia la URL: el celu tiene que bajarlo
+            # UNA vez a mano con la URL nueva (el script no puede adivinarla).
+            try:
+                _p = os.path.join(BASE_PROYECTO, "termux_musica2.sh")
+                with open(_p, "rb") as _f:
+                    _datos = _f.read()
+                self._enviar(200, _datos, "text/x-shellscript; charset=utf-8")
+            except OSError as _exc:
+                self._enviar(404, json.dumps({"error": str(_exc)}))
+        elif ruta == "/musica2":
+            # Cola SOLO de radios (MacroDroid/VLC). No necesita Termux.
+            try:
+                import sys as _s2
+                _s2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica2 as _m2
+                from urllib.parse import urlparse as _u2, parse_qs as _q2
+                qq = _q2(_u2(self.path).query)
+                hecho = (qq.get("hecho") or [""])[0].strip()
+                if hecho:
+                    n = _m2.marcar_hecho(hecho)
+                    self._enviar(200, json.dumps({"ok": True, "marcados": n}))
+                    return
+                self._enviar(200, json.dumps(
+                    {"pendientes": _m2.pendientes()}, ensure_ascii=False))
+            except Exception as _exc2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc2)[:200]}))
+        elif ruta == "/yt":
+            # El SERVIDOR solo busca; el CELU reproduce con el <iframe>.
+            #   ?q=<pedido>  -> busca y deja el pendiente
+            #   ?estado=1    -> la PWA levanta el pendiente
+            #   ?hecho=1     -> ya sono, limpiar
+            try:
+                import sys as _sy
+                _sy.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import ytmusic as _yt
+                from urllib.parse import urlparse as _uy, parse_qs as _qy
+                qy = _qy(_uy(self.path).query)
+                if (qy.get("hecho") or [""])[0]:
+                    _YT_PEND.update({"id": None, "titulo": None, "ts": 0.0})
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                if (qy.get("estado") or [""])[0]:
+                    self._enviar(200, json.dumps(
+                        {"pendiente": _YT_PEND if _YT_PEND.get("id") else None},
+                        ensure_ascii=False))
+                    return
+                q = (qy.get("q") or [""])[0].strip()
+                if not q:
+                    self._enviar(400, json.dumps({"error": "falta q"}))
+                    return
+                import time as _ty
+                r = _yt.buscar(q)
+                if not r:
+                    self._enviar(404, json.dumps({"error": "no encontre el tema"}))
+                    return
+                r["url"] = _yt.url_watch(r["id"])
+                _YT_PEND.update({"id": r["id"], "titulo": r.get("titulo"),
+                                 "ts": _ty.time()})
+                self._enviar(200, json.dumps(r, ensure_ascii=False))
+            except Exception as _ey:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ey)[:200]}))
+        elif ruta == "/micro":
+            # La PWA avisa que el reconocimiento esta ESCUCHANDO. Mientras eso
+            # pase, Android pausa la musica: el celu reanuda RiPlay por /audio.
+            try:
+                from urllib.parse import urlparse as _um, parse_qs as _qm
+                qm = _qm(_um(self.path).query)
+                seg = float((qm.get("seg") or ["6"])[0])
+                if (qm.get("off") or [""])[0]:
+                    _MICRO_TOMADO["hasta"] = 0.0
+                else:
+                    _marcar_micro(seg)
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _em:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_em)[:150]}))
+        elif ruta == "/audio":
+            # El CELU pregunta esto cada 2 s: si Vera esta hablando, manda play
+            # a VLC (le sacaron el audio focus). Ver _marcar_hablando.
+            import time as _t
+            _falta = max(0.0, _AUDIO_HABLANDO["hasta"] - _t.time())
+            _falta_mic = max(0.0, _MICRO_TOMADO["hasta"] - _t.time())
+            # LOS DOS ESTADOS SON OPUESTOS (antes iban juntos y RiPlay y Vera se
+            # pisaban):
+            #   micro=true    -> el celu REANUDA la musica (solo bajo el vol.)
+            #   hablando=true -> el celu CALLA la musica (Vera esta sonando)
+            self._enviar(200, json.dumps(
+                {"hablando": _falta > 0,
+                 "micro": _falta_mic > 0,
+                 "falta": round(_falta, 2),
+                 "falta_micro": round(_falta_mic, 2)}))
+        elif ruta == "/mudo.mp3":
+            # 30 s de silencio REAL en MP3. El celu lo carga con el mismo intent
+            # que la musica y mpv reemplaza el tema (unica forma de parar mpv
+            # desde Termux: no se puede matar otra app).
+            try:
+                import io as _io
+                import av as _av
+                import numpy as _np
+                _sr = 44100
+                _n = _sr * 30
+                _buf = _io.BytesIO()
+                _out = _av.open(_buf, mode="w", format="mp3")
+                _st = _out.add_stream("libmp3lame", rate=_sr)
+                _st.bit_rate = 128000
+                _st.layout = "mono"
+                _pcm = _np.zeros(_n, dtype=_np.int16)
+                _fr = _av.AudioFrame.from_ndarray(
+                    _pcm.reshape(1, -1), format="s16", layout="mono")
+                _fr.sample_rate = _sr
+                for _p in _st.encode(_fr):
+                    _out.mux(_p)
+                for _p in _st.encode(None):
+                    _out.mux(_p)
+                _out.close()
+                self._enviar(200, _buf.getvalue(), "audio/mpeg")
+            except Exception as _exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc)[:200]}))
+        elif ruta == "/musica_sse":
+            # SSE: UN stream abierto; el server EMPUJA el pedido apenas llega.
+            # Lo que menos bateria gasta: no hay polling ni reconexion.
+            try:
+                import sys as _ss
+                _ss.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _ms
+                import time as _ts
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "keep-alive")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                _ult = None
+                _fin = _ts.time() + 300      # 5 min por conexion
+                while _ts.time() < _fin:
+                    _p = _ms.pendientes(1)
+                    _clave = (_p[0].get("t") if _p else None)
+                    if _clave != _ult:
+                        _ult = _clave
+                        _cuerpo = json.dumps({"pendientes": _p}, ensure_ascii=False)
+                        self.wfile.write(("data: " + _cuerpo + "\n\n").encode())
+                        self.wfile.flush()
+                    _ts.sleep(1)
+                self.wfile.write(b": fin\n\n")
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception as _es:  # noqa: BLE001
+                print("  [sse] %r" % (_es,))
+        elif ruta == "/musica_esperar":
+            # LONG-POLLING: UNA conexion abierta hasta 25 s. Contesta apenas
+            # hay un pedido nuevo (o vacio al vencer). Ahorra bateria: el celu
+            # deja de hacer miles de requests por hora.
+            try:
+                import sys as _se
+                _se.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _me
+                import time as _te
+                _t0 = _te.time()
+                _visto = _me.pendientes(1)
+                _n0 = len(_visto)
+                while _te.time() - _t0 < 25:
+                    _p = _me.pendientes(1)
+                    if len(_p) != _n0 or (_p and _p[0].get("t") != (_visto[0].get("t") if _visto else None)):
+                        self._enviar(200, json.dumps({"pendientes": _p},
+                                                    ensure_ascii=False))
+                        return
+                    _te.sleep(0.5)
+                self._enviar(200, json.dumps({"pendientes": _me.pendientes(1)},
+                                            ensure_ascii=False))
+            except Exception as _ee:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ee)[:150]}))
         elif ruta == "/musica":
             # La COLA de pedidos de musica. El script del celu (Termux) consulta
             # aca cada pocos segundos y ejecuta lo que hay pendiente.
@@ -3441,8 +3989,11 @@ class Handler(BaseHTTPRequestHandler):
             #   GET /musica?hecho=<url> -> marca ese comando como ejecutado
             try:
                 import sys as _sys
-                _sys.path.insert(0, "/workspace/tgbot")
-                import musica as _mus
+                _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                try:
+                    import musica3 as _mus      # mpv (decision 23/11)
+                except ImportError:
+                    import musica as _mus
                 from urllib.parse import urlparse as _up, parse_qs as _pq
                 q = _pq(_up(self.path).query)
                 hecho = (q.get("hecho") or [""])[0].strip()
@@ -3458,7 +4009,13 @@ class Handler(BaseHTTPRequestHandler):
                     _pre.latir("musica")
                 except Exception:  # noqa: BLE001
                     pass
-                self._enviar(200, json.dumps({"pendientes": _mus.pendientes()}))
+                _p = _mus.pendientes()
+                # El comando va LIMPIO (sin las comillas escapadas del JSON):
+                # el script del celu lo ejecuta tal cual con eval.
+                for _it in _p:
+                    if _it.get("comando"):
+                        _it["comando"] = _it["comando"].replace(chr(92) + chr(34), chr(34))
+                self._enviar(200, json.dumps({"pendientes": _p}, ensure_ascii=False))
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
         elif ruta.startswith("/ringtone/") or ruta.startswith("/tono/"):
@@ -3479,7 +4036,7 @@ class Handler(BaseHTTPRequestHandler):
             # LATIDO explicito del celu (y consulta del estado).
             try:
                 import sys as _s3
-                _s3.path.insert(0, "/workspace/tgbot")
+                _s3.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import presencia as _pre
                 from urllib.parse import urlparse as _u3, parse_qs as _q3
                 _qy = _q3(_u3(self.path).query)
@@ -3520,13 +4077,13 @@ class Handler(BaseHTTPRequestHandler):
                     _ah = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
                 except Exception:  # noqa: BLE001
                     _ah = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
-                with open("/workspace/voz/pings.log", "a", encoding="utf-8") as _f:
+                with open(os.path.join(BASE_PROYECTO, "voz", "pings.log"), "a", encoding="utf-8") as _f:
                     _f.write(_ah.strftime("%Y-%m-%d %H:%M:%S") + "\n")
             except Exception:  # noqa: BLE001
                 pass
             try:
                 import subprocess as _sp
-                _sp.Popen(["bash", "/workspace/vigilante.sh"],
+                _sp.Popen(["bash", os.path.join(BASE_PROYECTO, "vigilante.sh")],
                           stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
                 self._enviar(200, json.dumps({"ok": True, "ping": "vigilante lanzado"}))
             except Exception as exc:  # noqa: BLE001
@@ -3661,7 +4218,11 @@ class Handler(BaseHTTPRequestHandler):
             self._enviar(200, json.dumps({
                 "ok": True,
                 "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "nvidia->llm7->ollama->openrouter",
-                "voz": os.path.isfile(VOZ_PATH),
+                # El flag tiene que reflejar el motor REAL: con VOZ_MOTOR=edge
+                # (el default) la voz sale de edge-tts y NO necesita el .onnx de
+                # Piper. Mirar solo VOZ_PATH hacia que la PWA dijera "sin voz"
+                # mientras Vera hablaba.
+                "voz": _voz_disponible(),
                 "oido": "whisper-local",
                 "cadencia": _resumen_cadencia(),
                 "voz_motor": ("edge" if os.environ.get("VOZ_MOTOR", "edge") == "edge"
@@ -3786,6 +4347,31 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
             return
+        elif ruta == "/decir":
+            # La lectura del JSON va ACA: antes estaba solo en /texto_stream,
+            # que esta mas abajo -> NameError y la voz salia muda.
+            texto = (datos.get("texto") or "").strip()
+            if not texto:
+                self._enviar(400, json.dumps({"error": "falta texto"}))
+                return
+            wav = None
+            # 1) edge-tts: voz ARGENTINA real (Tomas/Elena), gratis, ~0.4s.
+            if os.environ.get("VOZ_MOTOR", "edge") == "edge":
+                try:
+                    wav = sintetizar_edge(texto)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"edge fallo: {exc!r}")
+            # 2) Respaldo: Piper (con efecto ronco si VOZ_RONCA=1).
+            if not wav:
+                try:
+                    wav = sintetizar(texto)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"piper fallo: {exc!r}")
+                    wav = None
+            if not wav:
+                self._enviar(502, json.dumps({"error": "la voz no responde"}))
+                return
+            self._enviar(200, wav, "audio/wav")
         elif ruta == "/revisar":
             # GOLDFISH REVISOR: toma lo que Vera YA DIJO y lo revisa con ojos
             # frescos. Si encuentra algo real, devuelve la version CORREGIDA y
@@ -3796,7 +4382,7 @@ class Handler(BaseHTTPRequestHandler):
             if _txt and _resp:
                 try:
                     import sys as _sr
-                    _sr.path.insert(0, "/workspace/tgbot")
+                    _sr.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                     import egm as _eg
                     _nueva, _crit = _eg.revisar(_txt, _resp)
                 except Exception as exc:  # noqa: BLE001
@@ -3821,7 +4407,7 @@ class Handler(BaseHTTPRequestHandler):
             _t = []
             try:
                 import sys as _sd
-                _sd.path.insert(0, "/workspace/tgbot")
+                _sd.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import cerebro as _ce
                 _t = _ce.leer_diario(_n)
             except Exception as exc:  # noqa: BLE001
@@ -3833,7 +4419,7 @@ class Handler(BaseHTTPRequestHandler):
             _out = "falta tema"
             try:
                 import sys as _sly
-                _sly.path.insert(0, "/workspace/tgbot")
+                _sly.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import leyes as _ly
                 if _t:
                     _out = _ly.render(_ly.descubrir(_t, n_paneles=int(datos.get("n_paneles") or 2),
@@ -3848,7 +4434,7 @@ class Handler(BaseHTTPRequestHandler):
             _out = ""
             try:
                 import sys as _ssw
-                _ssw.path.insert(0, "/workspace/tgbot")
+                _ssw.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import swarm as _swm
                 _out = _swm.render(_swm.swarm(_p, n=_n)) if _p else "falta pedido"
             except Exception as _esw:  # noqa: BLE001
@@ -3873,7 +4459,7 @@ class Handler(BaseHTTPRequestHandler):
             # modelo la produce. El navegador la va diciendo/escribiendo a
             # medida que se piensa, en vez de esperar toda la respuesta.
             import sys as _ss
-            _ss.path.insert(0, "/workspace/tgbot")
+            _ss.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
@@ -3948,7 +4534,7 @@ class Handler(BaseHTTPRequestHandler):
                 if respuesta:
                     try:
                         import sys as _sysd
-                        _sysd.path.insert(0, "/workspace/tgbot")
+                        _sysd.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                         import cerebro as _cer
                         _cer.registrar_turno(texto, respuesta, canal="voz")
                     except Exception as exc:  # noqa: BLE001
@@ -3970,7 +4556,7 @@ class Handler(BaseHTTPRequestHandler):
             # charlas de TODOS los canales (voz, telegram, llamada).
             try:
                 import sys as _sys
-                _sys.path.insert(0, "/workspace/tgbot")
+                _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import cerebro as _cerebro
                 _cerebro.registrar_turno(texto, resp,
                                          canal=(datos.get("canal") or "voz"))
@@ -3992,27 +4578,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(502, json.dumps({"error": "no pude sintetizar"}))
                 return
             self._enviar(200, wav, "audio/wav")
-        elif ruta == "/radio":
-            wav = None
-            # 1) edge-tts: voz ARGENTINA real (Tomas/Elena), gratis, ~0.4s.
-            if os.environ.get("VOZ_MOTOR", "edge") == "edge":
-                try:
-                    wav = sintetizar_edge(texto)
-                except Exception as exc:  # noqa: BLE001
-                    print(f"edge fallo: {exc!r}")
-            # 2) Respaldo: Piper (con efecto ronco si VOZ_RONCA=1).
-            if not wav:
-                try:
-                    wav = sintetizar(texto)
-                except Exception as exc:  # noqa: BLE001
-                    print(f"piper fallo: {exc!r}")
-                    wav = None
-            if not wav:
-                self._enviar(502, json.dumps({"error": "la voz no responde"}))
-                return
-            self._enviar(200, wav, "audio/wav")
         else:
             self._enviar(404, json.dumps({"error": "no existe"}))
+
+
+def _voz_disponible():
+    """True si el motor de voz ACTUAL puede sintetizar."""
+    if os.environ.get("VOZ_MOTOR", "edge") == "edge":
+        try:
+            import edge_tts  # noqa: F401
+            return True
+        except Exception:  # noqa: BLE001
+            return os.path.isfile(VOZ_PATH)
+    return os.path.isfile(VOZ_PATH)
 
 
 def _wav_de_silencio(seg=1.0):
