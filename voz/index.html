@@ -1078,12 +1078,11 @@ function armarRec(){
     // Se CAE AL OIDO DEL SERVIDOR (Whisper), que va por nuestra propia conexion.
     if(e.error==="network"){
       _fallosRed=(_fallosRed||0)+1;
-      if(_fallosRed>=3 && !usandoServidor && !_paseAServidor){
-        _paseAServidor=true;
-        log("oido: 3 fallos de red -> paso al oido SENSIBLE (Whisper del servidor)");
-        try{ pararOido(); }catch(err){}
-        pintar("escuchando","el oído del navegador falla: uso el sensible");
-        setTimeout(()=>{ try{ arrancarMicroServidor(); }catch(err){} }, 500);
+      // NO cambio de oido solo: Leandro quiere el del NAVEGADOR. Solo aviso y
+      // reintento. Si quiere el sensible, toca el boton a mano.
+      if(_fallosRed===3){
+        log("oido: el navegador falla por red (3 veces). Reintento; si sigue," +
+            " toca el boton 'oido: navegador' para usar el sensible.");
       }
     }
   };
@@ -1195,8 +1194,12 @@ async function arrancarMicroServidor(){
     // cierro cuando tu voz CAE respecto de ese piso. Antes el umbral fijo (0.02)
     // lo rompia el ruido -> solo cerraba al colgar.
     if(!_piso || rms < _piso) _piso = _piso ? (_piso*0.95 + rms*0.05) : rms;
-    const umbral = hablando ? 0.20 : Math.max(0.03, _piso * 2.2);
-    const silencioMin = hablando ? 3500 : 600;
+    // UMBRAL Y CIERRE. Antes: `_piso * 2.2` y 600 ms. Con una pausa NATURAL al
+    // hablar (respirar, pensar la palabra) el RMS cae y a los 600 ms CORTABA la
+    // frase -> "me tala las frases". Ahora exige 1.6x el piso (mas tolerante con
+    // voz suave) y 1600 ms de silencio real antes de cerrar el turno.
+    const umbral = hablando ? 0.20 : Math.max(0.02, _piso * 1.6);
+    const silencioMin = hablando ? 3500 : 1600;
     if(rms>umbral){
       hayVoz=true; silencioDesde=0;
       if(!_grabDesde) _grabDesde=ahoraMs;
@@ -2054,10 +2057,11 @@ function _soltarMicroFoco(){
     try{ if(fuenteMicro){ fuenteMicro.disconnect(); } }catch(e){}
     try{ if(analizador){ analizador.disconnect(); } }catch(e){}
     fuenteMicro=null; analizador=null;
-    // 4) soltar el AudioContext (retiene el foco de audio en Chrome)
-    [vozCtx, ringCtx].forEach(c=>{
-      try{ if(c && c.state==="running") c.suspend(); }catch(e){}
-    });
+    // 4) OJO: NO suspender `vozCtx` cuando hay un TEMA sonando. El AudioContext
+    // es parte de lo que mantiene vivo el audio de la pagina: suspenderlo al
+    // minimizar PAUSABA la musica (era el "se pausa al minimizar"). Solo se
+    // suspende el del RING, que es el que retiene el foco sin sentido.
+    try{ if(ringCtx && ringCtx.state==="running") ringCtx.suspend(); }catch(e){}
     log("micro soltado (cambio de app)");
   }catch(e){ log("soltar micro fallo: "+e.message); }
 }
@@ -2081,7 +2085,11 @@ document.addEventListener("visibilitychange", ()=>{
 });
 // Al cerrar/salir de la app (Android puede no disparar visibilitychange).
 window.addEventListener("pagehide", ()=>{ try{ _soltarMicroFoco(); }catch(e){} });
-window.addEventListener("blur", ()=>{ try{ _soltarMicroFoco(); }catch(e){} });
+// OJO: `blur` NO va. Se dispara varias veces seguidas por cualquier cosa (un
+// dialogo, el teclado, el mismo cambio de app) y cada disparo suelta el micro y
+// toca el audio: medido 5 "micro soltado" en 5 segundos, y con eso el tema se
+// pausaba/cortaba. `visibilitychange` alcanza y es el evento correcto.
+// (Si alguna vez hace falta por un Android raro, que sea con anti-rebote.)
 </script><script>
 // ===== AVISAR QUE EL MICRO ESTA TOMADO =====
 // Android pausa la musica de las otras apps mientras una app tiene el micro.
