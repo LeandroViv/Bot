@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux1"
+VER="v2026-11-27-termux2"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -322,6 +322,17 @@ command -v am >/dev/null 2>&1 || log "  FALTA termux-api (pkg install termux-api
 # OJO: NO hacer force-stop al arrancar. RiPlay tiene servicio propio y puede
 # estar REPRODUCIENDO: cerrarlo al arrancar el script corta el tema (fue un bug
 # real). El silencio es un comando aparte (tipo=parar / __parar__).
+# REPORTA que reproductor tiene al arrancar (sino, desde el server no hay forma
+# de saber si falta mpv: el log del telefono no se ve a la distancia).
+if command -v mpv >/dev/null 2>&1; then
+  REPRO="mpv"; reportar reproductor 1 "mpv"
+elif command -v ffplay >/dev/null 2>&1; then
+  REPRO="ffplay"; reportar reproductor 1 "ffplay"
+else
+  REPRO="ninguno"; reportar reproductor 0 "FALTA mpv: pkg install mpv"
+fi
+command -v yt-dlp >/dev/null 2>&1 && reportar ytdlp 1 "ok"   || reportar ytdlp 0 "pip install yt-dlp"
+log "reproductor: $REPRO"
 log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
 
@@ -367,6 +378,13 @@ except Exception:
         if [ -z "$APP" ]; then
           detectar_app || true
         fi
+        # TERMUX REPRODUCE PRIMERO (no necesita RiPlay instalado): el sonido lo
+        # emite un proceso de Termux, que no depende de ninguna app de Android.
+        if reproducir_termux "$CONSULTA"; then
+          curl -s -m 8 --get --data-urlencode "hecho=$CMD" "$COLA" >/dev/null 2>&1
+          sleep 2
+          continue
+        fi
         if [ -z "$APP" ]; then
           log "   NO encontre RiPlay/RiMusic instalado"
         else
@@ -378,15 +396,6 @@ except Exception:
               log "   probe $N formatos en $APP (uno de esos abrio el tema)"
               ;;
             *)
-              # TERMUX REPRODUCE: el sonido lo emite un proceso de Termux (mpv /
-              # ffplay), que NO depende de ninguna app de Android: minimizar, abrir
-              # otra app o apagar la pantalla NO lo pausa. Si no hay reproductor,
-              # cae a abrir RiPlay (comportamiento anterior).
-              if reproducir_termux "$CONSULTA"; then
-                curl -s -m 8 --get --data-urlencode "hecho=$CMD" "$COLA" >/dev/null 2>&1
-                sleep 2
-                continue
-              fi
               URL="$(printf '%s' "$CMD" | sed -n "s/.*-d '\([^']*\)'.*/\1/p")"
               # TEMA: el ID se resuelve ACA, con la IP del celu. El que resuelve
               # el sandbox sale del datacenter y suele ser un video de usuario
