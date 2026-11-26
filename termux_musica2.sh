@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux23-mediasession"
+VER="v2026-11-27-termux24-strawberry"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -298,6 +298,80 @@ descarga_terminada() {
 #   2) mandar un PLAY explicito (MEDIA_BUTTON / KEYCODE_MEDIA_PLAY) por si el
 #      ajuste esta apagado.
 # No se usa el intent con el link: eso volveria a depender de Piped/catalogo.
+
+# ---------- STRAWBERRY (GUI en Termux via X11) ----------
+# POR QUE: es un reproductor de ARCHIVOS con interfaz grafica de verdad (como
+# RiPlay) y corre DENTRO de Termux, asi que no lo pausa ninguna app de Android.
+# Acepta la cancion por linea de comandos: `strawberry --play-track <n>` y
+# controles por CLI (`--play`, `--pause`, `--next`...). Verificado en su
+# commandlineoptions.cpp.
+# Necesita un servidor X: `termux-x11` (app aparte).
+X11_DISPLAY="${X11_DISPLAY:-:0}"
+
+_x11_arriba() {
+  # Si el display responde, ya esta.
+  [ -S "/tmp/.X11-unix/X${X11_DISPLAY#:}" ] 2>/dev/null && return 0
+  command -v termux-x11 >/dev/null 2>&1 || return 1
+  log "   arrancando termux-x11 ($X11_DISPLAY)..."
+  nohup termux-x11 "$X11_DISPLAY" >/dev/null 2>&1 &
+  sleep 4
+  return 0
+}
+
+reproducir_strawberry() {
+  CONSULTA="$1"
+  command -v strawberry >/dev/null 2>&1 || { log "   falta strawberry"; return 1; }
+  VID="$(resolver_id "$CONSULTA")"
+  [ -z "$VID" ] && { log "   no encontre el tema"; reportar id 0 "$CONSULTA"; return 1; }
+  log "   id: $VID"
+  reportar id 1 "$VID"
+
+  _dir="$(carpeta_publica)"
+  [ -z "$_dir" ] && { log "   sin acceso a /sdcard/Music (termux-setup-storage)"; return 1; }
+  _f=""
+  for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
+            "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka; do
+    [ -s "$_c" ] && { _f="$_c"; break; }
+  done
+  if [ -z "$_f" ]; then
+    log "   bajando a $_dir ..."
+    descargar_async "$VID" "$_dir"
+    _t0=$(date +%s)
+    while ! descarga_terminada; do
+      [ $(( $(date +%s) - _t0 )) -gt 180 ] && { log "   descarga abortada"; kill "$DL_PID" 2>/dev/null; DL_PID=""; return 1; }
+      sleep 3
+    done
+    for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
+              "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka; do
+      [ -s "$_c" ] && { _f="$_c"; break; }
+    done
+  fi
+  [ -z "$_f" ] && { log "   la descarga FALLO"; tail -3 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'; reportar abrir 0 "descarga fallo"; return 1; }
+  log "   archivo: $(basename "$_f") ($(du -h "$_f" 2>/dev/null | cut -f1))"
+
+  _x11_arriba || { log "   falta termux-x11 (pkg install termux-x11-nightly)"; return 1; }
+  export DISPLAY="$X11_DISPLAY"
+  termux_despertar
+
+  # Si ya esta corriendo, se le manda a reproducir ese archivo; si no, se abre.
+  if pgrep -f "strawberry" >/dev/null 2>&1; then
+    timeout 10 strawberry --play-track "$_f" >/dev/null 2>&1
+  else
+    nohup strawberry --play-track "$_f" >"$HOME/strawberry.log" 2>&1 &
+    sleep 5
+  fi
+  if pgrep -f "strawberry" >/dev/null 2>&1; then
+    log "   Strawberry abierto reproduciendo el tema"
+    MUSICA_DESDE_ST="$(date +%s)"
+    reportar abrir 1 "strawberry $VID"
+    return 0
+  fi
+  log "   Strawberry no arranco:"
+  tail -3 "$HOME/strawberry.log" 2>/dev/null | sed 's/^/      /'
+  reportar abrir 0 "strawberry no arranco"
+  return 1
+}
+
 arrancar_riplay() {
   _arch="$1"
   [ -n "${APP:-}" ] || return 1
@@ -349,6 +423,12 @@ arrancar_riplay() {
 VIGIA_PID=""
 VIGIA_ACTIVO=0
 
+# Strawberry tiene CLI propia: es MUCHO mas confiable que keyevents.
+_reanudar_strawberry() {
+  export DISPLAY="${X11_DISPLAY:-:0}"
+  timeout 8 strawberry --play >/dev/null 2>&1
+}
+
 _reanudar_riplay() {
   # VARIAS VIAS, de la mas confiable a la menos:
   # 1) `cmd media_session dispatch play` -> la via OFICIAL de Android (manda la
@@ -395,7 +475,7 @@ _riplay_sonando() {
 
 iniciar_vigia() {
   # Solo en modo riplay y si hay app. No lanza dos veces.
-  [ "${REPRODUCTOR:-mpv}" = "riplay" ] || return 0
+  case "${REPRODUCTOR:-mpv}" in riplay|strawberry) ;; *) return 0 ;; esac
   [ -n "${APP:-}" ] || return 0
   [ "$VIGIA_ACTIVO" = "1" ] && return 0
   VIGIA_ACTIVO=1
@@ -433,7 +513,9 @@ iniciar_vigia() {
         _ms="$(date +%s)"
       fi
       if [ -n "$_ms" ] && [ $(( $(date +%s) - _ms )) -lt 600 ]; then
-        if ! _riplay_sonando; then
+        if [ "${REPRODUCTOR:-mpv}" = "strawberry" ]; then
+          _reanudar_strawberry
+        elif ! _riplay_sonando; then
           _reanudar_riplay
         fi
       fi
@@ -650,7 +732,12 @@ if [ "${1:-}" = "--diag" ]; then
     log "  para que suene de fondo:  pkg install mpv"
   fi
   command -v yt-dlp >/dev/null 2>&1 && log "yt-dlp: si" || log "yt-dlp: NO (pip install yt-dlp)"
-  log "modo: ${REPRODUCTOR:-mpv} (mpv=suena ya / riplay=baja a /sdcard/Music y aparece en On device)"
+  log "modo: ${REPRODUCTOR:-mpv}"
+  log "  mpv        = suena ya, sin interfaz (proceso del sistema)"
+  log "  strawberry = GUI en Termux (necesita termux-x11-nightly + strawberry)"
+  log "  riplay     = baja el tema y aparece en RiPlay > On device"
+  command -v strawberry >/dev/null 2>&1 && log "strawberry: si" || log "strawberry: NO (pkg install strawberry)"
+  command -v termux-x11 >/dev/null 2>&1 && log "termux-x11: si" || log "termux-x11: NO (pkg install termux-x11-nightly)"
   command -v termux-media-scan >/dev/null 2>&1 && log "termux-media-scan: si" || log "termux-media-scan: no (pkg install termux-api)"
   if [ -w /sdcard/Music ] 2>/dev/null; then log "/sdcard/Music: escribible"; else log "/sdcard/Music: SIN acceso (corre termux-setup-storage)"; fi
   command -v termux-open >/dev/null 2>&1 && log "termux-open: si" || log "termux-open: NO (pkg install termux-api)"
@@ -713,7 +800,7 @@ log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
 # tambien hay que reanudarlo cuando la PWA tome el micro.
-[ "${REPRODUCTOR:-mpv}" = "riplay" ] && iniciar_vigia
+case "${REPRODUCTOR:-mpv}" in riplay|strawberry) iniciar_vigia ;; esac
 
 # ---------- bucle ----------
 # FLUJO SIMPLE Y UNICO: la cola manda. Hay UN solo camino:
@@ -807,7 +894,11 @@ while true; do
       #                    tocas ahi con su propio player. NO abre solo: es una
       #                    lista. Verificado en el codigo de RiPlay (su pagina
       #                    On device consulta MediaStore.Audio.Media).
-      if [ "${REPRODUCTOR:-mpv}" = "riplay" ]; then
+      if [ "${REPRODUCTOR:-mpv}" = "strawberry" ]; then
+        marcar_play_manual
+        _ok_rep=0
+        reproducir_strawberry "$CONSULTA" && _ok_rep=1
+      elif [ "${REPRODUCTOR:-mpv}" = "riplay" ]; then
         marcar_play_manual
         _ok_rep=0
         bajar_a_publica "$CONSULTA" && _ok_rep=1
