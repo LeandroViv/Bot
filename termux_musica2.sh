@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux15-py"
+VER="v2026-11-27-termux16-autoplay"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -283,6 +283,35 @@ descarga_terminada() {
   return 0
 }
 
+
+# ---------- AUTOPLAY EN RIPLAY ----------
+# RiPlay NO arranca solo con un archivo (no declara audio/* en el manifest). Pero
+# SI se mantiene sonando una vez que arranca, incluso con la PWA abierta (lo
+# confirmo Leandro a mano). Entonces el autoplay se arma en dos pasos:
+#   1) abrir la app (launcher) -> con el ajuste "Resume Playback On Start"
+#      (Ajustes > General) reanuda lo ultimo que sono.
+#   2) mandar un PLAY explicito (MEDIA_BUTTON / KEYCODE_MEDIA_PLAY) por si el
+#      ajuste esta apagado.
+# No se usa el intent con el link: eso volveria a depender de Piped/catalogo.
+arrancar_riplay() {
+  [ -n "${APP:-}" ] || return 1
+  # 1) abrir la app (sin link del tema)
+  monkey -p "$APP" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
+    || am start -n "$APP/.MainActivity" >/dev/null 2>&1
+  sleep 3
+  # 2) play explicito, varias vias (cada app escucha cosas distintas)
+  am broadcast -a android.intent.action.MEDIA_BUTTON --es command 126 \
+    >/dev/null 2>&1
+  input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
+  input keyevent 126 >/dev/null 2>&1
+  sleep 2
+  am broadcast -a android.intent.action.MEDIA_BUTTON --es command 126 \
+    >/dev/null 2>&1
+  input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
+  log "   RiPlay abierto + play enviado"
+  return 0
+}
+
 bajar_a_publica() {
   # $1 = consulta. Baja a /sdcard/Music en SEGUNDO PLANO y avisa el estado.
   CONSULTA="$1"
@@ -310,6 +339,7 @@ bajar_a_publica() {
   if [ -n "$_ya" ]; then
     log "   ya estaba bajado: $(basename "$_ya")"
     indexar "$_ya"
+    arrancar_riplay
     reportar abrir 1 "riplay-media $VID (ya estaba)"
     return 0
   fi
@@ -350,7 +380,7 @@ bajar_a_publica() {
 
   indexar "$_ruta"
   log "   listo: $(basename "$_ruta") ($(du -h "$_ruta" 2>/dev/null | cut -f1))"
-  log "   abri RiPlay > On device y ahi esta"
+  arrancar_riplay
   reportar abrir 1 "riplay-media $VID"
   return 0
 }
