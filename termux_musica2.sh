@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux2"
+VER="v2026-11-27-termux3"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -128,7 +128,17 @@ resolver_id() {
 # URL DIRECTA del audio, resuelta ACA (la de googlevideo va firmada para esta IP).
 url_audio() {
   command -v python3 >/dev/null 2>&1 || return 1
-  python3 /workspace/ver_audio_url.py "$1" 2>/dev/null
+  # El archivo vive AL LADO de este script ($HOME en el celu). NUNCA
+  # /workspace/...: esa ruta es del SANDBOX y en el telefono no existe (fue el
+  # bug: devolvia vacio y el tema nunca sonaba).
+  _dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+  for _r in "$_dir/ver_audio_url.py" "$HOME/ver_audio_url.py" ./ver_audio_url.py; do
+    if [ -f "$_r" ]; then
+      python3 "$_r" "$1" 2>/dev/null
+      return 0
+    fi
+  done
+  return 1
 }
 
 # ---------- mandar PLAY despues de abrir ----------

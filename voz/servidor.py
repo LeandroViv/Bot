@@ -212,11 +212,13 @@ def _musica_encolar_seguro(texto):
             # de Termux y suenan en RiPlay, que TIENE servicio de media propio y
             # sigue en segundo plano. "pwa" usa el <audio> de esta pagina.
             # Decision de Leandro: "si RiPlay termux vamos con eso".
-            # DEFAULT = pwa: el audio sale de la PROPIA app (el <audio>), que es
-            # el plan original y el unico que conocemos que puede sonar de fondo
-            # dentro de la app del agente. "riplay" queda como alternativa.
-            _modo_rep = os.environ.get("MUSICA_MODO", "pwa").strip().lower()
-            if _modo_rep == "riplay":
+            # DEFAULT = TERMUX: el pedido va a la cola y lo reproduce un proceso
+            # de Termux (mpv). Ese proceso NO depende de ninguna app de Android:
+            # minimizar, abrir otra app o apagar la pantalla no lo pausa.
+            # Es lo que pidio Leandro: "que el pedido lo envie a termux".
+            # "pwa" deja el <audio> de esta pagina; "riplay" abre RiPlay.
+            _modo_rep = os.environ.get("MUSICA_MODO", "termux").strip().lower()
+            if _modo_rep != "pwa":
                 _pwa_viva = False
             if _pwa_viva:
                 try:
@@ -3954,7 +3956,7 @@ class Handler(BaseHTTPRequestHandler):
                          # modo: si es "riplay", el tema lo toca RiPlay y la PWA
                          # NO tiene que reproducir (si no, suenan los dos).
                          "modo": os.environ.get("MUSICA_MODO",
-                                                "pwa").strip().lower()},
+                                                "termux").strip().lower()},
                         ensure_ascii=False))
                     return
                 # URL DIRECTA DE AUDIO: la resuelve EL CELU (su IP) y la manda
