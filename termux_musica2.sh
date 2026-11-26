@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux13-valida"
+VER="v2026-11-27-termux14-formato"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -256,7 +256,7 @@ descargar_async() {
   nohup timeout 300 yt-dlp --no-warnings --no-playlist --newline \
     --socket-timeout 15 --retries 2 --no-part \
     $_js --extractor-args "youtube:player_client=android,web" \
-    -f "bestaudio[ext=m4a]/bestaudio" \
+    -f "ba/b" \
     -o "$_dst" "https://www.youtube.com/watch?v=$VID_DL" \
     >"$HOME/vera_dl.log" 2>&1 &
   DL_PID=$!
@@ -301,10 +301,17 @@ bajar_a_publica() {
     return 1
   fi
 
-  _f="$_dir/vera_$VID.m4a"
-  if [ -s "$_f" ]; then
-    log "   ya estaba bajado: $_f"
-    indexar "$_f"
+  # Sin extension fija: yt-dlp decide segun el formato real y despues remuxea a
+  # m4a. Forzar [ext=m4a] fallaba con "Requested format is not available"
+  # (medido: ese video no tiene m4a).
+  _f="$_dir/vera_$VID"
+  _ya=""
+  for _c in "$_f.m4a" "$_f.webm" "$_f.mp4" "$_f.opus" "$_f.mka" "$_f"; do
+    [ -s "$_c" ] && { _ya="$_c"; break; }
+  done
+  if [ -n "$_ya" ]; then
+    log "   ya estaba bajado: $_ya"
+    indexar "$_ya"
     reportar abrir 1 "riplay-media $VID (ya estaba)"
     return 0
   fi
@@ -341,12 +348,18 @@ bajar_a_publica() {
     sleep 3
   done
 
-  if [ ! -s "$_f" ]; then
+  # yt-dlp agrega la extension segun el formato (m4a/webm/...): se busca el real.
+  _real=""
+  for _c in "$_f.m4a" "$_f.webm" "$_f.mp4" "$_f.opus" "$_f.mka" "$_f"; do
+    [ -s "$_c" ] && { _real="$_c"; break; }
+  done
+  if [ -z "$_real" ]; then
     log "   la descarga FALLO:"
     tail -4 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
     reportar abrir 0 "descarga fallo: $(tail -1 "$HOME/vera_dl.log" 2>/dev/null | cut -c1-120)"
     return 1
   fi
+  _f="$_real"
 
   indexar "$_f"
   log "   listo: $(basename "$_f") ($(du -h "$_f" 2>/dev/null | cut -f1))"
