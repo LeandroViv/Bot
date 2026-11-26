@@ -294,8 +294,17 @@ def perfil_promedio():
         return None
     import statistics as st
     dbs = [p["db"] for p in l if "db" in p]
-    rits = [p["ritmo_palabras_seg"] for p in l if p.get("ritmo_palabras_seg")]
-    rits_sil = [p["ritmo_silabas_seg"] for p in l if p.get("ritmo_silabas_seg")]
+    # SOLO mediciones PLAUSIBLES. Un hablante normal va de 4 a 9 silabas/seg;
+    # lo que queda afuera viene de audios con transcripcion vacia o mal oida
+    # (el mismo archivo analizado varias veces con texto distinto). Promediar
+    # esos valores daba 2.75 sil/seg -> rate=-25% -> la voz hablaba 33% mas
+    # lento. Ademas exijo un minimo de silabas para que el cociente tenga sentido.
+    rits_sil = [p["ritmo_silabas_seg"] for p in l
+                if 4.0 <= (p.get("ritmo_silabas_seg") or 0) <= 9.0
+                and (p.get("silabas") or 0) >= 4]
+    rits = [p["ritmo_palabras_seg"] for p in l
+            if 1.0 <= (p.get("ritmo_palabras_seg") or 0) <= 5.0
+            and (p.get("silabas") or 0) >= 4]
     # armonicos: los mas repetidos entre todos los perfiles
     todos = []
     for p in l:

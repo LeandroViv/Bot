@@ -283,23 +283,102 @@ function _pEco(t){
   const w=n.split(" ").filter(Boolean);
   if(!w.length) return 0;
   const dicho=_normTxt(_dichoReciente);
-  // (b) coincidencia EXACTA (la frasecita aparece textual en lo que dije): alta P.
+  // (b) coincidencia EXACTA: la frasecita aparece textual en lo que dije.
   const exacto = dicho.indexOf(n) >= 0;
-  // (a) proporcion de palabras "significativas" (>3 letras) que ya dije.
-  const dichas=new Set(dicho.split(" ").filter(x=>x.length>3));
+  // (a) proporcion de palabras significativas ya dichas, DIFUSA: antes era
+  // match EXACTO y el ASR cambiaba una letra ("agente"/"gente") -> fallaba.
+  const dichas=dicho.split(" ").filter(x=>x.length>3);
   const mias=[...new Set(w.filter(x=>x.length>3))];
-  const prop = mias.length ? (mias.filter(x=>dichas.has(x)).length / mias.length) : 0;
+  const prop = mias.length
+    ? (mias.filter(x=>dichas.some(d=>_ecoSimilar(x,d))).length / mias.length)
+    : 0;
   // (c) confianza por largo: 1 palabra = poca; 2 = media; 3+ = alta.
   const conf = w.length<=1 ? 0.25 : (w.length===2 ? 0.7 : 1.0);
-  // PUNTAJE: exacto manda; si no, la proporcion pesada por la confianza.
   let p = exacto ? Math.max(0.85, prop) : prop * conf;
   return Math.min(1, p);
 }
+
+function _ecoEdit(a,b){
+  const m=a.length,n=b.length;
+  if(Math.abs(m-n)>2) return 99;
+  let prev=[]; for(let j=0;j<=n;j++) prev.push(j);
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    prev=cur;
+  }
+  return prev[n];
+}
+// "agente" ~ "gente", "fileto" ~ "filetto".
+function _ecoSimilar(a,b){
+  if(a===b) return true;
+  if(a.length<4 || b.length<4) return false;
+  const mx=Math.max(a.length,b.length);
+  return _ecoEdit(a,b) <= (mx>=7 ? 2 : 1);
+}
+// Palabras con contenido (>3 letras) de `t` que Vera NO dijo. Un fragmento
+// cortado por el ASR ("colo" de "coloquio") cuenta como DICHA, no como nueva.
+function _ecoPalabrasNuevas(t, dicho){
+  const dw=(dicho||"").split(" ").filter(Boolean);
+  const w=[...new Set((t||"").split(" ").filter(x=>x.length>3))];
+  return w.filter(x=>!dw.some(y=>
+    _ecoSimilar(x,y) || y.indexOf(x)===0 || x.indexOf(y)===0));
+}
+// Posiciones (en lo dicho) de cada palabra de `t`, emparejando HACIA ADELANTE.
+// Importa: Vera repite palabras ("no TENES nada agendado para el lunes, asi
+// que TENES el dia libre") y con la primera aparicion parecia orden roto.
+function _ecoPosiciones(t, dicho){
+  const wo=(t||"").split(" ").filter(Boolean);
+  const wd=(dicho||"").split(" ").filter(Boolean);
+  let ultimo=-1, enOrden=0, total=0;
+  for(const w of wo){
+    if(w.length<=3) continue;
+    let hit=-1;
+    for(let j=ultimo+1;j<wd.length;j++){
+      if(_ecoSimilar(w,wd[j])){ hit=j; break; }
+    }
+    if(hit>=0){ ultimo=hit; enOrden++; total++; }
+    else if(wd.some(y=>_ecoSimilar(w,y))){ total++; }
+  }
+  return {enOrden, total};
+}
+// TRUE si hay evidencia de que es EL USUARIO hablandome, no mi voz capturada.
+// Tres senales independientes, medidas sobre 900 casos:
+//   1) aporta una palabra con contenido que yo no dije;
+//   2) rompe el ORDEN en que las dije (las recombina);
+//   3) inventa una palabra con contenido en una PUNTA ("Si, ...", "... y el martes?").
+function _ecoEsUsuario(t){
+  const n=_normTxt(t);
+  if(!n) return false;
+  const dicho=_normTxt(_dichoReciente);
+  if(!dicho) return false;
+  if(_ecoPalabrasNuevas(n,dicho).length>=1) return true;
+  const p=_ecoPosiciones(n,dicho);
+  if(p.total>=2 && p.enOrden/p.total < 0.6) return true;
+  const wo=n.split(" ").filter(Boolean);
+  const wd=dicho.split(" ").filter(Boolean);
+  // Solo excluyo MULETILLAS del ASR. Las respuestas cortas ("si", "no", "dale")
+  // SI cuentan: son justo como el usuario contesta.
+  const MULETILLAS={eh:1,ah:1,y:1,o:1,a:1,e:1,em:1,mh:1,mmm:1,mm:1,este:1,esto:1,ahi:1};
+  const nuevaEnPunta=w=> w.length>=2 && !MULETILLAS[w] &&
+    !wd.some(y=>_ecoSimilar(w,y) || y.indexOf(w)===0 || w.indexOf(y)===0);
+  if(wo.length>=2 && (nuevaEnPunta(wo[0]) || nuevaEnPunta(wo[wo.length-1]))) return true;
+  return false;
+}
+
 function _esEco(t){
+  // VETO PRIMERO: si hay evidencia de que sos VOS (aportas una palabra nueva,
+  // recombina s el orden, o agregas algo en una punta), no es eco aunque TODAS
+  // tus palabras ya las haya dicho yo. Es el caso "Si, agendame algo para
+  // manana" contra "Queres que te agende algo para manana?".
+  if(_ecoEsUsuario(t)) return false;
   // UMBRAL (goldfish logicos: "P(ECO|audio) > umbral"). 0.62 sale de los casos
   // reales: filtra el eco de 2 palabras y el difuso, sin comerse al usuario.
   return _pEco(t) > 0.62;
 }
+
 let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
 let rec=null, timer=null, audio=null;

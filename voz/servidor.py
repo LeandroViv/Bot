@@ -448,6 +448,10 @@ def cargar_voz():
 
 
 VOZ_EDGE = os.environ.get("VOZ_EDGE", "es-AR-TomasNeural")
+# Silabas por segundo que pronuncia el motor a rate +0%. MEDIDO con
+# es-AR-TomasNeural (105 silabas en 24.96 s). Es la referencia para traducir
+# el ritmo medido del usuario a un porcentaje de rate.
+RITMO_BASE_SIL = float(os.environ.get("VOZ_RITMO_BASE", "4.21"))
 
 
 def _entonacion_rioplatense(a, sr, texto, intensidad=1.0):
@@ -768,21 +772,19 @@ def _leer_bandas_env():
 
 
 def _editar_timbre(a, sr, pitch=1.0, tono=0.0, aspereza=0.0):
-    """Edita el TIMBRE de la voz (sin cambiar la cadencia).
+    """TIMBRE: mueve el TONO y la aspereza sin arrastrar la duracion.
 
-    pitch: <1 mas grave, >1 mas agudo.
+    pitch: <1 mas grave, >1 mas agudo (conserva formantes y duracion).
     tono:  brillo (+ agudo, - opaco).
     aspereza: 0..1 cuanto raspa (voz gastada/ronca).
     """
     import numpy as _np
-    if abs(pitch - 1.0) > 0.001:
-        n = max(1, int(len(a) / pitch))
-        idx = _np.clip((_np.arange(n) * pitch).astype(int), 0, len(a) - 1)
-        a = a[idx]
-    if aspereza > 0:
-        a = _np.tanh(a * (1 + aspereza * 5)) / (1 + aspereza * 2)
+    import dsp_voz as _dsp
+    if a is None:
+        return a
+    a = _dsp.cambiar_tono(a, sr, float(pitch))
+    a = _dsp.saturar_mezcla(a, float(aspereza))
     if abs(tono) > 0.001:
-        # realce/atenuacion simple de agudos
         a = a + tono * (a - _np.convolve(a, _np.ones(3) / 3, mode="same"))
     return _np.clip(a, -1, 1)
 
@@ -826,50 +828,14 @@ def _envolvente_palabras(a, sr, texto, intensidad=0.35):
 
 
 def _envolvente_silabas(a, sr, texto, intensidad=0.35):
-    """ENVOLVENTE POR SILABA: da un golpecito de amplitud en cada silaba.
+    """ENVOLVENTE POR SILABA: realza el relieve que la locucion YA tiene.
 
-    OJO: NO es uniforme. Si hay reglas de MI voz (`perfil_voz.reglas_silabas`),
-    cada silaba recibe MAS o MENOS realce segun como la digo YO (la 're' mas
-    rapida, las fuertes mas marcadas...). Asi el habla varIA silaba a silaba.
+    La version vieja ponia una rampa fija por silaba (un diente de sierra):
+    eso agrega una modulacion de amplitud que el habla no tiene y suena a
+    metralleta. Ahora se sigue la energia real, con ganancia media 1.
     """
-    import numpy as _np
-    if intensidad <= 0 or a is None or len(a) < sr // 4:
-        return a
-    try:
-        import perfil_voz as _pv
-        sils = _pv._silabas_del_texto(texto)
-    except Exception:  # noqa: BLE001
-        sils = []
-    if len(sils) < 1:
-        return a
-    # reglas por silaba (de MI voz) para NO hacerlo uniforme.
-    por_sil = {}
-    try:
-        import perfil_voz as _pv2
-        por_sil = _pv2.reglas_silabas().get("por_silaba") or {}
-    except Exception:  # noqa: BLE001
-        por_sil = {}
-    n = len(sils)
-    largo = len(a) // n
-    if largo < 16:
-        return a
-    out = a.copy()
-    for k, sil in enumerate(sils):
-        ini = k * largo
-        fin = min(len(a), ini + largo)
-        m = fin - ini
-        if m < 8:
-            continue
-        # factor propio de la silaba (si la tengo medida) + jitter leve por posicion.
-        r = por_sil.get(sil[:6], {})
-        # rapidez: si la digo rapida -> pico mas corto y marcado; lenta -> mas suave.
-        rap = r.get("rapidez", 1.0)
-        dbf = r.get("db", 0.0) / 20.0        # -0.5..0.5 aprox
-        int_sil = intensidad * (0.7 + 0.3 * min(2.0, rap)) + dbf
-        int_sil = max(0.0, min(1.2, int_sil))
-        rampa = _np.linspace(1.0 + int_sil, 1.0 - int_sil * 0.5, m)
-        out[ini:fin] = out[ini:fin] * rampa
-    return _np.clip(out, -1, 1)
+    import dsp_voz as _dsp
+    return _dsp.acentuar_ritmo(a, sr, intensidad)
 
 
 def _estado_voz():
@@ -916,52 +882,27 @@ def _ajustes(override=None):
 
 
 def _vibrato(a, sr, cant=0.0, hz=5.0):
-    """VIBRATO: modula el pitch con una senoidal (cantidad 0..1)."""
-    import numpy as _np
-    if cant <= 0 or a is None or len(a) < sr // 4:
-        return a
-    n = len(a)
-    t = _np.arange(n) / sr
-    prof = 0.06 * cant                      # profundidad (+-6% del pitch)
-    factor = 1.0 + prof * _np.sin(2 * _np.pi * hz * t)
-    idx = _np.clip(_np.cumsum(factor).astype(int), 0, n - 1)
-    return a[idx]
+    """VIBRATO: modula el tono con una senoidal (cantidad 0..1), sin cambiar
+    la duracion."""
+    import dsp_voz as _dsp
+    return _dsp.modular_pitch(a, sr, cant, hz, aleatorio=False)
 
 
 def _jitter(a, sr, cant=0.0):
-    """JITTER: temblor aleatorio suave en el pitch (cantidad 0..1)."""
-    import numpy as _np
-    if cant <= 0 or a is None or len(a) < sr // 4:
-        return a
-    n = len(a)
-    rnd = _np.random.RandomState(7)
-    # ruido suavizado (pasa-bajos simple) para que no suene digital.
-    ruido = rnd.uniform(-1, 1, n)
-    k = max(3, sr // 60)
-    ruido = _np.convolve(ruido, _np.ones(k) / k, mode="same")
-    factor = 1.0 + (0.03 * cant) * ruido
-    idx = _np.clip(_np.cumsum(factor).astype(int), 0, n - 1)
-    return a[idx]
+    """JITTER: temblor aleatorio suave en el tono (cantidad 0..1), sin cambiar
+    la duracion."""
+    import dsp_voz as _dsp
+    return _dsp.modular_pitch(a, sr, cant, 5.0, aleatorio=True)
 
 
 def _formantes(a, sr, cant=0.0):
-    """FORMANTES: mueve la "caja" de la voz (agudo<->grave) por ecualizacion.
+    """FORMANTES: mueve la "caja" de la voz (agudo<->grave).
 
     Positivo = agudiza (mas nino/mujer); negativo = oscurece (mas grave).
+    Desplaza la envolvente espectral: no es un ecualizador de tres bandas.
     """
-    import numpy as _np
-    if abs(cant) < 0.02 or a is None or len(a) < 512:
-        return a
-    n = len(a)
-    spec = _np.fft.rfft(a)
-    freqs = _np.fft.rfftfreq(n, 1.0 / sr)
-    # desplaza el eje de frecuencias de la envolvente (aprox: escala la ganancia
-    # segun la distancia a los formantes tipicos).
-    for f0 in (500.0, 1500.0, 2500.0):
-        ancho = f0 * 0.5
-        mask = (freqs >= f0 - ancho) & (freqs <= f0 + ancho)
-        spec[mask] *= (1.0 + 0.5 * cant)
-    return _np.clip(_np.fft.irfft(spec, n=n), -1, 1)
+    import dsp_voz as _dsp
+    return _dsp.mover_formantes(a, sr, cant)
 
 
 def _adsr(a, sr, ataque_ms=0, decay_ms=0, sustain=1.0, release_ms=0):
@@ -1051,10 +992,13 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
             perfil = _pv.perfil_promedio()
             _im = float(aj.get("imitador", 1.0))
             if perfil and _im > 0:
-                # ritmo en SILABAS/seg (mejor que palabras). Base ~6 sil/seg.
+                # ritmo en SILABAS/seg (mejor que palabras). La base es la
+                # velocidad REAL del motor a rate +0%: medida con es-AR-Tomas,
+                # 105 silabas en 24.96 s = 4.2 sil/seg. Con 6.0 (el valor que
+                # habia) todos los usuarios quedaban en rate=-25%.
                 rs = perfil.get("ritmo_silabas_seg") or 0
                 if rs > 0:
-                    base = 6.0
+                    base = RITMO_BASE_SIL
                     delta = int(max(-25, min(35, (rs - base) / base * 100)) * _im)
                     rate = f"{delta:+d}%"
                 # volumen: de dB a un ajuste de %
@@ -1067,7 +1011,7 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                     if _pi.get("db"):
                         vol = f"{int(max(-30, min(30, _pi['db'] + 20)) * _im):+d}%"
                     if _pi.get("ritmo"):
-                        _base = 6.0
+                        _base = RITMO_BASE_SIL
                         _d = int(max(-25, min(35, (_pi["ritmo"] - _base) / _base * 100)) * _im)
                         rate = f"{_d:+d}%"
                 except Exception:  # noqa: BLE001
@@ -1257,7 +1201,11 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
         # final de CADA frase. Al unir las frases (gapless) eso se escuchaba como
         # una "pausa rara". Recorto dejando una pausa NATURAL corta (120 ms).
         try:
-            a = _recortar_silencio_final(a, 22050, dejar_ms=120)
+            _t = (texto or "").rstrip()
+            _dejar = (260 if _t.endswith(("?", "!")) else
+                      230 if _t.endswith(".") else
+                      95 if _t.endswith((",", ";", ":")) else 130)
+            a = _recortar_silencio_final(a, 22050, dejar_ms=_dejar)
         except Exception as exc:  # noqa: BLE001
             print(f"  [recorte] fallo: {exc!r}")
         pcm = (_np.clip(a, -1, 1) * 32767).astype(_np.int16).tobytes()
@@ -1316,11 +1264,11 @@ def _aplicar_cadencia(a, sr, perfil=None, intencion=None):
         except Exception:  # noqa: BLE001
             perfil = None
     factor = 1.0
-    # 1) RITMO en SILABAS/seg (base ~6 sil/seg).
+    # 1) RITMO en SILABAS/seg (base = velocidad real del motor, ver RITMO_BASE_SIL).
     if perfil:
         rs = perfil.get("ritmo_silabas_seg") or 0
         if rs > 0:
-            factor = max(0.75, min(1.35, rs / 6.0))
+            factor = max(0.8, min(1.25, rs / RITMO_BASE_SIL))
     # 2) FRASEO segun la INTENCION (leve ajuste de velocidad).
     try:
         import perfil_voz as _pv2
@@ -1341,29 +1289,21 @@ def _aplicar_cadencia(a, sr, perfil=None, intencion=None):
 
 
 def _prosodia(a, sr, texto, intensidad=1.0):
-    """VARIA la ENERGIA (no el tiempo) para que no suene chato.
+    """VARIA la ENERGIA por frase (no el tiempo) para que no suene chato.
 
-    OJO: la version anterior re-muestreaba cada frase (mas rapido/lento), lo que
-    CAMBIA EL PITCH (bajaba el tono) y sonaba raro. Ahora solo varia el VOLUMEN
-    por frase (una "ola" suave), sin tocar el tiempo ni el pitch.
+    Las uniones van con fundido: sin eso el cambio de nivel entre frases deja
+    un escalon audible.
     """
-    import numpy as _np
     import re as _re
+    import dsp_voz as _dsp
     if a is None or len(a) < sr // 4:
         return a
     frases = [f for f in _re.split(r"[.,;:?!]+", (texto or "").strip()) if f.strip()]
     n_tramos = max(1, min(5, len(frases)))
     if n_tramos < 2:
         return a
-    largo = len(a) // n_tramos
-    out = a.copy()
-    for k in range(n_tramos):
-        ini = k * largo
-        fin = (k + 1) * largo if k < n_tramos - 1 else len(a)
-        # Ganancia suave y determinista por frase (0.92 .. 1.08). No cambia pitch.
-        g = 1.0 + ((0.08 if k % 2 == 0 else -0.06) * intensidad)
-        out[ini:fin] = _np.clip(out[ini:fin] * g, -32768, 32767)
-    return out
+    gan = [1.0 + ((0.08 if k % 2 == 0 else -0.06) * intensidad) for k in range(n_tramos)]
+    return _dsp.rampas_suaves(a, gan, sr)
 
 
 def _resumen_cadencia():
@@ -3413,6 +3353,59 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, f.read(), tipo)
             except OSError:
                 self._enviar(404, json.dumps({"error": "no encontre el tono"}))
+        elif ruta == "/ia":
+            # RADIO DE MUSICA GENERADA POR IA (MusicGen). El puerto 12010 no
+            # esta expuesto al exterior; el 12001 si, asi que la radio vive aca.
+            #   GET /ia                -> pagina para elegir estacion
+            #   GET /ia?est=<clave>    -> stream MP3 continuo
+            #   GET /ia?estado=1       -> JSON del estado
+            try:
+                import sys as _si
+                _si.path.insert(0, os.path.join(
+                    os.path.dirname(os.path.abspath(__file__)),
+                    "..", "radios_ia"))
+                import radio_ia_core as _riac
+                from urllib.parse import urlparse as _up, parse_qs as _pq
+                qr = _pq(_up(self.path).query)
+                if qr.get("lista"):
+                    self._enviar(200, __import__("json").dumps(
+                        {"estaciones": [{"clave": k, **v}
+                                        for k, v in _riac.ESTACIONES.items()]},
+                        ensure_ascii=False))
+                    return
+                if qr.get("estado"):
+                    est = (qr.get("est") or [_riac.estacion_actual()])[0]
+                    self._enviar(200, __import__("json").dumps(
+                        _riac.estado(est), ensure_ascii=False))
+                    return
+                est = (qr.get("est") or [""])[0]
+                if not est:
+                    _pg = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                       "..", "radios_ia", "pagina.html")
+                    with open(_pg, "rb") as _f:
+                        self._enviar(200, _f.read(), "text/html; charset=utf-8")
+                    return
+                if est not in _riac.ESTACIONES:
+                    self._enviar(404, __import__("json").dumps(
+                        {"error": "estacion desconocida"}))
+                    return
+                # STREAM: encadena bloques sin cortar (igual que /radio).
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                for bloque in _riac.stream(est):
+                    self.wfile.write(bloque)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception as exc:  # noqa: BLE001
+                try:
+                    self._enviar(500, __import__("json").dumps(
+                        {"error": str(exc)[:300]}))
+                except Exception:  # noqa: BLE001
+                    pass
         elif ruta == "/musica.py":
             # El script Python para bajar en Termux.
             try:
@@ -3922,13 +3915,19 @@ class Handler(BaseHTTPRequestHandler):
                     # para no quedarme esperando y no perder el "en vivo".
                     _frase = None
                     _corte = None
+                    # PRIORIDAD: final de oracion. edge-tts planifica la melodia
+                    # de TODO lo que le pasas; cortar en la coma le da pedazos
+                    # que arrancan y terminan planos (ritmo mecanico). Solo se
+                    # corta en coma si ya hay bastante texto acumulado.
                     for _i in range(len(_acum)-1, -1, -1):
                         if _acum[_i] in ".?!\n":
                             _corte = _i+1
                             break
-                        if _acum[_i] in ",;:":
-                            _corte = _i+1
-                            break
+                    if not _corte and len(_acum) >= 90:
+                        for _i in range(len(_acum)-1, -1, -1):
+                            if _acum[_i] in ",;:":
+                                _corte = _i+1
+                                break
                     if _corte:
                         _frase = _acum[:_corte]
                         _acum = _acum[_corte:]
@@ -3993,7 +3992,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(502, json.dumps({"error": "no pude sintetizar"}))
                 return
             self._enviar(200, wav, "audio/wav")
-        elif ruta == "/decir":
+        elif ruta == "/radio":
             wav = None
             # 1) edge-tts: voz ARGENTINA real (Tomas/Elena), gratis, ~0.4s.
             if os.environ.get("VOZ_MOTOR", "edge") == "edge":

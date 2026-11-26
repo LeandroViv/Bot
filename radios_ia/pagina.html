@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radio IA — Vera</title>
+<style>
+  :root{--bg:#12141a;--card:#1b1e26;--borde:#2a2e3a;--txt:#e8e8ef;--sub:#8b90a3}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);
+       margin:0;padding:20px;max-width:760px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  p.sub{color:var(--sub);margin:0 0 22px;font-size:14px;line-height:1.5}
+  .est{background:var(--card);border:1px solid var(--borde);border-radius:12px;
+       padding:14px 16px;margin-bottom:10px}
+  .est b{font-size:15px}
+  .est .pr{color:#6f7488;font-size:12px;margin:5px 0 11px;
+           font-family:ui-monospace,SFMono-Regular,monospace;line-height:1.4}
+  button{background:#3a6df0;color:#fff;border:0;border-radius:8px;padding:9px 15px;
+         font-size:13px;cursor:pointer;font-weight:500}
+  button:hover{background:#4c7cf5}
+  button.on{background:#1f7a44}
+  audio{width:100%;margin-top:16px}
+  #estado{color:var(--sub);font-size:13px;margin-top:12px;line-height:1.6;
+          font-variant-numeric:tabular-nums}
+  .nota{background:#1a2233;border-left:3px solid #3a6df0;padding:11px 14px;
+        border-radius:0 8px 8px 0;font-size:13px;color:#a8b0c8;margin-bottom:20px;
+        line-height:1.6}
+</style>
+<h1>Radio de música generada por IA</h1>
+<p class="sub">Cada bloque lo fabrica <b>MusicGen</b> (Meta) en el servidor. Sin
+servicios externos y sin costo.</p>
+
+<div class="nota">
+  El primer bloque de cada estación tarda unos <b>4 minutos</b> en fabricarse
+  (el modelo corre en CPU). Después va encadenando sin cortes.
+</div>
+
+<div id="lista"></div>
+<audio id="rep" controls preload="none"></audio>
+<div id="estado">elegí una estación</div>
+
+<script>
+let actual = "";
+let relojEstado = null;
+
+fetch("/ia?lista=1").then(r => r.json()).then(d => {
+  const cont = document.getElementById("lista");
+  d.estaciones.forEach(e => {
+    const div = document.createElement("div");
+    div.className = "est";
+    div.innerHTML = "<b>" + e.nombre + "</b>" +
+                    "<div class='pr'>" + e.prompt + "</div>";
+    const b = document.createElement("button");
+    b.textContent = "escuchar";
+    b.onclick = () => {
+      document.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+      b.classList.add("on");
+      actual = e.clave;
+      const a = document.getElementById("rep");
+      a.src = "/ia?est=" + encodeURIComponent(e.clave) + "&t=" + Date.now();
+      a.play().catch(() => {});
+      document.getElementById("estado").textContent = "sonando: " + e.nombre;
+      if (relojEstado) clearTimeout(relojEstado);
+      estado();
+    };
+    div.appendChild(b);
+    cont.appendChild(div);
+  });
+});
+
+function estado() {
+  if (!actual) return;
+  fetch("/ia?estado=1&est=" + encodeURIComponent(actual))
+    .then(r => r.json())
+    .then(d => {
+      let t = "sonando: " + actual;
+      t += "  ·  bloques hechos: " + d.bloques;
+      t += "  ·  " + (d.generando ? ("fabricando ahora: " + d.generando) : "al día");
+      if (d.error) t += "  ·  ERROR: " + d.error;
+      document.getElementById("estado").textContent = t;
+    })
+    .catch(() => {});
+  relojEstado = setTimeout(estado, 5000);
+}
+</script>
+</html>
