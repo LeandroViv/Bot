@@ -74,6 +74,10 @@
  .btn.rojo{background:rgba(239,106,94,.15);border-color:rgba(239,106,94,.45);color:var(--err)}
  .btn.off{background:rgba(239,106,94,.12);border-color:rgba(239,106,94,.4);color:var(--err)}
  .btn.colgar{background:#ef6a5e;color:#1a0704;border:0}
+ /* Boton de TEXTO (el del oido): no es circular, se adapta al texto. */
+ .btn.texto{width:auto;height:34px;border-radius:17px;padding:0 12px;
+   font-size:11px;font-weight:600;letter-spacing:.2px;color:var(--fg);
+   display:inline-flex;align-items:center;gap:5px}
  .btn.colgar svg{width:24px;height:24px}
 
  .medidas{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -176,6 +180,7 @@
   <div class="onda"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="timer" id="timer">00:00</div>
   <div class="acciones">
+    <button class="btn texto" id="oidoSens" title="Oído: navegador (rápido, hablá fuerte) o sensible (hablá normal)">oído: navegador</button>
     <button class="btn" id="mic" title="Silenciar micrófono" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/><path d="M8 22h8"/></svg>
     </button>
@@ -774,12 +779,22 @@ let activoRec=false, silencioTimer=null, dichoAcum="";
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
 let hayVoz=false, silencioDesde=0, usandoServidor=false, _grabDesde=0, _piso=0;
 
+// OIDO DEL SERVIDOR (Whisper). Es MUCHO mas sensible que el de Chrome: transcribe
+// bien audio al 15% de volumen, mientras que el Web Speech del navegador exige
+// hablar fuerte. Se elige con OIDO_MOTOR ("servidor" por defecto en el celu).
+function oidoServidorElegido(){
+  try{ return localStorage.getItem("oido_motor") === "servidor"; }catch(e){ return false; }
+}
+function fijarOidoMotor(m){
+  try{ localStorage.setItem("oido_motor", m); }catch(e){}
+}
+
 async function arrancarMicro(){
-  // OIDO = Web Speech (el del NAVEGADOR). El usuario lo eligio explicito:
-  // "quiero navegador". Es instantaneo (interimResults, se ve mientras hablas) y
-  // NO baja modelo ni manda audio al servidor. El eco se filtra por TEXTO
-  // (`_esEco`): si lo que "escucho" es lo que acabo de decir, lo descarto.
-  // Si el navegador NO tiene Web Speech, cae al oido del SERVIDOR (Whisper).
+  // OIDO del SERVIDOR primero (Whisper): no hace falta gritar. El de Chrome
+  // queda como alternativa (es instantaneo pero exige volumen alto).
+  if(oidoServidorElegido()){ await arrancarMicroServidor(); return; }
+  // Web Speech (el del NAVEGADOR). Es instantaneo (interimResults, se ve
+  // mientras hablas) pero necesita hablar FUERTE. Eco filtrado por TEXTO.
   if(SR){ _oidoOn(); return; }
   await arrancarMicroServidor();
 }
@@ -1722,12 +1737,35 @@ function _pttSoltar(e){
 }
 $('mic').onclick=()=>{
   mudo=!mudo;
-  if(mudo){ pararOido(); }
-  else if(SR){ _oidoOn(); }
+  if(mudo){
+    pararOido();
+  }else if(oidoServidorElegido()){
+    arrancarMicro();
+  }else if(SR){
+    _oidoOn();
+  }
   $('mic').classList.toggle('off',mudo);
   pintar($('stage').className.includes('hablando')?"hablando":"escuchando",
          mudo?"micrófono en silencio":"te escucho…", mudo?"warn":"");
 };
+// OIDO SENSIBLE: alterna entre el de Chrome (rapido, hay que hablar fuerte) y el
+// del SERVIDOR (Whisper, transcribe bien aunque hables bajito).
+$('oidoSens').onclick=()=>{
+  const eraServidor=oidoServidorElegido();
+  fijarOidoMotor(eraServidor?"navegador":"servidor");
+  $('oidoSens').textContent = eraServidor ? "oído: navegador" : "oído: sensible";
+  try{ pararOido(); }catch(e){}
+  setTimeout(()=>{ try{ if(activo && !mudo) arrancarMicro(); }catch(e){} }, 400);
+  log("oido: " + (eraServidor?"navegador (hablá fuerte)":"sensible (hablá normal)"));
+  pintar("escuchando", eraServidor
+    ? "oído del navegador: hablá fuerte"
+    : "oído sensible: hablá normal");
+};
+// El boton tiene que decir la VERDAD desde que abre la pagina (no esperar a
+// que lo toques para reflejar el oido que esta en uso).
+$('oidoSens').textContent = oidoServidorElegido()
+  ? "oído: sensible" : "oído: navegador";
+
 $('cortar').onclick=()=>{ callar(); log("cortaste la voz de Vera"); };
 $('colgar').onclick=()=>{ terminarLlamada(); log("colgaste la llamada"); };
 $('enviar').onclick=()=>{ const t=$('texto').value.trim(); if(!t) return; $('texto').value=""; turno(t); };
