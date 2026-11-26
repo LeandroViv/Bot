@@ -167,7 +167,10 @@ async function ejecutar(comando, consulta) {
     if (vid) {
       log('  id resuelto en el celu:', vid);
       reportar('id', true, vid);
-      cmd = cmd.replace(/https:\/\/[^"\s]+/, 'https://music.youtube.com/watch?v=' + vid);
+      // youtube.com (NO music.youtube.com): RiPlay abre los links de MUSIC como
+      // "catalogo" y si el id no es de Music lo deja con DURACION 0 (bloqueado).
+      // Con youtube.com lo reproduce igual.
+      cmd = cmd.replace(/https:\/\/[^"\s]+/, 'https://www.youtube.com/watch?v=' + vid);
       // URL DIRECTA para el <audio> de la PWA (asi suena en 2do plano).
       const directa = await resolverUrlDirecta(vid);
       if (directa) {

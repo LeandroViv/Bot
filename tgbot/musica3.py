@@ -87,7 +87,11 @@ def encolar(consulta, url=None, video_id=None, titulo=None, servicio="vlc"):
         # suele ser un video de usuario y RiPlay lo abre con DURACION 0).
         "comando": (
             f'am start -a android.intent.action.VIEW '
-            f'-d "https://music.youtube.com/watch?v={video_id}" -p __APP__'
+            # youtube.com, NO music.youtube.com: RiPlay abre los links de MUSIC
+            # como "catalogo" y con un id que no es de Music queda en DURACION 0
+            # (bloqueado). Con youtube.com lo reproduce igual. El id lo re-resuelve
+            # el CELU con su IP (el del sandbox puede estar bloqueado).
+            f'-d "https://www.youtube.com/watch?v={video_id}" -p __APP__'
             if video_id else
             f'am start -a android.intent.action.VIEW '
             f'-d "https://music.youtube.com/search?q='

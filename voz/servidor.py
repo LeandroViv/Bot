@@ -208,6 +208,13 @@ def _musica_encolar_seguro(texto):
             import time as _tpp
             _pwa_viva = (_tpp.time() - float(_PWA_VIDA.get("ts") or 0.0)
                          ) <= _PWA_FRESCO
+            # MODO DEL REPRODUCTOR: "riplay" (default) manda los temas a la cola
+            # de Termux y suenan en RiPlay, que TIENE servicio de media propio y
+            # sigue en segundo plano. "pwa" usa el <audio> de esta pagina.
+            # Decision de Leandro: "si RiPlay termux vamos con eso".
+            _modo_rep = os.environ.get("MUSICA_MODO", "riplay").strip().lower()
+            if _modo_rep != "pwa":
+                _pwa_viva = False
             if _pwa_viva:
                 try:
                     from urllib.parse import quote as _qc
@@ -3921,7 +3928,11 @@ class Handler(BaseHTTPRequestHandler):
                         {"pendiente": (_YT_PEND
                                        if (_YT_PEND.get("id")
                                            or _YT_PEND.get("directo"))
-                                       else None)},
+                                       else None),
+                         # modo: si es "riplay", el tema lo toca RiPlay y la PWA
+                         # NO tiene que reproducir (si no, suenan los dos).
+                         "modo": os.environ.get("MUSICA_MODO",
+                                                "riplay").strip().lower()},
                         ensure_ascii=False))
                     return
                 # URL DIRECTA DE AUDIO: la resuelve EL CELU (su IP) y la manda

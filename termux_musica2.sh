@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-26-riplay9-catalogo"
+VER="v2026-11-27-riplay10-fondo"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -235,8 +235,10 @@ else
   log "AVISO: no encontre RiPlay/RiMusic (abri la app una vez)"
 fi
 command -v am >/dev/null 2>&1 || log "  FALTA termux-api (pkg install termux-api)"
-log "arranque: en silencio"
-detectar_app && am force-stop "$APP" >/dev/null 2>&1
+# OJO: NO hacer force-stop al arrancar. RiPlay tiene servicio propio y puede
+# estar REPRODUCIENDO: cerrarlo al arrancar el script corta el tema (fue un bug
+# real). El silencio es un comando aparte (tipo=parar / __parar__).
+log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
 
 # ---------- bucle ----------
@@ -298,7 +300,11 @@ except Exception:
               # (RiPlay lo abre pero con DURACION 0). Con el ID del celu suena.
               VID="$(resolver_id "$CONSULTA")"
               if [ -n "$VID" ]; then
-                URL="https://music.youtube.com/watch?v=$VID"
+                # youtube.com (NO music.youtube.com): RiPlay trata el link de
+                # MUSIC como "catalogo" y si el id no es de Music lo abre con
+                # DURACION 0 / lo bloquea. Con youtube.com lo reproduce igual,
+                # y el id lo resuelve ESTE telefono (su IP, no la del sandbox).
+                URL="https://www.youtube.com/watch?v=$VID"
                 log "   id resuelto en el celu: $VID"
                 reportar id 1 "$VID"
                 VIA="$(abrir_con_alternativas "$URL" "$APP")"
