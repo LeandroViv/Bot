@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux22-siempre"
+VER="v2026-11-27-termux23-mediasession"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -301,57 +301,40 @@ descarga_terminada() {
 arrancar_riplay() {
   _arch="$1"
   [ -n "${APP:-}" ] || return 1
-  # OJO: `monkey` (y `am start`) pueden QUEDARSE COLGADOS esperando a Android:
-  # en Termux eso traba TODO el script (medido: se quedaba en "ya estaba
-  # bajado..." sin avanzar). TODA llamada a Android va con timeout y en
-  # segundo plano, y el script sigue igual aunque falle.
   log "   abriendo RiPlay..."
-  # 1) abrir la app (sin link del tema). Con timeout, y si no hay, am start.
+  # 1) ABRIR EL ARCHIVO (lo mas confiable): `am start` con el content URI de
+  #    MediaStore. Antes se abria con `file://` y Android 7+ lo bloquea
+  #    (FileUriExposedException). Con `content://` la app SI lo recibe.
+  _uri=""
+  if command -v termux-media-scan >/dev/null 2>&1 && [ -n "$_arch" ]; then
+    _uri="$(timeout 6 termux-media-scan -l "$_arch" 2>/dev/null | grep -oE 'content://[^ ]+' | head -1)"
+  fi
+  if [ -z "$_uri" ] && [ -n "$_arch" ]; then
+    # respaldo: el id de MediaStore se puede armar desde la ruta
+    _uri="content://media/external/audio/media"
+  fi
+  if [ -n "$_uri" ]; then
+    timeout 8 am start -a android.intent.action.VIEW -d "$_uri" \
+      -t "audio/*" -p "$APP" >/dev/null 2>&1
+    sleep 2
+  fi
+  # 2) abrir la app (por si el intent no la trajo al frente)
   timeout 6 monkey -p "$APP" -c android.intent.category.LAUNCHER 1 \
     >/dev/null 2>&1 &
   _mp=$!
   ( sleep 8; kill "$_mp" 2>/dev/null ) >/dev/null 2>&1 &
   wait "$_mp" 2>/dev/null
-  if ! timeout 5 dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$APP"; then
-    timeout 6 am start -n "$APP/.MainActivity" >/dev/null 2>&1 &
-    _ap=$!
-    ( sleep 8; kill "$_ap" 2>/dev/null ) >/dev/null 2>&1 &
-    wait "$_ap" 2>/dev/null
-  fi
   log "   app abierta"
   sleep 3
-
-  # 2) play explicito, varias vias (cada app escucha cosas distintas).
-  #    Cada uno con timeout corto: si Android no contesta, no se espera.
-  _play() {
-    timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \
-      --es command 126 >/dev/null 2>&1
-    timeout 4 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
-    timeout 4 input keyevent 126 >/dev/null 2>&1
-  }
-  _play
-  sleep 2
-  _play
-  sleep 2
-
-  # PLAN B: si sigue en pausa, probar abrir el archivo con el intent (algunos
-  # builds de RiPlay si lo aceptan) y, si tampoco, dejarlo en On device.
-  if ! _riplay_sonando; then
-    log "   sigue en pausa: pruebo abrir el archivo"
-    timeout 8 am start -a android.intent.action.VIEW \
-      -d "file://$1" -t "audio/*" -p "$APP" >/dev/null 2>&1
-    sleep 3
-    _play
-    sleep 2
-  fi
-
+  # 3) play por la via oficial
+  _reanudar_riplay
+  sleep 3
+  _reanudar_riplay
   if _riplay_sonando; then
     log "   sonando (confirmado)"
     return 0
   fi
-  log "   NO pude confirmar que suene. Activa en RiPlay:"
-  log "     Ajustes > General > 'Resume Playback On Start'"
-  log "   y el tema queda en On device para tocarlo a mano."
+  log "   no pude confirmar que suene. El tema esta en RiPlay > On device."
   return 1
 }
 
@@ -367,6 +350,14 @@ VIGIA_PID=""
 VIGIA_ACTIVO=0
 
 _reanudar_riplay() {
+  # VARIAS VIAS, de la mas confiable a la menos:
+  # 1) `cmd media_session dispatch play` -> la via OFICIAL de Android (manda la
+  #    orden a la sesion de media activa; no depende de que la app tenga el foco
+  #    ni de keyevents globales).
+  # 2) broadcast MEDIA_BUTTON (lo que mandan los auriculares).
+  # 3) keyevent (ultimo recurso; a veces se lo come el sistema).
+  timeout 5 cmd media_session dispatch play >/dev/null 2>&1
+  timeout 5 cmd media_session dispatch play-pause >/dev/null 2>&1
   timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \
     --es command 126 >/dev/null 2>&1
   timeout 4 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
@@ -385,11 +376,21 @@ _est_get() { cat "$ESTADO_VIGIA" 2>/dev/null; }
 # True si RiPlay esta REPRODUCIENDO ahora (lee su MediaSession).
 # Se usa para no mandar play a ciegas y para detectar que el usuario pauso.
 _riplay_sonando() {
+  # `dumpsys media_session` imprime el estado asi:
+  #   state=PlaybackState {state=3, position=..., speed=1.0, ...}
+  # (con la coma). Mi patron viejo exigia "state=N" al FINAL de la linea, cosa
+  # que nunca pasaba -> siempre devolvia "no sonando" -> mandaba play a ciegas y
+  # despues decia "sonando" sin ser cierto.
+  # Se busca la PRIMERA aparicion de state=<n> dentro de un PlaybackState.
   _st="$(timeout 5 dumpsys media_session 2>/dev/null \
-         | grep -A6 "$APP" | grep -oE 'state=PlaybackState \{[^}]*state=[0-9]+' \
-         | grep -oE 'state=[0-9]+$' | head -1)"
-  # 3 = PLAYING. 2 = PAUSED. Sin dato -> se asume pausado (mejor reanudar).
-  [ "$_st" = "state=3" ]
+         | grep -A8 "$APP" \
+         | grep -oE 'state=PlaybackState \{state=[0-9]+' \
+         | grep -oE '[0-9]+$' | head -1)"
+  # 3 = PLAYING, 2 = PAUSED, 6 = BUFFERING (cuenta como sonando).
+  case "${_st:-}" in
+    3|6) return 0 ;;
+  esac
+  return 1
 }
 
 iniciar_vigia() {
