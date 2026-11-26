@@ -27,7 +27,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # Raiz del proyecto: la carpeta que CONTIENE a voz/, tgbot/, agenda/.
 # Se calcula del __file__ para que funcione sin importar donde este (antes
 # estaba fijo en /workspace y al mudarse todo daba "No module named").
-BASE_PROYECTO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# OJO: realpath, NO abspath. El servidor se lanza como /workspace/voz/servidor.py
+# (un SYMLINK al repo): abspath NO resuelve symlinks y dejaba BASE_PROYECTO en
+# "/workspace", donde no estan vera_musica.js ni ver_resolver.py -> 404.
+BASE_PROYECTO = os.path.dirname(
+    os.path.dirname(os.path.realpath(__file__)))
 def _comando_directo(texto):
     """Si el pedido es SILENCIO/REANUDAR/REINICIAR/MUSICA, devuelve el mensaje.
 
