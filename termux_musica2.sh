@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux16-autoplay"
+VER="v2026-11-27-termux17-notimeout"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -228,12 +228,17 @@ carpeta_publica() {
 
 indexar() {
   # Le pide a Android que agregue el archivo a MediaStore (asi RiPlay lo ve).
+  # CON TIMEOUT: estas llamadas a Android pueden quedarse esperando y trabar
+  # todo el script (fue el bug: "ya estaba bajado..." y ahi quedaba).
   _f="$1"
+  log "   indexando en MediaStore..."
   if command -v termux-media-scan >/dev/null 2>&1; then
-    termux-media-scan -v "$_f" >/dev/null 2>&1 && return 0
+    timeout 8 termux-media-scan -v "$_f" >/dev/null 2>&1 && { log "   indexado"; return 0; }
   fi
-  am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+  timeout 5 am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
     -d "file://$_f" >/dev/null 2>&1
+  log "   indexado (broadcast)"
+  return 0
 }
 
 # DESCARGA EN SEGUNDO PLANO: si se hace en primer plano, el bucle NO puede
@@ -295,20 +300,38 @@ descarga_terminada() {
 # No se usa el intent con el link: eso volveria a depender de Piped/catalogo.
 arrancar_riplay() {
   [ -n "${APP:-}" ] || return 1
-  # 1) abrir la app (sin link del tema)
-  monkey -p "$APP" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
-    || am start -n "$APP/.MainActivity" >/dev/null 2>&1
+  # OJO: `monkey` (y `am start`) pueden QUEDARSE COLGADOS esperando a Android:
+  # en Termux eso traba TODO el script (medido: se quedaba en "ya estaba
+  # bajado..." sin avanzar). TODA llamada a Android va con timeout y en
+  # segundo plano, y el script sigue igual aunque falle.
+  log "   abriendo RiPlay..."
+  # 1) abrir la app (sin link del tema). Con timeout, y si no hay, am start.
+  timeout 6 monkey -p "$APP" -c android.intent.category.LAUNCHER 1 \
+    >/dev/null 2>&1 &
+  _mp=$!
+  ( sleep 8; kill "$_mp" 2>/dev/null ) >/dev/null 2>&1 &
+  wait "$_mp" 2>/dev/null
+  if ! timeout 5 dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$APP"; then
+    timeout 6 am start -n "$APP/.MainActivity" >/dev/null 2>&1 &
+    _ap=$!
+    ( sleep 8; kill "$_ap" 2>/dev/null ) >/dev/null 2>&1 &
+    wait "$_ap" 2>/dev/null
+  fi
+  log "   app abierta"
   sleep 3
-  # 2) play explicito, varias vias (cada app escucha cosas distintas)
-  am broadcast -a android.intent.action.MEDIA_BUTTON --es command 126 \
-    >/dev/null 2>&1
-  input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
-  input keyevent 126 >/dev/null 2>&1
+
+  # 2) play explicito, varias vias (cada app escucha cosas distintas).
+  #    Cada uno con timeout corto: si Android no contesta, no se espera.
+  _play() {
+    timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \
+      --es command 126 >/dev/null 2>&1
+    timeout 4 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
+    timeout 4 input keyevent 126 >/dev/null 2>&1
+  }
+  _play
   sleep 2
-  am broadcast -a android.intent.action.MEDIA_BUTTON --es command 126 \
-    >/dev/null 2>&1
-  input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
-  log "   RiPlay abierto + play enviado"
+  _play
+  log "   play enviado"
   return 0
 }
 
