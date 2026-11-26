@@ -1518,7 +1518,16 @@ async function turno(texto){
       // NO rearmo desde un timer: un rec.start() SIN gesto del usuario hace que
       // Chrome Android PIDA PERMISO de nuevo. El reconocimiento sigue vivo (no lo
       // paramos), asi que no hace falta rearmarlo.
-      if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} }
+      // OIDO DEL SERVIDOR: `empezarGrabacion()` SOLO no alcanza. Si el
+      // analizador murio (por ejemplo al pasar de un oido al otro, o tras un
+      // error de red), graba pero NADIE mira el volumen -> nunca cierra el turno
+      // y parece que "te silencio". Hay que rearmar el oido COMPLETO.
+      if(usandoServidor){
+        try{
+          if(!analizador || !streamMicro){ arrancarMicroServidor(); }
+          else { empezarGrabacion(); }
+        }catch(e){ try{ arrancarMicroServidor(); }catch(e2){} }
+      }
       // OIDO NAVEGADOR: rearmo, pero ESPERANDO a que Vera termine de sonar (si
       // arranco mientras suena, captura SU voz -> ECO). Reintento hasta que el
       // audio termina y recien ahi escucho. Asi no pierdo tus palabras.
@@ -1548,7 +1557,12 @@ setInterval(()=>{
     log("watchdog: libero un turno trabado ("+(ms/1000).toFixed(0)+"s)");
     pensando=false; callar();
     if(activo){ pintar("escuchando","te escucho…");
-      if(usandoServidor){ try{ empezarGrabacion(); }catch(e){} } }
+      if(usandoServidor){
+        // tambien el oido COMPLETO: si el analizador murio, empezarGrabacion()
+        // solo no lo revive.
+        try{ if(!analizador || !streamMicro){ arrancarMicroServidor(); }
+             else { empezarGrabacion(); } }catch(e){}
+      } }
   }
 }, 5000);
 
@@ -1561,7 +1575,16 @@ setInterval(()=>{ if(activo){ try{ _agenteInterrumpeSiToca(); }catch(e){} } }, 2
 let _ultimaSenal=0;
 setInterval(()=>{
   if(!activo || mudo || pensando || hablando) return;
-  if(usandoServidor) return;              // el del servidor se maneja aparte
+  // ANTES: `if(usandoServidor) return;` -> el oido del servidor NO se vigilaba.
+  // Si quedaba sin analizador (al cambiar de oido, o tras un error), graba pero
+  // nadie mira el volumen -> el turno NUNCA cierra y parece que te silencian.
+  if(usandoServidor){
+    if(!analizador || !streamMicro || !medRec){
+      log("watchdog: rearmo el oido del servidor");
+      try{ arrancarMicroServidor(); }catch(e){}
+    }
+    return;
+  }
   // Mientras Vera suena, NO es "el oido esta muerto": reseteo el reloj (si no,
   // rearmaba en cuanto terminaba el audio, pero con el contador vencido).
   if(_vozSonando()){ _ultimaSenal=Date.now(); return; }
