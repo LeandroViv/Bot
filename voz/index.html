@@ -284,7 +284,10 @@ function _pEco(t){
   if(!w.length) return 0;
   const dicho=_normTxt(_dichoReciente);
   // (b) coincidencia EXACTA: la frasecita aparece textual en lo que dije.
-  const exacto = dicho.indexOf(n) >= 0;
+  // OJO: exigir 3+ palabras. Sin eso, "no" matchea dentro de "no tenes nada
+  // agendado" y "si" dentro de "asi que", y una respuesta de una palabra se
+  // descartaba como eco (medido: 19 falsos positivos, todos de 1 palabra).
+  const exacto = w.length >= 3 && dicho.indexOf(n) >= 0;
   // (a) proporcion de palabras significativas ya dichas, DIFUSA: antes era
   // match EXACTO y el ASR cambiaba una letra ("agente"/"gente") -> fallaba.
   const dichas=dicho.split(" ").filter(x=>x.length>3);
@@ -361,14 +364,42 @@ function _ecoEsUsuario(t){
   const wd=dicho.split(" ").filter(Boolean);
   // Solo excluyo MULETILLAS del ASR. Las respuestas cortas ("si", "no", "dale")
   // SI cuentan: son justo como el usuario contesta.
-  const MULETILLAS={eh:1,ah:1,y:1,o:1,a:1,e:1,em:1,mh:1,mmm:1,mm:1,este:1,esto:1,ahi:1};
+  // hey/ey/hola son INTERJECCIONES: el ASR agrega o saca la hache
+  // ("Ey" -> "hey") y no es contenido nuevo. Sin esto, una
+  // interjeccion en la punta hacia creer que era el usuario.
+  const MULETILLAS={eh:1,ah:1,y:1,o:1,a:1,e:1,em:1,mh:1,mmm:1,mm:1,
+    este:1,esto:1,ahi:1,hey:1,ey:1,hola:1,oye:1,buenas:1,bue:1};
   const nuevaEnPunta=w=> w.length>=2 && !MULETILLAS[w] &&
     !wd.some(y=>_ecoSimilar(w,y) || y.indexOf(w)===0 || w.indexOf(y)===0);
   if(wo.length>=2 && (nuevaEnPunta(wo[0]) || nuevaEnPunta(wo[wo.length-1]))) return true;
   return false;
 }
 
+// "Vera hablo hace poco" (por reloj).
+function _recienteVoz(){
+  return (Date.now()-_dichoMarca) <= (ECO_VENTANA_MS+2000);
+}
+// COBERTURA DE ECO: fraccion de las palabras SIGNIFICATIVAS (>3 letras) de `t`
+// que Vera ya dijo (match difuso). ~1 = no aporta nada nuevo = eco.
+// Es la regla que atrapa los trozos del MEDIO de la frase ("de noviembre y no
+// tenes nada agendado pa"), que el umbral de _pEco dejaba pasar.
+function _coberturaEco(t){
+  const n=_normTxt(t); if(!n) return 0;
+  const w=[...new Set(n.split(" ").filter(x=>x.length>3))];
+  if(w.length < 3) return 0;              // fragmento muy corto: no arriesgo
+  const dicho=_normTxt(_dichoReciente); if(!dicho) return 0;
+  const dW=dicho.split(" ").filter(Boolean);
+  const hit=w.filter(x=>dW.some(d=>_ecoSimilar(x,d))).length;
+  return hit / w.length;
+}
+
 function _esEco(t){
+  // UNA palabra NUNCA es eco: "si", "no", "dale", "bueno", "para".
+  // Asi contesta el usuario a una pregunta de Vera. Con 2+ si puede serlo.
+  const _wc = _normTxt(t).split(" ").filter(Boolean).length;
+  // UNA palabra nunca es eco: es "si"/"no"/"dale"/"bueno". Con DOS o mas si
+  // puede ser eco ("Che, mira," o "Te agende" son ecos reales: medido).
+  if (_wc <= 1) return false;
   // VETO PRIMERO: si hay evidencia de que sos VOS (aportas una palabra nueva,
   // recombina s el orden, o agregas algo en una punta), no es eco aunque TODAS
   // tus palabras ya las haya dicho yo. Es el caso "Si, agendame algo para
@@ -376,7 +407,10 @@ function _esEco(t){
   if(_ecoEsUsuario(t)) return false;
   // UMBRAL (goldfish logicos: "P(ECO|audio) > umbral"). 0.62 sale de los casos
   // reales: filtra el eco de 2 palabras y el difuso, sin comerse al usuario.
-  return _pEco(t) > 0.62;
+  if(_pEco(t) > 0.62) return true;
+  // COBERTURA: si casi todas mis palabras ya las dije, es eco aunque sea un
+  // trozo del MEDIO. Sin esto se escapaban 15 de 540 casos (medido).
+  return _coberturaEco(t) >= 0.9 && _recienteVoz();
 }
 
 let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
@@ -1733,4 +1767,138 @@ fetch("/salud").then(r=>r.json()).then(d=>{
   else pill($('pVoz'),$('pVozT'),"sin voz","err");
   if(!d.cerebro) pill($('pVoz'),$('pVozT'),"cerebro sin clave","err");
 }).catch(()=>{});
+</script>
+<!-- ===== YOUTUBE IFRAME: el tema suena ENTERO (usa la IP del celu) ===== -->
+<div id="ytCaja" style="position:fixed;width:2px;height:2px;left:-20px;top:-20px;
+     overflow:hidden;pointer-events:none">
+  <div id="ytPlayer"></div>
+</div>
+<script>
+let ytListo=false, ytPlayer=null, ytUltimoId="", ytReprodujo=false;
+
+// La API del iframe avisa cuando esta lista. TIENE que estar en `window`:
+// la API de YouTube la busca en el scope GLOBAL (si queda dentro del <script>,
+// nunca la encuentra y el player no se crea: era el bug medido).
+function crearPlayerYT(){
+  if(ytPlayer&&ytPlayer.loadVideoById) return;
+  try{
+  ytPlayer=new YT.Player("ytPlayer",{
+    height:"1",width:"1",
+    playerVars:{autoplay:0,controls:0,disablekb:1,playsinline:1,rel:0,origin:location.origin},
+    events:{
+      onReady:function(){ ytListo=true; },
+      onStateChange:function(e){
+        if(e.data===YT.PlayerState.PLAYING){ ytReprodujo=true; _hablandoOn(); }
+        if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED){
+          if(ytUltimoId) _hablandoOff();
+        }
+      }
+    }
+  });
+  }catch(e){ /* si falla, el vigia reintenta */ }
+}
+window.onYouTubeIframeAPIReady=crearPlayerYT;
+
+// Cargo el script de la API una sola vez.
+(function(){
+  if(window.YT&&window.YT.Player){ crearPlayerYT(); return; }   // ya estaba
+  const t=document.createElement("script");
+  t.src="https://www.youtube.com/iframe_api";
+  document.head.appendChild(t);
+})();
+
+// PONER un tema. Si el player no esta listo todavia, reintenta.
+function ytPoner(id){
+  if(!id) return;
+  ytUltimoId=id; ytReprodujo=false;
+  const intentar=()=>{
+    if(!ytListo||!ytPlayer||!ytPlayer.loadVideoById){
+      setTimeout(intentar,500); return;
+    }
+    try{
+      ytPlayer.loadVideoById(id);
+      ytPlayer.playVideo();
+      ytPlayer.setVolume(100);
+    }catch(e){ setTimeout(intentar,500); }
+  };
+  intentar();
+}
+
+// PARAR: hacen falta las dos (stop + pause). Limpiar solo el server no alcanza
+// (el iframe sigue por su cuenta) y parar solo la PWA tampoco (el vigia lo
+// vuelve a levantar).
+function ytParar(){
+  ytUltimoId=""; ytReprodujo=false;
+  try{ if(ytPlayer&&ytPlayer.stopVideo) ytPlayer.stopVideo(); }catch(e){}
+  try{ if(ytPlayer&&ytPlayer.pauseVideo) ytPlayer.pauseVideo(); }catch(e){}
+}
+
+// VIGIA: cada 3 s mira si la voz dejo un tema pendiente.
+setInterval(()=>{
+  fetch("/yt?estado=1").then(r=>r.json()).then(d=>{
+    const p=d&&d.pendiente;
+    if(p&&p.id){
+      if(!ytPlayer||!ytPlayer.loadVideoById){ try{ crearPlayerYT(); }catch(e){} }
+      if(p.id!==ytUltimoId) ytPoner(p.id);
+    }else{
+      // sin pendiente = silencio
+      if(ytUltimoId||ytReprodujo) ytParar();
+    }
+  }).catch(()=>{});
+},3000);
+</script><script>
+// ===== SOLTAR EL MICRO AL CAMBIAR DE APP =====
+// Android: mientras una app tiene el microfono, el sistema pausa el audio de
+// las OTRAS apps. Sin esto, al abrir RiPlay (o cualquier app) la musica se
+// silencia. Hay que SOLTAR el micro de verdad: track.stop(), no solo cerrar
+// el reconocimiento.
+function _soltarMicroFoco(){
+  try{
+    // 1) cortar el reconocimiento de verdad
+    try{ if(typeof _oidoOff==="function") _oidoOff(); }catch(e){}
+    try{ if(rec){ rec.onend=null; rec.onerror=null; rec.onresult=null;
+                  rec.abort&&rec.abort(); rec.stop&&rec.stop(); } }catch(e){}
+    rec=null; activoRec=false;
+    // 2) soltar los tracks del microfono (esto es lo que le devuelve el audio
+    //    a las otras apps)
+    [streamMicro, streamPerm].forEach(st=>{
+      try{ if(st){ st.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} }); } }catch(e){}
+    });
+    streamMicro=null; streamPerm=null;
+    // 3) desconectar los nodos
+    try{ if(fuenteMicro){ fuenteMicro.disconnect(); } }catch(e){}
+    try{ if(analizador){ analizador.disconnect(); } }catch(e){}
+    fuenteMicro=null; analizador=null;
+    // 4) soltar el AudioContext (retiene el foco de audio en Chrome)
+    [vozCtx, ringCtx].forEach(c=>{
+      try{ if(c && c.state==="running") c.suspend(); }catch(e){}
+    });
+    log("micro soltado (cambio de app)");
+  }catch(e){ log("soltar micro fallo: "+e.message); }
+}
+
+// Al ocultarse: soltar. Al volver: rearrancar el oido (si estaba activo).
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState==="hidden"){
+    _soltarMicroFoco();
+  }else{
+    try{ if(activo && !mudo){ arrancarMicro(); } }catch(e){}
+    try{ if(vozCtx && vozCtx.state==="suspended") vozCtx.resume(); }catch(e){}
+    try{ if(ringCtx && ringCtx.state==="suspended") ringCtx.resume(); }catch(e){}
+  }
+});
+// Al cerrar/salir de la app (Android puede no disparar visibilitychange).
+window.addEventListener("pagehide", ()=>{ try{ _soltarMicroFoco(); }catch(e){} });
+window.addEventListener("blur", ()=>{ try{ _soltarMicroFoco(); }catch(e){} });
+</script><script>
+// ===== AVISAR QUE EL MICRO ESTA TOMADO =====
+// Android pausa la musica de las otras apps mientras una app tiene el micro.
+// El celu consulta /audio y reanuda RiPlay; para eso tiene que saber que el
+// micro esta abierto. Se renueva cada 4 s mientras el oido escucha.
+setInterval(()=>{
+  try{
+    const escuchando = !!(activoRec || (rec && !mudo));
+    fetch("/micro?" + (escuchando ? "seg=6" : "off=1")).catch(()=>{});
+  }catch(e){}
+},4000);
 </script></body></html>
