@@ -262,6 +262,30 @@ let _interrumpido=false;   // el usuario me interrumpio en este turno
 let _dichoReciente="";      // lo ultimo que dijo Vera (dentro de la ventana)
 let _dichoMarca=0;          // cuando lo dijo (para la ventana de tiempo)
 const ECO_VENTANA_MS=4000;  // solo cuenta lo dicho en los ultimos 4s
+
+// LO QUE DIJO EL USUARIO, para no tratar como "eco de Vera" una frase que el
+// dijo PRIMERO. Caso real: pedis "poneme silencio", Vera contesta "Poneme
+// silencio." y despues decis "poneme" -> el detector veia "poneme" en lo dicho
+// por Vera y lo borraba como eco. Era el propio pedido del usuario.
+let _dichoUsuario="", _dichoUsuarioTs=0;
+function _anotarDichoUsuario(t){
+  const n=_normTxt(t); if(!n) return;
+  if(Date.now()-_dichoUsuarioTs > 20000){ _dichoUsuario=""; }
+  _dichoUsuarioTs=Date.now();
+  _dichoUsuario=((_dichoUsuario+" ")+n).slice(-400);
+}
+// True si `t` es (casi) algo que EL USUARIO ya dijo hace poco. En ese caso NO
+// puede ser eco: el pedido nacio de el.
+function _loDijoElUsuario(t){
+  const n=_normTxt(t); if(!n) return false;
+  if(!_dichoUsuarioTs || (Date.now()-_dichoUsuarioTs) > 20000) return false;
+  const dicho=_dichoUsuario;
+  const w=[...new Set(n.split(" ").filter(x=>x.length>3))];
+  if(!w.length) return false;
+  const dW=dicho.split(" ").filter(Boolean);
+  const hit=w.filter(x=>dW.some(d=>_ecoSimilar(x,d))).length;
+  return (hit / w.length) >= 0.75;
+}
 function _normTxt(t){
   return (t||"").toLowerCase().replace(/[^a-z0-9áéíóúñü ]/g," ").replace(/\s+/g," ").trim();
 }
@@ -399,6 +423,10 @@ function _coberturaEco(t){
 }
 
 function _esEco(t){
+  // VETO PRIMERO DE TODO: si el usuario YA LO DIJO, no es eco aunque Vera lo
+  // haya repetido despues. Sin esto, "poneme silencio" -> Vera repite
+  // "Poneme silencio" -> tu siguiente "poneme" se borraba como eco.
+  if(_loDijoElUsuario(t)) return false;
   // UNA palabra NUNCA es eco: "si", "no", "dale", "bueno", "para".
   // Asi contesta el usuario a una pregunta de Vera. Con 2+ si puede serlo.
   const _wc = _normTxt(t).split(" ").filter(Boolean).length;
@@ -1289,6 +1317,9 @@ async function turno(texto){
   _interrumpido=false;
   pararOido();
   chat("yo", texto);
+  // Me acuerdo de lo que DIJISTE: si Vera despues repite tu pedido, no hay que
+  // confundir tu proximo pedido igual con eco de ella.
+  try{ _anotarDichoUsuario(texto); }catch(e){}
   historial.push({role:"user",content:texto});
   pintar("pensando","pensando…","warn");
 
