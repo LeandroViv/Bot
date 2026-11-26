@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux11-nohang"
+VER="v2026-11-27-termux13-valida"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -247,8 +247,15 @@ descargar_async() {
   VID_DL="$1"; _dst="$2"
   DL_ESTADO="$HOME/vera_dl.estado"
   : > "$DL_ESTADO"
+  # OJO: YouTube ahora pide un RUNTIME DE JS para resolver la firma. Sin el,
+  # yt-dlp se queda "pensando" y parece colgado (no imprime porcentaje nunca).
+  # Se le pasa deno si esta, y se fuerza el cliente de Android (el que usa la
+  # app real) para que no dependa de la web.
+  _js=""
+  command -v deno >/dev/null 2>&1 && _js="--js-runtimes deno"
   nohup timeout 300 yt-dlp --no-warnings --no-playlist --newline \
-    --socket-timeout 15 --retries 3 --no-part \
+    --socket-timeout 15 --retries 2 --no-part \
+    $_js --extractor-args "youtube:player_client=android,web" \
     -f "bestaudio[ext=m4a]/bestaudio" \
     -o "$_dst" "https://www.youtube.com/watch?v=$VID_DL" \
     >"$HOME/vera_dl.log" 2>&1 &
@@ -259,9 +266,16 @@ descargar_async() {
 descarga_terminada() {
   [ -n "${DL_PID:-}" ] || return 0
   if kill -0 "$DL_PID" 2>/dev/null; then
-    # sigue bajando: muestro el % del log
+    # FEEDBACK SIEMPRE: si no hay %, muestro la ultima linea del log. Antes solo
+    # imprimia con porcentaje y, si yt-dlp se quedaba resolviendo, la pantalla
+    # quedaba muda y parecia colgado.
     _pct=$(grep -oE '[0-9]+\.[0-9]%' "$HOME/vera_dl.log" 2>/dev/null | tail -1)
-    [ -n "$_pct" ] && log "   ... bajando $_pct"
+    if [ -n "$_pct" ]; then
+      log "   ... bajando $_pct"
+    else
+      _ult=$(tail -1 "$HOME/vera_dl.log" 2>/dev/null | cut -c1-90)
+      log "   ... ${_ult:-arrancando yt-dlp}"
+    fi
     return 1
   fi
   wait "$DL_PID" 2>/dev/null; _rc=$?
@@ -302,10 +316,26 @@ bajar_a_publica() {
   # Espero mirando el progreso, pero SIN bloquear para siempre (tope 300s).
   _t0=$(date +%s)
   while ! descarga_terminada; do
-    if [ $(( $(date +%s) - _t0 )) -gt 300 ]; then
-      log "   la descarga supero 300s: abortada"
+    # Si el ARCHIVO no crecio en 45 s, esta trabado: abortar YA (no esperar 2 min).
+    _sz=$(stat -c%s "$_f" 2>/dev/null || echo 0)
+    if [ "$_sz" = "${_ult_sz:-0}" ]; then
+      _quieto=$(( ${_quieto:-0} + 3 ))
+    else
+      _quieto=0; _ult_sz="$_sz"
+    fi
+    if [ "$_quieto" -ge 45 ]; then
+      log "   sin progreso hace 45s: la aborto"
       kill "$DL_PID" 2>/dev/null; DL_PID=""
-      reportar abrir 0 "descarga abortada (300s)"
+      tail -5 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
+      reportar abrir 0 "sin progreso 45s: $(tail -1 "$HOME/vera_dl.log" 2>/dev/null | cut -c1-110)"
+      return 1
+    fi
+    if [ $(( $(date +%s) - _t0 )) -gt 120 ]; then
+      log "   la descarga supero 120s: la aborto"
+      kill "$DL_PID" 2>/dev/null; DL_PID=""
+      log "   ultimas lineas de yt-dlp:"
+      tail -5 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
+      reportar abrir 0 "descarga abortada (120s): $(tail -1 "$HOME/vera_dl.log" 2>/dev/null | cut -c1-110)"
       return 1
     fi
     sleep 3
