@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux9-mpv"
+VER="v2026-11-27-termux10-media"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -199,6 +199,80 @@ parar_reproduccion() {
 
 
 
+# ---------- HOSTEAR EN RIPLAY VIA MediaStore ----------
+# RiPlay tiene una pagina "On device" que NO lee una carpeta: lee MediaStore
+# (verificado en su codigo: `musicFilesAsFlow` hace un query a
+# MediaStore.Audio.Media). Si el archivo esta registrado ahi, APARECE SOLO en
+# RiPlay y se puede reproducir desde su lista, con su propio player (que si
+# sigue en segundo plano).
+#
+# Como se registra: el archivo tiene que estar en el almacenamiento COMPARTIDO
+# (no en el home privado de Termux) y hay que pedirle a Android que lo indexe:
+#   termux-media-scan -v <archivo>     (paquete termux-api)
+# respaldo: am broadcast MEDIA_SCANNER_SCAN_FILE
+DIR_PUBLICA=""
+
+carpeta_publica() {
+  # /sdcard/Music es la carpeta estandar de musica y esta indexada por Android.
+  for d in /sdcard/Music /storage/emulated/0/Music "$HOME/storage/music"; do
+    if [ -d "$d" ] && [ -w "$d" ]; then echo "$d"; return 0; fi
+  done
+  # termux-setup-storage crea $HOME/storage con accesos directos
+  if [ -d "$HOME/storage" ]; then
+    for d in "$HOME/storage/music" "$HOME/storage/shared/Music"; do
+      [ -w "$d" ] && { echo "$d"; return 0; }
+    done
+  fi
+  echo ""
+}
+
+indexar() {
+  # Le pide a Android que agregue el archivo a MediaStore (asi RiPlay lo ve).
+  _f="$1"
+  if command -v termux-media-scan >/dev/null 2>&1; then
+    termux-media-scan -v "$_f" >/dev/null 2>&1 && return 0
+  fi
+  am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+    -d "file://$_f" >/dev/null 2>&1
+}
+
+bajar_a_publica() {
+  # $1 = consulta. Deja el archivo en /sdcard/Music y lo indexa.
+  CONSULTA="$1"
+  command -v yt-dlp >/dev/null 2>&1 || { log "   falta yt-dlp"; return 1; }
+  VID="$(resolver_id "$CONSULTA")"
+  [ -z "$VID" ] && { log "   no encontre el tema"; return 1; }
+  log "   id: $VID"
+  reportar id 1 "$VID"
+
+  _dir="$(carpeta_publica)"
+  if [ -z "$_dir" ]; then
+    log "   NO tengo acceso a /sdcard/Music"
+    log "   corre una vez:  termux-setup-storage"
+    reportar abrir 0 "sin acceso a /sdcard/Music (termux-setup-storage)"
+    return 1
+  fi
+
+  _f="$_dir/vera_$VID.m4a"
+  if [ ! -s "$_f" ]; then
+    log "   bajando a $_dir ..."
+    yt-dlp --no-warnings --no-playlist -f "bestaudio[ext=m4a]/bestaudio" \
+      -o "$_f" "https://www.youtube.com/watch?v=$VID" >"$HOME/vera_dl.log" 2>&1
+  fi
+  if [ ! -s "$_f" ]; then
+    log "   la descarga FALLO:"
+    tail -2 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
+    reportar abrir 0 "descarga fallo"
+    return 1
+  fi
+
+  indexar "$_f"
+  log "   listo: $_f"
+  log "   abri RiPlay > On device y ahi esta"
+  reportar abrir 1 "riplay-media $VID"
+  return 0
+}
+
 reproducir_termux() {
   CONSULTA="$1"
   VID="$(resolver_id "$CONSULTA")"
@@ -312,7 +386,9 @@ if [ "${1:-}" = "--diag" ]; then
     log "  para que suene de fondo:  pkg install mpv"
   fi
   command -v yt-dlp >/dev/null 2>&1 && log "yt-dlp: si" || log "yt-dlp: NO (pip install yt-dlp)"
-  log "reproductor: ${REPRODUCTOR:-riplay} (riplay=archivo local / mpv=Termux)"
+  log "modo: ${REPRODUCTOR:-mpv} (mpv=suena ya / riplay=baja a /sdcard/Music y aparece en On device)"
+  command -v termux-media-scan >/dev/null 2>&1 && log "termux-media-scan: si" || log "termux-media-scan: no (pkg install termux-api)"
+  if [ -w /sdcard/Music ] 2>/dev/null; then log "/sdcard/Music: escribible"; else log "/sdcard/Music: SIN acceso (corre termux-setup-storage)"; fi
   command -v termux-open >/dev/null 2>&1 && log "termux-open: si" || log "termux-open: NO (pkg install termux-api)"
   command -v termux-wake-lock >/dev/null 2>&1 && log "wake-lock: si" || log "wake-lock: no (pkg install termux-api)"
   if tiene_permiso_overlay; then
@@ -440,8 +516,20 @@ while true; do
       # entiende links de YouTube ("watch"/"youtu.be"). Al abrirle un archivo
       # Android muestra el selector de apps y RiPlay no aparece. No se puede
       # arreglar desde afuera.
-      _ok_rep=0
-      reproducir_termux "$CONSULTA" && _ok_rep=1
+      # MODO:
+      #   mpv (default) -> suena YA, desde Termux. Proceso del sistema.
+      #   riplay        -> baja el archivo a /sdcard/Music y lo INDEXA en
+      #                    MediaStore: aparece en RiPlay > "On device" y lo
+      #                    tocas ahi con su propio player. NO abre solo: es una
+      #                    lista. Verificado en el codigo de RiPlay (su pagina
+      #                    On device consulta MediaStore.Audio.Media).
+      if [ "${REPRODUCTOR:-mpv}" = "riplay" ]; then
+        _ok_rep=0
+        bajar_a_publica "$CONSULTA" && _ok_rep=1
+      else
+        _ok_rep=0
+        reproducir_termux "$CONSULTA" && _ok_rep=1
+      fi
       if [ "$_ok_rep" = "1" ]; then
         marcar_hecho "$CMD"
         FALLOS_SEGUIDOS=0
