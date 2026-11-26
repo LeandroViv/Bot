@@ -112,7 +112,16 @@ resolver_id() {
   command -v python3 >/dev/null 2>&1 || return 1
   # MUSIC primero (catalogo, lo que RiPlay reproduce). `ytsearch` es YouTube
   # comun y devuelve videos de usuarios -> RiPlay abre con DURACION 0.
-  python3 /workspace/ver_resolver.py "$CONSULTA" 2>/dev/null
+  # El resolver vive AL LADO de este script ($HOME/ver_resolver.py en el celu).
+  # NO usar /workspace/...: esa ruta es del SANDBOX y en el celu no existe.
+  _dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+  for _r in "$_dir/ver_resolver.py" "$HOME/ver_resolver.py" ./ver_resolver.py; do
+    if [ -f "$_r" ]; then
+      python3 "$_r" "$CONSULTA" 2>/dev/null
+      return 0
+    fi
+  done
+  return 1
 }
 
 # ---------- mandar PLAY despues de abrir ----------

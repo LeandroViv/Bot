@@ -24,8 +24,10 @@
 
 const http = require('http');
 const { execFile } = require('child_process');
+const path = require('path');
+const fs = require('fs');
 
-const VER = 'v2026-11-26-node3-reporta';
+const VER = 'v2026-11-26-node4-ruta';
 const SERVER = process.env.SERVER || 'https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev';
 const PAQUETE = process.env.PKG || 'it.fast4x.riplay';
 const LATIDO_MS = 15000;      // /micro cada 15 s (para que /audio sepa)
@@ -112,12 +114,36 @@ const NO_DECIDE = /^(LOGIN_REQUIRED|CONTENT_CHECK_REQUIRED|AGE_VERIFICATION|)$/;
 // ver_resolver.py: es el MISMO archivo que usa el cliente bash, asi no hay dos
 // implementaciones que se desincronicen.
 async function idsDeBusqueda(q) {
-  const r = await sh('sh', ['-c',
-    `python3 /workspace/ver_resolver.py "${q.replace(/["'`$\\]/g, '')}" 2>/dev/null`],
-    60000);
-  const v = (r.out || '').trim().split('\n')[0];
-  return (v && v.length === 11) ? [v] : [];
+  const limpio = q.replace(/["'`$\\]/g, '');
+  // El resolver vive AL LADO de este script (en el celu es ~/ver_resolver.py).
+  // OJO: NO usar /workspace/... : esa ruta es del SANDBOX, en el celu no existe
+  // y el resolver devolvia vacio -> "no encontre candidatos" (y parecia que
+  // faltaba yt-dlp, que si estaba).
+  const rutas = [
+    path.join(__dirname, 'ver_resolver.py'),
+    path.join(process.cwd(), 'ver_resolver.py'),
+    path.join(process.env.HOME || '', 'ver_resolver.py'),
+    '/workspace/ver_resolver.py',
+  ];
+  let hallado = '';
+  for (const ruta of rutas) {
+    if (!fs.existsSync(ruta)) continue;
+    hallado = ruta;
+    const r = await sh('sh', ['-c',
+      `python3 "${ruta}" "${limpio}" 2>&1`], 60000);
+    const v = (r.out || '').trim().split('\n')[0];
+    if (v && v.length === 11) return [v];
+    // el resolver corrio pero no devolvio un id: guardo el porque
+    _ultimoError = (r.out || '').trim().slice(0, 200);
+  }
+  if (!hallado) {
+    _ultimoError = 'no encuentro ver_resolver.py (corré descargar.sh)';
+  }
+  return [];
 }
+
+// Por que fallo la ultima busqueda (para no mentir con "¿falta yt-dlp?").
+let _ultimoError = '';
 
 async function resolverId(consulta) {
   const q = String(consulta || '').replace(/["'`$\\]/g, '').trim();
@@ -172,8 +198,8 @@ async function ejecutar(comando, consulta) {
       reportar('id', true, vid);
       cmd = cmd.replace(/https:\/\/[^"\s]+/, 'https://music.youtube.com/watch?v=' + vid);
     } else {
-      log('  OJO: no pude resolver el id (¿falta yt-dlp?)');
-      reportar('id', false, 'sin id para: ' + (consulta || ''));
+      log('  no pude resolver el id:', _ultimoError || 'sin detalle');
+      reportar('id', false, (consulta || '') + ' | ' + (_ultimoError || ''));
       // NO abro la app con una busqueda: RiPlay abre la lista y queda en 0
       // (es el "arranca pero sin sonar"). Mejor avisar que abrir en falso.
       return;
