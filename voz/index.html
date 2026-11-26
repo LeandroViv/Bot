@@ -437,6 +437,16 @@ function _esEco(t){
   // recombina s el orden, o agregas algo en una punta), no es eco aunque TODAS
   // tus palabras ya las haya dicho yo. Es el caso "Si, agendame algo para
   // manana" contra "Queres que te agende algo para manana?".
+  // FRASE ENTERA DENTRO DE LO QUE DIJE: si TODO el texto aparece ya en lo que
+  // dijo Vera, es eco aunque no aporte "palabras nuevas". Caso real: el saludo
+  // "Hola, que tal? Como andas?" se replicaba como "hola que tal" y el
+  // detector NO lo filtraba (todas las palabras son cortas/muletillas, asi que
+  // la funcion de palabras nuevas no encontraba nada y _ecoEsUsuario decia "es
+  // del usuario"). Se comprueba la secuencia, no palabras sueltas.
+  const _nEco = _normTxt(t);
+  const _dEco = _normTxt(_dichoReciente);
+  if(_nEco && _dEco && _nEco.length >= 6 && _dEco.indexOf(_nEco) >= 0
+     && _recienteVoz()) return true;
   if(_ecoEsUsuario(t)) return false;
   // UMBRAL (goldfish logicos: "P(ECO|audio) > umbral"). 0.62 sale de los casos
   // reales: filtra el eco de 2 palabras y el difuso, sin comerse al usuario.
