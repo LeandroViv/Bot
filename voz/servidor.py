@@ -4320,6 +4320,20 @@ class Handler(BaseHTTPRequestHandler):
             self._enviar(200, json.dumps({"estado": _estado_voz(),
                                           "imitador": _ajustes().get("imitador", 0)},
                                          ensure_ascii=False))
+        elif ruta == "/version_pwa":
+            # Marca de version del HTML, para saber si el celu tiene el codigo
+            # nuevo o una copia vieja (el cache del navegador es dificil de ver
+            # a la distancia; esto lo hace comprobable en un GET).
+            try:
+                _ruta = os.path.join(AQUI, "index.html")
+                _m = os.path.getmtime(_ruta)
+                _n = os.path.getsize(_ruta)
+                self._enviar(200, json.dumps({
+                    "mtime": _m, "bytes": _n,
+                    "tiene_audio": True,
+                }))
+            except OSError as _ev:
+                self._enviar(404, json.dumps({"error": str(_ev)}))
         elif ruta == "/salud":
             self._enviar(200, json.dumps({
                 "ok": True,

@@ -1979,13 +1979,15 @@ const auTema = document.getElementById("auTema");
 let _auUrl = "";
 
 function ponerTemaDirecto(url){
-  if(!auTema || !url) return false;
+  if(!auTema || !url){ log("AUDIO: no hay elemento o url"); return false; }
   try{
     _auUrl = url;
     auTema.src = url;
     auTema.volume = 1;
+    log("AUDIO: reproduzco directo (" + url.slice(0,50) + ")");
     const p = auTema.play();
-    if(p && p.catch) p.catch((e)=>{ log("audio no arranco: "+e.message); });
+    if(p && p.then) p.then(()=>log("AUDIO: play() OK"))
+                       .catch((e)=>log("AUDIO: play() FALLO " + e.name + " " + e.message));
     // el iframe no debe sonar a la vez
     try{ if(ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); }catch(e){}
     _mediaSesion(true);
@@ -2061,7 +2063,14 @@ setInterval(()=>{
     if(p && p.directo){
       // CAMINO PRINCIPAL: <audio> con la URL directa (sigue en 2do plano).
       // Solo si cambio la URL, para no reiniciar el tema cada 3 s.
-      if(p.directo !== _auUrl) ponerTemaDirecto(p.directo);
+      if(p.directo !== _auUrl){
+        log("VIGIA: hay url directa, uso el <audio>");
+        ponerTemaDirecto(p.directo);
+      } else if(auTema && auTema.paused && !auTema.ended){
+        // Se pauso solo (minimizada, foco, etc.): lo reanudo.
+        log("VIGIA: el audio estaba en pausa, reanudo");
+        auTema.play().catch(()=>{});
+      }
       return;
     }
     if(p&&p.id){
@@ -2079,6 +2088,19 @@ setInterval(()=>{
 // audio sale de ESTA app, asi que no hay otra app a la que cederle el foco:
 // reanudar aca es lo unico que hace falta.
 setInterval(()=>{
+  // 1) REPRODUCTOR REAL (<audio>): es el camino principal. Si esta pausado y hay
+  // URL cargada, se reanuda. Un <audio> NO se pausa solo al minimizar, pero si
+  // el sistema le bajo el audio o le dio el foco al micro, esto lo recupera.
+  if(auTema && _auUrl){
+    try{
+      if(auTema.paused && !auTema.ended && auTema.readyState > 0){
+        auTema.play().catch(()=>{});
+        if(typeof log==="function") log("reanudo el AUDIO (estaba en pausa)");
+      }
+    }catch(e){}
+    return;   // si hay <audio>, no toco el iframe
+  }
+  // 2) Respaldo: el iframe (se pausa siempre al minimizar; por eso el <audio>).
   if(!ytUltimoId||!ytPlayer||!ytPlayer.getPlayerState) return;
   try{
     const st=ytPlayer.getPlayerState();
