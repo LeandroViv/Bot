@@ -2071,11 +2071,14 @@ function ytParar(){
 // VIGIA: cada 3 s mira si la voz dejo un tema pendiente.
 setInterval(()=>{
   fetch("/yt?estado=1").then(r=>r.json()).then(d=>{
-    // MODO RIPLAY: el tema lo reproduce RiPlay (que sigue en 2do plano). La PWA
-    // NO reproduce nada; solo se asegura de no estar sonando, para que no suenen
-    // los dos a la vez.
-    if(d && d.modo === "riplay"){
+    // MODO EXTERNO: si el modo NO es "pwa", el tema lo reproduce OTRA COSA
+    // (mpv en Termux, o RiPlay). La PWA NO tiene que sonar: si no, suenan dos
+    // veces (medido: el chequeo comparaba solo con "riplay" y el modo ahora se
+    // llama "termux", asi que la PWA NO frenaba y se pisaban).
+    if(d && d.modo && d.modo !== "pwa"){
       if(_auUrl || ytUltimoId) { try{ ytParar(); }catch(e){} }
+      // y que no quede nada de la radio sonando
+      try{ if(radioEl && !radioEl.paused && !radioOn) radioEl.pause(); }catch(e){}
       return;
     }
     const p=d&&d.pendiente;
