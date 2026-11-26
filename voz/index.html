@@ -1893,6 +1893,13 @@ fetch("/salud").then(r=>r.json()).then(d=>{
      overflow:hidden;pointer-events:none">
   <div id="ytPlayer"></div>
 </div>
+<!-- REPRODUCTOR REAL: <audio> con la URL DIRECTA del tema.
+     POR QUE: un IFRAME de YouTube SIEMPRE se pausa cuando la app pasa a segundo
+     plano (medido en el log del celu: "reanude el tema (estaba en 2)" cada vez
+     que se minimizaba). Un <audio> de verdad, con Media Session declarada, SI
+     sigue sonando en segundo plano: Chrome lo trata como reproductor de musica.
+     La URL la resuelve EL CELU (misma IP que reproduce, si no da 403). -->
+<audio id="auTema" preload="none" playsinline style="display:none"></audio>
 <script>
 let ytListo=false, ytPlayer=null, ytUltimoId="", ytReprodujo=false;
 
@@ -1964,6 +1971,38 @@ function _mediaSesion(on, titulo){
   }catch(e){}
 }
 
+// ---------- REPRODUCTOR REAL (<audio>) ----------
+// Es el CAMINO PRINCIPAL: un <audio> con la URL directa sigue sonando cuando la
+// app va a segundo plano (el iframe NO). Se usa si el servidor tiene la URL
+// directa (la resolvio el celu). Si no, se cae al iframe de YouTube.
+const auTema = document.getElementById("auTema");
+let _auUrl = "";
+
+function ponerTemaDirecto(url){
+  if(!auTema || !url) return false;
+  try{
+    _auUrl = url;
+    auTema.src = url;
+    auTema.volume = 1;
+    const p = auTema.play();
+    if(p && p.catch) p.catch((e)=>{ log("audio no arranco: "+e.message); });
+    // el iframe no debe sonar a la vez
+    try{ if(ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); }catch(e){}
+    _mediaSesion(true);
+    return true;
+  }catch(e){ log("ponerTemaDirecto fallo: "+e.message); return false; }
+}
+if(auTema){
+  auTema.addEventListener("playing", ()=>{ _mediaSesion(true); });
+  auTema.addEventListener("pause", ()=>{ _mediaSesion(false); });
+  auTema.addEventListener("ended", ()=>{ _mediaSesion(false); });
+  auTema.addEventListener("error", ()=>{
+    // La URL de googlevideo vence (~6 h) o quedo firmada para otra IP.
+    log("el audio directo fallo; pido que lo resuelvan de nuevo");
+    try{ fetch("/yt?hecho=1").catch(()=>{}); }catch(e){}
+  });
+}
+
 // PONER un tema. Si el player no esta listo todavia, reintenta.
 function ytPoner(id){
   if(!id) return;
@@ -1987,6 +2026,13 @@ function ytPoner(id){
 // REANUDAR: si hay un tema cargado y quedo en pausa (Android al minimizar, el
 // micro tomando el foco, etc.), lo vuelvo a arrancar. NO hace nada si no hay tema.
 function reanudarTema(){
+  // PRIMERO el <audio> real: es el que sobrevive al segundo plano.
+  if(auTema && _auUrl){
+    try{
+      if(auTema.paused){ auTema.play(); }
+      return;
+    }catch(e){}
+  }
   if(!ytUltimoId || !ytPlayer || !ytPlayer.playVideo) return;
   try{
     const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
@@ -2000,6 +2046,9 @@ function reanudarTema(){
 
 function ytParar(){
   ytUltimoId=""; ytReprodujo=false;
+  // parar TAMBIEN el <audio> real (es el que puede estar sonando)
+  try{ if(auTema){ auTema.pause(); auTema.removeAttribute("src"); auTema.load(); } }catch(e){}
+  _auUrl="";
   try{ _mediaSesion(false); }catch(e){}
   try{ if(ytPlayer&&ytPlayer.stopVideo) ytPlayer.stopVideo(); }catch(e){}
   try{ if(ytPlayer&&ytPlayer.pauseVideo) ytPlayer.pauseVideo(); }catch(e){}
@@ -2009,12 +2058,18 @@ function ytParar(){
 setInterval(()=>{
   fetch("/yt?estado=1").then(r=>r.json()).then(d=>{
     const p=d&&d.pendiente;
+    if(p && p.directo){
+      // CAMINO PRINCIPAL: <audio> con la URL directa (sigue en 2do plano).
+      // Solo si cambio la URL, para no reiniciar el tema cada 3 s.
+      if(p.directo !== _auUrl) ponerTemaDirecto(p.directo);
+      return;
+    }
     if(p&&p.id){
       if(!ytPlayer||!ytPlayer.loadVideoById){ try{ crearPlayerYT(); }catch(e){} }
       if(p.id!==ytUltimoId) ytPoner(p.id);
     }else{
       // sin pendiente = silencio
-      if(ytUltimoId||ytReprodujo) ytParar();
+      if(ytUltimoId||ytReprodujo||_auUrl) ytParar();
     }
   }).catch(()=>{});
 },3000);

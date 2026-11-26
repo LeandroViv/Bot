@@ -296,7 +296,7 @@ def _marcar_hablando(segundos):
 
 # PENDIENTE DE YOUTUBE: la voz deja aca el tema y la PWA (con el <iframe>) lo
 # levanta cada 3 s. El iframe usa la IP del CELU -> suena entero, sin 403.
-_YT_PEND = {"id": None, "titulo": None, "ts": 0.0}
+_YT_PEND = {"id": None, "titulo": None, "directo": None, "ts": 0.0}
 # LATIDO DE LA PWA: se actualiza cada vez que la pagina pide /yt?estado=1 (cada
 # 3 s mientras esta abierta). Sirve para saber si PUEDE reproducir antes de
 # prometer musica (y para preferir el reproductor interno sobre RiPlay).
@@ -3902,7 +3902,8 @@ class Handler(BaseHTTPRequestHandler):
                 from urllib.parse import urlparse as _uy, parse_qs as _qy
                 qy = _qy(_uy(self.path).query)
                 if (qy.get("hecho") or [""])[0]:
-                    _YT_PEND.update({"id": None, "titulo": None, "ts": 0.0})
+                    _YT_PEND.update({"id": None, "titulo": None,
+                                     "directo": None, "ts": 0.0})
                     self._enviar(200, json.dumps({"ok": True}))
                     return
                 if (qy.get("estado") or [""])[0]:
@@ -3912,8 +3913,24 @@ class Handler(BaseHTTPRequestHandler):
                     import time as _tpwa
                     _PWA_VIDA["ts"] = _tpwa.time()
                     self._enviar(200, json.dumps(
-                        {"pendiente": _YT_PEND if _YT_PEND.get("id") else None},
+                        {"pendiente": (_YT_PEND
+                                       if (_YT_PEND.get("id")
+                                           or _YT_PEND.get("directo"))
+                                       else None)},
                         ensure_ascii=False))
+                    return
+                # URL DIRECTA DE AUDIO: la resuelve EL CELU (su IP) y la manda
+                # aca. La PWA la reproduce con un <audio> de verdad, que si
+                # sigue sonando cuando la app pasa a segundo plano (un iframe de
+                # YouTube SIEMPRE se pausa). El sandbox no puede resolverla: la
+                # URL de googlevideo queda firmada para la IP que la pidio.
+                _dir = (qy.get("directo") or [""])[0].strip()
+                if _dir:
+                    import time as _td
+                    _YT_PEND.update({"id": _YT_PEND.get("id") or "__directo__",
+                                     "titulo": _YT_PEND.get("titulo"),
+                                     "directo": _dir, "ts": _td.time()})
+                    self._enviar(200, json.dumps({"ok": True}))
                     return
                 q = (qy.get("q") or [""])[0].strip()
                 if not q:

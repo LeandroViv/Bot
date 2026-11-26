@@ -76,103 +76,74 @@ async function detectarApp() {
 }
 
 // ---------- resolver el TEMA con la IP DEL CELU ----------
-// YouTube devuelve resultados distintos segun la IP. Desde el datacenter la
-// busqueda vuelve SOLO videos de usuarios: RiPlay los abre pero con DURACION 0
-// (no son del catalogo, no puede resolver el stream). Con la IP del celu la
-// busqueda devuelve el catalogo y el tema suena entero.
-// Un ID sirve solo si RiPlay puede resolverlo. RiMusic hace
-// `Environment.song(videoId)` y, SI ESO FALLA, no llama a forcePlay(): la app
-// abre y NO SUENA (es exactamente el sintoma "arranca pero sin sonar").
-// Se comprueba con el mismo endpoint que usa la app (InnerTube player) y con la
-// IP del CELU: desde el datacenter da LOGIN_REQUIRED y no sirve para decidir.
-async function estadoId(vid) {
-  const py =
-    `python3 -c 'import json,sys,urllib.request as u;` +
-    `v=sys.argv[1];` +
-    `b=json.dumps({"context":{"client":{"clientName":"ANDROID_MUSIC",` +
-    `"clientVersion":"7.01.52","androidSdkVersion":30,"hl":"es","gl":"AR",` +
-    `"osName":"Android","osVersion":"11"}},"videoId":v,` +
-    `"contentCheckOk":True,"racyCheckOk":True}).encode();` +
-    `r=u.Request("https://music.youtube.com/youtubei/v1/player?prettyPrint=false",` +
-    `data=b,headers={"Content-Type":"application/json","User-Agent":` +
-    `"com.google.android.apps.youtube.music/7.01.52 (Linux; U; Android 11)"});` +
-    `d=json.loads(u.urlopen(r,timeout=20).read());` +
-    `s=d.get("playabilityStatus",{}).get("status");` +
-    `l=(d.get("videoDetails") or {}).get("lengthSeconds");` +
-    `print(s+" "+str(l))' "${vid}" 2>/dev/null`;
-  const r = await sh('sh', ['-c', py], 30000);
-  return (r.out || '').trim();
-}
-
-// Estados en los que el ID ES MALO (no es del catalogo / no existe).
-const ID_MALO = /^(ERROR|UNPLAYABLE|VIDEO_UNAVAILABLE|LIVE_STREAM_OFFLINE)/;
-// Estados en los que el chequeo NO PUDO DECIDIR (bloqueo por IP, no por el ID).
-// Desde el datacenter TODOS dan LOGIN_REQUIRED: no sirve para descartar.
-const NO_DECIDE = /^(LOGIN_REQUIRED|CONTENT_CHECK_REQUIRED|AGE_VERIFICATION|)$/;
-
-// Los IDs de una busqueda (Music primero). El trabajo pesado lo hace
+// YouTube devuelve resultados distintos segun la IP: desde el datacenter la
+// busqueda vuelve videos de usuarios (y muchos borrados). Con la IP del celu
+// aparece el catalogo.
+//
+// TODA la logica (buscar + VALIDAR que el video exista y tenga audio) vive en
 // ver_resolver.py: es el MISMO archivo que usa el cliente bash, asi no hay dos
 // implementaciones que se desincronicen.
-async function idsDeBusqueda(q) {
-  const limpio = q.replace(/["'`$\\]/g, '');
-  // El resolver vive AL LADO de este script (en el celu es ~/ver_resolver.py).
-  // OJO: NO usar /workspace/... : esa ruta es del SANDBOX, en el celu no existe
-  // y el resolver devolvia vacio -> "no encontre candidatos" (y parecia que
-  // faltaba yt-dlp, que si estaba).
+//
+// POR QUE VALIDAR: si el ID esta muerto ("Video unavailable"), RiPlay abre y NO
+// entra al tema (Environment.song() falla y no se llama a forcePlay). Ese fue
+// el sintoma "me abre RiPlay pero sin entrar al tema": el ID jfTvIA7_12M no
+// existia. No se valida con InnerTube porque a las IPs de datacenter responde
+// LOGIN_REQUIRED siempre; yt-dlp si dice la verdad (duracion + formatos).
+let _ultimoError = '';
+
+function rutaResolver() {
+  // AL LADO del script (en el celu es ~/ver_resolver.py). NUNCA hardcodear
+  // /workspace/... : esa ruta es del SANDBOX y no existe en el telefono.
   const rutas = [
     path.join(__dirname, 'ver_resolver.py'),
     path.join(process.cwd(), 'ver_resolver.py'),
     path.join(process.env.HOME || '', 'ver_resolver.py'),
-    '/workspace/ver_resolver.py',
   ];
-  let hallado = '';
-  for (const ruta of rutas) {
-    if (!fs.existsSync(ruta)) continue;
-    hallado = ruta;
-    const r = await sh('sh', ['-c',
-      `python3 "${ruta}" "${limpio}" 2>&1`], 60000);
-    const v = (r.out || '').trim().split('\n')[0];
-    if (v && v.length === 11) return [v];
-    // el resolver corrio pero no devolvio un id: guardo el porque
-    _ultimoError = (r.out || '').trim().slice(0, 200);
+  for (const r of rutas) {
+    if (r && fs.existsSync(r)) return r;
   }
-  if (!hallado) {
-    _ultimoError = 'no encuentro ver_resolver.py (corré descargar.sh)';
-  }
-  return [];
+  return '';
 }
-
-// Por que fallo la ultima busqueda (para no mentir con "¿falta yt-dlp?").
-let _ultimoError = '';
 
 async function resolverId(consulta) {
   const q = String(consulta || '').replace(/["'`$\\]/g, '').trim();
   if (!q) return '';
-  const ids = await idsDeBusqueda(q);
-  if (!ids.length) {
-    log('  no encontre candidatos para:', q);
+  const ruta = rutaResolver();
+  if (!ruta) {
+    _ultimoError = 'no encuentro ver_resolver.py (corre descargar.sh)';
+    log('  ' + _ultimoError);
     return '';
   }
-  // Solo se descarta un ID si el error es DEL ID (UNPLAYABLE/ERROR). Si el
-  // chequeo no pudo decidir (LOGIN_REQUIRED por IP de datacenter), se usa:
-  // descartar todo dejaria sin musica aunque el ID fuera bueno.
-  let primero = '';
-  for (const vid of ids.slice(0, 5)) {
-    const estado = await estadoId(vid);
-    if (/^OK\\s+[1-9]/.test(estado)) {
-      log('  candidato OK:', vid, '(' + estado + ')');
-      return vid;
-    }
-    if (ID_MALO.test(estado)) {
-      log('  candidato descartado:', vid, '(' + estado + ')');
-      continue;
-    }
-    if (!primero) {
-      primero = vid;
-      log('  no pude verificar', vid, '(' + (estado || 'sin respuesta') + ') -> lo uso igual');
-    }
-  }
-  return primero;
+  // --ver hace que el resolver explique en stderr cada candidato que descarta.
+  const r = await sh('sh', ['-c', `python3 "${ruta}" --ver "${q}" 2>&1`], 180000);
+  const salida = (r.out || '').trim();
+  // las lineas "  OK/NO <id> ..." son el detalle; el ID es la ultima linea sola
+  const lineas = salida.split('\n').map((l) => l.trim()).filter(Boolean);
+  const detalle = lineas.filter((l) => /^(OK|NO)\s/.test(l));
+  for (const l of detalle) log('  ' + l);
+  const id = lineas.filter((l) => /^[A-Za-z0-9_-]{11}$/.test(l)).pop() || '';
+  if (id) return id;
+  _ultimoError = detalle.length
+    ? 'ningun candidato sirve (todos borrados o sin audio)'
+    : (salida.slice(0, 150) || 'el resolver no devolvio nada (¿yt-dlp?)');
+  return '';
+}
+
+// ---------- URL DIRECTA DE AUDIO (para el <audio> de la PWA) ----------
+// La resuelve EL CELU: la URL de googlevideo queda firmada para la IP que la
+// pidio, asi que solo sirve desde aca. Con ella la PWA usa un <audio> REAL, que
+// sigue sonando cuando la app pasa a segundo plano (un iframe de YouTube se
+// pausa siempre).
+async function resolverUrlDirecta(vid) {
+  if (!vid) return '';
+  const py =
+    `python3 -c 'import sys,yt_dlp;` +
+    `o={"quiet":True,"no_warnings":True,"skip_download":True,` +
+    `"format":"bestaudio[ext=m4a]/bestaudio"};` +
+    `d=yt_dlp.YoutubeDL(o).extract_info("https://www.youtube.com/watch?v="+sys.argv[1],download=False);` +
+    `print(d.get("url") or "")' "${vid}" 2>/dev/null`;
+  const r = await sh('sh', ['-c', py], 90000);
+  return (r.out || '').trim().split('\n')[0] || '';
 }
 
 // ---------- reproducir un pedido ----------
@@ -197,6 +168,16 @@ async function ejecutar(comando, consulta) {
       log('  id resuelto en el celu:', vid);
       reportar('id', true, vid);
       cmd = cmd.replace(/https:\/\/[^"\s]+/, 'https://music.youtube.com/watch?v=' + vid);
+      // URL DIRECTA para el <audio> de la PWA (asi suena en 2do plano).
+      const directa = await resolverUrlDirecta(vid);
+      if (directa) {
+        log('  url directa lista (' + directa.slice(0, 42) + '...)');
+        reportar('directa', true, vid);
+        await pedir('/yt?directo=' + encodeURIComponent(directa), 15000);
+      } else {
+        log('  sin url directa: la PWA usara el iframe (se pausa al minimizar)');
+        reportar('directa', false, vid);
+      }
     } else {
       log('  no pude resolver el id:', _ultimoError || 'sin detalle');
       reportar('id', false, (consulta || '') + ' | ' + (_ultimoError || ''));
