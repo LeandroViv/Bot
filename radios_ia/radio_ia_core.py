@@ -186,9 +186,20 @@ def stream(est):
     with _lock:
         _estado["estacion"] = est
     q = _cola(est)
+    # ANTES del primer bloque real NO se manda nada: un frame de silencio suelto
+    # al principio hace que varios decodificadores tiren "Invalid data". El
+    # primer bloque tarda ~4 min, asi que el reproductor espera.
+    primero = None
+    while primero is None:
+        try:
+            primero = q.get(timeout=30)
+        except queue.Empty:
+            if _estado.get("error"):
+                return
+    yield primero
     while True:
         try:
             yield q.get(timeout=20)
         except queue.Empty:
-            # todavia generando: silencio valido para no cerrar el stream
+            # ya hay audio previo: el silencio es valido y no corta el stream
             yield b"\xff\xfb\x90\x64" + b"\x00" * 413
