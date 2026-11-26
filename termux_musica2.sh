@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux20-estado"
+VER="v2026-11-27-termux21-subshell"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -373,6 +373,15 @@ _reanudar_riplay() {
   timeout 4 input keyevent 126 >/dev/null 2>&1
 }
 
+# Estado COMPARTIDO entre el script y el vigilante. El vigilante corre en un
+# SUBSHELL (`( ... ) &`), asi que NO ve las variables del padre que cambian
+# despues: `MUSICA_DESDE` y `PAUSA_MANUAL` quedaban congeladas en el valor del
+# arranque (vacio/0) -> la condicion de la ventana nunca se cumplia y NUNCA
+# reanudaba. Fue el bug de "se pausa y no vuelve".
+ESTADO_VIGIA="$HOME/.vera_estado"
+_est_set() { printf '%s\n' "$1" > "$ESTADO_VIGIA" 2>/dev/null; }
+_est_get() { cat "$ESTADO_VIGIA" 2>/dev/null; }
+
 # True si RiPlay esta REPRODUCIENDO ahora (lee su MediaSession).
 # Se usa para no mandar play a ciegas y para detectar que el usuario pauso.
 _riplay_sonando() {
@@ -410,8 +419,11 @@ iniciar_vigia() {
       # RiPlay: si esta pausado y no fue el usuario, se reanuda.
       # Ventana: solo dentro de los 10 min de haber puesto un tema, para no
       # revivir musica vieja.
-      if [ "${PAUSA_MANUAL:-0}" != "1" ] && [ -n "${MUSICA_DESDE:-}" ] \
-         && [ $(( $(date +%s) - MUSICA_DESDE )) -lt 600 ]; then
+      # LEE DEL ARCHIVO (no de variables del padre: el subshell no las ve).
+      _ms="$(_est_get)"
+      # "pausa" en el archivo = el usuario pauso a mano: NO reanudar.
+      if [ "$_ms" != "pausa" ] && [ -n "$_ms" ] \
+         && [ $(( $(date +%s) - _ms )) -lt 600 ]; then
         if ! _riplay_sonando; then
           _reanudar_riplay
         fi
@@ -425,8 +437,12 @@ iniciar_vigia() {
 }
 
 # Pausa/reanuda desde el celular (o desde la voz) sin que el vigilante lo pise.
-marcar_pausa_manual() { PAUSA_MANUAL=1; log "   pausa manual: el vigilante no reanuda"; }
-marcar_play_manual()   { PAUSA_MANUAL=0; }
+# PAUSA_MANUAL tambien va al ARCHIVO: el vigilante corre en un subshell y NO ve
+# las variables del padre. Con la variable sola, "pausa" no le llegaba y seguia
+# reanudando (o al reves).
+PAUSA_MANUAL=0
+marcar_pausa_manual() { PAUSA_MANUAL=1; _est_set "pausa"; log "   pausa manual: el vigilante no reanuda"; }
+marcar_play_manual()   { PAUSA_MANUAL=0; _est_set "$(date +%s)"; }
 
 detener_vigia() {
   [ -n "${VIGIA_PID:-}" ] || return 0
@@ -461,7 +477,7 @@ bajar_a_publica() {
   done
   if [ -n "$_ya" ]; then
     log "   ya estaba bajado: $(basename "$_ya")"
-    MUSICA_DESDE=$(date +%s)
+    _est_set "$(date +%s)"
     indexar "$_ya"
     arrancar_riplay "$_ya"
     iniciar_vigia
@@ -503,7 +519,7 @@ bajar_a_publica() {
     return 1
   fi
 
-  MUSICA_DESDE=$(date +%s)
+  _est_set "$(date +%s)"
   indexar "$_ruta"
   log "   listo: $(basename "$_ruta") ($(du -h "$_ruta" 2>/dev/null | cut -f1))"
   arrancar_riplay "$_ruta"
@@ -758,7 +774,7 @@ while true; do
     __parar__|__silencio__)
       log "-> silencio"
       detener_vigia
-      MUSICA_DESDE=""
+      _est_set ""
       parar_reproduccion
       marcar_hecho "$CMD"
       reportar silencio 1 "mpv detenido"
