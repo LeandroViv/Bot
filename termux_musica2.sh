@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux6-real"
+VER="v2026-11-27-termux7-host"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -197,6 +197,21 @@ parar_reproduccion() {
   pkill -f "ffplay .*googlevideo" >/dev/null 2>&1
 }
 
+# RIPLAY COMO HOST (pantalla): abre la app para verla, pero SIN el link del tema.
+# POR QUE SIN LINK: si se abre con `watch?v=`, RiPlay intenta reproducir y pelea
+# el audio con mpv (dos reproductores). Abierta "sola" (launcher) queda de
+# pantalla y el sonido lo sigue emitiendo mpv desde Termux.
+# Se activa con RIPLAY_HOST=1 (apagado por defecto: no hace falta).
+abrir_host_riplay() {
+  [ "${RIPLAY_HOST:-0}" = "1" ] || return 0
+  [ -n "${APP:-}" ] || return 0
+  # Si ya esta al frente, no molestar.
+  dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$APP" && return 0
+  monkey -p "$APP" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
+    || am start -n "$APP/.MainActivity" >/dev/null 2>&1
+  log "   RiPlay abierto como pantalla (el audio sigue en mpv)"
+}
+
 reproducir_termux() {
   CONSULTA="$1"
   VID="$(resolver_id "$CONSULTA")"
@@ -249,6 +264,7 @@ reproducir_termux() {
   if kill -0 "$REPRO_PID" 2>/dev/null; then
     log "   sonando"
     reportar abrir 1 "mpv $VID"
+    abrir_host_riplay
     return 0
   fi
   log "   el reproductor FALLO:"
@@ -310,6 +326,7 @@ if [ "${1:-}" = "--diag" ]; then
     log "  para que suene de fondo:  pkg install mpv"
   fi
   command -v yt-dlp >/dev/null 2>&1 && log "yt-dlp: si" || log "yt-dlp: NO (pip install yt-dlp)"
+  [ "${RIPLAY_HOST:-0}" = "1" ] && log "RiPlay como pantalla: SI (RIPLAY_HOST=1)"     || log "RiPlay como pantalla: no (RIPLAY_HOST=1 para abrirlo)"
   command -v termux-wake-lock >/dev/null 2>&1 && log "wake-lock: si" || log "wake-lock: no (pkg install termux-api)"
   if tiene_permiso_overlay; then
     log "permiso 'Mostrar sobre otras apps': OK"
