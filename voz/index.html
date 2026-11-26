@@ -868,16 +868,15 @@ let _fallosRed=0, _paseAServidor=false;
 // bien audio al 15% de volumen, mientras que el Web Speech del navegador exige
 // hablar fuerte. Se elige con OIDO_MOTOR ("servidor" por defecto en el celu).
 function oidoServidorElegido(){
+  // DEFAULT = NAVEGADOR (Web Speech), por pedido de Leandro. Es instantaneo
+  // (se ve el texto mientras hablas) pero necesita hablar fuerte y depende de
+  // los servidores de Google (si la red falla, tira "network").
+  // El del SERVIDOR (Whisper) queda disponible con el boton y es el que hay que
+  // usar si el del navegador falla: va por nuestra conexion y transcribe al 10%
+  // de volumen.
   try{
-    const m = localStorage.getItem("oido_motor");
-    // DEFAULT = SERVIDOR (Whisper). El Web Speech de Chrome depende de los
-    // servidores de Google y en este celular FALLA por red de forma constante
-    // (medido: 138 "oido error: network" seguidos -> no toma la voz). Whisper
-    // va por nuestra propia conexion y transcribe al 10% de volumen.
-    // Se puede volver al del navegador con el boton (guarda "navegador").
-    if(m === "navegador") return false;
-    return true;
-  }catch(e){ return true; }
+    return localStorage.getItem("oido_motor") === "servidor";
+  }catch(e){ return false; }
 }
 function fijarOidoMotor(m){
   try{ localStorage.setItem("oido_motor", m); }catch(e){}
