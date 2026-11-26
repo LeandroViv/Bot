@@ -3802,6 +3802,14 @@ class Handler(BaseHTTPRequestHandler):
                                  "application/javascript; charset=utf-8")
             except OSError as _ej:
                 self._enviar(404, json.dumps({"error": str(_ej)}))
+        elif ruta == "/ver_resolver.py":
+            # El resolver que corre EN EL CELU (busca el ID con la IP del celu).
+            # Se sirve desde aca para que el script lo baje y no haya que copiarlo.
+            try:
+                with open(os.path.join(BASE_PROYECTO, "ver_resolver.py"), "rb") as _f:
+                    self._enviar(200, _f.read(), "text/x-python; charset=utf-8")
+            except OSError as _ej:
+                self._enviar(404, json.dumps({"error": str(_ej)}))
         elif ruta == "/diag_riplay.sh":
             try:
                 with open(os.path.join(BASE_PROYECTO, "diag_riplay.sh"), "rb") as _f:
@@ -3982,6 +3990,37 @@ class Handler(BaseHTTPRequestHandler):
                                             ensure_ascii=False))
             except Exception as _ee:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ee)[:150]}))
+        elif ruta == "/reporte":
+            # EL CELU REPORTA QUE PASO. Sin esto hay que adivinar: los errores de
+            # `am` y de la app se pierden en el telefono. El script del celu pega
+            # aca en cada paso y el servidor guarda la ultima por tipo.
+            #   GET /reporte?que=<paso>&ok=1|0&detalle=<texto>
+            #   GET /reportes  -> todo lo ultimo que reporto el celu
+            try:
+                from urllib.parse import urlparse as _up2, parse_qs as _pq2
+                _q2 = _pq2(_up2(self.path).query)
+                _dir = os.path.join(BASE_PROYECTO, "voz", "memoria")
+                os.makedirs(_dir, exist_ok=True)
+                _f = os.path.join(_dir, "reportes.json")
+                try:
+                    with open(_f, encoding="utf-8") as _fh:
+                        _rep = json.load(_fh)
+                except (OSError, ValueError):
+                    _rep = {}
+                _que = (_q2.get("que") or [""])[0].strip()
+                if not _que:
+                    self._enviar(200, json.dumps(_rep, ensure_ascii=False))
+                    return
+                _rep[_que] = {
+                    "t": time.time(),
+                    "ok": (_q2.get("ok") or [""])[0] == "1",
+                    "detalle": (_q2.get("detalle") or [""])[0][:400],
+                }
+                with open(_f, "w", encoding="utf-8") as _fh:
+                    json.dump(_rep, _fh, ensure_ascii=False, indent=1)
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _er:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_er)[:200]}))
         elif ruta == "/musica":
             # La COLA de pedidos de musica. El script del celu (Termux) consulta
             # aca cada pocos segundos y ejecuta lo que hay pendiente.

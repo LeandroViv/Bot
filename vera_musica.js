@@ -25,7 +25,7 @@
 const http = require('http');
 const { execFile } = require('child_process');
 
-const VER = 'v2026-11-26-node2-resuelve';
+const VER = 'v2026-11-26-node3-reporta';
 const SERVER = process.env.SERVER || 'https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev';
 const PAQUETE = process.env.PKG || 'it.fast4x.riplay';
 const LATIDO_MS = 15000;      // /micro cada 15 s (para que /audio sepa)
@@ -58,6 +58,14 @@ function sh(cmd, args, timeout = 20000) {
   });
 }
 
+// Reportar al servidor: es la UNICA forma de ver desde aca que paso en el celu
+// (los errores de `am` y de la app no salen del telefono).
+function reportar(que, ok, detalle) {
+  const q = '/reporte?que=' + encodeURIComponent(que) + '&ok=' + (ok ? 1 : 0) +
+            '&detalle=' + encodeURIComponent(String(detalle || '').slice(0, 300));
+  pedir(q, 8000).catch(() => {});
+}
+
 async function detectarApp() {
   const r = await sh('sh', ['-c',
     `pm list packages -3 2>/dev/null | grep -iE "riplay|rimusic|fast4x" | head -1 | cut -d: -f2`]);
@@ -70,25 +78,75 @@ async function detectarApp() {
 // busqueda vuelve SOLO videos de usuarios: RiPlay los abre pero con DURACION 0
 // (no son del catalogo, no puede resolver el stream). Con la IP del celu la
 // busqueda devuelve el catalogo y el tema suena entero.
+// Un ID sirve solo si RiPlay puede resolverlo. RiMusic hace
+// `Environment.song(videoId)` y, SI ESO FALLA, no llama a forcePlay(): la app
+// abre y NO SUENA (es exactamente el sintoma "arranca pero sin sonar").
+// Se comprueba con el mismo endpoint que usa la app (InnerTube player) y con la
+// IP del CELU: desde el datacenter da LOGIN_REQUIRED y no sirve para decidir.
+async function estadoId(vid) {
+  const py =
+    `python3 -c 'import json,sys,urllib.request as u;` +
+    `v=sys.argv[1];` +
+    `b=json.dumps({"context":{"client":{"clientName":"ANDROID_MUSIC",` +
+    `"clientVersion":"7.01.52","androidSdkVersion":30,"hl":"es","gl":"AR",` +
+    `"osName":"Android","osVersion":"11"}},"videoId":v,` +
+    `"contentCheckOk":True,"racyCheckOk":True}).encode();` +
+    `r=u.Request("https://music.youtube.com/youtubei/v1/player?prettyPrint=false",` +
+    `data=b,headers={"Content-Type":"application/json","User-Agent":` +
+    `"com.google.android.apps.youtube.music/7.01.52 (Linux; U; Android 11)"});` +
+    `d=json.loads(u.urlopen(r,timeout=20).read());` +
+    `s=d.get("playabilityStatus",{}).get("status");` +
+    `l=(d.get("videoDetails") or {}).get("lengthSeconds");` +
+    `print(s+" "+str(l))' "${vid}" 2>/dev/null`;
+  const r = await sh('sh', ['-c', py], 30000);
+  return (r.out || '').trim();
+}
+
+// Estados en los que el ID ES MALO (no es del catalogo / no existe).
+const ID_MALO = /^(ERROR|UNPLAYABLE|VIDEO_UNAVAILABLE|LIVE_STREAM_OFFLINE)/;
+// Estados en los que el chequeo NO PUDO DECIDIR (bloqueo por IP, no por el ID).
+// Desde el datacenter TODOS dan LOGIN_REQUIRED: no sirve para descartar.
+const NO_DECIDE = /^(LOGIN_REQUIRED|CONTENT_CHECK_REQUIRED|AGE_VERIFICATION|)$/;
+
+// Los IDs de una busqueda (Music primero). El trabajo pesado lo hace
+// ver_resolver.py: es el MISMO archivo que usa el cliente bash, asi no hay dos
+// implementaciones que se desincronicen.
+async function idsDeBusqueda(q) {
+  const r = await sh('sh', ['-c',
+    `python3 /workspace/ver_resolver.py "${q.replace(/["'`$\\]/g, '')}" 2>/dev/null`],
+    60000);
+  const v = (r.out || '').trim().split('\n')[0];
+  return (v && v.length === 11) ? [v] : [];
+}
+
 async function resolverId(consulta) {
-  const q = String(consulta || '').replace(/["`$]/g, '').trim();
+  const q = String(consulta || '').replace(/["'`$\\]/g, '').trim();
   if (!q) return '';
-  // 1) binario (Termux: pip install yt-dlp lo deja en $PREFIX/bin).
-  let r = await sh('sh', ['-c',
-    `command -v yt-dlp >/dev/null 2>&1 && yt-dlp --no-warnings --quiet ` +
-    `--flat-playlist --skip-download --print "%(id)s" "ytsearch1:${q} audio" ` +
-    `2>/dev/null | head -1`], 45000);
-  let id = (r.out || '').trim().split('\n')[0];
-  if (id) return id;
-  // 2) modulo python (si el binario no esta en el PATH pero el paquete si).
-  r = await sh('sh', ['-c',
-    `python3 -c 'import sys,yt_dlp;` +
-    `o={"quiet":True,"no_warnings":True,"extract_flat":True,"skip_download":True};` +
-    `y=yt_dlp.YoutubeDL(o);` +
-    `r=y.extract_info("ytsearch1:"+sys.argv[1]+" audio",download=False);` +
-    `e=(r.get("entries") or [None])[0];` +
-    `print(e["id"] if e and e.get("id") else "")' "${q}" 2>/dev/null`], 45000);
-  return (r.out || '').trim().split('\n')[0] || '';
+  const ids = await idsDeBusqueda(q);
+  if (!ids.length) {
+    log('  no encontre candidatos para:', q);
+    return '';
+  }
+  // Solo se descarta un ID si el error es DEL ID (UNPLAYABLE/ERROR). Si el
+  // chequeo no pudo decidir (LOGIN_REQUIRED por IP de datacenter), se usa:
+  // descartar todo dejaria sin musica aunque el ID fuera bueno.
+  let primero = '';
+  for (const vid of ids.slice(0, 5)) {
+    const estado = await estadoId(vid);
+    if (/^OK\\s+[1-9]/.test(estado)) {
+      log('  candidato OK:', vid, '(' + estado + ')');
+      return vid;
+    }
+    if (ID_MALO.test(estado)) {
+      log('  candidato descartado:', vid, '(' + estado + ')');
+      continue;
+    }
+    if (!primero) {
+      primero = vid;
+      log('  no pude verificar', vid, '(' + (estado || 'sin respuesta') + ') -> lo uso igual');
+    }
+  }
+  return primero;
 }
 
 // ---------- reproducir un pedido ----------
@@ -111,9 +169,14 @@ async function ejecutar(comando, consulta) {
     const vid = await resolverId(consulta || '');
     if (vid) {
       log('  id resuelto en el celu:', vid);
+      reportar('id', true, vid);
       cmd = cmd.replace(/https:\/\/[^"\s]+/, 'https://music.youtube.com/watch?v=' + vid);
     } else {
       log('  OJO: no pude resolver el id (¿falta yt-dlp?)');
+      reportar('id', false, 'sin id para: ' + (consulta || ''));
+      // NO abro la app con una busqueda: RiPlay abre la lista y queda en 0
+      // (es el "arranca pero sin sonar"). Mejor avisar que abrir en falso.
+      return;
     }
   }
   // TEMA: abrir con el intent. Sin force-stop (no cortar lo que suena).
@@ -129,6 +192,7 @@ async function ejecutar(comando, consulta) {
     const abrio = r.ok || /Starting:|Activity not started|Intent \{/.test(r.out || '');
     if (abrio) {
       log('  formato ' + (i + 1) + ' anduvo');
+      reportar('abrir', true, partes[i].slice(0, 150));
       // ANDROID NO HACE AUTOPLAY: `am start` abre el tema pero EN PAUSA.
       // Hay que mandar play a los 1.5 s (le damos tiempo a la app a cargar).
       // Si es una BUSQUEDA (no un tema directo), hay que TOCAR el primer
@@ -141,6 +205,7 @@ async function ejecutar(comando, consulta) {
       return;
     }
     log('  formato ' + (i + 1) + ' fallo:', (r.out || '').slice(0, 80));
+    reportar('abrir', false, (r.out || '').slice(0, 200));
   }
   log('  NINGUN formato anduvo');
 }
@@ -238,11 +303,15 @@ function escucharSSE() {
         try { d = JSON.parse(linea.slice(6)); } catch (e) { continue; }
         const p = (d.pendientes || [])[0];
         if (p && p.comando) {
-          ejecutar(p.comando, p.consulta || p.titulo || '').then(() => {
-            // marcar hecho (asi no se repite)
-            const q = '/musica?hecho=' + encodeURIComponent(p.comando);
-            pedir(q, 8000);
-          });
+          // OJO: sin .catch(), una promesa rechazada MATA el proceso en Node 15+
+          // (unhandled rejection). Asi se moria el script en el celu y dejaba
+          // de latir sin que se viera ningun error en el server.
+          ejecutar(p.comando, p.consulta || p.titulo || '')
+            .catch((e) => log('  ERROR ejecutando:', (e && e.message) || e))
+            .then(() => {
+              const q = '/musica?hecho=' + encodeURIComponent(p.comando);
+              pedir(q, 8000).catch(() => {});
+            });
         }
       }
     });
@@ -267,6 +336,10 @@ function escucharSSE() {
 // ---------- vigia: reanudar si Android pauso la musica ----------
 // (NO pausa nunca: solo manda play. El silencio es un pedido aparte.)
 async function vigia() {
+  // LATIDO: /musica ya late "musica" del lado del servidor (presencia.json).
+  // Antes el script del node NUNCA tocaba /musica (solo escuchaba el SSE), asi
+  // que desde el servidor no habia forma de saber si el celu estaba vivo.
+  await pedir('/musica', 8000);
   const a = await pedir('/audio', 8000);
   // 1) Vera habla o el micro esta abierto -> la musica SIGUE (nunca se pausa)
   if (a && (a.hablando || a.micro)) {
@@ -284,6 +357,16 @@ async function vigia() {
 }
 
 // ---------- arranque ----------
+// RED DE SEGURIDAD: si algo tira una excepcion que no atajamos, NO queremos que
+// el proceso muera en silencio (el celu dejaba de latir y no habia forma de
+// saber por que). Se loguea y se sigue.
+process.on('unhandledRejection', (e) => {
+  log('EXCEPCION no atajada (sigo):', (e && e.message) || e);
+});
+process.on('uncaughtException', (e) => {
+  log('EXCEPCION no atajada (sigo):', (e && e.message) || e);
+});
+
 (async () => {
   const app = await detectarApp();
   console.log(`== VERA MUSICA (Node) ${VER} ==`);

@@ -8,7 +8,8 @@
 # se caia. Se recrean los symlinks al arranque.
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 for _n in agenda tgbot voz vigilante.sh latido.sh supervisor_voz.sh arrancar.sh \
-          urls.sh podar_charlas.sh reiniciar_voz.sh; do
+          urls.sh podar_charlas.sh reiniciar_voz.sh ver_resolver.py vera_musica.js \
+          termux_musica2.sh; do
   if [ -e "$AQUI/$_n" ] && [ ! -e "/workspace/$_n" ]; then
     ln -s "$AQUI/$_n" "/workspace/$_n" 2>/dev/null
   fi
