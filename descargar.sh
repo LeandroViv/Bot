@@ -35,6 +35,7 @@ echo -n "  servidor: "; curl -s -m 15 -o /dev/null -w "HTTP %{http_code}\n" "$S/
 bajar vera_musica.js    vera_musica.js    5000 || exit 1
 bajar ver_resolver.py   ver_resolver.py   500  || exit 1
 bajar ver_audio_url.py  ver_audio_url.py  300  || exit 1
+bajar ver_bajar.py      ver_bajar.py      300  || exit 1
 # El script de Termux (el que reproduce con mpv) y su resolutor de ID.
 bajar termux_musica2.sh  termux_musica2.sh  3000 || exit 1
 chmod +x termux_musica2.sh 2>/dev/null

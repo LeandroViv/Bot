@@ -3903,6 +3903,12 @@ class Handler(BaseHTTPRequestHandler):
                                  "application/javascript; charset=utf-8")
             except OSError as _ej:
                 self._enviar(404, json.dumps({"error": str(_ej)}))
+        elif ruta == "/ver_bajar.py":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "ver_bajar.py"), "rb") as _f:
+                    self._enviar(200, _f.read(), "text/x-python; charset=utf-8")
+            except OSError as _eb:
+                self._enviar(404, json.dumps({"error": str(_eb)}))
         elif ruta == "/ver_audio_url.py":
             # Resolutor de la URL DIRECTA del audio, para que lo baje/imprima el
             # CELU con su IP (la de googlevideo va firmada para esa IP).

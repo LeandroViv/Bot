@@ -437,6 +437,32 @@ function _coberturaEco(t){
   return hit / w.length;
 }
 
+// RECORTA el eco del COMIENZO y devuelve lo que queda (el pedido real).
+// POR QUE: el ASR pega el eco con el pedido ("hola que tal decime poneme X").
+// Descartar todo perdia el pedido; no descartar nada dejaba pasar el eco.
+// Devuelve "" si no hay eco al comienzo.
+function _sacarEcoInicial(t){
+  const n = _normTxt(t);
+  const d = _normTxt(_dichoReciente);
+  if(!n || !d || !_recienteVoz()) return "";
+  const w = n.split(" ").filter(Boolean);
+  const dw = d.split(" ").filter(Boolean);
+  let k = 0;
+  while(k < w.length && k < dw.length &&
+        (w[k] === dw[k] || _ecoSimilar(w[k], dw[k]))) k++;
+  // 3+ palabras del comienzo son de Vera, y queda algo despues
+  if(k >= 3 && k < w.length) return w.slice(k).join(" ");
+  return "";
+}
+
+// Evalua SOLO el resto de una frase que arranco con eco (sin recursion).
+function _esEcoResto(resto){
+  if(_loDijoElUsuario(resto)) return false;
+  if(_normTxt(resto).split(" ").filter(Boolean).length <= 1) return false;
+  if(_ecoEsUsuario(resto)) return false;
+  return _pEco(resto) > 0.62;
+}
+
 function _esEco(t){
   // VETO PRIMERO DE TODO: si el usuario YA LO DIJO, no es eco aunque Vera lo
   // haya repetido despues. Sin esto, "poneme silencio" -> Vera repite
@@ -464,6 +490,7 @@ function _esEco(t){
   // NUNCA se filtra por esta via (las respuestas cortas son del usuario).
   if(_nEco && _dEco && _nEco.length >= 5 && _dEco.indexOf(_nEco) >= 0
      && _recienteVoz()) return true;
+
   if(_ecoEsUsuario(t)) return false;
   // UMBRAL (goldfish logicos: "P(ECO|audio) > umbral"). 0.62 sale de los casos
   // reales: filtra el eco de 2 palabras y el difuso, sin comerse al usuario.
@@ -1090,6 +1117,14 @@ function armarRec(){
     // toda la frase ya dicha si UNA parte parecia eco ("poneme silencio ...
     // poneme": la segunda parte matcheaba y se perdia la primera). Si es eco se
     // ignora ESTE evento y listo: lo acumulado queda.
+    // ECO PEGADO AL PEDIDO: se recorta el comienzo eco y se sigue con el resto.
+    const _sinEco = _sacarEcoInicial(_todo);
+    if(_sinEco && _sinEco !== _todo){
+      _ecoIgnorados++;
+      log("eco recortado, queda: " + _sinEco);
+      _todo = _sinEco;
+      dichoAcum = _sinEco;
+    }
     if(_esEco(_todo)){ _ecoIgnorados++; return; }
     if(!_turnoUsuarioDesde) _turnoUsuarioDesde=Date.now();   // arrancaste a hablar
     vivo(_conInterino(dichoAcum, _inter));

@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux14-formato"
+VER="v2026-11-27-termux15-py"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -243,21 +243,20 @@ DL_PID=""
 DL_ESTADO=""
 
 descargar_async() {
-  # $1 = vid, $2 = archivo destino
-  VID_DL="$1"; _dst="$2"
+  # $1 = vid, $2 = carpeta destino
+  VID_DL="$1"; _carpeta="$2"
   DL_ESTADO="$HOME/vera_dl.estado"
   : > "$DL_ESTADO"
-  # OJO: YouTube ahora pide un RUNTIME DE JS para resolver la firma. Sin el,
-  # yt-dlp se queda "pensando" y parece colgado (no imprime porcentaje nunca).
-  # Se le pasa deno si esta, y se fuerza el cliente de Android (el que usa la
-  # app real) para que no dependa de la web.
-  _js=""
-  command -v deno >/dev/null 2>&1 && _js="--js-runtimes deno"
-  nohup timeout 300 yt-dlp --no-warnings --no-playlist --newline \
-    --socket-timeout 15 --retries 2 --no-part \
-    $_js --extractor-args "youtube:player_client=android,web" \
-    -f "ba/b" \
-    -o "$_dst" "https://www.youtube.com/watch?v=$VID_DL" \
+  # PYTHON, NO EL CLI: el CLI de yt-dlp en Termux se CUELGA resolviendo la firma
+  # ("Downloading web player API JSON" y ahi queda). La misma libreria por Python,
+  # con los parametros que ya usa ver_audio_url.py (el que alimenta a mpv y SI
+  # funciona), descarga bien.
+  _py="$HOME/ver_bajar.py"
+  if [ ! -f "$_py" ]; then
+    _d="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+    [ -f "$_d/ver_bajar.py" ] && _py="$_d/ver_bajar.py"
+  fi
+  nohup timeout 300 python3 "$_py" "$VID_DL" "$_carpeta" \
     >"$HOME/vera_dl.log" 2>&1 &
   DL_PID=$!
   echo "bajando" > "$DL_ESTADO"
@@ -287,7 +286,8 @@ descarga_terminada() {
 bajar_a_publica() {
   # $1 = consulta. Baja a /sdcard/Music en SEGUNDO PLANO y avisa el estado.
   CONSULTA="$1"
-  command -v yt-dlp >/dev/null 2>&1 || { log "   falta yt-dlp"; return 1; }
+  command -v yt-dlp >/dev/null 2>&1 || true
+  command -v python3 >/dev/null 2>&1 || { log "   falta python3"; return 1; }
   VID="$(resolver_id "$CONSULTA")"
   [ -z "$VID" ] && { log "   no encontre el tema"; return 1; }
   log "   id: $VID"
@@ -301,16 +301,14 @@ bajar_a_publica() {
     return 1
   fi
 
-  # Sin extension fija: yt-dlp decide segun el formato real y despues remuxea a
-  # m4a. Forzar [ext=m4a] fallaba con "Requested format is not available"
-  # (medido: ese video no tiene m4a).
-  _f="$_dir/vera_$VID"
+  # Ya bajado? (el archivo puede tener cualquier extension)
   _ya=""
-  for _c in "$_f.m4a" "$_f.webm" "$_f.mp4" "$_f.opus" "$_f.mka" "$_f"; do
+  for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
+            "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka; do
     [ -s "$_c" ] && { _ya="$_c"; break; }
   done
   if [ -n "$_ya" ]; then
-    log "   ya estaba bajado: $_ya"
+    log "   ya estaba bajado: $(basename "$_ya")"
     indexar "$_ya"
     reportar abrir 1 "riplay-media $VID (ya estaba)"
     return 0
@@ -318,51 +316,40 @@ bajar_a_publica() {
 
   log "   bajando en 2do plano a $_dir ..."
   log "   (podes pedir 'silencio' o cambiar de tema mientras baja)"
-  descargar_async "$VID" "$_f"
+  descargar_async "$VID" "$_dir"
   log "   bajando..."
-  # Espero mirando el progreso, pero SIN bloquear para siempre (tope 300s).
+
   _t0=$(date +%s)
   while ! descarga_terminada; do
-    # Si el ARCHIVO no crecio en 45 s, esta trabado: abortar YA (no esperar 2 min).
-    _sz=$(stat -c%s "$_f" 2>/dev/null || echo 0)
-    if [ "$_sz" = "${_ult_sz:-0}" ]; then
-      _quieto=$(( ${_quieto:-0} + 3 ))
-    else
-      _quieto=0; _ult_sz="$_sz"
-    fi
-    if [ "$_quieto" -ge 45 ]; then
-      log "   sin progreso hace 45s: la aborto"
+    if [ $(( $(date +%s) - _t0 )) -gt 180 ]; then
+      log "   la descarga supero 180s: la aborto"
       kill "$DL_PID" 2>/dev/null; DL_PID=""
-      tail -5 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
-      reportar abrir 0 "sin progreso 45s: $(tail -1 "$HOME/vera_dl.log" 2>/dev/null | cut -c1-110)"
-      return 1
-    fi
-    if [ $(( $(date +%s) - _t0 )) -gt 120 ]; then
-      log "   la descarga supero 120s: la aborto"
-      kill "$DL_PID" 2>/dev/null; DL_PID=""
-      log "   ultimas lineas de yt-dlp:"
-      tail -5 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
-      reportar abrir 0 "descarga abortada (120s): $(tail -1 "$HOME/vera_dl.log" 2>/dev/null | cut -c1-110)"
+      tail -4 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
+      reportar abrir 0 "descarga abortada (180s)"
       return 1
     fi
     sleep 3
   done
 
-  # yt-dlp agrega la extension segun el formato (m4a/webm/...): se busca el real.
-  _real=""
-  for _c in "$_f.m4a" "$_f.webm" "$_f.mp4" "$_f.opus" "$_f.mka" "$_f"; do
-    [ -s "$_c" ] && { _real="$_c"; break; }
-  done
-  if [ -z "$_real" ]; then
+  # Python imprime la RUTA del archivo que bajo (ultima linea del log).
+  _ruta="$(grep -E '^/.*vera_' "$HOME/vera_dl.log" 2>/dev/null | tail -1)"
+  if [ -z "$_ruta" ] || [ ! -s "$_ruta" ]; then
+    # por si el log trae otra cosa: busco el archivo a mano
+    for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
+              "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka; do
+      [ -s "$_c" ] && { _ruta="$_c"; break; }
+    done
+  fi
+
+  if [ -z "$_ruta" ] || [ ! -s "$_ruta" ]; then
     log "   la descarga FALLO:"
     tail -4 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
     reportar abrir 0 "descarga fallo: $(tail -1 "$HOME/vera_dl.log" 2>/dev/null | cut -c1-120)"
     return 1
   fi
-  _f="$_real"
 
-  indexar "$_f"
-  log "   listo: $(basename "$_f") ($(du -h "$_f" 2>/dev/null | cut -f1))"
+  indexar "$_ruta"
+  log "   listo: $(basename "$_ruta") ($(du -h "$_ruta" 2>/dev/null | cut -f1))"
   log "   abri RiPlay > On device y ahi esta"
   reportar abrir 1 "riplay-media $VID"
   return 0
