@@ -3810,6 +3810,16 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, _f.read(), "text/x-python; charset=utf-8")
             except OSError as _ej:
                 self._enviar(404, json.dumps({"error": str(_ej)}))
+        elif ruta == "/descargar.sh":
+            # Descargador robusto para el celu: valida el CONTENIDO (un 502 del
+            # proxy puede llegar como 200 con "Bad Gateway" adentro y Node lo
+            # intenta ejecutar -> SyntaxError).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "descargar.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _ed:
+                self._enviar(404, json.dumps({"error": str(_ed)}))
         elif ruta == "/diag_riplay.sh":
             try:
                 with open(os.path.join(BASE_PROYECTO, "diag_riplay.sh"), "rb") as _f:

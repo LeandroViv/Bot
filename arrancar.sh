@@ -9,7 +9,7 @@
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 for _n in agenda tgbot voz vigilante.sh latido.sh supervisor_voz.sh arrancar.sh \
           urls.sh podar_charlas.sh reiniciar_voz.sh ver_resolver.py vera_musica.js \
-          termux_musica2.sh; do
+          termux_musica2.sh ollama2; do
   if [ -e "$AQUI/$_n" ] && [ ! -e "/workspace/$_n" ]; then
     ln -s "$AQUI/$_n" "/workspace/$_n" 2>/dev/null
   fi
@@ -37,6 +37,9 @@ if ! curl -s -m 3 http://127.0.0.1:12000/salud >/dev/null 2>&1; then
 fi
 
 # 4) Voz (12001) — via SUPERVISOR, que la revive sola si se cae.
+#    NOTA: si el sandbox se PAUSA (Bad Gateway / 502), no hay proceso adentro
+#    que pueda hacer nada: hace falta el cronjob EXTERNO pegandole a /ping.
+#    Ver `reinstalar/cron_ping.md`.
 if ! curl -s -m 3 http://127.0.0.1:12001/salud >/dev/null 2>&1; then
   if ! pgrep -f 'supervisor_voz.sh' >/dev/null; then
     echo "levantando supervisor de voz…" >> "$LOG"
