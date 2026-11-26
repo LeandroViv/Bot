@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux10-media"
+VER="v2026-11-27-termux11-nohang"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -236,8 +236,42 @@ indexar() {
     -d "file://$_f" >/dev/null 2>&1
 }
 
+# DESCARGA EN SEGUNDO PLANO: si se hace en primer plano, el bucle NO puede
+# atender "silencio" ni otro pedido mientras baja (medido: se "cuelga").
+# Se lanza con nohup, se escribe un archivo de estado y el bucle sigue vivo.
+DL_PID=""
+DL_ESTADO=""
+
+descargar_async() {
+  # $1 = vid, $2 = archivo destino
+  VID_DL="$1"; _dst="$2"
+  DL_ESTADO="$HOME/vera_dl.estado"
+  : > "$DL_ESTADO"
+  nohup timeout 300 yt-dlp --no-warnings --no-playlist --newline \
+    --socket-timeout 15 --retries 3 --no-part \
+    -f "bestaudio[ext=m4a]/bestaudio" \
+    -o "$_dst" "https://www.youtube.com/watch?v=$VID_DL" \
+    >"$HOME/vera_dl.log" 2>&1 &
+  DL_PID=$!
+  echo "bajando" > "$DL_ESTADO"
+}
+
+descarga_terminada() {
+  [ -n "${DL_PID:-}" ] || return 0
+  if kill -0 "$DL_PID" 2>/dev/null; then
+    # sigue bajando: muestro el % del log
+    _pct=$(grep -oE '[0-9]+\.[0-9]%' "$HOME/vera_dl.log" 2>/dev/null | tail -1)
+    [ -n "$_pct" ] && log "   ... bajando $_pct"
+    return 1
+  fi
+  wait "$DL_PID" 2>/dev/null; _rc=$?
+  DL_PID=""
+  echo "listo" > "$DL_ESTADO"
+  return 0
+}
+
 bajar_a_publica() {
-  # $1 = consulta. Deja el archivo en /sdcard/Music y lo indexa.
+  # $1 = consulta. Baja a /sdcard/Music en SEGUNDO PLANO y avisa el estado.
   CONSULTA="$1"
   command -v yt-dlp >/dev/null 2>&1 || { log "   falta yt-dlp"; return 1; }
   VID="$(resolver_id "$CONSULTA")"
@@ -249,25 +283,43 @@ bajar_a_publica() {
   if [ -z "$_dir" ]; then
     log "   NO tengo acceso a /sdcard/Music"
     log "   corre una vez:  termux-setup-storage"
-    reportar abrir 0 "sin acceso a /sdcard/Music (termux-setup-storage)"
+    reportar abrir 0 "sin acceso a /sdcard/Music"
     return 1
   fi
 
   _f="$_dir/vera_$VID.m4a"
-  if [ ! -s "$_f" ]; then
-    log "   bajando a $_dir ..."
-    yt-dlp --no-warnings --no-playlist -f "bestaudio[ext=m4a]/bestaudio" \
-      -o "$_f" "https://www.youtube.com/watch?v=$VID" >"$HOME/vera_dl.log" 2>&1
+  if [ -s "$_f" ]; then
+    log "   ya estaba bajado: $_f"
+    indexar "$_f"
+    reportar abrir 1 "riplay-media $VID (ya estaba)"
+    return 0
   fi
+
+  log "   bajando en 2do plano a $_dir ..."
+  log "   (podes pedir 'silencio' o cambiar de tema mientras baja)"
+  descargar_async "$VID" "$_f"
+  log "   bajando..."
+  # Espero mirando el progreso, pero SIN bloquear para siempre (tope 300s).
+  _t0=$(date +%s)
+  while ! descarga_terminada; do
+    if [ $(( $(date +%s) - _t0 )) -gt 300 ]; then
+      log "   la descarga supero 300s: abortada"
+      kill "$DL_PID" 2>/dev/null; DL_PID=""
+      reportar abrir 0 "descarga abortada (300s)"
+      return 1
+    fi
+    sleep 3
+  done
+
   if [ ! -s "$_f" ]; then
     log "   la descarga FALLO:"
-    tail -2 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
-    reportar abrir 0 "descarga fallo"
+    tail -4 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
+    reportar abrir 0 "descarga fallo: $(tail -1 "$HOME/vera_dl.log" 2>/dev/null | cut -c1-120)"
     return 1
   fi
 
   indexar "$_f"
-  log "   listo: $_f"
+  log "   listo: $(basename "$_f") ($(du -h "$_f" 2>/dev/null | cut -f1))"
   log "   abri RiPlay > On device y ahi esta"
   reportar abrir 1 "riplay-media $VID"
   return 0
