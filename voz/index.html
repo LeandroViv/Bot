@@ -2092,6 +2092,14 @@ setInterval(()=>{
         fetch("/directa_pedido?v=" + encodeURIComponent(p.id)).catch(()=>{});
         log("PIDO url directa al celu para " + p.id);
         setTimeout(()=>{ _pediDirecta=false; }, 20000);
+        // RESPALDO: si en 4 s el celu no mando la URL, suena igual con el iframe
+        // (se pausa al minimizar, pero es mejor que silencio).
+        setTimeout(()=>{
+          if(_auUrl) return;                    // ya llego la directa
+          if(!ytPlayer||!ytPlayer.loadVideoById){ try{ crearPlayerYT(); }catch(e){} }
+          if(p.id!==ytUltimoId){ log("respaldo: uso el iframe"); ytPoner(p.id); }
+        }, 4000);
+        return;                                 // espero; no abro el iframe ya
       }
       if(!ytPlayer||!ytPlayer.loadVideoById){ try{ crearPlayerYT(); }catch(e){} }
       if(p.id!==ytUltimoId) ytPoner(p.id);

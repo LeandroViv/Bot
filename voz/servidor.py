@@ -212,8 +212,11 @@ def _musica_encolar_seguro(texto):
             # de Termux y suenan en RiPlay, que TIENE servicio de media propio y
             # sigue en segundo plano. "pwa" usa el <audio> de esta pagina.
             # Decision de Leandro: "si RiPlay termux vamos con eso".
-            _modo_rep = os.environ.get("MUSICA_MODO", "riplay").strip().lower()
-            if _modo_rep != "pwa":
+            # DEFAULT = pwa: el audio sale de la PROPIA app (el <audio>), que es
+            # el plan original y el unico que conocemos que puede sonar de fondo
+            # dentro de la app del agente. "riplay" queda como alternativa.
+            _modo_rep = os.environ.get("MUSICA_MODO", "pwa").strip().lower()
+            if _modo_rep == "riplay":
                 _pwa_viva = False
             if _pwa_viva:
                 try:
@@ -223,6 +226,17 @@ def _musica_encolar_seguro(texto):
                         timeout=40)
                     _d = json.loads(_r.read().decode())
                     if _d.get("id"):
+                        # PEDIR LA URL DIRECTA YA: la PWA necesita reproducir con
+                        # `<audio>` (el iframe se pausa al minimizar). La resuelve
+                        # el CELU; se deja anotado el pedido aca mismo para que el
+                        # cliente lo vea al instante (sin esperar a que la PWA
+                        # pregunte).
+                        try:
+                            import time as _tdq
+                            _DIR_PEDIDO.update({"video_id": _d["id"],
+                                                "ts": _tdq.time()})
+                        except Exception:  # noqa: BLE001
+                            pass
                         return ("Dale, ahi va."), True
                 except Exception as _epwa:  # noqa: BLE001
                     print("  [pwa tema] %r" % (_epwa,))
@@ -3932,7 +3946,7 @@ class Handler(BaseHTTPRequestHandler):
                          # modo: si es "riplay", el tema lo toca RiPlay y la PWA
                          # NO tiene que reproducir (si no, suenan los dos).
                          "modo": os.environ.get("MUSICA_MODO",
-                                                "riplay").strip().lower()},
+                                                "pwa").strip().lower()},
                         ensure_ascii=False))
                     return
                 # URL DIRECTA DE AUDIO: la resuelve EL CELU (su IP) y la manda
