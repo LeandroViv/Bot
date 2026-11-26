@@ -261,7 +261,7 @@ let _interrumpido=false;   // el usuario me interrumpio en este turno
 // preciso que la sordera por tiempo (que o te come lo que decis, o deja pasar eco).
 let _dichoReciente="";      // lo ultimo que dijo Vera (dentro de la ventana)
 let _dichoMarca=0;          // cuando lo dijo (para la ventana de tiempo)
-const ECO_VENTANA_MS=4000;  // solo cuenta lo dicho en los ultimos 4s
+const ECO_VENTANA_MS=6000;  // 4s era corto: el ASR tarda en transcribir
 
 // LO QUE DIJO EL USUARIO, para no tratar como "eco de Vera" una frase que el
 // dijo PRIMERO. Caso real: pedis "poneme silencio", Vera contesta "Poneme
@@ -286,8 +286,23 @@ function _loDijoElUsuario(t){
   const hit=w.filter(x=>dW.some(d=>_ecoSimilar(x,d))).length;
   return (hit / w.length) >= 0.75;
 }
+// SIN ACENTOS: el ASR transcribe distinto cada vez ("cómo" / "como",
+// "andás" / "andas"). Comparando con acentos, el eco NO matchea y se cuela
+// (medido: el eco del saludo "hola que tal" pasaba justamente por esto).
+// SIN ACENTOS, con TABLA EXPLICITA. `normalize("NFD")` + quitar marcas dejo
+// residuos en el Chromium de Android ("cómo" -> "cc mo"): el caracter combinante
+// se borraba pero la vocal quedaba partida. Una tabla es predecible.
+const _ACENTOS={"á":"a","é":"e","í":"i","ó":"o","ú":"u","ü":"u","ñ":"n",
+                "à":"a","è":"e","ì":"i","ò":"o","ù":"u","â":"a","ê":"e",
+                "î":"i","ô":"o","û":"u","ä":"a","ë":"e","ï":"i","ö":"o"};
 function _normTxt(t){
-  return (t||"").toLowerCase().replace(/[^a-z0-9áéíóúñü ]/g," ").replace(/\s+/g," ").trim();
+  // replace GLOBAL con tabla: el bucle `for...of` sobre code points dejaba
+  // residuos ("cómo" -> "c mo"). Un replace de una pasada es predecible.
+  let o=(t||"").toLowerCase();
+  o=o.replace(/[áàâä]/g,"a").replace(/[éèêë]/g,"e")
+       .replace(/[íìîï]/g,"i").replace(/[óòôö]/g,"o")
+       .replace(/[úùûü]/g,"u").replace(/ñ/g,"n");
+  return o.replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 }
 function _anotarDicho(t){
   const n=_normTxt(t); if(!n) return;
@@ -445,7 +460,9 @@ function _esEco(t){
   // del usuario"). Se comprueba la secuencia, no palabras sueltas.
   const _nEco = _normTxt(t);
   const _dEco = _normTxt(_dichoReciente);
-  if(_nEco && _dEco && _nEco.length >= 6 && _dEco.indexOf(_nEco) >= 0
+  // >=5 caracteres: "como andas" (10) entra, pero un "dale"/"si" (4 o menos)
+  // NUNCA se filtra por esta via (las respuestas cortas son del usuario).
+  if(_nEco && _dEco && _nEco.length >= 5 && _dEco.indexOf(_nEco) >= 0
      && _recienteVoz()) return true;
   if(_ecoEsUsuario(t)) return false;
   // UMBRAL (goldfish logicos: "P(ECO|audio) > umbral"). 0.62 sale de los casos
@@ -859,7 +876,16 @@ function _hablandoOn(){
   if(hablando) return;
   hablando=true; pintar("hablando","hablando…");
 }
-function _hablandoOff(){ hablando=false; }
+function _hablandoOff(){
+  hablando=false;
+  // EL ECO LLEGA DESPUES DE HABLAR, no durante. La ventana de eco se reinicia
+  // con la marca de la ULTIMA anotacion, que puede ser de hace rato si la frase
+  // fue larga. Al terminar de hablar se renueva la marca: asi lo que diga el ASR
+  // en los segundos siguientes se compara contra lo que Vera acaba de decir.
+  // (Sin esto, el eco del saludo "hola que tal" se colaba: llegaba fuera de la
+  // ventana de 4+2 s porque el saludo tarda en decirse.)
+  _dichoMarca = Date.now();
+}
 // ---- BARGE-IN ----
 // OJO (error repetido): NO se puede pedir `getUserMedia` APARTE para medir
 // volumen -> LE ROBA EL MICRO al reconocimiento (Web Speech) -> "falla en
