@@ -300,6 +300,11 @@ _YT_PEND = {"id": None, "titulo": None, "directo": None, "ts": 0.0}
 # LATIDO DE LA PWA: se actualiza cada vez que la pagina pide /yt?estado=1 (cada
 # 3 s mientras esta abierta). Sirve para saber si PUEDE reproducir antes de
 # prometer musica (y para preferir el reproductor interno sobre RiPlay).
+# PEDIDO DE URL DIRECTA: la PWA necesita la URL del audio para usar el <audio>
+# (el iframe se pausa al minimizar). El sandbox NO puede resolverla: la de
+# googlevideo queda firmada para la IP que la pidio. La resuelve el CELU.
+_DIR_PEDIDO = {"video_id": None, "ts": 0.0}
+
 _PWA_VIDA = {"ts": 0.0}
 _PWA_FRESCO = 15.0
 
@@ -4320,6 +4325,24 @@ class Handler(BaseHTTPRequestHandler):
             self._enviar(200, json.dumps({"estado": _estado_voz(),
                                           "imitador": _ajustes().get("imitador", 0)},
                                          ensure_ascii=False))
+        elif ruta == "/directa_pedido":
+            #   POST?no: GET /directa_pedido            -> que hay que resolver
+            #            GET /directa_pedido?v=<id>      -> pido que lo resuelvan
+            try:
+                from urllib.parse import urlparse as _ud, parse_qs as _qd
+                _qd_ = _qd(_ud(self.path).query)
+                _v = (_qd_.get("v") or [""])[0].strip()
+                import time as _tdd
+                if _v:
+                    _DIR_PEDIDO.update({"video_id": _v, "ts": _tdd.time()})
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                _fresco = (_tdd.time() - float(_DIR_PEDIDO.get("ts") or 0)) < 180
+                self._enviar(200, json.dumps({
+                    "video_id": _DIR_PEDIDO.get("video_id") if _fresco else None
+                }))
+            except Exception as _ed2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ed2)[:150]}))
         elif ruta == "/version_pwa":
             # Marca de version del HTML, para saber si el celu tiene el codigo
             # nuevo o una copia vieja (el cache del navegador es dificil de ver

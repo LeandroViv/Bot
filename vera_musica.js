@@ -342,11 +342,33 @@ function escucharSSE() {
 
 // ---------- vigia: reanudar si Android pauso la musica ----------
 // (NO pausa nunca: solo manda play. El silencio es un pedido aparte.)
+// PEDIDOS DE URL DIRECTA: si la PWA pide el tema por VOZ (no por el cliente),
+// el servidor no tiene la URL del audio y cae al iframe -> se pausa al
+// minimizar. Este chequeo resuelve esa URL con la IP del celu y se la manda.
+let _ultimoPedidoDir = "";
+async function atenderPedidoDirecto() {
+  const d = await pedir('/directa_pedido', 8000);
+  const vid = d && d.video_id;
+  if (!vid || vid === _ultimoPedidoDir) return;
+  _ultimoPedidoDir = vid;
+  log('pedido de url directa para', vid);
+  const url = await resolverUrlDirecta(vid);
+  if (url) {
+    log('  url directa resuelta, la mando al server');
+    reportar('directa', true, vid);
+    await pedir('/yt?directo=' + encodeURIComponent(url), 15000);
+  } else {
+    log('  NO pude resolver la url directa de', vid);
+    reportar('directa', false, vid);
+  }
+}
+
 async function vigia() {
   // LATIDO: /musica ya late "musica" del lado del servidor (presencia.json).
   // Antes el script del node NUNCA tocaba /musica (solo escuchaba el SSE), asi
   // que desde el servidor no habia forma de saber si el celu estaba vivo.
   await pedir('/musica', 8000);
+  try{ await atenderPedidoDirecto(); }catch(e){}
   const a = await pedir('/audio', 8000);
   // 1) Vera habla o el micro esta abierto -> la musica SIGUE (nunca se pausa)
   if (a && (a.hablando || a.micro)) {

@@ -1977,6 +1977,8 @@ function _mediaSesion(on, titulo){
 // directa (la resolvio el celu). Si no, se cae al iframe de YouTube.
 const auTema = document.getElementById("auTema");
 let _auUrl = "";
+// Marca para no pedir la URL directa en bucle cada 3 s.
+let _pediDirecta = false;
 
 function ponerTemaDirecto(url){
   if(!auTema || !url){ log("AUDIO: no hay elemento o url"); return false; }
@@ -2074,6 +2076,16 @@ setInterval(()=>{
       return;
     }
     if(p&&p.id){
+      // SIN URL DIRECTA: se la pido al CELU (el unico que puede resolverla, la
+      // de googlevideo queda firmada para su IP). Mientras tanto uso el iframe.
+      // Sin esto, un tema pedido por VOZ quedaba solo en iframe y se pausaba al
+      // minimizar (era el bug: el "directo" solo lo ponia el cliente Node).
+      if(!p.directo && !_pediDirecta){
+        _pediDirecta = true;
+        fetch("/directa_pedido?v=" + encodeURIComponent(p.id)).catch(()=>{});
+        log("PIDO url directa al celu para " + p.id);
+        setTimeout(()=>{ _pediDirecta=false; }, 20000);
+      }
       if(!ytPlayer||!ytPlayer.loadVideoById){ try{ crearPlayerYT(); }catch(e){} }
       if(p.id!==ytUltimoId) ytPoner(p.id);
     }else{
