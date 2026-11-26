@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux8-riplayfile"
+VER="v2026-11-27-termux9-mpv"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -197,80 +197,7 @@ parar_reproduccion() {
   pkill -f "ffplay .*googlevideo" >/dev/null 2>&1
 }
 
-# RIPLAY COMO HOST (pantalla): abre la app para verla, pero SIN el link del tema.
-# POR QUE SIN LINK: si se abre con `watch?v=`, RiPlay intenta reproducir y pelea
-# el audio con mpv (dos reproductores). Abierta "sola" (launcher) queda de
-# pantalla y el sonido lo sigue emitiendo mpv desde Termux.
-# Se activa con RIPLAY_HOST=1 (apagado por defecto: no hace falta).
-abrir_host_riplay() {
-  [ "${RIPLAY_HOST:-0}" = "1" ] || return 0
-  [ -n "${APP:-}" ] || return 0
-  # Si ya esta al frente, no molestar.
-  dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$APP" && return 0
-  monkey -p "$APP" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 \
-    || am start -n "$APP/.MainActivity" >/dev/null 2>&1
-  log "   RiPlay abierto como pantalla (el audio sigue en mpv)"
-}
 
-# RIPLAY REPRODUCE EL ARCHIVO: Termux lo BAJA (yt-dlp) y RiPlay lo TOCA.
-# POR QUE PUEDE ANDAR: al ser un ARCHIVO LOCAL, RiPlay usa su propio servicio de
-# media (background playback real) y no depende de Piped ni del catalogo ni de
-# una URL firmada. Termux solo prepara el archivo.
-# Requiere: yt-dlp + ffmpeg en Termux (ffmpeg para extraer el audio).
-DIR_MUSICA="${HOME:-.}/vera_musica"
-
-reproducir_con_riplay() {
-  CONSULTA="$1"
-  [ -n "${APP:-}" ] || { log "   no hay RiPlay"; return 1; }
-  command -v yt-dlp >/dev/null 2>&1 || { log "   falta yt-dlp"; return 1; }
-
-  VID="$(resolver_id "$CONSULTA")"
-  [ -z "$VID" ] && { log "   no encontre el tema"; reportar id 0 "$CONSULTA"; return 1; }
-  log "   id: $VID"
-  reportar id 1 "$VID"
-
-  mkdir -p "$DIR_MUSICA" 2>/dev/null
-  _f="$DIR_MUSICA/$VID.m4a"
-  # Si ya esta bajado, se reusa (no gasta datos).
-  if [ ! -s "$_f" ]; then
-    log "   bajando el audio (yt-dlp)..."
-    # --no-playlist: solo ese tema. Formato m4a (RiPlay lo toca nativo).
-    # extractor-args android: usa el cliente de Android (la IP del celu).
-    if ! yt-dlp --no-warnings --no-playlist \
-         -f "bestaudio[ext=m4a]/bestaudio" --extract-audio --audio-format mp4 \
-         -o "$_f" "https://www.youtube.com/watch?v=$VID" >"$DIR_MUSICA/dl.log" 2>&1; then
-      # respaldo: sin re-encode (a veces ffmpeg falla en Termux)
-      yt-dlp --no-warnings --no-playlist -f "bestaudio[ext=m4a]" \
-        -o "$_f" "https://www.youtube.com/watch?v=$VID" >>"$DIR_MUSICA/dl.log" 2>&1
-    fi
-  fi
-
-  if [ ! -s "$_f" ]; then
-    log "   la descarga FALLO:"
-    tail -3 "$DIR_MUSICA/dl.log" 2>/dev/null | sed 's/^/      /'
-    reportar abrir 0 "descarga fallo: $(tail -1 "$DIR_MUSICA/dl.log" 2>/dev/null | cut -c1-120)"
-    return 1
-  fi
-  log "   archivo listo: $(du -h "$_f" 2>/dev/null | cut -f1)"
-
-  parar_reproduccion
-  termux_despertar
-  # Abrir el ARCHIVO en RiPlay. termux-open usa el FileProvider de Termux (lo
-  # correcto en Android 7+: un file:// crudo da FileUriExposedException).
-  if command -v termux-open >/dev/null 2>&1; then
-    termux-open --content-type audio/mp4 "$_f" >/dev/null 2>&1
-  else
-    am start -a android.intent.action.VIEW -d "file://$_f" -t "audio/mp4" \
-      -p "$APP" >/dev/null 2>&1
-  fi
-  sleep 3
-  am start -a android.intent.action.VIEW -d "file://$_f" -t "audio/mp4" \
-    -p "$APP" >/dev/null 2>&1 || true
-  log "   RiPlay deberia estar tocando el archivo"
-  reportar abrir 1 "riplay-archivo $VID"
-  # mpv en paralelo NO: se pisarian. Se deja que suene RiPlay.
-  return 0
-}
 
 reproducir_termux() {
   CONSULTA="$1"
@@ -324,7 +251,6 @@ reproducir_termux() {
   if kill -0 "$REPRO_PID" 2>/dev/null; then
     log "   sonando"
     reportar abrir 1 "mpv $VID"
-    abrir_host_riplay
     return 0
   fi
   log "   el reproductor FALLO:"
@@ -504,22 +430,18 @@ while true; do
       ;;
     *)
       log "-> ${CONSULTA:-pedido}"
-      # ---- QUIEN REPRODUCE ----
-      # REPRODUCTOR=riplay (default): Termux baja el ARCHIVO y lo toca RiPlay,
-      #   que tiene su propio servicio de media -> sigue en 2do plano.
-      # REPRODUCTOR=mpv: mpv emite el audio desde Termux (proceso del sistema).
-      if [ "${REPRODUCTOR:-riplay}" = "mpv" ]; then
-        _ok_rep=0
-        reproducir_termux "$CONSULTA" && _ok_rep=1
-      else
-        _ok_rep=0
-        reproducir_con_riplay "$CONSULTA" && _ok_rep=1
-        # si RiPlay falla, NO se deja al usuario sin musica: se prueba mpv
-        if [ "$_ok_rep" = "0" ]; then
-          log "   RiPlay no pudo: pruebo mpv"
-          reproducir_termux "$CONSULTA" && _ok_rep=1
-        fi
-      fi
+      # ---- QUIEN REPRODUCE: mpv (UNICO CAMINO) ----
+      # mpv emite el audio desde Termux: es un proceso del sistema, no depende de
+      # ninguna app de Android, asi que minimizar o cambiar de app NO lo pausa.
+      #
+      # POR QUE NO RIPLAY: se probo bajar el archivo y abrirlo en RiPlay y NO
+      # FUNCIONA. Verificado en su AndroidManifest: RiPlay NO declara
+      # mimeType="audio/*" ni scheme="file"/"content", y su MainActivity solo
+      # entiende links de YouTube ("watch"/"youtu.be"). Al abrirle un archivo
+      # Android muestra el selector de apps y RiPlay no aparece. No se puede
+      # arreglar desde afuera.
+      _ok_rep=0
+      reproducir_termux "$CONSULTA" && _ok_rep=1
       if [ "$_ok_rep" = "1" ]; then
         marcar_hecho "$CMD"
         FALLOS_SEGUIDOS=0
