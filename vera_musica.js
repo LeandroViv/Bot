@@ -71,10 +71,23 @@ async function detectarApp() {
 // (no son del catalogo, no puede resolver el stream). Con la IP del celu la
 // busqueda devuelve el catalogo y el tema suena entero.
 async function resolverId(consulta) {
-  const r = await sh('sh', ['-c',
-    `yt-dlp --no-warnings --quiet --flat-playlist --skip-download ` +
-    `--print "%(id)s" "ytsearch1:${consulta.replace(/"/g, '')} audio" 2>/dev/null | head -1`],
-    45000);
+  const q = String(consulta || '').replace(/["`$]/g, '').trim();
+  if (!q) return '';
+  // 1) binario (Termux: pip install yt-dlp lo deja en $PREFIX/bin).
+  let r = await sh('sh', ['-c',
+    `command -v yt-dlp >/dev/null 2>&1 && yt-dlp --no-warnings --quiet ` +
+    `--flat-playlist --skip-download --print "%(id)s" "ytsearch1:${q} audio" ` +
+    `2>/dev/null | head -1`], 45000);
+  let id = (r.out || '').trim().split('\n')[0];
+  if (id) return id;
+  // 2) modulo python (si el binario no esta en el PATH pero el paquete si).
+  r = await sh('sh', ['-c',
+    `python3 -c 'import sys,yt_dlp;` +
+    `o={"quiet":True,"no_warnings":True,"extract_flat":True,"skip_download":True};` +
+    `y=yt_dlp.YoutubeDL(o);` +
+    `r=y.extract_info("ytsearch1:"+sys.argv[1]+" audio",download=False);` +
+    `e=(r.get("entries") or [None])[0];` +
+    `print(e["id"] if e and e.get("id") else "")' "${q}" 2>/dev/null`], 45000);
   return (r.out || '').trim().split('\n')[0] || '';
 }
 

@@ -102,10 +102,32 @@ probar_formatos() {
 # ahi nunca va a arrancar solo.
 resolver_id() {
   CONSULTA="$1"
-  command -v yt-dlp >/dev/null 2>&1 || return 1
-  # Music primero (catalogo); respaldo youtube.com. Filtra duracion 0 / streams.
-  yt-dlp --no-warnings --quiet --flat-playlist --skip-download \
-    --print "%(id)s" "ytsearch1:${CONSULTA} audio" 2>/dev/null | head -1
+  # 1) binario (es lo que suele haber en Termux: pip install yt-dlp lo deja en
+  #    $PREFIX/bin, que SI esta en el PATH).
+  if command -v yt-dlp >/dev/null 2>&1; then
+    yt-dlp --no-warnings --quiet --flat-playlist --skip-download \
+      --print "%(id)s" "ytsearch1:${CONSULTA} audio" 2>/dev/null | head -1
+    return 0
+  fi
+  # 2) modulo python (si el binario no esta en el PATH pero el paquete si).
+  command -v python3 >/dev/null 2>&1 || return 1
+  python3 - "$CONSULTA" <<'PY' 2>/dev/null
+import sys
+try:
+    import yt_dlp
+except ImportError:
+    sys.exit(1)
+o = {"quiet": True, "no_warnings": True, "extract_flat": True,
+     "skip_download": True}
+try:
+    with yt_dlp.YoutubeDL(o) as y:
+        r = y.extract_info("ytsearch1:%s audio" % sys.argv[1], download=False)
+    e = (r.get("entries") or [None])[0]
+    if e and e.get("id"):
+        print(e["id"])
+except Exception:
+    sys.exit(1)
+PY
 }
 
 # ---------- mandar PLAY despues de abrir ----------
