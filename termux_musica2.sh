@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-riplay10-fondo"
+VER="v2026-11-27-termux1"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -124,6 +124,13 @@ resolver_id() {
   return 1
 }
 
+
+# URL DIRECTA del audio, resuelta ACA (la de googlevideo va firmada para esta IP).
+url_audio() {
+  command -v python3 >/dev/null 2>&1 || return 1
+  python3 /workspace/ver_audio_url.py "$1" 2>/dev/null
+}
+
 # ---------- mandar PLAY despues de abrir ----------
 # `am start` abre el tema EN PAUSA: Android no hace autoplay desde un intent.
 # Se insiste unos segundos (la app puede tardar en estar lista) por 3 vias:
@@ -151,6 +158,72 @@ tocar_primer_resultado() {
   input keyevent KEYCODE_DPAD_CENTER >/dev/null 2>&1
   sleep 3
   mandar_play
+}
+
+# ---------- REPRODUCIR CON TERMUX (mpv/ffplay) ----------
+# POR QUE: el sonido lo emite TERMUX, no una app de Android ni la PWA. Un proceso
+# de Termux NO pertenece al ciclo de vida de la app: minimizar la app del agente,
+# abrir otra app o apagar la pantalla NO lo pausa (a diferencia de un <audio> o
+# de un iframe). Es la forma mas robusta de que suene "de fondo".
+#
+# Se usa la URL DIRECTA del audio (resuelta ACA, con la IP del celu: la de
+# googlevideo queda firmada para esta IP, por eso la resuelve el telefono).
+# Orden de preferencia: mpv (mejor, soporta seek) -> ffplay -> RiPlay.
+REPRO_PID=""
+
+termux_despertar() {
+  # Sin esto Android puede dormir la CPU al apagar la pantalla y el audio corta.
+  command -v termux-wake-lock >/dev/null 2>&1 && termux-wake-lock >/dev/null 2>&1
+}
+
+parar_reproduccion() {
+  if [ -n "${REPRO_PID:-}" ]; then
+    kill "$REPRO_PID" >/dev/null 2>&1
+    wait "$REPRO_PID" 2>/dev/null
+    REPRO_PID=""
+  fi
+  # por si quedo un mpv/ffplay huerfano de otra corrida
+  pkill -f "mpv .*googlevideo" >/dev/null 2>&1
+  pkill -f "ffplay .*googlevideo" >/dev/null 2>&1
+}
+
+reproducir_termux() {
+  CONSULTA="$1"
+  VID="$(resolver_id "$CONSULTA")"
+  if [ -z "$VID" ]; then
+    log "   no pude resolver el id (¿yt-dlp?)"
+    reportar id 0 "$CONSULTA"
+    return 1
+  fi
+  log "   id resuelto en el celu: $VID"
+  reportar id 1 "$VID"
+  URL_A="$(url_audio "$VID")"
+  if [ -z "$URL_A" ]; then
+    log "   no pude resolver la URL del audio"
+    reportar directa 0 "$VID"
+    return 1
+  fi
+  reportar directa 1 "$VID"
+  parar_reproduccion
+  termux_despertar
+  if command -v mpv >/dev/null 2>&1; then
+    log "   reproduciendo con mpv (Termux)"
+    mpv --no-video --really-quiet --no-terminal --cache=yes \
+        --cache-secs=30 --audio-display=no "$URL_A" >/dev/null 2>&1 &
+    REPRO_PID=$!
+    reportar abrir 1 "mpv $VID"
+    return 0
+  fi
+  if command -v ffplay >/dev/null 2>&1; then
+    log "   reproduciendo con ffplay (Termux)"
+    ffplay -nodisp -autoexit -loglevel quiet "$URL_A" >/dev/null 2>&1 &
+    REPRO_PID=$!
+    reportar abrir 1 "ffplay $VID"
+    return 0
+  fi
+  log "   no hay mpv ni ffplay: uso RiPlay"
+  reportar abrir 0 "sin mpv/ffplay"
+  return 1
 }
 
 # ---------- abrir la app probando VARIAS formas ----------
@@ -195,6 +268,17 @@ if [ "${1:-}" = "--diag" ]; then
   log "server: $SERVER"
   command -v curl >/dev/null 2>&1 || log "FALTA curl"
   command -v am   >/dev/null 2>&1 || log "FALTA termux-api (pkg install termux-api)"
+  # REPRODUCTOR: el sonido lo emite TERMUX (no una app), asi sigue de fondo.
+  if command -v mpv >/dev/null 2>&1; then
+    log "reproductor: mpv"
+  elif command -v ffplay >/dev/null 2>&1; then
+    log "reproductor: ffplay"
+  else
+    log "SIN reproductor -> va a usar RiPlay (se pausa al minimizar)"
+    log "  para que suene de fondo:  pkg install mpv"
+  fi
+  command -v yt-dlp >/dev/null 2>&1 && log "yt-dlp: si" || log "yt-dlp: NO (pip install yt-dlp)"
+  command -v termux-wake-lock >/dev/null 2>&1 && log "wake-lock: si" || log "wake-lock: no (pkg install termux-api)"
   if tiene_permiso_overlay; then
     log "permiso 'Mostrar sobre otras apps': OK"
   else
@@ -294,6 +378,15 @@ except Exception:
               log "   probe $N formatos en $APP (uno de esos abrio el tema)"
               ;;
             *)
+              # TERMUX REPRODUCE: el sonido lo emite un proceso de Termux (mpv /
+              # ffplay), que NO depende de ninguna app de Android: minimizar, abrir
+              # otra app o apagar la pantalla NO lo pausa. Si no hay reproductor,
+              # cae a abrir RiPlay (comportamiento anterior).
+              if reproducir_termux "$CONSULTA"; then
+                curl -s -m 8 --get --data-urlencode "hecho=$CMD" "$COLA" >/dev/null 2>&1
+                sleep 2
+                continue
+              fi
               URL="$(printf '%s' "$CMD" | sed -n "s/.*-d '\([^']*\)'.*/\1/p")"
               # TEMA: el ID se resuelve ACA, con la IP del celu. El que resuelve
               # el sandbox sale del datacenter y suele ser un video de usuario
