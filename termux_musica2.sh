@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux19-pausa"
+VER="v2026-11-27-termux20-estado"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -403,11 +403,15 @@ iniciar_vigia() {
       case "$_a" in
         *'"micro": true'*|*'"micro":true'*) _micro=1 ;;
       esac
-      # SOLO REANUDO SI EL USUARIO NO PAUSO. Se mira el estado REAL de RiPlay
-      # (su MediaSession): si esta PAUSADO y la PWA tomo el micro, se reanuda;
-      # si el usuario lo pauso a mano, tambien esta pausado... asi que ademas se
-      # respeta PAUSA_MANUAL.
-      if [ "$_micro" = "1" ] && [ "${PAUSA_MANUAL:-0}" != "1" ]; then
+      # REANUDO SI RIPLAY SE PAUSO Y EL USUARIO NO LO PAUSO.
+      # OJO: antes exigia `micro=1`, pero la PWA puede NO reportarlo aunque
+      # Android si le haya sacado el audio (el oido de Chrome falla por red y
+      # `activoRec` queda en false). Entonces la condicion es el ESTADO REAL de
+      # RiPlay: si esta pausado y no fue el usuario, se reanuda.
+      # Ventana: solo dentro de los 10 min de haber puesto un tema, para no
+      # revivir musica vieja.
+      if [ "${PAUSA_MANUAL:-0}" != "1" ] && [ -n "${MUSICA_DESDE:-}" ] \
+         && [ $(( $(date +%s) - MUSICA_DESDE )) -lt 600 ]; then
         if ! _riplay_sonando; then
           _reanudar_riplay
         fi
@@ -457,6 +461,7 @@ bajar_a_publica() {
   done
   if [ -n "$_ya" ]; then
     log "   ya estaba bajado: $(basename "$_ya")"
+    MUSICA_DESDE=$(date +%s)
     indexar "$_ya"
     arrancar_riplay "$_ya"
     iniciar_vigia
@@ -498,6 +503,7 @@ bajar_a_publica() {
     return 1
   fi
 
+  MUSICA_DESDE=$(date +%s)
   indexar "$_ruta"
   log "   listo: $(basename "$_ruta") ($(du -h "$_ruta" 2>/dev/null | cut -f1))"
   arrancar_riplay "$_ruta"
@@ -752,6 +758,7 @@ while true; do
     __parar__|__silencio__)
       log "-> silencio"
       detener_vigia
+      MUSICA_DESDE=""
       parar_reproduccion
       marcar_hecho "$CMD"
       reportar silencio 1 "mpv detenido"

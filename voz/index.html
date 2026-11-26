@@ -868,7 +868,16 @@ let _fallosRed=0, _paseAServidor=false;
 // bien audio al 15% de volumen, mientras que el Web Speech del navegador exige
 // hablar fuerte. Se elige con OIDO_MOTOR ("servidor" por defecto en el celu).
 function oidoServidorElegido(){
-  try{ return localStorage.getItem("oido_motor") === "servidor"; }catch(e){ return false; }
+  try{
+    const m = localStorage.getItem("oido_motor");
+    // DEFAULT = SERVIDOR (Whisper). El Web Speech de Chrome depende de los
+    // servidores de Google y en este celular FALLA por red de forma constante
+    // (medido: 138 "oido error: network" seguidos -> no toma la voz). Whisper
+    // va por nuestra propia conexion y transcribe al 10% de volumen.
+    // Se puede volver al del navegador con el boton (guarda "navegador").
+    if(m === "navegador") return false;
+    return true;
+  }catch(e){ return true; }
 }
 function fijarOidoMotor(m){
   try{ localStorage.setItem("oido_motor", m); }catch(e){}
@@ -2275,7 +2284,18 @@ window.addEventListener("pagehide", ()=>{ try{ _soltarMicroFoco(); }catch(e){} }
 // micro esta abierto. Se renueva cada 4 s mientras el oido escucha.
 setInterval(()=>{
   try{
-    const escuchando = !!(activoRec || (rec && !mudo));
+    // OJO: NO alcanza con `activoRec`. Cuando el oido de Chrome falla por red,
+    // `activoRec` queda en FALSE aunque el MICRO SIGA TOMADO (los tracks siguen
+    // vivos). Android igual pausa la musica -> la PWA reportaba "micro off" ->
+    // el vigilante del celu NO reanudaba RiPlay (bug medido: "se pausa cuando
+    // entro a la pwa").
+    // Se mira el STREAM real: si algun track esta `live`, el micro esta tomado.
+    const _tracks = [streamMicro, streamPerm]
+      .filter(Boolean)
+      .flatMap(st => { try{ return st.getTracks(); }catch(e){ return []; } })
+      .filter(t => t && t.readyState === "live");
+    const _streamVivo = _tracks.length > 0;
+    const escuchando = !!(_streamVivo || activoRec || (rec && !mudo));
     fetch("/micro?" + (escuchando ? "seg=6" : "off=1")).catch(()=>{});
   }catch(e){}
 },4000);
