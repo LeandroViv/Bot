@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux18-vigia"
+VER="v2026-11-27-termux19-pausa"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -299,6 +299,7 @@ descarga_terminada() {
 #      ajuste esta apagado.
 # No se usa el intent con el link: eso volveria a depender de Piped/catalogo.
 arrancar_riplay() {
+  _arch="$1"
   [ -n "${APP:-}" ] || return 1
   # OJO: `monkey` (y `am start`) pueden QUEDARSE COLGADOS esperando a Android:
   # en Termux eso traba TODO el script (medido: se quedaba en "ya estaba
@@ -331,8 +332,27 @@ arrancar_riplay() {
   _play
   sleep 2
   _play
-  log "   play enviado"
-  return 0
+  sleep 2
+
+  # PLAN B: si sigue en pausa, probar abrir el archivo con el intent (algunos
+  # builds de RiPlay si lo aceptan) y, si tampoco, dejarlo en On device.
+  if ! _riplay_sonando; then
+    log "   sigue en pausa: pruebo abrir el archivo"
+    timeout 8 am start -a android.intent.action.VIEW \
+      -d "file://$1" -t "audio/*" -p "$APP" >/dev/null 2>&1
+    sleep 3
+    _play
+    sleep 2
+  fi
+
+  if _riplay_sonando; then
+    log "   sonando (confirmado)"
+    return 0
+  fi
+  log "   NO pude confirmar que suene. Activa en RiPlay:"
+  log "     Ajustes > General > 'Resume Playback On Start'"
+  log "   y el tema queda en On device para tocarlo a mano."
+  return 1
 }
 
 
@@ -353,6 +373,16 @@ _reanudar_riplay() {
   timeout 4 input keyevent 126 >/dev/null 2>&1
 }
 
+# True si RiPlay esta REPRODUCIENDO ahora (lee su MediaSession).
+# Se usa para no mandar play a ciegas y para detectar que el usuario pauso.
+_riplay_sonando() {
+  _st="$(timeout 5 dumpsys media_session 2>/dev/null \
+         | grep -A6 "$APP" | grep -oE 'state=PlaybackState \{[^}]*state=[0-9]+' \
+         | grep -oE 'state=[0-9]+$' | head -1)"
+  # 3 = PLAYING. 2 = PAUSED. Sin dato -> se asume pausado (mejor reanudar).
+  [ "$_st" = "state=3" ]
+}
+
 iniciar_vigia() {
   # Solo en modo riplay y si hay app. No lanza dos veces.
   [ "${REPRODUCTOR:-mpv}" = "riplay" ] || return 0
@@ -360,20 +390,39 @@ iniciar_vigia() {
   [ "$VIGIA_ACTIVO" = "1" ] && return 0
   VIGIA_ACTIVO=1
   (
+    # OJO: solo se reanuda si la PWA TOMO EL MICRO *y* el usuario NO lo pauso a
+    # mano. Antes reanudaba siempre con micro=true, asi que si pausabas vos, el
+    # vigilante te lo volvia a poner (bug real: "yo habia pausado el tema y sin
+    # reanudar").
+    # `PAUSA_MANUAL` lo pone el script cuando el usuario pausa desde el celular
+    # (ver _toggle_pausa) o cuando pide silencio.
+    _micro_antes=0
     while [ "$VIGIA_ACTIVO" = "1" ]; do
       _a="$(curl -s -m 5 "$SERVER/audio" 2>/dev/null)"
-      # micro=true -> la PWA escucha -> Android pauso la musica -> reanudar
+      _micro=0
       case "$_a" in
-        *'"micro": true'*|*'"micro":true'*)
-          _reanudar_riplay
-          ;;
+        *'"micro": true'*|*'"micro":true'*) _micro=1 ;;
       esac
+      # SOLO REANUDO SI EL USUARIO NO PAUSO. Se mira el estado REAL de RiPlay
+      # (su MediaSession): si esta PAUSADO y la PWA tomo el micro, se reanuda;
+      # si el usuario lo pauso a mano, tambien esta pausado... asi que ademas se
+      # respeta PAUSA_MANUAL.
+      if [ "$_micro" = "1" ] && [ "${PAUSA_MANUAL:-0}" != "1" ]; then
+        if ! _riplay_sonando; then
+          _reanudar_riplay
+        fi
+      fi
+      _micro_antes="$_micro"
       sleep 2
     done
   ) >/dev/null 2>&1 &
   VIGIA_PID=$!
-  log "   vigilante activo (reanuda RiPlay si la PWA lo pausa)"
+  log "   vigilante activo (reanuda RiPlay SOLO si lo pauso Android)"
 }
+
+# Pausa/reanuda desde el celular (o desde la voz) sin que el vigilante lo pise.
+marcar_pausa_manual() { PAUSA_MANUAL=1; log "   pausa manual: el vigilante no reanuda"; }
+marcar_play_manual()   { PAUSA_MANUAL=0; }
 
 detener_vigia() {
   [ -n "${VIGIA_PID:-}" ] || return 0
@@ -409,7 +458,7 @@ bajar_a_publica() {
   if [ -n "$_ya" ]; then
     log "   ya estaba bajado: $(basename "$_ya")"
     indexar "$_ya"
-    arrancar_riplay
+    arrancar_riplay "$_ya"
     iniciar_vigia
     reportar abrir 1 "riplay-media $VID (ya estaba)"
     return 0
@@ -451,7 +500,7 @@ bajar_a_publica() {
 
   indexar "$_ruta"
   log "   listo: $(basename "$_ruta") ($(du -h "$_ruta" 2>/dev/null | cut -f1))"
-  arrancar_riplay
+  arrancar_riplay "$_ruta"
   iniciar_vigia
   reportar abrir 1 "riplay-media $VID"
   return 0
@@ -685,6 +734,21 @@ while true; do
   CONSULTA="$(get_campo consulta)"
 
   case "$CONSULTA" in
+    __pausa__)
+      log "-> pausa (manual: el vigilante NO reanuda)"
+      marcar_pausa_manual
+      timeout 5 input keyevent KEYCODE_MEDIA_PAUSE >/dev/null 2>&1
+      timeout 5 input keyevent 127 >/dev/null 2>&1
+      marcar_hecho "$CMD"
+      reportar pausa 1 "pausa manual"
+      ;;
+    __reanudar__)
+      log "-> reanudar (manual)"
+      marcar_play_manual
+      timeout 5 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
+      marcar_hecho "$CMD"
+      reportar pausa 1 "reanudado a mano"
+      ;;
     __parar__|__silencio__)
       log "-> silencio"
       detener_vigia
@@ -712,6 +776,7 @@ while true; do
       #                    lista. Verificado en el codigo de RiPlay (su pagina
       #                    On device consulta MediaStore.Audio.Media).
       if [ "${REPRODUCTOR:-mpv}" = "riplay" ]; then
+        marcar_play_manual
         _ok_rep=0
         bajar_a_publica "$CONSULTA" && _ok_rep=1
       else

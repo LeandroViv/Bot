@@ -70,6 +70,11 @@ def _musica_control(texto):
     except Exception:  # noqa: BLE001
         return None
     try:
+        # PAUSA (distinta de silencio: se puede reanudar). El script del celu la
+        # marca como MANUAL para que el vigilante no la deshaga.
+        if getattr(_cm, "es_pausar", None) and _cm.es_pausar(texto):
+            _m3.encolar_comando(_cm.CMD_PAUSAR, consulta="__pausa__")
+            return "Listo, en pausa. Decime \"segui\" y sigo."
         if _cm.es_reanudar(texto):
             _m3.encolar_comando(_cm.CMD_REANUDAR, consulta="__reanudar__")
             return "Dale, sigo."
