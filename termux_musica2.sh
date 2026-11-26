@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux5"
+VER="v2026-11-27-termux6-real"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -201,50 +201,60 @@ reproducir_termux() {
   CONSULTA="$1"
   VID="$(resolver_id "$CONSULTA")"
   if [ -z "$VID" ]; then
-    log "   no pude resolver el id (¿yt-dlp?)"
+    log "   no pude encontrar el tema (¿yt-dlp instalado?)"
     reportar id 0 "$CONSULTA"
     return 1
   fi
-  log "   id resuelto en el celu: $VID"
+  log "   id: $VID"
   reportar id 1 "$VID"
+
   URL_A="$(url_audio "$VID")"
   if [ -z "$URL_A" ]; then
-    log "   no pude resolver la URL del audio"
+    log "   no pude obtener la URL del audio"
     reportar directa 0 "$VID"
     return 1
   fi
   reportar directa 1 "$VID"
   parar_reproduccion
   termux_despertar
+
+  # LOG en $HOME (en TERMUX /tmp NO ES ESCRIBIBLE: bash fallaba con
+  # "Permission denied" ANTES de ejecutar mpv y el tema nunca sonaba).
+  _LOG="${HOME:-.}/vera_mpv.log"
+  if ! : > "$_LOG" 2>/dev/null; then _LOG="/dev/null"; fi
+
   if command -v mpv >/dev/null 2>&1; then
-    log "   reproduciendo con mpv (Termux)"
-    # OJO: mpv se lanza en segundo plano, asi que el exit code NO dice nada.
-    # Hay que ESPERAR y comprobar que el proceso siga vivo: si murio (URL vencida,
-    # codec, red), es un FALLO real y hay que avisar en vez de decir "sonando".
-    mpv --no-video --really-quiet --no-terminal --cache=yes \
-        --cache-secs=30 --audio-display=no "$URL_A" >/tmp/mpv.log 2>&1 &
+    log "   reproduciendo con mpv"
+    # --ytdl=no ES CLAVE: sin eso mpv intenta re-resolver la URL con su
+    # ytdl_hook y YouTube responde 403 ("Unable to download webpage"). La URL ya
+    # la resolvio yt-dlp con la IP del telefono: hay que usarla TAL CUAL.
+    # --force-window=no + --no-video: solo audio.
+    mpv --no-video --no-terminal --ytdl=no --force-window=no \
+        --cache=yes --cache-secs=30 --audio-display=no \
+        "$URL_A" >"$_LOG" 2>&1 &
     REPRO_PID=$!
-    sleep 4
-    if kill -0 "$REPRO_PID" 2>/dev/null; then
-      log "   mpv sigue vivo: sonando"
-      reportar abrir 1 "mpv $VID"
-      return 0
-    fi
-    log "   mpv MURIO al arrancar:"
-    head -3 /tmp/mpv.log 2>/dev/null | sed 's/^/      /'
-    reportar abrir 0 "mpv murio: $(head -1 /tmp/mpv.log 2>/dev/null | cut -c1-120)"
-    REPRO_PID=""
+  elif command -v ffplay >/dev/null 2>&1; then
+    log "   reproduciendo con ffplay"
+    ffplay -nodisp -autoexit -loglevel warning "$URL_A" >"$_LOG" 2>&1 &
+    REPRO_PID=$!
+  else
+    log "   FALTA reproductor:  pkg install mpv"
+    reportar abrir 0 "sin mpv/ffplay: pkg install mpv"
     return 1
   fi
-  if command -v ffplay >/dev/null 2>&1; then
-    log "   reproduciendo con ffplay (Termux)"
-    ffplay -nodisp -autoexit -loglevel quiet "$URL_A" >/dev/null 2>&1 &
-    REPRO_PID=$!
-    reportar abrir 1 "ffplay $VID"
+
+  # Verificacion REAL: el proceso tiene que seguir vivo unos segundos. Si murio,
+  # es un fallo de verdad (no se dice "sonando").
+  sleep 5
+  if kill -0 "$REPRO_PID" 2>/dev/null; then
+    log "   sonando"
+    reportar abrir 1 "mpv $VID"
     return 0
   fi
-  log "   no hay mpv ni ffplay: uso RiPlay"
-  reportar abrir 0 "sin mpv/ffplay"
+  log "   el reproductor FALLO:"
+  [ -s "$_LOG" ] && tail -3 "$_LOG" 2>/dev/null | sed 's/^/      /'
+  reportar abrir 0 "murio: $(grep -iE 'error|forbidden|fail' "$_LOG" 2>/dev/null | head -1 | cut -c1-140)"
+  REPRO_PID=""
   return 1
 }
 
