@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux33-sinplanb"
+VER="v2026-11-27-termux35-riplaybuscar"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -433,6 +433,66 @@ resolver_id_verificado() {
   return 1
 }
 
+
+# ---------- RIPLAY: SU PROPIO BUSCADOR ----------
+# Idea de Leandro: en vez de que el sandbox adivine el ID, ABRIR LA PANTALLA DE
+# BUSQUEDA de RiPlay con el texto y que busque con SU motor (el catalogo de
+# Music, con la IP del celu).
+# VERIFICADO en el codigo de RiMusic: `MainActivity` maneja
+#   "search" -> navController.navigate("searchResults/$query")
+# o sea que la ruta EXISTE. El problema es que el manifest NO declara
+# `pathPrefix="/search"`, asi que hay que mandar el intent de otra forma.
+# Estrategias (en orden), todas con timeout:
+#   1) `am start` con `music.youtube.com/search?q=` (host declarado).
+#   2) `am start` con la action MEDIA_PLAY_FROM_SEARCH + query (filtro declarado).
+#   3) la BUSQUEDA normal de YouTube con el mismo texto.
+reproducir_riplay_buscar() {
+  CONSULTA="$1"
+  [ -n "${APP:-}" ] || { log "   no hay app de musica"; return 1; }
+  log "   busco en el buscador de RiPlay: $CONSULTA"
+  reportar buscar 1 "$CONSULTA"
+
+  # 1) el buscador de Music (host music.youtube.com SI esta declarado)
+  _q="$(printf '%s' "$CONSULTA" | sed 's/ /%20/g')"
+  timeout 12 am start -a android.intent.action.VIEW \
+    -d "https://music.youtube.com/search?q=$_q" -p "$APP" >/dev/null 2>&1
+  sleep 3
+  if _riplay_abierto; then
+    log "   RiPlay abierto en su buscador (toca el resultado)"
+    reportar abrir 1 "riplay-buscar $CONSULTA"
+    return 0
+  fi
+
+  # 2) action MEDIA_PLAY_FROM_SEARCH (declarada en su manifest)
+  timeout 12 am start -a android.media.action.MEDIA_PLAY_FROM_SEARCH \
+    --es query "$CONSULTA" --es android.intent.extra.focus v:music \
+    -p "$APP" >/dev/null 2>&1
+  sleep 3
+  if _riplay_abierto; then
+    log "   RiPlay abierto por MEDIA_PLAY_FROM_SEARCH"
+    reportar abrir 1 "riplay-search $CONSULTA"
+    return 0
+  fi
+
+  # 3) respaldo: busqueda normal de YouTube en RiPlay
+  timeout 12 am start -a android.intent.action.VIEW \
+    -d "https://www.youtube.com/results?search_query=$_q" -p "$APP" >/dev/null 2>&1
+  sleep 3
+  if _riplay_abierto; then
+    log "   RiPlay abierto en la busqueda de YouTube"
+    reportar abrir 1 "yt-buscar $CONSULTA"
+    return 0
+  fi
+  log "   no pude abrir el buscador de RiPlay"
+  reportar abrir 0 "buscador no abrio"
+  return 1
+}
+
+# True si RiPlay esta al frente (con timeout: dumpsys puede colgarse).
+_riplay_abierto() {
+  timeout 5 dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*${APP:-riplay}"
+}
+
 reproducir_riplay_url() {
   CONSULTA="$1"
   [ -n "${APP:-}" ] || { log "   no hay app de musica"; return 1; }
@@ -582,7 +642,7 @@ _riplay_sonando() {
 
 iniciar_vigia() {
   # Solo en modo riplay y si hay app. No lanza dos veces.
-  case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|strawberry) ;; *) return 0 ;; esac
+  case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|riplaybuscar|strawberry) ;; *) return 0 ;; esac
   [ -n "${APP:-}" ] || return 0
   [ "$VIGIA_ACTIVO" = "1" ] && return 0
   VIGIA_ACTIVO=1
@@ -842,6 +902,7 @@ if [ "${1:-}" = "--diag" ]; then
   log "modo: ${REPRODUCTOR:-mpv}"
   log "  mpv        = suena ya, sin interfaz (proceso del sistema)"
   log "  strawberry = GUI en Termux (necesita termux-x11-nightly + strawberry)"
+  log "  riplaybuscar= abre el BUSCADOR de RiPlay con el texto (busca con SU motor)"
   log "  riplayurl  = abre el tema en RiPlay por URL (AUTOPLAY real del intent)"
   log "  riplay     = baja el tema y aparece en RiPlay > On device"
   command -v strawberry >/dev/null 2>&1 && log "strawberry: si" || log "strawberry: NO (pkg install strawberry)"
@@ -908,22 +969,22 @@ log "modo elegido: ${REPRODUCTOR:-mpv}"
 log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
 
-# ABRIR LA APP EN MODO ESCUCHA al arrancar (ABRIR_APP=1, por defecto SI).
-# `?saluda=1` hace que la PWA arranque la llamada sola (y salude). Con el
-# permiso de micro ya dado, ESCUCHA sin tocar nada.
-# Se abre con el intent al navegador/app instalada; con timeout porque `am`
-# puede colgarse.
-if [ "${ABRIR_APP:-1}" = "1" ]; then
-  log "abriendo la app en modo escucha..."
-  timeout 10 am start -a android.intent.action.VIEW     -d "$SERVER/?saluda=1" >/dev/null 2>&1 &
+# ARRANQUE "ALERTA": el script queda ESCUCHANDO la cola y NO abre nada.
+# NO se abre la app ni se busca nada al arrancar: cada cosa se hace cuando el
+# usuario la pide. (Antes estaba ABRIR_APP=1 por defecto y abria la PWA sola:
+# "eso lo puso automatico" -> estaba mal.)
+# Si se quiere que abra la app al arrancar: ABRIR_APP=1
+if [ "${ABRIR_APP:-0}" = "1" ]; then
+  log "abriendo la app en modo escucha (ABRIR_APP=1)..."
+  timeout 10 am start -a android.intent.action.VIEW -d "$SERVER/?saluda=1" >/dev/null 2>&1 &
   _ap=$!
   ( sleep 12; kill "$_ap" 2>/dev/null ) >/dev/null 2>&1 &
   wait "$_ap" 2>/dev/null
-  log "app abierta (si no escucha, toca Hablar UNA vez: Chrome exige el gesto)"
 fi
+log "listo: esperando pedidos (no abro nada hasta que pidas)"
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
 # tambien hay que reanudarlo cuando la PWA tome el micro.
-case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|strawberry) iniciar_vigia ;; esac
+case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|riplaybuscar|strawberry) iniciar_vigia ;; esac
 
 # ---------- bucle ----------
 # FLUJO SIMPLE Y UNICO: la cola manda. Hay UN solo camino:
@@ -999,6 +1060,25 @@ while true; do
       reportar silencio 1 "mpv detenido"
       ;;
     *)
+      # CORREGIR LO MAL OIDO antes de buscar: el ASR escucha "the thrill is
+      # FINE de bb king" y el catalogo no lo encuentra. `corregir_temas.py` tiene
+      # la tabla de lo que el oido transcribe mal (medido, no inventado).
+      _dir_ct="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+      for _ct in "$_dir_ct/corregir_temas.py" "$HOME/corregir_temas.py"; do
+        if [ -f "$_ct" ]; then
+          _nueva="$(timeout 15 python3 -c "
+import sys
+sys.path.insert(0, '$(dirname "$_ct")')
+import corregir_temas as c
+print(c.corregir_tema(sys.argv[1]))
+" "$CONSULTA" 2>/dev/null)"
+          if [ -n "$_nueva" ] && [ "$_nueva" != "$CONSULTA" ]; then
+            log "   oido: \"$CONSULTA\" -> \"$_nueva\""
+            CONSULTA="$_nueva"
+          fi
+          break
+        fi
+      done
       log "-> ${CONSULTA:-pedido}"
       # ---- QUIEN REPRODUCE: mpv (UNICO CAMINO) ----
       # mpv emite el audio desde Termux: es un proceso del sistema, no depende de
@@ -1021,6 +1101,10 @@ while true; do
         marcar_play_manual
         _ok_rep=0
         reproducir_strawberry "$CONSULTA" && _ok_rep=1
+      elif [ "${REPRODUCTOR:-mpv}" = "riplaybuscar" ]; then
+        marcar_play_manual
+        _ok_rep=0
+        reproducir_riplay_buscar "$CONSULTA" && _ok_rep=1
       elif [ "${REPRODUCTOR:-mpv}" = "riplayurl" ]; then
         marcar_play_manual
         _ok_rep=0

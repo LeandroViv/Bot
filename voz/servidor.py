@@ -3936,6 +3936,14 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, _fa.read(), "application/vnd.android.package-archive")
             except OSError as _ea2:
                 self._enviar(404, json.dumps({"error": str(_ea2)}))
+        elif ruta == "/corregir_temas.py":
+            # Tabla de lo que el oido transcribe mal. El script del CELU la baja
+            # para corregir la consulta ANTES de buscar en el catalogo.
+            try:
+                with open(os.path.join(BASE_PROYECTO, "tgbot", "corregir_temas.py"), "rb") as _fct:
+                    self._enviar(200, _fct.read(), "text/x-python; charset=utf-8")
+            except OSError as _ect:
+                self._enviar(404, json.dumps({"error": str(_ect)}))
         elif ruta == "/ver_bajar.py":
             try:
                 with open(os.path.join(BASE_PROYECTO, "ver_bajar.py"), "rb") as _f:
