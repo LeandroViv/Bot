@@ -3908,6 +3908,26 @@ class Handler(BaseHTTPRequestHandler):
                                  "application/javascript; charset=utf-8")
             except OSError as _ej:
                 self._enviar(404, json.dumps({"error": str(_ej)}))
+        elif ruta == "/termux-x11-release.apk":
+            # La APK BUENA. El propio termux-x11 avisa: "you should download
+            # termux-x11-universal-debug.apk". La sharedUid que di antes NO le
+            # sirve a esta version del paquete.
+            try:
+                with open(os.path.join(BASE_PROYECTO, "apk", "termux-x11-release.apk"), "rb") as _fr:
+                    self._enviar(200, _fr.read(), "application/vnd.android.package-archive")
+            except OSError as _er3:
+                self._enviar(404, json.dumps({"error": str(_er3)}))
+        elif ruta == "/termux-x11.apk":
+            # La APK de Termux:X11. Sin ella el paquete termux-x11-nightly NO
+            # funciona (hacen falta las dos): Strawberry/Qt falla con
+            # "Available platform plugins are: minimal, offscreen... xcb".
+            # Es la variante sharedUid (Android le da mas CPU: corre como parte
+            # de Termux, que es justo lo que queremos para que no se frene).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "apk", "termux-x11.apk"), "rb") as _fa:
+                    self._enviar(200, _fa.read(), "application/vnd.android.package-archive")
+            except OSError as _ea2:
+                self._enviar(404, json.dumps({"error": str(_ea2)}))
         elif ruta == "/ver_bajar.py":
             try:
                 with open(os.path.join(BASE_PROYECTO, "ver_bajar.py"), "rb") as _f:

@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux24-strawberry"
+VER="v2026-11-27-termux25-x11sock"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -309,13 +309,52 @@ descarga_terminada() {
 X11_DISPLAY="${X11_DISPLAY:-:0}"
 
 _x11_arriba() {
-  # Si el display responde, ya esta.
-  [ -S "/tmp/.X11-unix/X${X11_DISPLAY#:}" ] 2>/dev/null && return 0
-  command -v termux-x11 >/dev/null 2>&1 || return 1
+  # OJO: termux-x11 necesita DOS cosas instaladas:
+  #   1) el paquete de Termux:  pkg install termux-x11-nightly
+  #   2) la APK de Android:     termux-x11-universal-release.apk
+  #      (github.com/termux/termux-x11/releases/tag/nightly)
+  # Sin la APK no hay servidor grafico y Qt falla con
+  # "Available platform plugins are: minimal, offscreen, ... xcb" (no conecta).
+  # OJO: en TERMUX **/tmp NO EXISTE**. El socket de X vive en $PREFIX/tmp (o
+  # $TMPDIR). Buscar en /tmp/.X11-unix daba SIEMPRE "no arranco" aunque X11
+  # estuviera andando perfecto (mismo error que ya nos paso con /tmp/mpv.log).
+  _sock=""
+  for _d in "${TMPDIR:-}" "$PREFIX/tmp" "$PREFIX/var/run" /tmp; do
+    [ -z "$_d" ] && continue
+    if [ -S "$_d/.X11-unix/X${X11_DISPLAY#:}" ]; then
+      _sock="$_d/.X11-unix/X${X11_DISPLAY#:}"
+      break
+    fi
+  done
+  if [ -n "$_sock" ]; then
+    export XDG_RUNTIME_DIR="${_sock%/.X11-unix/*}"
+    return 0
+  fi
+  command -v termux-x11 >/dev/null 2>&1 || {
+    log "   FALTA el paquete: pkg install termux-x11-nightly"
+    return 1
+  }
   log "   arrancando termux-x11 ($X11_DISPLAY)..."
-  nohup termux-x11 "$X11_DISPLAY" >/dev/null 2>&1 &
-  sleep 4
-  return 0
+  nohup termux-x11 "$X11_DISPLAY" >"$HOME/x11.log" 2>&1 &
+  # ESPERAR DE VERDAD (antes dormia 4 s y seguia igual, aunque no arrancara):
+  # el socket tiene que aparecer. Tope 20 s.
+  _t0=$(date +%s)
+  while [ $(( $(date +%s) - _t0 )) -lt 20 ]; do
+    for _d in "${TMPDIR:-}" "$PREFIX/tmp" "$PREFIX/var/run" /tmp; do
+      [ -z "$_d" ] && continue
+      if [ -S "$_d/.X11-unix/X${X11_DISPLAY#:}" ]; then
+        export XDG_RUNTIME_DIR="$_d"
+        log "   X11 listo"
+        return 0
+      fi
+    done
+    sleep 1
+  done
+  log "   X11 NO arranco. Suele faltar la APK Termux:X11:"
+  log "     github.com/termux/termux-x11/releases/tag/nightly"
+  log "     -> termux-x11-universal-release.apk  (la 'release', NO sharedUid)"
+  [ -s "$HOME/x11.log" ] && tail -3 "$HOME/x11.log" 2>/dev/null | sed 's/^/      /'
+  return 1
 }
 
 reproducir_strawberry() {
