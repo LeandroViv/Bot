@@ -1934,8 +1934,38 @@ $('texto').addEventListener('keydown',e=>{ if(e.key==="Enter") $('enviar').click
 
 // ---------------- arranque ----------------
 pintar("","tocá Hablar para empezar","dim");
+// Si el micro YA esta autorizado, arrancar solo (sin tocar el microfonito).
+setTimeout(()=>{ _autoArranque(); }, 600);
 if(SR) pill($('pOido'),$('pOidoT'),"oído listo","ok");
 else pill($('pOido'),$('pOidoT'),"sin oído (usá el teclado)","err");
+// ARRANQUE AUTOMATICO SIN TOCAR NADA.
+// POR QUE FALLABA: `setTimeout(empezar, 250)` intentaba abrir el micro SIN GESTO
+// del usuario -> Chrome lo bloquea -> habia que tocar el micro a mano.
+// Ahora: si el permiso YA fue concedido (una vez), se puede abrir sin gesto.
+// Se consulta `navigator.permissions`; si esta "granted", arranca sola.
+// Si no, se queda esperando el primer toque (que es lo unico posible).
+async function _permisoMicroConcedido(){
+  try{
+    const p = await navigator.permissions.query({name:"microphone"});
+    return p.state === "granted";
+  }catch(e){
+    // Navegadores sin esa query: se intenta igual (si falla, pide el gesto).
+    return false;
+  }
+}
+async function _autoArranque(){
+  if(activo) return false;
+  if(await _permisoMicroConcedido()){
+    asegurarCtx();
+    try{
+      await iniciarLlamada(QS.has("saluda"));
+      log("arranque automatico (permiso de micro ya concedido)");
+      return true;
+    }catch(e){ log("auto arranque fallo: "+e.message); }
+  }
+  return false;
+}
+
 if(QS.has("saluda")){
   // El bot ya te mandó el mensaje (y si pusiste el tono, sonó el ring de
   // Telegram). Aca NO repetimos el ring: arrancamos y Vera te saluda.
@@ -1944,10 +1974,12 @@ if(QS.has("saluda")){
     asegurarCtx();
     iniciarLlamada(true);
   };
-  // Si el audio quedo bloqueado, el primer toque lo destraba.
+  // 1) Intento SIN tocar nada (solo funciona si el permiso ya esta dado).
+  _autoArranque();
+  // 2) Respaldo: el primer toque, por si Chrome exige el gesto.
   document.addEventListener("touchstart",empezar,{once:true});
   document.addEventListener("click",empezar,{once:true});
-  setTimeout(empezar,250);
+  setTimeout(empezar,900);
 }else if(QS.has("ring")){
   // Modo "timbre": pantalla de llamada entrante con ring + Atender.
   // El webview de Telegram deja el audio suspendido hasta un toque. Si al tocar
