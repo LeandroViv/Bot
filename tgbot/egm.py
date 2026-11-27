@@ -69,16 +69,29 @@ _TANDAS = 4          # cuantos pedidos en paralelo por tanda (evita el tope de R
 
 
 def _env(nombre, archivo="/workspace/.env.voz"):
-    """Lee una clave del entorno o de .env.voz (NUNCA hardcodeada)."""
+    """Lee una clave del entorno o de .env.voz (NUNCA hardcodeada).
+
+    OJO: el archivo puede decir `export NVIDIA_API_KEY=...` (asi esta escrito
+    ~/.config/vera/nvidia.env). Antes solo se aceptaba `NOMBRE=` al principio de
+    la linea -> la clave no se encontraba, NVIDIA se salteaba EN SILENCIO y todos
+    los paneles caian a LLM7 (que da 400) -> los paneles devolvian 0 ramas.
+    """
     v = os.environ.get(nombre, "").strip()
     if v:
         return v
-    try:
-        for ln in open(archivo):
-            if ln.startswith(nombre + "="):
-                return ln.split("=", 1)[1].strip().strip('"').strip("'")
-    except OSError:
-        pass
+    rutas = (archivo, os.path.expanduser("~/.config/vera/nvidia.env"))
+    for ruta in rutas:
+        try:
+            for ln in open(ruta, encoding="utf-8"):
+                ln = ln.strip()
+                if ln.startswith("export "):
+                    ln = ln[7:].lstrip()
+                if ln.startswith(nombre + "="):
+                    val = ln.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val:
+                        return val
+        except OSError:
+            continue
     return ""
 
 
