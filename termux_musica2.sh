@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux26-riplayurl"
+VER="v2026-11-27-termux27-sinmime"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -433,8 +433,13 @@ reproducir_riplay_url() {
   _url="https://www.youtube.com/watch?v=$VID"
   log "   abriendo $VID en RiPlay (autoplay del intent)"
   # TODA llamada a Android con timeout: `am` puede colgarse y traba el bucle.
+  # OJO: SIN `-t` (mimeType). El filtro `/watch` del manifest de RiPlay NO
+  # declara mimeType; si se manda `-t text/plain` o `-t audio/*`, Android NO
+  # matchea y el intent se descarta: la app se abre pero SIGUE CON LA LISTA
+  # ANTERIOR, sin cambiar de tema (fue el sintoma exacto).
+  # El flag `-p` (paquete) alcanza para dirigirlo a RiPlay.
   timeout 12 am start -a android.intent.action.VIEW -d "$_url" \
-    -t "text/plain" -p "$APP" >/dev/null 2>&1
+    -p "$APP" >/dev/null 2>&1
   sleep 4
   # Si no arranco sola, un play de refuerzo (el intent ya deberia haberlo hecho)
   if ! _riplay_sonando; then
@@ -875,7 +880,8 @@ else
   REPRO="ninguno"; reportar reproductor 0 "FALTA mpv: pkg install mpv"
 fi
 command -v yt-dlp >/dev/null 2>&1 && reportar ytdlp 1 "ok"   || reportar ytdlp 0 "pip install yt-dlp"
-log "reproductor: $REPRO"
+log "reproductor disponible: $REPRO"
+log "modo elegido: ${REPRODUCTOR:-mpv}"
 log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
