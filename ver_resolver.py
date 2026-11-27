@@ -106,11 +106,10 @@ def buscar(q, explicar=False):
             return vid
         if motivo.startswith("LOGIN_REQUIRED") or motivo == "api fallo":
             sin_decidir.append(vid)
-    # Si la API NO PUDO DECIDIR (bloqueo por IP, red), devolver el mejor
-    # candidato igual: mejor intentar que no poner nada. Si pudo decidir y todos
-    # eran videos de usuario, se devuelve "" (no sonaria: duracion 0).
-    if len(sin_decidir) == len(cands) and cands:
-        return cands[0]
+    # Si la API NO PUDO DECIDIR (bloqueo por IP, red), NO se devuelve un
+    # candidato cualquiera: medido, asi se le pasaba a RiPlay un video de USUARIO
+    # ("THE REFLEX") y la app abria con la pantalla VACIA.
+    # Mejor devolver "" y que el script lo diga, o caer a mpv.
     return ""
 
 

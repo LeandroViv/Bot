@@ -2752,7 +2752,15 @@ def _pensar_crudo(texto, historial=None):
                        headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=15)
             if r:
                 return _respuesta_es_herramienta(r) or r
-    r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
+    else:
+        # SIN KEY DE NVIDIA: se va DIRECTO a Ollama (local, ~1 s). Antes se
+        # probaba LLM7 primero con timeout 12 s y el modelo "mistral-Nemo" da
+        # 400 (ya no existe), asi que cada "hola" tardaba 20-35 s. Medido.
+        r = pensar_ollama(texto, historial)
+        if r: return r
+    # LLM7 solo si NVIDIA no esta o fallo; con timeout corto (el modelo viejo
+    # daba 400 al instante, pero el anonimo se satura con 429 y hay que cortarlo).
+    r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=8)
     if r:
         return _respuesta_es_herramienta(r) or r
     r = pensar_ollama(texto, historial)

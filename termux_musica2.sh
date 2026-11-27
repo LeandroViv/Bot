@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux29-planb"
+VER="v2026-11-27-termux30-verificado"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -436,22 +436,19 @@ resolver_id_verificado() {
 reproducir_riplay_url() {
   CONSULTA="$1"
   [ -n "${APP:-}" ] || { log "   no hay app de musica"; return 1; }
-  VID="$(resolver_id "$CONSULTA")"
+  # SOLO se usa un ID VERIFICADO como catalogo. Antes se usaba un candidato sin
+  # verificar y RiPlay abria con la PANTALLA VACIA (medido: "THE REFLEX", que es
+  # un video de usuario, no catalogo).
+  VID="$(resolver_id_verificado "$CONSULTA")"
   if [ -z "$VID" ]; then
-    # El resolver ahora SOLO devuelve IDs del CATALOGO de Music (los unicos que
-    # RiPlay reproduce: con un video de usuario queda en DURACION 0).
-    log "   no encontre el tema en el CATALOGO de YouTube Music"
-    log "   (RiPlay solo reproduce catalogo; los videos de usuarios dan duracion 0)"
+    log "   no pude confirmar un tema del CATALOGO de Music"
+    log "   (RiPlay solo reproduce catalogo; con video de usuario queda vacio)"
     reportar id 0 "$CONSULTA"
+    log "   PLAN B: lo pongo con mpv (que si anda)"
+    reproducir_termux "$CONSULTA" && { reportar abrir 1 "mpv (sin catalogo)"; return 0; }
     return 1
   fi
-  # Decir la VERDAD: "de catalogo" solo si la API de Music lo confirmo.
-  _conf="$(resolver_id_verificado "$CONSULTA")"
-  if [ -n "$_conf" ]; then
-    log "   id de catalogo (verificado): $VID"
-  else
-    log "   id: $VID (NO se pudo verificar el catalogo en este celu)"
-  fi
+  log "   id de catalogo (verificado): $VID"
   reportar id 1 "$VID"
 
   # youtube.com (NO music.youtube): RiPlay abre los de MUSIC como catalogo y
