@@ -77,7 +77,13 @@ def _musica_control(texto):
             return "Listo, en pausa. Decime \"segui\" y sigo."
         if _cm.es_reanudar(texto):
             _m3.encolar_comando(_cm.CMD_REANUDAR, consulta="__reanudar__")
-            return "Dale, sigo."
+            # CONFIRMAR antes de decir "sigo": se espera el reporte del celu.
+            _r = esperar_confirmacion("__reanudar__", segundos=8, claves=("pausa",))
+            if _r == "ok":
+                return "Dale, sigo."
+            if _r == "fallo":
+                return "No pude reanudarlo. Fijate que la app siga abierta."
+            return "Te mando el play, pero no me confirmo. Si no suena, tocale play."
         if _cm.es_reiniciar(texto):
             _url = ""
             try:
@@ -108,7 +114,7 @@ def _es_pedido_silencio(texto):
     return any(f in t for f in frases) and len(t) <= 40
 
 
-def esperar_confirmacion(video_id, segundos=8):
+def esperar_confirmacion(video_id, segundos=8, claves=("abrir", "tema")):
     """Espera a que el CELU reporte que el tema arranco. Devuelve el estado.
 
     POR QUE: antes Vera contestaba "dale, ahi va" ANTES de saber si sonaba, y
@@ -133,7 +139,7 @@ def esperar_confirmacion(video_id, segundos=8):
             _dir = os.path.join(BASE_PROYECTO, "voz", "memoria")
             with open(os.path.join(_dir, "reportes.json"), encoding="utf-8") as _f:
                 _rep = json.load(_f)
-            for _k in ("abrir", "tema"):
+            for _k in claves:
                 _r = _rep.get(_k) or {}
                 if float(_r.get("t") or 0) >= _t0:
                     return "ok" if _r.get("ok") else "fallo"
@@ -1577,10 +1583,15 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
         return None
     finally:
         # Borro el mp3 temporal del pedido (evita llenar /tmp con el streaming).
-        try:
-            os.remove(mp3)
-        except OSError:
-            pass
+        # OJO: si `edge_tts` no se pudo importar, `mp3` NUNCA se asigno y esto
+        # tiraba UnboundLocalError, que ENMASCARABA el error real (el log decia
+        # "voz no responde" sin decir por que). Por eso se usa locals().
+        _mp3 = locals().get("mp3")
+        if _mp3:
+            try:
+                os.remove(_mp3)
+            except OSError:
+                pass
 
 
 def _recortar_silencio_final(a, sr, dejar_ms=120, umbral=0.012):

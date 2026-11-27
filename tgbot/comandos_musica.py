@@ -63,10 +63,15 @@ CMD_PAUSAR = (
     'input keyevent 127 >/dev/null 2>&1'
 )
 
+# REANUDAR: TRES vias (la via oficial de Android primero) y todas con timeout.
+# Antes era UN keyevent sin timeout: si no le llegaba a la app, Vera decia
+# "sigo" y no sonaba nada.
 CMD_REANUDAR = (
-    'am broadcast -a android.intent.action.MEDIA_BUTTON '
+    'timeout 5 cmd media_session dispatch play >/dev/null 2>&1; '
+    'timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON '
     '--es command 126 >/dev/null 2>&1; '
-    'input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1'
+    'timeout 4 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1; '
+    'timeout 4 input keyevent 126 >/dev/null 2>&1'
 )
 
 

@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux35-riplaybuscar"
+VER="v2026-11-27-termux36-reanudar"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -1045,11 +1045,22 @@ while true; do
       reportar pausa 1 "pausa manual"
       ;;
     __reanudar__)
-      log "-> reanudar (manual)"
+      log "-> reanudar"
       marcar_play_manual
-      timeout 5 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
-      marcar_hecho "$CMD"
-      reportar pausa 1 "reanudado a mano"
+      # REANUDAR: mismo camino que el vigilante (varias vias), y se CONFIRMA.
+      # Antes mandaba UN solo keyevent y avisaba "ok" sin verificar: si el
+      # keyevent no le llegaba (pasa seguido), Vera decia "sigo" y no sonaba.
+      _reanudar_riplay
+      sleep 2
+      if _riplay_sonando; then
+        log "   reanudado (confirmado)"
+        marcar_hecho "$CMD"
+        reportar pausa 1 "reanudado (confirmado)"
+      else
+        log "   no pude confirmar que reanude"
+        marcar_hecho "$CMD"
+        reportar pausa 0 "no confirmo reanudacion"
+      fi
       ;;
     __parar__|__silencio__)
       log "-> silencio"
