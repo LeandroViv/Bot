@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux25-x11sock"
+VER="v2026-11-27-termux26-riplayurl"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -411,6 +411,46 @@ reproducir_strawberry() {
   return 1
 }
 
+
+# ---------- RIPLAY POR URL (autoplay REAL) ----------
+# POR QUE ESTE ES EL CAMINO: en el codigo de RiMusic, MainActivity hace
+# `Environment.song(videoId)` y despues **forcePlay()** cuando le llega un link
+# `watch?v=`. O sea: ARRANCA SOLO, no hay que mandar play a ciegas.
+# El problema de antes (DURACION 0) era el ID: le pasabamos videos de usuario.
+# Ahora el ID lo resuelve EL CELU y se valida que exista (`ver_resolver.py`).
+# Y la pausa al abrir la PWA la cubre el vigilante (`strawberry --play` /
+# `_reanudar_riplay`).
+reproducir_riplay_url() {
+  CONSULTA="$1"
+  [ -n "${APP:-}" ] || { log "   no hay app de musica"; return 1; }
+  VID="$(resolver_id "$CONSULTA")"
+  [ -z "$VID" ] && { log "   no encontre el tema"; reportar id 0 "$CONSULTA"; return 1; }
+  log "   id validado: $VID"
+  reportar id 1 "$VID"
+
+  # youtube.com (NO music.youtube): RiPlay abre los de MUSIC como catalogo y
+  # con un id que no es del catalogo queda en DURACION 0.
+  _url="https://www.youtube.com/watch?v=$VID"
+  log "   abriendo $VID en RiPlay (autoplay del intent)"
+  # TODA llamada a Android con timeout: `am` puede colgarse y traba el bucle.
+  timeout 12 am start -a android.intent.action.VIEW -d "$_url" \
+    -t "text/plain" -p "$APP" >/dev/null 2>&1
+  sleep 4
+  # Si no arranco sola, un play de refuerzo (el intent ya deberia haberlo hecho)
+  if ! _riplay_sonando; then
+    _reanudar_riplay
+    sleep 3
+  fi
+  if _riplay_sonando; then
+    log "   sonando (confirmado)"
+    reportar abrir 1 "riplay-url $VID"
+    return 0
+  fi
+  log "   no pude confirmar. El tema quedo abierto en RiPlay."
+  reportar abrir 0 "riplay-url sin confirmar"
+  return 1
+}
+
 arrancar_riplay() {
   _arch="$1"
   [ -n "${APP:-}" ] || return 1
@@ -514,7 +554,7 @@ _riplay_sonando() {
 
 iniciar_vigia() {
   # Solo en modo riplay y si hay app. No lanza dos veces.
-  case "${REPRODUCTOR:-mpv}" in riplay|strawberry) ;; *) return 0 ;; esac
+  case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|strawberry) ;; *) return 0 ;; esac
   [ -n "${APP:-}" ] || return 0
   [ "$VIGIA_ACTIVO" = "1" ] && return 0
   VIGIA_ACTIVO=1
@@ -774,6 +814,7 @@ if [ "${1:-}" = "--diag" ]; then
   log "modo: ${REPRODUCTOR:-mpv}"
   log "  mpv        = suena ya, sin interfaz (proceso del sistema)"
   log "  strawberry = GUI en Termux (necesita termux-x11-nightly + strawberry)"
+  log "  riplayurl  = abre el tema en RiPlay por URL (AUTOPLAY real del intent)"
   log "  riplay     = baja el tema y aparece en RiPlay > On device"
   command -v strawberry >/dev/null 2>&1 && log "strawberry: si" || log "strawberry: NO (pkg install strawberry)"
   command -v termux-x11 >/dev/null 2>&1 && log "termux-x11: si" || log "termux-x11: NO (pkg install termux-x11-nightly)"
@@ -839,7 +880,7 @@ log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
 # tambien hay que reanudarlo cuando la PWA tome el micro.
-case "${REPRODUCTOR:-mpv}" in riplay|strawberry) iniciar_vigia ;; esac
+case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|strawberry) iniciar_vigia ;; esac
 
 # ---------- bucle ----------
 # FLUJO SIMPLE Y UNICO: la cola manda. Hay UN solo camino:
@@ -937,6 +978,10 @@ while true; do
         marcar_play_manual
         _ok_rep=0
         reproducir_strawberry "$CONSULTA" && _ok_rep=1
+      elif [ "${REPRODUCTOR:-mpv}" = "riplayurl" ]; then
+        marcar_play_manual
+        _ok_rep=0
+        reproducir_riplay_url "$CONSULTA" && _ok_rep=1
       elif [ "${REPRODUCTOR:-mpv}" = "riplay" ]; then
         marcar_play_manual
         _ok_rep=0
