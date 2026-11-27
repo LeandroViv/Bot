@@ -86,7 +86,11 @@ def _candidatos(q):
     return topic + otros
 
 
+_verificado = [False]   # True solo si la API confirmo que es catalogo
+
+
 def buscar(q, explicar=False):
+    _verificado[0] = False
     cands = _candidatos(q)[:8]
     if not cands:
         return ""
@@ -98,6 +102,7 @@ def buscar(q, explicar=False):
                                      (str(dur) + "s catalogo") if ok else motivo),
                   file=sys.stderr)
         if ok:
+            _verificado[0] = True
             return vid
         if motivo.startswith("LOGIN_REQUIRED") or motivo == "api fallo":
             sin_decidir.append(vid)
@@ -113,4 +118,12 @@ if __name__ == "__main__":
     consulta = " ".join(sys.argv[1:]).strip()
     if not consulta:
         sys.exit(1)
-    print(buscar(consulta, explicar=("--ver" in sys.argv)))
+    # --verificado: solo imprime el ID si la API CONFIRMO que es catalogo.
+    # Sin eso, se devuelve igual (respaldo), pero el script NO debe decir
+    # "de catalogo" cuando no se pudo verificar nada.
+    _ver = buscar(consulta, explicar=("--ver" in sys.argv))
+    if "--verificado" in sys.argv:
+        if _ver and _verificado[0]:
+            print(_ver)
+        sys.exit(0)
+    print(_ver)

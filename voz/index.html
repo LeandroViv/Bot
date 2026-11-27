@@ -1128,8 +1128,12 @@ function armarRec(){
     // ECO PEGADO AL PEDIDO: se recorta el comienzo eco y se sigue con el resto.
     const _sinEco = _sacarEcoInicial(_todo);
     if(_sinEco && _sinEco !== _todo){
-      _ecoIgnorados++;
-      log("eco recortado, queda: " + _sinEco);
+      // OJO: NO sumar a `_ecoIgnorados`. Ese contador es de texto DESCARTADO;
+      // aca solo se RECORTA el comienzo y el resto SIGUE como turno. Sumarlo
+      // hacia que el log dijera "borro eco" en casos donde la frase se procesaba
+      // bien (fue el reporte de Leandro: "el log dice que borro eco pero nada
+      // que ver").
+      log("eco recortado al comienzo; queda: " + _sinEco);
       _todo = _sinEco;
       dichoAcum = _sinEco;
     }

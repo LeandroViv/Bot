@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux28-catalogo"
+VER="v2026-11-27-termux29-planb"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -420,6 +420,19 @@ reproducir_strawberry() {
 # Ahora el ID lo resuelve EL CELU y se valida que exista (`ver_resolver.py`).
 # Y la pausa al abrir la PWA la cubre el vigilante (`strawberry --play` /
 # `_reanudar_riplay`).
+# Devuelve el ID SOLO si la API confirmo que es del catalogo (vacio si no).
+resolver_id_verificado() {
+  command -v python3 >/dev/null 2>&1 || return 1
+  _dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+  for _r in "$_dir/ver_resolver.py" "$HOME/ver_resolver.py" ./ver_resolver.py; do
+    if [ -f "$_r" ]; then
+      timeout 120 python3 "$_r" --verificado "$1" 2>/dev/null
+      return 0
+    fi
+  done
+  return 1
+}
+
 reproducir_riplay_url() {
   CONSULTA="$1"
   [ -n "${APP:-}" ] || { log "   no hay app de musica"; return 1; }
@@ -432,7 +445,13 @@ reproducir_riplay_url() {
     reportar id 0 "$CONSULTA"
     return 1
   fi
-  log "   id de catalogo: $VID"
+  # Decir la VERDAD: "de catalogo" solo si la API de Music lo confirmo.
+  _conf="$(resolver_id_verificado "$CONSULTA")"
+  if [ -n "$_conf" ]; then
+    log "   id de catalogo (verificado): $VID"
+  else
+    log "   id: $VID (NO se pudo verificar el catalogo en este celu)"
+  fi
   reportar id 1 "$VID"
 
   # youtube.com (NO music.youtube): RiPlay abre los de MUSIC como catalogo y
@@ -458,8 +477,10 @@ reproducir_riplay_url() {
     reportar abrir 1 "riplay-url $VID"
     return 0
   fi
-  log "   no pude confirmar. El tema quedo abierto en RiPlay."
-  reportar abrir 0 "riplay-url sin confirmar"
+  log "   RiPlay no arranco el tema. PLAN B: lo pongo con mpv."
+  reportar abrir 0 "riplay-url sin confirmar; paso a mpv"
+  # mpv SI anda (es un proceso del sistema). Mejor eso que silencio.
+  reproducir_termux "$CONSULTA" && return 0
   return 1
 }
 
