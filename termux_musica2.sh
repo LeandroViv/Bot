@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux27-sinmime"
+VER="v2026-11-27-termux28-catalogo"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -424,8 +424,15 @@ reproducir_riplay_url() {
   CONSULTA="$1"
   [ -n "${APP:-}" ] || { log "   no hay app de musica"; return 1; }
   VID="$(resolver_id "$CONSULTA")"
-  [ -z "$VID" ] && { log "   no encontre el tema"; reportar id 0 "$CONSULTA"; return 1; }
-  log "   id validado: $VID"
+  if [ -z "$VID" ]; then
+    # El resolver ahora SOLO devuelve IDs del CATALOGO de Music (los unicos que
+    # RiPlay reproduce: con un video de usuario queda en DURACION 0).
+    log "   no encontre el tema en el CATALOGO de YouTube Music"
+    log "   (RiPlay solo reproduce catalogo; los videos de usuarios dan duracion 0)"
+    reportar id 0 "$CONSULTA"
+    return 1
+  fi
+  log "   id de catalogo: $VID"
   reportar id 1 "$VID"
 
   # youtube.com (NO music.youtube): RiPlay abre los de MUSIC como catalogo y
