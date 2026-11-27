@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux36-reanudar"
+VER="v2026-11-27-termux37-controles"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -580,6 +580,47 @@ arrancar_riplay() {
 }
 
 
+
+# ---------- CONTROLES DE mpv POR SOCKET IPC ----------
+# POR QUE: mpv es un PROCESO DE TERMUX, no una app de Android. Mandarle
+# `input keyevent` o MEDIA_BUTTON NO le llega (ese era el bug: "reanudar" no
+# andaba en modo mpv). mpv expone un socket JSON con --input-ipc-server.
+# Verificado: set_property pause / get_property pause responden "success".
+MPV_SOCK="$HOME/.vera_mpv.sock"
+
+mpv_cmd() {
+  # $1.. = comando JSON de mpv. Devuelve la linea de respuesta.
+  [ -S "$MPV_SOCK" ] || return 1
+  python3 - "$MPV_SOCK" "$*" <<'PY' 2>/dev/null
+import json, socket, sys
+sock, cmd = sys.argv[1], sys.argv[2]
+try:
+    s = socket.socket(socket.AF_UNIX); s.settimeout(4); s.connect(sock)
+    s.sendall(json.dumps({"command": json.loads(cmd)}).encode() + b"\n")
+    print(s.recv(2000).decode().strip())
+except Exception:
+    sys.exit(1)
+PY
+}
+
+mpv_pausado() {
+  # True si mpv esta en pausa (o no responde: mejor intentar reanudar).
+  _r="$(mpv_cmd '["get_property","pause"]')" || return 0
+  case "$_r" in *'"data":true'*) return 0 ;; *) return 1 ;; esac
+}
+
+mpv_control() {
+  # $1 = pausar|reanudar|parar|estado|volumen|siguiente
+  case "$1" in
+    pausar)    mpv_cmd '["set_property","pause",true]' >/dev/null ;;
+    reanudar)  mpv_cmd '["set_property","pause",false]' >/dev/null ;;
+    parar)     mpv_cmd '["quit"]' >/dev/null ;;
+    estado)    mpv_cmd '["get_property","pause"]' ;;
+    volumen)   mpv_cmd "[\"set_property\",\"volume\",${2:-80}]" >/dev/null ;;
+    *) return 1 ;;
+  esac
+}
+
 # ---------- VIGILANTE: MANTENER RIPLAY SONANDO CON LA PWA ABIERTA ----------
 # Medido: RiPlay arranca bien y suena, pero se PAUSA cuando la PWA toma el
 # microfono (Android le da el audio a una sola app). Antes de arrancar con play,
@@ -818,8 +859,10 @@ reproducir_termux() {
     # ytdl_hook y YouTube responde 403 ("Unable to download webpage"). La URL ya
     # la resolvio yt-dlp con la IP del telefono: hay que usarla TAL CUAL.
     # --force-window=no + --no-video: solo audio.
+    rm -f "$MPV_SOCK"
     mpv --no-video --no-terminal --ytdl=no --force-window=no \
         --cache=yes --cache-secs=30 --audio-display=no \
+        --input-ipc-server="$MPV_SOCK" \
         "$URL_A" >"$_LOG" 2>&1 &
     REPRO_PID=$!
   elif command -v ffplay >/dev/null 2>&1; then
@@ -1039,6 +1082,17 @@ while true; do
     __pausa__)
       log "-> pausa (manual: el vigilante NO reanuda)"
       marcar_pausa_manual
+      # MODO mpv: pausa por SOCKET (con keyevent no se pausa un proceso).
+      case "${REPRODUCTOR:-mpv}" in
+        mpv|"")
+          if mpv_control pausar; then
+            log "   pausado por socket (mpv)"
+            marcar_hecho "$CMD"
+            reportar pausa 1 "pausado (mpv socket)"
+            continue
+          fi
+          ;;
+      esac
       timeout 5 input keyevent KEYCODE_MEDIA_PAUSE >/dev/null 2>&1
       timeout 5 input keyevent 127 >/dev/null 2>&1
       marcar_hecho "$CMD"
@@ -1047,6 +1101,18 @@ while true; do
     __reanudar__)
       log "-> reanudar"
       marcar_play_manual
+      # MODO mpv: se reanuda por el SOCKET (los keyevent NO le llegan a un
+      # proceso de Termux). Ese era el bug de "reanudar falla".
+      case "${REPRODUCTOR:-mpv}" in
+        mpv|"")
+          if mpv_control reanudar; then
+            log "   reanudado por socket (mpv)"
+            marcar_hecho "$CMD"
+            reportar pausa 1 "reanudado (mpv socket)"
+            continue
+          fi
+          ;;
+      esac
       # REANUDAR: mismo camino que el vigilante (varias vias), y se CONFIRMA.
       # Antes mandaba UN solo keyevent y avisaba "ok" sin verificar: si el
       # keyevent no le llegaba (pasa seguido), Vera decia "sigo" y no sonaba.
@@ -1062,9 +1128,24 @@ while true; do
         reportar pausa 0 "no confirmo reanudacion"
       fi
       ;;
+    __volumen__*)
+      log "-> volumen"
+      _v="$(printf '%s' "$CMD" | grep -oE '[0-9]+' | head -1)"
+      if mpv_control volumen "${_v:-80}"; then
+        log "   volumen ${_v:-80} por socket (mpv)"
+        marcar_hecho "$CMD"
+        reportar volumen 1 "${_v:-80}"
+      else
+        marcar_hecho "$CMD"
+        reportar volumen 0 "mpv no responde"
+      fi
+      ;;
     __parar__|__silencio__)
       log "-> silencio"
       detener_vigia
+      # mpv: se para por SOCKET (quit). Matar el proceso tambien sirve, pero
+      # asi se cierra limpio y libera el socket.
+      mpv_control parar >/dev/null 2>&1
       _est_set ""
       parar_reproduccion
       marcar_hecho "$CMD"

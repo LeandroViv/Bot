@@ -72,6 +72,11 @@ def _musica_control(texto):
     try:
         # PAUSA (distinta de silencio: se puede reanudar). El script del celu la
         # marca como MANUAL para que el vigilante no la deshaga.
+        # VOLUMEN: "volumen 60". mpv lo aplica por socket.
+        _vol = _cm.es_volumen(texto) if getattr(_cm, "es_volumen", None) else None
+        if _vol is not None:
+            _m3.encolar_comando("__volumen__%d" % _vol, consulta="__volumen__")
+            return "Listo, volumen al %d." % _vol
         if getattr(_cm, "es_pausar", None) and _cm.es_pausar(texto):
             _m3.encolar_comando(_cm.CMD_PAUSAR, consulta="__pausa__")
             return "Listo, en pausa. Decime \"segui\" y sigo."

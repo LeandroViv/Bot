@@ -39,6 +39,23 @@ _PAUSAR = (
 )
 
 
+_VOLUMEN = ("volumen", "volumen al", "subi el volumen", "baja el volumen",
+            "poneme el volumen")
+
+
+def es_volumen(texto):
+    """True si pide cambiar el VOLUMEN (y devuelve el numero)."""
+    import re
+    t = _norm(texto)
+    if not any(v in t for v in _VOLUMEN):
+        return None
+    m = re.search(r"(\d{1,3})", texto or "")
+    if not m:
+        return None
+    v = max(0, min(100, int(m.group(1))))
+    return v
+
+
 def es_pausar(texto):
     """True si pide PAUSAR (distinto de silencio: se puede reanudar)."""
     t = _norm(texto)
