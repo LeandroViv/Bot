@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux31-canalartista"
+VER="v2026-11-27-termux32-escucha"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -909,6 +909,20 @@ log "reproductor disponible: $REPRO"
 log "modo elegido: ${REPRODUCTOR:-mpv}"
 log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
+
+# ABRIR LA APP EN MODO ESCUCHA al arrancar (ABRIR_APP=1, por defecto SI).
+# `?saluda=1` hace que la PWA arranque la llamada sola (y salude). Con el
+# permiso de micro ya dado, ESCUCHA sin tocar nada.
+# Se abre con el intent al navegador/app instalada; con timeout porque `am`
+# puede colgarse.
+if [ "${ABRIR_APP:-1}" = "1" ]; then
+  log "abriendo la app en modo escucha..."
+  timeout 10 am start -a android.intent.action.VIEW     -d "$SERVER/?saluda=1" >/dev/null 2>&1 &
+  _ap=$!
+  ( sleep 12; kill "$_ap" 2>/dev/null ) >/dev/null 2>&1 &
+  wait "$_ap" 2>/dev/null
+  log "app abierta (si no escucha, toca Hablar UNA vez: Chrome exige el gesto)"
+fi
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
 # tambien hay que reanudarlo cuando la PWA tome el micro.
 case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|strawberry) iniciar_vigia ;; esac

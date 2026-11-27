@@ -1966,13 +1966,18 @@ async function _permisoMicroConcedido(){
 }
 async function _autoArranque(){
   if(activo) return false;
-  if(await _permisoMicroConcedido()){
-    asegurarCtx();
-    try{
-      await iniciarLlamada(QS.has("saluda"));
-      log("arranque automatico (permiso de micro ya concedido)");
-      return true;
-    }catch(e){ log("auto arranque fallo: "+e.message); }
+  // INTENTO SIEMPRE, aunque `permissions.query` diga "prompt":
+  // - Si el permiso YA esta dado, el micro abre sin tocar nada.
+  // - Si no, el pedido falla y queda el toque como respaldo (lo unico posible).
+  // Antes se exigia state=="granted" y en algunos Android esa consulta
+  // devuelve "prompt" AUNQUE el permiso este dado -> nunca arrancaba sola.
+  asegurarCtx();
+  try{
+    await iniciarLlamada(QS.has("saluda"));
+    log("arranque automatico: escuchando");
+    return true;
+  }catch(e){
+    log("auto arranque no pudo (hace falta un toque): "+e.message);
   }
   return false;
 }
