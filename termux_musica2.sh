@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux32-escucha"
+VER="v2026-11-27-termux33-sinplanb"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -444,8 +444,8 @@ reproducir_riplay_url() {
     log "   no pude confirmar un tema del CATALOGO de Music"
     log "   (RiPlay solo reproduce catalogo; con video de usuario queda vacio)"
     reportar id 0 "$CONSULTA"
-    log "   PLAN B: lo pongo con mpv (que si anda)"
-    reproducir_termux "$CONSULTA" && { reportar abrir 1 "mpv (sin catalogo)"; return 0; }
+    log "   no lo pongo (modo riplayurl: solo catalogo; nada de mpv automatico)"
+    log "   si quieres que suene igual, usa: REPRODUCTOR=mpv"
     return 1
   fi
   log "   id de catalogo (verificado): $VID"
@@ -474,10 +474,8 @@ reproducir_riplay_url() {
     reportar abrir 1 "riplay-url $VID"
     return 0
   fi
-  log "   RiPlay no arranco el tema. PLAN B: lo pongo con mpv."
-  reportar abrir 0 "riplay-url sin confirmar; paso a mpv"
-  # mpv SI anda (es un proceso del sistema). Mejor eso que silencio.
-  reproducir_termux "$CONSULTA" && return 0
+  log "   RiPlay no arranco el tema (y NO paso a mpv: modo riplayurl)"
+  reportar abrir 0 "riplay-url sin confirmar"
   return 1
 }
 
