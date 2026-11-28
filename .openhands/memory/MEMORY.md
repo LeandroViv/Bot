@@ -291,3 +291,34 @@ NO `.click()`: `.click()` no da activacion de usuario y el test mentiria):
 - Android simulado: `Object.defineProperty(window,'documentPictureInPicture',
   {value:undefined})` -> ⧉ da `pictureInPictureElement != null` y recien ahi se
   va el panel.
+
+## EL SANDBOX SE RECICLO (28/11 ~02:15): que se lleva y que sobrevive
+Leandro: *"se cayo el server de voz"*. **No era el codigo**: el container arranco
+de cero (PID 1 a las 02:15:52, `uptime` 14 min) y se llevo TODOS los procesos.
+**COMO SE DISTINGUE** (no adivinar):
+- `ps -o lstart= -p 1` -> hora de arranque del container. Si es reciente, fue
+  reciclado; si no, es un crash de un proceso.
+- Si cayeron TAMBIEN el supervisor y la agenda, es el sandbox, no el server.
+- `/tmp` se vacia: `/tmp/voz.log` y `/tmp/arranque.log` NO EXISTEN. Eso lo
+  confirma. (Los logs nuevos van ahi de nuevo.)
+**QUE SOBREVIVE**: el repo, `.env.voz`, `agenda/agente.key` y `memoria/`.
+**QUE HAY QUE REHACER**: `bash <repo>/arrancar.sh` (levanta ollama, agenda,
+supervisor de voz, bot, vigilante, latido).
+**LO QUE MAS ROMPE**: `agenda/agente.key` queda **401** (la session_api_key
+cambia con el reciclado) -> el agente "no contesta". `renovar_key.sh` lo
+arregla, PERO **`OPENHANDS_API_KEY` NO llega al script** en el arranque (el
+entorno viene pelado y los procesos salen con `setsid ... &`), asi que salia
+con "sin OPENHANDS_API_KEY: no renuevo" y el agente quedaba mudo.
+**ARREGLO**: `arrancar.sh` y `renovar_key.sh` ahora BUSCAN el token en
+`/workspace/.env.voz` y `~/.config/vera/openhands.env` antes de rendirse.
+**RENOVAR A MANO** (si hace falta):
+```
+curl -s -H "Authorization: Bearer $OPENHANDS_API_KEY" \
+ "https://app.all-hands.dev/api/v1/app-conversations?ids=<CONV>" \
+ | python3 -c "import sys,json;d=json.load(sys.stdin);print(d[0]['session_api_key'])"
+```
+va a `agenda/agente.key` con `chmod 600`, y se verifica con
+`X-Session-API-Key` -> 200.
+**TRAMPA**: `pgrep -af "agenda/servidor.py"` da VACIO aunque este corriendo: el
+proceso es `python3 servidor.py` lanzado desde `/workspace/agenda`. Buscar
+`servidor.py` a secas o mirar el puerto.

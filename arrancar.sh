@@ -21,6 +21,17 @@ echo "=== arranque $(date) ===" > "$LOG"
 # 0) KEY DEL AGENTE: la session_api_key CAMBIA cuando el sandbox se recicla.
 #    Si no se renueva, el agente da 401 y la charla se queda muda. Se renueva
 #    sola (y si la que hay anda, no se toca).
+#    OJO (medido 28/11): `OPENHANDS_API_KEY` NO llega a este script cuando el
+#    sandbox se recicla (el entorno arranca pelado y los procesos salen con
+#    `setsid ... &`). Sin el token, `renovar_key.sh` sale sin hacer nada y el
+#    agente queda en 401. Por eso se busca en los archivos de claves.
+for _f in /workspace/.env.voz "$HOME/.config/vera/openhands.env"; do
+    if [ -z "${OPENHANDS_API_KEY:-}" ] && [ -f "$_f" ] \
+       && grep -q OPENHANDS_API_KEY "$_f" 2>/dev/null; then
+        # shellcheck disable=SC1090
+        . "$_f" 2>/dev/null || true
+    fi
+done
 if [ -f "$AQUI/renovar_key.sh" ]; then
     bash "$AQUI/renovar_key.sh" || true
 fi
