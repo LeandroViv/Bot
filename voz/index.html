@@ -2407,11 +2407,16 @@ function _mapaAviso(url, consulta){
     b.textContent = "Ver mapa";
     b.style.cssText = "background:#cfb755;color:#1a1a1a;border:0;border-radius:10px;" +
       "padding:9px 16px;font-size:14px;font-weight:700;white-space:nowrap";
-    // ESTE toque es el gesto que el navegador pide para el mapa / PiP.
+    // ESTE toque es el gesto que el navegador pide para el mapa.
+    // OJO (fallo real 28/11): aca se llamaba `_mapaOfrecer`, que intenta
+    // Imagen en Imagen PRIMERO. En el celu eso terminaba mostrando el dibujito
+    // del canvas en una ventanita chica (o nada), NO el mapa real: Leandro lo
+    // reporto como "no se ve". Ahora abre el PANEL, que es el mapa de verdad
+    // (Leaflet, movible, con zoom) y se amplia con ⤢.
     b.onclick = ()=>{
       try{ d.remove(); }catch(e){}
       fetch("/mapa_pedido?hecho=1").catch(()=>{});
-      _mapaOfrecer(url, consulta);
+      _mapaBoton(url, consulta);
     };
     const x = document.createElement("button");
     x.textContent = "✕";
@@ -2630,7 +2635,7 @@ function _mapaBoton(url, consulta){
     const p = document.createElement('div');
     p.id = "panelMapa";
     p.style.cssText =
-      "position:fixed;left:4%;right:4%;bottom:10px;height:52%;z-index:9998;" +
+      "position:fixed;left:2%;right:2%;top:6%;bottom:6%;z-index:9998;" +
       "display:flex;flex-direction:column;background:#141821;" +
       "border:1px solid #cfb755;border-radius:16px;overflow:hidden;" +
       "box-shadow:0 12px 40px rgba(0,0,0,.65)";
@@ -2686,9 +2691,9 @@ function _mapaBoton(url, consulta){
         return;
       }
       p.dataset.grande = "";
-      p.style.left = "4%"; p.style.right = "4%";
-      p.style.top = "auto"; p.style.bottom = "10px";
-      p.style.width = ""; p.style.height = "52%";
+      p.style.left = "2%"; p.style.right = "2%";
+      p.style.top = "6%"; p.style.bottom = "6%";
+      p.style.width = ""; p.style.height = "auto";
       p.style.borderRadius = "16px";
       pip.textContent = '⤢';
       pip.title = 'Ampliar';

@@ -344,3 +344,23 @@ celu tarda, es la red del celu, no el servidor.
 **TRAMPA**: `document.pictureInPictureEnabled` es de SOLO LECTURA; para simular
 Android hay que tapar `window.documentPictureInPicture` (con
 `Object.defineProperty`) y probar el panel llamando `_mapaBoton` directo.
+
+## MAPA: BOTON **Y** QUE SE VEA (28/11, segunda vuelta)
+Leandro: *"Mismo problema che. Antes me mostraba el mapa directo para ampliarlo
+incluso algo le tocaste che"* y despues *"Que sea con botón pero que se vea"*.
+**LO QUE ESTABA MAL**: al pasar a boton puse `_mapaOfrecer(url, consulta)` en el
+`onclick`, y esa funcion intenta **Imagen en Imagen PRIMERO**. En el celu eso
+terminaba en el canvas dibujado en una ventanita chica (o en nada), **no en el
+mapa real**. De ahi el "no se ve" y el "me desaparece".
+**AHORA**: el boton **Ver mapa** llama DIRECTO a `_mapaBoton(url, consulta)` =
+el panel con el **mapa de verdad** (Leaflet, movible, con zoom). Imagen en
+Imagen sigue disponible pero como boton ⧉ aparte, adentro del panel.
+**TAMANO**: el panel ya no es media pantalla: `left/right:2%`, `top/bottom:6%`
+(medido: **403x792** en un celu de 420x900). ⤢ lo lleva a pantalla completa.
+**VERIFICADO CON CAPTURA**: al tocar "Ver mapa" el panel mide 403x792, el cartel
+de "Cargando" desaparece (o sea cargo) y el PNG tiene **1912 colores** con el
+verde (173,209,158) y el beige (242,239,233) de OpenStreetMap = el mapa SE VE.
+La URL de la PWA no cambia.
+**REGLA**: para "que se vea", el camino por defecto es el PANEL (iframe real),
+NUNCA PiP. PiP dibuja un canvas: sirve para flotar sobre otras apps, no para
+"ver el mapa".
