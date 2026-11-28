@@ -1218,11 +1218,19 @@ function armarRec(){
     // Se CAE AL OIDO DEL SERVIDOR (Whisper), que va por nuestra propia conexion.
     if(e.error==="network"){
       _fallosRed=(_fallosRed||0)+1;
-      // NO cambio de oido solo: Leandro quiere el del NAVEGADOR. Solo aviso y
-      // reintento. Si quiere el sensible, toca el boton a mano.
-      if(_fallosRed===3){
-        log("oido: el navegador falla por red (3 veces). Reintento; si sigue," +
-            " toca el boton 'oido: navegador' para usar el sensible.");
+      // CAMBIO AUTOMATICO AL OIDO SENSIBLE (fallo real 28/11). El comentario de
+      // arriba ya decia que "se cae al oido del servidor (Whisper)", pero NADIE
+      // lo hacia: solo se avisaba. En la llamada real salieron ~80 "oido error:
+      // network" seguidos y Vera quedo SORDA -> no tomo el pedido ("me pedido
+      // actual sin captarlo"). Ahora a los 5 fallos cambia solo y sigue.
+      if(_fallosRed>=5 && !oidoServidorElegido()){
+        _fallosRed=0;
+        fijarOidoMotor("servidor");
+        try{ $('oidoSens').textContent = "oído: sensible"; }catch(_){}
+        log("oido: el navegador no tiene red -> paso al SENSIBLE automaticamente");
+        pintar("escuchando","oído sensible (el del navegador no tenía red)");
+        try{ pararOido(); }catch(_){}
+        setTimeout(()=>{ try{ if(activo && !mudo) arrancarMicro(); }catch(_){} }, 400);
       }
     }
   };

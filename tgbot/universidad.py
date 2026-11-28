@@ -165,11 +165,15 @@ DEPARTAMENTOS = {
 }
 
 # Frases que ACTIVAN/DESACTIVAN la universidad.
+# OJO (fallo real 28/11): "que los goldfish estudien <TEMA>" estaba en la lista
+# de ACTIVACION. Resultado: en vez de estudiar lo que el usuario pidio, se
+# ACTIVABA el modo y se estudiaba un tema AL AZAR ("Economia sostenible en
+# Argentina" ante un pedido de turismo) en 284 s. La activacion solo es
+# explicita; pedir que estudien un tema va por `parece_estudio`.
 _ACTIVAR = ("activa la universidad", "activá la universidad", "prende la universidad",
-            "universidad de los goldfish", "que los goldfish estudien",
-            "que estudien los goldfish", "salgan a aprender", "vayan a estudiar",
-            "mandalos a estudiar", "abri la universidad", "abrí la universidad",
-            "modo universidad", "a estudiar che", "estudien che")
+            "abri la universidad", "abrí la universidad", "modo universidad",
+            "universidad de los goldfish", "que la universidad estudie sola",
+            "a estudiar che", "estudien che")
 _DESACTIVAR = ("desactiva la universidad", "desactivá la universidad",
                "apaga la universidad", "cerra la universidad", "cerrá la universidad",
                "basta de estudiar", "modo universidad off")
@@ -493,7 +497,7 @@ def _material(tema, usar_web=True):
     return "\n\n".join(partes)
 
 
-def estudiar(tema=None, usar_web=True):
+def estudiar(tema=None, usar_web=True, rapido=False):
     """El DEPARTAMENTO que corresponde SALE A APRENDER el tema y lo INCORPORA."""
     import egm as _eg
     tema = (tema or "").strip()
@@ -528,26 +532,25 @@ def estudiar(tema=None, usar_web=True):
                   if ln.strip().startswith("- ") and len(ln.strip()) > 8]
     if not hechos:
         return {"tema": tema, "departamento": depto, "hechos": [], "incorporados": 0}
-    try:
-        crit = _eg._llm(
-            "Sos un CRITICO que controla CALIDAD de unos apuntes. Marca los FALSOS, "
-            "DUDOSOS, GENERICOS/VACIOS o IRRELEVANTES. Responde SOLO JSON: "
-            '{"malos":[1,3,...]} (indices 1-based a DESCARTAR).',
-            "\n".join(f"{i+1}. {h}" for i, h in enumerate(hechos)), max_tokens=120)
-        m = re.search(r"\{.*\}", crit or "", re.S)
-        if m:
-            malos = set(int(x) for x in (json.loads(m.group(0)).get("malos") or []))
-            hechos = [h for i, h in enumerate(hechos) if (i + 1) not in malos]
-    except Exception:  # noqa: BLE001
-        pass
+    # CRITICA EN EL MISMO PROMPT (no una segunda llamada).
+    # MEDIDO 28/11: la cadena de estudio hacia 4-5 llamadas al modelo grande
+    # (apunte + critico + reflexion + abstraccion + respuesta) sobre un proveedor
+    # saturado: tardaba 280 s. El propio prompt de arriba ya pide descartar el
+    # material de otro tema y contestar MATERIAL INSUFICIENTE, asi que la pasada
+    # extra del "CRITICO" no aportaba y costaba un minuto mas.
+    _ = re  # (se mantiene el import para el resto del modulo)
     if not hechos:
         return {"tema": tema, "departamento": depto, "hechos": [], "incorporados": 0}
     _guardar_apunte(tema, hechos, fuente=("web" if material else "modelo"), depto=depto)
     inc = 0
-    # REFLEXION: un goldfish piensa QUE CONSEJO PRACTICO sale de lo aprendido,
-    # para poder ACONSEJAR al usuario (no solo repetir datos).
+    # REFLEXION: SALTADA si hay poco tiempo (`rapido=True`).
+    # Medido 28/11: cada llamada extra al modelo grande son ~20-70 s con el
+    # proveedor saturado, y el usuario esta esperando la voz. La reflexion se
+    # guarda para cuando corra en segundo plano (paneles).
     consejos = []
     try:
+        if rapido:
+            raise RuntimeError("reflexion salteada (modo rapido)")
         r = _eg._llm(
             "Sos un goldfish que REFLEXIONA sobre lo que acaba de aprender. Te doy "
             "un tema y unos hechos. Saca 2-3 CONSEJOS PRACTICOS y APLICABLES para "
@@ -593,47 +596,55 @@ def estudiar(tema=None, usar_web=True):
 
 
 def estudiar_para_responder(texto):
-    """Estudia el pedido CON LA WEB y devuelve una RESPUESTA lista para el usuario.
+    """UNA sola llamada al modelo: estudia CON LA WEB y contesta.
 
-    Pedido de Leandro: *"la universidad en cualquier pedido que sea es aprender
-    criticamente de la web los goldfish"*.
+    POR QUE UNA SOLA (medido 28/11): la version anterior llamaba a `estudiar()`
+    (que hace su propio pedido al modelo para sacar los hechos) y DESPUES hacia
+    OTRO pedido para redactar la respuesta. Sobre un modelo que tarda ~19 s por
+    llamada, eso son ~53 s de espera por voz. Aca se pide todo junto: el modelo
+    recibe el MATERIAL de la web y devuelve los hechos Y la respuesta armada.
 
-    Diferencia con `estudiar()`: aquel guarda apuntes y devuelve hechos sueltos
-    ("Fui a estudiar X y aprendi: a; b; c"). Este devuelve lo que el usuario
-    necesita LEER: una respuesta en prosa, rioplatense, con lo que sirve del
-    material y SIN volcar los titulos del buscador.
-
-    Devuelve {"tema", "hechos", "respuesta"}. `respuesta` vacia = no hubo nada
-    util (el llamador sigue con la cascada).
+    Devuelve {"tema", "hechos", "respuesta", "facultad"}. `respuesta` vacia =
+    no hubo nada util (el llamador sigue con la cascada).
     """
     import egm as _eg
     tema = _tema_de(texto) or (texto or "").strip()
     tema = " ".join(tema.split())[:200]
     if not tema:
-        return {"tema": "", "hechos": [], "respuesta": ""}
+        return {"tema": "", "hechos": [], "respuesta": "", "facultad": ""}
     depto = depto_de(tema)
-    r = estudiar(tema, usar_web=True)
-    hechos = r.get("hechos") or []
-    consejos = apuntes_para(tema, max_deptos=1, max_hechos=6) or []
-    material = "\n".join("- " + h for h in (hechos + consejos)[:10])
-    if not material.strip():
-        return {"tema": tema, "hechos": [], "respuesta": ""}
-    respuesta = _eg._llm(
-        "Sos Vera, la asistente de Leandro. Estudiaste el TEMA con material de "
-        "internet y ahora tenes que CONTESTARLE lo que pidio, en rioplatense, "
-        "en 2 o 3 frases CORTAS (esto se escucha por voz).\n"
-        "REGLAS: usa SOLO lo que dicen los DATOS; no inventes datos exactos "
-        "(precios, horarios, requisitos) que no esten ahi; si los DATOS no "
-        "alcanzan para el pedido, decilo en una frase en vez de rellenar. NO "
-        "listes titulos de paginas ni nombres de buscadores: contesta como algo "
-        "que aprendiste, no como un volcado de resultados.",
-        f"PEDIDO DEL USUARIO: {texto}\n\nTEMA ESTUDIADO: {tema}\n\n"
-        f"DATOS (lo que se aprendio de la web):\n{material}",
-        max_tokens=400)
-    respuesta = (respuesta or "").strip()
-    if not respuesta:
-        return {"tema": tema, "hechos": hechos, "respuesta": ""}
-    return {"tema": tema, "hechos": hechos, "respuesta": respuesta}
+    material = _material(tema, True)          # web (gratis, sin modelo)
+    sabido = apuntes_para(tema, max_deptos=1, max_hechos=4) or []
+    bloque = material + ("\n" + "\n".join("- " + h for h in sabido)
+                         if sabido else "")
+    sistema = (
+        "Sos Vera, la asistente de Leandro, del departamento de "
+        + titulo(depto) + ". Estudiaste el TEMA con material de internet.\n"
+        "Contesta en rioplatense, en 2-3 frases CORTAS (esto se escucha por "
+        "voz). Usa SOLO lo que dicen los DATOS: no inventes precios, horarios ni "
+        "requisitos. Si los DATOS no alcanzan, decilo en una frase en vez de "
+        "rellenar. NO listes titulos de paginas ni nombres de buscadores.\n"
+        "Despues de la respuesta, en lineas aparte, escribi 2 o 3 hechos "
+        "concretos que aprendiste, cada uno empezando con '#'."
+    )
+    salida = _eg._llm(sistema,
+                     f"PEDIDO: {texto}\n\nTEMA: {tema}\n\n"
+                     f"DATOS DE LA WEB:\n{bloque[:2200] if bloque else '(sin material)'}",
+                     max_tokens=420)
+    texto_out = (salida or "").strip()
+    if not texto_out:
+        return {"tema": tema, "hechos": [], "respuesta": "", "facultad": titulo(depto)}
+    # Se separa la respuesta (prosa) de los hechos (lineas con '#').
+    lineas = texto_out.splitlines()
+    prosa = [ln for ln in lineas if not ln.strip().startswith("#")]
+    hechos = [ln.strip().lstrip("#").strip() for ln in lineas
+              if ln.strip().startswith("#") and len(ln.strip()) > 4]
+    respuesta = " ".join(" ".join(prosa).split()).strip()
+    if hechos:
+        _guardar_apunte(tema, hechos, fuente=("web" if material else "modelo"),
+                        depto=depto)
+    return {"tema": tema, "hechos": hechos, "respuesta": respuesta,
+            "facultad": titulo(depto)}
 
 
 def estudiar_si_toca(cada_seg=1200):

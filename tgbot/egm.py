@@ -196,8 +196,10 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     # un simple "hola" y tardaba 51 s. Ahora OLLAMA LOCAL va PRIMERO (responde
     # en ~1 s y vive en este mismo sandbox); la nube queda como respaldo.
     for intento in range(_reintentos):
-        # 0) OLLAMA LOCAL (lo unico gratis que responde hoy).
-        if os.environ.get("OLLAMA_PRIMERO", "1") == "1":
+        # 0) OLLAMA LOCAL: solo si NVIDIA esta topado o no hay clave.
+        # MEDIDO 28/11: Ollama tarda ~19 s por llamada (CPU del sandbox) y NVIDIA
+        # ~0.5 s. Poner Ollama primero convertia cualquier respuesta en ~40 s.
+        if (not nv) or os.environ.get("OLLAMA_PRIMERO", "0") == "1":
             try:
                 _r = _pedir_llm("http://127.0.0.1:11434/v1/chat/completions",
                                 modelo or os.environ.get("OLLAMA_MODELO",

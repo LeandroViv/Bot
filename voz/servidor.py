@@ -2379,6 +2379,34 @@ def _parece_pedido_estudio(texto):
         return False
 
 
+def _auditar(texto, respuesta, canal=None):
+    """LA IA AUDITA EL HARNESS en CADA respuesta (pedido de Leandro).
+
+    *"La ia dijimos que audite el harness"*. `harness.evaluar()` revisa si la
+    respuesta encorseta (deriva al usuario, se declara incapaz, pide lo que
+    deberia resolver). Antes SOLO se usaba dentro de `agente_general.resolver`,
+    asi que las respuestas que venian de las herramientas, de los paneles o de
+    la cascada nunca se auditaban.
+
+    Si encorseta, se deja anotado en la mejora y se marca para que el que llama
+    pueda reintentar. Devuelve el veredicto ({} si no se pudo auditar).
+    """
+    try:
+        if os.environ.get("AUDITAR", "1") != "1":
+            return {}
+        import sys as _sau
+        _sau.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import harness as _hn
+        v = _hn.evaluar(texto, respuesta)
+        _hn.anotar(v, texto)
+        if v.get("encorseta"):
+            print("  [auditoria] ENCORSETO: %s" % ((v.get("motivos") or [""])[0],))
+        return v or {}
+    except Exception as _exc:  # noqa: BLE001
+        print("  [auditoria] fallo: %r" % (_exc,))
+        return {}
+
+
 def _publicar_en_chat(texto, respuesta, canal=None):
     """Deja el turno en el CHAT DEL AGENTE aunque haya contestado Vera.
 
@@ -2505,7 +2533,7 @@ def _universidad_de_paso(texto, canal=None):
         return ""
 
 
-def _agente_general(texto, canal=None, corto=True, espera=120):
+def _agente_general(texto, canal=None, corto=True, espera=45):
     """IA PRINCIPAL: manda el pedido al AGENTE GENERAL (mismo mecanismo que la
     agenda). El agente CORRE comandos y contesta con datos reales.
 
@@ -3090,12 +3118,11 @@ def pensar_stream(texto, historial=None):
     if _pedido_pesado(texto):
         yield AVISO_PENSAR
     try:
-        # HERRAMIENTAS: agenda, universidad, mundo, popper, matematica, debate...
-        res = _usar_herramienta(texto, historial)
-        if res is not None:
-            _EXTRA.es_herramienta = True
-            yield res
-            return
+        # HERRAMIENTAS ELIMINADAS DE ACA (pedido de Leandro: *"el cerebro inicial
+        # tiene que ser el mismo de openhands"*). `_usar_herramienta` incluye la
+        # UNIVERSIDAD, que estudiaba un tema al azar y tardaba 284 s ANTES de que
+        # el agente viera el pedido. Ahora el agente decide; las herramientas
+        # quedan como respaldo mas abajo.
         _EXTRA.es_herramienta = False
         mensajes = _mensajes(texto, historial)
         gen = None
@@ -3654,11 +3681,22 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
 
 def _pensar_crudo(texto, historial=None):
     """La cascada en si (sin el filtro de muletillas)."""
-    # 1) Herramientas: si el pedido lo requiere, se ejecutan antes de pensar.
+    # 1) EL CEREBRO ES EL AGENTE OPENHANDS (pedido de Leandro: *"el cerebro
+    # inicial tiene que ser el mismo de openhands"*). Antes aca corrian las
+    # herramientas, y `_usar_herramienta` incluye la UNIVERSIDAD: estudiaba un
+    # tema al azar y tardaba 284 s SIN que el agente viera el pedido. Ahora el
+    # agente va primero y las herramientas quedan de respaldo si no contesta.
+    try:
+        import agente_general as _agc
+        _rc = _agc.resolver(texto, canal="voz", corto=True, espera=45)
+        if _rc:
+            _EXTRA.es_herramienta = True
+            return _rc
+    except Exception as _ec:  # noqa: BLE001
+        print("  [agente-crudo] %r -> sigo con herramientas" % (_ec,))
+    # 1b) RESPALDO: herramientas (solo si el agente no contesto).
     resultado = _usar_herramienta(texto, historial)
     if resultado is not None:
-        # Marca: vino de una herramienta (panel EGM, agenda, musica...). NO se
-        # revisa con el EGM despues (si no, el Goldfish reescribe la respuesta).
         _EXTRA.es_herramienta = True
         return resultado
     _EXTRA.es_herramienta = False
@@ -6063,6 +6101,7 @@ class Handler(BaseHTTPRequestHandler):
                 respuesta = "".join(partes)
                 _chunk({"fin": True, "respuesta": respuesta})
                 # CHAT DEL AGENTE: tambien el camino de VOZ publica el turno.
+                _auditar(texto, respuesta, "voz")
                 if respuesta and not getattr(_EXTRA, "ya_publicado", False) \
                    and not getattr(_EXTRA, "agente_publico", False):
                     _publicar_en_chat(texto, respuesta, "voz")
@@ -6103,6 +6142,7 @@ class Handler(BaseHTTPRequestHandler):
             # musica, comando directo, universidad ya lo hace por su lado),
             # el turno se publica igual. Pedido de Leandro: "que los chats
             # vayan a agente openhands".
+            _auditar(texto, resp, datos.get("canal") or "texto")
             if not getattr(_EXTRA, "agente_publico", False) \
                and not getattr(_EXTRA, "ya_publicado", False):
                 _publicar_en_chat(texto, resp,

@@ -130,3 +130,6 @@
 ## 2026-11-28 05:00
 - Al preguntar por rutas entre ciudades grandes (Madrid/Edimburgo), Vera prioriza recomendar volar sobre tren.
 - Vera utiliza referencias específicas de la facultad de Turismo para dar consejos sobre Europa (Glasgow, Lothian Buses).
+
+## 2026-11-28 09:30
+- Vera puede proporcionar guías turísticas concisas (ej. 2 días en Edimburgo) basándose en información recopilada.

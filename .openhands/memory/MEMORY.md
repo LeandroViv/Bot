@@ -454,3 +454,46 @@ Arreglos:
   termina.
 **MEDIDO DESPUES**: saludos 1.0 s, "me entendiste" 1.0 s, musica/silencio 27 ms,
 consulta real con busqueda web 9.2 s y aparece en el chat.
+
+## ORDEN DEFINITIVO (28/11, correccion de Leandro): OPENHANDS ANTES DE NVIDIA
+Leandro: *"Pelotudo antes de Nvidia va la ia de openhands che"* y *"el cerebro
+inicial tiene que ser el mismo de openhands / la ia audite el harness"*.
+
+**ORDEN FINAL de un turno** (`pensar()` y `pensar_stream()`):
+  silencio -> musica -> autoprogramarse -> **AGENTE OPENHANDS** -> mapa ->
+  herramientas -> paneles a pedido
+La universidad NO va antes: yo la habia puesto adelante "para que estudie" y eso
+rompia todo (estudiaba un tema al azar en 284 s). Ahora el agente recibe el
+pedido y, si es de estudio, el mismo encargo lo manda a `POST /estudiar`.
+
+**LA IA AUDITA EL HARNESS en CADA respuesta**: `_auditar(texto, respuesta)` ->
+`harness.evaluar()` + `harness.anotar()`, llamada en `/texto` y en
+`/texto_stream`. Antes solo se usaba dentro de `agente_general.resolver`, asi
+que lo que contestaban las herramientas nunca se auditaba.
+
+### Los 284 s de la llamada real: TRES causas encadenadas
+1. **"que los goldfish estudien <TEMA>" estaba en `_ACTIVAR`** -> activaba el
+   modo universidad y estudiaba **un tema AL AZAR** ("Economia sostenible en
+   Argentina" ante un pedido de turismo). Se saco de `_ACTIVAR`.
+2. **La cadena de estudio hacia 4-5 llamadas al modelo** (apunte + critico +
+   reflexion + abstraccion + respuesta). Ahora `estudiar_para_responder()` pide
+   TODO en UNA llamada (hechos con '#' + respuesta en prosa) y `estudiar()`
+   acepta `rapido=True` para saltar la reflexion.
+3. **El agente hacia `curl /estudiar` con `-m 240`** -> el propio agente se
+   colgaba esperando. Ahora el endpoint tarda ~26-34 s.
+**MEDIDO**: 284 s -> 26 s.
+
+### PROVEEDORES (estado real 28/11)
+- **NVIDIA: FUNCIONA** (~0.5 s). El 401 que vi fue porque `$NVIDIA_API_KEY` no
+  estaba en MI shell; la clave del `.env.voz` da 200. Va PRIMERO.
+- **Ollama local: ~19 s por llamada** (CPU del sandbox). Solo como respaldo
+  (`OLLAMA_PRIMERO=0` por defecto; ponerlo primero convertia todo en ~40 s).
+- LLM7: exige cuenta paga. OpenRouter: 410 Gone.
+**VACIO** = si `_llm` no encuentra clave, cae a Ollama y tarda 19 s sin que se
+note el motivo.
+
+### OIDO: "network" EN LOOP = VERA SORDA (arreglado)
+El log de la llamada tenia ~80 `oido error: network` seguidos: el reconocimiento
+del navegador (Google) se cae y el codigo solo AVISABA (el comentario decia que
+cambiaba al oido del servidor, pero nadie lo hacia). Ahora a los **5 fallos**
+pasa solo al oido SENSIBLE (Whisper) y sigue escuchando.

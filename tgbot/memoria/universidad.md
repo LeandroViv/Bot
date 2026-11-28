@@ -106,3 +106,108 @@
 - Si vas a hablar con un amigo o alguien de tu edad, tira siempre por **"Hi, how are you?"** (el "tú"): suena natural y evita la distancia innecesaria del "usted".
 - Guarda el **"How are you?"** formal (con "usted" implícito en contexto) para jefes, mayores o trámites oficiales; si dudas, mejor pecar de formal y que te corrijan a "tú" al revés.
 - Antes de lanzarte a hablar, dale al botón de audio en SpanishDict o WordReference un par de veces: la entonación sube-baja del "how are *you*?" es lo que delata si suenas nativo o como un robot.
+
+## [Turismo y Viajes] que los goldfis vayan a estudiar para asesorar a una persona en un viaje que estudie en la universidad web por favor (2026-11-28)
+- 'Para asesorar a una persona en un viaje, es útil conocer sobre las carreras universitarias que permiten viajar, como las mencionadas en "10 Carreras Universitarias que te permiten Viajar" y "Carreras para viajar por el mundo: 10 opciones ideales"'.
+- 'Es importante investigar sobre las diferentes opciones de carreras que te permiten viajar, como la mencionada en "Carreras para viajar por el mundo: 10 opciones ideales", para que puedas elegir la que mejor se adapte a tus intereses y objetivos'.
+- 'Para asesorar a una persona en un viaje, es útil conocer sobre las diferentes opciones de carreras que te permiten viajar y ayudar a los demás, como las mencionadas en "10 Carreras Universitarias que te permiten Viajar", "Carreras para viajar por el mundo: 10 opciones ideales" y "¿Qué carrera estudiar para ayudar a los demás?"'.
+
+## [Turismo y Viajes] Consejos sobre que los goldfis vayan a estudiar para asesorar a una persona en un viaje que estudie en la universidad web por favor (2026-11-28)
+- 'Investiga y compara diferentes carreras que te permiten viajar y ayudar a los demás, como las mencionadas en "10 Carreras Universitarias que te permiten Viajar" y "Carreras para viajar por el mundo: 10 opciones ideales". Esto te ayudará a elegir la que mejor se adapte a tus intereses y objetivos'.
+- 'No te limites a una sola carrera, investiga sobre diferentes opciones que te permitan viajar y ayudar a los demás, como las mencionadas en "¿Qué carrera estudiar para ayudar a los demás?" y "Carreras para viajar por el mundo: 10 opciones ideales". Esto te dará una visión más amplia de las opciones disponibles'.
+- 'Recuerda que la elección de una carrera que te permita viajar y ayudar a los demás es importante, pero también es fundamental investigar y comprender las responsabilidades y desafíos que conlleva cada carrera. Esto te ayudará a tomar una decisión informada y a evitar sorpresas negativas durante tu viaje'.
+
+## [Economia y Finanzas] Economía sostenible en Argentina (2026-11-28)
+- 'Desarrollo sustentable en Argentina' (Oct 10, 2017) es un artículo que analiza el estado actual del desarrollo sustentable en Argentina, destacando tendencias en materia de conservación, uso de energía, consumo y políticas públicas.
+- La 'Economía Circular y Producción Sostenible en Argentina' es un informe que presenta hallazgos estratégicos y recomendaciones de política pública en materia de economía circular y producción sostenible.
+- El gobierno argentino ha establecido un marco legal para el desarrollo sostenible, incluyendo la creación de un 'Instituto Nacional de Desarrollo Sostenible' (INDES) en 2019.
+
+## [Economia y Finanzas] Consejos sobre Economía sostenible en Argentina (2026-11-28)
+- **Evalúa tus hábitos de consumo**: Antes de comprar algo, pregunta si es necesario y si tiene un uso sostenible. Considera si el producto es reciclable, si tiene un vida útil larga y si no contribuye a la generación de residuos. Esto te ayudará a reducir tu huella de carbono y a apoyar la economía circular.
+- **Busca oportunidades de reducción de residuos**: Identifica áreas en tu hogar o en tu lugar de trabajo donde puedas reducir la cantidad de residuos generados. Por ejemplo, puedes reutilizar bolsas de plástico, reciclar papel y cartón, o utilizar productos envasados en materiales reciclables.
+- **Apoya empresas que promueven la sostenibilidad**: Al elegir productos y servicios, busca aquellos que tengan políticas de sostenibilidad y responsabilidad social. Esto te ayudará a apoyar la economía circular y a promover prácticas sostenibles en la industria.
+
+## [Turismo y Viajes] asesorar a una persona que quiere hacer un viaje: cómo armar el itinerario, transporte, alojamiento, presupuesto y trámites, y qué carreras universitarias relacionadas con turismo y viajes existen (2026-11-28)
+- 'Planificación de viajes': el material proporciona una guía paso a paso para organizar un viaje, incluyendo la creación de un itinerario, el presupuesto y la gestión de documentos esenciales.
+- 'Cómo hacer un itinerario de viaje': el material ofrece ejemplos y plantillas prácticas para crear un itinerario de viaje, incluyendo la planificación de transporte, alojamiento y actividades.
+- 'Carreras universitarias relacionadas con turismo y viajes': algunas opciones podrían ser la Gestión de Turismo, el Turismo de Destinos, el Planificación de Viajes, el Marketing de Viajes, entre otras.
+- 'Transporte local': se recomienda utilizar servicios de transporte público como taxis, colectivos y metro para desplazarse en el destino.
+- 'Alojamiento': se sugiere considerar opciones de alojamiento como hoteles, hostales y Airbnb para adaptarse a diferentes presupuestos y preferencias.
+
+## [Turismo y Viajes] Consejos sobre asesorar a una persona que quiere hacer un viaje: cómo armar el itinerario, transporte, alojamiento, presupuesto y trámites, y qué carreras universitarias relacionadas con turismo y viajes existen (2026-11-28)
+- 'Planifica con anticipación': no te apresures a empezar a planificar, deja un plazo razonable para investigar y decidir sobre tu destino, transporte, alojamiento y actividades.
+- 'Establece un presupuesto realista': no te dejes llevar por las promesas de "ofertas especiales" o "descuentos" que no existen, establece un presupuesto y no te saltes de él, y asegúrate de tener suficiente dinero para emergencias.
+- 'Investiga y elige opciones de transporte y alojamiento que se adapten a tus necesidades': no te limites a opciones estándar, investiga y elige transporte y alojamiento que se adapten a tus preferencias y presupuesto, como taxis, colectivos, hostales o Airbnb.
+- 'Asegúrate de tener todos los documentos necesarios': no te olvides de obtener los documentos necesarios, como pasaporte, visa (si es necesario), seguros de viaje y cualquier otro documento que requiera tu destino.
+- 'Considera la sostenibilidad y el impacto ambiental': piensa en cómo tu viaje puede afectar al medio ambiente y a la comunidad local, y busca opciones que sean s
+
+## [Turismo y Viajes] asesorar a una persona que quiere hacer un viaje: itinerario, transporte, alojamiento, presupuesto y trámites; y carreras universitarias de turismo y viajes (2026-11-28)
+- 'Para asesorar a un cliente de viajes, es fundamental realizar una entrevista inicial para entender sus necesidades y preferencias, ya que el problema más común es que el cliente no se siente comprendido en la propuesta inicial'.
+- 'Un método efectivo para crear un itinerario de viaje es utilizar la técnica de "ciclo de vida" para entender las necesidades del cliente y planificar un itinerario personalizado'.
+- 'Para planificar un viaje paso a paso, es fundamental considerar factores como el transporte, el alojamiento y las actividades que se van a realizar, y también es importante investigar y verificar la información antes de planificar el viaje'.
+
+## [Turismo y Viajes] Consejos sobre asesorar a una persona que quiere hacer un viaje: itinerario, transporte, alojamiento, presupuesto y trámites; y carreras universitarias de turismo y viajes (2026-11-28)
+- ' - Investiga y verifica la información antes de planificar el viaje, ya que un error pequeño puede tener consecuencias grandes y afectar negativamente la experiencia del cliente'.
+- ' - Considera factores como el transporte, el alojamiento y las actividades que se van a realizar al planificar el itinerario, ya que un buen equilibrio entre estos elementos puede hacer que el viaje sea más agradable y memorable para el cliente'.
+- ' - No te limites a ofrecer una propuesta inicial que no se ajuste a las necesidades y preferencias del cliente, sino que realiza una entrevista inicial para entender sus necesidades y preferencias, y así poder ofrecer un servicio personalizado y de alta calidad'.
+- ' - Considera las carreras universitarias de turismo y viajes como una excelente opción para aquellos que desean una carrera relacionada con el turismo y la planificación de viajes, ya que ofrecen una formación teórica y práctica para desarrollar habilidades en la planificación de viajes y la gestión de turismo'.
+- ' - Asegúrate de que el presupuesto del cliente sea realista y se ajuste a sus necesidades y preferencias, ya que un presup
+
+## [Turismo y Viajes] asesorar a una persona en un viaje por europa (2026-11-28)
+- Guía Definitiva para Viajar a Europa por Primera Vez en 2026: Jun 12, 2026, es una fuente valiosa de información para planificar un viaje a Europa, especialmente para aquellos que son novatos en este tipo de viajes.
+- Para planificar un viaje a Europa, es importante considerar la duración del viaje, el tipo de transporte que se utilizará, el alojamiento y las actividades que se realizarán. También es importante investigar sobre los requisitos de visa y documentación necesarios para el país que se visitará.
+
+## [Turismo y Viajes] Consejos sobre asesorar a una persona en un viaje por europa (2026-11-28)
+- 'Planifica con anticipación': Asegúrate de investigar sobre los requisitos de visa y documentación necesarios para cada país que se visitará, y planifica el itinerario con al menos 6 meses de antelación para evitar sorpresas inesperadas.
+- 'Investiga sobre transporte y alojamiento': Considera el tipo de transporte que se utilizará (avión, tren, autobús) y el tipo de alojamiento que se necesita (hotel, hostel, Airbnb), y investiga sobre las opciones disponibles y sus precios para asegurarte de que se elija la mejor opción para el presupuesto y las preferencias de la persona.
+- 'Prioriza las actividades': Considera las actividades que se realizarán durante el viaje (visitar monumentos, probar comida local, explorar ciudades) y prioriza las que sean más importantes para la persona, para asegurarse de que se aprovechen al máximo el tiempo en Europa.
+
+## [Turismo y Viajes] asesorar a una persona que quiere hacer un viaje: itinerario, transporte, alojamiento y presupuesto (2026-11-28)
+- 'Planificador de viajes con IA' es una herramienta gratuita que te permite crear un itinerario personalizado con actividades reales y horarios agrupados por zona.
+- 'Mi Viaje Ideal' es una herramienta que te permite crear un itinerario de viaje personalizado con IA en PDF, incluyendo lugares top, gastronomía y tips.
+- Es importante investigar y comparar precios de alojamiento, transporte y actividades para crear un presupuesto realista y ajustar el itinerario según sea necesario.
+
+## [Turismo y Viajes] Consejos sobre asesorar a una persona que quiere hacer un viaje: itinerario, transporte, alojamiento y presupuesto (2026-11-28)
+- Investiga y compara precios de alojamiento, transporte y actividades para crear un presupuesto realista y ajustar el itinerario según sea necesario.
+- Utiliza herramientas como 'Planificador de viajes con IA' o 'Mi Viaje Ideal' para crear un itinerario personalizado y ajustarlo según tus necesidades y presupuesto.
+- Asegúrate de tener un presupuesto realista y no excederlo, ya que esto puede generar estrés y afectar negativamente tu experiencia de viaje.
+
+## [Turismo y Viajes] que los goldfis vayan a estudiar para asesorar a una persona en un viaje (2026-11-28)
+- 'El goldfish es un pez de agua dulce que requiere un ambiente específico para su cuidado, incluyendo una temperatura adecuada y una dieta equilibrada'.
+- 'Las variedades comunes de goldfish incluyen el Ryukin, el Oranda y la Cola de Velo, cada una con características únicas y necesidades específicas'.
+- 'No hay información disponible sobre el cuidado de goldfish para asesorar a una persona en un viaje'.
+
+## [Turismo y Viajes] Consejos sobre que los goldfis vayan a estudiar para asesorar a una persona en un viaje (2026-11-28)
+- **No te preocupes por la temperatura**: como goldfish, no necesitamos asesorar sobre la temperatura del agua, pero sí debemos tener en cuenta que los humanos necesitan un ambiente cómodo para viajar. Es importante investigar sobre los climas y condiciones de viaje antes de partir.
+- **No te preocupes por la dieta**: como goldfish, no necesitamos asesorar sobre la dieta, pero sí debemos tener en cuenta que los humanos necesitan una dieta equilibrada y saludable. Es importante investigar sobre las opciones de comida y bebida para viajar y asegurarse de tener suficiente agua y alimentos.
+- **No te preocupes por la falta de información**: como goldfish, no hay información disponible sobre el cuidado de goldfish para asesorar a una persona en un viaje. Sin embargo, sí debemos tener en cuenta que los humanos necesitan planificar y prepararse para cualquier situación durante un viaje. Es importante investigar sobre los riesgos y desafíos potenciales y tener un plan de emergencia.
+
+## [Turismo y Viajes] asesorar a una persona en un viaje por europa (2026-11-28)
+- 'Guía Definitiva para Viajar a Europa por Primera Vez en 2026': esta guía ofrece una guía paso a paso para organizar el primer viaje a Europa, incluyendo consejos para evitar errores comunes de novato.
+- 'Asesoría de viajes con viajes a medida 100%': esta asesora de viajes ofrece asesoría personalizada para planear un viaje a medida, incluyendo la reservación de vuelos, alojamiento y actividades.
+- 'Asesora de Viajes: itinerarios personalizados con Paula Morales': Paula Morales es una asesora de viajes con experiencia en planear viajes a medida, y ofrece itinerarios personalizados según las necesidades de cada cliente.
+- 'Asesorías personalizadas - Tribus Viajeras | Agencia de viajes': esta agencia de viajes ofrece asesorías personalizadas para planear un viaje, incluyendo la reservación de vuelos, alojamiento y actividades, con el objetivo de ahorrar tiempo y esfuerzo para los clientes.
+- 'Asesoría de viajes y travel planner | Mi Siguiente Viaje': esta asesora de viajes ofrece asesoría de viajes y planificación de viajes, incluyendo la creación de itinerarios personalizados y la reservación de vuelos y alojamiento.
+
+## [Turismo y Viajes] asesorar a una persona en un viaje por europa (2026-11-28)
+- La mejor forma de planear un viaje a Europa es buscar asesoría de viajes con una agencia especializada.
+- La experiencia de Paula Morales es fundamental para planear un viaje a medida.
+- Tribus Viajeras es una agencia de viajes que ofrece asesorías personalizadas para planear un viaje a medida.
+- La mejor forma de planear un viaje a Europa es buscar asesoría de viajes con una agencia especializada.
+- La experiencia de Paula Morales es fundamental para planear un viaje a medida.
+- Tribus Viajeras es una agencia de viajes que ofrece asesorías personalizadas para planear un viaje a medida.
+
+## [Turismo y Viajes] que los goldfis vayan a estudiar para asesorar a una persona en un viaje (2026-11-28)
+- El goldfish es un pez comúnmente mantenido en acuarios de interior.
+- Existen varias variedades de goldfish, incluyendo escama de perla, ryukin, oranda y cola de velo.
+- Los goldfish requieren cuidados específicos, como un ambiente con agua clara y un dietas equilibradas.
+
+## [Turismo y Viajes] que los goldfis vayan a estudiar para asesorar a una persona en un viaje (2026-11-28)
+- El goldfish es un pez de agua dulce de la familia Cyprinidae.
+- Variedades comunes incluyen escama de perla, ryukin, oranda y cola de velo.
+- Para planear un viaje a Europa, conviene buscar una agencia especializada.
+
+## [Turismo y Viajes] asesorar a una persona en un viaje: cómo planearlo, transporte, alojamiento y presupuesto (2026-11-28)
+- El goldfish es un pez de agua dulce
+- Variedades comunes son escama de perla, ryukin, oranda y cola de velo
+- Se mantiene en acuarios de interior
