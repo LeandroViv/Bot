@@ -364,3 +364,45 @@ La URL de la PWA no cambia.
 **REGLA**: para "que se vea", el camino por defecto es el PANEL (iframe real),
 NUNCA PiP. PiP dibuja un canvas: sirve para flotar sobre otras apps, no para
 "ver el mapa".
+
+## UNIVERSIDAD: A PEDIDO, Y LA IA DECIDE (28/11)
+Leandro, en tres correcciones seguidas:
+1. *"Se comprende que la universidad en cualquier pedido que sea es aprender
+   criticamente de la web los goldfish"*
+2. *"Acordate que universidad tenia distintos departamentos como si se tratara
+   de facultades"*
+3. *"Eso lo tiene que detectar la ia"* + *"Estudiar es a pedido unicamente"*
+
+**DISEÑO FINAL** (vale la pena no volver a moverlo):
+- **Estudiar es A PEDIDO.** Yo habia puesto "en cualquier pedido" y estaba MAL:
+  un saludo disparaba una busqueda web y Vera contestaba una leccion de ingles.
+- **Dos niveles de deteccion**: piso barato sin gastar modelo
+  (`parece_estudio`: verbo estudiar/aprender/investigar en cualquier posicion,
+  o las palabras universidad/facultad/goldfish) y, si eso no alcanza,
+  **`_ia_decide_estudio()`** le pregunta al modelo con clasificacion cerrada
+  SI/NO (entiende "mandalos a la facultad a ver lo de las visas").
+  Si no hay modelo -> NUNCA estudia por las dudas.
+- **12 FACULTADES** (`DEPARTAMENTOS` en tgbot/universidad.py): turismo(5
+  profes), economia, ingenieria, tecnologia, salud, derecho, arte, ciencias,
+  historia, idiomas, gastronomia, general.
+- **La facultad tambien la elige la IA**: `depto_de()` prueba claves y, si
+  NINGUNA matchea, `_ia_depto()` con la lista CERRADA de facultades.
+  **BUG MEDIDO**: "a donde ir desde madrid" y "visas" caian en `general` porque
+  las claves de turismo no tenian ciudades, ni visa/pasaporte, ni "a donde ir".
+  Se agregaron (y peso 3 para que turismo gane sobre economia por "precios").
+- **Aprender CRITICAMENTE**: el prompt de `estudiar()` descarta material que
+  habla de OTRA COSA (si el tema es viajar y el resultado habla de WiFi eduroam
+  o desarrollo web, se ignora) y puede contestar "MATERIAL INSUFICIENTE".
+  `estudiar_para_responder()` arma una respuesta en prosa (2-3 frases,
+  rioplatense) y PROHIBE volcar titulos de paginas.
+- **`_universidad_de_paso()`** corre ANTES del agente en `pensar()` y
+  `pensar_stream()`. Antes la universidad era herramienta de
+  `_usar_herramienta()`, que corre DESPUES: si el agente contestaba, el pedido
+  nunca llegaba a estudiar.
+- **BUG DE ACENTOS** (el mas caro): `_tema_de()` usaba un regex con conectores
+  sin tilde -> con "cómo" (con acento, como lo dicta el oido) NO matcheaba,
+  devolvia tema vacio y `estudiar(None)` **elegia un tema AL AZAR**. Ahora
+  normaliza NFD sin diacriticos.
+**VERIFICADO**: 15/15 en la tabla de ruteo; saludo/hora/musica NO estudian;
+pedido explicito -> facultad de Turismo (5 profesores) y respuesta en prosa sin
+titulos; y cuando el material no alcanza lo DICE en vez de inventar.

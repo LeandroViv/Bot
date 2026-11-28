@@ -2351,6 +2351,75 @@ def _pedido_pesado(texto):
     return any(m in t for m in marcas)
 
 
+def _parece_pedido_estudio(texto):
+    """True si el pedido es un pedido de ESTUDIO. Lo decide LA IA.
+
+    Pedido de Leandro: *"Eso lo tiene que detectar la ia"* y *"Estudiar es a
+    pedido unicamente"*.
+
+    ORDEN: primero el piso barato (verbo de estudio, "universidad/facultad").
+    Si eso no alcanza, se le pregunta al modelo (`_ia_decide_estudio`), que
+    entiende formas que ninguna lista anticipa ("mandalos a la facultad a ver
+    lo de las visas"). Si no hay modelo, se queda con el piso barato: NUNCA se
+    estudia por las dudas (eso es lo que metia resultados crudos en el chat).
+    """
+    try:
+        import sys as _sun
+        _sun.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import universidad as _uni
+        if _uni.parece_estudio(texto):
+            return True
+        # Sin verbo ni "universidad": que decida el modelo, salvo que sea un
+        # tramite con camino propio (no gastamos un pedido al modelo).
+        if _uni._parece_tramite(texto) is False:
+            return False
+        _ia = _uni._ia_decide_estudio(texto)
+        print("  [estudio-ia] el modelo dice: %s"
+              % ("None" if _ia is None else ("SI" if _ia else "NO")))
+        return bool(_ia)
+    except Exception as _exc:  # noqa: BLE001
+        print("  [estudio-ia] fallo: %r" % (_exc,))
+        return False
+
+
+def _universidad_de_paso(texto, canal=None):
+    """LA UNIVERSIDAD PRIMERO: los goldfish estudian el tema CON LA WEB y
+    contestan con lo que aprendieron.
+
+    PEDIDO DE LEANDRO (28/11): *"Se comprende que la universidad en cualquier
+    pedido que sea es aprender criticamente de la web los goldfish"* y *"por que
+    sin filtrar por chat openhands"*.
+
+    POR QUE ES EL PRIMER PASO Y NO EL ULTIMO: antes la universidad era una
+    herramienta de `_usar_herramienta()`, que corre DESPUES del agente; pero si el
+    agente contestaba, el pedido NUNCA llegaba a la universidad. Con esto, todo
+    pedido que no sea un tramite (musica, silencio, agenda, hora) pasa por los
+    goldfish: buscan en la web, critican el material y devuelven una respuesta
+    armada con lo aprendido (no el volcado crudo del buscador).
+
+    Devuelve "" si no corresponde o si no hubo nada util -> el que llama SIGUE
+    con la cascada normal.
+    """
+    try:
+        import sys as _sun
+        _sun.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import universidad as _uni
+        if os.environ.get("UNIVERSIDAD_SIEMPRE", "1") != "1":
+            return ""
+        # ESTUDIAR ES A PEDIDO: lo decide la IA, no una lista de palabras.
+        if not _parece_pedido_estudio(texto):
+            return ""
+        _r = _uni.estudiar_para_responder(texto)
+        if not _r or not _r.get("respuesta"):
+            return ""
+        print("  [universidad] estudio %r (%d hechos) -> contesta"
+              % ((_r.get("tema") or "")[:50], len(_r.get("hechos") or [])))
+        return _r["respuesta"]
+    except Exception as _exc:  # noqa: BLE001
+        print("  [universidad] fallo: %r -> sigue la cascada" % (_exc,))
+        return ""
+
+
 def _agente_general(texto, canal=None, corto=True, espera=120):
     """IA PRINCIPAL: manda el pedido al AGENTE GENERAL (mismo mecanismo que la
     agenda). El agente CORRE comandos y contesta con datos reales.
@@ -2712,6 +2781,19 @@ def pensar_stream(texto, historial=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
+    # ─── UNIVERSIDAD PRIMERO (pedido de Leandro: "en cualquier pedido") ───
+    # Los goldfish buscan en la WEB, critican el material y contestan. Antes
+    # corria DESPUES del agente y, si el agente contestaba, no estudiaba nunca.
+    # El filtro es el de la propia universidad: deja afuera los tramites
+    # (musica, silencio, agenda, hora), que tienen su camino instantaneo.
+    try:
+        _runi0 = _universidad_de_paso(texto, canal="voz")
+        if _runi0:
+            yield _runi0
+            return
+    except Exception as _eun0:  # noqa: BLE001
+        print("  [universidad voz] %r" % (_eun0,))
+
     # ─── AGENTE PRIMERO (tiene PRIORIDAD sobre las herramientas) ───
     # Pedido de Leandro: "el agente se tiene que anticipar para revisar; tiene
     # prioridad sobre las herramientas". El agente LEE el pedido, decide y, si
@@ -3237,6 +3319,18 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             return _rap
         return ("Quise corregirme el codigo pero no pude lanzar el agente. "
                 "Fijate que el sandbox este despierto.")
+
+    # UNIVERSIDAD (GOLDFISH): pedido de Leandro. Todo pedido que no sea un
+    # tramite pasa por la facultad: busca en la WEB, critica el material y
+    # contesta con lo aprendido. Va ANTES del agente porque antes la universidad
+    # era una herramienta que corria DESPUES: si el agente contestaba, el pedido
+    # nunca llegaba a estudiar y Vera respondia cualquier cosa.
+    try:
+        _runi = _universidad_de_paso(texto, canal=canal or "texto")
+        if _runi:
+            return _runi
+    except Exception as _euni:  # noqa: BLE001
+        print("  [universidad texto] %r" % (_euni,))
 
     # IA PRINCIPAL (AGENTE GENERAL): mismo mecanismo que la agenda. El agente
     # CORRE los comandos (mapas, web, universidad) y contesta con datos reales.
