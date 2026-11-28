@@ -262,3 +262,32 @@ el agent-server contesta `{"error":"no existe"}`. La conversacion real esta en
 **NUNCA volver a la conversacion original ante un error de red**: era volver a
 la LLENA (el bug que esto vino a arreglar). Si `_meta()` falla, se usa la
 guardada.
+
+## "AL AMPLIAR EL MAPA DESAPARECE" (28/11, arreglado)
+Leandro: *"cuando lo quiero ampliar me desaparece"*.
+**CAUSA**: el boton ⤢ pedia Imagen en Imagen y despues borraba el panel con
+`if(_pipDoc || _pipVideo)`. En Android `documentPictureInPicture` **no existe**,
+asi que iba a Video PiP, que fallaba por DOS motivos y **igual borraba el panel**:
+1. `_mapaVideoPiP` hacia `await fetch("/geo")` ANTES de `requestPictureInPicture`.
+   **El gesto del usuario se CONSUME en el primer `await`** -> `NotAllowedError`.
+   Regla: todo lo que necesite gesto va ANTES del primer await.
+2. Nadie verificaba que el PiP hubiera quedado ABIERTO de verdad.
+**ARREGLO** (`voz/index.html`):
+- `_mapaPiP()` ahora **devuelve true/false** y verifica la realidad:
+  Document PiP -> `documentPictureInPicture.window` existe y no esta `closed`;
+  Video PiP -> `document.pictureInPictureElement` no es null.
+- El panel **solo se retira si `_mapaPiP` devolvio true**. Si no, el mapa sigue.
+- En `_mapaVideoPiP` el orden es: canvas + video + `requestPictureInPicture()`
+  PRIMERO, y despues los datos/dibujo (con un cartel "Cargando el mapa...").
+- **DOS botones separados**: ⤢ = AMPLIAR el panel aca mismo (52% <-> 100% de la
+  pantalla, `p.dataset.grande`), que no puede fallar; ⧉ = Imagen en imagen.
+  Antes un solo boton hacia las dos cosas y por eso "ampliar" dependia de PiP.
+- `_mapaOfrecer` restaura el panel cuando `_mapaPiP` da false (si no, quedaba
+  sin panel al reescribir la funcion; me paso y el test lo cazo).
+**COMO SE PRUEBA** (chromium headless + CDP, con `Input.dispatchMouseEvent`,
+NO `.click()`: `.click()` no da activacion de usuario y el test mentiria):
+- ampliar: `getBoundingClientRect()` pasa de ~386x468 a 420x900 y el panel SIGUE.
+- achicar: vuelve a 386x468.
+- Android simulado: `Object.defineProperty(window,'documentPictureInPicture',
+  {value:undefined})` -> ⧉ da `pictureInPictureElement != null` y recien ahi se
+  va el panel.

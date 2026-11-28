@@ -2410,15 +2410,22 @@ function _mapaOfrecer(url, consulta){
   //   b) Document PiP (Chrome 116+, escritorio): permite un iframe REAL del
   //      mapa. Si existe, es mejor porque es el mapa interactivo.
   // Si ninguno anda (Android viejo), se ofrece el boton de siempre.
-  _mapaPiP(url, consulta);
+  _mapaPiP(url, consulta).then((ok)=>{
+    // El pedido de mapa llega por un TIMER, y PiP exige un GESTO del usuario:
+    // sin toque, las dos vias fallan. En ese caso se muestra el panel (que no
+    // navega). OJO: si PiP SI funciono, no se monta el panel al pedo.
+    if(!ok){ _mapaBoton(url, consulta); }
+  }).catch(()=>{ _mapaBoton(url, consulta); });
 }
 
 let _pipDoc = null, _pipVideo = null, _pipCanvas = null, _pipTimer = null;
 
 async function _mapaPiP(url, consulta, manual){
-  // `manual` = viene de un TOQUE del usuario (boton ⤢ del panel). Solo en ese
-  // caso se permite el respaldo del panel; si viene del timer, el panel ya se
-  // esta mostrando y volver a llamarlo seria un bucle.
+  // Devuelve TRUE solo si el mapa quedo REALMENTE en Imagen en Imagen.
+  // OJO (fallo real 28/11): antes no devolvia nada y el que llamaba borraba el
+  // panel con solo mirar `_pipDoc`. Chromium crea el objeto ventana de Document
+  // PiP aunque la ventana no se vea, asi que `_pipDoc` quedaba en true SIN PiP
+  // visible -> el panel se borraba y el mapa "desaparecia" al querer ampliarlo.
   // ── a) DOCUMENT PiP (iframe real) ──────────────────────────────────────
   try{
     if(window.documentPictureInPicture && window.documentPictureInPicture.requestWindow){
@@ -2430,10 +2437,16 @@ async function _mapaPiP(url, consulta, manual){
       f.src = url;
       f.style.cssText = "border:0;width:100vw;height:100vh;display:block";
       doc.body.appendChild(f);
-      _pipDoc = w;
-      w.addEventListener('pagehide', ()=>{ _pipDoc = null; });
-      log("mapa en Imagen en Imagen (documento)");
-      return;
+      // VERIFICAR que la ventana quedo abierta DE VERDAD antes de dar OK.
+      const real = window.documentPictureInPicture.window;
+      if(real && !real.closed){
+        _pipDoc = w;
+        w.addEventListener('pagehide', ()=>{ _pipDoc = null; });
+        log("mapa en Imagen en Imagen (documento)");
+        return true;
+      }
+      try{ w.close(); }catch(e){}
+      log("PiP documento: se creo la ventana pero no quedo abierta");
     }
   }catch(e){ log("PiP documento no: " + e.message); }
 
@@ -2441,26 +2454,69 @@ async function _mapaPiP(url, consulta, manual){
   try{
     if(document.pictureInPictureEnabled && document.createElement('video').requestPictureInPicture){
       await _mapaVideoPiP(url, consulta);
-      return;
+      // `pictureInPictureElement` es la unica prueba confiable de que hay PiP.
+      if(document.pictureInPictureElement){
+        return true;
+      }
+      log("PiP video: no quedo ningun elemento en PiP");
     }
   }catch(e){ log("PiP video no: " + e.message); }
 
-  // ── c) respaldo: panel flotante DENTRO de la PWA (no navega) ───────────
-  // Desde el timer se llega aca siempre (PiP exige gesto). Desde el boton
-  // manual, si PiP fallo, tambien: el panel ya esta abierto, no se rehace.
-  if(!manual) _mapaBoton(url, consulta);
+  return false;
 }
 
 async function _mapaVideoPiP(url, consulta){
   // Traigo los DATOS (origen/destino/ruta) y los DIBUJO en un canvas; el canvas
   // va a un <video> y ese video va a PiP. Asi el mapa queda flotando arriba.
-  const _ex = _mapaExtra(url);
-  const r = await fetch("/geo?texto=" + encodeURIComponent(consulta || "") + (_ex ? "&" + _ex : ""));
-  const g = await r.json();
+  //
+  // OJO (fallo real 28/11 en Android): `requestPictureInPicture()` exige un
+  // GESTO del usuario, y ese gesto se CONSUME en el primer `await`. Si primero
+  // se pedia `/geo` (fetch + await), al llegar al request YA NO habia gesto ->
+  // NotAllowedError, y el panel se borraba igual. Por eso el ORDEN es:
+  //   1) canvas + video + PiP  (TODO antes del primer await)
+  //   2) recien despues, los datos y el dibujo.
   const ancho = 480, alto = 640;
   const cv = document.createElement('canvas');
   cv.width = ancho; cv.height = alto;
   const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#101418'; ctx.fillRect(0, 0, ancho, alto);
+  ctx.fillStyle = '#cfb755'; ctx.font = 'bold 20px system-ui';
+  ctx.fillText('Cargando el mapa...', 30, alto / 2);
+
+  const video = document.createElement('video');
+  video.muted = true; video.playsInline = true; video.autoplay = true;
+  video.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px';
+  document.body.appendChild(video);
+  const stream = cv.captureStream(1);
+  video.srcObject = stream;
+  try{ await video.play(); }catch(e){}
+  // SIN await antes de esto: el gesto tiene que seguir vivo.
+  try{
+    await video.requestPictureInPicture();
+  }catch(e){
+    try{ stream.getTracks().forEach(t=>t.stop()); }catch(e2){}
+    try{ video.remove(); }catch(e2){}
+    throw e;
+  }
+  _pipVideo = video; _pipCanvas = cv;
+  clearInterval(_pipTimer);
+  _pipTimer = setInterval(()=>{
+    if(!document.pictureInPictureElement){ clearInterval(_pipTimer); }
+  }, 3000);
+  video.addEventListener('leavepictureinpicture', ()=>{
+    try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+    try{ video.remove(); }catch(e){}
+    _pipVideo = null;
+  }, {once:true});
+  log("mapa en Imagen en Imagen (video)");
+
+  // ── ahora si: los datos y el dibujo (el PiP ya esta abierto) ───────────
+  let g = {};
+  try{
+    const _ex = _mapaExtra(url);
+    const r = await fetch("/geo?texto=" + encodeURIComponent(consulta || "") + (_ex ? "&" + _ex : ""));
+    g = await r.json();
+  }catch(e){ log("PiP: sin datos de /geo: " + e.message); }
   const pts = (g.ruta && g.ruta.length > 1) ? g.ruta
             : (g.punto ? [[g.punto.lat, g.punto.lon]]
                        : [g.origen, g.destino].filter(Boolean).map(p => [p.lat, p.lon]));
@@ -2514,34 +2570,6 @@ async function _mapaVideoPiP(url, consulta){
     const tit = (consulta || '').slice(0, 42);
     ctx.fillText(tit, 24, alto-34);
   }
-  // canvas -> video
-  const video = document.createElement('video');
-  video.muted = true; video.playsInline = true; video.autoplay = true;
-  video.style.cssText = 'position:fixed;left:-9999px;width:2px;height:2px';
-  document.body.appendChild(video);
-  const stream = cv.captureStream(1);
-  video.srcObject = stream;
-  await video.play().catch(()=>{});
-  try{
-    await video.requestPictureInPicture();
-    _pipVideo = video; _pipCanvas = cv;
-    log("mapa en Imagen en Imagen (video)");
-    // redibujo por si llegan datos nuevos (la ruta ya esta, pero por las dudas)
-    clearInterval(_pipTimer);
-    _pipTimer = setInterval(()=>{
-      if(!document.pictureInPictureElement){ clearInterval(_pipTimer); }
-    }, 3000);
-    video.addEventListener('leavepictureinpicture', ()=>{
-      try{ stream.getTracks().forEach(t=>t.stop()); }catch(e){}
-      try{ video.remove(); }catch(e){}
-      _pipVideo = null;
-    }, {once:true});
-    return;
-  }catch(e){
-    try{ stream.getTracks().forEach(t=>t.stop()); }catch(e2){}
-    try{ video.remove(); }catch(e2){}
-    throw e;
-  }
 }
 
 // PANEL DENTRO DE LA PWA (respaldo de PiP).
@@ -2593,22 +2621,60 @@ function _mapaBoton(url, consulta){
       "overflow:hidden;text-overflow:ellipsis";
     const pip = document.createElement('button');
     pip.textContent = '⤢';
-    pip.title = 'Imagen en imagen';
+    pip.title = 'Ampliar';
     pip.style.cssText = "background:#333;color:#ddd;border:0;border-radius:9px;" +
       "padding:7px 12px;font-size:15px";
-    // ACA SI hay gesto del usuario -> PiP tiene permitido abrirse.
+    // AMPLIAR. Pedido de Leandro: "cuando lo quiero ampliar me desaparece".
+    // Dos pasos, en este orden:
+    //   1) AGRANDAR EL PANEL aca mismo (no puede fallar ni desaparecer).
+    //   2) Intentar Imagen en Imagen; SOLO si quedo abierta de verdad se
+    //      retira el panel. Si no, el mapa sigue grande en pantalla.
     pip.onclick = async ()=>{
-      try{
-        await _mapaPiP(url, consulta, true);
-        if(_pipDoc || _pipVideo){ try{ p.remove(); }catch(e){} _panelMapa = null; }
-      }catch(e){}
+      const grande = p.dataset.grande === "1";
+      if(!grande){
+        p.dataset.grande = "1";
+        p.style.left = "0px"; p.style.top = "0px";
+        p.style.right = "0px"; p.style.bottom = "0px";
+        p.style.width = "100%"; p.style.height = "100%";
+        p.style.borderRadius = "0";
+        pip.textContent = '⤡';
+        pip.title = 'Achicar';
+        log("mapa: panel a pantalla completa");
+        return;
+      }
+      p.dataset.grande = "";
+      p.style.left = "4%"; p.style.right = "4%";
+      p.style.top = "auto"; p.style.bottom = "10px";
+      p.style.width = ""; p.style.height = "52%";
+      p.style.borderRadius = "16px";
+      pip.textContent = '⤢';
+      pip.title = 'Ampliar';
+      log("mapa: panel normal");
+    };
+    // Imagen en imagen va en un boton APARTE (el gesto es el mismo toque).
+    const pip2 = document.createElement('button');
+    pip2.textContent = '⧉';
+    pip2.title = 'Imagen en imagen';
+    pip2.style.cssText = "background:#333;color:#ddd;border:0;border-radius:9px;" +
+      "padding:7px 12px;font-size:15px";
+    pip2.onclick = async ()=>{
+      let ok = false;
+      try{ ok = await _mapaPiP(url, consulta, true); }catch(e){ ok = false; }
+      if(ok){
+        try{ p.remove(); }catch(e){}
+        _panelMapa = null;
+        log("mapa: paso a Imagen en imagen");
+      }else{
+        // NO se borra el panel: el mapa se queda donde esta, grande.
+        log("mapa: sin Imagen en imagen; queda el panel");
+      }
     };
     const x = document.createElement('button');
     x.textContent = '✕';
     x.style.cssText = "background:#333;color:#ddd;border:0;border-radius:9px;" +
       "padding:7px 12px;font-size:15px";
     x.onclick = ()=>{ try{ p.remove(); }catch(e){} _panelMapa = null; };
-    bar.appendChild(t); bar.appendChild(pip); bar.appendChild(x);
+    bar.appendChild(t); bar.appendChild(pip); bar.appendChild(pip2); bar.appendChild(x);
     const f = document.createElement('iframe');
     f.src = url;
     f.style.cssText = "border:0;width:100%;flex:1 1 auto;background:#181818";
