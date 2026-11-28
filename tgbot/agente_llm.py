@@ -56,6 +56,22 @@ def _guardar_cache(sistema, consulta, txt):
     _CACHE[_cache_clave(sistema, consulta)] = (txt, time.time())
 
 
+def _conv_clasificador():
+    """La conversacion DEDICADA al clasificador ("" si no hay).
+
+    Se guarda en `memoria/agente_conv.json` bajo la clave `clasificador`. Si no
+    existe, se usa la principal (peor, pero funciona).
+    """
+    try:
+        import json as _j
+        ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "memoria", "agente_conv.json")
+        with open(ruta, encoding="utf-8") as f:
+            return (json.load(f).get("clasificador") or "").strip()
+    except (OSError, ValueError):
+        return ""
+
+
 def preguntar(sistema, consulta, max_tokens=200):
     """Le pregunta al AGENTE y devuelve su respuesta ("" si no pudo).
 
@@ -74,13 +90,18 @@ def preguntar(sistema, consulta, max_tokens=200):
         k = _ag._key()
         if not k:
             return ""
+        # CONVERSACION DEDICADA (segunda, solo para clasificar). Asi no compite
+        # con la que resuelve pedidos: antes, usar la misma saturaba la cola y
+        # salian "turno interrumpido (se colgo)" en cadena.
+        conv = _conv_clasificador()
+        ev = ("%s/api/conversations/%s/events"
+              % (_ag.BASE, conv or _ag.CONV))
         cuerpo_txt = (
             "[PEDIDO INTERNO: contesta SOLO lo que se pide, en una linea, sin "
             "usar herramientas ni explicar]\n\n"
             + (sistema + "\n\n" if sistema else "")
             + "ENTRADA: " + consulta
         )
-        ev = _ag._ev()
         cuerpo = json.dumps({
             "role": "user",
             "content": [{"type": "text", "text": cuerpo_txt}],

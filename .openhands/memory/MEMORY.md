@@ -529,3 +529,30 @@ resolver CON herramientas y a veces mas: lo interrumpia justo antes de contestar
 `_limite = max(90, espera * 2)`.
 **MEDIDO DESPUES**: saludo 9.3 s, tren 6.1 s, "que visitar en edimburgo" 9.2 s,
 las tres con respuesta correcta.
+
+## SEGUNDA CONVERSACION: EL CLASIFICADOR (28/11, armada)
+Leandro: *"Si armalo che"* (que las clasificaciones vayan a DeepSeek).
+- Conversacion dedicada: **`7bf4ef3c08c245b6acbe989cb7777aca`**, guardada en
+  `memoria/agente_conv.json` bajo la clave **`clasificador`** (la principal
+  sigue en `id`).
+- `tgbot/agente_llm.py::_conv_clasificador()` la lee; `preguntar()` le manda el
+  pedido a ESA conversacion, no a la que resuelve.
+- **POR QUE DOS**: con una sola, clasificar saturaba la cola del agente que
+  resuelve -> "turno interrumpido (se colgo)" en cadena y respuestas vacias.
+- Medido: **3.2 s** por clasificacion (contra 7.3 s en la principal).
+- Se activa con `OPENHANDS_LLM=1` (ahora por defecto). Medido despues:
+  saludo 9.5 s, tren 9.1 s, "que visitar" 7.6 s, "me entendiste" 7.6 s.
+- **TRAMPA al crear conversaciones**: `POST /app-conversations` devuelve el id
+  de una START-TASK; la conversacion real sale de
+  `start-tasks/search` -> `app_conversation_id`. Y la `session_api_key` CAMBIA
+  con cada reciclado: si da 401, `bash renovar_key.sh`.
+
+## EL CRON ESTUVO APAGADO 9 HORAS (28/11)
+`voz/pings.log` salto de **11:15 a 20:38** el mismo dia. Sin latido, el sandbox
+se recicla (~3 h de inactividad) y se lleva TODO: procesos, `/tmp` y la key del
+agente (401). **El cron externo es lo unico que lo despierta**: no hay proceso
+adentro que pueda resucitar un sandbox pausado.
+- URL: `https://work-2-<RUNTIME_ID>.prod-runtime.all-hands.dev/ping`
+- cron-job.org: cada **5 min**, GET, timeout 30 s, guardar respuesta.
+- Verificar: que aparezca una linea nueva en `voz/pings.log` cada 5 min.
+- Si el RUNTIME_ID cambia, hay que editar la URL: `bash /workspace/urls.sh`.

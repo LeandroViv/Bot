@@ -222,3 +222,99 @@
 - Prueba al menos un sabor regional diferente de empanada para explorar la diversidad culinaria.
 - Reserva tiempo en tu agenda para compartir una comida tradicional, como un asado, con seres queridos.
 - Observa los detalles únicos de las recetas locales, como el número de repulgues, para apreciar la artesanía culinaria.
+
+## [Turismo y Viajes] asesoramiento turístico (2026-11-28)
+- El asesoramiento turístico busca optimizar la industria.
+- Hay empresas con trayectoria desde 1980 y 2005.
+
+## [Turismo y Viajes] asesoramiento turístico para una persona que quiere viajar: qué mirar antes de reservar, transporte, alojamiento y presupuesto (2026-11-28)
+- La planificación incluye elegir destino, fechas y calcular el dinero.
+- Los asesores manejan reservas de vuelos, alojamiento y transporte.
+- Hay empresas con trayectoria desde 1980 y 2005.
+
+## [Estudios Generales] que los golfish estudien en la universidad de huevo para incorporar habilidades y asesorarme a mí. (2026-11-28)
+- El "tú" es natural con amigos de tu edad.
+- El "How are you?" formal va para jefes o trámites.
+- Hay que practicar la entonación del "how are you?".
+
+## [Turismo y Viajes] que los golfish estudien e incorporen habilidades para asesorarme a mí en un viaje (2026-11-28)
+- La formación en turismo es un proceso continuo
+- Los asesores manejan reservas de vuelos, alojamiento y transporte
+- Las habilidades blandas son clave para la diferenciación en el sector
+
+## [Tecnologia y Software] Tecnologías emergentes en Argentina (IA, Fintech local) (2026-11-28)
+- Cámara Argentina Fintech elaboró el informe "IA en la Industria Fintech"
+- La IA es una realidad en el sector Fintech argentino
+- El análisis de adopción se centra en el uso de IA en empresas argentinas
+- Las innovaciones tecnológicas en Argentina incluyen automatización avanzada y digitalización de operaciones
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes en Argentina (IA, Fintech local) (2026-11-28)
+- Investiga casos de éxito de Fintech argentinas que usen IA para ver cómo se aplica en la práctica.
+- No esperes a que la IA sea obligatoria; empieza automatizando tareas repetitivas en tu trabajo o negocio.
+- Mantente actualizado con informes locales (como los de la Cámara Argentina Fintech) para entender el contexto real del mercado argentino.
+
+## [Historia y Geografia] Historia argentina del siglo XX y su impacto social (2026-11-28)
+- Surgimiento del peronismo como cambio social y político clave del siglo XX argentino
+- Períodos de dictaduras militares y la posterior recuperación democrática
+- Implementación del voto obligatorio y secreto como respuesta a la exclusión social
+- Guerra de Malvinas como evento definitorio del siglo XX argentino
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX y su impacto social (2026-11-28)
+- Infórmate sobre los movimientos sociales clave de tu país para entender el presente.
+- Valora la importancia de las instituciones democráticas, incluso cuando sean imperfectas.
+- Participa activamente en procesos electorales para asegurar la inclusión social.
+
+## [Arte y Cultura] Cultura popular y humor argentino (telenovelas, stand-up, memes) (2026-11-28)
+- El humor argentino se manifiesta en programas televisivos, producciones cinematográficas y tiras cómicas.
+- Los memes argentinos se basan en situaciones cotidianas, frases o momentos virales.
+- Se analiza la influencia de la cultura regional y las diferencias de género en la comedia argentina.
+- El humor incluye temas recurrentes de la vida cotidiana (discusiones familiares, juntadas con amigos).
+
+## [Arte y Cultura] Consejos sobre Cultura popular y humor argentino (telenovelas, stand-up, memes) (2026-11-28)
+- Observa cómo las situaciones diarias se convierten en material cómico para conectar con otros.
+- No te limites a consumir, identifica qué elementos culturales locales hacen que un meme o chiste resuene contigo.
+- Considera la diversidad regional al entender el humor, evitando generalizaciones sobre "lo argentino".
+
+## [Derecho y Legal] Derechos y legislación laboral argentina (Ley de Contrato de Trabajo) (2026-11-28)
+- Ley de Contrato de Trabajo argentina es la Ley N° 20.744, sancionada el 27 de septiembre de 1974.
+- La relación laboral se configura por tareas desarrolladas bajo dependencia, de forma voluntaria y personal, a cambio de remuneración.
+- El marco legal incluye la Constitución Nacional y la Ley N° 20.744.
+- Información oficial y legislativa se encuentra en sitios como Argentina.gob.ar y SAIJ (Ministerio de Justicia y Derechos Humanos).
+
+## [Derecho y Legal] Consejos sobre Derechos y legislación laboral argentina (Ley de Contrato de Trabajo) (2026-11-28)
+- Consulta siempre Argentina.gob.ar o SAIJ para verificar cualquier derecho laboral.
+- Asegúrate de que tu trabajo implique dependencia y remuneración para confirmar la relación laboral.
+- Guarda registros de tus tareas y pagos para respaldar tus derechos ante cualquier disputa.
+
+## [Idiomas y Rioplatense] Tecnología de IA aplicada a servicios de voz y NLP en español rioplatense (2026-11-28)
+- Proyecto de clonación de voz rioplatense presentado en el marco del programa ImpaCT.ar (Ministerio de Ciencia y Tecnología de la Nación) en diciembre de 2023.
+- Existe un LLM open-source llamado `ia-rioplatense` disponible en GitHub, diseñado para hablar y entender como un porteño.
+- Este LLM se construye sobre Llama 3.1 8B y utiliza RAG sobre 319 ejemplos.
+- La implementación de `ia-rioplatense` puede correr localmente en Apple Silicon.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de IA aplicada a servicios de voz y NLP en español rioplatense (2026-11-28)
+- Busca repositorios open-source como `ia-rioplatense` para probar IA localmente sin depender de servicios en la nube.
+- Experimenta con modelos basados en Llama 3.1 8B para adaptar la IA a acentos regionales específicos como el rioplatense.
+- Si quieres probarlo, asegúrate de tener hardware compatible (como Apple Silicon) para una ejecución fluida en tu propia computadora.
+
+## [Idiomas y Rioplatense] Tecnología de IA aplicada a servicios de voz y NLP en español rioplatense (2026-11-28)
+- Proyecto de clonación de voz rioplatense presentado en el marco de ImpaCT.ar (Ministerio de Ciencia y Tecnología de la Nación) en diciembre de 2023.
+- Existe un LLM open-source llamado `ia-rioplatense` disponible en GitHub, basado en Llama 3.1 8B.
+- Este LLM puede correr localmente en Apple Silicon y está entrenado para sonar y entender como un porteño.
+- El sistema incluye RAG sobre 319 ejemplos para mejorar la comprensión contextual rioplatense.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de IA aplicada a servicios de voz y NLP en español rioplatense (2026-11-28)
+- Prueba el modelo `ia-rioplatense` localmente en tu dispositivo si tienes Apple Silicon para experimentar la voz porteña sin depender de la nube.
+- Utiliza el RAG con ejemplos locales para asegurar que la IA entienda matices del español rioplatense en contextos específicos.
+- No asumas que cualquier IA entiende el acento local; busca modelos entrenados específicamente con datos rioplatenses para mayor precisión conversacional.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca (2026-11-28)
+- Blockchain y IA transforman salud, alimentos y energía en Argentina
+- El sistema financiero argentino experimenta una transformación profunda con Fintech
+- El informe Finnovista Fintech Radar Argentina 2023 menciona una caída del 95,7% en inversiones del sector
+- Las Fintechs ofrecen servicios convenientes y beneficios en el contexto argentino
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca (2026-11-28)
+- Explora aplicaciones fintech locales para simplificar tus finanzas diarias.
+- Investiga las tendencias de IA y Blockchain en salud o energía para ver cómo te benefician personalmente.
+- No tomes decisiones financieras grandes sin investigar la estabilidad del sector, considerando la volatilidad reportada.

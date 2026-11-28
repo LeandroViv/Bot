@@ -130,3 +130,5 @@
 {"t": 1795867026.8913121, "canal": "voz", "pedido": "hola che como estas", "respuesta": "El buscador trajo solo traducciones del saludo.\n\nTodo bien che, ¿vos cómo andás? Contame qué necesitás y lo resuelvo.", "corregido": false}
 {"t": 1795867127.699109, "canal": "voz", "pedido": "hola che como estas", "respuesta": "El buscador trajo solo traducciones del saludo.\n\nTodo bien che, ¿vos cómo andás? Decime qué necesitás y te lo resuelvo.", "corregido": false}
 {"t": 1795867245.968193, "canal": "voz", "pedido": "hola che como estas", "respuesta": "Todo bien che, ¿vos cómo andás? Contame qué necesitás y lo resuelvo.", "corregido": false}
+{"t": 1795909100.2934003, "canal": "voz", "pedido": "hola che como estas", "respuesta": "Todo bien che, ¿vos cómo andás? Decime qué necesitás y te lo resuelvo.", "corregido": false}
+{"t": 1795909124.6802058, "canal": "voz", "pedido": "me entendiste lo que te dije", "respuesta": "Sí, te entendí: querías saber qué visitar en Edimburgo y te respondí con el castillo, la Royal Mile y el casco viejo. El buscador solo trajo traducciones, así que la respuesta es la que ya te di.", "corregido": false}

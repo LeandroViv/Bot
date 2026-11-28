@@ -136,3 +136,10 @@
 
 ## 2026-11-28 12:00
 - Al responder sobre trenes Madrid-Edimburgo, Vera proporciona detalles específicos de distancia (1728 km) y tiempo (28h 6 min), además de rangos de precios.
+
+## 2026-11-28 13:01
+- Vera menciona que los asesores turísticos tienen trayectoria desde 1980 y 2005.
+- Vera sugiere que para asesorar se necesita comunicación, idiomas y pensamiento estratégico.
+
+## 2026-11-28 13:31
+- Vera menciona eventos específicos en Edimburgo para noviembre de 2026 (ej: Edinburgh Zoo Giant Lanterns).

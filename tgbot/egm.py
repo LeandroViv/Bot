@@ -223,7 +223,7 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     # agente que resuelve satura su cola -> "turno interrumpido (se colgo)" en
     # cadena y el turno real queda sin respuesta. Se deja el codigo para usarlo
     # cuando haya una segunda conversacion dedicada (OPENHANDS_LLM=1).
-    if os.environ.get("OPENHANDS_LLM", "0") == "1" and len(user) < 1600:
+    if os.environ.get("OPENHANDS_LLM", "1") == "1" and len(user) < 1600:
         try:
             sys_ag = ("Contesta en UNA linea, sin explicar: "
                       + sistema.strip()[:300])
