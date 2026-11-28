@@ -322,3 +322,25 @@ va a `agenda/agente.key` con `chmod 600`, y se verifica con
 **TRAMPA**: `pgrep -af "agenda/servidor.py"` da VACIO aunque este corriendo: el
 proceso es `python3 servidor.py` lanzado desde `/workspace/agenda`. Buscar
 `servidor.py` a secas o mirar el puerto.
+
+## MAPA: AHORA SE ABRE CON UN BOTON, NO SOLO (28/11, pedido de Leandro)
+Leandro: *"Revisa el mapa que me envio de queda en cargando prefiero tocar el
+boton che"*.
+**ANTES**: el timer (`setInterval` 3 s) abria el mapa solo -> en el celu
+aparecia un panel en "Cargando el mapa..." tapando la llamada.
+**AHORA** (`voz/index.html`): el timer SOLO deja un **aviso de una linea**
+(`#avisoMapaBtn`: "🗺️ Mapa listo: <lugar>" + **Ver mapa** + ✕). El mapa se abre
+recien al tocar. El `?hecho=1` se manda **cuando el usuario abre o descarta**,
+no antes: asi el aviso sobrevive a recargar la pagina o volver del 2do plano.
+**BENEFICIO EXTRA**: el toque es un GESTO REAL -> Imagen en Imagen funciona
+siempre (desde el timer nunca podia). Verificado: en escritorio abre Document
+PiP; con Document PiP tapado (Android simulado) abre Video PiP real.
+**SI EL MAPA NO CARGA**: el panel muestra "Cargando el mapa…" y a los **12 s**
+cambia a *"El mapa esta tardando. Tocá ⧉ para verlo aparte."* (antes quedaba
+en "Cargando" para siempre y no se sabia si estaba lento o roto).
+**MEDIDO**: `/mapa.html` y `/mapa` y `/geo` responden en **0.06 s** y el mapa
+completo (Leaflet + 12 tiles) carga en **0.36 s** desde el sandbox. Si en el
+celu tarda, es la red del celu, no el servidor.
+**TRAMPA**: `document.pictureInPictureEnabled` es de SOLO LECTURA; para simular
+Android hay que tapar `window.documentPictureInPicture` (con
+`Object.defineProperty`) y probar el panel llamando `_mapaBoton` directo.

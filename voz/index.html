@@ -2358,17 +2358,19 @@ setInterval(()=>{
   }catch(e){}
 },2000);
 </script><script>
-// ===== MAPA POR VOZ: si Vera pide mostrar el mapa, se abre la webapp =====
-// El servidor deja el pedido en /mapa_pedido; aca se consulta cada 3 s y se
-// abre /mapa.html con el recorrido ya cargado, en una VENTANA APARTE (asi no
-// te saca de la llamada). OJO: el navegador bloquea window.open si no sale de
-// un toque del usuario; por eso hay un boton de respaldo.
+// ===== MAPA: AVISO CON BOTON (NO se abre solo) =====
+// Pedido de Leandro: *"prefiero tocar el boton"*. Antes el timer lo abria solo
+// y en el celu quedaba un panel en "Cargando el mapa..." tapando la llamada.
+// Ahora el pedido queda GUARDADO y aparece un aviso chiquito; el mapa se abre
+// recien cuando el usuario lo toca. Ventajas: (1) no interrumpe, (2) el toque
+// es un GESTO REAL -> Imagen en Imagen funciona (desde el timer nunca podia).
 let _mapaAbierto = "";
+let _mapaPend = null;   // {url, q, ts} del ultimo pedido sin abrir
+
 async function _mapaChequear(){
   try{
     // OJO: NO se exige estar en llamada. Antes `if(!activo) return;` hacia que
-    // pedir el mapa por TEXTO (chat) no abriera nada: el pedido quedaba
-    // pendiente y se perdia.
+    // pedir el mapa por TEXTO (chat) no avisara nada.
     const r = await fetch("/mapa_pedido");
     const d = await r.json();
     if(!d || !d.url) return;
@@ -2378,12 +2380,53 @@ async function _mapaChequear(){
     if(_firma === _mapaAbierto) return;
     _mapaAbierto = _firma;
     log("mapa pedido: " + d.q);
-    // marco como hecho para que no se repita
-    fetch("/mapa_pedido?hecho=1").catch(()=>{});
-    _mapaOfrecer(d.url, d.q);
+    // NO se marca como hecho aca: se marca cuando el usuario LO ABRE. Asi el
+    // aviso sobrevive a que se recargue la pagina o a volver del segundo plano.
+    _mapaPend = d;
+    _mapaAviso(d.url, d.q);
   }catch(e){}
 }
 setInterval(_mapaChequear, 3000);
+
+// AVISO CHIQUITO (una sola linea, no tapa la llamada) con el boton para abrir.
+function _mapaAviso(url, consulta){
+  try{
+    let d = document.getElementById("avisoMapaBtn");
+    if(d) d.remove();
+    d = document.createElement("div");
+    d.id = "avisoMapaBtn";
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:88px;z-index:9997;" +
+      "display:flex;align-items:center;gap:10px;padding:10px 12px;" +
+      "background:#1b2029;border:1px solid #cfb755;border-radius:14px;" +
+      "box-shadow:0 8px 24px rgba(0,0,0,.55)";
+    const t = document.createElement("div");
+    t.textContent = "🗺️ Mapa listo" + (consulta ? ": " + consulta : "");
+    t.style.cssText = "flex:1;font-size:13px;color:#eef1f6;overflow:hidden;" +
+      "text-overflow:ellipsis;white-space:nowrap";
+    const b = document.createElement("button");
+    b.textContent = "Ver mapa";
+    b.style.cssText = "background:#cfb755;color:#1a1a1a;border:0;border-radius:10px;" +
+      "padding:9px 16px;font-size:14px;font-weight:700;white-space:nowrap";
+    // ESTE toque es el gesto que el navegador pide para el mapa / PiP.
+    b.onclick = ()=>{
+      try{ d.remove(); }catch(e){}
+      fetch("/mapa_pedido?hecho=1").catch(()=>{});
+      _mapaOfrecer(url, consulta);
+    };
+    const x = document.createElement("button");
+    x.textContent = "✕";
+    x.title = "Descartar";
+    x.style.cssText = "background:#333;color:#ddd;border:0;border-radius:10px;" +
+      "padding:9px 12px;font-size:14px";
+    x.onclick = ()=>{
+      try{ d.remove(); }catch(e){}
+      fetch("/mapa_pedido?hecho=1").catch(()=>{});
+    };
+    d.appendChild(t); d.appendChild(b); d.appendChild(x);
+    document.body.appendChild(d);
+    log("mapa: aviso con boton (no se abre solo)");
+  }catch(e){}
+}
 
 // VENTANA APARTE: el navegador BLOQUEA window.open si no sale de un toque del
 // usuario. El timer no es un toque -> hay que ofrecer un boton y que el toque
@@ -2679,7 +2722,23 @@ function _mapaBoton(url, consulta){
     f.src = url;
     f.style.cssText = "border:0;width:100%;flex:1 1 auto;background:#181818";
     f.setAttribute('allow', 'geolocation');
-    p.appendChild(bar); p.appendChild(f);
+    // SI EL MAPA NO CARGA, QUE LO DIGA. Antes quedaba "Cargando el mapa..."
+    // para siempre y no habia forma de saber si estaba lento o roto (con datos
+    // moviles malos, Leaflet o los tiles pueden tardar muchisimo).
+    const _avisoCarga = document.createElement('div');
+    _avisoCarga.textContent = 'Cargando el mapa…';
+    _avisoCarga.style.cssText = "position:absolute;left:0;right:0;bottom:6px;" +
+      "text-align:center;font-size:12px;color:#8b93a1;pointer-events:none";
+    f.addEventListener('load', ()=>{
+      try{ _avisoCarga.remove(); }catch(e){}
+    });
+    setTimeout(()=>{
+      if(_avisoCarga.parentNode){
+        _avisoCarga.textContent = 'El mapa esta tardando. Tocá ⧉ para verlo aparte.';
+        _avisoCarga.style.color = '#f0c04a';
+      }
+    }, 12000);
+    p.appendChild(bar); p.appendChild(_avisoCarga); p.appendChild(f);
     document.body.appendChild(p);
     _panelMapa = p;
     log("mapa: panel flotante en la PWA (PiP con el boton ⤢)");
