@@ -556,3 +556,30 @@ adentro que pueda resucitar un sandbox pausado.
 - cron-job.org: cada **5 min**, GET, timeout 30 s, guardar respuesta.
 - Verificar: que aparezca una linea nueva en `voz/pings.log` cada 5 min.
 - Si el RUNTIME_ID cambia, hay que editar la URL: `bash /workspace/urls.sh`.
+
+## LA UNIVERSIDAD NO LLEGABA A LOS GOLDFISH ESPONTANEOS (28/11, arreglado)
+Leandro: *"quiero ver si se activo la universidad de goldfish para que lo usen
+los goldfish espontaneos"* y *"la ia tiene que dar cuenta de eso"*.
+
+**ESTADO MEDIDO**: la universidad YA estaba activa (`activa: true`, 25 temas, 12
+facultades). Pero **los goldfish espontaneos NO la usaban**:
+- `swarm._acervo()` solo inyectaba `abstraer_mas` (leyes/silogismos). Nada de la
+  universidad.
+- `arbol_pensamiento` no inyectaba NADA de la universidad: pensaba solo con el
+  asunto que le pasaban.
+**BUG QUE LO TAPABA**: al agregar `apuntes_para()` aparecio
+`TypeError: can only concatenate str (not "list") to str` — **`apuntes_para()`
+devuelve una LISTA de hechos, no texto**. Se hacia `"..." + _ap` y reventaba; el
+`except` se lo comia en silencio y la facultad no llegaba NUNCA. Hay que hacer
+`"\n".join("- " + str(h) for h in _ap)`.
+**AHORA** (`swarm._acervo` y `arbol_pensamiento._saber`): acervo + un bloque
+`=== LO QUE YA ESTUDIO LA FACULTAD (usalo) ===` con los apuntes del tema.
+Medido: `_saber` 557 -> **984 chars** y `_acervo` 557 -> **1014**, los dos con
+`incluye facultad: True`.
+
+**LA IA DA CUENTA**: `/salud` publica ahora el campo `universidad`
+(`activa`, `temas`, `ultimo_estudio_hace_seg`, `departamentos`) via
+`_estado_universidad()`. Y si le preguntas al agente "esta activa la
+universidad", el encargo lo manda a `curl /salud` y contesta con eso.
+Verificado en charla: *"Sí, la universidad está activa: ya estudió 25 temas y
+tiene 12 departamentos."* (7.9 s).

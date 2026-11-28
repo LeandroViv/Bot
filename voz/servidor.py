@@ -2407,6 +2407,26 @@ def _auditar(texto, respuesta, canal=None):
         return {}
 
 
+def _estado_universidad():
+    """La universidad de goldfish: activa?, cuantos temas, ultima vez.
+
+    Devuelve un dict corto para /salud y para que el agente lo pueda reportar.
+    """
+    try:
+        import sys as _su
+        _su.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import universidad as _uni
+        d = _uni._leer_estado()
+        _ult = d.get("ultimo_estudio") or 0
+        _hace = int(time.time() - float(_ult)) if _ult else None
+        return {"activa": bool(_uni.activa()),
+                "temas": len(d.get("temas") or []),
+                "ultimo_estudio_hace_seg": _hace,
+                "departamentos": len(_uni.DEPARTAMENTOS)}
+    except Exception as _exc:  # noqa: BLE001
+        return {"error": repr(_exc)[:120]}
+
+
 def _publicar_en_chat(texto, respuesta, canal=None):
     """Deja el turno en el CHAT DEL AGENTE aunque haya contestado Vera.
 
@@ -5741,6 +5761,11 @@ class Handler(BaseHTTPRequestHandler):
                               else "piper-local"),
                 "agente_cerebro": _cerebros_agente()[0]["model"],
                 "agente_conv": _agente_conv,
+                # LA IA TIENE QUE DAR CUENTA DE ESTO (pedido de Leandro: *"la ia
+                # tiene que dar cuenta de eso"*): si la universidad de goldfish
+                # esta activa y cuantos temas estudio. Antes habia que leer
+                # universidad.estado a mano y no se sabia si estaba prendida.
+                "universidad": _estado_universidad(),
             }))
         else:
             self._enviar(404, json.dumps({"error": "no existe"}))

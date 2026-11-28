@@ -134,6 +134,37 @@ def _plantel(asunto, n=3):
 
 
 # ---------------- FASE 1: GENERAR RAMAS ----------------
+def _saber(asunto):
+    """LO QUE YA SE SABE del asunto: acervo + lo que estudio la FACULTAD.
+
+    FALLO REAL (28/11): el arbol pensaba con lo que traia el asunto y nada mas.
+    Lo que habian estudiado los departamentos de la universidad no llegaba NUNCA
+    a los goldfish del arbol. Leandro: *"quiero ver si se activo la universidad
+    de goldfish para que lo usen los goldfish espontaneos"*.
+    """
+    partes = []
+    try:
+        import abstraer_mas as _am
+        _r = _am.resumen(asunto, maxn=8)
+        if _r:
+            partes.append(_r)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import universidad as _uni
+        # `apuntes_para()` devuelve una LISTA (no texto): con el `+` directo
+        # tiraba TypeError y la facultad no llegaba al arbol.
+        _ap = _uni.apuntes_para(asunto, max_deptos=2, max_hechos=6)
+        if _ap:
+            if isinstance(_ap, (list, tuple)):
+                _ap = "\n".join("- " + str(h) for h in _ap)
+            partes.append("\n=== LO QUE YA ESTUDIO LA FACULTAD (usalo) ===\n"
+                          + str(_ap))
+    except Exception:  # noqa: BLE001
+        pass
+    return "\n".join(p for p in partes if p)
+
+
 def generar_ramas(asunto, equipo, n_ramas=3):
     """Cada goldfish propone UN enfoque DISTINTO (rama) del asunto."""
     sistema = (
@@ -142,7 +173,11 @@ def generar_ramas(asunto, equipo, n_ramas=3):
         "Tiene que ser CONCRETO y diferente de los obvios. Responde SOLO JSON: "
         '{"enfoque":"<nombre corto>","plan":"<2-3 pasos concretos>",'
         '"por_que":"<por que puede funcionar>"}')
-    consultas = [(sistema, f"ASUNTO: {asunto}\n\nSos '{g['nombre']}' ({g['persona']}).")
+    saber = _saber(asunto)
+    consultas = [(sistema,
+                  f"ASUNTO: {asunto}\n\n"
+                  + (("LO QUE YA SE SABE:\n" + saber + "\n\n") if saber else "")
+                  + f"Sos '{g['nombre']}' ({g['persona']}).")
                  for g in equipo[:n_ramas]]
     resp = _llm_batch(consultas, max_tokens=350)
     ramas = []

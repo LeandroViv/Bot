@@ -350,6 +350,14 @@ def _encargo(mensaje, canal=None, corto=False):
         cmd = (f"curl -s -X POST {V}/quehacer -H 'Content-Type: application/json' "
                f"-d '{{\"texto\":\"<el pedido>\"}}'")
         nota = "Nombra 2 o 3 lugares CONCRETOS de los que salen."
+    elif any(k in t for k in ("esta activa", "está activa", "estado de la "
+                              "universidad", "sabes la universidad",
+                              "cuantos temas estudio", "cuántos temas estudió")):
+        # ESTADO: el agente tiene que DAR CUENTA (pedido de Leandro: *"la ia
+        # tiene que dar cuenta de eso"*). /salud ya publica `universidad`.
+        cmd = f"curl -s {V}/salud"
+        nota = ("Mira el campo `universidad` de la salida y contesta: si esta "
+                "ACTIVA, cuantos temas estudio y cuantos departamentos tiene.")
     elif any(k in t for k in ("estudia", "estudiá", "estudien", "aprende",
                               "aprendan", "investiga", "averigua",
                               "universidad", "facultad", "goldfish")):

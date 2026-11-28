@@ -58,14 +58,38 @@ def plantel(asunto, n=5):
 
 # ---------------- UN PANEL (equipo completo con ESE plantel) ----------------
 def _acervo(pedido):
-    """El ACERVO acumulado (leyes, silogismos, reglas) para que CADA plantel lo
-    consulte al armarse (lo pidio el usuario: "que cada plantel consulte el acervo").
+    """El ACERVO acumulado para que CADA plantel lo consulte al armarse.
+
+    Incluye lo que descubrieron las leyes/silogismos/reglas (`abstraer_mas`) Y
+    **lo que estudiaron los departamentos de la universidad**. FALLO REAL
+    (28/11): solo se inyectaba `abstraer_mas`; los apuntes de la facultad NO
+    llegaban nunca a los goldfish espontaneos. Leandro: *"quiero ver si se
+    activo la universidad de goldfish para que lo usen los goldfish
+    espontaneos"* -> la respuesta era NO.
     """
+    partes = []
     try:
         import abstraer_mas as _am
-        return _am.resumen(pedido, maxn=8)
+        _r = _am.resumen(pedido, maxn=8)
+        if _r:
+            partes.append(_r)
     except Exception:  # noqa: BLE001
-        return ""
+        pass
+    # UNIVERSIDAD: lo que ya se estudio sobre este tema (por facultad).
+    try:
+        import universidad as _uni
+        # OJO: `apuntes_para()` devuelve una LISTA de hechos, no texto. Con el
+        # `+` directo tiraba TypeError y la universidad no llegaba NUNCA
+        # (medido 28/11: "universidad no disponible: TypeError").
+        _ap = _uni.apuntes_para(pedido, max_deptos=2, max_hechos=6)
+        if _ap:
+            if isinstance(_ap, (list, tuple)):
+                _ap = "\n".join("- " + str(h) for h in _ap)
+            partes.append("\n=== LO QUE YA ESTUDIO LA FACULTAD SOBRE ESTO "
+                          "(usalo; no lo contradigas) ===\n" + str(_ap))
+    except Exception as _eu:  # noqa: BLE001
+        print("  [swarm] universidad no disponible: %r" % (_eu,))
+    return "\n".join(p for p in partes if p)
 
 
 def _panel_uno(pedido, equipo, etiqueta, timeout=240):
