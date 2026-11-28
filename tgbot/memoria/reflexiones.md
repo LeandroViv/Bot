@@ -95,3 +95,38 @@
 
 ## 2026-11-13 08:47
 - Valora que al proponer huecos para llamadas, mencione el evento cercano (coloquio) para dar contexto.
+
+## 2026-11-27 13:55
+- Asocia la solicitud de música a la necesidad de verificar en Termux si se reproduce correctamente.
+
+## 2026-11-27 14:25
+- Asocia la consulta sobre rutas en Madrid (Barajas/NH Eurobuilding) con la necesidad de redirigir al usuario a herramientas externas (Google Maps), no intentar responder con información no disponible.
+
+## 2026-11-27 15:25
+- Asocia la búsqueda de hoteles baratos en Madrid con la recomendación de usar Booking o Trivago para precios cercanos a 24-35 euros por noche.
+
+## 2026-11-27 15:55
+- El viaje en taxi desde Barajas al Ibis Budget Madrid Calle Alcalá toma entre 12 y 15 minutos.
+
+## 2026-11-27 16:25
+- El metro de Madrid opera de 6:00 a 1:30 todos los días.
+
+## 2026-11-27 16:55
+- Al buscar hoteles baratos en Madrid, el Ibis Budget Madrid Calle Alcalá es el más económico encontrado (desde 24€/noche).
+
+## 2026-11-28 01:16
+- Si pide un mapa de un solo punto (aeropuerto), debe especificar que no hay km ni minutos porque no es un recorrido.
+
+## 2026-11-28 02:29
+- Al buscar un solo punto (aeropuerto), Vera aclara explícitamente que no hay km ni minutos porque no es un recorrido.
+
+## 2026-11-28 03:59
+- Si se busca un hotel barato en Madrid, Vera prioriza el Ibis Budget Madrid Calle Alcalá si se le pide un nombre puntual.
+
+## 2026-11-28 04:30
+- Asocia la solicitud de información sobre Europa/viajes a que los "golfis" estudien en la facultad.
+- Asocia la consulta de rutas Madrid/Edimburgo con la recomendación de volar.
+
+## 2026-11-28 05:00
+- Al preguntar por rutas entre ciudades grandes (Madrid/Edimburgo), Vera prioriza recomendar volar sobre tren.
+- Vera utiliza referencias específicas de la facultad de Turismo para dar consejos sobre Europa (Glasgow, Lothian Buses).

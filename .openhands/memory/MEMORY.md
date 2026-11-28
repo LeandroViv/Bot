@@ -406,3 +406,51 @@ Leandro, en tres correcciones seguidas:
 **VERIFICADO**: 15/15 en la tabla de ruteo; saludo/hora/musica NO estudian;
 pedido explicito -> facultad de Turismo (5 profesores) y respuesta en prosa sin
 titulos; y cuando el material no alcanza lo DICE en vez de inventar.
+
+## AGENTE OPENHANDS PRIMERO + TODO AL CHAT (28/11, cierre)
+Leandro, ya sin paciencia: *"Acabo de consultar a agente y nada che. Openhands
+principio de cascada y que aparezca en chat me tenés harto inutil"*.
+
+### 1) EL AGENTE ES EL PRIMER PASO (se saco la clasificacion)
+Antes `_amerita_agente()` le preguntaba al MODELO si el pedido "ameritaba" el
+agente. Esa clasificacion (lenta y muchas veces mal) hacia que consultas reales
+NO llegaran al agente. Ahora: si no es tramite ni charla obvia, **va al agente**.
+Orden final de `pensar()` / `pensar_stream()`:
+silencio -> musica -> paneles a pedido -> **AGENTE** -> mapa -> resto.
+
+### 2) TODO APARECE EN EL CHAT DEL AGENTE
+**TRAMPA DURA**: el agent-server **solo acepta rol `user`** para publicar:
+- rol `agent` -> **422**
+- rol `assistant` -> **500** "Only user messages are allowed to be sent to the
+  agent"
+Por eso `agente_general.publicar()` manda UN mensaje de `user` con la pregunta Y
+la respuesta ("[Vera (canal)] <pedido>\n\n -> Vera contesto: <respuesta>") y
+`run: false` (publica sin disparar un turno con herramientas).
+Se publica desde `/texto` y desde `/texto_stream`, salvo que el agente ya haya
+publicado su turno (`_EXTRA.agente_publico`).
+
+### 3) LATENCIA: LOS TRES PROVEEDORES DE NUBE ESTAN CAIDOS (medido 28/11)
+| proveedor | error real |
+|---|---|
+| NVIDIA | **429** Too Many Requests (saturado) |
+| LLM7 | **400** "model unavailable" / exige cuenta paga (`pro_access_required`) |
+| OpenRouter | **410 Gone** (modelo dado de baja) |
+Esperarlos costaba **~50 s por pedido** (un simple "hola" tardaba 51 s).
+Arreglos:
+- **OLLAMA LOCAL PRIMERO** (`OLLAMA_PRIMERO=1`): vive en el mismo sandbox.
+- **MODELO CHICO PARA CLASIFICAR**: `qwen2.5:0.5b` contesta en **~110 ms**;
+  `llama3.2:3b` tarda **~22 s** (medido). Se usa el chico para SI/NO y elegir
+  facultad, el grande solo para redactar (`_llm(..., modelo=...)`).
+- **CORTACIRCUITOS EN ARCHIVO**: `memoria/nvidia_tope.txt`. En memoria NO servia
+  porque el server es multi-hilo y cada hilo tenia su propio `_TOPE_HASTA`; se
+  volvian a gastar todos los 429 en cada pedido.
+- **`_pedir_llm` LANZA la excepcion** en 429: NO devuelve `("__TOPE__", None)`
+  como decia su docstring (mentia).
+- **GUARDA UNICA DE LEYES** (`_pide_leyes`): habia TRES lugares llamando a
+  `leyes.es_pedido` y solo uno tenia guarda. "me entendiste lo que te dije"
+  disparaba un descubrimiento de leyes de **116 s**.
+- **PANELES EN SEGUNDO PLANO**: armar el arbol con web + debate tardaba **270 s**
+  y colgaba el turno. Ahora se avisa y el resultado se publica en el chat cuando
+  termina.
+**MEDIDO DESPUES**: saludos 1.0 s, "me entendiste" 1.0 s, musica/silencio 27 ms,
+consulta real con busqueda web 9.2 s y aparece en el chat.

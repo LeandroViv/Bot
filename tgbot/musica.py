@@ -69,7 +69,7 @@ def _limpiar_query(pedido):
 # una charla cualquiera ("quiero escuchar tu opinion") disparaba musica.
 _VERBOS_PONER = (
     "poneme", "poné", "pone ", "pon ", "reproducime", "reproduce", "reproducí",
-    "tocame", "tocá", "toca ", "ponme", "abrime", "abrí ",
+    "tocame", "tocá", "toca ", "ponme",
     "busca en youtube", "busca en spotify",
     "busca en yt",
 )
@@ -105,6 +105,29 @@ def es_pedido_de_musica(texto):
     # Verbo de "poner" -> solo si esta al PRINCIPIO (es un pedido, no un comentario).
     if any(t.startswith(v) for v in _VERBOS_PONER):
         return True
+    # ABRIR algo: "abrime el mapa/la agenda/la app" NO es musica.
+    # Solo cuenta si lo que sigue suena musical. Fallo real: "abrime el mapa
+    # web" se lo llevaba la musica y contestaba "no veo Termux".
+    import re as _re2
+    m2 = _re2.match(r"^(abrime|abrí|abri|abreme|abríme)\s+(.+)$", t)
+    if m2:
+        resto2 = m2.group(2).strip()
+        if _re2.match(r"^(el|la|los|las|un|una)\s+(mapa|agenda|app|"
+                      r"pagina|página|web|calendario|chat|voz|pwa)\b", resto2):
+            return False
+        if any(w in resto2 for w in _PALABRAS_MUSICA):
+            return True
+        if _re2.match(r"^(un|una|el|la)\s+(tema|cancion|canción|disco|"
+                      r"album|álbum)", resto2):
+            return True
+        # "abrime un blues", "abrime algo de jazz": genero musical.
+        _gen = ("blues", "jazz", "rock", "pop", "reggae", "metal", "cumbia",
+                "tango", "folklore", "clasica", "clásica", "electro", "rap",
+                "hip hop", "salsa", "bachata", "cuarteto", "flamenco")
+        if any(g in resto2 for g in _gen):
+            return True
+        return False
+
     # "quiero escuchar/oir X": solo si X suena musical (un tema, cancion, artista,
     # "algo de..."), NO "quiero escuchar tu opinion".
     import re as _re
@@ -147,16 +170,25 @@ def servicio_pedido(texto):
     return None
 
 
-def comando(consulta, servicio=None):
+def comando(consulta, servicio=None, vid=None):
     """El COMANDO que corre Termux en el celu. Devuelve (servicio, url, comando).
 
     LEGAL: solo ABRE la app con la busqueda (no descarga ni scrapea nada).
     """
-    serv = servicio or "youtube_music"
+    # VLC es el reproductor del proyecto (decision 23/11). Antes el
+    # default era youtube_music: por eso "poneme X" abria YouTube.
+    serv = servicio or "vlc"
     q = urllib.parse.quote(_limpiar_query(consulta) or consulta)
     if serv == "vlc":
-        url = _SERVICIOS["youtube_music"].format(q=q)
-        return ("vlc", url, f'am start -a android.intent.action.VIEW -d "{url}"')
+        # VLC ABRE EL VIDEO (no YouTube Music). El bug: esta rama devolvia la
+        # URL de music.youtube.com y el celu abria la app de YouTube. VLC
+        # necesita un URI de video: si el sandbox ya resolvio el id, se usa
+        # youtu.be/<id> (VLC lo abre directo). Si no, se le pasa la busqueda
+        # y VLC igual abre la pagina (mejor que abrir otra app).
+        url = f"https://www.youtube.com/watch?v={vid}" if vid else               f"https://www.youtube.com/results?search_query={q}"
+        return ("vlc", url,
+                f'am start -a android.intent.action.VIEW -d "{url}" '
+                f'-n org.videolan.vlc/.StartActivity')
     nat = _NATIVO.get(serv, _SERVICIOS.get(serv, _SERVICIOS["youtube_music"])).format(q=q)
     return (serv, nat, f'am start -a android.intent.action.VIEW -d "{nat}"')
 
@@ -171,20 +203,47 @@ def pedido(texto):
     if not es_pedido_de_musica(texto):
         return None
     consulta = _limpiar_query(texto)
+    # CORREGIR LOS NOMBRES MAL OIDOS: Whisper transcribe "free is gone de bb
+    # cream" cuando era "thrill is gone de bb king". Sin esto busca cualquier cosa.
+    try:
+        import corregir_temas as _ct
+        _antes = consulta
+        consulta = _ct.corregir_tema(consulta)
+        if consulta != _antes:
+            print(f"  [musica] corregido: {_antes!r} -> {consulta!r}")
+    except Exception:  # noqa: BLE001
+        pass
     if not consulta or len(consulta) < 2:
         consulta = "musica"
-    # Si NO pidio un servicio puntual, uso el video puntual (autoplay).
-    if not servicio_pedido(texto):
+    # VLC PRIMERO: comando_vlc() saca la URL de audio directa y VLC la
+    # reproduce de una (autoplay, sin buscar). Antes se iba por comando_app(),
+    # que abre YouTube Music con una busqueda: el tema no sonaba solo.
+    _serv_pedido = servicio_pedido(texto)
+    if not _serv_pedido or _serv_pedido == "vlc":
         try:
             import musica_directa as _md
-            d = _md.comando_app(consulta)
+            d = _md.comando_vlc(consulta)
+            if d and d.get("url"):
+                return {"consulta": consulta, "servicio": "vlc",
+                        "url": d["url"], "comando": d["comando"],
+                        "titulo": d.get("titulo"),
+                        "links": links(consulta)}
+        except Exception as _exc:  # noqa: BLE001
+            print("  [vlc directo] %r" % (_exc,))
+    # Respaldo: la app de YouTube Music (el tema puntual, hay que tocar play).
+    if not _serv_pedido:
+        try:
+            import musica_directa as _md2
+            d = _md2.comando_app(consulta)
             if d:
                 return {"consulta": consulta, "servicio": "youtube-app",
                         "url": d["url"], "comando": d["comando"],
                         "links": links(consulta)}
         except Exception:  # noqa: BLE001
             pass
-    serv = servicio_pedido(texto) or "youtube_music"
+    # VLC es el reproductor del proyecto. Esta linea es la que DECIDE el
+    # servicio (la de comando() no se usa si aca viene uno explicito).
+    serv = servicio_pedido(texto) or "vlc"
     serv, url, cmd = comando(consulta, serv)
     return {"consulta": consulta, "servicio": serv, "url": url,
             "comando": cmd, "links": links(consulta)}
@@ -205,7 +264,8 @@ def linea_para_termux(texto):
 # Por que una cola: el script del celu NO puede usar getUpdates del bot (Telegram
 # deja UN solo poller por token, y el bot ya lo usa). Entonces el bot deja el
 # pedido aca y el celu lo saca por HTTP.
-COLA = "/workspace/tgbot/memoria/musica_cola.jsonl"
+COLA = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                    "memoria", "musica_cola.jsonl")
 
 
 def encolar(texto):
@@ -221,6 +281,14 @@ def encolar(texto):
         vid = _md._buscar_id(p["consulta"]) or ""
     except Exception:  # noqa: BLE001
         pass
+    # RE-ARMAR el comando CON el id: asi VLC abre el video puntual (y suena
+    # solo) en vez de una pagina de busqueda. Sin esto, VLC abre el navegador.
+    if vid:
+        try:
+            _s, _u, _c = comando(p["consulta"], p["servicio"], vid=vid)
+            p["comando"], p["servicio"] = _c, _s
+        except Exception:  # noqa: BLE001
+            pass
     item = {"t": time.time(), "consulta": p["consulta"],
             "servicio": p["servicio"], "comando": p["comando"],
             "video_id": vid, "estado": "pendiente"}

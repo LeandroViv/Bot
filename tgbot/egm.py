@@ -38,6 +38,28 @@ _PERSONAS = {
         "respuestas largas de mas, vueltas innecesarias, algo que se podria "
         "decir en una frase. Pensa en simple."
     ),
+    # ---- AGREGADAS del EGM oficial de Google (agents/*.md) ----
+    # Se adaptaron de "revisar codigo" a "revisar lo que Vera le dice a Leandro".
+    "catalizador": (
+        "Sos un CATALIZADOR INVENTIVO (Goldfish), experto en TRIZ. Buscas los "
+        "FALSOS COMPROMISOS: cuando la respuesta dice 'o esto o aquello' (o "
+        "rapido o barato, o seguro o comodo) y en realidad hay una tercera "
+        "salida. Proponé el camino que resuelve la contradiccion en vez de "
+        "elegir un lado. Decí tambien el costo de esa salida."
+    ),
+    "practico": (
+        "Sos un JEFE DE OBRA PRAGMATICO (Goldfish): vos tenes que EJECUTAR lo "
+        "que la respuesta propone. Preguntate: con esto, se exactamente QUE "
+        "hacer, DONDE y COMO? Marcá los pasos que quedan a decision del que "
+        "ejecuta (ej: 'consegui un turno' sin decir donde ni cuando) y los "
+        "datos que faltan para poder arrancar hoy."
+    ),
+    "orden": (
+        "Sos un VALIDADOR DE ORDEN (Goldfish). Revisás que el plan tenga "
+        "SECUENCIA y dependencias coherentes: que no se pise un paso con otro, "
+        "que no falte el paso previo (ej: 'tomate el colectivo' sin decir cual "
+        "ni de donde sale), y que los tiempos cierren entre si."
+    ),
 }
 
 
@@ -65,6 +87,7 @@ _OPENROUTER_MODELOS = (
     "recursive/flint-v1.0:free",
     "dots-studio/dots-3-note-preview:free",
 )
+_TOPE_HASTA = 0.0   # epoch hasta el que NVIDIA esta topado (429)
 _TANDAS = 4          # cuantos pedidos en paralelo por tanda (evita el tope de RPM)
 
 
@@ -96,7 +119,10 @@ def _env(nombre, archivo="/workspace/.env.voz"):
 
 
 def _pedir_llm(url, modelo, sistema, user, max_tokens, headers, timeout=45):
-    """UN pedido compatible-OpenAI. Devuelve el texto, o ("__TOPE__", None) si 429."""
+    """UN pedido compatible-OpenAI. Devuelve el texto.
+
+    OJO: ante un error (429 incluido) LANZA la excepcion de urllib; NO devuelve
+    una tupla. El docstring anterior decia otra cosa y confundia."""
     import urllib.request
     body = {"model": modelo,
             "messages": [{"role": "system", "content": sistema},
@@ -109,7 +135,34 @@ def _pedir_llm(url, modelo, sistema, user, max_tokens, headers, timeout=45):
                 ["message"].get("content") or "").strip()
 
 
-def _llm(sistema, user, max_tokens=250, _reintentos=3):
+def _ruta_tope():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "memoria", "nvidia_tope.txt")
+
+
+def _tope_guardado():
+    """Epoch hasta el que NVIDIA esta topado (compartido entre hilos)."""
+    try:
+        with open(_ruta_tope(), encoding="utf-8") as f:
+            return float(f.read().strip() or 0)
+    except (OSError, ValueError):
+        return 0.0
+
+
+def _guardar_tope(hasta):
+    try:
+        with open(_ruta_tope(), "w", encoding="utf-8") as f:
+            f.write("%.0f" % hasta)
+    except OSError:
+        pass
+
+
+def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
+    """Pedido al cerebro. `modelo` = cual usar en Ollama (None -> el de siempre).
+
+    IMPORTANTE: para CLASIFICAR (SI/NO, elegir una clave) va el modelo CHICO
+    (`qwen2.5:0.5b`, ~110 ms); para REDACTAR va el grande (`llama3.2:3b`).
+    Mezclarlos hacia que un simple "hola" tardara 30-70 s."""
     """Pedido al cerebro con REINTENTOS y ROTACION ante topes (429).
 
     Orden: NVIDIA (rota modelos) -> LLM7 -> OpenRouter. Ante 429 espera un toque
@@ -128,8 +181,35 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3):
         return txt or None
 
     nv = _env("NVIDIA_API_KEY")
+    # El estado se guarda en ARCHIVO: el server atiende en varios hilos y cada
+    # uno tiene su propio espacio, asi que el cortacircuitos no se compartia y
+    # cada pedido volvia a gastar los 429.
+    global _TOPE_HASTA
+    _TOPE_HASTA = _tope_guardado()
+    if nv and time.time() < _TOPE_HASTA:
+        nv = ""
+    _nv_topado = False
+
+    # ORDEN (medido 28/11): los tres proveedores de NUBE estan caidos o
+    # topados -> NVIDIA 429, LLM7 400 (exige cuenta paga), OpenRouter 410
+    # (modelo dado de baja). Esperarlos costaba ~50 s POR PEDIDO: se probo con
+    # un simple "hola" y tardaba 51 s. Ahora OLLAMA LOCAL va PRIMERO (responde
+    # en ~1 s y vive en este mismo sandbox); la nube queda como respaldo.
     for intento in range(_reintentos):
-        # 1) NVIDIA rotando modelos.
+        # 0) OLLAMA LOCAL (lo unico gratis que responde hoy).
+        if os.environ.get("OLLAMA_PRIMERO", "1") == "1":
+            try:
+                _r = _pedir_llm("http://127.0.0.1:11434/v1/chat/completions",
+                                modelo or os.environ.get("OLLAMA_MODELO",
+                                                         "llama3.2:3b"),
+                                sistema, user, max_tokens,
+                                {"Content-Type": "application/json"},
+                                timeout=(45 if modelo else 90))
+                if _r:
+                    return _guardar(_r)
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [egm] ollama fallo: {exc!r}")
+        # 1) NVIDIA rotando modelos (si no esta topado).
         if nv:
             for m in _NV_MODELOS:
                 try:
@@ -143,30 +223,86 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3):
                 except Exception as exc:  # noqa: BLE001
                     _tope = "429" in str(exc) or "Too Many" in str(exc)
                     print(f"  [egm] {m} {'TOPE' if _tope else 'fallo'}: {exc!r}")
-        # 2) LLM7 (gratis, sin key).
+                    if _tope:
+                        _TOPE_HASTA = time.time() + 300
+                        _guardar_tope(_TOPE_HASTA)
+                        _nv_topado = True
+                        print("  [egm] NVIDIA topado: salto al respaldo 5 min")
+                        break
+        # 2) LLM7 (mejor esfuerzo: hoy exige cuenta paga -> 400).
         try:
-            _r = _pedir_llm(_LLM7, _LLM7_MODELO, sistema, user, max_tokens,
-                            {"Content-Type": "application/json"})
+            _r = _pedir_llm(_LLM7, _LLM7_MODELO, sistema, user, min(max_tokens, 200),
+                            {"Content-Type": "application/json"}, timeout=20)
             if _r:
                 return _guardar(_r)
         except Exception as exc:  # noqa: BLE001
             print(f"  [egm] llm7 fallo: {exc!r}")
-        # 3) OpenRouter (gratis) si hay key.
+        # 3) OpenRouter (si hay key).
         ork = _env("OPENROUTER_API_KEY")
         if ork:
             for m in _OPENROUTER_MODELOS:
                 try:
                     _r = _pedir_llm(_OPENROUTER, m, sistema, user, max_tokens,
                                     {"Content-Type": "application/json",
-                                     "Authorization": f"Bearer {ork}"})
+                                     "Authorization": f"Bearer {ork}"}, timeout=25)
                     if _r:
                         return _guardar(_r)
                 except Exception as exc:  # noqa: BLE001
                     print(f"  [egm] or {m} fallo: {exc!r}")
-        # Backoff: espera creciente antes de reintentar (1.5s, 3s, 4.5s...).
+        if _nv_topado:
+            nv = ""
+            _nv_topado = False
         if intento < _reintentos - 1:
             time.sleep(1.5 * (intento + 1))
     return None
+
+
+def _llm_uno(lista):
+    """BATCH: manda VARIAS consultas en UN SOLO request y devuelve la lista.
+
+    POR QUE (pedido de Leandro: *"metele algun batch a algo para ahorrar
+    requests"*): clasificar un pedido costaba 2-3 pedidos al cerebro (¿va al
+    agente? ¿es de estudio? ¿que facultad?) y con NVIDIA en 429 cada uno cuesta
+    el timeout entero. Aca las preguntas van NUMERADAS en un mismo mensaje y el
+    modelo contesta una linea por pregunta.
+
+    `lista` = [(sistema, user), ...]. Devuelve la misma cantidad de strings
+    ("" si el modelo no contesto esa linea).
+    """
+    lista = list(lista or [])
+    if not lista:
+        return []
+    if len(lista) == 1:
+        # Idem: un solo intento y con el modelo chico.
+        return [_llm(lista[0][0], lista[0][1], 40, _reintentos=1,
+                     modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b")) or ""]
+    partes = []
+    for i, (sis, usu) in enumerate(lista, 1):
+        partes.append(f"{i}) {sis.strip()}\n   ENTRADA: {usu.strip()}")
+    sistema = (
+        "Vas a contestar VARIAS preguntas cortas. Responde EXACTAMENTE una "
+        "linea por pregunta, con el formato `N) RESPUESTA` y nada mas. Usa "
+        "respuestas de UNA palabra cuando la pregunta lo permita (SI/NO o la "
+        "clave pedida). No expliques."
+    )
+    # _reintentos=1: clasificar NO justifica 4 modelos x 3 vueltas = 12 pedidos
+    # que ya sabemos que dan 429. Un intento y listo (el que llama tiene respaldo).
+    # MODELO CHICO para clasificar: qwen2.5:0.5b contesta en ~110 ms contra
+    # ~22 s del llama3.2:3b (medido). Para un SI/NO alcanza y sobra.
+    r = _llm(sistema, "\n\n".join(partes), max_tokens=30 + 12 * len(lista),
+             _reintentos=1, modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b"))
+    if not r:
+        return [""] * len(lista)
+    import re as _re
+    out = [""] * len(lista)
+    for ln in (r or "").splitlines():
+        m = _re.match(r"\s*(\d+)\s*[).:-]\s*(.+)", ln)
+        if not m:
+            continue
+        k = int(m.group(1)) - 1
+        if 0 <= k < len(out):
+            out[k] = m.group(2).strip()
+    return out
 
 
 def _llm_batch(consultas, max_tokens=250):
@@ -189,9 +325,25 @@ def _llm_batch(consultas, max_tokens=250):
         for j, r in enumerate(res):
             out[i + j] = r
     # Reintento SECUENCIAL de los que quedaron None (tope transitorio).
-    for k, r in enumerate(out):
-        if r is None:
-            out[k] = _llm(consultas[k][0], consultas[k][1], max_tokens)
+    # Leandro: "si hay tope de requests que divida y continue pero que me
+    # complete el pedido". Antes se reintentaba UNA vez y lo que fallaba quedaba
+    # None para siempre (el pedido salia incompleto y sin aviso).
+    # Ahora: 3 pasadas mas, con pausa creciente entre pasada y pasada.
+    import time as _t
+    for pasada in range(3):
+        faltan = [k for k, r in enumerate(out) if r is None]
+        if not faltan:
+            break
+        if pasada:
+            _t.sleep(1.5 * pasada)   # deja pasar el tope de RPM
+        print(f"  [egm] reintento {pasada + 1}: {len(faltan)} pendientes")
+        for k in faltan:
+            r = _llm(consultas[k][0], consultas[k][1], max_tokens)
+            if r is not None:
+                out[k] = r
+    faltan_final = sum(1 for r in out if r is None)
+    if faltan_final:
+        print(f"  [egm] QUEDARON {faltan_final}/{len(out)} sin completar")
     return out
 
 
@@ -234,7 +386,24 @@ def _en_tandas(func, items, tanda=None):
     t = tanda or _TANDAS
     out = []
     for i in range(0, len(items), t):
-        out.extend(_en_paralelo(func, items[i:i + t], max_obreros=len(items[i:i + t])))
+        grupo = items[i:i + t]
+        # RESILIENCIA (idea del SYNTHESIZER del EGM oficial de Google):
+        # "un revisor que falla o vuelve vacio NO reviso: reintentalo una vez;
+        # si falla otra vez, su estado es 'no corrio'. Nunca lo cuentes como
+        # un lente con cero hallazgos."
+        # Antes, un goldfish que topaba devolvia None y el panel seguia como si
+        # hubiera opinado y no encontro nada -> el consenso quedaba sesgado.
+        r = _en_paralelo(func, grupo, max_obreros=len(grupo))
+        for j, val in enumerate(r):
+            if val is None:
+                try:
+                    print("  [egm] goldfish no respondio: reintento 1")
+                    val = func(grupo[j])
+                except Exception:  # noqa: BLE001
+                    val = None
+                if val is None:
+                    print("  [egm] goldfish NO CORRIO (queda marcado)")
+            out.append(val)
     return out
 
 

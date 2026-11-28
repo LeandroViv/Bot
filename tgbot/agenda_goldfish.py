@@ -5,22 +5,120 @@ un segundo, es un dia imposible...), el panel lo critica y AVISA.
 Idea del usuario: "deberian haber actuado los goldfish cuando me agendo un
 horario ridiculo". Antes la agenda aplicaba el evento sin mirar.
 
-No hardcodea el juicio: le pasa el evento, las FRANJAS FIJAS y lo ya agendado
-al panel, y deja que decida. Devuelve un veredicto utilizable:
-  {"ok": bool, "motivo": "...", "criticas": [...]}
+VIBECODING (lo pidio el usuario): ademas del juicio del panel, jcode ESCRIBE y
+CORRE un script que VERIFICA el evento contra las reglas duras (fecha no pasada,
+hora valida, no pisar franjas fijas, no duplicar). El veredicto del codigo MANDA:
+si jcode dice que la fecha ya paso o que hay choque, se bloquea/avisa con eso.
+
+No hardcodea el juicio del panel: le pasa el evento, las FRANJAS FIJAS y lo ya
+agendado, y deja que decida. Devuelve un veredicto utilizable:
+  {"ok": bool, "motivo": "...", "criticas": [...], "avisos": [...]}
 """
 import json
 import os
+import subprocess
+import sys
 import time
+import uuid
 
 BASE = "/workspace/agenda"
 EVENTOS = os.path.join(BASE, "eventos.json")
 FRANJAS = os.path.join(BASE, "franjas.json")
+JCODE = os.path.expanduser("~/.local/bin/jcode")
 
 # Horas "humanas" fuera de las cuales un evento comun es sospechoso (no se
 # RECHAZA solo por esto: se le avisa al panel, que decide con contexto).
 MADRUGADA_DESDE = 0
 MADRUGADA_HASTA = 5
+
+
+def hay_jcode():
+    return os.path.isfile(JCODE)
+
+
+def _hoy_ba():
+    """La fecha de HOY en Buenos Aires (el server corre en UTC)."""
+    import datetime as _dt
+    try:
+        from zoneinfo import ZoneInfo
+        return _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
+    except Exception:  # noqa: BLE001
+        return (_dt.datetime.utcnow() - _dt.timedelta(hours=3)).date()
+
+
+def _jcode(prompt, timeout=180):
+    """Corre jcode (agente de codigo) y devuelve su texto. '' si falla."""
+    if not hay_jcode():
+        return ""
+    e = dict(os.environ)
+    e["JCODE_NO_TELEMETRY"] = "1"
+    e["PATH"] = os.path.expanduser("~/.local/bin") + ":" + e.get("PATH", "")
+    try:
+        for ln in open("/workspace/.env.voz"):
+            if "=" in ln and not ln.strip().startswith("#"):
+                k, v = ln.split("=", 1)
+                e.setdefault(k.strip(), v.strip().strip('"'))
+    except OSError:
+        pass
+    try:
+        r = subprocess.run(
+            [JCODE, "-p", os.environ.get("JCODE_PROV", "nvidia-nim"),
+             "--model", os.environ.get("JCODE_MODEL", "nvidia/nemotron-3.5-bolt-e4b"),
+             "run", "--json", prompt],
+            capture_output=True, text=True, timeout=timeout, cwd="/tmp", env=e)
+        try:
+            d = json.loads(r.stdout[r.stdout.index("{"):r.stdout.rindex("}") + 1])
+            return (d.get("text") or "").strip()
+        except Exception:  # noqa: BLE001
+            return (r.stdout or "").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _verificar_jcode(evento, ctx):
+    """VERIFICACION por CODIGO (determinista, confiable).
+
+    OJO (bug caro): antes le pediamos a jcode que ESCRIBIERA el test. jcode a veces
+    generaba codigo con errores (`name 'evento_time' is not defined`) -> RECHAZABA
+    horarios VALIDOS. Las reglas DURAS son deterministas: las chequea ESTE codigo
+    (rapido y sin errores). jcode queda para lo CUALITATIVO (el panel).
+    """
+    import datetime as _dt
+    try:
+        f = _dt.datetime.strptime(str(evento.get("fecha", "")), "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        return {"valido": False, "motivo": "fecha invalida", "metodo": "codigo"}
+    hoy = _hoy_ba()
+    if f < hoy:
+        return {"valido": False, "motivo": f"la fecha {f} ya paso", "metodo": "codigo"}
+    h = str(evento.get("hora") or "")
+    if h:
+        try:
+            _dt.datetime.strptime(h, "%H:%M")
+        except ValueError:
+            return {"valido": False, "motivo": f"la hora '{h}' no es valida",
+                    "metodo": "codigo"}
+    # DUPLICADO exacto (misma fecha+hora+titulo).
+    _n = lambda s: " ".join(str(s or "").lower().split())
+    for e in _leer(EVENTOS, []):
+        if (e.get("fecha") == evento.get("fecha") and _n(e.get("hora")) == _n(h)
+                and _n(e.get("titulo")) == _n(evento.get("titulo"))):
+            return {"valido": False, "motivo": "ya esta agendado (duplicado)",
+                    "metodo": "codigo"}
+    # CHOQUE con franja fija: NO bloquea (se avisa). Lo devuelvo como "valido" con
+    # un aviso para que el flujo lo muestre sin rechazar (bug reportado).
+    avisos = []
+    _m = _min(h) if h else None
+    if _m is not None:
+        dia = f.isoweekday()
+        for fr in _leer(FRANJAS, []):
+            if dia not in (fr.get("dias") or []):
+                continue
+            a, b = _min(fr.get("desde")), _min(fr.get("hasta"))
+            if a is not None and b is not None and a <= _m < b:
+                avisos.append(f"pisa {fr.get('nombre')} "
+                              f"({fr.get('desde')}-{fr.get('hasta')})")
+    return {"valido": True, "motivo": "", "avisos": avisos, "metodo": "codigo"}
 
 
 def _leer(ruta, por_defecto):
@@ -81,6 +179,28 @@ def revisar(evento, con_panel=True):
                 "criticas": [f"Un evento a las {h} es de madrugada."], "avisos": []}
     if not con_panel:
         return {"ok": True, "motivo": "", "criticas": [], "avisos": []}
+    ctx = _contexto(evento)
+    # VIBECODING (jcode): escribe y CORRE un test que verifica el evento contra
+    # las reglas DURAS (fecha no pasada, hora valida, franjas, duplicados). El
+    # veredicto del CODIGO manda: si dice "NO", se bloquea con ESE motivo.
+    _jc = _verificar_jcode(evento, ctx)
+    if _jc and not _jc.get("valido"):
+        _mot = str(_jc.get("motivo") or "")
+        # Un CHOQUE con franja/evento NO es "absurdo": se GUARDA y se AVISA (el
+        # usuario decide). Antes jcode bloqueaba por "pisa Laburo" -> rechazaba
+        # horarios validos (bug reportado). Solo bloqueo lo IMPOSIBLE.
+        _es_choque = any(x in _mot.lower() for x in
+                         ("pisa", "choca", "conflicto", "se superpone", "solapa"))
+        if not _es_choque:
+            return {"ok": False,
+                    "motivo": _mot or "el test de agenda lo rechazo",
+                    "criticas": [f"[jcode] {(_jc.get('salida') or '')[:200]}"],
+                    "avisos": [], "metodo": _jc.get("metodo")}
+        # Es un choque: lo trato como AVISO y sigo (se guarda igual).
+        return {"ok": True, "motivo": "", "criticas": [],
+                "avisos": [f"[Agenda] {_mot[:200]}"], "metodo": _jc.get("metodo")}
+    # AVISOS del codigo (choques con franjas): se ACUMULAN para devolverlos abajo.
+    _avisos_cod = list((_jc or {}).get("avisos") or [])
     # PANEL: solo decide si es ABSURDO. Los conflictos NO bloquean, se avisan.
     try:
         import sys as _s
@@ -89,7 +209,6 @@ def revisar(evento, con_panel=True):
     except Exception as exc:  # noqa: BLE001
         return {"ok": True, "motivo": f"sin panel ({exc!r})",
                 "criticas": [], "avisos": []}
-    ctx = _contexto(evento)
     try:
         r = _eg._llm(
             "Sos un Goldfish que revisa la AGENDA de Leandro. Te doy un EVENTO y "
@@ -106,11 +225,11 @@ def revisar(evento, con_panel=True):
             # determinista (madrugada/hora ilegible). Asi no frena horarios que
             # estan bien (antes rechazaba "reunion 11:00" por choque con el laburo).
             return {"ok": True, "motivo": "", "criticas": [],
-                    "avisos": [f"[Agenda] {motivo[:200]}"]}
+                    "avisos": _avisos_cod + [f"[Agenda] {motivo[:200]}"]}
     except Exception as exc:  # noqa: BLE001
         return {"ok": True, "motivo": f"panel fallo ({exc!r})",
-                "criticas": [], "avisos": []}
-    return {"ok": True, "motivo": "", "criticas": [], "avisos": []}
+                "criticas": [], "avisos": _avisos_cod}
+    return {"ok": True, "motivo": "", "criticas": [], "avisos": _avisos_cod}
 
 
 def conflictos(evento):

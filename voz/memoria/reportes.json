@@ -1,0 +1,52 @@
+{
+ "reproductor": {
+  "t": 1795785355.0962071,
+  "ok": true,
+  "detalle": "mpv"
+ },
+ "ytdlp": {
+  "t": 1795785355.7544785,
+  "ok": true,
+  "detalle": "ok"
+ },
+ "version": {
+  "t": 1795785356.4314396,
+  "ok": true,
+  "detalle": "v2026-11-27-termux43-reanudar-de-verdad"
+ },
+ "id": {
+  "t": 1795785488.959194,
+  "ok": true,
+  "detalle": "P_Qw4KgqpYI"
+ },
+ "directa": {
+  "t": 1795785497.448961,
+  "ok": true,
+  "detalle": "P_Qw4KgqpYI"
+ },
+ "abrir": {
+  "t": 1795785505.9767673,
+  "ok": true,
+  "detalle": "mpv P_Qw4KgqpYI"
+ },
+ "silencio": {
+  "t": 1795785644.3549554,
+  "ok": true,
+  "detalle": "mpv detenido"
+ },
+ "tema": {
+  "t": 1795775642.1856198,
+  "ok": false,
+  "detalle": "thrill is gone gone de bbking"
+ },
+ "pausa": {
+  "t": 1795785627.0462997,
+  "ok": true,
+  "detalle": "reanudado (mpv nuevo)"
+ },
+ "buscar": {
+  "t": 1795760947.9634233,
+  "ok": true,
+  "detalle": "thrill is gone gone de bbking"
+ }
+}

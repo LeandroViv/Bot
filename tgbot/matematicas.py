@@ -545,6 +545,28 @@ def descubrir(tema, n=3):
     return out
 
 
+_USO_LOCK = __import__("threading").Lock()
+
+
+def _contar_uso(ids):
+    """Suma 1 a `usos` de las reglas dadas. Silencioso si algo falla."""
+    ids = [i for i in (ids or []) if i]
+    if not ids:
+        return
+    try:
+        with _USO_LOCK:
+            lista = _leer()
+            cambio = False
+            for x in lista:
+                if x.get("id") in ids:
+                    x["usos"] = int(x.get("usos", 0)) + 1
+                    cambio = True
+            if cambio:
+                _escribir(lista)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def pistas(texto, n=3):
     """Reglas matematicas relevantes al tema, para dar de contexto al modelo."""
     rs = []
@@ -564,6 +586,11 @@ def pistas(texto, n=3):
         if r.get("cuando"):
             l += f" (usala cuando: {r['cuando']})"
         lineas.append(l)
+    # CONTAR EL USO: este es el camino que se usa en CADA respuesta
+    # (`pistas` lo llama el servidor de voz). Antes solo lo hacia
+    # `aconsejar()`, que casi nunca corre -> todas las leyes quedaban en
+    # "usos: 0" para siempre y no se podia saber cuales sirven.
+    _contar_uso([r.get("id") for r in rs])
     return ("\n\nREGLAS MATEMATICAS/ESTADISTICAS (aplicalas y mostra el criterio "
             "probabilistico, con numeros y supuestos explicitos):\n" + "\n".join(lineas))
 

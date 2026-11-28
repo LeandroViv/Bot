@@ -17,19 +17,53 @@ import subprocess
 import urllib.parse
 
 
-def _buscar_id(consulta):
-    """El id del video mas relevante en YouTube (o None)."""
+def _es_video_id(v):
+    """Un id de video de YouTube son 11 caracteres. Los CANALES empiezan con
+    "UC" y tienen 24: si se toma uno, VLC abre el canal en vez del tema."""
+    return bool(v) and len(v) == 11 and not v.startswith("UC")
+
+
+def _buscar_id_music(consulta):
+    """Busca en YOUTUBE MUSIC y devuelve el primer VIDEO (no canal)."""
     try:
         import yt_dlp
     except ImportError:
         return None
     try:
         with yt_dlp.YoutubeDL({"quiet": True, "extract_flat": True,
+                               "no_warnings": True}) as y:
+            r = y.extract_info(
+                "https://music.youtube.com/search?q=" +
+                consulta.replace(" ", "+"), download=False)
+            for e in (r.get("entries") or []):
+                v = e.get("id")
+                if _es_video_id(v):
+                    return v
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
+def _buscar_id(consulta):
+    """El id del video mas relevante en YouTube (o None)."""
+    try:
+        import yt_dlp
+    except ImportError:
+        return None
+    # YOUTUBE MUSIC PRIMERO (lo que pidio Leandro).
+    _v = _buscar_id_music(consulta)
+    if _v:
+        return _v
+    # Respaldo: busqueda normal de YouTube.
+    try:
+        with yt_dlp.YoutubeDL({"quiet": True, "extract_flat": True,
                                "default_search": "ytsearch1",
                                "no_warnings": True}) as y:
             r = y.extract_info("ytsearch1:" + consulta, download=False)
             if r and r.get("entries"):
-                return r["entries"][0].get("id")
+                _v = r["entries"][0].get("id")
+                if _es_video_id(_v):
+                    return _v
     except Exception as exc:  # noqa: BLE001
         print(f"  [musica_directa] busqueda fallo: {exc!r}")
     return None

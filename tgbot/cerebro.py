@@ -210,18 +210,115 @@ def reflexionar():
 
 
 # ---------------- BUSQUEDA WEB (para razonar) ----------------
+_WEB_CACHE = os.path.join(BASE, "web_cache.jsonl")
+_web_lock = __import__("threading").Lock()
+
+
+def _web_cache_get(clave, max_edad=6 * 3600):
+    """Devuelve el texto cacheado o None si no esta/vencio."""
+    import time as _t
+    try:
+        with _web_lock:
+            for l in open(_WEB_CACHE, encoding="utf-8"):
+                if not l.strip():
+                    continue
+                d = json.loads(l)
+                if d.get("k") == clave:
+                    if (_t.time() - float(d.get("t", 0))) <= max_edad:
+                        return d.get("v")
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _web_cache_put(clave, valor):
+    import time as _t
+    try:
+        with _web_lock:
+            os.makedirs(BASE, exist_ok=True)
+            # poda: si crece mucho, se rota
+            try:
+                if os.path.getsize(_WEB_CACHE) > 400_000:
+                    lineas = open(_WEB_CACHE, encoding="utf-8").read().splitlines()[-200:]
+                    open(_WEB_CACHE, "w", encoding="utf-8").write(
+                        "\n".join(lineas) + "\n")
+            except OSError:
+                pass
+            with open(_WEB_CACHE, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"k": clave, "v": valor, "t": _t.time()},
+                                   ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
 def buscar_web(consulta):
-    """Busca en internet (ddgs, gratis). Devuelve un resumen o ''."""
+    """Busca en internet (ddgs, gratis). Devuelve un resumen o ''.
+
+    OJO: el backend "auto" de ddgs empezo a devolver "No results found." para
+    TODO (medido). Los que andan son lite/bing/google, asi que se prueban en
+    orden hasta que uno responda. Sin esto, el arbol pensaba sin datos actuales
+    y el panel inventaba.
+    """
     try:
         from ddgs import DDGS
-        res = list(DDGS().text(consulta, max_results=4))
-        if not res:
-            return ""
-        return "\n".join(f"- {r.get('title','')}: {r.get('body','')[:180]}"
-                         for r in res)
     except Exception as exc:  # noqa: BLE001
-        print(f"  [web] fallo: {exc!r}")
+        print(f"  [web] falta ddgs: {exc!r}")
         return ""
+    # BATCH/CACHE: la misma busqueda no se repite (ddgs tiene tope y empieza a
+    # devolver vacio). Se cachea 6 h: suficiente para una charla, corto para que
+    # no quede info vieja de precios/noticias.
+    _ck = "web:" + (consulta or "").strip().lower()[:150]
+    try:
+        import time as _t
+        _c = _web_cache_get(_ck, max_edad=6 * 3600)
+        if _c is not None:
+            print("  [web] cache")
+            return _c
+    except Exception:  # noqa: BLE001
+        pass
+    # RESILIENCIA: cada backend se reintenta (los topes de ddgs son por backend
+    # y duran segundos). Antes, un 429 en el primero hacia que se probara el
+    # siguiente SIN reintentar el que andaba bien.
+    for backend in ("lite", "bing", "google", "auto"):
+        try:
+            import reintentar as _re
+            _ok, _r = _re.con_reintentos(
+                lambda b=backend: list(DDGS().text(consulta, max_results=4,
+                                                   backend=b)),
+                intentos=2)
+            res = _r if _ok else []
+        except Exception:  # noqa: BLE001
+            continue
+        if res:
+            # FILTRO DE BASURA: el buscador devuelve definiciones de diccionario
+            # ("A hotel is an establishment that provides paid lodging...")
+            # cuando la consulta es corta. Eso NO es un dato util y el modelo lo
+            # repetia tal cual (fallo real). Se descartan las entradas que son
+            # definiciones enciclopedicas.
+            _basura = ("is an establishment", "is a commercial", "refers to",
+                       "se refiere a", "es un establecimiento", "es una",
+                       "definition of", "definicion de", "definición de",
+                       "wikipedia", "wikcionario", "dictionary")
+            _utiles = []
+            for r in res:
+                _cuerpo = (str(r.get('title','')) + " " + str(r.get('body',''))).lower()
+                if any(b in _cuerpo for b in _basura):
+                    continue
+                _utiles.append(r)
+            if not _utiles:
+                print(f"  [web] {backend}: solo definiciones, descarto")
+                continue
+            res = _utiles
+            print(f"  [web] {len(res)} resultados (backend={backend})")
+            _txt = "\n".join(f"- {r.get('title','')}: {r.get('body','')[:180]}"
+                              for r in res)
+            try:
+                _web_cache_put(_ck, _txt)
+            except Exception:  # noqa: BLE001
+                pass
+            return _txt
+    print("  [web] ningun backend devolvio resultados")
+    return ""
 
 
 # ---------------- CONTEXTO ----------------

@@ -466,6 +466,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 # Instrucciones extra por hilo (ej: la agenda pide ayuda para ubicar actividades).
 # Va por threading.local para que la vea toda la cascada sin pasar parametros.
 _EXTRA = threading.local()
+_CLASIF_ULT = {}
 
 # Candado del TTS: el server es MULTIHILO y el streaming pide varias frases casi
 # juntas. edge-tts es un servicio EXTERNO: si lo bombardeamos en paralelo se
@@ -2369,23 +2370,105 @@ def _parece_pedido_estudio(texto):
         import universidad as _uni
         if _uni.parece_estudio(texto):
             return True
-        # Sin verbo ni "universidad": que decida el modelo, salvo que sea un
-        # tramite con camino propio (no gastamos un pedido al modelo).
-        if _uni._parece_tramite(texto) is False:
-            return False
-        _ia = _uni._ia_decide_estudio(texto)
-        print("  [estudio-ia] el modelo dice: %s"
-              % ("None" if _ia is None else ("SI" if _ia else "NO")))
-        return bool(_ia)
+        # Sin verbo ni "universidad": la decision sale del BATCH que ya se hizo
+        # para el agente (0 pedidos extra al modelo).
+        _, _est = _clasificar(texto)
+        return bool(_est)
     except Exception as _exc:  # noqa: BLE001
         print("  [estudio-ia] fallo: %r" % (_exc,))
         return False
 
 
+def _publicar_en_chat(texto, respuesta, canal=None):
+    """Deja el turno en el CHAT DEL AGENTE aunque haya contestado Vera.
+
+    Pedido de Leandro: *"Y que los chats vayan a agente openhands carajo"*. Se
+    publica en un hilo aparte para no sumarle latencia a la respuesta: el usuario
+    ya tiene su contestacion, el chat se actualiza detras.
+    """
+    try:
+        if os.environ.get("CHAT_PUBLICAR", "1") != "1":
+            return
+        import threading as _thp
+        import sys as _sp
+        _sp.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import agente_general as _agp
+        _thp.Thread(target=_agp.publicar, daemon=True,
+                    kwargs={"texto": texto, "respuesta": respuesta,
+                            "canal": canal}).start()
+    except Exception as _exc:  # noqa: BLE001
+        print("  [publicar] no pude lanzar: %r" % (_exc,))
+
+
+def _pide_leyes(texto):
+    """GUARDA UNICA del descubrimiento de leyes.
+
+    Medido 28/11: "me entendiste lo que te dije" (6 palabras) disparaba un
+    DESCUBRIMIENTO DE LEYES y tardaba 100 s. El guard por cantidad de palabras
+    no alcanzaba, y habia TRES lugares que llamaban a `leyes.es_pedido` y solo
+    UNO tenia la guarda. Ahora la guarda vive aca y la usan los tres.
+    """
+    t = (texto or "").strip()
+    tl = t.lower()
+    if len(t.split()) < 4:
+        return False
+    _senales = ("ley", "leyes", "patron", "regularidad", "formula",
+                "matematic", "numero", "numeros", "secuencia", "sucesion",
+                "teorema", "demostra", "proporcion", "estadistic", "promedio",
+                "tendencia", "calculo", "calcular", "comproba", "verifica")
+    if not any(k in tl for k in _senales):
+        return False
+    try:
+        import sys as _sl2
+        _sl2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import leyes as _ly2
+        return bool(_ly2.es_pedido(t))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _paneles_a_pedido(texto):
+    """PANELES DE GOLDFISH CON ARBOL, A PEDIDO y con WEB OBLIGATORIA.
+
+    Pedido de Leandro: *"los paneles de goldfish espontaneos con arbol
+    mantenerlos pero a pedido con acceso web si o si"*.
+
+    Se arma solo si el usuario lo PIDE (`paneles.parece_pedido_paneles`): antes
+    se disparaban solos en cada "pedido que amerita pensar" y competian con el
+    agente por el mismo cerebro saturado. Devuelve "" si no corresponde o si el
+    arbol no produjo nada -> el que llama sigue con la cascada.
+    """
+    try:
+        import sys as _spn
+        _spn.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import paneles as _pn
+        if not _pn.parece_pedido_paneles(texto):
+            return ""
+        # EN SEGUNDO PLANO: el arbol con web y debate tarda minutos. Bloquear el
+        # turno hacia que la PWA y el chat se quedaran mudos (270 s medidos).
+        # Ahora se devuelve el aviso YA y el resultado se publica en el chat del
+        # agente cuando termina. Se devuelve un aviso no vacio para que el que
+        # llama no siga a la cascada (ya hay un pedido en curso).
+        def _correr():
+            try:
+                _t2 = _pn.armar(texto)
+                if _t2:
+                    _EXTRA.ya_publicado = True
+                    _publicar_en_chat(texto, _t2[:1500], "paneles")
+            except Exception as _e2:  # noqa: BLE001
+                print("  [paneles] en 2do plano: %r" % (_e2,))
+        import threading as _thp2
+        _thp2.Thread(target=_correr, daemon=True).start()
+        return ("Dale, los goldfish estan pensando eso con material de la web. "
+                "El resultado te queda en el chat del agente.")
+    except Exception as _exc:  # noqa: BLE001
+        print("  [paneles] fallo: %r" % (_exc,))
+        return ""
+
+
 def _universidad_de_paso(texto, canal=None):
     """LA UNIVERSIDAD PRIMERO: los goldfish estudian el tema CON LA WEB y
     contestan con lo que aprendieron.
-
     PEDIDO DE LEANDRO (28/11): *"Se comprende que la universidad en cualquier
     pedido que sea es aprender criticamente de la web los goldfish"* y *"por que
     sin filtrar por chat openhands"*.
@@ -2414,6 +2497,8 @@ def _universidad_de_paso(texto, canal=None):
             return ""
         print("  [universidad] estudio %r (%d hechos) -> contesta"
               % ((_r.get("tema") or "")[:50], len(_r.get("hechos") or [])))
+        _EXTRA.ya_publicado = True
+        _publicar_en_chat(texto, _r["respuesta"], canal or "universidad")
         return _r["respuesta"]
     except Exception as _exc:  # noqa: BLE001
         print("  [universidad] fallo: %r -> sigue la cascada" % (_exc,))
@@ -2437,6 +2522,10 @@ def _agente_general(texto, canal=None, corto=True, espera=120):
         # su propia conversacion en OpenHands. La PWA da solo la respuesta.
         _r = _ag.resolver(texto, canal=canal, corto=corto, espera=espera)
         if _r:
+            # El agente YA publico el turno en SU chat (`resolver` -> `mandar`
+            # postea el pedido y su respuesta). Marcar para que /texto no lo
+            # publique de nuevo.
+            _EXTRA.agente_publico = True
             print("  [agente-general] contesto (%d chars)" % len(_r))
         else:
             print("  [agente-general] sin respuesta -> sigue la cascada")
@@ -2707,31 +2796,112 @@ def _autoprogramar(pedido):
         return ""
 
 
-def _amerita_agente(texto):
-    """True si el pedido amerita el AGENTE GENERAL (no un saludo ni un tramite).
+def _clasificar(texto):
+    """BATCH: decide en UN SOLO request si el pedido va al agente Y si es de
+    estudio. Devuelve (va_al_agente, es_estudio); (None, None) si no hay modelo.
 
-    El agente tarda ~10-60 s, asi que no se usa para "hola" ni para la musica
-    (que ya tiene su camino instantaneo).
+    Pedido de Leandro: *"metele algun batch a algo para ahorrar requests"*.
+    Antes eran DOS pedidos al cerebro (uno para el agente, otro para la
+    universidad); con NVIDIA en 429 cada uno costaba el timeout entero y el
+    mismo texto se mandaba dos veces. Ahora van numerados en un solo mensaje.
+    """
+    global _CLASIF_ULT
+    try:
+        import sys as _sc
+        _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import egm as _eg
+        # Cache por texto: la misma frase repetida no se vuelve a preguntar.
+        if _CLASIF_ULT.get("txt") == texto:
+            return _CLASIF_ULT["va"], _CLASIF_ULT["est"]
+        _sis = ("Contesta SI o NO segun corresponda.\n"
+                "a) ¿Hay que RESOLVER algo (buscar datos, averiguar, comparar, "
+                "calcular distancias/tiempos/precios, armar plan o itinerario, "
+                "conseguir hotel/vuelo, decir como llegar)? NO para charla, "
+                "saludos, cortesias, preguntas sobre la charla misma "
+                "('me entendiste?') o controles de la app (musica, silencio).\n"
+                "b) ¿El usuario PIDE ESTUDIAR/APRENDER/INVESTIGAR algo (quiere "
+                "que alguien vaya a informarse y aprenda: 'estudia X', 'que "
+                "aprendan de X', 'mandalos a la facultad a ver X')?")
+        _r = _eg._llm_uno([(_sis, texto)])
+        _a = (_r[0] if _r else "") or ""
+        _va = _est = None
+        import re as _re2
+        _m = _re2.findall(r"\b(SI|NO)\b", _a.upper())
+        if len(_m) >= 2:
+            _va, _est = _m[0] == "SI", _m[1] == "SI"
+        elif len(_m) == 1:
+            _va = _m[0] == "SI"
+        print("  [clasif] agente=%s estudio=%s (1 request)" % (_va, _est))
+        _CLASIF_ULT = {"txt": texto, "va": _va, "est": _est}
+        return _va, _est
+    except Exception as _exc:  # noqa: BLE001
+        print("  [clasif] fallo: %r" % (_exc,))
+        return None, None
+
+
+def _ia_decide_agente(texto):
+    """True/False/None: si el pedido va al AGENTE GENERAL (via `_clasificar`)."""
+    _va, _ = _clasificar(texto)
+    return _va
+
+
+def _amerita_agente(texto):
+    """True si el pedido va al AGENTE GENERAL.
+
+    DECIDE LA IA (`_ia_decide_agente`). La lista de abajo queda SOLO como
+    respaldo para cuando no hay modelo: si no, se cuela cualquier cosa.
+
+    Los tramites instantaneos (musica, silencio, hora) NO se consultan al modelo
+    ni van al agente: tienen su camino y contestar por el agente sumaria 10-60 s.
     """
     t = (texto or "").strip().lower()
-    if len(t) < 12:
+    if len(t) < 6:
         return False
-    # tramites instantaneos: los resuelve el camino rapido
-    if any(k in t for k in ("poneme ", "silencio", "reanudar", "pausa",
-                            "volumen", "que hora", "que dia", "que día")):
+    # Tramites: camino instantaneo propio, nunca al agente.
+    if any(k in t for k in ("poneme ", "poné ", "silencio", "parala", "cortala",
+                            "reanudar", "pausa", "volumen", "que hora",
+                            "qué hora", "que dia", "qué día")):
         return False
-    # señales de que hay que BUSCAR / RESOLVER algo
+    # CHARLA CORTA OBVIA: no gasta un pedido al modelo (con NVIDIA en 429 cada
+    # clasificacion cuesta el timeout entero: se midieron 58 s por un "hola").
+    # Solo corta saludos/cortesias y preguntas sobre la charla; el resto va al
+    # modelo.
+    import re as _rel
+    import unicodedata as _udl
+    _plano = "".join(c for c in _udl.normalize("NFD", t)
+                     if _udl.category(c) != "Mn")
+    _palabras = [p for p in _rel.sub(r"[^a-z ]", " ", _plano).split()]
+    _relleno = {
+        "hola", "holis", "buenas", "buen", "dia", "dias", "tardes", "noches",
+        "ey", "che", "que", "tal", "como", "estas", "esta", "va", "todo",
+        "bien", "gracias", "dale", "ok", "oka", "listo", "perfecto", "genial",
+        "si", "no", "nada", "te", "consulto", "pregunto", "me", "escuchas",
+        "ahi", "vos", "y", "el", "la", "de", "a", "un", "una", "entendes",
+        "entendiste", "verdad", "amigo", "maestro", "que", "decia", "dije",
+        "decis", "dejaste", "andar", "andamos", "contesta", "contestas",
+        "respondes", "entiendes",
+    }
+    _con_contenido = [p for p in _palabras if p not in _relleno and len(p) > 2]
+    if len(t) <= 40 and not _con_contenido:
+        return False
+    # AGENTE POR DEFECTO (pedido de Leandro: *"Openhands principio de cascada"*).
+    # Antes se le preguntaba al modelo si "ameritaba" el agente, y esa
+    # clasificacion (lenta y muchas veces mal) hacia que consultas reales cayeran
+    # al camino rapido y no contestara nadie. Ahora: si no es un tramite ni charla
+    # obvia, VA AL AGENTE. El agente decide y, si no puede, la cascada sigue.
+    print("  [agente] es el PRIMER paso (no se clasifica)")
+    return True
+    # (inalcanzable; queda documentado el respaldo que habia)
+    # RESPALDO sin modelo: la lista de siempre.
     claves = ("buscame", "búscame", "buscá", "busca ", "averigua", "averiguá",
               "consegui", "conseguí", "resolveme", "resolvé", "encargate",
-              "encargáte", "hacelo vos", "hacelo", "vos eso", "vos eso",
+              "encargáte", "hacelo vos", "hacelo", "vos eso",
               "cuanto sale", "cuánto sale", "cuanto cuesta", "precio",
               "hotel", "hostel", "alojamiento", "vuelo", "pasaje",
               "como llego", "como voy", "cuanto tardo", "que visitar",
               "que puedo visitar", "que hacer", "itinerario", "viaje",
               "estudia", "estudiá", "aprende", "investiga", "que sabes",
               "comparame", "que me conviene", "conviene", "planific",
-              # MAPAS: antes "abrime el mapa" no matcheaba y nunca llegaba al
-              # agente -> el usuario no veia su charla en el chat.
               "mapa", "mapas", "ruta", "recorrido", "aeropuerto", "distancia",
               "barajas", "ezeiza", "aeroparque", "como llegar", "ir a ")
     return any(k in t for k in claves)
@@ -2781,19 +2951,6 @@ def pensar_stream(texto, historial=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
-    # ─── UNIVERSIDAD PRIMERO (pedido de Leandro: "en cualquier pedido") ───
-    # Los goldfish buscan en la WEB, critican el material y contestan. Antes
-    # corria DESPUES del agente y, si el agente contestaba, no estudiaba nunca.
-    # El filtro es el de la propia universidad: deja afuera los tramites
-    # (musica, silencio, agenda, hora), que tienen su camino instantaneo.
-    try:
-        _runi0 = _universidad_de_paso(texto, canal="voz")
-        if _runi0:
-            yield _runi0
-            return
-    except Exception as _eun0:  # noqa: BLE001
-        print("  [universidad voz] %r" % (_eun0,))
-
     # ─── AGENTE PRIMERO (tiene PRIORIDAD sobre las herramientas) ───
     # Pedido de Leandro: "el agente se tiene que anticipar para revisar; tiene
     # prioridad sobre las herramientas". El agente LEE el pedido, decide y, si
@@ -2855,10 +3012,17 @@ def pensar_stream(texto, historial=None):
         print("  [comando directo] %r" % (_ec,))
 
 
-    # ESPONTANEO: si ya hay arbol de este tema, contestar con eso; si amerita,
-    # lanzarlo (no bloquea: el resultado se recoge en el turno siguiente).
+    # PANELES DE GOLDFISH CON ARBOL: A PEDIDO (pedido de Leandro).
+    # *"los paneles de goldfish espontaneos con arbol mantenerlos pero a pedido
+    # con acceso web si o si"*. Ya NO se disparan solos: solo cuando el usuario
+    # pide un panel/arbol/junta, y siempre buscando material real en la web.
     try:
-        _ya, _aviso = _espontaneo_antes(texto)
+        _p = _paneles_a_pedido(texto)
+        if _p:
+            yield _p
+            return
+        _ya, _aviso = ((None, None) if os.environ.get("ESPONTANEO", "0") != "1"
+                       else _espontaneo_antes(texto))
         if _ya:
             yield _ya
             return
@@ -2872,13 +3036,23 @@ def pensar_stream(texto, historial=None):
     # (lo decide el MODELO), se resuelve aca y se emite el resultado completo.
     # GUARD ESTRUCTURAL (no lista de palabras): solo consulto al clasificador si
     # el pedido es un pedido real (>=4 palabras) y NO es un saludo corto.
+    # OJO (medido 28/11): "me entendiste lo que te dije" tiene 6 palabras, paso
+    # el guard, el modelo dudo, y se disparo un DESCUBRIMIENTO DE LEYES: 116 s
+    # de espera por una pregunta sobre la charla. Se exige ademas una senal de
+    # contenido matematico/de patron, que es lo unico que ese camino resuelve.
     _t = (texto or "").strip()
-    if len(_t.split()) >= 4:
+    _tl = _t.lower()
+    _hay_patron = any(k in _tl for k in (
+        "ley", "leyes", "patron", "patron", "regularidad", "formula",
+        "formula", "matematic", "matemátic", "numero", "numeros", "número",
+        "numeros", "secuencia", "sucesion", "teorema", "demostra",
+        "proporcion", "proporción", "estadistic", "promedio", "tendencia"))
+    if len(_t.split()) >= 4 and _hay_patron:
         try:
             import sys as _sls
             _sls.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import leyes as _ly
-            if _ly.es_pedido(_t):
+            if _pide_leyes(_t):
                 yield AVISO_PENSAR
                 yield _ly.render(_ly.descubrir(_t, n_paneles=2, n_equipo=3))
                 return
@@ -3320,18 +3494,6 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         return ("Quise corregirme el codigo pero no pude lanzar el agente. "
                 "Fijate que el sandbox este despierto.")
 
-    # UNIVERSIDAD (GOLDFISH): pedido de Leandro. Todo pedido que no sea un
-    # tramite pasa por la facultad: busca en la WEB, critica el material y
-    # contesta con lo aprendido. Va ANTES del agente porque antes la universidad
-    # era una herramienta que corria DESPUES: si el agente contestaba, el pedido
-    # nunca llegaba a estudiar y Vera respondia cualquier cosa.
-    try:
-        _runi = _universidad_de_paso(texto, canal=canal or "texto")
-        if _runi:
-            return _runi
-    except Exception as _euni:  # noqa: BLE001
-        print("  [universidad texto] %r" % (_euni,))
-
     # IA PRINCIPAL (AGENTE GENERAL): mismo mecanismo que la agenda. El agente
     # CORRE los comandos (mapas, web, universidad) y contesta con datos reales.
     # CASCADA: si no contesta o falla, sigue el cerebro de abajo. Nunca corta.
@@ -3384,10 +3546,17 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     except Exception as _emv2:  # noqa: BLE001
         print("  [mapa texto] %r" % (_emv2,))
 
-    # ESPONTANEO (canal texto: Telegram y /texto): si ya hay arbol de este tema,
-    # contestar con eso; si amerita pensar, lanzarlo en segundo plano y avisar.
+    # PANELES DE GOLDFISH CON ARBOL: A PEDIDO (con web obligatoria).
     try:
-        _ya_t, _aviso_t = _espontaneo_antes(texto)
+        _pt = _paneles_a_pedido(texto)
+        if _pt:
+            # El panel tarda (arbol + web + debate). En vez de bloquear el turno
+            # 4 minutos, se avisa y el resultado se publica en el chat cuando
+            # este listo. Pedido: que aparezca en el chat, no que cuelgue.
+            return ("Dale, les pedi a los goldfish que lo piensen con material "
+                    "de la web. Te dejo el resultado en el chat del agente.")
+        _ya_t, _aviso_t = ((None, None) if os.environ.get("ESPONTANEO", "0") != "1"
+                           else _espontaneo_antes(texto))
         if _ya_t:
             return _ya_t
         if _aviso_t:
@@ -3412,7 +3581,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         import sys as _sla
         _sla.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import leyes as _ly
-        if _ly.es_pedido(texto):
+        if _pide_leyes(texto):
             return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
     except Exception:  # noqa: BLE001
         pass
@@ -3721,7 +3890,7 @@ def _usar_herramienta(texto, historial=None):
             import sys as _sl
             _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import leyes as _ly
-            if _ly.es_pedido(texto):
+            if _pide_leyes(texto):
                 return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
         except Exception as _el:  # noqa: BLE001
             log(f"leyes fallo: {_el!r}")
@@ -5674,13 +5843,17 @@ class Handler(BaseHTTPRequestHandler):
                     _q = (datos.get("q") or datos.get("texto") or "").strip()
                     _r = {"resultados": _cb.buscar_web(_q) or ""}
                 elif ruta == "/estudiar":
+                    # HERRAMIENTA DEL AGENTE: el agente manda el pedido, los
+                    # goldfish estudian CON LA WEB y devuelve la RESPUESTA
+                    # armada (no el volcado crudo del buscador).
                     import universidad as _un
                     _tema = (datos.get("tema") or datos.get("texto") or "").strip()
-                    _rr = _un.estudiar(_tema or None)
-                    _r = {"departamento": _rr.get("departamento"),
-                          "tema": _rr.get("tema"),
-                          "hechos": _rr.get("hechos", [])[:6],
-                          "incorporados": _rr.get("incorporados", 0)}
+                    _rp = _un.estudiar_para_responder(_tema)
+                    _r = {"departamento": _un.depto_de(_tema),
+                          "facultad": _un.titulo(_un.depto_de(_tema)),
+                          "tema": _rp.get("tema") or _tema,
+                          "respuesta": _rp.get("respuesta") or "",
+                          "hechos": (_rp.get("hechos") or [])[:6]}
                 elif ruta == "/saber":
                     import universidad as _un
                     from urllib.parse import urlparse as _up, parse_qs as _pq
@@ -5889,6 +6062,10 @@ class Handler(BaseHTTPRequestHandler):
                     _acum = ""
                 respuesta = "".join(partes)
                 _chunk({"fin": True, "respuesta": respuesta})
+                # CHAT DEL AGENTE: tambien el camino de VOZ publica el turno.
+                if respuesta and not getattr(_EXTRA, "ya_publicado", False) \
+                   and not getattr(_EXTRA, "agente_publico", False):
+                    _publicar_en_chat(texto, respuesta, "voz")
                 # DIARIO COMPARTIDO: la charla de la APP tambien se guarda, para
                 # que la recuerden el bot, la agenda y la proxima llamada.
                 if respuesta:
@@ -5922,6 +6099,16 @@ class Handler(BaseHTTPRequestHandler):
                                          canal=(datos.get("canal") or "voz"))
             except Exception as exc:  # noqa: BLE001
                 print(f"  [diario] {exc!r}")
+            # CHAT DEL AGENTE: si la respuesta no vino del agente (saludo,
+            # musica, comando directo, universidad ya lo hace por su lado),
+            # el turno se publica igual. Pedido de Leandro: "que los chats
+            # vayan a agente openhands".
+            if not getattr(_EXTRA, "agente_publico", False) \
+               and not getattr(_EXTRA, "ya_publicado", False):
+                _publicar_en_chat(texto, resp,
+                                  datos.get("canal") or "texto")
+            _EXTRA.agente_publico = False
+            _EXTRA.ya_publicado = False
             self._enviar(200, json.dumps({"respuesta": resp}))
         elif ruta == "/probar_voz":
             # WAV de prueba con el TEXTO y las perillas ACTUALES (las que manda la

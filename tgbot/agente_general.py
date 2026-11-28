@@ -155,6 +155,54 @@ def _paso_de_evento(e):
     return ""
 
 
+def publicar(texto, respuesta=None, canal=None):
+    """PUBLICA el turno en el chat de OpenHands, conteste quien conteste.
+
+    PEDIDO DE LEANDRO (28/11): *"Y que los chats vayan a agente openhands
+    carajo"* / *"todo que vaya por el agente, saludos, musica, universidad, lo
+    que sea"*.
+
+    ANTES: el pedido solo se publicaba cuando la respuesta la daba ESTE modulo
+    (`resolver` -> `mandar`). Si contestaba la universidad, la musica o el camino
+    rapido, en el chat de OpenHands no aparecia NADA.
+
+    TRAMPA MEDIDA: el agent-server **solo acepta mensajes de `user`** para
+    publicar ("Only user messages are allowed to be sent to the agent"):
+    - rol `agent` -> 422 Unprocessable Entity
+    - rol `assistant` -> 500 con ese mensaje
+    Por eso el turno va en UN SOLO mensaje de `user` con la pregunta Y lo que
+    contesto Vera. Asi el chat cuenta la historia completa sin disparar un turno
+    del agente (run:false) ni romper.
+
+    Devuelve True si publico.
+    """
+    k = _key()
+    if not k:
+        return False
+    try:
+        _quien = ("Vera (%s)" % canal) if canal else "Vera"
+        _cuerpo_txt = "[%s] %s" % (_quien, (texto or "").strip())
+        if respuesta:
+            _cuerpo_txt += "\n\n  -> Vera contesto: " + (respuesta or "").strip()
+        cuerpo = json.dumps({
+            "role": "user",
+            "content": [{"type": "text", "text": _cuerpo_txt}],
+            # run:false -> solo publica; NO dispara un turno del agente con
+            # herramientas (eso encolaria trabajo y trabaria el pedido real).
+            "run": False,
+        }).encode()
+        rq = urllib.request.Request(
+            _ev(), data=cuerpo, method="POST",
+            headers={"X-Session-API-Key": k,
+                     "Content-Type": "application/json"})
+        urllib.request.urlopen(rq, timeout=25).read()
+        print("  [publicar] turno publicado en el chat del agente")
+        return True
+    except Exception as _exc:  # noqa: BLE001
+        print("  [publicar] fallo: %r" % (_exc,))
+        return False
+
+
 def mandar(texto, espera=200, progreso=None, vigilar=True):
     """Manda el pedido al agente y devuelve SU respuesta ("" si no hubo)."""
     k = _key()
@@ -298,10 +346,14 @@ def _encargo(mensaje, canal=None, corto=False):
         cmd = (f"curl -s -X POST {V}/quehacer -H 'Content-Type: application/json' "
                f"-d '{{\"texto\":\"<el pedido>\"}}'")
         nota = "Nombra 2 o 3 lugares CONCRETOS de los que salen."
-    elif any(k in t for k in ("estudia", "estudiá", "aprende", "investiga")):
+    elif any(k in t for k in ("estudia", "estudiá", "estudien", "aprende",
+                              "aprendan", "investiga", "averigua",
+                              "universidad", "facultad", "goldfish")):
         cmd = (f"curl -s -X POST {V}/estudiar -H 'Content-Type: application/json' "
-               f"-d '{{\"tema\":\"<el tema>\"}}'")
-        nota = "Conta 2 o 3 cosas concretas que aprendiste."
+               f"-d '{{\"tema\":\"<EL PEDIDO COMPLETO DEL USUARIO>\"}}'")
+        nota = ("El comando ya devuelve `respuesta` ARMADA por la facultad que "
+                "corresponde (mira tambien `facultad`). Contala TAL CUAL, en 2-3 "
+                "frases: NO la reescribas ni agregues datos que no esten ahi.")
     elif any(k in t for k in ("calle", "avenida", "avda", "direccion",
                               "dirección", "ruta_dir")):
         # DIRECCION EXACTA: ruta entre dos direcciones (calle + numero).
