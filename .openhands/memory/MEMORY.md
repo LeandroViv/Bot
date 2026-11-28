@@ -93,6 +93,80 @@ Descarga en SEGUNDO PLANO con `timeout`; si el archivo no crece en 45 s, abortar
 - HTTP/1.1 para chunked. No cachear fallbacks (429). PNG a mano (sin PIL).
 - Token del bot expuesto -> ROTAR (@BotFather).
 
+## MUSIC ASSISTANT + BRIDGE DE RIPLAY (27/11, instalado y probado)
+- RiPlay **FOSS** trae `riplay-bridge`: API `/api/v1` en el MISMO relay (8765,
+  mismo token). Solo FOSS, y solo desde **v0.8.8-rc.2** (la 0.8.7 NO lo tiene).
+- **BUG UPSTREAM**: el provider `riplay` 0.2.0 del catalogo NO trae
+  `setup_flow.py` y MA 2.11 solo agrega providers por el setup flow -> el Add
+  falla con `Configuration is invalid: bridge_host is required`.
+  Solucion: `--dev-providers-dir` + `PYTHONDEVMODE=1` (sin esa variable no carga)
+  y el provider con un `setup_flow.py` propio que llama
+  `session.finish(vals, options=vals)` (el provider lee `config.values`, no
+  `setup_data`). Meter el archivo en `/data/community_providers/` NO sirve: el
+  gate compara el content_hash y reinstala.
+- Instalador listo en **`riplay_ma/`** (compose + provider + `verificar.sh` +
+  `GUIA.md`). APK buena servida en **`/riplay-foss.apk`** (rc.4).
+- Probado de punta a punta con un bridge falso (`/health` usa camelCase
+  `trackCount` etc.): libreria importada, player en `playing`, MA baja el audio
+  del relay, Range/206 OK.
+
+## LO QUE SE IMPLEMENTO EL 27/11 (todo verificado en vivo)
+### MAPAS (`tgbot/mapas.py`) — gratis, sin API key
+Nominatim (geocoding) + OSRM (rutas). `pistas()` inyecta origen/destino/km/min
+al modelo. Funciones: `direccion` (calle+numero), `que_hay_en` (inversa),
+`buscar_direcciones` (desambiguar), `ruta_entre_direcciones`, `tramo` (UNICA
+fuente de verdad para la voz y el mapa), `puntos_ruta` (para dibujar),
+`que_hacer` (web), `AEROPUERTOS` (barajas/ezeiza/el prat/... con su ciudad
+REAL: sin eso "ezeiza" caia en un aeropuerto de Andalucia).
+Endpoints: /mapa /quehacer /buscar /geo /direccion /inversa /direcciones
+/ruta_dir /saber /estudiar /espontanea /pasos /mapa_pedido.
+
+### MAPA WEBAPP (`agenda/mapa.html` -> /mapa.html)
+Leaflet. Dibuja origen/destino y la RUTA real (200+ puntos). Acepta `?q=` y
+coordenadas ya resueltas (&olat/&olon/&dlat/&dlon o &plat/&plon) para que el
+mapa muestre EXACTAMENTE el viaje que Vera anuncio.
+Se abre en **Imagen en Imagen** (Document PiP con iframe; si no hay, Video PiP
+dibujando en canvas; si no, boton con la URL + "Copiar link").
+
+### AGENTE GENERAL (`tgbot/agente_general.py`)
+Su PROPIA conversacion (`8f2acca2ab424db1b2a1ba7ddb3a06dc`), NO la de trabajo.
+`_encargo()` da **UN SOLO comando** (hotel->/buscar, visitar->/quehacer,
+estudiar->/estudiar, direccion->/ruta_dir, traslado->/mapa, agenda->/eventos)
++ "PROHIBIDO explorar el repo" + NARRACION obligatoria + empieza con
+"PEDIDO DEL USUARIO: ...". **TIENE PRIORIDAD** sobre las herramientas (mapa y
+musica quedan de respaldo). Anti-colgue con `/interrupt` (margen +30 s) y
+despierta con **`/run`** (no /resume: 404). `vigilar=False` en fuego-y-olvido.
+
+### AUTO-EVALUACION DEL HARNESS (`tgbot/harness.py`)
+`evaluar()` detecta DERIVA ("consulta en Google"), INCAPACIDAD ("no tengo
+acceso a mapas"), PEDIR AL USUARIO lo que deberia resolver, y **INCOHERENCIA**
+(pidio mapa y contesto de Termux). Si encorseta, reintenta con
+`relajar_encargo()`.
+
+### TOPES (`tgbot/reintentar.py`)
+`con_reintentos` (backoff, solo 429/red), `dividir`, `por_tandas`, `completar`
+(devuelve un resultado POR ITEM; avisa lo que falto). Cache: web 6 h
+(`memoria/web_cache.jsonl`), rutas por coordenadas. `egm._llm_batch` hace 3
+pasadas con pausa. La IA decide si abrir el mapa (`_ia_decide_mapa`, SI/NO).
+
+### UNIVERSIDAD (`tgbot/universidad.py`)
+Departamento **turismo** (5 profesores). `estudiar()` guarda por departamento;
+`apuntes_para()` inyecta SOLO los del tema (dolar->economia, viaje->turismo).
+
+### LLAMADA ESPONTANEA (`tgbot/llamada_espontanea.py`)
+"estoy en X" -> guarda el lugar 24 h. Hilo cada 30 min busca en la web y LLAMA
+por **Telegram** (NO necesita Termux). Guardas: anti-spam 2 h, max 3/dia,
+silencio nocturno. `/espontanea?probar=1` prueba en seco.
+
+### REGLAS QUE COSTARON TIEMPO
+- TODO va en LOS DOS caminos: `pensar()` y `pensar_stream()`.
+- **EL PROCESO VIEJO ENGAÑA**: si `pgrep -f voz/servidor.py` esta vacio, el 200
+  lo da el PROXY con cache. Verificar PID + `readlink /proc/<pid>/cwd`.
+  Tras reiniciar, esperar 15-20 s (TIME_WAIT: "Address already in use").
+- El supervisor NO relanza al hijo si muere.
+- `agenda/agente.key` CAMBIA cuando se recicla el sandbox -> 401.
+- No borrar: invalidar renombrando a `.viejo`.
+
 ## PARA CONTINUAR
 - **Diario completo 26/27-11: `.openhands/memory/2026-11-26.md`** (cada bug y
   como se midio). Indice viejo: `_memoria/ESTADO.md`, `_memoria/CONTINUAR.md`.
@@ -113,3 +187,78 @@ IMITAR MI CADENCIA. Todo se aplica al AGENTE al Guardar.
 ## Comandos bot
 /critica /cerrar /universidad /estudiar /mundo /saga /resumen /debate /equipo
 /depurar /criticar /codigo /optimizar /id /congreso /reglas /refutar
+
+## MAPA (27/11): UNA sola fuente de verdad
+`tgbot/mapas.py::tramo(texto)` devuelve origen/destino/km/min y lo usan
+`pistas()` (lo que dice Vera) y `/geo` (lo que dibuja el mapa). El link del
+mapa lleva las coordenadas ya resueltas (`&olat&olon&dlat&dlon`).
+TRAMPAS medidas: (1) `lugar_del_texto` devolvia la CIUDAD y no el hotel;
+(2) Nominatim resuelve "ibis budget calle alcala" a Alcala de Henares (32 km)
+porque el nombre trae "Alcala" -> `geocodificar_en()` prueba variantes y elige
+la MAS CERCANA a la ciudad; (3) "hasta el hotel" generico geocodifica a
+cualquier hotel -> `_GENERICOS_LUGAR` + `recordar_destino` (con lat/lon) para
+"ese hotel"; (4) `_pide_ver_mapa` era lista de frases exactas -> ahora verbo +
+sustantivo. Detalle: `.openhands/memory/2026-11-27.md`.
+
+## ENDPOINTS QUE NO EXISTIAN (27/11, arreglados)
+- `GET /diario?n=N` (voz): existia solo por POST -> el agente recibia 404 y
+  contestaba sin memoria.
+- `GET /api/lecturas` y `POST /api/plan_lectura` (agenda): el prompt de
+  `agenda/agente.py` los manda usar y daban 404. Ahora hay `textos.json` +
+  `POST /api/textos`; el plan parte cada texto en sesiones de <=180 min.
+
+## MAPA EN LA PWA: PANEL, NO window.open (28/11, arreglado)
+Leandro: *"cuando hago clic en mapa reemplaza pestana de agente; habiamos dicho
+que abra imagen imagen"*.
+**CAUSA**: el respaldo de PiP hacia `window.open(url, "_blank")`. En la PWA
+INSTALADA (`display: standalone`) Android NO abre ventana nueva: navega la
+MISMA pestana -> te saca de la llamada y del chat. Y las dos vias de PiP
+fallaban siempre porque el pedido llega por `setInterval` y PiP **exige un
+GESTO del usuario** (`NotAllowedError`). Resultado: SIEMPRE caia en el boton.
+**ARREGLO** (`voz/index.html`): `_mapaBoton` ahora monta un **panel flotante**
+dentro de la PWA (iframe de `/mapa.html` + barra arrastrable por pointer events
++ ⤢ Imagen en imagen + ✕). `_mapaPiP(url, consulta, manual)`: desde el timer
+NO se rehace el panel (bucle); desde el boton ⤢ (toque real) se intenta PiP y
+si falla queda el panel. **NUNCA navegar**: cero `window.open`/`location.href`.
+**COMO SE PRUEBA**: chromium headless + CDP `Runtime.evaluate` llamando
+`_mapaOfrecer(url,q)`; verificar que `location.href` NO cambia y que hay
+`#panelMapa`. Para saber si el mapa DIBUJO (no un iframe vacio): capturar PNG
+(`Page.captureScreenshot`) y contar colores distintos en la zona del mapa
+(un iframe vacio da 1-2; el mapa real dio 394, con el verde (173,209,158) y el
+beige (242,239,233) de OpenStreetMap).
+
+## "ME APARECE SIN DATOS" = EL PENDIENTE NO SE MARCABA (28/11, arreglado)
+Dos causas, las dos medidas:
+1. **`pensar()` (chat/Telegram/agenda) llamaba al agente y volvia SIN dejar
+   `_MAP_PEND`** -> la PWA no abria nada. `pensar_stream()` SI lo dejaba: por
+   eso andaba por voz y no por texto. Ahora los DOS caminos lo dejan.
+2. **`/mapa` sin coordenadas caia en `pistas()`**, que devuelve solo la
+   cabecera "=== DATOS REALES DE MAPAS ===" sin el punto -> el mapa dibujaba
+   "Sin datos". Ahora resuelve con `tramo()` y devuelve `PUNTO: ...` (un lugar)
+   u `ORIGEN/DESTINO` (recorrido).
+**3ra cosa**: la nota del encargo decia *"deci mostrame el mapa"* aunque el
+usuario lo acabara de pedir -> Vera le pedia repetir. Ahora dice que el mapa YA
+se esta abriendo.
+
+## AGENTE: SE CAIA POR CONTEXTO LLENO, NO POR EL CEREBRO (28/11, arreglado)
+Leandro: *"me parece que el cerebro caido, me falla en contestar"*.
+**CAUSA REAL**: `LLMBadRequestError - context_length_exceeded`: 984.763 tokens
+de entrada sobre un limite de 1.048.576. NVIDIA y `agente.key` estaban BIEN
+(200). Cada pedido fallaba y se leia como cerebro caido.
+**`/condense` NO SIRVE**: 409 *"No condenser configured"* (este agent-server no
+tiene condensador).
+**ARREGLO**: `tgbot/agente_conv.py` (nuevo) rota a una conversacion NUEVA en el
+MISMO sandbox al pasar `AGENTE_TOPE_TOKENS` (600k, configurable). Estado en
+`tgbot/memoria/agente_conv.json` (gitignoreado). Idempotente + TTL de 5 min
+(`AGENTE_TTL_CHEQUEO`) para no sumarle latencia a cada turno (medido: 0.25s la
+1ra, 0.000s despues). Enganchado en `pensar()`, `pensar_stream()`,
+`agenda/agente.py` y `arrancar.sh`. `/salud` publica **`agente_conv`**.
+**TRAMPA CARA**: `POST /api/v1/app-conversations` devuelve el id de una
+**START-TASK**, no el de la conversacion. `?ids=<ese id>` devuelve `[null]` y
+el agent-server contesta `{"error":"no existe"}`. La conversacion real esta en
+`GET /api/v1/app-conversations/start-tasks/search` como `app_conversation_id`
+(recien cuando termina el aprovisionamiento). El endpoint es
+`start-tasks/search`, NO `start-tasks` (422).
+**NUNCA volver a la conversacion original ante un error de red**: era volver a
+la LLENA (el bug que esto vino a arreglar). Si `_meta()` falla, se usa la
+guardada.
