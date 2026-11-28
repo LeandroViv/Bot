@@ -15,11 +15,34 @@ import time
 import urllib.error
 import urllib.request
 
-CONV = os.environ.get("AGENTE_CONV", "6f6aec25-b47a-45cf-a600-e0b0c8f84c06")
-BASE = os.environ.get(
-    "AGENTE_BASE", "https://ydnaywowcupervft.prod-runtime.all-hands.dev")
-AGENTE_EV = f"{BASE}/api/conversations/{CONV}/events"
+CONV = os.environ.get("AGENTE_CONV", "8f2acca2ab424db1b2a1ba7ddb3a06dc")
+# OJO: la base estaba clavada a un runtime VIEJO (ydnaywowcupervft) que ya no
+# existe -> el agente daba 404 y la agenda "no respondia". Se arma con el
+# runtime real del sandbox.
 _RID = os.environ.get("RUNTIME_ID", "").strip()
+_RID_DEF = "cggskukbpfpfmajs"
+BASE = os.environ.get(
+    "AGENTE_BASE",
+    ("https://%s.prod-runtime.all-hands.dev" % (_RID or _RID_DEF)))
+AGENTE_EV = f"{BASE}/api/conversations/{CONV}/events"
+
+
+def _ev():
+    """El endpoint de eventos de la conversacion ACTIVA.
+
+    Se resuelve en cada pedido (no al importar): la conversacion rota sola
+    cuando se acerca al limite de contexto del modelo. Ver `agente_conv.py`.
+    """
+    try:
+        import sys as _s
+        _s.path.insert(0, os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tgbot"))
+        import agente_conv as _ac
+        return "%s/api/conversations/%s/events" % (
+            BASE, _ac.rotar_si_hace_falta())
+    except Exception as _e:  # noqa: BLE001
+        print("  [conv] %r" % (_e,))
+        return AGENTE_EV
 AGENDA_PUB = os.environ.get(
     "AGENDA_PUB",
     ("https://work-1-%s.prod-runtime.all-hands.dev" % _RID) if _RID
@@ -40,13 +63,13 @@ def _key():
     return os.environ.get("AGENTE_KEY", "").strip()
 
 
-def _esperar_libre(k, tope=80):
+def _esperar_libre(k, tope=80, url=None):
     """Espera a que el agente no este corriendo otro turno.
 
     Si esta ocupado, el mensaje se ENCOLA y el turno arranca SIN herramientas
     -> contesta "no puedo correr comandos". Mejor esperar.
     """
-    url = AGENTE_EV.rsplit("/events", 1)[0]
+    url = (url or _ev()).rsplit("/events", 1)[0]
     for _ in range(tope // 2):
         try:
             r = urllib.request.Request(url, headers={"X-Session-API-Key": k})
@@ -65,13 +88,15 @@ def mandar(texto, espera=200):
     k = _key()
     if not k:
         return ""
-    _esperar_libre(k)
+    # La conversacion se resuelve UNA vez por pedido (y rota si esta llena).
+    _evt = _ev()
+    _esperar_libre(k, url=_evt)
     import datetime as _dt
     marca = _dt.datetime.utcnow().isoformat()
     cuerpo = json.dumps({"role": "user",
                          "content": [{"type": "text", "text": texto}],
                          "run": True}).encode()
-    req = urllib.request.Request(AGENTE_EV, data=cuerpo, method="POST",
+    req = urllib.request.Request(_evt, data=cuerpo, method="POST",
                                  headers={"X-Session-API-Key": k,
                                           "Content-Type": "application/json"})
     # El POST con run=true NO responde hasta terminar el turno: hilo aparte.
@@ -88,7 +113,7 @@ def mandar(texto, espera=200):
     except Exception:  # noqa: BLE001
         return ""
 
-    url = AGENTE_EV + "/search?limit=6&sort_order=TIMESTAMP_DESC"
+    url = _evt + "/search?limit=6&sort_order=TIMESTAMP_DESC"
     fin = time.time() + espera
     while time.time() < fin:
         time.sleep(1.5)

@@ -447,7 +447,18 @@ PERSONALIDAD = (
     "PROHIBIDO decir 'en que puedo ayudarte', 'de que puedo ayudarte', 'en que "
     "te puedo ayudar', 'estoy para ayudarte' o cualquier frase parecida. "
     "Responde a lo que te dijo, natural y al hueso, como una persona. "
-    "NO repitas la misma frase para todo: contesta lo que te preguntan."
+    "NO repitas la misma frase para todo: contesta lo que te preguntan. "
+    # ---- CAPACIDADES REALES (fallo real: decia "no busco hoteles ni precios",
+    # "no tengo acceso a mapas", "no puedo buscar". Todo eso ES FALSO: tiene
+    # busqueda web, mapas con distancias reales y una universidad que estudia.
+    "TENES HERRAMIENTAS DE VERDAD, no inventes que no podes. "
+    "Podes BUSCAR EN INTERNET (hoteles, precios, horarios, que hay para hacer, "
+    "noticias) y Podes CALCULAR DISTANCIAS Y TIEMPOS con mapas reales. "
+    "PROHIBIDO decir 'no busco hoteles', 'no manejo precios', 'no tengo acceso "
+    "a mapas', 'no puedo buscar', 'consulta vos en Google/Maps', 'revisá la web', "
+    "'fijate en internet'. Si te piden un hotel barato, un precio o un tiempo, "
+    "VOS lo resolves con tus herramientas y das el dato. "
+    "Si un dato no lo tenes, lo decis UNA vez y ofreces buscarlo; no derives."
 )
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -2211,6 +2222,17 @@ def _pedir(url, modelo, texto, historial, headers=None, timeout=25, herramientas
         return None
 
 
+# Mapa pedido por voz: la PWA lo consulta y abre la webapp.
+_MAP_PEND = {"url": "", "q": "", "ts": 0.0}
+
+# Pasos del agente (lo que va viendo) para mostrarlos en el chat.
+_PASOS_AGENTE = []
+_PASOS_LOCK = __import__("threading").Lock()
+
+_ECO_CACHE = {}
+_ECO_CACHE_LOCK = __import__("threading").Lock()
+
+
 def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
     import urllib.request as _ur
     cuerpo = json.dumps({"model": modelo, "messages": mensajes, "max_tokens": 400, "stream": True}).encode()
@@ -2233,6 +2255,74 @@ def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
                     continue
     except Exception as exc:
         print(f"  [stream] fallo: {exc!r}")
+
+
+# ---- ARBITRO DE ECO CON IA ----
+# El heurístico de texto (recortar, pEco, cobertura) falla en un caso real:
+# Vera dice "hola como estas hoy viernes" y el ASR entrega "aca andamos me
+# escuchaste", que es SU voz mezclada con ruido. No hay reglas que cubran
+# todas las deformaciones, asi que cuando el heurístico DUDA se le pregunta al
+# modelo, igual que se hace con la agenda.
+#
+# Devuelve:
+#   "eco"     -> todo lo que se oyo es de Vera: descartar
+#   "usuario" -> es el usuario: procesar el turno
+#   "duda"    -> no se pudo decidir (sin modelo, timeout): que decida el cliente
+_ECOREGLAS = (
+    "Sos un detector de ECO en una llamada de voz. Recibis DOS textos:\n"
+    "A) LO QUE DIJO LA IA (su voz, que el microfono puede volver a captar)\n"
+    "B) LO QUE TRANSCRIBIO EL RECONOCIMIENTO (puede ser eco de A, el usuario, o mezcla)\n"
+    "Responde SOLO una palabra:\n"
+    "- ECO: si B es (o casi todo) lo que dijo A, aunque este deformado, "
+    "reordenado, cortado o con palabras cambiadas por el ASR.\n"
+    "- USUARIO: si B aporta un pedido, pregunta, respuesta o dato NUEVO que A no dijo.\n"
+    "Reglas: una respuesta corta del usuario (si, no, dale, bueno, listo) es USUARIO. "
+    "Si B mezcla eco y algo nuevo del usuario, es USUARIO. "
+    "Ante la duda real, responde USUARIO (es peor perder un pedido que colar un eco).\n"
+    "No expliques. Solo ECO o USUARIO."
+)
+
+
+def arbitrar_eco(dicho_ia, oido, timeout=6):
+    """Le pregunta al modelo si `oido` es eco de `dicho_ia`. Cachea por par."""
+    oido = (oido or "").strip()
+    dicho_ia = (dicho_ia or "").strip()
+    if not oido:
+        return "eco"
+    if not dicho_ia:
+        return "usuario"
+    clave = (dicho_ia[-300:], oido)
+    with _ECO_CACHE_LOCK:
+        if clave in _ECO_CACHE:
+            return _ECO_CACHE[clave]
+    veredicto = "duda"
+    if NVIDIA_KEY:
+        mensajes = [
+            {"role": "system", "content": _ECOREGLAS},
+            {"role": "user", "content": "A) %s\nB) %s" % (dicho_ia, oido)},
+        ]
+        try:
+            trozos = []
+            for t in _pedir_stream(f"{NVIDIA_BASE}/chat/completions",
+                                   "nvidia/nemotron-3.5-bolt-e4b", mensajes,
+                                   {"Authorization": f"Bearer {NVIDIA_KEY}"},
+                                   timeout=timeout):
+                trozos.append(t)
+                if len("".join(trozos)) > 40:
+                    break
+            r = ("".join(trozos) or "").strip().upper()
+            if "ECO" in r and "USUARIO" not in r:
+                veredicto = "eco"
+            elif "USUARIO" in r:
+                veredicto = "usuario"
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [eco-ia] fallo: {exc!r}")
+    if veredicto != "duda":
+        with _ECO_CACHE_LOCK:
+            if len(_ECO_CACHE) > 200:
+                _ECO_CACHE.clear()
+            _ECO_CACHE[clave] = veredicto
+    return veredicto
 
 
 # Centinela: el primer "trozo" que avisa que hay que PENSAR (el cliente dice
@@ -2261,6 +2351,357 @@ def _pedido_pesado(texto):
     return any(m in t for m in marcas)
 
 
+def _agente_general(texto, canal=None, corto=True, espera=120):
+    """IA PRINCIPAL: manda el pedido al AGENTE GENERAL (mismo mecanismo que la
+    agenda). El agente CORRE comandos y contesta con datos reales.
+
+    CASCADA (pedido de Leandro): si el agente falla o tarda, devuelve "" y el
+    que llama SIGUE con el cerebro normal. Nunca se queda sin contestar.
+    """
+    try:
+        import sys as _sag
+        _sag.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import agente_general as _ag
+        if os.environ.get("AGENTE_GENERAL", "1") != "1":
+            return ""
+        # Los pasos (comandos + salidas) se ven en EL CHAT DEL AGENTE, que es
+        # su propia conversacion en OpenHands. La PWA da solo la respuesta.
+        _r = _ag.resolver(texto, canal=canal, corto=corto, espera=espera)
+        if _r:
+            print("  [agente-general] contesto (%d chars)" % len(_r))
+        else:
+            print("  [agente-general] sin respuesta -> sigue la cascada")
+        return _r or ""
+    except Exception as _exc:  # noqa: BLE001
+        print("  [agente-general] fallo: %r -> sigue la cascada" % (_exc,))
+        return ""
+
+
+def _ia_decide_mapa(texto):
+    """LA IA DECIDE si hay que abrir el mapa (no el harness con reglas fijas).
+
+    Pedido de Leandro: "el mapa lo estaba abriendo el harness, la ia tiene que
+    controlar". Antes decidia `_pide_ver_mapa()` con listas de verbos y
+    sustantivos: se rompia con frases que no anticipamos.
+
+    Ahora, ante la DUDA (el harness no esta seguro), se le pregunta al modelo
+    con una pregunta cerrada. Devuelve:
+      True  -> hay que abrir el mapa
+      False -> no
+      None  -> no se pudo decidir (sin modelo): decide el harness
+    """
+    t = (texto or "").strip()
+    if not t:
+        return False
+    try:
+        import egm as _eg
+        _r = _eg._llm(
+            "Sos el clasificador de pedidos de un asistente de voz. "
+            "Responde SOLO una palabra: SI o NO.\n"
+            "SI = el usuario quiere VER un mapa, una ruta o un recorrido en "
+            "pantalla (aunque lo diga con otras palabras: 'pasame el plano', "
+            "'dibujame como llegar', 'eso en un mapa').\n"
+            "NO = solo pregunta datos (cuanto tardo, que distancia, como voy) "
+            "SIN pedir que se lo muestres, o es de otro tema (musica, agenda).",
+            "PEDIDO: " + t[:300], max_tokens=12)
+        _u = (_r or "").strip().upper()
+        if "SI" in _u and "NO" not in _u:
+            return True
+        if "NO" in _u:
+            return False
+        return None
+    except Exception as exc:  # noqa: BLE001
+        print("  [mapa-ia] no pude decidir: %r" % (exc,))
+        return None
+
+
+def _pide_ver_mapa(texto):
+    """True si pide VER el mapa ("mostrame el mapa", "abrime el mapa").
+
+    Se exige un VERBO de mostrar/abrir + un SUSTANTIVO de mapa. Antes era una
+    lista de frases exactas y fallaba con acentos o gerundios reales:
+    "ábreme el mapa por favor mostrándome ese recorrido" no matcheaba ninguna.
+    """
+    t = (texto or "").lower()
+    verbos = ("mostra", "muestra", "mostr", "abri", "abrí", "abre", "ábre",
+              "abrem", "abrím", "pasame", "pasáme", "quiero ver", "dibuja",
+              "dibujá", "traza", "trazá")
+    sustantivos = ("mapa", "recorrido", "ruta", "camino", "trayecto")
+    # LA IA TIENE LA ULTIMA PALABRA: si el harness no lo detecta pero el pedido
+    # MENCIONA un mapa/ruta/recorrido, se le pregunta al modelo (no se descarta
+    # por regla fija). Asi no se pierde una forma de pedirlo que no anticipamos.
+    _menciona = any(x in t for x in sustantivos) or "plano" in t
+    if _menciona and not any(v in t for v in verbos):
+        _ia = _ia_decide_mapa(texto)
+        if _ia is not None:
+            print("  [mapa-ia] el modelo dice: %s" % ("SI" if _ia else "NO"))
+            return bool(_ia)
+    return (any(v in t for v in verbos)
+            and any(s in t for s in sustantivos))
+
+
+
+def _rotular_aeropuerto(pedido, nombre):
+    """Si el pedido habla de un aeropuerto, el cartel empieza por el aeropuerto.
+
+    El geocoding inverso de la pista devuelve la calle de acceso
+    ("M-111, Aeropuerto, Barajas, ..."), que como rotulo no dice nada.
+    """
+    if "eropuerto" not in (pedido or "").lower():
+        return nombre
+    bajo = (nombre or "").lower()
+    i = bajo.find("eropuerto")
+    if i < 0:
+        return nombre
+    # "Aeropuerto" empieza una letra antes ("...M-111, Aeropuerto, ..."): se
+    # retrocede si ahi esta la "A", si no el cartel queda "eropuerto, Barajas".
+    if i > 0 and bajo[i - 1] == "a":
+        i -= 1
+    return (nombre or "")[i:]
+
+
+def _abrir_mapa(texto):
+    """Devuelve (url_del_mapa, consulta) para abrir la webapp con el recorrido.
+
+    La consulta se ARMA desde el origen y el destino que ya detecta
+    `mapas.tramo()`, no recortando el texto del pedido. Recortar con regex
+    dejaba frases rotas ("del bueno ibis budget ... aeropuerto hotel") que el
+    geocodificador resolvia a cualquier cosa.
+    """
+    _coords = ""
+    try:
+        import re
+        import sys as _sm
+        _sm.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _mm
+
+        t = (texto or "").strip()
+        _guardado = {}
+        # DEICTICO: "hasta ese hotel" se refiere al ultimo destino elegido.
+        if re.search(r"\b(ese|este|el mismo|el anterior|el de antes)\b", t, re.I):
+            _guardado = _mm.ultimo_destino_datos()
+
+        _tr = _mm.tramo(t, _guardado.get("ciudad") or None)
+        _o, _d = _tr.get("origen"), _tr.get("destino")
+        # El destino guardado gana: el pedido solo dijo "ese hotel". Se usan sus
+        # coordenadas tal cual; re-geocodificar el texto caia en otro hotel.
+        if _guardado.get("lat") and _guardado.get("lon"):
+            _d = {"lat": _guardado["lat"], "lon": _guardado["lon"],
+                  "nombre": _guardado.get("nombre") or _guardado.get("texto")}
+        elif _guardado.get("texto"):
+            _g = _mm.geocodificar_en(_guardado["texto"],
+                                     _guardado.get("ciudad") or "")
+            if _g:
+                _d = _g
+
+        if _o and _d:
+            # El origen se nombra de forma CANONICA ("aeropuerto de Madrid"):
+            # con el nombre largo del geocodificador ("Aeropuerto - Terminal
+            # Internacional T1") el mapa re-resolvia a OTRO punto del mismo
+            # aeropuerto y daba 6.8 km donde Vera dijo 8.8 km.
+            _on = (_o.get("nombre") or "").lower()
+            if "eropuerto" in _on or "airport" in _on:
+                # NOMBRE CORTO del aeropuerto: si el usuario lo nombro
+                # ("barajas", "ezeiza"), se usa ESE. Antes se armaba
+                # "aeropuerto de <ciudad>" y quedaba "del aeropuerto de Buenos
+                # Aires al Buenos Aires" (feo y confuso).
+                _ocorto = ""
+                for _k in _mm.AEROPUERTOS:
+                    if _k in t.lower():
+                        _ocorto = _k
+                        break
+                if not _ocorto:
+                    _ciudad_o = (_guardado.get("ciudad")
+                                 or _mm.ciudad_del_texto(t))
+                    _ocorto = ("aeropuerto de " + _ciudad_o.split(",")[0].strip()
+                               if _ciudad_o else "aeropuerto")
+            else:
+                _ocorto = (_o.get("nombre") or "").split(",")[0]
+            _dnombre = (_d.get("nombre") or "").split(",")[0].strip()
+            _ciudad_d = _mm.ciudad_del_texto(t, "").split(",")[0].strip().lower()
+            if _ciudad_d and _dnombre.lower() == _ciudad_d:
+                _q = "%s al centro de %s" % (_ocorto, _dnombre)
+            else:
+                _q = "%s a %s" % (_ocorto, _dnombre)
+            # Se pasan las coordenadas YA resueltas: re-geocodificar el nombre
+            # en el mapa daba otro punto (y otro km) que el que dijo Vera.
+            _coords = "&olat=%.6f&olon=%.6f&dlat=%.6f&dlon=%.6f" % (
+                _o["lat"], _o["lon"], _d["lat"], _d["lon"])
+        else:
+            # Un SOLO lugar ("abrime el mapa del aeropuerto de ezeiza"): se
+            # muestra ESE punto, sin inventar una ruta al centro.
+            _solo = _d or _o
+            if _solo:
+                _q = (_solo.get("nombre") or "").split(",")[0]
+                _coords = "&plat=%.6f&plon=%.6f" % (_solo["lat"], _solo["lon"])
+            else:
+                # sin lugar reconocido: se manda el pedido limpio (el mapa
+                # muestra lo que pueda resolver, igual que Vera).
+                _q = re.sub(r"\b(por favor|gracias|che|dale)\b", " ", t,
+                            flags=re.I)
+                _q = " ".join(_q.split()).strip(" ,.:;")
+                _coords = ""
+
+        from urllib.parse import quote
+        _base = os.environ.get(
+            "MAPA_PUB",
+            "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
+        _url = _base + "/mapa.html"
+        if _q:
+            _url += "?q=" + quote(_q) + _coords
+        return _url, _q
+    except Exception as exc:  # noqa: BLE001
+        print("  [mapa] %r" % (exc,))
+        return "", ""
+
+
+
+def _pide_llamada_espontanea(texto):
+    """True si pide que Vera lo LLAME sola ("llamame si encontras algo")."""
+    t = (texto or "").lower()
+    return any(k in t for k in (
+        "llamame si", "llamáme si", "llamame cuando", "llamáme cuando",
+        "llamame espontaneamente", "llamáme espontáneamente",
+        "llamame vos", "llamáme vos", "que me llames", "avisame y llamame",
+        "llamada espontanea", "llamada espontánea",
+    ))
+
+
+def _guarda_lugar_si_dice(texto):
+    """Si el texto dice DONDE esta ("estoy en Edimburgo"), lo guarda.
+
+    Es lo que habilita la llamada espontanea: Vera sabe donde estas y busca
+    algo para ese lugar. Devuelve el lugar o "".
+    """
+    import re as _re
+    t = (texto or "").strip()
+    m = _re.search(r"\b(?:estoy en|estoy por|me quedo en|ando por|"
+                   r"llegue a|llegué a|estoy de viaje en)\s+"
+                   r"([A-Za-zÁÉÍÓÚÑáéíóúñ' -]{3,40})", t, _re.I)
+    if not m:
+        return ""
+    lugar = m.group(1).strip(" .,;!?")
+    # saco coletillas que se comen el lugar
+    for corte in (" y ", " para ", " que ", " hasta ", ",", " este ", " esta "):
+        lugar = lugar.split(corte)[0].strip()
+    if len(lugar) < 3:
+        return ""
+    try:
+        import sys as _sl
+        _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import llamada_espontanea as _le
+        if _le.guardar_lugar(lugar):
+            print("  [espontanea] lugar guardado: %s" % lugar)
+            return lugar
+    except Exception as _el:  # noqa: BLE001
+        print("  [espontanea] %r" % (_el,))
+    return ""
+
+
+def _pide_autoprogramarse(texto):
+    """True si el usuario pide que VERA SE CAMBIE EL CODIGO a si misma.
+
+    "corregite al vuelo", "arreglate eso vos", "programate", "cambiá tu codigo".
+    Esto NO es una charla: hay que lanzar un agente que edite los archivos.
+    """
+    t = (texto or "").lower()
+    return any(k in t for k in (
+        "corregite", "corregíte", "corregi vos", "corregí vos",
+        "arreglate", "arregláte", "arreglalo vos", "arreglá eso vos",
+        "programate", "programáte", "autoprogramate", "auto programate",
+        "cambiate el codigo", "cambiá tu codigo", "cambia tu codigo",
+        "modificate", "modificáte", "modifica tu codigo",
+        "al vuelo", "corregi al vuelo", "corregí al vuelo",
+        "mejorate el codigo", "mejorá tu codigo",
+        "hacete el cambio", "hacé el cambio en tu codigo",
+    ))
+
+
+def _autoprogramar(pedido):
+    """Le pide a un agente que EDITE el codigo de Vera con ese pedido."""
+    try:
+        encargo = (
+            "Sos el programador de Vera (asistente de voz de Leandro, en "
+            "rioplatense). Pedido de Leandro, textual:\n\n"
+            f"\"{pedido}\"\n\n"
+            "REGIMEN: toca el codigo en /workspace (el repo real es "
+            "/workspace/project/46f8fa06c9da45968718351458471c11). "
+            "Hace el cambio MINIMO que resuelve el pedido, sin romper nada. "
+            "Despues de editar, VERIFICA que compile (python3 -m py_compile) y "
+            "si es JS/HTML, que el bloque <script> pase node --check. "
+            "Al final contesta en 2-3 frases que cambiaste y si compila. "
+            "NO reinicies servicios: eso lo hace Leandro."
+        )
+        return _programar(encargo) or ""
+    except Exception as exc:  # noqa: BLE001
+        print("  [autoprogramar] %r" % (exc,))
+        return ""
+
+
+def _amerita_agente(texto):
+    """True si el pedido amerita el AGENTE GENERAL (no un saludo ni un tramite).
+
+    El agente tarda ~10-60 s, asi que no se usa para "hola" ni para la musica
+    (que ya tiene su camino instantaneo).
+    """
+    t = (texto or "").strip().lower()
+    if len(t) < 12:
+        return False
+    # tramites instantaneos: los resuelve el camino rapido
+    if any(k in t for k in ("poneme ", "silencio", "reanudar", "pausa",
+                            "volumen", "que hora", "que dia", "que día")):
+        return False
+    # señales de que hay que BUSCAR / RESOLVER algo
+    claves = ("buscame", "búscame", "buscá", "busca ", "averigua", "averiguá",
+              "consegui", "conseguí", "resolveme", "resolvé", "encargate",
+              "encargáte", "hacelo vos", "hacelo", "vos eso", "vos eso",
+              "cuanto sale", "cuánto sale", "cuanto cuesta", "precio",
+              "hotel", "hostel", "alojamiento", "vuelo", "pasaje",
+              "como llego", "como voy", "cuanto tardo", "que visitar",
+              "que puedo visitar", "que hacer", "itinerario", "viaje",
+              "estudia", "estudiá", "aprende", "investiga", "que sabes",
+              "comparame", "que me conviene", "conviene", "planific",
+              # MAPAS: antes "abrime el mapa" no matcheaba y nunca llegaba al
+              # agente -> el usuario no veia su charla en el chat.
+              "mapa", "mapas", "ruta", "recorrido", "aeropuerto", "distancia",
+              "barajas", "ezeiza", "aeroparque", "como llegar", "ir a ")
+    return any(k in t for k in claves)
+
+
+def _espontaneo_antes(texto):
+    """PANELES ESPONTANEOS: si el pedido amerita pensar, arranca el trabajo en
+    segundo plano (web + arbol con goldfish) y, si YA hay un resultado de este
+    tema, lo devuelve para contestar con eso.
+
+    Devuelve (mensaje_listo_o_None, aviso_o_None):
+      - mensaje: texto para contestar YA (resultado que habia quedado listo)
+      - aviso:   que decir mientras se piensa (el cliente lo usa como "lo pienso")
+    """
+    try:
+        import sys as _se
+        _se.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import espontaneo as _esp
+        # 1) resultado ya listo de ESTE tema (lo dejo el turno anterior)
+        _r = _esp.recoger(texto)
+        if _r and _r.get("res"):
+            _txt = _esp.render(_r)
+            if _txt:
+                print("  [espontaneo] contesto con el arbol ya listo")
+                return _txt, None
+        # 2) si amerita (o lo PIDIO explicitamente), arrancarlo
+        _pidio = _esp.pide_panel(texto)
+        if _esp.lanzar(texto):
+            print("  [espontaneo] arbol lanzado (pedido=%s)" % _pidio)
+            if _pidio:
+                return None, ("dale, convoco los paneles con la web y el arbol, "
+                              "ya te digo")
+            return None, ("esto amerita pensarlo, dame un toque que lo miro "
+                          "con los pichones y la web")
+    except Exception as _ee:  # noqa: BLE001
+        print("  [espontaneo] %r" % (_ee,))
+    return None, None
+
+
 def pensar_stream(texto, historial=None):
     """Generador: emite la respuesta TOKEN A TOKEN mientras el modelo la produce.
 
@@ -2271,6 +2712,56 @@ def pensar_stream(texto, historial=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
+    # ─── AGENTE PRIMERO (tiene PRIORIDAD sobre las herramientas) ───
+    # Pedido de Leandro: "el agente se tiene que anticipar para revisar; tiene
+    # prioridad sobre las herramientas". El agente LEE el pedido, decide y, si
+    # hace falta, usa la herramienta. Antes el mapa/musica contestaban ANTES y
+    # el agente ni veia el pedido -> el usuario no veia su charla.
+    # Las herramientas quedan como RESPALDO (si el agente no contesta).
+    if _amerita_agente(texto):
+        try:
+            yield AVISO_PENSAR
+            _rag0 = _agente_general(texto, canal="voz", corto=True)
+            if _rag0:
+                # Si el agente decidio mostrar el mapa, se prepara la webapp.
+                try:
+                    if _pide_ver_mapa(texto):
+                        _u0, _c0 = _abrir_mapa(texto)
+                        if _u0:
+                            _MAP_PEND.update({"url": _u0, "q": _c0,
+                                              "ts": time.time()})
+                            print("  [mapa] el agente pidio el mapa: %s" % _u0[:80])
+                except Exception:  # noqa: BLE001
+                    pass
+                yield _rag0
+                return
+        except Exception as _eag0:  # noqa: BLE001
+            print("  [agente-prioridad] %r" % (_eag0,))
+
+    # MAPA POR VOZ (RESPALDO): si el agente no contesto.
+    try:
+        if _pide_ver_mapa(texto):
+            _url, _consulta = _abrir_mapa(texto)
+            if _url:
+                _MAP_PEND.update({"url": _url, "q": _consulta,
+                                  "ts": time.time()})
+                print("  [mapa] abro la webapp: %s" % _url[:90])
+                # AVISAR AL AGENTE para que el usuario VEA su pedido en el chat
+                # (antes los pedidos de mapa no llegaban nunca al agente).
+                try:
+                    import threading as _thm2
+                    import agente_general as _agm2
+                    _thm2.Thread(target=_agm2.mandar, daemon=True,
+                                 kwargs={"texto": texto, "espera": 60, "vigilar": False}).start()
+                except Exception as _eam2:  # noqa: BLE001
+                    print("  [mapa] no pude avisar al agente: %r" % (_eam2,))
+                # La URL NO se lee en voz alta: va aparte (la PWA la abre).
+                return ("Te abro el mapa" +
+                        (" con " + _consulta if _consulta else "") +
+                        ". Ya te lo abro aparte.")
+    except Exception as _emv:  # noqa: BLE001
+        print("  [mapa] %r" % (_emv,))
+
     # COMANDOS DE MUSICA PRIMERO: la PWA entra por aca (no por pensar()), asi
     # que sin esto "silencio" se lo llevaba el modelo y la musica seguia.
     try:
@@ -2280,6 +2771,19 @@ def pensar_stream(texto, historial=None):
             return
     except Exception as _ec:  # noqa: BLE001
         print("  [comando directo] %r" % (_ec,))
+
+
+    # ESPONTANEO: si ya hay arbol de este tema, contestar con eso; si amerita,
+    # lanzarlo (no bloquea: el resultado se recoge en el turno siguiente).
+    try:
+        _ya, _aviso = _espontaneo_antes(texto)
+        if _ya:
+            yield _ya
+            return
+        if _aviso:
+            yield AVISO_PENSAR
+    except Exception as _ese:  # noqa: BLE001
+        print("  [espontaneo-stream] %r" % (_ese,))
 
     _EXTRA.canal = "voz"
     # DESCUBRIMIENTO DE LEYES, AUTOMATICO: si el pedido pide leyes/regularidades
@@ -2303,6 +2807,26 @@ def pensar_stream(texto, historial=None):
         sistema_extra = _pistas_extra(texto)
     except Exception:  # noqa: BLE001
         sistema_extra = ""
+    # MEMORIA COMPARTIDA: la VOZ tambien tiene que saber lo que se hablo por
+    # Telegram/agenda/llamada (mismo bloque que en pensar()). Sin esto, "me
+    # mude a Cordoba" dicho en el bot no lo sabia la voz.
+    try:
+        import cerebro as _cerms
+        _ults = _cerms.leer_diario(10)
+        if _ults:
+            _lins = []
+            for _t2 in _ults[-10:]:
+                _u2 = str(_t2.get("usuario") or "").strip()[:180]
+                if _u2:
+                    _lins.append("- [%s] el usuario dijo: %s"
+                                 % (_t2.get("canal", "?"), _u2))
+            if _lins:
+                sistema_extra = (sistema_extra or "") + (
+                    "\n\nLO QUE YA HABLARON (otros canales incluidos; usalo "
+                    "para no contradecirte y para recordar datos personales):\n"
+                    + "\n".join(_lins))
+    except Exception as _emds:  # noqa: BLE001
+        print("  [memoria compartida stream] %r" % (_emds,))
     _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
     # AVISO: si el pedido puede tardar, aviso ANTES de hacer nada (los tools
     # lentos, como el debate de pensadores, tambien avisan). Los instantaneos
@@ -2610,6 +3134,15 @@ def _pistas_extra(texto, sistema_extra=None):
         pass
     # MATEMATICAS/ESTADISTICA: si el pedido pide criterio probabilistico, le paso
     # las reglas descubiertas (para que aconseje con numeros y supuestos).
+    # MAPAS: distancias y tiempos REALES (OpenStreetMap/OSRM, gratis sin key).
+    # Va en _pistas_extra para que lo hereden voz y texto, igual que el resto.
+    try:
+        import mapas as _map
+        _mp = _map.pistas(texto)
+        if _mp:
+            sistema_extra = (sistema_extra or "") + _mp
+    except Exception as _emp:  # noqa: BLE001
+        print("  [mapas] %r" % (_emp,))
     try:
         import matematicas as _mat
         if _mat.parece_matematica(texto):
@@ -2657,6 +3190,116 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             return _msg_mus
     except Exception:  # noqa: BLE001
         pass
+
+    # MEMORIA COMPARTIDA ENTRE CANALES (el pedido de Leandro).
+    # El diario YA se escribia desde voz/telegram/llamada/agenda, pero NADIE lo
+    # leia al responder: solo lo mostraba /diario. Por eso "me mude a Cordoba"
+    # dicho por Telegram no lo sabia la voz. Ahora entra al contexto SIEMPRE.
+    try:
+        import sys as _smd
+        _smd.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import cerebro as _cerm
+        _ult = _cerm.leer_diario(10)
+        if _ult:
+            _lin = []
+            for _t in _ult[-10:]:
+                _u = str(_t.get("usuario") or "").strip()[:180]
+                _v = str(_t.get("vera") or "").strip()[:120]
+                _c = _t.get("canal", "?")
+                if _u:
+                    _lin.append("- [%s] el usuario dijo: %s" % (_c, _u))
+            if _lin:
+                _bloque = ("\n\nLO QUE YA HABLARON (otros canales incluidos; "
+                           "usalo para no contradecirte y para recordar datos "
+                           "personales que te conto):\n" + "\n".join(_lin))
+                sistema_extra = (sistema_extra or "") + _bloque
+    except Exception as _emd:  # noqa: BLE001
+        print("  [memoria compartida] %r" % (_emd,))
+
+    # LLAMADA ESPONTANEA: si dice donde esta, se guarda (Vera despues lo llama
+    # sola cuando encuentra algo en la web). Si pide que lo llame, se confirma.
+    try:
+        _lugar = _guarda_lugar_si_dice(texto)
+        if _lugar and _pide_llamada_espontanea(texto):
+            return ("Listo, tomo nota: estas en " + _lugar + ". Cuando encuentre "
+                    "algo que te sirva te llamo yo.")
+        if _pide_llamada_espontanea(texto):
+            return ("Dale, quedamos asi: si encuentro algo que te sirva, te llamo.")
+    except Exception as _ele:  # noqa: BLE001
+        print("  [espontanea] %r" % (_ele,))
+
+    # AUTO-PROGRAMACION (pedido de Leandro: "corregimos al vuelo"): si pide que
+    # Vera se cambie el codigo, se lanza un AGENTE que edita los archivos.
+    # Va PRIMERO: es una accion, no una charla.
+    if _pide_autoprogramarse(texto):
+        _rap = _autoprogramar(texto)
+        if _rap:
+            return _rap
+        return ("Quise corregirme el codigo pero no pude lanzar el agente. "
+                "Fijate que el sandbox este despierto.")
+
+    # IA PRINCIPAL (AGENTE GENERAL): mismo mecanismo que la agenda. El agente
+    # CORRE los comandos (mapas, web, universidad) y contesta con datos reales.
+    # CASCADA: si no contesta o falla, sigue el cerebro de abajo. Nunca corta.
+    if _amerita_agente(texto):
+        try:
+            _rag = _agente_general(texto, canal=canal or "texto", corto=True)
+            if _rag:
+                # EL AGENTE TIENE PRIORIDAD, PERO EL MAPA SE ABRE IGUAL: sin
+                # esto el agente contestaba y volvia sin dejar el pendiente ->
+                # la PWA no abria nada y quedaba "me aparece sin datos".
+                # (pensar_stream ya lo hacia; este camino NO.)
+                try:
+                    if _pide_ver_mapa(texto):
+                        _u0t, _c0t = _abrir_mapa(texto)
+                        if _u0t:
+                            _MAP_PEND.update({"url": _u0t, "q": _c0t,
+                                              "ts": time.time()})
+                            print("  [mapa] el agente pidio el mapa (texto): %s"
+                                  % _u0t[:80])
+                except Exception:  # noqa: BLE001
+                    pass
+                return _rag
+        except Exception as _eag:  # noqa: BLE001
+            print("  [agente-general] %r" % (_eag,))
+
+    # MAPA POR VOZ (tambien en el canal TEXTO): "abrime/mostrame el mapa".
+    # FALLO REAL repetido: el mapa solo estaba en pensar_stream() -> por /texto
+    # y Telegram derivaba a "anda a Google Maps".
+    try:
+        if _pide_ver_mapa(texto):
+            _url_m, _cons_m = _abrir_mapa(texto)
+            if _url_m:
+                _MAP_PEND.update({"url": _url_m, "q": _cons_m, "ts": time.time()})
+                print("  [mapa] abro la webapp (texto): %s" % _url_m[:90])
+                # QUE EL USUARIO VEA SU PEDIDO EN EL CHAT DEL AGENTE: se le manda
+                # igual (sin esperar la respuesta, que ya la damos nosotros).
+                try:
+                    import threading as _thm
+                    import agente_general as _agm
+                    _thm.Thread(target=_agm.mandar, daemon=True,
+                                kwargs={"texto": texto, "espera": 60, "vigilar": False}).start()
+                except Exception as _eam:  # noqa: BLE001
+                    print("  [mapa] no pude avisar al agente: %r" % (_eam,))
+                # NO leer la URL por voz (es larguisima y no se puede dictar).
+                # La URL va APARTE: la PWA la abre sola y ademas se muestra
+                # como boton. Leandro: "tenes que poner la URL de mapa aparte".
+                return ("Te abro el mapa" +
+                        (" con " + _cons_m if _cons_m else "") +
+                        ". Ya te lo abro aparte.")
+    except Exception as _emv2:  # noqa: BLE001
+        print("  [mapa texto] %r" % (_emv2,))
+
+    # ESPONTANEO (canal texto: Telegram y /texto): si ya hay arbol de este tema,
+    # contestar con eso; si amerita pensar, lanzarlo en segundo plano y avisar.
+    try:
+        _ya_t, _aviso_t = _espontaneo_antes(texto)
+        if _ya_t:
+            return _ya_t
+        if _aviso_t:
+            print("  [espontaneo] %s" % _aviso_t)
+    except Exception as _est:  # noqa: BLE001
+        print("  [espontaneo-texto] %r" % (_est,))
 
     """Cascada de cerebros gratis + herramientas (buscar web, programar).
 
@@ -3734,6 +4377,250 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         ruta = self.path.split("?")[0]
+        if ruta == "/pasos":
+            # Lo que el AGENTE va haciendo (comandos + salidas), para que el
+            # chat lo muestre en vivo mientras trabaja.
+            try:
+                from urllib.parse import urlparse as _upp, parse_qs as _pqp
+                _qp = _pqp(_upp(self.path).query)
+                _desde = float((_qp.get("desde") or ["0"])[0] or 0)
+                if (_qp.get("limpiar") or [""])[0] == "1":
+                    with _PASOS_LOCK:
+                        _PASOS_AGENTE.clear()
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                with _PASOS_LOCK:
+                    _ls = [p for p in _PASOS_AGENTE if p["t"] > _desde]
+                self._enviar(200, json.dumps({"pasos": _ls}, ensure_ascii=False))
+            except Exception as _exp:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exp)[:200]}))
+            return
+        if ruta == "/mapa_pedido":
+            # La PWA consulta esto: si hay un mapa pedido por voz, lo abre.
+            try:
+                from urllib.parse import urlparse as _upm, parse_qs as _pqm
+                _qm = _pqm(_upm(self.path).query)
+                if (_qm.get("hecho") or [""])[0] == "1":
+                    _MAP_PEND.update({"url": "", "q": "", "ts": 0.0})
+                self._enviar(200, json.dumps({
+                    "url": _MAP_PEND.get("url", ""),
+                    "q": _MAP_PEND.get("q", ""),
+                    # `ts` permite a la PWA distinguir un pedido NUEVO del mismo
+                    # lugar (si no, el segundo se descartaba como repetido).
+                    "ts": _MAP_PEND.get("ts", 0.0),
+                }, ensure_ascii=False))
+            except Exception as _exm:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exm)[:200]}))
+            return
+        if ruta == "/diario":
+            # MEMORIA COMPARTIDA por GET: es el comando que se le da al agente
+            # ("curl -s '<V>/diario?n=12'"). Antes solo existia por POST, asi que
+            # el agente recibia 404 y contestaba sin memoria de lo hablado.
+            _n = 25
+            try:
+                from urllib.parse import urlparse as _ud4, parse_qs as _qd4
+                _n = int((_qd4(_ud4(self.path).query).get("n") or ["25"])[0])
+            except Exception:  # noqa: BLE001
+                pass
+            _t = []
+            try:
+                import sys as _sd4
+                _sd4.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import cerebro as _ce4
+                _t = _ce4.leer_diario(_n)
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [diario] {exc!r}")
+            self._enviar(200, json.dumps({"turnos": _t}, ensure_ascii=False))
+            return
+        if ruta == "/espontanea":
+            # Estado de la llamada espontanea + disparo manual (para probar).
+            try:
+                import sys as _se2
+                _se2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import llamada_espontanea as _le2
+                from urllib.parse import urlparse as _upe, parse_qs as _pqe
+                _qe = _pqe(_upe(self.path).query)
+                if (_qe.get("probar") or [""])[0] == "1":
+                    _r = _le2.intentar_llamada(seco=True)
+                elif (_qe.get("lugar") or [""])[0]:
+                    _le2.guardar_lugar(_qe["lugar"][0])
+                    _r = {"ok": True, "lugar": _qe["lugar"][0],
+                          "estado": _le2.estado()}
+                else:
+                    _r = _le2.estado()
+                self._enviar(200, json.dumps(_r, ensure_ascii=False))
+            except Exception as _ee2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ee2)[:200]}))
+            return
+        if ruta in ("/mapa.html", "/mapa"):
+            # WEBAPP DEL MAPA: pagina con Leaflet (OpenStreetMap) que dibuja el
+            # recorrido REAL. Pedido de Leandro: "que haya webapp que me muestre
+            # el mapa si se lo pido".
+            if ruta == "/mapa.html":
+                try:
+                    with open(os.path.join(BASE_PROYECTO, "agenda",
+                                           "mapa.html"), "rb") as _fm:
+                        self._enviar(200, _fm.read(),
+                                     "text/html; charset=utf-8")
+                except OSError as _efm:
+                    self._enviar(404, json.dumps({"error": str(_efm)}))
+                return
+        if ruta in ("/saber", "/mapa", "/quehacer", "/buscar", "/geo",
+                    "/direccion", "/inversa", "/direcciones", "/ruta_dir"):
+            # HERRAMIENTAS consultables por GET (el agente las llama con curl
+            # simple, sin body). /saber?tema=X, /mapa?texto=X, etc.
+            try:
+                import sys as _shg
+                _shg.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                from urllib.parse import urlparse as _upg, parse_qs as _pqg
+                _q = _pqg(_upg(self.path).query)
+                _txt = (_q.get("tema") or _q.get("texto") or _q.get("q")
+                        or [""])[0]
+                _r = {}
+                if ruta == "/saber":
+                    import universidad as _ung
+                    _r = {"apuntes": _ung.apuntes_para(_txt or "general")[:8]}
+                elif ruta == "/mapa":
+                    import mapas as _mpg
+                    # Si el link trae coordenadas ya resueltas (las manda la
+                    # voz), se calcula la ruta con ESAS: si no, re-geocodificar
+                    # el texto daba otro punto y otro km que el que dijo Vera.
+                    def _c2(n):
+                        try:
+                            return float((_q.get(n) or [""])[0])
+                        except (TypeError, ValueError):
+                            return None
+                    _la = [_c2("olat"), _c2("olon"), _c2("dlat"), _c2("dlon")]
+                    _pa = [_c2("plat"), _c2("plon")]
+                    if None not in _pa:
+                        # UN solo lugar: no hay recorrido que describir.
+                        _nom = _mpg.que_hay_en(_pa[0], _pa[1]) or _txt
+                        _r = {"datos": "PUNTO: %s\n(%s)" % (_nom, _txt)}
+                    elif None not in _la:
+                        _oo = {"lat": _la[0], "lon": _la[1], "nombre": _txt}
+                        _dd = {"lat": _la[2], "lon": _la[3], "nombre": _txt}
+                        _rr = _mpg.ruta(_oo, _dd, "driving")
+                        # Los nombres salen de las COORDENADAS (geocoding
+                        # inverso), no del pedido: si no, el mapa rotulaba los
+                        # marcadores con la frase entera del usuario.
+                        _no = _mpg.que_hay_en(_la[0], _la[1]) or _txt
+                        _nd = _mpg.que_hay_en(_la[2], _la[3]) or _txt
+                        # El inverso de una coordenada de aeropuerto devuelve la
+                        # calle de acceso ("M-111"): si el pedido hablaba de un
+                        # aeropuerto, se rotula como tal.
+                        _no = _rotular_aeropuerto(_txt, _no)
+                        _txt2 = ("ORIGEN: %s\nDESTINO: %s" % (_no, _nd))
+                        if _rr:
+                            _txt2 += "\nEN AUTO/TAXI: %s (verificado)" % _rr["resumen"]
+                        _r = {"datos": _txt2}
+                    else:
+                        # SIN coordenadas en el link: se resuelve ACA con el
+                        # mismo motor que usa Vera (tramo). Antes caia en
+                        # pistas(), que devuelve solo la cabecera generica ->
+                        # el mapa mostraba "sin datos" aunque el lugar existia.
+                        _trm = _mpg.tramo(_txt)
+                        _om = _trm.get("origen")
+                        _dm = _trm.get("destino")
+                        if _om and _dm:
+                            _rr = _mpg.ruta(_om, _dm, "driving")
+                            _txt2 = ("ORIGEN: %s\nDESTINO: %s" % (
+                                _rotular_aeropuerto(_txt, (_om.get("nombre") or "")),
+                                (_dm.get("nombre") or "")))
+                            if _rr:
+                                _txt2 += "\nEN AUTO/TAXI: %s (verificado)" % _rr["resumen"]
+                            _r = {"datos": _txt2}
+                        elif _om or _dm:
+                            _solo = _om or _dm
+                            _r = {"datos": "PUNTO: %s\n(%s)" % (
+                                (_solo.get("nombre") or _txt).split(",")[0],
+                                _solo.get("nombre") or _txt)}
+                        else:
+                            _r = {"datos": _mpg.pistas(_txt) or ""}
+                elif ruta == "/quehacer":
+                    import mapas as _mpg2
+                    _r = {"datos": _mpg2.que_hacer(_txt) or ""}
+                elif ruta == "/buscar":
+                    import cerebro as _cbg
+                    _r = {"resultados": _cbg.buscar_web(_txt) or ""}
+                elif ruta == "/direccion":
+                    # DIRECCION EXACTA -> lat/lon (calle + numero)
+                    import mapas as _mpd
+                    _r = _mpd.direccion(_txt) or {"error": "no encontrada"}
+                elif ruta == "/inversa":
+                    # COORDENADAS -> direccion legible
+                    import mapas as _mpi
+                    _la = (_q.get("lat") or [""])[0]
+                    _lo = (_q.get("lon") or [""])[0]
+                    _r = {"direccion": _mpi.que_hay_en(_la, _lo)}
+                elif ruta == "/direcciones":
+                    # VARIAS coincidencias (para desambiguar)
+                    import mapas as _mpv
+                    _r = {"coincidencias": _mpv.buscar_direcciones(_txt)}
+                elif ruta == "/ruta_dir":
+                    # RUTA entre dos DIRECCIONES exactas
+                    import mapas as _mpr
+                    _o = (_q.get("desde") or [""])[0]
+                    _d = (_q.get("hasta") or [""])[0]
+                    _rr = _mpr.ruta_entre_direcciones(_o, _d)
+                    _r = _rr or {"error": "no pude calcular la ruta"}
+                elif ruta == "/geo":
+                    # Datos para DIBUJAR: origen, destino, km/min y la ruta.
+                    # Sale de mapas.tramo(): el MISMO calculo que usa Vera al
+                    # hablar, asi el mapa y la respuesta no pueden diferir.
+                    import mapas as _mpgeo
+                    # El link de la voz trae las coordenadas YA resueltas
+                    # (&olat/&olon/&dlat/&dlon): se usan tal cual para que el
+                    # mapa dibuje exactamente el viaje que Vera anuncio.
+                    def _coord(n):
+                        try:
+                            return float((_q.get(n) or [""])[0])
+                        except (TypeError, ValueError):
+                            return None
+                    _olat, _olon = _coord("olat"), _coord("olon")
+                    _dlat, _dlon = _coord("dlat"), _coord("dlon")
+                    _plat, _plon = _coord("plat"), _coord("plon")
+                    _ciudad = _mpgeo.ciudad_del_texto(_txt)
+                    _r = {"ciudad": _ciudad}
+                    if None not in (_plat, _plon):
+                        # UN SOLO punto: no hay recorrido, solo el marcador.
+                        _r["punto"] = {"lat": _plat, "lon": _plon,
+                                       "nombre": (_mpgeo.que_hay_en(_plat, _plon)
+                                                  or _txt)[:120]}
+                        self._enviar(200, json.dumps(_r, ensure_ascii=False))
+                        return
+                    if None not in (_olat, _olon, _dlat, _dlon):
+                        # Nombre real de cada punta (geocoding inverso): el
+                        # pedido entero como "nombre" rotulaba mal los carteles.
+                        _no = _mpgeo.que_hay_en(_olat, _olon) or _txt
+                        _no = _rotular_aeropuerto(_txt, _no)
+                        _origen = {"lat": _olat, "lon": _olon, "nombre": _no}
+                        _des = {"lat": _dlat, "lon": _dlon,
+                                "nombre": _mpgeo.que_hay_en(_dlat, _dlon) or _txt}
+                        _rr = _mpgeo.ruta(_origen, _des, "driving")
+                        if _rr:
+                            _r["km"] = _rr["km"]
+                            _r["min"] = _rr["min"]
+                    else:
+                        _tr = _mpgeo.tramo(_txt)
+                        _origen = _tr.get("origen")
+                        _des = _tr.get("destino")
+                        if _origen and _des and _tr.get("km"):
+                            _r["km"] = _tr["km"]
+                            _r["min"] = _tr["min"]
+                    if _origen:
+                        _r["origen"] = {"lat": _origen["lat"], "lon": _origen["lon"],
+                                        "nombre": _origen["nombre"][:120]}
+                    if _des:
+                        _r["destino"] = {"lat": _des["lat"], "lon": _des["lon"],
+                                         "nombre": _des["nombre"][:120]}
+                    if _origen and _des:
+                        _pts = _mpgeo.puntos_ruta(_origen, _des)
+                        if _pts:
+                            _r["ruta"] = _pts
+                self._enviar(200, json.dumps(_r, ensure_ascii=False))
+            except Exception as _exg:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exg)[:300]}))
+            return
         if ruta in ("/", "/index.html"):
             try:
                 with open(os.path.join(AQUI, "index.html"), "rb") as f:
@@ -3932,6 +4819,25 @@ class Handler(BaseHTTPRequestHandler):
                                  "application/javascript; charset=utf-8")
             except OSError as _ej:
                 self._enviar(404, json.dumps({"error": str(_ej)}))
+        elif ruta == "/riplay-desktop.AppImage":
+            # RiPlay de ESCRITORIO (Linux): tambien trae el bridge de Music
+            # Assistant (DesktopBridge.kt). Sirve para correr RiPlay en la
+            # misma maquina que Music Assistant, sin depender del celu.
+            try:
+                _pa = os.path.join(BASE_PROYECTO, "apk", "riplay-desktop.AppImage")
+                with open(_pa, "rb") as _frd:
+                    _datos = _frd.read()
+                self._enviar(200, _datos, "application/octet-stream")
+            except OSError as _erd:
+                self._enviar(404, json.dumps({"error": str(_erd)}))
+        elif ruta == "/riplay-foss.apk":
+            # La version FOSS de RiPlay es la UNICA que trae el bridge de
+            # Music Assistant (la full no tiene ni el modulo en el classpath).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "apk", "riplay-foss.apk"), "rb") as _frp:
+                    self._enviar(200, _frp.read(), "application/vnd.android.package-archive")
+            except OSError as _erp:
+                self._enviar(404, json.dumps({"error": str(_erp)}))
         elif ruta == "/termux-x11-release.apk":
             # La APK BUENA. El propio termux-x11 avisa: "you should download
             # termux-x11-universal-debug.apk". La sharedUid que di antes NO le
@@ -4508,6 +5414,17 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as _ev:
                 self._enviar(404, json.dumps({"error": str(_ev)}))
         elif ruta == "/salud":
+            # La conversacion del agente puede ROTAR sola cuando se le llena el
+            # contexto (ver tgbot/agente_conv.py). Se publica cual esta activa
+            # para poder abrir SU chat: si Leandro mira la vieja, ve el historial
+            # pero sus pedidos nuevos aparecen en la nueva.
+            try:
+                import sys as _sag
+                _sag.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import agente_conv as _agc
+                _agente_conv = _agc.actual()
+            except Exception:  # noqa: BLE001
+                _agente_conv = ""
             self._enviar(200, json.dumps({
                 "ok": True,
                 "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "nvidia->llm7->ollama->openrouter",
@@ -4521,6 +5438,7 @@ class Handler(BaseHTTPRequestHandler):
                 "voz_motor": ("edge" if os.environ.get("VOZ_MOTOR", "edge") == "edge"
                               else "piper-local"),
                 "agente_cerebro": _cerebros_agente()[0]["model"],
+                "agente_conv": _agente_conv,
             }))
         else:
             self._enviar(404, json.dumps({"error": "no existe"}))
@@ -4640,6 +5558,61 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(exc)}))
             return
+        elif ruta in ("/mapa", "/buscar", "/quehacer", "/estudiar",
+                      "/saber", "/musica_poner", "/silencio"):
+            # HERRAMIENTAS PARA EL AGENTE GENERAL (mismo mecanismo que la
+            # agenda: el agente corre comandos y usa la SALIDA real).
+            # Estos endpoints son los que el agente llama por curl.
+            try:
+                import sys as _sh
+                _sh.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                _r = {}
+                if ruta == "/mapa":
+                    import mapas as _mp
+                    _t = (datos.get("texto") or "").strip()
+                    _r = {"datos": _mp.pistas(_t) or ""}
+                elif ruta == "/quehacer":
+                    import mapas as _mp
+                    _t = (datos.get("texto") or "").strip()
+                    _r = {"datos": _mp.que_hacer(_t) or ""}
+                elif ruta == "/buscar":
+                    import cerebro as _cb
+                    _q = (datos.get("q") or datos.get("texto") or "").strip()
+                    _r = {"resultados": _cb.buscar_web(_q) or ""}
+                elif ruta == "/estudiar":
+                    import universidad as _un
+                    _tema = (datos.get("tema") or datos.get("texto") or "").strip()
+                    _rr = _un.estudiar(_tema or None)
+                    _r = {"departamento": _rr.get("departamento"),
+                          "tema": _rr.get("tema"),
+                          "hechos": _rr.get("hechos", [])[:6],
+                          "incorporados": _rr.get("incorporados", 0)}
+                elif ruta == "/saber":
+                    import universidad as _un
+                    from urllib.parse import urlparse as _up, parse_qs as _pq
+                    _q = _pq(_up(self.path).query)
+                    _tema = (_q.get("tema") or [""])[0]
+                    _r = {"apuntes": _un.apuntes_para(_tema or "general")[:8]}
+                elif ruta == "/musica_poner":
+                    _ped = (datos.get("pedido") or "").strip()
+                    _msg, _ok = _musica_encolar_seguro(_ped)
+                    _r = {"mensaje": _msg, "ok": bool(_ok)}
+                elif ruta == "/silencio":
+                    _ok, _det = _silenciar_todo_seguro()
+                    _r = {"ok": bool(_ok), "detalle": _det}
+                self._enviar(200, json.dumps(_r, ensure_ascii=False))
+            except Exception as _exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc)[:300]}))
+        elif ruta == "/eco":
+            # ARBITRO DE ECO CON IA. El cliente lo llama cuando su heuristico
+            # duda (eco deformado por el ASR). Ver arbitrar_eco().
+            try:
+                _d = (datos.get("dicho_ia") or "").strip()
+                _o = (datos.get("oido") or "").strip()
+                _v = arbitrar_eco(_d, _o)
+                self._enviar(200, json.dumps({"veredicto": _v}))
+            except Exception as _exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc)[:200]}))
         elif ruta == "/decir":
             # La lectura del JSON va ACA: antes estaba solo en /texto_stream,
             # que esta mas abajo -> NameError y la voz salia muda.
@@ -4916,6 +5889,19 @@ if __name__ == "__main__":
         print("Whisper listo")
     except Exception as exc:  # noqa: BLE001
         print(f"Whisper no se pudo precalentar: {exc!r}")
+    # LLAMADA ESPONTANEA: hilo de fondo que, si hay un lugar guardado y el
+    # celu da senales, busca algo en la web y LLAMA con el motivo.
+    # Se puede apagar con ESPONTANEA=0.
+    if os.environ.get("ESPONTANEA", "1") == "1":
+        try:
+            import sys as _ssp
+            _ssp.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import llamada_espontanea as _le
+            import threading as _th2
+            _th2.Thread(target=_le.bucle, daemon=True).start()
+        except Exception as exc:  # noqa: BLE001
+            print(f"espontanea no arranco (sigo igual): {exc!r}")
+
     try:
         ThreadingHTTPServer(("0.0.0.0", PUERTO), Handler).serve_forever()
     except OSError as exc:  # noqa: BLE001

@@ -4,3 +4,15 @@ __pycache__/
 *.log
 respuesta.wav
 radios_ia/*.mp3
+
+# nunca versionar claves
+*.env
+.env*
+agente.key
+
+# Music Assistant: datos locales y la APK (28 MB, va por release)
+riplay_ma/data/
+apk/*.apk
+
+# estado de la conversacion del agente (rota sola; es de ESTE sandbox)
+tgbot/memoria/agente_conv.json

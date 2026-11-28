@@ -18,6 +18,22 @@ done
 LOG=/tmp/arranque.log
 echo "=== arranque $(date) ===" > "$LOG"
 
+# 0) KEY DEL AGENTE: la session_api_key CAMBIA cuando el sandbox se recicla.
+#    Si no se renueva, el agente da 401 y la charla se queda muda. Se renueva
+#    sola (y si la que hay anda, no se toca).
+if [ -f "$AQUI/renovar_key.sh" ]; then
+    bash "$AQUI/renovar_key.sh" || true
+fi
+
+# 0b) CONVERSACION DEL AGENTE: si se le lleno el contexto (limite 1M del
+#     modelo), cada pedido devuelve 400 y Vera "falla en contestar". Se rota
+#     por una nueva en el mismo sandbox. Es idempotente: si hay aire, no hace
+#     nada. OJO: `renovar_key.sh` va ANTES, la rotacion necesita la API.
+if [ -f "$AQUI/tgbot/agente_conv.py" ]; then
+    ( cd "$AQUI/tgbot" && python3 -c "import agente_conv as a; print('  [conv] activa:', a.rotar_si_hace_falta())" ) \
+        >> "$LOG" 2>&1 || true
+fi
+
 # 1) dependencias que el reciclado se lleva
 python3 -c "import piper" 2>/dev/null || pip install --quiet piper-tts >> "$LOG" 2>&1
 python3 -c "import faster_whisper" 2>/dev/null || pip install --quiet faster-whisper >> "$LOG" 2>&1
