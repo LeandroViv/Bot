@@ -248,7 +248,11 @@ def mandar(texto, espera=200, progreso=None, vigilar=True):
             return
         # Margen: si el pedido espera N, se corta recien a N + 30 s. Antes
         # cortaba EXACTO a N y mataba turnos que estaban por contestar.
-        _limite = espera + 30
+        # MARGEN GENEROSO (medido 28/11): el agente tarda ~25-45 s en resolver
+        # con herramientas y el anti-colgue lo cortaba JUSTO cuando estaba por
+        # contestar -> "turno interrumpido (se colgo)" y respuesta vacia. Se le
+        # da el doble de la espera pedida, con un piso de 90 s.
+        _limite = max(90, espera * 2)
         _t0 = time.time()
         while time.time() - _t0 < _limite:
             time.sleep(3)

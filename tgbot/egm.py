@@ -157,6 +157,23 @@ def _guardar_tope(hasta):
         pass
 
 
+def _agente_llm(sistema, user, max_tokens=200):
+    """Le pide la respuesta al AGENTE OPENHANDS (DeepSeek free).
+
+    POR QUE: es el cerebro que pidio Leandro y no cuesta. El modelo del proxy no
+    se puede llamar directo (403 por politica), pero el agent-server si lo usa.
+    Devuelve "" si el agente no esta disponible (asi sigue la cascada).
+    """
+    try:
+        import sys as _s
+        _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import agente_llm as _al
+        return _al.preguntar(sistema, user, max_tokens) or ""
+    except Exception as exc:  # noqa: BLE001
+        print("  [egm] agente_llm no disponible: %r" % (exc,))
+        return ""
+
+
 def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     """Pedido al cerebro. `modelo` = cual usar en Ollama (None -> el de siempre).
 
@@ -195,6 +212,27 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     # (modelo dado de baja). Esperarlos costaba ~50 s POR PEDIDO: se probo con
     # un simple "hola" y tardaba 51 s. Ahora OLLAMA LOCAL va PRIMERO (responde
     # en ~1 s y vive en este mismo sandbox); la nube queda como respaldo.
+    # 0) AGENTE OPENHANDS = DeepSeek free. Es el cerebro que pidio Leandro:
+    # *"poné al principio el DeepSeek free que me ofrece openhands"*. El agente
+    # corre con `openhands/deepseek-v4.1-flash` sin costo para el usuario.
+    # OJO: el proxy SOLO acepta llamadas desde el agent-server (403 "rejected by
+    # proxy policy" desde afuera, con cualquier header), asi que no se puede
+    # llamar al modelo directo: se le pide al agente, que es quien tiene acceso.
+    # Para clasificaciones cortas es un pedido chico y el agente responde rapido.
+    # APAGADO POR DEFECTO (medido 28/11): mandarle las clasificaciones al MISMO
+    # agente que resuelve satura su cola -> "turno interrumpido (se colgo)" en
+    # cadena y el turno real queda sin respuesta. Se deja el codigo para usarlo
+    # cuando haya una segunda conversacion dedicada (OPENHANDS_LLM=1).
+    if os.environ.get("OPENHANDS_LLM", "0") == "1" and len(user) < 1600:
+        try:
+            sys_ag = ("Contesta en UNA linea, sin explicar: "
+                      + sistema.strip()[:300])
+            _r = _agente_llm(sys_ag, user, max_tokens)
+            if _r:
+                return _guardar(_r)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [egm] openhands-llm fallo: {exc!r}")
+
     for intento in range(_reintentos):
         # 0) OLLAMA LOCAL: solo si NVIDIA esta topado o no hay clave.
         # MEDIDO 28/11: Ollama tarda ~19 s por llamada (CPU del sandbox) y NVIDIA

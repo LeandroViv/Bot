@@ -311,3 +311,12 @@
 - (Universidad/Turismo y Viajes: asesorar a una persona en un viaje por europa) 'Asesora de Viajes: itinerarios personalizados con Paula Morales': Paula Morales es una asesora de viajes con experiencia en planear viajes a medida, y ofrece itinerarios personalizados según las necesidades de cada cliente.
 - (Universidad/Turismo y Viajes: asesorar a una persona en un viaje por europa) 'Asesorías personalizadas - Tribus Viajeras | Agencia de viajes': esta agencia de viajes ofrece asesorías personalizadas para planear un viaje, incluyendo la reservación de vuelos, alojamiento y actividades, con el objetivo de ahorrar tiempo y esfuerzo para los clientes.
 - (Universidad/Turismo y Viajes: asesorar a una persona en un viaje por europa) 'Asesoría de viajes y travel planner | Mi Siguiente Viaje': esta asesora de viajes ofrece asesoría de viajes y planificación de viajes, incluyendo la creación de itinerarios personalizados y la reservación de vuelos y alojamiento.
+
+## 2026-11-28 11:49
+- (Universidad/Gastronomia: Gastronomía argentina regional (ej. asado vs. empanadas salteñas)) Las empanadas salteñas se caracterizan por llevar papa.
+- (Universidad/Gastronomia: Gastronomía argentina regional (ej. asado vs. empanadas salteñas)) Existen al menos 12 sabores regionales de empanadas argentinas.
+- (Universidad/Gastronomia: Gastronomía argentina regional (ej. asado vs. empanadas salteñas)) El asado es una tradición común en almuerzos dominicales familiares.
+- (Universidad/Gastronomia: Gastronomía argentina regional (ej. asado vs. empanadas salteñas)) Las empanadas tucumanas se distinguen por tener 13 repulgues.
+- (Consejo/Gastronomia: Gastronomía argentina regional (ej. asado vs. empanadas salteñas)) Prueba al menos un sabor regional diferente de empanada para explorar la diversidad culinaria.
+- (Consejo/Gastronomia: Gastronomía argentina regional (ej. asado vs. empanadas salteñas)) Reserva tiempo en tu agenda para compartir una comida tradicional, como un asado, con seres queridos.
+- (Consejo/Gastronomia: Gastronomía argentina regional (ej. asado vs. empanadas salteñas)) Observa los detalles únicos de las recetas locales, como el número de repulgues, para apreciar la artesanía culinaria.

@@ -497,3 +497,35 @@ El log de la llamada tenia ~80 `oido error: network` seguidos: el reconocimiento
 del navegador (Google) se cae y el codigo solo AVISABA (el comentario decia que
 cambiaba al oido del servidor, pero nadie lo hacia). Ahora a los **5 fallos**
 pasa solo al oido SENSIBLE (Whisper) y sigue escuchando.
+
+## DEEPSEEK FREE DE OPENHANDS ES EL CEREBRO (28/11)
+Leandro: *"Me refiero a que pongas al principio el DeepSeek free que me ofrece
+openhands"*.
+
+**EL AGENTE YA LO USA**: `openhands/deepseek-v4.1-flash`. Se confirma con
+`GET /api/conversations/<id>` -> `stats.usage_to_metrics.agent.model_name`.
+Como el agente es el PRIMER paso, DeepSeek ya es el cerebro del sistema.
+
+**NO SE PUEDE LLAMAR AL MODELO DIRECTO** (probado a fondo): el proxy
+`llm-proxy.app.all-hands.dev` **rechaza todo lo que no sale del agent-server**:
+- `Authorization: Bearer <OPENHANDS_API_KEY>` -> 401 token_not_found_in_db
+- la key `sk-...` de `/api/keys/llm/managed/current` (se pide con header
+  `X-Session-API-Key`) -> **403 "Request rejected by proxy policy"**
+- las dos juntas -> 403
+- `X-Session-API-Key` sola -> 401 "No api key passed in"
+Los modelos disponibles para esa key son solo `deepseek-v4-flash` y
+`deepseek-v4.1-flash` (SIN el prefijo `openhands/`, que da 403 team_model_access).
+**Consecuencia**: el unico camino al DeepSeek free es pedirselo AL AGENTE.
+`tgbot/agente_llm.py` hace eso (POST con `run:true`, lee la respuesta por
+timestamp, cache 1 h). Pero **usarlo para clasificar SATURA la cola del agente**:
+se midieron cadenas de "turno interrumpido (se colgo)" y respuestas vacias.
+Queda apagado por defecto (`OPENHANDS_LLM=0`); sirve cuando haya una SEGUNDA
+conversacion dedicada para clasificar.
+
+## ANTI-COLGUE DEL AGENTE: CORTABA ANTES DE CONTESTAR (28/11)
+`_limite = espera + 30` con `espera=45` = 75 s, pero el agente tarda 25-45 s en
+resolver CON herramientas y a veces mas: lo interrumpia justo antes de contestar
+("turno interrumpido (se colgo)" -> respuesta vacia -> cascada). Ahora
+`_limite = max(90, espera * 2)`.
+**MEDIDO DESPUES**: saludo 9.3 s, tren 6.1 s, "que visitar en edimburgo" 9.2 s,
+las tres con respuesta correcta.

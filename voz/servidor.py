@@ -2910,13 +2910,14 @@ def _amerita_agente(texto):
         "respondes", "entiendes",
     }
     _con_contenido = [p for p in _palabras if p not in _relleno and len(p) > 2]
+    # CHARLA DE CORTESIA: no va al agente (tarda 5-15 s y contesta peor que una
+    # respuesta directa). Se resuelve en el camino rapido de siempre.
     if len(t) <= 40 and not _con_contenido:
+        print("  [charla] cortesia: no va al agente")
         return False
     # AGENTE POR DEFECTO (pedido de Leandro: *"Openhands principio de cascada"*).
-    # Antes se le preguntaba al modelo si "ameritaba" el agente, y esa
-    # clasificacion (lenta y muchas veces mal) hacia que consultas reales cayeran
-    # al camino rapido y no contestara nadie. Ahora: si no es un tramite ni charla
-    # obvia, VA AL AGENTE. El agente decide y, si no puede, la cascada sigue.
+    # Si no es un tramite ni charla obvia, VA AL AGENTE. El agente decide y, si
+    # no puede, la cascada sigue. El agente corre con DeepSeek free de OpenHands.
     print("  [agente] es el PRIMER paso (no se clasifica)")
     return True
     # (inalcanzable; queda documentado el respaldo que habia)

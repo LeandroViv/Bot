@@ -211,3 +211,14 @@
 - El goldfish es un pez de agua dulce
 - Variedades comunes son escama de perla, ryukin, oranda y cola de velo
 - Se mantiene en acuarios de interior
+
+## [Gastronomia] Gastronomía argentina regional (ej. asado vs. empanadas salteñas) (2026-11-28)
+- Las empanadas salteñas se caracterizan por llevar papa.
+- Existen al menos 12 sabores regionales de empanadas argentinas.
+- El asado es una tradición común en almuerzos dominicales familiares.
+- Las empanadas tucumanas se distinguen por tener 13 repulgues.
+
+## [Gastronomia] Consejos sobre Gastronomía argentina regional (ej. asado vs. empanadas salteñas) (2026-11-28)
+- Prueba al menos un sabor regional diferente de empanada para explorar la diversidad culinaria.
+- Reserva tiempo en tu agenda para compartir una comida tradicional, como un asado, con seres queridos.
+- Observa los detalles únicos de las recetas locales, como el número de repulgues, para apreciar la artesanía culinaria.

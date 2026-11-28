@@ -133,3 +133,6 @@
 
 ## 2026-11-28 09:30
 - Vera puede proporcionar guías turísticas concisas (ej. 2 días en Edimburgo) basándose en información recopilada.
+
+## 2026-11-28 12:00
+- Al responder sobre trenes Madrid-Edimburgo, Vera proporciona detalles específicos de distancia (1728 km) y tiempo (28h 6 min), además de rangos de precios.
