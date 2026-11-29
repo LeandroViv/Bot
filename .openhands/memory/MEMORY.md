@@ -1424,3 +1424,29 @@ botones ⟲/⟳. Probado con `Input.dispatchTouchEvent` (pinza que gira 24°):
   invalidaba todo.
 - **`max(_min, resto)` en el presupuesto** garantiza `_min` por llamada aunque
   ya se haya pasado: 4 llamadas = 12 s extra. Devolver 0 si se agoto.
+
+## GTFS DE BUENOS AIRES: EXISTE (29/11, verificado) — para OpenTripPlanner
+Leandro paso el link de **OpenTripPlanner** (motor de rutas que carga GTFS).
+Lo importante no es el motor, es el feed. **Verificado hoy con curl**:
+```
+https://apitransporte.buenosaires.gob.ar/colectivos/feed-gtfs  -> 401
+https://apitransporte.buenosaires.gob.ar/colectivos/arribos    -> 401
+https://apitransporte.buenosaires.gob.ar/ecobici/gbfs/...      -> 401
+```
+Devuelve **`{"error": "Invalid Client"}`** (NO 404): o sea **la API existe** y
+solo pide `client_id`/`client_secret` **GRATIS** (registro en el portal del GCBA).
+`/colectivos/arribos` = **horarios en tiempo real** (lo que OSM no da).
+TRAMPA: `api-transporte.buenosaires.gob.ar` (CON guion) devuelve un **formulario
+HTML** para todo (SPA que atrapa cualquier ruta) -> parece que anda pero no da
+datos. El host de datos es `apitransporte` (SIN guion).
+PENDIENTE: pedirle a Leandro las credenciales; con eso + OTP se pueden dar
+horarios REALES. Antes de eso NO prometer horarios.
+
+## MAPA: bugs de "varias lineas" (29/11)
+- `relsids_all` se cacheaba por ZONA con las lineas de la 1ra vez: pidiendo 6
+  solo encontraba 2 -> las otras quedaban SIN recorrido para siempre. Hay que
+  completar lo que FALTE, no devolver el cache tal cual.
+- El filtro por destino tenia `len(_rels) <= 40` "por las dudas": con 145
+  relaciones NO filtraba y devolvia las 145 como "te llevan directo"
+  (7,8,9,10,17,22 a Aeroparque cuando solo van 8 y 45). Sacar ese chequeo.
+- La esquina vacia se cacheaba para siempre ("sube: Lima"); ahora vence 10 min.
