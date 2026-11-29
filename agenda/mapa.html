@@ -12,12 +12,24 @@
      Antes el mapa era `position:absolute;inset:0` y la barra flotaba encima:
      te tapaba el buscador Y el mapa por debajo (Leandro: "el navegador me tapa
      el mapa"). Ahora no se superponen nunca. */
-  body{display:flex;flex-direction:column}
+  body{display:flex;flex-direction:column;height:100vh;max-height:100vh;
+       overflow:hidden;overscroll-behavior:none}
   /* ORDEN EXPLICITO: barra ARRIBA, mapa DEBAJO. En el HTML el #map esta primero;
      sin `order` el flex lo ponia arriba y la barra abajo (tapia el mapa). */
   #barra{order:0} #map{order:1}
-  #map{position:relative;flex:1 1 auto;min-height:0}
-  #barra{position:relative;z-index:1000;width:100%;padding:8px;background:#181818;
+  /* OJO: `overflow:hidden` SOLO no recorta a un hijo con `transform` cuando el
+     padre es flex. `contain:paint` fuerza el recorte (es lo que impide que el
+     mapa rotado se salga y "mueva la ventana"). */
+  /* RECORTE REAL DEL MAPA (29/11): con el giro la capa rotada mide 1185x1185
+     y se SALIA del marco por arriba, tapando la barra. `overflow:hidden` +
+     `contain:paint` no alcanzaba porque la BARRA tiene z-index:1000 y el mapa
+     no tenia contexto propio de apilado.
+     Solucion: `clip-path` (recorta de verdad, incluso lo rotado) + z-index 0
+     para que la barra quede SIEMPRE encima. */
+  #map{position:relative;flex:1 1 auto;min-height:0;z-index:0;
+       overflow:hidden;contain:paint;isolation:isolate;
+       clip-path:inset(0)}
+  #barra{position:relative;z-index:2000;width:100%;padding:8px;background:#181818;
          border-bottom:1px solid #333;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
          flex:0 0 auto}
   #barra input{flex:1;min-width:180px;padding:9px 12px;border-radius:9px;border:1px solid #444;
@@ -258,6 +270,83 @@ async function _ubiAlCentro() {
 document.getElementById('ubi').onclick = _ubiResolver;
 // Atajo: "¿dónde estoy?" por parametro (?ubi=1) para abrirlo desde un mensaje.
 if (new URLSearchParams(location.search).get('ubi')) _ubiResolver();
+
+// ===== TRANSPORTE PUBLICO (subte, colectivo, tren) =====
+// Pedido de Leandro: *"el mapa continua sin darme transporte publico"*.
+// Pide a `/transporte` las paradas cercanas + los tiempos (pie/bici/auto/publico)
+// y las DIBUJA en el mapa y en el panel.
+async function verTransporte(destino) {
+  if (!_yo) {
+    mostrarInfo('Primero tocá 📍 para saber dónde estás.');
+    return;
+  }
+  mostrarInfo('Buscando transporte…');
+  try {
+    let u = '/transporte?lat=' + _yo.lat + '&lon=' + _yo.lon;
+    const dest = destino || document.getElementById('q').value.trim();
+    if (dest) {
+      u += '&texto=' + encodeURIComponent(dest);
+      const dgeo = await fetch('/direccion?texto=' + encodeURIComponent(dest));
+      const gd = await dgeo.json();
+      if (gd && gd.lat) u += '&dlat=' + gd.lat + '&dlon=' + gd.lon;
+    }
+    const r = await fetch(u);
+    const d = await r.json();
+    if (d.error) return mostrarInfo('No pude: ' + d.error);
+    // 1) Las PARADAS en el mapa, con su color por tipo.
+    const colores = {subte: '#e05c5c', tren: '#8b5cf6', colectivo: '#3aa0ff'};
+    (d.paradas || []).forEach(p => {
+      if (p.lat == null) return;
+      const m = L.circleMarker([p.lat, p.lon], {
+        radius: 7, color: '#111', weight: 2,
+        fillColor: colores[p.tipo] || '#3aa0ff', fillOpacity: .95
+      }).addTo(map);
+      m.bindPopup('<b>' + p.nombre + '</b><br>' + p.tipo +
+                  (p.lineas ? '<br>Línea ' + p.lineas : ''));
+    });
+    // 2) El panel con las alternativas y las paradas.
+    let html = '<b>🚏 Transporte cerca</b>';
+    if (d.fuente) html += ' <span style="color:#8b93a1;font-size:11px">(' +
+      d.fuente + ')</span>';
+    html += '<br>';
+    const par = d.paradas || [];
+    if (!par.length) {
+      html += '<div style="color:#f0c04a;font-size:12px">No encontré paradas ' +
+        'cerca. Probá de nuevo en unos segundos (el servidor de mapas a veces ' +
+        'está saturado).</div>';
+    } else {
+      par.slice(0, 8).forEach(p => {
+        html += '<div style="font-size:12.5px;margin:2px 0">' +
+          (colores[p.tipo] ? '<span style="color:' + colores[p.tipo] + '">●</span> ' : '') +
+          '<b>' + p.nombre + '</b> <span style="color:#8b93a1">' + p.tipo +
+          (p.lineas ? ' ' + p.lineas : '') + '</span></div>';
+      });
+    }
+    if ((d.alternativas || []).length) {
+      html += '<br><b>Para ir:</b><br>';
+      d.alternativas.forEach(a => {
+        html += '<div style="font-size:12.5px">' + a.icono + ' ' + a.texto + '</div>';
+      });
+    }
+    if (d.transito && d.transito.detalle) {
+      html += '<div style="font-size:11.5px;color:#8b93a1;margin-top:4px">' +
+        'Tránsito: ' + d.transito.detalle + ' (' + d.transito.kmh + ' km/h)</div>';
+    }
+    mostrarInfo(html);
+  } catch (e) {
+    mostrarInfo('Error: ' + e.message);
+  }
+}
+
+// Boton 🚏 en la barra.
+const _btnBus = document.createElement('button');
+_btnBus.id = 'busBtn';
+_btnBus.textContent = '🚏';
+_btnBus.title = 'Transporte público cerca';
+_btnBus.style.cssText = 'background:#333;color:#ddd;border:0;border-radius:9px;' +
+  'padding:9px 12px;font-size:15px';
+_btnBus.onclick = () => verTransporte();
+document.getElementById('barra').appendChild(_btnBus);
 
 // ===== STREET VIEW (imagenes reales de la calle) =====
 // Pedido de Leandro: *"que tenga opcion de vista tipo street View"*.
@@ -634,17 +723,53 @@ function _panelGuardar() {
 }
 
 // Aplica posicion (arrastrable) y escala (botones A- / A+ y gesto de pinza).
+// TAMAÑO DEL PANEL: `_panelEsc` escala el panel ENTERO (ancho, alto, letra y
+// padding) con `transform:scale`. Antes solo tocaba `max-height` y `font-size`,
+// y en MINIMIZADO no se notaba nada (era una sola linea) -> parecia que A+ / A-
+// no hacian nada (Leandro: *"redimensionar pasos falla"*).
+// Se usa `transform` y no width/height para no re-layoutear el mapa.
 function _panelAplicar() {
   const el = document.getElementById('info');
   if (!el) return;
-  el.style.maxHeight = (38 * _panelEsc) + 'vh';
-  el.style.fontSize = (13.5 * Math.min(_panelEsc, 1.4)).toFixed(1) + 'px';
+  // El panel escala desde su esquina inferior izquierda para no salirse.
+  el.style.transformOrigin = 'left bottom';
+  el.style.transform = _panelEsc === 1 ? '' : 'scale(' + _panelEsc.toFixed(2) + ')';
+  // En EXPANDIDO el alto maximo tambien crece (si no, el texto se corta).
+  el.style.maxHeight = _navMin ? 'none' : Math.round(38 * _panelEsc) + 'vh';
   if (_panelPos) {
     el.style.left = _panelPos.x + 'px';
     el.style.top = _panelPos.y + 'px';
     el.style.right = 'auto';
     el.style.bottom = 'auto';
+  } else {
+    // Sin posicion elegida: abajo a la izquierda (donde nace el scale).
+    el.style.left = '8px';
+    el.style.right = '8px';
+    el.style.bottom = '8px';
+    el.style.top = 'auto';
   }
+}
+
+// GESTO DE PINZA para el tamaño (dos dedos sobre el panel).
+function _panelPinza(el) {
+  if (!el || el.dataset.pinza) return;
+  el.dataset.pinza = '1';
+  let d0 = 0, esc0 = 1;
+  const _dist2 = (t) => {
+    const dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+  el.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) { d0 = _dist2(e.touches); esc0 = _panelEsc; }
+  }, {passive: true});
+  el.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && d0 > 0) {
+      const f = _dist2(e.touches) / d0;
+      _panelEsc = Math.max(0.6, Math.min(2.5, esc0 * f));
+      _panelAplicar();
+    }
+  }, {passive: true});
+  el.addEventListener('touchend', () => { d0 = 0; _panelGuardar(); });
 }
 
 // Barra de ARRASTRE: se engancha en la cabecera del panel (la linea del resumen).
@@ -688,15 +813,16 @@ function _navPintarPanel() {
       '</div>');
     _panelAplicar();
     _panelArrastrable(document.getElementById('navAsa'));
+    _panelPinza(document.getElementById('info'));
     document.getElementById('navAbrir').onclick = () => {
       _navMin = false; _navPintarPanel();
     };
     document.getElementById('navMenos').onclick = () => {
-      _panelEsc = Math.max(0.7, _panelEsc - 0.15);
+      _panelEsc = Math.round(Math.max(0.6, _panelEsc - 0.15) * 100) / 100;
       _panelAplicar(); _panelGuardar();
     };
     document.getElementById('navMas').onclick = () => {
-      _panelEsc = Math.min(2.0, _panelEsc + 0.15);
+      _panelEsc = Math.round(Math.min(2.5, _panelEsc + 0.15) * 100) / 100;
       _panelAplicar(); _panelGuardar();
     };
     return;
@@ -726,6 +852,7 @@ function _navPintarPanel() {
   mostrarInfo(html);
   _panelAplicar();
   _panelArrastrable(document.getElementById('navAsa'));
+  _panelPinza(document.getElementById('info'));
   document.getElementById('navMin').onclick = () => {
     _navMin = true; _navPintarPanel();
   };

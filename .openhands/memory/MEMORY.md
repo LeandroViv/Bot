@@ -966,3 +966,43 @@ secretos** y lo empuja a GitHub.
   despues del redactado todavia encuentra alguna, **ABORTA**.
 **MEDIDO**: 16 MB, 413 archivos, 0 binarios pesados, 0 claves.
 **USO**: `GH_TOKEN=... bash guardar_github.sh` (REPO y RAMA por entorno).
+
+## TRANSPORTE PUBLICO: OVERPASS CAIDO -> NOMINATIM (29/11)
+Leandro: *"el mapa continua sin darme transporte publico... lo intente con
+transporte en buenos aires"*.
+**DOS CAUSAS**:
+1. **NO EXISTIA EL ENDPOINT**. `lineas_transporte()` estaba en `mapas.py` y solo
+   lo usaba la VOZ (`decir_transporte`). El MAPA no tenia forma de pedirlo.
+2. **OVERPASS SE CAE**: medido 502 *"at capacity, all query workers are busy"* y
+   timeouts de 20-40 s, 3 de 3 intentos. Con eso, la respuesta salia **sin
+   lineas** y el mapa no mostraba nada.
+**ARREGLO**:
+- `_paradas_nominatim(lat, lon, radio_km)`: **Nominatim** (mismo OSM, otra API)
+  con busquedas acotadas por `viewbox` ("subte", "metro", "estacion",
+  "colectivo", "tren"), filtradas por distancia real. Responde en **<1 s**.
+  Overpass queda de RESPALDO y el resultado dice `fuente` (nominatim/overpass).
+- **`GET /transporte`** (nuevo): devuelve `alternativas`, `paradas`, `fuente` y
+  `transito`. Acepta `lat/lon` o usa `_ubicacion_reciente()`.
+- El mapa tiene **boton 🚏** (`verTransporte()`): dibuja las paradas como
+  `circleMarker` con color por tipo (subte rojo, tren violeta, colectivo azul) y
+  el panel con las alternativas y el transito.
+**MEDIDO en Buenos Aires** (Congreso): **3 paradas de subte** (Linea C y D) en
+**5 s**, contra 31 s fallando antes.
+
+## GIRO: NO ERA EL MAPA, ERA LA BARRA (29/11)
+Leandro: *"el giro continua moviendo la ventana"*. Medido con captura: los
+"pixeles de mas" arriba de la barra eran **grises (68,68,68) = los bordes de los
+INPUTS**, no el mapa. **El giro ya estaba bien.**
+Igual se endurecio el recorte: `#map{clip-path:inset(0); z-index:0;
+contain:paint}` y `#barra{z-index:2000}`. `body{height:100vh;overflow:hidden;
+overscroll-behavior:none}`.
+**COMO SE MIDE DE VERDAD**: contar pixeles NO-negros arriba de la barra en la
+captura; si son grises del mismo valor que los bordes de los inputs, es la UI.
+
+## REDIMENSIONAR EL PANEL: ERA INVISIBLE (29/11)
+`_panelAplicar()` solo tocaba `max-height` y `font-size`. En **minimizado** el
+panel es UNA linea -> nada de eso se nota -> parecia roto.
+Ahora `_panelEsc` aplica **`transform:scale()`** al panel entero (ancho, alto,
+letra y padding), con `transformOrigin:'left bottom'`. Medido: ancho 420 -> 525
+con A+ x2. Se agrego **pinch-zoom** (`_panelPinza`) y el paso de escala es
+redondeado (`Math.round(x*100)/100`) porque 1.15-0.15 daba 1.2999999.

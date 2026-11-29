@@ -679,6 +679,83 @@ def alternativas(origen, destino, nombre_destino=""):
     return opciones
 
 
+def _paradas_nominatim(lat, lon, radio_km=0.4, limite=10):
+    """PARADAS DE TRANSPORTE con NOMINATIM (rapido y casi nunca cae).
+
+    POR QUE (29/11): **Overpass se cae** (502 "at capacity" / timeout de 20-40 s)
+    y con el el mapa se quedaba SIN subtes ni colectivos. Leandro: *"el mapa
+    continua sin darme transporte publico"*.
+    Nominatim es el mismo OSM pero por su API de busqueda: responde en **<1 s** y
+    encuentra las paradas con nombre ("Subte H", "Estacion Once", "Colectivo 29").
+
+    Se hacen busquedas acotadas a un VIEWBOX alrededor del punto y se queda lo
+    que este a menos de `radio_km`. Devuelve la misma forma que
+    `lineas_transporte`.
+    """
+    import urllib.parse as _up
+    import urllib.request as _ur
+    import json as _js
+    try:
+        lat = float(lat); lon = float(lon)
+    except (TypeError, ValueError):
+        return []
+    d_lat = radio_km / 111.0
+    d_lon = radio_km / (111.0 * max(0.2, abs(__import__("math").cos(lat * 0.0174533))))
+    _vb = "%.5f,%.5f,%.5f,%.5f" % (lon - d_lon, lat + d_lat, lon + d_lon, lat - d_lat)
+    _consultas = ("subte", "metro", "estacion", "colectivo", "parada de colectivo",
+                  "tren")
+    vistos, out = set(), []
+    for _q in _consultas:
+        try:
+            url = ("https://nominatim.openstreetmap.org/search?" +
+                   _up.urlencode({"q": _q, "format": "json", "limit": 6,
+                                  "lat": lat, "lon": lon, "bounded": 1,
+                                  "viewbox": _vb}))
+            _esperar()
+            req = _ur.Request(url, headers={
+                "User-Agent": "vera-mapa/1.0 (mapa personal, contacto local)"})
+            with _ur.urlopen(req, timeout=12) as resp:
+                d = _js.loads(resp.read().decode("utf-8", "replace") or "[]")
+        except Exception:  # noqa: BLE001
+            continue
+        for x in (d or []):
+            _nom = (x.get("display_name") or "").split(",")[0].strip()
+            if not _nom:
+                continue
+            try:
+                _la = float(x.get("lat")); _lo = float(x.get("lon"))
+            except (TypeError, ValueError):
+                continue
+            # Solo lo que este DENTRO del radio (Nominatim a veces devuelve lejos).
+            if _dist_km({"lat": lat, "lon": lon},
+                        {"lat": _la, "lon": _lo}) > radio_km * 1.3:
+                continue
+            _tipo_d = (x.get("type") or "") + " " + (x.get("class") or "")
+            _tl = _nom.lower()
+            if "subte" in _tl or "metro" in _tl or "subway" in _tipo_d:
+                _tipo = "subte"
+            elif "tren" in _tl or "estacion" in _tl or "station" in _tipo_d:
+                _tipo = "tren"
+            else:
+                _tipo = "colectivo"
+            _k = _nom.lower()[:40]
+            if _k in vistos:
+                continue
+            vistos.add(_k)
+            # La linea suele estar en el nombre ("Subte H", "Colectivo 29").
+            _lin = ""
+            import re as _re2
+            _m = _re2.search(r"\b(subte|colectivo|linea|linea\s*)\s*([0-9A-Z]{1,3})\b",
+                             _nom, _re2.I)
+            if _m:
+                _lin = _m.group(2)
+            out.append({"nombre": _nom[:60], "tipo": _tipo, "lineas": _lin,
+                        "lat": _la, "lon": _lo})
+    _orden = {"subte": 0, "tren": 1, "colectivo": 2}
+    out.sort(key=lambda x: _orden.get(x["tipo"], 9))
+    return out[:limite]
+
+
 def lineas_transporte(origen, destino=None, radio=400, limite=10):
     """SUBTE, COLECTIVOS y TRENES cerca del origen (OpenStreetMap, gratis).
 
@@ -695,10 +772,16 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
         lon = float(origen["lon"])
     except (KeyError, TypeError, ValueError):
         return {}
-    _ck = "lineas2:%.4f,%.4f:%d" % (lat, lon, radio)
+    _ck = "lineas3:%.4f,%.4f:%d" % (lat, lon, radio)
     _c = _cache_leer(_ck)
     if _c:
         return _c
+    # 1) NOMINATIM PRIMERO: <1 s y casi nunca cae (Overpass da 502 a menudo).
+    _nom = _paradas_nominatim(lat, lon, radio / 1000.0, limite)
+    if _nom:
+        out = {"paradas": _nom, "fuente": "nominatim"}
+        _cache_guardar(_ck, out)
+        return out
     # OJO: el cuerpo va como `data=<query>` URL-ENCODED en un POST. Con
     # urllib.urlencode({"data": q}) ANDA; lo que fallaba antes era el armado de
     # la query (pedia stop_position y no devolvia nada en Madrid).
@@ -761,7 +844,7 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
     # Orden: subte primero (es lo que mas se usa), despues tren y colectivo.
     _orden = {"subte": 0, "tren": 1, "colectivo": 2, "parada": 3}
     paradas.sort(key=lambda x: _orden.get(x["tipo"], 9))
-    out = {"paradas": paradas[:limite]}
+    out = {"paradas": paradas[:limite], "fuente": "overpass"}
     _cache_guardar(_ck, out)
     return out
 

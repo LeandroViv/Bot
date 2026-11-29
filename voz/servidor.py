@@ -5022,7 +5022,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
         if ruta in ("/saber", "/mapa", "/quehacer", "/buscar", "/geo",
                     "/direccion", "/inversa", "/direcciones", "/ruta_dir",
-                    "/navegar", "/sugerir", "/ficha"):
+                    "/navegar", "/sugerir", "/ficha", "/transporte"):
             # HERRAMIENTAS consultables por GET (el agente las llama con curl
             # simple, sin body). /saber?tema=X, /mapa?texto=X, etc.
             try:
@@ -5112,6 +5112,49 @@ class Handler(BaseHTTPRequestHandler):
                     # VARIAS coincidencias (para desambiguar)
                     import mapas as _mpv
                     _r = {"coincidencias": _mpv.buscar_direcciones(_txt)}
+                elif ruta == "/transporte":
+                    # TRANSPORTE para el MAPA: tiempos (pie/bici/auto/publico),
+                    # transito y LINEAS cercanas. Antes NO existia este endpoint
+                    # -> el mapa no tenia como pedirlas (Leandro: *"el mapa
+                    # continua sin darme transporte publico"*).
+                    import json as _jt
+                    import mapas as _mpt
+                    def _c3(n):
+                        try:
+                            return float((_q.get(n) or [""])[0])
+                        except (TypeError, ValueError):
+                            return None
+                    _la = _c3("lat"); _lo = _c3("lon")
+                    _dlat = _c3("dlat"); _dlon = _c3("dlon")
+                    _txt_t = (_q.get("texto") or _q.get("q") or [""])[0].strip()
+                    if _la is None:
+                        _u = _ubicacion_reciente()
+                        if _u:
+                            _la, _lo = _u["lat"], _u["lon"]
+                    if _la is None:
+                        _r = {"error": "no se desde donde"}
+                    else:
+                        _o3 = {"lat": _la, "lon": _lo, "nombre": "origen"}
+                        _d3 = None
+                        if _dlat is not None and _dlon is not None:
+                            _d3 = {"lat": _dlat, "lon": _dlon,
+                                   "nombre": _txt_t or "destino"}
+                        elif _txt_t:
+                            try:
+                                _d3 = _mpt.geocodificar(_txt_t)
+                            except Exception:  # noqa: BLE001
+                                _d3 = None
+                        _alts = []
+                        if _d3:
+                            _alts = _mpt.alternativas(_o3, _d3, _txt_t)
+                        _lin = _mpt.lineas_transporte(_o3)
+                        _tr = _mpt.transito(_o3, _d3) if _d3 else {}
+                        _r = {"alternativas": _alts,
+                              "paradas": (_lin or {}).get("paradas") or [],
+                              "fuente": (_lin or {}).get("fuente") or "",
+                              "transito": _tr}
+                    self._enviar(200, _jt.dumps(_r, ensure_ascii=False))
+                    return
                 elif ruta == "/sugerir":
                     # AUTOCOMPLETAR tipo Google: mientras se escribe, devuelve
                     # coincidencias para desplegar en una lista.
