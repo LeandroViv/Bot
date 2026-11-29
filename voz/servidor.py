@@ -3917,19 +3917,20 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
 
 def _pensar_crudo(texto, historial=None):
     """La cascada en si (sin el filtro de muletillas)."""
-    # 1) EL CEREBRO ES EL AGENTE OPENHANDS (pedido de Leandro: *"el cerebro
-    # inicial tiene que ser el mismo de openhands"*). Antes aca corrian las
-    # herramientas, y `_usar_herramienta` incluye la UNIVERSIDAD: estudiaba un
-    # tema al azar y tardaba 284 s SIN que el agente viera el pedido. Ahora el
-    # agente va primero y las herramientas quedan de respaldo si no contesta.
-    try:
-        import agente_general as _agc
-        _rc = _agc.resolver(texto, canal="voz", corto=True, espera=45)
-        if _rc:
-            _EXTRA.es_herramienta = True
-            return _rc
-    except Exception as _ec:  # noqa: BLE001
-        print("  [agente-crudo] %r -> sigo con herramientas" % (_ec,))
+    # 1) EL CEREBRO ES EL AGENTE OPENHANDS, PERO CON EL GATE.
+    # FALLO REAL (28/11): aca se llamaba al agente SIEMPRE, sin pasar por
+    # `_amerita_agente`. Un "hola che como estas" se iba al agente y tardaba
+    # 15 s (antes 1 s) -> se sentia como "server caido". El gate de cortesia y
+    # de tramites tiene que aplicarse TAMBIEN en este camino.
+    if _amerita_agente(texto):
+        try:
+            import agente_general as _agc
+            _rc = _agc.resolver(texto, canal="voz", corto=True, espera=45)
+            if _rc:
+                _EXTRA.es_herramienta = True
+                return _rc
+        except Exception as _ec:  # noqa: BLE001
+            print("  [agente-crudo] %r -> sigo con herramientas" % (_ec,))
     # 1b) RESPALDO: herramientas (solo si el agente no contesto).
     resultado = _usar_herramienta(texto, historial)
     if resultado is not None:

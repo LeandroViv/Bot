@@ -792,3 +792,19 @@ dos escrituras se peleaban. **ARREGLO**: un contenedor PROPIO (`#giroCapa`,
 queda intacto. Medido: pane `translate3d(0px,0px,0px)` antes y despues del zoom,
 y la capa de giro conserva `rotate(30deg)` incluso zoomeando con giro activo.
 `#map{overflow:hidden}` para que no se vean las esquinas al rotar.
+
+## "SERVER CAIDO" QUE NO ESTABA CAIDO: EL GATE FALTABA EN UN CAMINO (28/11)
+Leandro: *"Server caido che"*. **No habia nada caido**: voz, agenda, las URLs
+publicas y el mapa daban 200, y el agente respondia 200. Lo que pasaba es que un
+saludo tardaba **15 s** (antes 1 s) -> se sentia muerto.
+**CAUSA**: `_pensar_crudo()` llamaba al agente **SIEMPRE**, sin pasar por
+`_amerita_agente()`. Los otros dos caminos (`pensar()` y `pensar_stream()`) si
+tenian el gate, pero este no: "hola che como estas" se iba al agente.
+**ARREGLO**: `if _amerita_agente(texto):` envolviendo la llamada al agente en
+`_pensar_crudo`. Medido despues: saludo 1.1 s, "me entendiste" 1.0 s,
+musica 30 ms (antes 15 s / 15 s / 30 ms).
+**REGLA**: hay TRES caminos que contestan (pensar, pensar_stream, _pensar_crudo)
+y **cualquier filtro tiene que estar en LOS TRES**. Ya paso con el mapa y con
+esto: se arregla uno y queda otro sin el gate.
+**COMO SE DESCARTA QUE ESTA CAIDO**: mirar procesos + `/salud` local + las URLs
+PUBLICAS (work-1/work-2) + una respuesta real. Los cuatro dieron 200 aca.
