@@ -457,13 +457,14 @@ async function verTransporte(destino) {
       });
       _fila += '</div>';
       html = _fila + html;
-    } else if ((d.lineas_directas || []).length) {
-      // Los recorridos se calculan EN SEGUNDO PLANO (tardan 10-70 s segun el
-      // servidor de mapas). Se reintenta solo hasta que aparezcan, asi el
-      // usuario no tiene que volver a tocar nada.
-      html = '<div id="recEspera" style="font-size:11.5px;color:#f0c04a;' +
-        'margin:2px 0 6px">⏳ trazando los recorridos… (aparecen solos)</div>' +
-        html;
+    } else {
+      // TODAVIA NO HAY LINEAS NI RECORRIDOS (29/11): el servidor ya NO espera
+      // a Overpass, los calcula atras. El mapa REINTENTA SOLO hasta que
+      // aparezcan, asi el usuario no tiene que tocar nada.
+      if ((d.alternativas || []).length || (d.paradas || []).length) {
+        html = '<div style="font-size:11.5px;color:#f0c04a;margin:2px 0 6px">' +
+          '⏳ buscando las lineas de colectivo… (aparecen solos)</div>' + html;
+      }
       _recReintentar(destino);
     }
 

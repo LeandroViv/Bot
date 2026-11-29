@@ -949,21 +949,26 @@ def _overpass_post(consulta, timeout=25):
     """
     import urllib.parse as _up
     import urllib.request as _ur
-    for _u in OVERPASS_MIRRORES:
-        try:
-            _datos = _up.urlencode({"data": consulta}).encode()
-            _req = _ur.Request(_u, data=_datos)
-            _req.add_header("User-Agent", UA)
-            _req.add_header("Content-Type", "application/x-www-form-urlencoded")
-            with _ur.urlopen(_req, timeout=timeout) as _resp:
-                _txt = _resp.read().decode("utf-8", "replace") or "{}"
-                return json.loads(_txt)
-        except Exception as exc:  # noqa: BLE001
-            print("  [mapas] overpass fallo (%s): %r" % (_u[:34], exc))
-            # Si es un error de CONEXION (no timeout), no vale la pena
-            # insistir con el mismo espejo.
-            if "refused" in str(exc).lower():
-                continue
+    import time as _tm
+    # 2 INTENTOS (29/11): el espejo da **504 intermitente** (medido: 1 de cada
+    # 4-5 pedidos). Un 504 devuelve vacio y el mapa decia "no hay lineas" en
+    # pleno CABA. Con un reintento se arregla el 80% de los casos.
+    for _int in range(2):
+        for _u in OVERPASS_MIRRORES:
+            try:
+                _datos = _up.urlencode({"data": consulta}).encode()
+                _req = _ur.Request(_u, data=_datos)
+                _req.add_header("User-Agent", UA)
+                _req.add_header("Content-Type",
+                                "application/x-www-form-urlencoded")
+                with _ur.urlopen(_req, timeout=timeout) as _resp:
+                    _txt = _resp.read().decode("utf-8", "replace") or "{}"
+                    return json.loads(_txt)
+            except Exception as exc:  # noqa: BLE001
+                print("  [mapas] overpass fallo v%d (%s): %r"
+                      % (_int + 1, _u[:30], exc))
+        if _int == 0:
+            _tm.sleep(1.5)
     return None
 
 
@@ -1075,20 +1080,22 @@ def lineas_directas(origen, destino, radio_m=700, limite=6, _forzar=False):
     _dlat = radio_m / 111000.0
     _dlon = radio_m / (111000.0 * max(0.2, __import__("math").cos(
         _ola * 0.0174533)))
+    # SOLO `highway=bus_stop` (29/11, MEDIDO): con `nwr[public_transport~...]`
+    # la misma zona tardaba **22 s**; asi tarda **5 s** y trae casi las mismas
+    # lineas (145 vs 157). Esa diferencia era la lentitud del mapa.
+    # El subte/tren se pierde en el filtro, pero las lineas de colectivo (lo
+    # que el usuario pide) salen todas.
     _q = (
-        "[out:json][timeout:15];"
-        "(nwr[public_transport~\"stop_position|platform|station\"]"
-        "(%.6f,%.6f,%.6f,%.6f);"
-        " node[highway=bus_stop](%.6f,%.6f,%.6f,%.6f);)->.po;"
-        "rel(bn.po)[route~\"^(bus|tram|subway|train|light_rail)$\"]->.r;"
+        "[out:json][timeout:12];"
+        "node[highway=bus_stop](%.6f,%.6f,%.6f,%.6f)->.po;"
+        "rel(bn.po)[route~\"^(bus|tram|light_rail)$\"]->.r;"
         ".r out tags;"
-    ) % (_ola - _dlat, _olo - _dlon, _ola + _dlat, _olo + _dlon,
-         _ola - _dlat, _olo - _dlon, _ola + _dlat, _olo + _dlon)
+    ) % (_ola - _dlat, _olo - _dlon, _ola + _dlat, _olo + _dlon)
     # TOPE DURO de 25 s: si el espejo esta lento, se devuelve vacio y el texto
     # dice las lineas de la parada (mejor eso que 2 minutos de espera).
-    # Tope interno 10 s (antes 25): el endpoint espera a este hilo,
-    # asi que este numero manda. Con 25 el endpoint tardaba 20 s.
-    d = _con_limite(lambda: _overpass_post(_q, timeout=8), 10, None)
+    # Tope interno 20 s: tiene que alcanzar para los 2 intentos (2 x ~7 s).
+    # Con 10 s el reintento del 504 no llegaba a completarse y devolvia vacio.
+    d = _con_limite(lambda: _overpass_post(_q, timeout=9), 20, None)
     if d is None:
         return []
     _orden_tipo = {"subway": 0, "light_rail": 1, "train": 2, "tram": 3, "bus": 4}
@@ -1104,22 +1111,21 @@ def lineas_directas(origen, destino, radio_m=700, limite=6, _forzar=False):
         # Se mandan como maximo 40 (las primeras, que ya vienen ordenadas por
         # tipo: subte/tren antes que colectivo). Las que quedan afuera NO se
         # descartan: se muestran igual (mejor una de mas que ninguna).
-        _ids_rel = [r["id"] for r in _rels if r.get("id")][:40]
-        if _ids_rel:
-            _dlat2 = radio_m / 111000.0
-            _dlon2 = radio_m / (111000.0 * max(0.2, __import__("math").cos(
-                _dla * 0.0174533)))
-            _q2 = ("[out:json][timeout:12];"
-                   "rel(id:%s)->.r;"
-                   "node(r.r)(%.6f,%.6f,%.6f,%.6f);"
-                   "out ids;"
-                   % (",".join(str(i) for i in _ids_rel),
-                      _dla - _dlat2, _dlo - _dlon2,
-                      _dla + _dlat2, _dlo + _dlon2))
-            _d2 = _con_limite(lambda: _overpass_post(_q2, timeout=6), 7, None)
-            for _e in ((_d2 or {}).get("elements") or []):
-                if _e.get("type") == "relation" and _e.get("id"):
-                    _cerca_ids.add(_e["id"])
+        # Se piden las RELACIONES que tienen una parada cerca del destino y se
+        # cruzan con las del origen. Es UNA consulta (4 s medidos) y devuelve
+        # las relaciones directamente, sin mapear nodos a mano.
+        _dlat2 = radio_m / 111000.0
+        _dlon2 = radio_m / (111000.0 * max(0.2, __import__("math").cos(
+            _dla * 0.0174533)))
+        _q2 = ("[out:json][timeout:12];"
+               "node[highway=bus_stop](%.6f,%.6f,%.6f,%.6f)->.pd;"
+               "rel(bn.pd)[route~\"^(bus|tram|light_rail)$\"];"
+               "out ids;"
+               % (_dla - _dlat2, _dlo - _dlon2, _dla + _dlat2, _dlo + _dlon2))
+        _d2 = _con_limite(lambda: _overpass_post(_q2, timeout=12), 14, None)
+        for _e in ((_d2 or {}).get("elements") or []):
+            if _e.get("type") == "relation" and _e.get("id"):
+                _cerca_ids.add(_e["id"])
     for el in _rels:
         t = el.get("tags") or {}
         _num = _lineas_de_relacion(t)
@@ -1354,6 +1360,122 @@ def _con_limite(fn, segundos, defecto=None):
         print("  [mapas] error dentro del limite: %r" % (_caja["e"],))
         return defecto
     return _caja.get("r")
+
+
+def recorridos_varias(lineas, origen, destino, radio_m=900, max_puntos=400):
+    """TRAZA VARIAS LINEAS EN UNA SOLA CONSULTA.
+
+    POR QUE (29/11): `recorrido_linea` hace una consulta pesada por linea
+    (`out geom` de ~130 KB). Con 6 lineas eran 6 x ~20 s = 2 MINUTOS, y el mapa
+    se quedaba "trazando" (Leandro: *"es muy lento cuando hay varias lineas"*).
+    Medido: 3 relaciones en UNA consulta = 11 s y 400 KB, contra 3 x 20 s.
+
+    Devuelve {linea: {puntos, sube, baja, km, rel, nombre}} con las que pudo.
+    """
+    if not (lineas and origen and destino):
+        return {}
+    _res = {}
+    # 1) IDs de relacion de TODAS las lineas en UNA consulta (29/11): antes se
+    #    hacia `_rels_de_linea` por linea = 6 consultas de ~5 s = 30 s solo
+    #    para saber los IDs.
+    _ckr_all = "relsids_all:%.3f,%.3f" % (round(origen["lat"], 3),
+                                          round(origen["lon"], 3))
+    _mapa_ids = _cache_leer(_ckr_all)
+    if not isinstance(_mapa_ids, dict):
+        _ola, _olo = float(origen["lat"]), float(origen["lon"])
+        _rg = 0.12
+        _patron = "|".join("^%s($|[^0-9])" % _l for _l in lineas)
+        _q = ('[out:json][timeout:20];'
+              'rel[route~"^(bus|tram|subway|train|light_rail)$"]'
+              '[ref~"%s"](%.5f,%.5f,%.5f,%.5f);out tags;'
+              % (_patron, _ola - _rg, _olo - _rg, _ola + _rg, _olo + _rg))
+        _d0 = _con_limite(lambda: _overpass_post(_q, timeout=18), 20, None)
+        _mapa_ids = {}
+        for _e in ((_d0 or {}).get("elements") or []):
+            _n = _lineas_de_relacion(_e.get("tags") or {})
+            if _n:
+                _mapa_ids.setdefault(_n, []).append(_e.get("id"))
+        if _mapa_ids:
+            _cache_guardar(_ckr_all, _mapa_ids)
+    _por_linea = {_ln: (_mapa_ids or {}).get(_ln, [])[:2] for _ln in lineas}
+    _por_linea = {k: v for k, v in _por_linea.items() if v}
+    if not _por_linea:
+        return _res
+    # 2) UNA consulta con TODAS las relaciones juntas (tope 24: mas de eso
+    #    pesa demasiado y Overpass corta).
+    _todos = []
+    for _ids in _por_linea.values():
+        _todos.extend(_ids)
+    _todos = list(dict.fromkeys(_todos))[:24]
+    _d = _con_limite(
+        lambda: _overpass_post('[out:json][timeout:20];rel(id:%s);out geom;'
+                               % ",".join(str(i) for i in _todos), timeout=22),
+        24, None)
+    if not _d:
+        return _res
+    # 3) Se procesa cada relacion igual que en `recorrido_linea`.
+    _rel_de = {}
+    for _ln, _ids in _por_linea.items():
+        for _i in _ids:
+            _rel_de[_i] = _ln
+    for rel in (_d.get("elements") or []):
+        _ln = _rel_de.get(rel.get("id"))
+        if not _ln:
+            continue
+        _cand = _armar_recorrido(rel, origen, destino, radio_m, max_puntos)
+        if not _cand:
+            continue
+        # Se queda el MAS CORTO por linea (ramales que dan la vuelta entera).
+        _ant = _res.get(_ln)
+        if _ant is None or _cand["km"] < _ant["km"]:
+            _cand["linea"] = _ln
+            _res[_ln] = _cand
+    return _res
+
+
+def _armar_recorrido(rel, origen, destino, radio_m=900, max_puntos=400):
+    """Arma el trozo de UNA relacion (el cuerpo de `recorrido_linea`)."""
+    _m = rel.get("members") or []
+    pts = []
+    for x in _m:
+        if x.get("type") != "way":
+            continue
+        for p in (x.get("geometry") or []):
+            q = {"lat": p["lat"], "lon": p["lon"]}
+            if not pts or _dist_m(pts[-1], q) > 0.5:
+                pts.append(q)
+    par = [x for x in _m if x.get("type") == "node" and x.get("lat")
+           and x.get("role") in ("stop", "stop_entry_only")]
+    if len(pts) < 20 or len(par) < 4:
+        return None
+    _io = min(range(len(par)), key=lambda i: _dist_m(origen, par[i]))
+    _idd = min(range(len(par)), key=lambda i: _dist_m(destino, par[i]))
+    _d_sub = _dist_m(origen, par[_io])
+    _d_baj = _dist_m(destino, par[_idd])
+    if _io == _idd or _d_sub > radio_m or _d_baj > radio_m:
+        return None
+    _ip = min(range(len(pts)), key=lambda i: _dist_m(par[_io], pts[i]))
+    _fp = min(range(len(pts)), key=lambda i: _dist_m(par[_idd], pts[i]))
+    if _ip == _fp:
+        return None
+    _inv = _ip > _fp
+    trozo = pts[min(_ip, _fp):max(_ip, _fp) + 1]
+    if _inv:
+        trozo = list(reversed(trozo))
+    if len(trozo) > max_puntos:
+        _paso = len(trozo) / float(max_puntos)
+        trozo = [trozo[int(i * _paso)] for i in range(max_puntos - 1)]
+        trozo.append(pts[max(_ip, _fp)])
+    _km = sum(_dist_m(trozo[i], trozo[i + 1])
+              for i in range(len(trozo) - 1)) / 1000.0
+    return {
+        "puntos": [[round(p["lat"], 6), round(p["lon"], 6)] for p in trozo],
+        "sube": _punto_parada(par[_io], _d_sub),
+        "baja": _punto_parada(par[_idd], _d_baj),
+        "km": round(_km, 1),
+        "rel": rel.get("id"),
+        "nombre": ((rel.get("tags") or {}).get("name") or "")[:80],
+    }
 
 
 def recorrido_linea(linea, origen, destino, radio_m=900, max_puntos=400):

@@ -5212,11 +5212,30 @@ class Handler(BaseHTTPRequestHandler):
                             return max(0.0, _q)
 
                         _dbg_t = __import__("time").time()
+                        # NO ESPERAR A OVERPASS (29/11): si no hay lineas en
+                        # cache, se devuelve vacio YA y se calculan atras. El
+                        # mapa muestra los tiempos y las lineas aparecen solas
+                        # en el siguiente reintento (cada 6 s).
+                        # Leandro: *"es muy lento cuando hay varias lineas"*.
                         _dirs = []
-                        if _d3 and _resta() > 2:
-                            _dirs = _mpt._con_limite(
-                                lambda: _mpt.lineas_directas(_o3, _d3),
-                                _resta(), []) or []
+                        _ck_dirs = "directas:700:%.3f,%.3f->%.3f,%.3f" % (
+                            round(_o3["lat"], 3), round(_o3["lon"], 3),
+                            round(_d3["lat"], 3), round(_d3["lon"], 3)
+                        ) if _d3 else ""
+                        _cach = _mpt._cache_leer(_ck_dirs) if _ck_dirs else None
+                        if isinstance(_cach, list) and _cach:
+                            _dirs = _cach
+                        elif _d3:
+                            # Se dispara el calculo atras y se sigue.
+                            import threading as _thd
+
+                            def _calc_dir(_o=_o3, _d=_d3):
+                                try:
+                                    _mpt.lineas_directas(_o, _d)
+                                except Exception:  # noqa: BLE001
+                                    pass
+
+                            _thd.Thread(target=_calc_dir, daemon=True).start()
                         # Las paradas solo si sobra tiempo Y no hay lineas
                         # directas (si hay directas, son relleno).
                         _cerca = []
@@ -5287,18 +5306,25 @@ class Handler(BaseHTTPRequestHandler):
                                 _dirs_faltan = list(_faltan)
 
                                 def _trazar():
+                                    # UNA SOLA CONSULTA PARA TODAS (29/11):
+                                    # antes era un `for` con una consulta
+                                    # pesada por linea -> 6 lineas = 2 minutos
+                                    # (Leandro: *"es muy lento cuando hay
+                                    # varias lineas"*).
                                     _hechos = dict(_guardados or {})
-                                    for _dl in _dirs_faltan:
-                                        try:
-                                            _r = _mpt.recorrido_linea(
-                                                _dl["linea"], _o3, _d3)
-                                        except Exception:  # noqa: BLE001
-                                            _r = None
-                                        if _r:
-                                            _r["linea"] = _dl["linea"]
-                                            _r["tipo"] = _dl["tipo"]
-                                            _r["ramal"] = _dl.get("ramal") or ""
-                                            _hechos[_dl["linea"]] = _r
+                                    try:
+                                        _lote = _mpt.recorridos_varias(
+                                            [_d["linea"] for _d in _dirs_faltan],
+                                            _o3, _d3)
+                                    except Exception as _exl:  # noqa: BLE001
+                                        print("  [recorridos] %r" % (_exl,))
+                                        _lote = {}
+                                    _tipo_de = {_d["linea"]: _d for _d in _dirs}
+                                    for _ln, _r in (_lote or {}).items():
+                                        _dl = _tipo_de.get(_ln) or {}
+                                        _r["tipo"] = _dl.get("tipo") or "bus"
+                                        _r["ramal"] = _dl.get("ramal") or ""
+                                        _hechos[_ln] = _r
                                     if _hechos:
                                         _mpt._cache_guardar(_krec, _hechos)
                                 _thr.Thread(target=_trazar, daemon=True).start()
