@@ -1375,3 +1375,20 @@ Y `pip install pyflakes` funciona en el sandbox.
 **OTRO**: `_dirs` se usaba antes de asignarse (orden invertido de dos
 reemplazos) -> "cannot access local variable '_dirs'". En el endpoint
 `/transporte` el orden es: lineas directas -> alternativas (que las usan).
+
+## MAPA: UNA SOLA ALTERNATIVA DIBUJADA (29/11, arreglado)
+Leandro: *"me muestra el recorrido de una de las lineas en lugar de las
+distintas alternativas"*.
+**CAUSA**: en `/transporte` el trazado en segundo plano estaba guardado por
+`if not _recs:`. Si YA habia UNA ruta en cache, **nunca** se trazaban las
+demas -> quedaba una sola linea PARA SIEMPRE (y el cache lo perpetuaba).
+**ARREGLO**: se calcula `_faltan` (las lineas sin ruta) y el hilo traza SOLO
+esas, partiendo de `_hechos = dict(_guardados)`.
+**REGLA**: cuando algo se cachea por partes, la condicion tiene que ser
+"¿falta ALGO?", nunca "¿no hay NADA?".
+**OTRO BUG**: los chips de linea se pegaban ("19133" = 19 + 133). Con
+`display:inline-block` + `min-width`, el `margin-right` colapsaba. Se arregla
+con contenedor `display:flex; gap:6px` (gap es mas confiable que el margen) y
+borde claro en cada chip.
+**COMO SE VERIFICA**: endpoint -> `recorridos: 2`; navegador (CDP) ->
+`Object.keys(_recCapa).length === 2`.
