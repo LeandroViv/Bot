@@ -5551,7 +5551,8 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as _ed:
                 self._enviar(404, json.dumps({"error": str(_ed)}))
         elif ruta in ("/despertar_sandbox.sh", "/ver_resolver.py",
-                      "/ver_audio_url.py", "/ver_bajar.py"):
+                      "/ver_audio_url.py", "/ver_bajar.py",
+                      "/guardar_github.sh"):
             # Scripts que el CELU (o un cron externo) tiene que poder bajar.
             # Antes solo se servia termux_musica2.sh y los demas daban 404.
             _nom = ruta.lstrip("/")
