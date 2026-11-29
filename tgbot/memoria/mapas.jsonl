@@ -42,3 +42,12 @@
 {"k": "geo:hotel ibis budget madrid calle alcala|madrid, españa", "v": {"lat": 40.4393023, "lon": -3.6268921, "nombre": "ibis budget Madrid Calle Alcalá, 19, Calle de Rufino González, Polígono Industrial Julián Camarillo, Simancas, San Blas - Canillejas, Madrid, Comunidad de Madrid, 28037, España"}, "t": 1795834632.2143044}
 {"k": "ruta:driving:40.4794,-3.5573->40.4393,-3.6269", "v": {"km": 14.4, "min": 28, "resumen": "14.4 km, ~28 min"}, "t": 1795834632.641779}
 {"k": "geo:madrid|madrid, españa", "v": {"lat": 40.416782, "lon": -3.703507, "nombre": "Madrid, Comunidad de Madrid, España"}, "t": 1795840003.1107068}
+{"k": "rev:40.41678,-3.70379", "v": "Barrio de los Austrias, Sol, Centro, Madrid, Comunidad de Madrid, 28013, España", "t": 1795912703.0418673}
+{"k": "dir:40.416775,-3.70379", "v": {"lat": 40.4167668, "lon": -3.7038007, "nombre": "Barrio de los Austrias, Sol, Centro, Madrid, Comunidad de Madrid, 28013, España", "tipo": "pedestrian", "clase": "highway"}, "t": 1795912717.7382014}
+{"k": "dir:aeropuerto de barajas", "v": {"lat": 40.4952269, "lon": -3.5733733, "nombre": "Aeropuerto Adolfo Suárez Madrid-Barajas, Aeropuerto, Barajas, Madrid, Comunidad de Madrid, 28042, España", "tipo": "aerodrome", "clase": "aeroway"}, "t": 1795912718.5642278}
+{"k": "ruta:driving:40.4168,-3.7038->40.4952,-3.5734", "v": {"km": 23.6, "min": 25, "resumen": "23.6 km, ~25 min"}, "t": 1795912718.9913678}
+{"k": "rev:-34.59142,-58.40961", "v": "3092, Güemes, Barrio Norte, Recoleta, Buenos Aires, Comuna 2, Ciudad Autónoma de Buenos Aires, C1425BGS, Argentina", "t": 1795913053.336127}
+{"k": "rev:-34.59145,-58.40960", "v": "3086, Güemes, Barrio Norte, Recoleta, Buenos Aires, Comuna 2, Ciudad Autónoma de Buenos Aires, C1425BGS, Argentina", "t": 1795913201.568327}
+{"k": "dir:-34.5914452,-58.409597", "v": {"lat": -34.5914578, "lon": -58.4095998, "nombre": "3086, Güemes, Barrio Norte, Recoleta, Buenos Aires, Comuna 2, Ciudad Autónoma de Buenos Aires, C1425BGS, Argentina", "tipo": "house", "clase": "place"}, "t": 1795913220.3286061}
+{"k": "dir:parque las heras", "v": {"lat": -34.5839753, "lon": -58.4086342, "nombre": "Parque General Juan Gregorio de Las Heras, Palermo, Buenos Aires, Comuna 14, Ciudad Autónoma de Buenos Aires, Argentina", "tipo": "park", "clase": "leisure"}, "t": 1795913221.2564874}
+{"k": "ruta:driving:-34.5915,-58.4096->-34.5840,-58.4086", "v": {"km": 1.6, "min": 3, "resumen": "1.6 km, ~3 min"}, "t": 1795913221.686699}

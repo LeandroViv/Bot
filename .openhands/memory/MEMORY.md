@@ -635,3 +635,42 @@ pero solo pintaba el punto y mostraba lat/lon crudos (inservible manejando).
 Madrid, 28013, España"* ±15 m y la ruta a Barajas dio **23,6 km / 25 min** con
 la polilinea dibujada. **EL GPS EXIGE HTTPS** (o localhost): las URLs de
 work-1/work-2 ya son https, asi que en el celu anda.
+
+## OIDO: "free li poneme de thrill is gone" (28/11, arreglado)
+Leandro mando `REPRODUCTOR=kreate bash termux_musica2.sh` y al pedir el tema:
+```
+-> free li poneme de thrill is gone de bb king
+   no pude encontrar el tema (¿yt-dlp instalado?)
+```
+Dos problemas DISTINTOS, los dos reales:
+
+### 1) EL MENSAJE MENTIA
+`resolver_id()` necesita `ver_resolver.py` **al lado del script** (o en `$HOME`).
+Si falta, devuelve "" y el log culpaba a **yt-dlp**, que Leandro SI tenia.
+Ahora `reproducir_kreate()` diagnostica de verdad: si falta `ver_resolver.py` lo
+dice con el `curl` exacto para bajarlo; si falta python3, lo dice; y solo si
+estan los dos avisa que "el buscador no devolvio nada".
+
+### 2) LA BASURA DEL OIDO
+El ASR pego `"free li "` ADELANTE del verbo. `corregir_temas.py`:
+- **`_limpiar_prefijo()`**: si el verbo ("poneme", "tocá"...) aparece CORRIDO
+  (no al principio), se tira todo lo de antes.
+- **`_sacar_muletilla()`**: quita el verbo y el conector del principio
+  ("poneme de thrill is gone" -> "thrill is gone"), porque la orden no es parte
+  del titulo y hacia fallar la busqueda.
+- **OJO, dos trampas medidas**: (a) `_VERBOS_MUSICA` se recorre **del mas largo
+  al mas corto** y exigiendo palabra completa, si no "poneme un blues" salia
+  "me un blues" (`pone ` matcheaba antes que `poneme`); (b) la regla
+  `("the thrill is", "thrill is gone")` **rompia el caso correcto** "the thrill
+  is gone" -> "thrill is gone gone": se saco y se agrego un colapso de
+  `gone gone`.
+
+### 3) LA IA CON ACCESO A WEB (pedido de Leandro)
+*"Es the thrill is gone, tiene que tener acceso web para darse cuenta"*.
+`corregir_con_ia()`: si el diccionario NO reconocio nada, busca en la web
+(`cerebro.buscar_web`) y le pide al modelo SOLO el titulo real (responde `NADA`
+si no esta seguro). Se usa solo como respaldo, para no gastar un pedido por tema.
+**VERIFICADO**: `boemian rapsodi de queen` -> **Bohemian Rhapsody — Queen**;
+`the streele is gone bb king` -> **The Thrill Is Gone — B.B. King**.
+Resultado de punta a punta: `free li poneme de thrill is gone de bb king` ->
+consulta **`thrill is gone de bb king`**.

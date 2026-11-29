@@ -318,3 +318,9 @@
 - Explora aplicaciones fintech locales para simplificar tus finanzas diarias.
 - Investiga las tendencias de IA y Blockchain en salud o energía para ver cómo te benefician personalmente.
 - No tomes decisiones financieras grandes sin investigar la estabilidad del sector, considerando la volatilidad reportada.
+
+## [Tecnologia y Software] Consejos sobre inteligencia artificial aplicada al trabajo cotidiano (2026-11-29)
+- El 67% de los trabajadores en España ya utiliza IA en tareas diarias (Oct 13, 2026)
+- La adopción de IA requiere replantear procesos de trabajo y capacidades profesionales
+- Enfocarse en el "cómo usar" la IA para mejorar el trabajo, no solo en si usarla
+- Consultar guías prácticas (ej. 12 Consejos) para potenciar la carrera con IA (Sep 21, 2025)

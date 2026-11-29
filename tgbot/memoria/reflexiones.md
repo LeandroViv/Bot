@@ -143,3 +143,9 @@
 
 ## 2026-11-28 13:31
 - Vera menciona eventos específicos en Edimburgo para noviembre de 2026 (ej: Edinburgh Zoo Giant Lanterns).
+
+## 2026-11-29 00:04
+- Los platos típicos de Madrid que ya se han identificado son cocido madrileño, callos, bocadillo de calamares, huevos rotos, gallinejas y churros.
+
+## 2026-11-29 00:34
+- Vera tiene un número específico de temas estudiados (25) y departamentos (12) en la "universidad de goldfish".

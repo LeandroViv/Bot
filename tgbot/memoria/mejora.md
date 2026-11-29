@@ -383,3 +383,35 @@
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Explora aplicaciones fintech locales para simplificar tus finanzas diarias.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Investiga las tendencias de IA y Blockchain en salud o energía para ver cómo te benefician personalmente.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) No tomes decisiones financieras grandes sin investigar la estabilidad del sector, considerando la volatilidad reportada.
+
+## 2026-11-29 00:06
+- (Universidad/Tecnologia y Software: Consejos sobre inteligencia artificial aplicada al trabajo cotidiano) El 67% de los trabajadores en España ya utiliza IA en tareas diarias (Oct 13, 2026)
+- (Universidad/Tecnologia y Software: Consejos sobre inteligencia artificial aplicada al trabajo cotidiano) La adopción de IA requiere replantear procesos de trabajo y capacidades profesionales
+- (Universidad/Tecnologia y Software: Consejos sobre inteligencia artificial aplicada al trabajo cotidiano) Enfocarse en el "cómo usar" la IA para mejorar el trabajo, no solo en si usarla
+- (Universidad/Tecnologia y Software: Consejos sobre inteligencia artificial aplicada al trabajo cotidiano) Consultar guías prácticas (ej. 12 Consejos) para potenciar la carrera con IA (Sep 21, 2025)
+
+## 2026-11-29 00:45
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'onda', 'qe', 'te'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'me', 'char'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'te', 'char', 'escu'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'char' (201.2Hz), 'escu' (199.1Hz), 'onda' (145.6Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'qe' (100.9Hz), 'me' (128.4Hz)
+
+## 2026-11-29 00:45
+- (Mi voz/palabra) Digo mas FUERTE: 'escuchar', 'qué', 'onda'
+- (Mi voz/palabra) Digo mas RAPIDO: 'qué', 'onda', 'escuchar'
+- (Mi voz/palabra) Digo mas AGUDO: 'onda' (143.9Hz), 'escuchar' (109.5Hz), 'qué' (104.5Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-19.0 dB, ritmo ~0.71 sil/seg, f0 ~124.0 Hz
+
+## 2026-11-29 00:45
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'escu', 'me', 'char'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'char', 'escu', 'me'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'me', 'escu'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'char' (201.2Hz), 'escu' (199.1Hz), 'me' (128.4Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'me' (128.4Hz), 'escu' (199.1Hz)
+
+## 2026-11-29 00:45
+- (Mi voz/palabra) Digo mas FUERTE: 'escuchar'
+- (Mi voz/palabra) Digo mas BAJO: 'escuchar'
+- (Mi voz/palabra) Digo mas RAPIDO: 'escuchar'
+- (Mi voz/palabra) Digo mas AGUDO: 'escuchar' (109.5Hz)

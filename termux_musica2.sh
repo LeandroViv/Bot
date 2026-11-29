@@ -627,7 +627,25 @@ reproducir_kreate() {
     return 1
   }
   VID="$(resolver_id "$CONSULTA")"
-  [ -z "$VID" ] && { log "   no encontre el tema"; return 1; }
+  if [ -z "$VID" ]; then
+    # NO culpar a yt-dlp sin mirar: el fallo real (28/11) fue que faltaba
+    # `ver_resolver.py` al lado del script, y el mensaje decia "¿yt-dlp
+    # instalado?" mandando a Leandro a revisar algo que SI tenia.
+    _dir_s="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+    if [ ! -f "$_dir_s/ver_resolver.py" ] && [ ! -f "$HOME/ver_resolver.py" ]; then
+      log "   FALTA ver_resolver.py (el buscador de temas)"
+      log "   bajalo: curl -sL $SERVER/ver_resolver.py -o $HOME/ver_resolver.py"
+      reportar abrir 0 "falta ver_resolver.py"
+    elif ! command -v python3 >/dev/null 2>&1; then
+      log "   falta python3 (pkg install python)"
+      reportar abrir 0 "falta python3"
+    else
+      log "   el buscador no devolvio nada para: $CONSULTA"
+      log "   (puede ser que la red del celu no llegue a YouTube)"
+      reportar abrir 0 "sin resultado para la busqueda"
+    fi
+    return 1
+  fi
   log "   id: $VID (Kreate)"
   reportar id 1 "$VID"
 
