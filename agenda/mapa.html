@@ -6,22 +6,39 @@
 <title>Mapa de Vera</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,sans-serif;background:#181818;color:#eee}
-  #map{position:absolute;inset:0}
-  #barra{position:absolute;z-index:1000;left:0;right:0;top:0;padding:10px;background:rgba(24,24,24,.94);
-         border-bottom:1px solid #333;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,sans-serif;background:#181818;color:#eee;
+            overflow:hidden}
+  /* LAYOUT: flex en columna. La barra ARRIBA ocupa lo suyo y el mapa el RESTO.
+     Antes el mapa era `position:absolute;inset:0` y la barra flotaba encima:
+     te tapaba el buscador Y el mapa por debajo (Leandro: "el navegador me tapa
+     el mapa"). Ahora no se superponen nunca. */
+  body{display:flex;flex-direction:column}
+  /* ORDEN EXPLICITO: barra ARRIBA, mapa DEBAJO. En el HTML el #map esta primero;
+     sin `order` el flex lo ponia arriba y la barra abajo (tapia el mapa). */
+  #barra{order:0} #map{order:1}
+  #map{position:relative;flex:1 1 auto;min-height:0}
+  #barra{position:relative;z-index:1000;width:100%;padding:8px;background:#181818;
+         border-bottom:1px solid #333;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+         flex:0 0 auto}
   #barra input{flex:1;min-width:180px;padding:9px 12px;border-radius:9px;border:1px solid #444;
                background:#252525;color:#eee;font-size:15px}
   #barra button{padding:9px 14px;border-radius:9px;border:0;background:#cfb755;color:#1a1a1a;
                 font-weight:600;font-size:15px;cursor:pointer}
   #barra button.sec{background:#333;color:#ddd}
-  #info{position:absolute;z-index:1000;left:10px;bottom:10px;right:10px;max-width:520px;
-        background:rgba(24,24,24,.96);border:1px solid #333;border-radius:12px;padding:12px 14px;
-        font-size:14px;line-height:1.45;display:none}
+  #info{position:absolute;z-index:1000;left:8px;bottom:8px;right:8px;max-width:520px;
+        max-height:38vh;overflow-y:auto;
+        background:rgba(24,24,24,.96);border:1px solid #333;border-radius:12px;padding:10px 12px;
+        font-size:13.5px;line-height:1.4;display:none;
+        -webkit-overflow-scrolling:touch}
   #info b{color:#cfb755}
   .chip{display:inline-block;background:#2a2a2a;border:1px solid #3a3a3a;border-radius:999px;
         padding:4px 10px;margin:3px 4px 0 0;font-size:13px;cursor:pointer}
   .chip:hover{background:#333}
+  /* Capa de GIRO: es la que rota. Leaflet no la toca, por eso el zoom no
+     parpadea. `overflow:hidden` en #map evita que se vean las esquinas. */
+  #map{overflow:hidden}
+  #giroCapa{position:absolute;inset:0;transform-origin:50% 50%;
+            transition:transform .18s ease-out}
 </style>
 </head>
 <body>
@@ -46,7 +63,19 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const map = L.map('map', {zoomControl:true}).setView([-31.42,-64.18], 12);
+// OJO: `params` va PRIMERO. Estaba definido al final del script, pero `buscar()`
+// lo usa; con un `const` mas abajo, llamar a buscar() antes daba ReferenceError
+// (temporal dead zone) y la ruta NO se dibujaba ("se tienen que dibujar las
+// lineas").
+const params = new URLSearchParams(location.search);
+
+// La capa de giro ENVUELVE al mapa. Se crea antes que Leaflet para que el
+// mapa viva adentro y la rotacion no toque los transforms de Leaflet.
+const _capaGiro = document.createElement('div');
+_capaGiro.id = 'giroCapa';
+const _contMapa = document.getElementById('map');
+_contMapa.appendChild(_capaGiro);
+const map = L.map(_capaGiro, {zoomControl:true}).setView([-31.42,-64.18], 12);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© OpenStreetMap'
 }).addTo(map);
@@ -250,17 +279,21 @@ function _streetView(lat, lon, nombre) {
 // Botones ⟲ / ⟳ y "volver al norte".
 let _giro = 0;   // grados
 
-function _aplicarGiro() {
-  const c = document.querySelector('.leaflet-map-pane');
-  if (c) {
-    // El mapa de Leaflet se rota entero; los marcadores se contra-rotan.
-    c.style.transform = 'rotate(' + _giro + 'deg)';
-    c.style.transformOrigin = '50% 50%';
-  }
-  // Cada marcador/popup se endereza para que se lea bien.
+// POR QUE ASI (fallo real 28/11: *"el zoom me parpadea"*): yo rotaba
+// `.leaflet-map-pane` con `transform: rotate()`. Leaflet USA ese mismo
+// `transform` para posicionar el pane al hacer zoom -> las dos escrituras se
+// peleaban y el mapa parpadeaba en cada zoom. Ahora la rotacion va en un
+// contenedor PROPIO (`#giroCapa`) que Leaflet no toca, y el pane de Leaflet se
+// queda con su transform intacto.
+function _giroAplicar() {
+  const g = document.getElementById('giroCapa');
+  if (!g) return;
+  g.style.transform = _giro ? 'rotate(' + _giro + 'deg)' : '';
+  // Los marcadores y popups se contra-rotan para que se lean derechos.
   document.querySelectorAll('.leaflet-marker-icon, .leaflet-popup').forEach(el => {
-    el.style.transform = (el.style.transform || '').replace(/\s*rotate\(-?[\d.]+deg\)/g, '')
-      + ' rotate(' + (-_giro) + 'deg)';
+    el.style.transform = (el.style.transform || '')
+      .replace(/\s*rotate\(-?[\d.]+deg\)/g, '') +
+      (_giro ? ' rotate(' + (-_giro) + 'deg)' : '');
   });
   const lbl = document.getElementById('giroLbl');
   if (lbl) lbl.textContent = _giro ? (_giro + '°') : 'N';
@@ -269,9 +302,9 @@ function _aplicarGiro() {
 function _girar(delta) {
   _giro = (_giro + delta) % 360;
   if (_giro < 0) _giro += 360;
-  _aplicarGiro();
+  _giroAplicar();
 }
-function _volverNorte() { _giro = 0; _aplicarGiro(); }
+function _volverNorte() { _giro = 0; _giroAplicar(); }
 
 // Botones en la barra.
 const _btnGi = document.createElement('button');
@@ -292,8 +325,8 @@ _btnUp.title = 'Volver al norte';
 _btnUp.style.cssText = 'background:#333;color:#ddd;border:0;border-radius:9px;' +
   'padding:9px 10px;font-size:13px;font-weight:700;min-width:44px';
 _btnUp.onclick = _volverNorte;
-const _barra = document.getElementById('barra');
-_barra.appendChild(_btnGi); _barra.appendChild(_btnUp); _barra.appendChild(_btnGd);
+const _barraG = document.getElementById('barra');
+_barraG.appendChild(_btnGi); _barraG.appendChild(_btnUp); _barraG.appendChild(_btnGd);
 
 // Gesto de dos dedos para girar (como Google Maps).
 let _rot0 = 0, _giro0 = 0;
@@ -310,7 +343,7 @@ _mapEl.addEventListener('touchmove', (e) => {
     const [a, b] = e.touches;
     const ang = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) * 180 / Math.PI;
     _giro = _giro0 + (ang - _rot0);
-    _aplicarGiro();
+    _giroAplicar();
   }
 }, {passive: true});
 
@@ -697,7 +730,6 @@ _btnNav.onclick = () => navegar();
 document.getElementById('barra').appendChild(_btnNav);
 
 // Si viene con ?q=... se busca solo (util para abrir desde un mensaje)
-const params = new URLSearchParams(location.search);
 if(params.get('q')){ document.getElementById('q').value = params.get('q'); buscar(); }
 </script>
 </body>

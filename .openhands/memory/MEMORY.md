@@ -761,3 +761,34 @@ Arreglos en `mapas.py`:
   y dice "te desviaste, te busco otro camino".
 - La PWA reporta la ubicacion a `GET /ubicacion?lat=&lon=` cada 2 min (asi
   "llevame a X" por voz sabe de donde salir).
+
+## MAPA: BARRA TAPA, LINEAS NO SE DIBUJAN, ZOOM PARPADEA (28/11)
+Tres quejas de Leandro, tres causas distintas, las tres medidas:
+
+### 1) "EL NAVEGADOR ME TAPA EL MAPA"
+`#map` era `position:absolute;inset:0` y `#barra` flotaba ENCIMA con
+`position:absolute;top:0`. La barra tapaba el buscador y el mapa de abajo.
+**ARREGLO**: layout flexible. `body{display:flex;flex-direction:column}`,
+`#barra` con `flex:0 0 auto` y `#map` con `flex:1 1 auto`.
+**TRAMPA**: en el HTML el `#map` esta ANTES que `#barra`, asi que el flex ponia
+el MAPA arriba y la barra abajo -> hacia falta **`order`** explicito
+(`#barra{order:0} #map{order:1}`). Medido: barra 139px, mapa empieza en y=139 y
+mide 761 (antes `top:0` = tapado).
+Tambien `#info` tenia `max-height` sin tope: ahora `max-height:38vh` + scroll.
+
+### 2) "SE TIENEN QUE DIBUJAR LAS LINEAS"
+`buscar()` usa `params` (las coordenadas del link), pero `const params` estaba
+definido **al final** del script. Al abrir `mapa.html?q=...` se llamaba a
+`buscar()` ANTES de la declaracion -> **ReferenceError por temporal dead zone**
+y la ruta nunca se dibujaba. Se movio `const params` al principio.
+Verificado: 3 `path.leaflet-interactive` y el mapa se ve (13 colores, 8 con
+colores de OpenStreetMap).
+
+### 3) "EL ZOOM ME PARPADEA"
+La rotacion escribia `transform: rotate()` sobre **`.leaflet-map-pane`**, que es
+el MISMO elemento cuyo `transform` usa Leaflet para posicionar al zoomear: las
+dos escrituras se peleaban. **ARREGLO**: un contenedor PROPIO (`#giroCapa`,
+`position:absolute;inset:0`) envuelve al mapa; se rota ESE y el pane de Leaflet
+queda intacto. Medido: pane `translate3d(0px,0px,0px)` antes y despues del zoom,
+y la capa de giro conserva `rotate(30deg)` incluso zoomeando con giro activo.
+`#map{overflow:hidden}` para que no se vean las esquinas al rotar.
