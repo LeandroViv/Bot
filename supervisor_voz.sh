@@ -21,6 +21,14 @@ if [ -f /workspace/.env.voz ]; then
   set +a
 fi
 
+# KEY DEL AGENTE: la session_api_key CAMBIA cuando el sandbox se recicla y el
+# agente empieza a dar 401 (la charla se queda muda). Se renueva sola aca, en
+# CADA vuelta del supervisor, asi tambien se arregla si se recicla mientras
+# corre. Si la key actual anda, el script no hace nada.
+if [ -f /workspace/renovar_key.sh ]; then
+  bash /workspace/renovar_key.sh >> "$LOG" 2>&1 || true
+fi
+
 # Reinstala las dependencias que el reciclado se lleva (una vez por arranque).
 # Si no, el server muere al iniciar y el supervisor reiniciaria en loop.
 python3 -c "import piper" 2>/dev/null || pip install --quiet piper-tts >> "$LOG" 2>&1

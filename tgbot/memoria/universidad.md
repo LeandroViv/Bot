@@ -324,3 +324,20 @@
 - La adopción de IA requiere replantear procesos de trabajo y capacidades profesionales
 - Enfocarse en el "cómo usar" la IA para mejorar el trabajo, no solo en si usarla
 - Consultar guías prácticas (ej. 12 Consejos) para potenciar la carrera con IA (Sep 21, 2025)
+
+## [Economia y Finanzas] inflacion y precios (2026-11-29)
+- La inflación es el aumento sostenido de precios que disminuye el poder adquisitivo.
+- Se utilizan índices como IPC, INPC e IAPC para medir la inflación y el costo de vida.
+- El deflactor del PIB es uno de los indicadores utilizados para medir la inflación.
+- Las tasas globales de inflación se reportan por el Fondo Monetario Internacional (FMI).
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla (2026-11-29)
+- TTS neuronal utiliza deep learning y NLP para voces realistas.
+- Aplicaciones de voz incluyen accesibilidad, asistentes y educación.
+- Tendencias NLP incluyen avances y herramientas clave proyectadas para 2025.
+- La transformación humano-máquina se ve impulsada por tecnologías de voz y NLP (UDAX, 2022).
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla (2026-11-29)
+- Experimenta con herramientas de síntesis de voz neuronal gratuitas para probar la naturalidad en tareas cotidianas.
+- Identifica una necesidad local (accesibilidad, educación) en tu entorno rioplatense donde la voz pueda ayudar y busca soluciones sencillas.
+- Mantente actualizado revisando informes de tendencias de NLP proyectadas para 2025 en plataformas tecnológicas relevantes.

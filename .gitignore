@@ -16,3 +16,9 @@ apk/*.apk
 
 # estado de la conversacion del agente (rota sola; es de ESTE sandbox)
 tgbot/memoria/agente_conv.json
+
+# BINARIOS PESADOS: no van a git (6.9 GB el modelo, 360 MB la APK de escritorio).
+# Se bajan/instalan aparte: `ollama pull` y el release de RiPlay.
+ollama2/
+apk/*.AppImage
+apk/*.apk

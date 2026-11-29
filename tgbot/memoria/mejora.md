@@ -415,3 +415,33 @@
 - (Mi voz/palabra) Digo mas BAJO: 'escuchar'
 - (Mi voz/palabra) Digo mas RAPIDO: 'escuchar'
 - (Mi voz/palabra) Digo mas AGUDO: 'escuchar' (109.5Hz)
+
+## 2026-11-29 02:25
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'en', 'ca', 'ste'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'en', 'ca'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'en', 'de', 'bu'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'ste', 'nse'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'pla' (171.2Hz), 'no' (156.9Hz), 'te' (147.2Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'nse' (68.2Hz), 'bu' (69.4Hz)
+
+## 2026-11-29 02:25
+- (Mi voz/palabra) Digo mas FUERTE: 'en', 'buenos', 'rioplatense'
+- (Mi voz/palabra) Digo mas BAJO: 'castellano', 'aires'
+- (Mi voz/palabra) Digo mas RAPIDO: 'en', 'castellano', 'rioplatense'
+- (Mi voz/palabra) Digo mas AGUDO: 'rioplatense' (128.2Hz), 'en' (117.7Hz), 'castellano' (100.6Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-28.6 dB, ritmo ~8.64 sil/seg, f0 ~65.6 Hz
+
+## 2026-11-29 09:26
+- (Universidad/Economia y Finanzas: inflacion y precios) La inflación es el aumento sostenido de precios que disminuye el poder adquisitivo.
+- (Universidad/Economia y Finanzas: inflacion y precios) Se utilizan índices como IPC, INPC e IAPC para medir la inflación y el costo de vida.
+- (Universidad/Economia y Finanzas: inflacion y precios) El deflactor del PIB es uno de los indicadores utilizados para medir la inflación.
+- (Universidad/Economia y Finanzas: inflacion y precios) Las tasas globales de inflación se reportan por el Fondo Monetario Internacional (FMI).
+
+## 2026-11-29 13:13
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) TTS neuronal utiliza deep learning y NLP para voces realistas.
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Aplicaciones de voz incluyen accesibilidad, asistentes y educación.
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Tendencias NLP incluyen avances y herramientas clave proyectadas para 2025.
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) La transformación humano-máquina se ve impulsada por tecnologías de voz y NLP (UDAX, 2022).
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Experimenta con herramientas de síntesis de voz neuronal gratuitas para probar la naturalidad en tareas cotidianas.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Identifica una necesidad local (accesibilidad, educación) en tu entorno rioplatense donde la voz pueda ayudar y busca soluciones sencillas.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Mantente actualizado revisando informes de tendencias de NLP proyectadas para 2025 en plataformas tecnológicas relevantes.

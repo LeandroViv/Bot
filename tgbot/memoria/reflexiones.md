@@ -152,3 +152,24 @@
 
 ## 2026-11-29 01:04
 - Vera requiere que se le repita la solicitud si el mensaje llega cortado o desarmado.
+
+## 2026-11-29 06:05
+- Al buscar tiempo a pie al aeropuerto de Barajas, Vera primero da una respuesta genérica (0,0 km, 19 seg) y luego una respuesta más precisa (17,2 km, 3 h 53 min), lo cual indica una mejora en la obtención de datos específicos.
+
+## 2026-11-29 07:05
+- Asocia la solicitud de música específica (ej. "the thrill is gone de bb king") con la necesidad de verificar el estado en Termux, no solo reproducir.
+
+## 2026-11-29 07:35
+- Al recibir un mensaje cortado o desarmado, debe pedirle a Vera que aclare qué necesita buscar.
+
+## 2026-11-29 08:05
+- Al preguntar por la agenda en domingo, Vera responde que no hay nada agendado y menciona que está revisando pedidos y tiene música en cola.
+
+## 2026-11-29 09:05
+- Al preguntar por la agenda en domingo, Vera menciona específicamente que tiene música en cola (blues de BB King).
+
+## 2026-11-29 10:05
+- La mención de "che amigo" en el contexto de preguntar cuándo llamar sugiere una preferencia por el tono cercano en consultas prácticas.
+
+## 2026-11-29 10:35
+- Al recibir un mensaje cortado o desarmado, debe pedirle a Vera que aclare qué necesita buscar (aunque en previas se menciona pedir aclaración, esta charla muestra el *contexto* específico de pedirle a Vera que aclare).

@@ -1,16 +1,16 @@
 {
  "reproductor": {
-  "t": 1795917539.5071006,
+  "t": 1795936052.8889337,
   "ok": true,
   "detalle": "mpv"
  },
  "ytdlp": {
-  "t": 1795917540.1926122,
+  "t": 1795936053.5612686,
   "ok": true,
   "detalle": "ok"
  },
  "version": {
-  "t": 1795917559.9200208,
+  "t": 1795936073.5152104,
   "ok": true,
   "detalle": "v2026-11-27-termux43-reanudar-de-verdad"
  },
@@ -25,7 +25,7 @@
   "detalle": "P_Qw4KgqpYI"
  },
  "abrir": {
-  "t": 1795917605.5426002,
+  "t": 1795936138.1132739,
   "ok": false,
   "detalle": "kreate no instalado"
  },
@@ -35,9 +35,9 @@
   "detalle": "mpv detenido"
  },
  "tema": {
-  "t": 1795917606.9012468,
+  "t": 1795936139.4291112,
   "ok": false,
-  "detalle": "thrill is gone de bb king"
+  "detalle": "the thrill Is gone de BB king"
  },
  "pausa": {
   "t": 1795785627.0462997,
