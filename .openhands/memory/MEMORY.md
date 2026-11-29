@@ -1280,3 +1280,32 @@ entradas viejas de `tgbot/memoria/mapas.jsonl`.
 **SIN CRUCE**: Aeroparque no tiene esquina (una sola avenida) -> se devuelve
 "sobre Av. Costanera Rafael Obligado", que ES la ubicación. No inventar cruce.
 **CAMPO**: `donde` = lo que se muestra (esquina > nombre de parada > metros).
+
+## MAPA POR ESCRITO + LA IA PARTE LA FRASE (29/11)
+Leandro: *"el mapa se tiene que poder llamar por escrito"* y *"la ia tiene que
+darse cuenta en lugar de talarme las frases"*.
+**TRIGGERS** (`_pide_ver_mapa` en `voz/servidor.py`): ahora abren el mapa
+"mapa" solo, "mapa de X a Y", "abrime el plano", "mostrame como llegar",
+"como llego/que colectivo/qué bondi/cómo viajo", "necesito el mapa".
+Se normaliza SIN ACENTOS (NFD) para que "abrí"/"abri" sean iguales.
+**LA LISTA NO ALCANZABA**: `CONOCIDOS` tiene 9 claves (aeropuerto, centro,
+ezeiza, terminal...). "obelisco", "palermo", "retiro" NO estaban. Ahora
+`_partir_con_ia()` le pide al modelo **CHICO** (`qwen2.5:0.5b`) que devuelva
+`ORIGEN=<lugar>|DESTINO=<lugar>` y despues geocodifica.
+**TRAMPAS QUE COSTARON TIEMPO (todas medidas)**:
+1. `_marca_antes_de` comparaba sufijos CON espacios (" a ") contra texto con
+   `rstrip` -> nunca matcheaba. Hay que comparar por PALABRA.
+2. "Obelisco" a secas geocodifica a **VERONA, ITALIA**. La ciudad va PRIMERO
+   en la consulta (`"X, Buenos Aires, Argentina"`), no despues.
+3. **`egm._llm` CACHEA** por (sistema, user): devolvia respuestas de OTRA
+   consulta. Para extraer datos de UNA frase, ir DIRECTO a Ollama
+   (`127.0.0.1:11434/v1/chat/completions`).
+4. Un prompt con ejemplos literales hace que el modelo los **COPIE**
+   ("de retiro a ezeiza" -> Obelisco/Aeroparque). Sin ejemplos.
+5. Nunca cachear un resultado VACIO del modelo: deja ese pedido roto para
+   siempre.
+6. El modelo grande (llama3.2:3b) inventa lugares; el chico acierta mas.
+7. No sacar el articulo: "la plata" es el nombre de la ciudad.
+**MEDIDO**: obelisco->aeroparque 6.6 km; retiro->ezeiza 33.5 km;
+palermo->aeroparque 4.9 km; "como llego al aeroparque" muestra solo el punto
+(sin inventar origen). Probado por HTTP `POST /texto`.
