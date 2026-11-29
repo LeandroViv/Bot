@@ -401,6 +401,75 @@ listar_apps_audio() {
 
 # Manda el archivo a Kreate con el intent VIEW. Usa el content:// de MediaStore
 # (con file:// Android 7+ tira FileUriExposedException).
+# ---------- KREATE: ABRIR POR URL (SIN TERMUX-API) ----------
+# POR QUE (fallo real 28/11): con el intent de ARCHIVO, si falta termux-api el
+# content:// queda sin el ID (`content://media/external/audio/media`) y apunta a
+# la COLECCION, no al tema -> Kreate abre pero no reproduce NADA. Leandro:
+# *"Kreate falla en abrir"*.
+# SOLUCION SIN TERMUX-API: el propio CELU sirve el archivo por HTTP en
+# 127.0.0.1 y se le pasa a Kreate una URL (http://127.0.0.1:PORT/tema.m4a).
+# Cualquier app que acepte audio/* lo abre por URL sin necesitar MediaStore.
+KREATE_HTTP_PORT="${KREATE_HTTP_PORT:-8899}"
+KREATE_HTTP_PID=""
+
+_kreate_http_arrancar() {
+  # Levanta un servidor HTTP minimo (python) sirviendo la carpeta de musica.
+  # Se guarda el PID en un archivo: el vigilante corre en un subshell.
+  _pf="$HOME/.vera_kreate_http.pid"
+  if [ -f "$_pf" ]; then
+    _old=$(cat "$_pf" 2>/dev/null)
+    if [ -n "$_old" ] && kill -0 "$_old" 2>/dev/null; then
+      KREATE_HTTP_PID="$_old"; return 0
+    fi
+  fi
+  _dir="$(carpeta_publica)"
+  [ -z "$_dir" ] && return 1
+  command -v python3 >/dev/null 2>&1 || return 1
+  nohup python3 -m http.server "$KREATE_HTTP_PORT" --bind 127.0.0.1 \
+        --directory "$_dir" >"$HOME/kreate_http.log" 2>&1 &
+  _new=$!
+  echo "$_new" > "$_pf"
+  KREATE_HTTP_PID="$_new"
+  sleep 1
+  # Verificar que responda de verdad.
+  if timeout 4 python3 -c "import urllib.request,sys;urllib.request.urlopen('http://127.0.0.1:$KREATE_HTTP_PORT/',timeout=3)" 2>/dev/null; then
+    log "   servidor local de musica: 127.0.0.1:$KREATE_HTTP_PORT"
+    return 0
+  fi
+  log "   el servidor local no respondio"
+  return 1
+}
+
+kreate_abrir_url() {
+  # Abre el tema en Kreate POR URL (no necesita MediaStore ni termux-api).
+  _arch="$1"
+  _pk="$(_kreate_pkg)" || { log "   Kreate no esta instalado"; return 1; }
+  [ -s "$_arch" ] || { log "   no existe el archivo"; return 1; }
+  _nombre="$(basename "$_arch")"
+  _url="http://127.0.0.1:$KREATE_HTTP_PORT/$(python3 -c "
+import urllib.parse,sys
+print(urllib.parse.quote(sys.argv[1]))
+" "$_nombre" 2>/dev/null)"
+  [ -z "$_url" ] && _url="http://127.0.0.1:$KREATE_HTTP_PORT/$_nombre"
+  log "   abriendo por URL: $_url"
+  # SIN `-t`: el filtro por mimeType puede descartar el intent (ya nos paso con
+  # RiPlay). `-p` alcanza para dirigirlo a Kreate.
+  timeout 10 am start -a android.intent.action.VIEW -d "$_url" -p "$_pk" \
+    >/dev/null 2>&1
+  sleep 4
+  # PLAY de refuerzo (Android no hace autoplay desde un intent).
+  _reanudar_riplay "$_pk"
+  sleep 2
+  _est="$(timeout 6 dumpsys media_session 2>/dev/null | grep -A 2 "$_pk" \
+          | grep -oE 'state=[0-9]+' | head -1)"
+  case "$_est" in
+    state=3) log "   Kreate reproduciendo (confirmado)"; return 0 ;;
+    state=*) log "   Kreate abierto pero en pausa ($_est)"; return 1 ;;
+  esac
+  log "   Kreate abierto (no pude confirmar el estado)"
+  return 0
+}
+
 kreate_abrir() {
   _arch="$1"
   _pk="$(_kreate_pkg)" || { log "   Kreate no esta instalado"; return 1; }
@@ -410,12 +479,23 @@ kreate_abrir() {
     _uri="$(timeout 6 termux-media-scan -l "$_arch" 2>/dev/null | grep -oE 'content://[^ ]+' | head -1)"
   fi
   if [ -z "$_uri" ]; then
-    # Sin termux-api: se indexa con el broadcast y se arma el URI por nombre.
+    # SIN termux-api NO se puede armar el content:// del archivo (el generico
+    # apunta a la coleccion y Kreate no reproduce nada). Se usa la via URL, que
+    # no necesita MediaStore.
+    log "   sin termux-api: uso la via URL (no necesita MediaStore)"
     indexar "$_arch" >/dev/null 2>&1
-    _n="$(basename "$_arch")"
-    _uri="content://media/external/audio/media"
-    log "   OJO: sin termux-api no puedo dar el content:// exacto; abro la app"
+    if _kreate_http_arrancar; then
+      kreate_abrir_url "$_arch"
+      return $?
+    fi
+    log "   no pude levantar el servidor local; abro la app igual"
+    _uri=""
   fi
+  [ -z "$_uri" ] && {
+    timeout 6 monkey -p "$_pk" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    log "   abri Kreate (sin archivo): elegi el tema a mano"
+    return 1
+  }
   log "   abriendo en Kreate ($_pk)..."
   # 1) INTENT con el archivo (esto es lo que hace el autoplay REAL).
   timeout 8 am start -a android.intent.action.VIEW -d "$_uri" \

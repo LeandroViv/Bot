@@ -808,3 +808,27 @@ y **cualquier filtro tiene que estar en LOS TRES**. Ya paso con el mapa y con
 esto: se arregla uno y queda otro sin el gate.
 **COMO SE DESCARTA QUE ESTA CAIDO**: mirar procesos + `/salud` local + las URLs
 PUBLICAS (work-1/work-2) + una respuesta real. Los cuatro dieron 200 aca.
+
+## KREATE "FALLA EN ABRIR": CONTENT:// SIN ID -> VIA URL (28/11)
+Leandro: *"Kreate falla en abrir testealo con un tema y que arranque. Si hay
+manera de saltear termux mejor"*.
+**CAUSA EXACTA**: `kreate_abrir()` armaba el intent con
+`content://media/external/audio/media` **SIN EL ID del archivo** cuando no esta
+`termux-media-scan`. Ese URI apunta a la **COLECCION** de MediaStore, no al tema:
+Kreate abre pero NO reproduce nada. No es que "no abra": abre vacio.
+**SOLUCION SIN TERMUX-API** (lo que pidio): el propio CELU sirve el archivo por
+HTTP en `127.0.0.1` y se le pasa a Kreate una **URL**:
+- `_kreate_http_arrancar()`: `python3 -m http.server 8899 --bind 127.0.0.1
+  --directory <carpeta de musica>`. PID en `$HOME/.vera_kreate_http.pid`
+  (el vigilante corre en subshell: por ARCHIVO, no por variable). Verifica que
+  responda antes de darlo por bueno.
+- `kreate_abrir_url()`: `am start -a VIEW -d "http://127.0.0.1:8899/<archivo>"
+  -p <paquete>` **SIN `-t`** (el mimeType descarta el intent, ya paso con
+  RiPlay), despues `_reanudar_riplay` y **verifica con dumpsys**.
+- `kreate_abrir()` usa la via URL cuando NO hay `termux-media-scan`; si tampoco
+  puede levantar el server, abre la app y avisa que hay que elegir a mano.
+**PROBADO** (stubs de pm/am/dumpsys + servidor real): servidor arriba en 8899,
+URL `.../vera_ZZZ123.m4a`, `Kreate reproduciendo (confirmado)`, y
+`curl` del archivo devuelve **HTTP 200 con los 90000 bytes completos**.
+**TRAMPA**: `python3 -m http.server` SI soporta `--directory` (verificado);
+sirve para no tener que cambiar de carpeta con `cd` en un subshell.
