@@ -1077,3 +1077,22 @@ comando exacto para forzar: `KREATE_PKG=<paquete> REPRODUCTOR=kreate bash ...`.
 **PROBADO con stubs**: paquete detectado por sesion (`com.ebol.kreateapp`) y el
 flujo completo: cierra la app que estaba sonando "hotel california" y confirma
 **"Kreate reproduciendo el tema pedido"**.
+
+## DOS SERVIDORES DE VOZ PELEANDO POR EL PUERTO (29/11)
+Sintoma que reporto Leandro en el log del celu: el oido capto **"mi"** (una sola
+palabra) de todo el pedido, y el tema nunca se encolo.
+**CAUSA REAL (no el oido)**: habia **DOS procesos `voz/servidor.py`** (PID 7717
+y 26059). El segundo moria en loop con
+`OSError: [Errno 98] Address already in use` -> el supervisor lo relanzaba cada
+5 s -> **el servidor se caia y volvia a cada rato**. El oido de la PWA mandaba
+el audio y la conexion se cortaba a la mitad: por eso llego "mi" solo.
+**COMO SE DETECTA**: `pgrep -cf 'voz/servidor.py'` debe dar **1**. Si da 2, hay
+basura. Y `tail /tmp/voz.log` muestra el `Address already in use` en loop.
+**ARREGLO en `supervisor_voz.sh`**:
+- **GUARDA de instancia unica**: si ya hay otro supervisor, sale
+  (`pgrep -f supervisor_voz.sh` comparando con `$$`). Antes se apilaban.
+- Si el hijo murio con exit 1 Y el log dice "Address already in use": **espera
+  20 s** (TIME_WAIT tarda 17-20 s, no 5) y **mata el huerfano** que tenga el
+  puerto. Con 5 s volvia a fallar en loop.
+**PROBADO**: lanzar un segundo supervisor -> sale solo; quedan **1 supervisor y
+1 servidor**, `/salud` 200.

@@ -36,9 +36,28 @@ python3 -c "import faster_whisper" 2>/dev/null || pip install --quiet faster-whi
 python3 -c "import soundfile" 2>/dev/null || pip install --quiet soundfile >> "$LOG" 2>&1
 python3 -c "import edge_tts" 2>/dev/null || pip install --quiet edge-tts >> "$LOG" 2>&1
 
+# UN SOLO SUPERVISOR: si ya hay otro, este sale. Sin esto se apilan y el
+# segundo hijo muere en loop por "Address already in use".
+_MI_PID=$$
+_OTROS=$(pgrep -f "supervisor_voz.sh" 2>/dev/null | grep -v "^${_MI_PID}$" | head -1)
+if [ -n "$_OTROS" ]; then
+  echo "=== supervisor: ya hay otro corriendo (PID $_OTROS); salgo ===" >> "$LOG"
+  exit 0
+fi
+
 while true; do
   echo "=== supervisor: arrancando voz $(date) ===" >> "$LOG"
   python3 /workspace/voz/servidor.py >> "$LOG" 2>&1
-  echo "=== supervisor: la voz se cayo (exit $?), reinicio en 5s ===" >> "$LOG"
-  sleep 5
+  _rc=$?
+  echo "=== supervisor: la voz se cayo (exit $_rc), reinicio en 5s ===" >> "$LOG"
+  # Si murio por puerto ocupado, esperar MAS (TIME_WAIT tarda ~15-20 s) y
+  # matar cualquier hijo huerfano que haya quedado con el puerto tomado.
+  if [ "$_rc" = "1" ] && tail -5 "$LOG" 2>/dev/null | grep -q "Address already in use"; then
+    echo "=== supervisor: puerto ocupado; espero 20s y limpio huerfanos ===" >> "$LOG"
+    _ocupado=$(pgrep -f "voz/servidor.py" | head -1)
+    [ -n "$_ocupado" ] && kill "$_ocupado" 2>/dev/null
+    sleep 20
+  else
+    sleep 5
+  fi
 done
