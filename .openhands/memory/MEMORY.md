@@ -1212,3 +1212,30 @@ ABORTA si queda alguna credencial en la copia.
 **TRAMPA GRAVE**: `tgbot/token.txt` y `tgbot/token_msg.txt` (tokens REALES del
 bot) estaban VERSIONADOS. Se sacaron del indice y se agregaron a `.gitignore`.
 Si alguna vez se empujo a un repo publico, HAY QUE ROTAR esos tokens.
+
+## MAPA: "DICE CUANTO DEMORA PERO NO CUALES" (29/11, arreglado)
+**CAUSA RAIZ**: en Argentina OSM **no** pone las lineas en la parada
+(`route_ref` viene vacio). Las lineas viven en **relaciones** `route=bus`, con
+`ref` ("45", "8-5", "50R") y `name` "Línea 45: Ciudad Universitaria → Remedios".
+El codigo solo leia `route_ref` -> `lineas: ""` SIEMPRE, y el mapa mostraba
+solo el nombre de la parada.
+**LA CONSULTA QUE RESUELVE "que colectivo me lleva"** (sin transbordo):
+```
+(node[...](around:700,OLAT,OLON);)->.po;
+(node[...](around:700,DLAT,DLON);)->.pd;
+rel(bn.po)[route~"^(bus|tram|subway|train|light_rail)$"](bn.pd);
+out tags;
+```
+Verificado: Obelisco -> Aeroparque devuelve **8 y 45** (las dos puntas).
+**ESPEJOS DE OVERPASS (medido)**: `maps.mail.ru/osm/tools/overpass/api/interpreter`
+responde en <1 s y **tiene CABA**; `overpass-api.de` da **502**; `kumi` cuelga
+(000); `osm.ch` es SOLO Suiza (200 con 0 resultados, ojo: no confundir "anda"
+con "tiene datos"). -> `OVERPASS_MIRRORES` en `tgbot/mapas.py`.
+**NO HAY GTFS DE ARGENTINA**: Transitous (`api.transitous.org/api/v1/plan`)
+devuelve **0 itinerarios** para CABA y **7** para Berlin (verificado). O sea:
+el TIEMPO de colectivo sigue siendo ESTIMADO (km/18 km/h); lo REAL es QUE
+linea tomar. No prometer horarios.
+**DONDE**: `lineas_directas()` y `lineas_en_paradas()` en `tgbot/mapas.py`;
+`/transporte` devuelve `lineas_directas` + `lineas_cerca`; `alternativas()`
+lleva `lineas` (dato duro, aparte del texto); `mapa.html` las pinta como chips
+grandes de color ARRIBA de los tiempos.
