@@ -614,3 +614,24 @@ depender del catalogo de YouTube: es "bajar + mandar el intent".
 pausa"; sin Kreate dice "no esta instalado". Los 6 modos siguen, default `mpv`.
 **EN EL CELU**: `REPRODUCTOR=kreate bash termux_musica2.sh`. Pendiente que
 Leandro confirme el nombre real del paquete (el log lo dice).
+
+## GPS EN EL MAPA (28/11)
+Leandro: *"el mapa se le puede agregar un gps consulto"*. Ya habia un boton 📍
+pero solo pintaba el punto y mostraba lat/lon crudos (inservible manejando).
+**AHORA** (`agenda/mapa.html`):
+- `_ubiPedir()`: promesa sobre `getCurrentPosition` con `enableHighAccuracy`,
+  `timeout 12000`, `maximumAge 30000`. En el celu da metros, no kilometros.
+- `_ubiResolver()`: pinta "Estas aca", resuelve la **DIRECCION REAL** con
+  `GET /inversa?lat=&lon=` (geocoding inverso que ya existia) y muestra la
+  PRECISION (±N m). Guarda `_yo` para las rutas. Si falla y NO es https, lo dice
+  ("el GPS necesita HTTPS o localhost") en vez de un error tecnico.
+- Botones que aparecen tras ubicarte: **Que hay cerca** (`/quehacer`) y
+  **Al centro** (ruta desde `_yo` hasta lo que haya en el buscador, via
+  `/ruta_dir?desde=lat,lon&hasta=...`; dibuja la polilinea).
+- Atajo por URL: `mapa.html?ubi=1` pide la ubicacion al abrir.
+- El iframe del panel de la PWA ya tenia `allow="geolocation"`.
+**PROBADO con CDP** (`Emulation.setGeolocationOverride` en Sol, Madrid +
+`Browser.grantPermissions`): resolvio *"Barrio de los Austrias, Sol, Centro,
+Madrid, 28013, España"* ±15 m y la ruta a Barajas dio **23,6 km / 25 min** con
+la polilinea dibujada. **EL GPS EXIGE HTTPS** (o localhost): las URLs de
+work-1/work-2 ya son https, asi que en el celu anda.
