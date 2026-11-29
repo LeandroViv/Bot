@@ -1356,3 +1356,22 @@ Medido con cache frio: `lineas_directas` **74 s**, `lineas_transporte` **37 s**,
 no matcheaban -> geocodificaba en **Villafranca di Verona** (2410 km). Ahora
 default Buenos Aires + lista de barrios CABA/GBA + rechazo de resultados a
 **>300 km** de la ciudad pedida.
+
+## EDITAR POR INDICE: SIEMPRE PYFLAKES DESPUES (29/11, me paso 2 veces)
+Reemplazando bloques por indice en `mapas.py`/`servidor.py`, dos veces quedo
+mal y el `assert` no lo detecto:
+- La consulta de `lineas_directas` quedo `rel(...);` sin `->.r` + `node(r); out;`
+  = solo nodos, SIN relaciones = **siempre vacio**.
+- **`_rels_de_linea` quedo SIN CUERPO** (solo el encabezado) -> devolvia None
+  -> `recorrido_linea` siempre None y la linea desaparecia del texto.
+- Restos de `_cache_guardar(_ck, out)` con `_ck` inexistente.
+**REGLA**: despues de CUALQUIER reemplazo por indice:
+```
+python3 -m pyflakes voz/servidor.py tgbot/mapas.py | grep undefined
+python3 -c "import ast;ast.parse(open('...').read())"
+```
+`ast.parse` NO alcanza: un cuerpo vacio es sintaxis valida. **pyflakes si**.
+Y `pip install pyflakes` funciona en el sandbox.
+**OTRO**: `_dirs` se usaba antes de asignarse (orden invertido de dos
+reemplazos) -> "cannot access local variable '_dirs'". En el endpoint
+`/transporte` el orden es: lineas directas -> alternativas (que las usan).
