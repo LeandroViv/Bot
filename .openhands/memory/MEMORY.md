@@ -1392,3 +1392,35 @@ con contenedor `display:flex; gap:6px` (gap es mas confiable que el margen) y
 borde claro en cada chip.
 **COMO SE VERIFICA**: endpoint -> `recorridos: 2`; navegador (CDP) ->
 `Object.keys(_recCapa).length === 2`.
+
+## VELOCIDAD DEL MAPA: el cache NO se compartia (29/11, la causa raiz)
+`_cache_leer` solo leia el archivo `mapas.jsonl` **si `_mem` estaba vacio**.
+Una vez cargado en memoria nunca volvia a mirar el archivo -> lo que el hilo
+de trazado (u otro proceso) acababa de guardar NO se veia y cada pedido volvia
+a Overpass (20 s). **Ahora, si la clave no esta en memoria, RELEE el archivo.**
+MEDIDO: 20 s -> 0,04 s.
+**REGLA**: si el cache se escribe desde VARIOS hilos/procesos, la lectura no
+puede quedarse con la copia en memoria para siempre.
+
+## ESPEJOS DE OVERPASS: solo uno anda (29/11, medido en /tmp/voz.log)
+`overpass-api.de` -> **Connection refused**; `kumi.systems` -> **timeout
+SIEMPRE**; `osm.ch` -> solo Suiza. El unico util: `maps.mail.ru/osm/tools/
+overpass/api/interpreter`. Tener los muertos en la lista costaba 2 timeouts
+por consulta (~40 s). `OVERPASS_MIRRORES` ahora tiene SOLO el bueno.
+
+## ZOOM QUE GIRABA LA PANTALLA (29/11)
+El gesto de dos dedos rotaba con el ANGULO entre dedos; al pellizcar cambia
+unos grados sin querer. SE SACO: la pinza hace SOLO zoom, se gira con los
+botones ⟲/⟳. Probado con `Input.dispatchTouchEvent` (pinza que gira 24°):
+`_giro` queda 0 y el zoom sube 12->14.
+
+## TRAMPAS DE CACHE (29/11)
+- **Lista vs dict**: el cache guarda LISTAS de lineas y la marca de "vacio" es
+  un DICT. `_c.get()` sobre una lista = AttributeError -> devolvia 0 lineas
+  en pleno CABA. Usar `isinstance`.
+- **Cachear el VACIO con vencimiento** (3 min): si no, cada pedido golpea
+  Overpass de nuevo (era lentisimo).
+- **Clave por ZONA** (3 decimales ~110 m): con 4 (~11 m) moverse 20 m
+  invalidaba todo.
+- **`max(_min, resto)` en el presupuesto** garantiza `_min` por llamada aunque
+  ya se haya pasado: 4 llamadas = 12 s extra. Devolver 0 si se agoto.
