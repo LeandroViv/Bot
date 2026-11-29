@@ -331,14 +331,19 @@ async function verTransporte(destino) {
     const _chip = (l) => {
       const c = l.tipo === 'subway' || l.tipo === 'light_rail' ? '#e05c5c'
               : l.tipo === 'train' ? '#8b5cf6' : '#3aa0ff';
+      // OJO (29/11): con `display:inline-block` los chips se PEGABAN
+      // ("19133" en vez de "19" y "133"). Se usa un contenedor flex con `gap`
+      // y el chip lleva un borde claro para que se distingan.
       return '<span style="display:inline-block;background:' + c +
-        ';color:#fff;font-weight:800;font-size:15px;padding:3px 9px;' +
-        'border-radius:7px;margin:2px 4px 2px 0;min-width:22px;text-align:center">' +
+        ';color:#fff;font-weight:800;font-size:15px;padding:3px 10px;' +
+        'border-radius:7px;margin:0;min-width:24px;text-align:center;' +
+        'border:1px solid rgba(255,255,255,.25)">' +
         l.linea + '</span>';
     };
     if ((d.lineas_directas || []).length) {
       html += '<div style="margin:2px 0 4px"><b style="color:#7ee787">Te llevan ' +
-        'directo:</b><br>' + d.lineas_directas.map(_chip).join('') + '</div>';
+        'directo:</b><br><span style="display:flex;flex-wrap:wrap;gap:6px">' +
+        d.lineas_directas.map(_chip).join('') + '</span></div>';
       // El ramal, en chico, debajo (ej: "Ciudad Universitaria → Remedios").
       d.lineas_directas.slice(0, 4).forEach(l => {
         if (l.ramal) html += '<div style="font-size:11px;color:#8b93a1;' +
@@ -346,7 +351,8 @@ async function verTransporte(destino) {
       });
     } else if ((d.lineas_cerca || []).length) {
       html += '<div style="margin:2px 0 4px"><b>En la parada:</b><br>' +
-        d.lineas_cerca.slice(0, 10).map(_chip).join('') + '</div>' +
+        '<span style="display:flex;flex-wrap:wrap;gap:6px">' +
+        d.lineas_cerca.slice(0, 10).map(_chip).join('') + '</span></div>' +
         '<div style="font-size:11px;color:#8b93a1">(ninguna va directo: hay ' +
         'que combinarlas)</div>';
     }
@@ -358,7 +364,9 @@ async function verTransporte(destino) {
         let _extra = '';
         if ((a.lineas || []).length) {
           _extra = '<br><span style="margin-left:18px">' +
-            a.lineas.map(_chip).join('') + '</span>';
+            '<span style="display:inline-flex;flex-wrap:wrap;gap:5px;' +
+            'vertical-align:middle">' + a.lineas.map(_chip).join('') +
+            '</span></span>';
         }
         html += '<div style="font-size:12.5px">' + a.icono + ' ' + a.texto +
           _extra + '</div>';

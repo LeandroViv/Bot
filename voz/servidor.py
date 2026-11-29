@@ -5229,16 +5229,27 @@ class Handler(BaseHTTPRequestHandler):
                             _krec = "recs:%.4f,%.4f->%.4f,%.4f" % (
                                 _o3["lat"], _o3["lon"], _d3["lat"], _d3["lon"])
                             _guardados = _mpt._cache_leer(_krec) or {}
+                            # QUE LINEAS FALTAN (29/11): antes era
+                            # `if not _recs:` -> si YA habia UNA ruta cacheada,
+                            # NUNCA se trazaban las demas y el mapa mostraba el
+                            # recorrido de una sola linea (Leandro: *"me muestra
+                            # el recorrido de una de las lineas en lugar de las
+                            # distintas alternativas"*).
+                            _faltan = []
                             for _dl in _dirs:
                                 _rec = (_guardados or {}).get(_dl["linea"])
                                 if _rec:
                                     _recs.append(_rec)
-                            if not _recs:
-                                # Se dispara el calculo en un hilo y se sigue.
+                                else:
+                                    _faltan.append(_dl)
+                            if _faltan:
+                                # Se trazan SOLO las que faltan, en un hilo.
                                 import threading as _thr
+                                _dirs_faltan = list(_faltan)
+
                                 def _trazar():
-                                    _hechos = {}
-                                    for _dl in _dirs:
+                                    _hechos = dict(_guardados or {})
+                                    for _dl in _dirs_faltan:
                                         try:
                                             _r = _mpt.recorrido_linea(
                                                 _dl["linea"], _o3, _d3)

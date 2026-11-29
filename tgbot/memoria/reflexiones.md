@@ -199,3 +199,6 @@
 
 ## 2026-11-29 20:12
 - Cuando el servidor de mapas no responde a tiempo, Vera debe notificar al usuario y sugerir intentarlo más tarde.
+
+## 2026-11-29 20:42
+- Vera puede identificar líneas de colectivo directas (8, 45) del Obelisco al Aeroparque.

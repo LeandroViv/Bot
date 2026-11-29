@@ -473,3 +473,40 @@
 - (Mi voz/palabra) Digo mas RAPIDO: 'en', 'de'
 - (Mi voz/palabra) Digo mas AGUDO: 'en' (284.0Hz), 'de' (250.3Hz)
 - (Mi voz/palabra) En afirmacion: volumen ~-29.2 dB, ritmo ~2.98 sil/seg, f0 ~209.1 Hz
+
+## 2026-11-29 20:41
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'rio', 'co', 'qe'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'rio', 'de', 'co'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'onda', 'en'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'de' (229.4Hz), 'rio' (221.1Hz), 'onda' (182.0Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'en' (112.9Hz), 'qe' (115.6Hz)
+
+## 2026-11-29 20:41
+- (Mi voz/palabra) Digo mas FUERTE: 'de', 'qué', 'onda'
+- (Mi voz/palabra) Digo mas BAJO: 'en', 'onda'
+- (Mi voz/palabra) Digo mas RAPIDO: 'qué', 'onda', 'en'
+- (Mi voz/palabra) Digo mas AGUDO: 'en' (284.0Hz), 'de' (250.3Hz), 'qué' (176.6Hz)
+- (Mi voz/palabra) En pregunta: volumen ~-22.3 dB, ritmo ~4.11 sil/seg, f0 ~139.1 Hz
+
+## 2026-11-29 20:41
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'co', 'qe'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'rio', 'co', 'qe'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'rio' (221.1Hz), 'onda' (182.0Hz), 'co' (177.2Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'qe' (115.6Hz), 'co' (177.2Hz)
+
+## 2026-11-29 20:41
+- (Mi voz/palabra) Digo mas FUERTE: 'qué', 'onda'
+- (Mi voz/palabra) Digo mas RAPIDO: 'qué', 'onda'
+- (Mi voz/palabra) Digo mas AGUDO: 'qué' (176.6Hz), 'onda' (156.5Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-40.3 dB, ritmo ~4.96 sil/seg, f0 ~320.0 Hz
+
+## 2026-11-29 20:42
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'no', 'co'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'rio', 'no', 'co'
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'qe' (115.6Hz), 'no' (174.3Hz)
+
+## 2026-11-29 20:42
+- (Mi voz/palabra) Digo mas FUERTE: 'no', 'qué', 'onda'
+- (Mi voz/palabra) Digo mas RAPIDO: 'qué', 'onda', 'no'
+- (Mi voz/palabra) Digo mas AGUDO: 'no' (184.9Hz), 'qué' (176.6Hz), 'onda' (156.5Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-31.1 dB, ritmo ~3.24 sil/seg, f0 ~215.9 Hz
