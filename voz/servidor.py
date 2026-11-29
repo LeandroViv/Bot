@@ -5155,14 +5155,15 @@ class Handler(BaseHTTPRequestHandler):
                         # transbordo) + las que pasan por la parada del origen.
                         _dirs = _mpt.lineas_directas(_o3, _d3) if _d3 else []
                         _cerca = _mpt.lineas_en_paradas(_o3)
-                        # EL RECORRIDO (29/11): *"me tiene que trazar la linea
-                        # con el recorrido que haria, donde tomarlo y hasta
-                        # donde"*. Se calcula SOLO para la primera linea
-                        # directa (trazar 6 recorridos tarda y ensucia el mapa).
-                        # Se prueba CADA linea directa hasta que una trace el
-                        # recorrido: no todas las lineas tienen la relacion con
-                        # geometria completa en OSM (la 8, por ejemplo, no).
-                        _r_rec = None
+                        # LOS RECORRIDOS (29/11). Antes se trazaba SOLO el de
+                        # la primera linea que andaba (`break`) y el mapa
+                        # mostraba una sola linea aunque habia varias: Leandro,
+                        # *"me tira varias alternativas de bondis pero me
+                        # muestra recorrido de una unicamente"*.
+                        # Ahora se trazan TODAS las lineas directas. Cada una
+                        # queda cacheada: la primera vez tarda, despues es
+                        # instantaneo.
+                        _recs = []
                         if _dirs and _d3:
                             for _dl in _dirs:
                                 try:
@@ -5174,13 +5175,16 @@ class Handler(BaseHTTPRequestHandler):
                                 if _rec:
                                     _rec["linea"] = _dl["linea"]
                                     _rec["tipo"] = _dl["tipo"]
-                                    _r_rec = _rec
-                                    break
+                                    _rec["ramal"] = _dl.get("ramal") or ""
+                                    _recs.append(_rec)
                         _r = {"alternativas": _alts,
                               "paradas": (_lin or {}).get("paradas") or [],
                               "lineas_directas": _dirs or [],
                               "lineas_cerca": _cerca or [],
-                              "recorrido": _r_rec,
+                              # Lista con TODAS (para dibujarlas todas).
+                              "recorridos": _recs,
+                              # Se mantiene el campo viejo por compatibilidad.
+                              "recorrido": _recs[0] if _recs else None,
                               "fuente": (_lin or {}).get("fuente") or "",
                               "transito": _tr}
                     self._enviar(200, _jt.dumps(_r, ensure_ascii=False))

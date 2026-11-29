@@ -1013,14 +1013,123 @@ def _rels_de_linea(linea, origen, radio_grado=0.12):
     except (KeyError, TypeError, ValueError):
         return []
     _r = radio_grado
+    # OJO (29/11): el `ref` de OSM NO es solo el numero. La linea 8 es `8A`
+    # (Aeroparque -> Ezeiza) y `8-5` (Ex 5); la 50 es `50R`; la 129 es `129CR`.
+    # Con `ref="8"` EXACTO no encontraba NADA -> la linea salia en la lista de
+    # "te llevan directo" pero SIN recorrido (Leandro: *"me tira varias
+    # alternativas pero me muestra recorrido de una unicamente"*).
+    # Se busca por PREFIJO, pero exigiendo que despues del numero venga el
+    # final o algo que no sea otro digito: `^8($|[^0-9])` matchea "8", "8A",
+    # "8-5" y NO matchea "80", "85" ni "87".
     _q = ('[out:json][timeout:25];'
-          'rel[route~"^(bus|tram|subway|train|light_rail)$"][ref="%s"]'
+          'rel[route~"^(bus|tram|subway|train|light_rail)$"]'
+          '[ref~"^%s($|[^0-9])"]'
           '(%.5f,%.5f,%.5f,%.5f);out ids;'
           % (linea, _la - _r, _lo - _r, _la + _r, _lo + _r))
     d = _overpass_post(_q, timeout=20)
     if not d:
         return []
     return [e["id"] for e in (d.get("elements") or []) if e.get("id")]
+
+
+def _punto_parada(nodo, dist_m):
+    """Datos de una parada para mostrar: ESQUINA + nombre de la parada + metros.
+
+    La esquina manda ("9 de Julio y Tucumán"). Si no se pudo sacar, se usa el
+    nombre de la parada (peor, pero mejor que nada).
+    """
+    _la, _lo = nodo["lat"], nodo["lon"]
+    _esq = _esquina_parada(_la, _lo)
+    _nom = "" if _esq else _nombre_parada(_la, _lo)
+    return {"lat": _la, "lon": _lo, "dist_m": int(dist_m),
+            "esquina": _esq, "nombre": _nom,
+            # `donde` es LO QUE SE MUESTRA: la esquina si hay, si no el nombre.
+            "donde": _esq or _nom}
+
+
+def _esquina_parada(lat, lon, radio_m=45):
+    """LA ESQUINA de una parada, tipo "9 de Julio y Tucumán".
+
+    POR QUE (29/11): lo que devolvia antes era el `name` de la parada, que en
+    CABA es el nombre de UNA calle ("Avenida Presidente Roque Sáenz Peña") o de
+    la estacion ("Metrobús 9 de Julio"). Leandro, tres veces: *"que me diga
+    donde subir y hasta donde pero con las esquinas precisas"*. Para pararse en
+    la calle sirve el CRUCE, no el nombre de la parada.
+
+    COMO: se piden las CALLES (`highway=*` con `name`) a <45 m del punto. Un
+    cruce devuelve 2+ calles; se descartan las que no son calles (paradas,
+    plazas, teatros, estaciones: `highway` no matchea esas) y se arma
+    "<calle A> y <calle B>".
+
+    Devuelve "" si no encontro dos calles (mejor vacio que una calle sola, que
+    no ubica a nadie).
+    """
+    _ck = "esquina:%.5f,%.5f" % (lat, lon)
+    _c = _cache_leer(_ck)
+    if _c is not None:
+        return _c.get("e") or ""
+    # `out geom`: hace falta la geometria para saber QUE CALLE PASA MAS CERCA.
+    # Con `out tags` el orden es arbitrario y en una esquina de avenida podia
+    # elegir la paralela en vez de la transversal.
+    _q = ('[out:json][timeout:20];'
+          'way(around:%d,%.6f,%.6f)[highway][name];out geom;'
+          % (int(radio_m), lat, lon))
+    d = _overpass_post(_q, timeout=20)
+    _pt = {"lat": lat, "lon": lon}
+    _cands = []
+    for e in ((d or {}).get("elements") or []):
+        _t = e.get("tags") or {}
+        _n = (_t.get("name") or "").strip()
+        if not _n:
+            continue
+        # SOLO CALLES DE VERDAD. Se usa una LISTA BLANCA de tipos de via: con
+        # lista negra se colaba el Metrobus ("Metrobús 9 de Julio (Sur)"), que
+        # en OSM es `highway=platform`/`service` y terminaba como si fuera la
+        # calle del cruce.
+        _hw = (_t.get("highway") or "").lower()
+        if _hw not in ("motorway", "trunk", "primary", "secondary", "tertiary",
+                       "unclassified", "residential", "living_street",
+                       "pedestrian", "motorway_link", "trunk_link",
+                       "primary_link", "secondary_link", "tertiary_link"):
+            continue
+        # Y se descarta lo que se llama como una parada/estacion aunque el tipo
+        # sea de calle (en CABA hay plataformas de metrobus con esos tags).
+        if "metrobus" in _n.lower() or "metrobús" in _n.lower():
+            continue
+        _dmin = 9999.0
+        for p in (e.get("geometry") or []):
+            try:
+                _dmin = min(_dmin, _dist_m(_pt, {"lat": p["lat"],
+                                                 "lon": p["lon"]}))
+            except (KeyError, TypeError):
+                continue
+        _cands.append((_dmin, _n))
+    # ORDENAR POR DISTANCIA REAL: las dos primeras son el cruce.
+    _cands.sort(key=lambda x: x[0])
+    calles, vistos = [], set()
+    for _dd, _n in _cands:
+        _k = _n.lower()
+        if _k in vistos:
+            continue
+        vistos.add(_k)
+        calles.append(_n)
+    # Un cruce tiene al menos DOS calles. Si hay UNA sola, no es una esquina:
+    # se devuelve esa calle (sirve: "sobre Av. Costanera") y el que llama la
+    # usa tal cual. Solo si no hay NINGUNA se devuelve vacio.
+    # Ejemplo real: la parada de Aeroparque esta sobre la Costanera, sin cruce
+    # cerca; decir "Avenida Costanera Rafael Obligado" ES la ubicacion.
+    if not calles:
+        _cache_guardar(_ck, {"e": ""})
+        return ""
+    _corto = lambda n: n.replace("Avenida ", "Av. ").replace("avenida ", "Av. ")
+    if len(calles) >= 2:
+        _e = "%s y %s" % (_corto(calles[0]), _corto(calles[1]))
+    else:
+        # Una sola calle: se dice "sobre <calle>" para que se lea como una
+        # ubicacion y no como una esquina inventada.
+        _e = "sobre %s" % _corto(calles[0])
+    _cache_guardar(_ck, {"e": _e})
+    return _e
 
 
 def recorrido_linea(linea, origen, destino, radio_m=900, max_puntos=400):
@@ -1041,7 +1150,11 @@ def recorrido_linea(linea, origen, destino, radio_m=900, max_puntos=400):
     """
     if not (origen and destino and linea):
         return None
-    _ck = ("recorrido:%s:%.4f,%.4f->%.4f,%.4f"
+    # OJO: la clave lleva VERSION. Si se agrega un dato nuevo al recorrido
+    # (como los nombres de esquina del 29/11) y la clave no cambia, los
+    # recorridos viejos se sirven del cache SIN el dato nuevo y parece que el
+    # cambio no funciono.
+    _ck = ("recorrido3:%s:%.4f,%.4f->%.4f,%.4f"
            % (linea, origen["lat"], origen["lon"],
               destino["lat"], destino["lon"]))
     _c = _cache_leer(_ck)
@@ -1102,10 +1215,10 @@ def recorrido_linea(linea, origen, destino, radio_m=900, max_puntos=400):
                   for i in range(len(trozo) - 1)) / 1000.0
         _cand = {
             "puntos": [[round(p["lat"], 6), round(p["lon"], 6)] for p in trozo],
-            "sube": {"lat": par[_io]["lat"], "lon": par[_io]["lon"],
-                     "dist_m": int(_d_sub)},
-            "baja": {"lat": par[_idd]["lat"], "lon": par[_idd]["lon"],
-                     "dist_m": int(_d_baj)},
+            # CON NOMBRE DE ESQUINA (29/11): sin esto el mapa decia
+            # "subí a 284 m", que no dice DONDE.
+            "sube": _punto_parada(par[_io], _d_sub),
+            "baja": _punto_parada(par[_idd], _d_baj),
             "km": round(_km, 1),
             "rel": rel.get("id"),
             "nombre": ((rel.get("tags") or {}).get("name") or "")[:80],
@@ -1209,6 +1322,19 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                                 + x["linea"])
             out.append("")
             out.append("Te lleva directo: %s." % ", ".join(_nombres))
+            # DONDE SUBIR Y DONDE BAJAR, con la ESQUINA (29/11): *"que me diga
+            # donde subir y hasta donde pero con las esquinas precisas"*.
+            _rec = recorrido_linea(_dirs[0]["linea"], origen, destino)
+            if _rec:
+                # `donde` = esquina real ("9 de Julio y Tucuman").
+                _s = _rec["sube"].get("donde") or ""
+                _b = _rec["baja"].get("donde") or ""
+                if _s:
+                    out.append("  Tomalo en %s (%d m de donde estás)."
+                               % (_s, _rec["sube"]["dist_m"]))
+                if _b:
+                    out.append("  Bajate en %s (%d m del destino)."
+                               % (_b, _rec["baja"]["dist_m"]))
         else:
             _cerca = lineas_en_paradas(origen) or []
             if _cerca:

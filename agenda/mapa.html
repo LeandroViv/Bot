@@ -375,41 +375,80 @@ async function verTransporte(destino) {
         'margin:2px 0 6px">⏳ trazando el recorrido del ' +
         d.lineas_directas[0].linea + '…</div>' + html;
     }
-    // ===== EL RECORRIDO (29/11) =====
+    // ===== LOS RECORRIDOS (29/11) =====
     // Pedido de Leandro: *"me tiene que trazar la linea con el recorrido que
-    // haria, donde tomarlo y hasta donde"*.
-    // El servidor devuelve el trozo REAL de la linea (geometria de OSM) entre
-    // la parada donde subis y la parada donde bajas.
-    if (d.recorrido && (d.recorrido.puntos || []).length > 1) {
-      const rc = d.recorrido;
-      const col = (rc.tipo === 'subway' || rc.tipo === 'light_rail') ? '#e05c5c'
-                : rc.tipo === 'train' ? '#8b5cf6' : '#3aa0ff';
-      // 1) La linea del recorrido, ARRIBA de todo (pane alto) para que no la
-      //    tapen los pines.
-      if (capaRecorrido) { map.removeLayer(capaRecorrido); }
-      capaRecorrido = L.polyline(rc.puntos, {
-        color: col, weight: 6, opacity: .92, lineJoin: 'round'
-      }).addTo(map);
-      capaRecorrido.bringToFront();
-      // 2) Pin donde TOMARLO.
-      const _mkSube = marcador(rc.sube.lat, rc.sube.lon,
-        '<b>Tomá el ' + rc.linea + ' acá</b><br>' +
-        Math.round(rc.sube.dist_m) + ' m de donde estás', '#7ee787');
-      // 3) Pin donde BAJAR.
-      const _mkBaja = marcador(rc.baja.lat, rc.baja.lon,
-        '<b>Bajate del ' + rc.linea + ' acá</b><br>' +
-        Math.round(rc.baja.dist_m) + ' m del destino', '#f0c04a');
-      // 4) Que el mapa encuadre el recorrido.
-      map.fitBounds(capaRecorrido.getBounds(), {padding: [40, 70]});
-      // 5) Resumen en el panel: donde subir, donde bajar y cuanto son.
-      html = '<div style="background:#14210f;border:1px solid #2f5a24;' +
+    // haria, donde tomarlo y hasta donde"* y despues *"me tira varias
+    // alternativas de bondis pero me muestra recorrido de una unicamente"*.
+    // Ahora se dibujan TODAS las lineas directas, cada una con su color, y se
+    // puede tocar una para resaltarla.
+    const recs = d.recorridos || (d.recorrido ? [d.recorrido] : []);
+    if (recs.length) {
+      if (capaRecorrido) { map.removeLayer(capaRecorrido); capaRecorrido = null; }
+      capaRecorrido = L.layerGroup().addTo(map);
+      _recCapa = {};   // linea -> capa (para resaltar)
+      const _paleta = ['#3aa0ff', '#7ee787', '#f0c04a', '#e05c5c', '#c792ea',
+                       '#4dd0e1'];
+      const _grupo = L.featureGroup();
+      recs.forEach((rc, i) => {
+        const esSubte = rc.tipo === 'subway' || rc.tipo === 'light_rail';
+        const col = rc.color ||
+          (esSubte ? '#e05c5c' : (rc.tipo === 'train' ? '#8b5cf6'
+                                 : _paleta[i % _paleta.length]));
+        const linea = L.polyline(rc.puntos, {
+          color: col, weight: 5, opacity: .78, lineJoin: 'round'
+        });
+        linea.bindTooltip('Línea ' + rc.linea + ' · ' +
+          String(rc.km).replace('.', ',') + ' km', {sticky: true});
+        linea.addTo(capaRecorrido);
+        _recCapa[rc.linea] = {capa: linea, color: col, rec: rc};
+        _grupo.addLayer(linea);
+        // Pines de subida y bajada SOLO de la primera: si se ponen todos, se
+        // amontonan (son casi el mismo lugar).
+        if (i === 0) {
+          // `donde` = la ESQUINA ("9 de Julio y Tucumán"); si no se pudo
+          // sacar, el nombre de la parada. Nunca los metros solos.
+          const _esq = (x) => (x.donde || x.esquina || x.nombre)
+            ? '<b>' + (x.donde || x.esquina || x.nombre) + '</b><br>'
+            : '';
+          marcador(rc.sube.lat, rc.sube.lon,
+            '<b>Tomá el ' + rc.linea + ' acá</b><br>' +
+            _esq(rc.sube) +
+            Math.round(rc.sube.dist_m) + ' m de donde estás', '#7ee787');
+          marcador(rc.baja.lat, rc.baja.lon,
+            '<b>Bajate del ' + rc.linea + ' acá</b><br>' +
+            _esq(rc.baja) +
+            Math.round(rc.baja.dist_m) + ' m del destino', '#f0c04a');
+        }
+      });
+      // Encuadra TODAS juntas (antes encuadraba solo una).
+      map.fitBounds(_grupo.getBounds(), {padding: [40, 70]});
+      // Resumen: una fila por linea, tocable para resaltarla.
+      let _fila = '<div style="background:#14210f;border:1px solid #2f5a24;' +
         'border-radius:8px;padding:6px 8px;margin:2px 0 6px">' +
-        '<b style="color:#7ee787">Recorrido del ' + rc.linea + '</b>' +
-        '<div style="font-size:12px;margin-top:2px">' +
-        '🟢 Subí a ' + Math.round(rc.sube.dist_m) + ' m de donde estás' +
-        '<br>🟡 Bajate ' + Math.round(rc.baja.dist_m) + ' m antes del destino' +
-        '<br>🛣️ Son ' + String(rc.km).replace('.', ',') + ' km en el bondi' +
-        '</div></div>' + html;
+        '<b style="color:#7ee787">' + recs.length +
+        (recs.length === 1 ? ' recorrido' : ' recorridos') + '</b>';
+      recs.forEach((rc, i) => {
+        const esSubte = rc.tipo === 'subway' || rc.tipo === 'light_rail';
+        const col = rc.color || (esSubte ? '#e05c5c'
+          : (rc.tipo === 'train' ? '#8b5cf6' : _paleta[i % _paleta.length]));
+        _fila += '<div class="recFila" data-linea="' + rc.linea + '" ' +
+          'style="display:flex;align-items:center;gap:6px;font-size:12px;' +
+          'margin-top:3px;cursor:pointer">' +
+          '<span style="display:inline-block;width:12px;height:12px;' +
+          'border-radius:3px;background:' + col + '"></span>' +
+          '<b style="color:' + col + '">' + rc.linea + '</b>' +
+          '<span style="color:#8b93a1">' + String(rc.km).replace('.', ',') +
+          ' km</span></div>' +
+          '<div style="font-size:11.5px;margin-left:18px;color:#c9d1d9">' +
+          '🟢 ' + (rc.sube.donde || rc.sube.esquina || rc.sube.nombre ||
+                   ('a ' + Math.round(rc.sube.dist_m) + ' m')) +
+          ' &nbsp;→&nbsp; 🟡 ' +
+          (rc.baja.donde || rc.baja.esquina || rc.baja.nombre ||
+           ('a ' + Math.round(rc.baja.dist_m) + ' m')) +
+          '</div>';
+      });
+      _fila += '</div>';
+      html = _fila + html;
     } else if ((d.lineas_directas || []).length) {
       html = '<div style="font-size:11.5px;color:#8b93a1;margin:2px 0 6px">' +
         '(no pude trazar el recorrido; probá de nuevo en un rato)</div>' + html;
@@ -418,6 +457,23 @@ async function verTransporte(destino) {
     // ARRASTRABLE (29/11): antes era `mostrarInfo(html)` y el recuadro tapaba
     // el mapa sin poder moverse.
     _panelFlotante(html, {titulo: '🚏 Transporte', alto: 26});
+    // Tocar una fila RESALTA esa linea y apaga las otras: asi se ve cual es
+    // cual cuando hay varias alternativas.
+    document.querySelectorAll('.recFila').forEach(fila => {
+      fila.onclick = () => {
+        const l = fila.dataset.linea;
+        Object.keys(_recCapa).forEach(k => {
+          const it = _recCapa[k];
+          const sel = (k === l);
+          it.capa.setStyle({
+            color: sel ? it.color : '#5a6472',
+            weight: sel ? 7 : 3,
+            opacity: sel ? .95 : .35
+          });
+          if (sel && it.capa.bringToFront) it.capa.bringToFront();
+        });
+      };
+    });
   } catch (e) {
     mostrarInfo('Error: ' + e.message);
   }
@@ -691,7 +747,10 @@ document.getElementById('barra').appendChild(_btnMic);
 // `navVoz` ademas va diciendo cada paso (Web Speech) mientras te moves.
 let _navPasos = [], _navIdx = 0, _navWatch = null, _navVoz = false;
 // Capa del RECORRIDO de colectivo (para poder reemplazarla sin apilar).
+// Es un layerGroup: puede tener VARIAS lineas a la vez.
 let capaRecorrido = null;
+// linea -> {capa, color, rec}: para resaltar una desde el panel.
+let _recCapa = {};
 
 async function navegar(destino) {
   const dest = (destino || document.getElementById('q').value || '').trim();
