@@ -1331,3 +1331,28 @@ Leandro: *"me tira las lineas de bondis sin decirme que recorrido harian"*.
    3) con km + esquina de subida + esquina de bajada.
 **OJO**: si `_esquina_parada` encuentra UNA sola calle devuelve
 "sobre Av. X" (no hay cruce). Eso es correcto; no inventar esquina.
+
+## "CUELGA BUSCANDO TRANSPORTE" (29/11): 96 s -> 13 s
+Medido con cache frio: `lineas_directas` **74 s**, `lineas_transporte` **37 s**,
+`alternativas` **73 s**, total **96,7 s** (y a veces >4 min).
+1. **`out geom` devolvia 18 MB** (195 relaciones con todos sus ways). Ahora
+   `out body` + `node(r.r); out skel` = **6 MB y 5 s**.
+2. La consulta `rel(bn.po)(bn.pd)` (origen Y destino en Overpass) tardaba 74 s.
+   Ahora se piden las lineas del ORIGEN y se filtra por destino **en Python**.
+3. **El espejo da 504 intermitente** (1 de 3). Reintentar 2 vueltas.
+4. **Nunca cachear VACIO**: un 504 dejaba esa linea rota PARA SIEMPRE.
+5. **Los topes por etapa SE SUMAN** (8+16+20+25=69 s). Usar presupuesto
+   compartido: cada etapa recibe `total - transcurrido` (`TRANSP_TOTAL`).
+6. `alternativas` repetia tiempos/transito/paradas que el llamador ya tenia.
+   Pasar `_tt`, `_tr`, `_paradas`, `_directas`.
+7. **`_con_limite` con SIGALRM no sirve**: el server es MULTI-HILO y `signal`
+   solo anda en el hilo principal (tira ValueError y el tope nunca se aplica).
+   Usar HILO + `join(timeout)`.
+8. **TRAMPA GRANDE**: al reemplazar un bloque por indice, un `assert` fallo y
+   el cambio NO se aplico -> la consulta quedo `rel(...);` sin `->.r` +
+   `node(r); out;` = solo nodos, SIN relaciones = siempre vacio. **Siempre
+   imprimir el texto generado despues del reemplazo.**
+**IMPRECISION**: `ciudad_del_texto` defaulteaba **Cordoba** y "velez"/"obelisco"
+no matcheaban -> geocodificaba en **Villafranca di Verona** (2410 km). Ahora
+default Buenos Aires + lista de barrios CABA/GBA + rechazo de resultados a
+**>300 km** de la ciudad pedida.
