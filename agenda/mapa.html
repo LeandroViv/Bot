@@ -365,7 +365,9 @@ async function verTransporte(destino) {
       html += '<div style="font-size:11.5px;color:#8b93a1;margin-top:4px">' +
         'Tránsito: ' + d.transito.detalle + ' (' + d.transito.kmh + ' km/h)</div>';
     }
-    mostrarInfo(html);
+    // ARRASTRABLE (29/11): antes era `mostrarInfo(html)` y el recuadro tapaba
+    // el mapa sin poder moverse.
+    _panelFlotante(html, {titulo: '🚏 Transporte', alto: 26});
   } catch (e) {
     mostrarInfo('Error: ' + e.message);
   }
@@ -768,7 +770,13 @@ function _panelAplicar() {
   el.style.transformOrigin = 'left bottom';
   el.style.transform = _panelEsc === 1 ? '' : 'scale(' + _panelEsc.toFixed(2) + ')';
   // En EXPANDIDO el alto maximo tambien crece (si no, el texto se corta).
-  el.style.maxHeight = _navMin ? 'none' : Math.round(38 * _panelEsc) + 'vh';
+  // El panel FLOTANTE (transporte, etc.) define su propio alto en el cuerpo
+  // (`flCuerpo`): si se le pusiera 38vh aca, se agrandaria y taparia el mapa.
+  if (el.dataset.altoPropio) {
+    el.style.maxHeight = 'none';
+  } else {
+    el.style.maxHeight = _navMin ? 'none' : Math.round(38 * _panelEsc) + 'vh';
+  }
   if (_panelPos) {
     el.style.left = _panelPos.x + 'px';
     el.style.top = _panelPos.y + 'px';
@@ -830,9 +838,63 @@ function _panelArrastrable(el) {
   el.addEventListener('pointercancel', _fin);
 }
 
+// ===== PANEL ARRASTRABLE GENERICO =====
+// POR QUE (29/11): el panel de TRANSPORTE (🚏) usaba mostrarInfo(), que deja el
+// recuadro FIJO abajo a la derecha y con `max-height:38vh`: tapaba parte del
+// mapa y no habia forma de moverlo. Leandro: *"se tiene que mover si quiero la
+// ventana donde me muestra los bondis"* / *"se tapa parte de esa ventana"*.
+// El arrastre ya existia pero SOLO se enganchaba al panel de navegacion
+// (`navAsa`). Ahora cualquier panel pasa por aca: queda con asa ⠿, se arrastra
+// y tiene boton de achicar.
+function _panelFlotante(html, opciones) {
+  const o = opciones || {};
+  const _id = 'asaFlotante';
+  const _alto = o.alto || 26;   // vh: mas chico que 38vh para no tapar el mapa
+  mostrarInfo(
+    '<div id="' + _id + '" style="display:flex;align-items:center;gap:6px;' +
+    'margin:-4px 0 6px;padding:2px 0;cursor:move;touch-action:none">' +
+    '<span style="font-size:15px;color:#cfb755">⠿</span>' +
+    '<div style="flex:1;min-width:0;font-size:12px;white-space:nowrap;' +
+    'overflow:hidden;text-overflow:ellipsis"><b>' + (o.titulo || '') + '</b>' +
+    '</div>' +
+    '<button id="flMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
+    '<button id="flMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
+    '<button id="flMin" class="chip" style="margin:0">▼</button>' +
+    '</div>' +
+    '<div id="flCuerpo" style="max-height:' + _alto + 'vh;overflow-y:auto;' +
+    '-webkit-overflow-scrolling:touch">' + html + '</div>');
+  const _el = document.getElementById('info');
+  // Marca para que _panelAplicar() NO le imponga 38vh: el alto lo maneja
+  // `flCuerpo` (mas chico, para no tapar el mapa).
+  _el.dataset.altoPropio = '1';
+  // El panel flotante NO arranca minimizado: se ve el contenido y el usuario
+  // lo mueve/achica si le tapa algo.
+  _panelAplicar();
+  _panelArrastrable(document.getElementById(_id));
+  _panelPinza(_el);
+  let _min = false;
+  document.getElementById('flMin').onclick = () => {
+    _min = !_min;
+    document.getElementById('flCuerpo').style.display = _min ? 'none' : '';
+    document.getElementById('flMin').textContent = _min ? '▲' : '▼';
+  };
+  document.getElementById('flMenos').onclick = () => {
+    _panelEsc = Math.round(Math.max(0.6, _panelEsc - 0.15) * 100) / 100;
+    _panelAplicar(); _panelGuardar();
+  };
+  document.getElementById('flMas').onclick = () => {
+    _panelEsc = Math.round(Math.min(2.5, _panelEsc + 0.15) * 100) / 100;
+    _panelAplicar(); _panelGuardar();
+  };
+  return _el;
+}
+
 function _navPintarPanel() {
   const _est = document.getElementById('info');
   if (!_est) return;
+  // El panel de NAVEGACION si quiere el tope de 38vh: se limpia la marca que
+  // deja `_panelFlotante` (si no, quedaria sin tope y taparia todo).
+  delete _est.dataset.altoPropio;
   if (_navMin) {
     // BARRA DE UNA SOLA LINEA: no tapa el mapa.
     mostrarInfo(
