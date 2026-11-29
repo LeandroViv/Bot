@@ -360,16 +360,43 @@ descarga_terminada() {
 KREATE_PKG=""
 _kreate_pkg() {
   [ -n "$KREATE_PKG" ] && { echo "$KREATE_PKG"; return 0; }
+  # 1) POR NOMBRE primero (lo mas barato y lo mas probable).
   for p in com.kreate.music kreate.music app.kreate com.kreate \
-           me.kreate.music com.kreate.app; do
-    if timeout 5 pm list packages 2>/dev/null | grep -qi "package:$p$"; then
+           me.kreate.music com.kreate.app music.kreate com.kreate.player \
+           com.kreateapp.kreate app.kreate.music; do
+    if timeout 6 pm list packages 2>/dev/null | grep -qi "package:$p$"; then
       KREATE_PKG="$p"; echo "$p"; return 0
     fi
   done
-  # Busqueda por nombre (por si el paquete no esta en la lista de arriba).
-  _k=$(timeout 5 pm list packages -3 2>/dev/null | grep -i kreate | head -1 | cut -d: -f2)
+  # 2) POR NOMBRE PARCIAL (por si el paquete no esta en la lista de arriba).
+  _k=$(timeout 6 pm list packages 2>/dev/null | grep -i "kreate\|creat" \
+       | head -1 | sed 's/^package://')
+  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
+  # 3) LA PREGUNTA REAL: ¿que app instalada ACEPTA un archivo de audio?
+  #    Adivinar el nombre del paquete fallo (Leandro: "Kreate no esta instalado"
+  #    y sin embargo la app estaba). Android sabe quien maneja audio/*; se le
+  #    pregunta con query-activities y se filtra por las que NO son el sistema.
+  _k=$(timeout 8 cmd package query-activities -a android.intent.action.VIEW \
+       -t "audio/*" 2>/dev/null \
+       | grep -oE "name=[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+" | head -40 \
+       | grep -viE "video|gallery|filemanager|documentsui|media|photo|bluetooth|share|chooser|android\." \
+       | head -1 | sed 's|name=||; s|/.*||')
   [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
   return 1
+}
+
+# DIAGNOSTICO: lista las apps que aceptan audio, para saber el paquete real.
+listar_apps_audio() {
+  log "apps que aceptan audio/* (VIEW):"
+  timeout 10 cmd package query-activities -a android.intent.action.VIEW \
+    -t "audio/*" 2>/dev/null \
+    | grep -oE "name=[a-zA-Z0-9_.]+/" | sed 's|name=||; s|/$||' | sort -u \
+    | while read -r _p; do
+        _n=$(timeout 4 dumpsys package "$_p" 2>/dev/null \
+             | grep -m1 -oE "applicationInfo.*label=[^ ]+" | cut -d= -f2)
+        log "  ${_p}   ${_n}"
+      done
+  log "para forzar uno:  KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
 }
 
 # Manda el archivo a Kreate con el intent VIEW. Usa el content:// de MediaStore
@@ -400,8 +427,8 @@ kreate_abrir() {
   ( sleep 8; kill "$_mp" 2>/dev/null ) >/dev/null 2>&1 &
   wait "$_mp" 2>/dev/null
   sleep 2
-  # 3) PLAY por la via oficial (misma cascada que RiPlay).
-  _reanudar_riplay
+  # 3) PLAY por la via oficial (misma cascada que RiPlay), con SU paquete.
+  _reanudar_riplay "$_pk"
   sleep 2
   # 4) VERIFICAR de verdad (no decir "sonando" de gusto): mirar la sesion.
   _est="$(timeout 6 dumpsys media_session 2>/dev/null | grep -A 2 "$_pk" | grep -oE 'state=[0-9]+' | head -1)"
@@ -759,10 +786,10 @@ arrancar_riplay() {
   wait "$_mp" 2>/dev/null
   log "   app abierta"
   sleep 3
-  # 3) play por la via oficial
-  _reanudar_riplay
+  # 3) play por la via oficial. UNA SOLA VEZ: dos seguidas hacian el
+  # "arranca y frena" (la segunda entraba mientras la app todavia arrancaba).
+  _reanudar_riplay "$APP"
   sleep 3
-  _reanudar_riplay
   if _riplay_sonando; then
     log "   sonando (confirmado)"
     return 0
@@ -830,18 +857,31 @@ _reanudar_strawberry() {
 }
 
 _reanudar_riplay() {
-  # VARIAS VIAS, de la mas confiable a la menos:
-  # 1) `cmd media_session dispatch play` -> la via OFICIAL de Android (manda la
-  #    orden a la sesion de media activa; no depende de que la app tenga el foco
-  #    ni de keyevents globales).
-  # 2) broadcast MEDIA_BUTTON (lo que mandan los auriculares).
-  # 3) keyevent (ultimo recurso; a veces se lo come el sistema).
+  # CONTINUIDAD (fallo real 28/11: "inicia y frena, tiene que sonar continuo").
+  # La version anterior mandaba CINCO ordenes seguidas:
+  #   dispatch play, dispatch **play-pause**, broadcast 126, keyevent PLAY, 126
+  # El `play-pause` es un TOGGLE: si el tema ya estaba sonando, lo PAUSABA, y
+  # las ordenes siguientes lo volvian a arrancar -> ARRANQUE/FRENO en loop.
+  # Ahora: UNA sola orden, y solo si de verdad esta pausado.
+  _pk_r="${1:-$APP}"
+  # Si ya esta reproduciendo, no tocar NADA.
+  if [ -n "$_pk_r" ] && _pkg_sonando "$_pk_r" 2>/dev/null; then
+    return 0
+  fi
+  # 1) La via OFICIAL: dispatch play (NO play-pause).
   timeout 5 cmd media_session dispatch play >/dev/null 2>&1
-  timeout 5 cmd media_session dispatch play-pause >/dev/null 2>&1
-  timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \
-    --es command 126 >/dev/null 2>&1
-  timeout 4 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
-  timeout 4 input keyevent 126 >/dev/null 2>&1
+  sleep 1
+  # 2) Si siguio pausado, recien ahi el broadcast de los auriculares.
+  if [ -n "$_pk_r" ] && ! _pkg_sonando "$_pk_r" 2>/dev/null; then
+    timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \
+      --es command 126 >/dev/null 2>&1
+    sleep 1
+  fi
+  # 3) Ultimo recurso: keyevent PLAY (nunca KEYCODE_MEDIA_PLAY y 126 juntos:
+  #    dos PLAY no molestan, pero no hace falta insistir).
+  if [ -n "$_pk_r" ] && ! _pkg_sonando "$_pk_r" 2>/dev/null; then
+    timeout 4 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
+  fi
 }
 
 # Estado COMPARTIDO entre el script y el vigilante. El vigilante corre en un
@@ -852,10 +892,51 @@ _reanudar_riplay() {
 ESTADO_VIGIA="$HOME/.vera_estado"
 _est_set() { printf '%s\n' "$1" > "$ESTADO_VIGIA" 2>/dev/null; }
 _est_get() { cat "$ESTADO_VIGIA" 2>/dev/null; }
+# QUE tema se pidio: en OTRO archivo, para no pisar el timestamp.
+ESTADO_TEMA="$HOME/.vera_tema"
+_est_set_tema() { printf '%s\n' "$1" > "$ESTADO_TEMA" 2>/dev/null; }
+_est_get_tema() { cat "$ESTADO_TEMA" 2>/dev/null; }
 
 # True si RiPlay esta REPRODUCIENDO ahora (lee su MediaSession).
 # Se usa para no mandar play a ciegas y para detectar que el usuario pauso.
 # "SONANDO" para CUALQUIER paquete (Kreate, RiPlay). 3=PLAYING, 6=BUFFERING.
+# QUE esta sonando en ese paquete: devuelve el "description" de la sesion.
+# `dumpsys media_session` imprime metadata=... con la descripcion del track.
+_pkg_tema_actual() {
+  timeout 6 dumpsys media_session 2>/dev/null \
+    | grep -A20 "${1:-}" \
+    | grep -m1 -oE 'metadata:.*' \
+    | sed 's/.*description=//; s/,.*//' \
+    | tr '[:upper:]' '[:lower:]'
+}
+
+# ¿El tema que esta sonando es el que PEDIMOS? Compara palabras del pedido
+# contra la descripcion de la sesion. Evita que el vigilante "reanude" un tema
+# VIEJO cuando el usuario pidio otro (fallo real 28/11: "me esta iniciando
+# kreate con un tema que tenia en cola pero sin respetar pedido").
+_tema_coincide() {
+  _pedido="$(_sinac_sh "$1")"
+  _actual="$(_sinac_sh "$2")"
+  [ -n "$_pedido" ] || return 1
+  [ -n "$_actual" ] || return 1
+  _ok=0
+  for _w in $_pedido; do
+    case "$_w" in
+      de|del|la|el|los|las|un|una|y|the|a|is|en|con) continue ;;
+    esac
+    [ ${#_w} -lt 3 ] && continue
+    case "$_actual" in
+      *"$_w"*) _ok=$((_ok+1)) ;;
+    esac
+  done
+  [ "$_ok" -ge 2 ]
+}
+
+_sinac_sh() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' \
+    | sed 's/[áàäâ]/a/g; s/[éèëê]/e/g; s/[íìïî]/i/g; s/[óòöô]/o/g; s/[úùüû]/u/g'
+}
+
 _pkg_sonando() {
   _pk_s="${1:-$APP}"
   [ -n "$_pk_s" ] || return 1
@@ -927,6 +1008,8 @@ iniciar_vigia() {
         _est_set "$(date +%s)"
         _ms="$(date +%s)"
       fi
+      # QUE se pidio (lo deja marcar_play_manual en el archivo de estado).
+      _ped="$(_est_get_tema)"
       if [ -n "$_ms" ] && [ $(( $(date +%s) - _ms )) -lt 600 ]; then
         if [ "${REPRODUCTOR:-mpv}" = "strawberry" ]; then
           _reanudar_strawberry
@@ -937,7 +1020,18 @@ iniciar_vigia() {
           # siempre cuando la PWA le sacaba el audio.
           _pk_k="$(_kreate_pkg 2>/dev/null)"
           if [ -n "$_pk_k" ] && ! _pkg_sonando "$_pk_k"; then
-            _reanudar_riplay
+            # ANTES de mandar play: ¿lo que tiene cargado es lo que pedimos?
+            # Si es OTRO tema (uno viejo de la cola), NO se reanuda: se deja
+            # que el script abra el correcto. Mandar play a ciegas era lo que
+            # ponia a sonar un tema que nadie pidio.
+            _t_act="$(_pkg_tema_actual "$_pk_k")"
+            if [ -n "$_t_act" ] && [ -n "$_ped" ] && ! _tema_coincide "$_ped" "$_t_act"; then
+              _tc=$(printf '%s' "$_t_act" | cut -c1-40)
+              _pc=$(printf '%s' "$_ped" | cut -c1-30)
+              log "   vigilante: sono '$_tc' pero pediste '$_pc': no reanudo"
+            else
+              _reanudar_riplay "$_pk_k"
+            fi
           fi
         elif ! _riplay_sonando; then
           _reanudar_riplay
@@ -1279,6 +1373,21 @@ fi
 command -v yt-dlp >/dev/null 2>&1 && reportar ytdlp 1 "ok"   || reportar ytdlp 0 "pip install yt-dlp"
 log "reproductor disponible: $REPRO"
 log "modo elegido: ${REPRODUCTOR:-mpv}"
+# DIAGNOSTICO del modo kreate: decir de una vez que app se va a usar.
+if [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
+  _pk_diag="$(_kreate_pkg 2>/dev/null)"
+  if [ -n "$_pk_diag" ]; then
+    log "app para kreate: $_pk_diag"
+  else
+    log "OJO: no encontre ninguna app que acepte archivos de audio."
+    log "     Probando por nombre tampoco aparecio Kreate."
+    listar_apps_audio
+    log "     Igual el script sigue: cuando pidas un tema lo vuelvo a buscar."
+  fi
+  command -v termux-media-scan >/dev/null 2>&1 \
+    && log "termux-media-scan: si" \
+    || log "termux-media-scan: NO (pkg install termux-api) -> puede fallar el intent"
+fi
 log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
 
@@ -1504,6 +1613,8 @@ print(c.corregir_tema(sys.argv[1]))
         # Es el unico modo con autoplay REAL de archivo local (RiPlay no acepta
         # archivos; Kreate si). El vigilante despues lo reanuda si se pausa.
         marcar_play_manual
+        # GUARDAR QUE PIDIO: el vigilante lo usa para no reanudar un tema VIEJO.
+        _est_set_tema "$CONSULTA"
         _ok_rep=0
         reproducir_kreate "$CONSULTA" && _ok_rep=1
       elif [ "${REPRODUCTOR:-mpv}" = "strawberry" ]; then

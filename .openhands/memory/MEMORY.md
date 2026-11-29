@@ -674,3 +674,37 @@ si no esta seguro). Se usa solo como respaldo, para no gastar un pedido por tema
 `the streele is gone bb king` -> **The Thrill Is Gone — B.B. King**.
 Resultado de punta a punta: `free li poneme de thrill is gone de bb king` ->
 consulta **`thrill is gone de bb king`**.
+
+## KREATE: PAQUETE REAL + NO ARRANCA-Y-FRENA (28/11)
+Leandro: *"Kreate no esta instalado"* (y SI estaba) + *"el vigilante me esta
+iniciando kreate con un tema que tenia en cola pero sin respetar pedido"* +
+*"inicia y frena, tiene que sonar continuo"*. **Tres bugs distintos.**
+
+### 1) NO DETECTABA EL PAQUETE
+`_kreate_pkg()` adivinaba nombres (`com.kreate.music`, `app.kreate`...). El real
+puede ser **cualquiera** (`com.ebol.kreateapp` en la prueba). Ahora:
+1. lista de nombres (los mas probables), 2. `pm list packages | grep -i kreate`
+y 3. **LA PREGUNTA REAL A ANDROID**: `cmd package query-activities -a
+android.intent.action.VIEW -t "audio/*"` y se filtra el sistema (video/gallery/
+documentsui...). Nuevo `listar_apps_audio()`: si no encuentra nada, LISTA las
+apps que aceptan audio para que se vea el paquete. Y en el arranque el script
+dice `app para kreate: <paquete>`.
+**Se puede forzar**: `KREATE_PKG=<paquete> REPRODUCTOR=kreate bash <script>`.
+
+### 2) EL VIGILANTE REANUDABA UN TEMA VIEJO
+Mandaba `play` a ciegas cada 2 s sin mirar QUE estaba cargado. Ahora:
+`_pkg_tema_actual()` lee el `description` de `dumpsys media_session` y
+`_tema_coincide()` compara el pedido contra lo que suena (2+ palabras en comun,
+ignorando de/la/the...). Si NO coincide **no reanuda** y lo loguea.
+El pedido se guarda en `$HOME/.vera_tema` (`_est_set_tema`). Probado:
+"thrill is gone de bb king" vs "hotel california" -> NO; vs "the thrill is gone
+- b.b. king" -> SI.
+
+### 3) "INICIA Y FRENA" = `play-pause` (TOGGLE)
+`_reanudar_riplay()` mandaba CINCO ordenes: `dispatch play`, **`dispatch
+play-pause`**, broadcast 126, keyevent PLAY, keyevent 126. El **play-pause es un
+TOGGLE**: si ya estaba sonando lo PAUSABA y las siguientes lo reanudaban ->
+arranque/freno en loop. Ademas `arrancar_riplay()` llamaba DOS veces seguidas.
+Ahora: se mira el estado y **si ya suena no manda NADA**; si esta pausado manda
+**una** orden (`dispatch play`) y solo escala si sigue pausado. Probado: pausado
+-> 1 orden; ya sonando -> 0 ordenes.
