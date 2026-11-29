@@ -1239,3 +1239,21 @@ linea tomar. No prometer horarios.
 `/transporte` devuelve `lineas_directas` + `lineas_cerca`; `alternativas()`
 lleva `lineas` (dato duro, aparte del texto); `mapa.html` las pinta como chips
 grandes de color ARRIBA de los tiempos.
+
+## PANELES DEL MAPA: arrastre generico (29/11)
+Leandro: *"se tiene que mover si quiero la ventana donde me muestra los bondis"*
+/ *"se tapa parte de esa ventana"*.
+**CAUSA**: el arrastre existia (`_panelArrastrable`) pero SOLO se enganchaba a
+`navAsa` (panel de navegacion). El panel de transporte (🚏) usaba
+`mostrarInfo()`: recuadro FIJO abajo con `max-height:38vh`.
+**ARREGLO**: `_panelFlotante(html, {titulo, alto})` en `agenda/mapa.html`:
+asa ⠿ + arrastre + A-/A+/▼, cuerpo con tope 26vh.
+**TRAMPA**: `_panelAplicar()` pisa `max-height` con 38vh -> el panel chico se
+agrandaba. Se marca `el.dataset.altoPropio='1'` y `_panelAplicar` lo respeta;
+`_navPintarPanel()` limpia la marca (si no, el de navegacion queda sin tope).
+**COMO SE PRUEBA** (sirve para cualquier UI del mapa): chromium headless +
+CDP por websocket a mano (`--remote-debugging-port=9333
+--remote-allow-origins=*`), `Runtime.evaluate` con `awaitPromise`, y el arrastre
+con `PointerEvent('pointerdown'|'pointermove'|'pointerup')`. Medido: se mueve
+(top 499 -> 52), alto 250 px de 757, y la posicion SE GUARDA en
+`localStorage['vera_panel_nav']` (tras recargar vuelve a top=52 left=20).
