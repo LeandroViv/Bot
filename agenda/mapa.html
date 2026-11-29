@@ -322,10 +322,43 @@ async function verTransporte(destino) {
           (p.lineas ? ' ' + p.lineas : '') + '</span></div>';
       });
     }
+    // QUE COLECTIVO TOMAR: los numeros, GRANDES y con color (pedido de
+    // Leandro 29/11: *"me dice cuanto demora pero sin mostrarme cuales son"*).
+    // Va ARRIBA de los tiempos: es lo que uno mira primero.
+    const _chip = (l) => {
+      const c = l.tipo === 'subway' || l.tipo === 'light_rail' ? '#e05c5c'
+              : l.tipo === 'train' ? '#8b5cf6' : '#3aa0ff';
+      return '<span style="display:inline-block;background:' + c +
+        ';color:#fff;font-weight:800;font-size:15px;padding:3px 9px;' +
+        'border-radius:7px;margin:2px 4px 2px 0;min-width:22px;text-align:center">' +
+        l.linea + '</span>';
+    };
+    if ((d.lineas_directas || []).length) {
+      html += '<div style="margin:2px 0 4px"><b style="color:#7ee787">Te llevan ' +
+        'directo:</b><br>' + d.lineas_directas.map(_chip).join('') + '</div>';
+      // El ramal, en chico, debajo (ej: "Ciudad Universitaria → Remedios").
+      d.lineas_directas.slice(0, 4).forEach(l => {
+        if (l.ramal) html += '<div style="font-size:11px;color:#8b93a1;' +
+          'margin-left:2px">Línea ' + l.linea + ': ' + l.ramal + '</div>';
+      });
+    } else if ((d.lineas_cerca || []).length) {
+      html += '<div style="margin:2px 0 4px"><b>En la parada:</b><br>' +
+        d.lineas_cerca.slice(0, 10).map(_chip).join('') + '</div>' +
+        '<div style="font-size:11px;color:#8b93a1">(ninguna va directo: hay ' +
+        'que combinarlas)</div>';
+    }
     if ((d.alternativas || []).length) {
       html += '<br><b>Para ir:</b><br>';
       d.alternativas.forEach(a => {
-        html += '<div style="font-size:12.5px">' + a.icono + ' ' + a.texto + '</div>';
+        // Si la alternativa trae lineas, se muestran como chips y no como
+        // texto perdido dentro de la frase.
+        let _extra = '';
+        if ((a.lineas || []).length) {
+          _extra = '<br><span style="margin-left:18px">' +
+            a.lineas.map(_chip).join('') + '</span>';
+        }
+        html += '<div style="font-size:12.5px">' + a.icono + ' ' + a.texto +
+          _extra + '</div>';
       });
     }
     if (d.transito && d.transito.detalle) {

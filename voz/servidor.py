@@ -5149,8 +5149,16 @@ class Handler(BaseHTTPRequestHandler):
                             _alts = _mpt.alternativas(_o3, _d3, _txt_t)
                         _lin = _mpt.lineas_transporte(_o3)
                         _tr = _mpt.transito(_o3, _d3) if _d3 else {}
+                        # QUE COLECTIVO TOMAR (29/11): pedido de Leandro,
+                        # *"me dice cuanto demora pero sin mostrarme cuales son"*.
+                        # Son las lineas que tocan origen Y destino (sin
+                        # transbordo) + las que pasan por la parada del origen.
+                        _dirs = _mpt.lineas_directas(_o3, _d3) if _d3 else []
+                        _cerca = _mpt.lineas_en_paradas(_o3)
                         _r = {"alternativas": _alts,
                               "paradas": (_lin or {}).get("paradas") or [],
+                              "lineas_directas": _dirs or [],
+                              "lineas_cerca": _cerca or [],
                               "fuente": (_lin or {}).get("fuente") or "",
                               "transito": _tr}
                     self._enviar(200, _jt.dumps(_r, ensure_ascii=False))

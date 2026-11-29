@@ -23,6 +23,13 @@ import urllib.request
 
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 OSRM = "https://router.project-osrm.org/route/v1"
+# Espejos de Overpass, en orden de confiabilidad MEDIDA (29/11): mail.ru
+# responde en <1 s y tiene CABA; api.de da 502; kumi queda colgado.
+OVERPASS_MIRRORES = (
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+)
 UA = "vera-asistente-personal/1.0 (uso propio)"
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memoria")
 CACHE = os.path.join(BASE, "mapas.jsonl")
@@ -658,22 +665,38 @@ def alternativas(origen, destino, nombre_destino=""):
                         _tr_txt),
             "conviene": 1,
         })
-    # TRANSPORTE PUBLICO: no hay API de horarios gratis, pero se puede estimar
-    # con la distancia real y decir QUE lineas hay. Se avisa que es estimado.
+    # TRANSPORTE PUBLICO. El tiempo sigue siendo ESTIMADO (no hay horarios
+    # gratis en Argentina: Transitous/GTFS no tiene feed de CABA, verificado
+    # 29/11), pero **QUE COLECTIVO TOMAR ya no es estimado**: sale de las
+    # relaciones `route=bus` de OSM (lineas_directas), que es el dato real.
+    # Pedido de Leandro: *"me dice cuanto demora pero sin mostrarme cuales son"*.
     if auto:
         _km_pub = round(auto["km"] * 1.15, 1)      # el bondi no va derecho
         _min_pub = int(round(_km_pub / 18.0 * 60))  # 18 km/h con esperas
-        _lineas = [x for x in paradas if x.get("lineas")][:3]
-        _ltxt = ""
-        if _lineas:
-            _ltxt = ". Cerca: " + "; ".join(
-                "%s %s" % (x["nombre"], x["lineas"]) for x in _lineas)
+        _directas = lineas_directas(origen, destino) or []
+        _nums = [x["linea"] for x in _directas]
+        if _nums:
+            # Con linea directa se puede estimar mejor: no hay trasbordo.
+            _ltxt = " (linea %s directa)" % ", ".join(_nums[:4])
+            _conv = 2
+        else:
+            _cerca = lineas_en_paradas(origen) or []
+            _ltxt = ""
+            if _cerca:
+                _ltxt = ". En la parada: %s" % ", ".join(
+                    x["linea"] for x in _cerca[:6])
+            _conv = 3 if pie and pie["min"] > 45 else 2
         opciones.append({
-            "medio": "publico", "icono": "🚇", "km": _km_pub, "min": _min_pub,
-            "texto": ("En transporte publico: unos %d min (estimado)%s"
+            "medio": "publico", "icono": "🚌", "km": _km_pub, "min": _min_pub,
+            "texto": ("En colectivo/subte: unos %d min%s"
                       % (_min_pub, _ltxt)),
-            "conviene": 3 if pie and pie["min"] > 45 else 2,
+            "conviene": _conv,
             "estimado": True,
+            # El dato DURO, separado del texto, para que el mapa lo muestre
+            # como numero grande y no perdido en una frase.
+            "lineas": [{"linea": x["linea"], "tipo": x["tipo"],
+                        "ramal": x.get("ramal") or ""} for x in _directas],
+            "lineas_directas": bool(_nums),
         })
     opciones.sort(key=lambda o: (o["conviene"], o["min"]))
     return opciones
@@ -795,8 +818,10 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
           % (radio, lat, lon, radio, lat, lon, radio * 2, lat, lon,
              radio * 2, lat, lon, radio, lat, lon))
     d = None
-    for _u in ("https://overpass-api.de/api/interpreter",
-               "https://overpass.kumi.systems/api/interpreter"):
+    # ESPEJOS (29/11): `overpass-api.de` devuelve **502** casi siempre y
+    # `kumi.systems` queda colgado (000). El que responde y tiene datos de
+    # Argentina es el de mail.ru: se prueba PRIMERO, los otros de respaldo.
+    for _u in (OVERPASS_MIRRORES):
         try:
             import urllib.request as _ur
             import urllib.parse as _up
@@ -849,6 +874,174 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
     return out
 
 
+def _overpass_post(consulta, timeout=25):
+    """POST a Overpass probando los espejos. Devuelve el JSON o None."""
+    import urllib.parse as _up
+    import urllib.request as _ur
+    for _u in OVERPASS_MIRRORES:
+        try:
+            _datos = _up.urlencode({"data": consulta}).encode()
+            _req = _ur.Request(_u, data=_datos)
+            _req.add_header("User-Agent", UA)
+            _req.add_header("Content-Type", "application/x-www-form-urlencoded")
+            with _ur.urlopen(_req, timeout=timeout) as _resp:
+                return json.loads(_resp.read().decode("utf-8", "replace") or "{}")
+        except Exception as exc:  # noqa: BLE001
+            print("  [mapas] overpass fallo (%s): %r" % (_u[:34], exc))
+    return None
+
+
+def _lineas_de_relacion(tags):
+    """Saca el NUMERO de linea de una relacion route=bus/tram/train de OSM.
+
+    En Buenos Aires las paradas NO traen `route_ref`: las lineas viven en las
+    relaciones `route=bus`, con `ref` ("45", "8-5", "129AR") y un `name` tipo
+    "Línea 45: Ciudad Universitaria → Remedios de Escalada".
+    El `ref` puede traer el ramal pegado ("24-1", "50R"): se muestra el numero.
+    """
+    if not tags:
+        return ""
+    _ref = (tags.get("ref") or "").strip()
+    _nom = (tags.get("name") or "").strip()
+    # "8-5" -> "8"; "50R" -> "50"; "180x155" -> "180"; "129CR" -> "129"
+    import re as _re
+    _m = _re.match(r"^(\d{1,3})", _ref)
+    if _m:
+        return _m.group(1)
+    # Sin ref usable: se intenta con el nombre ("Línea 45: ...").
+    _m = _re.search(r"l[ií]nea\s*(\d{1,3})", _nom, _re.I)
+    return _m.group(1) if _m else ""
+
+
+def lineas_directas(origen, destino, radio_m=700, limite=6):
+    """QUE COLECTIVO/SUBTE TE LLEVA de origen a destino, SIN transbordo.
+
+    Pedido de Leandro (29/11): *"el mapa me dice cuanto demora en colectivo pero
+    sin mostrarme cuales son"*.
+
+    COMO: se buscan las lineas de OSM (`route=bus|tram|subway|train`) que tengan
+    una parada CERCA DEL ORIGEN **y** otra CERCA DEL DESTINO. Eso es,
+    exactamente, "un colectivo que te lleva sin cambiar".
+    Devuelve [{"linea","tipo","nombre","ramal"}] ordenado (subte primero).
+    """
+    if not origen or not destino:
+        return []
+    try:
+        _ola, _olo = float(origen["lat"]), float(origen["lon"])
+        _dla, _dlo = float(destino["lat"]), float(destino["lon"])
+    except (KeyError, TypeError, ValueError):
+        return []
+    _ck = ("directas:%d:%.4f,%.4f->%.4f,%.4f"
+           % (radio_m, _ola, _olo, _dla, _dlo))
+    _c = _cache_leer(_ck)
+    if _c is not None:
+        return _c
+    # El radio va en metros. Un `around` de 700 m cubre "la parada de la esquina"
+    # sin agarrar lineas de otro barrio.
+    _q = (
+        "[out:json][timeout:25];"
+        "(node[highway=bus_stop](around:%d,%.6f,%.6f);"
+        " node[public_transport=platform](around:%d,%.6f,%.6f);"
+        " node[railway=station](around:%d,%.6f,%.6f);"
+        " node[railway=subway_entrance](around:%d,%.6f,%.6f);"
+        ")->.po;"
+        "(node[highway=bus_stop](around:%d,%.6f,%.6f);"
+        " node[public_transport=platform](around:%d,%.6f,%.6f);"
+        " node[railway=station](around:%d,%.6f,%.6f);"
+        " node[railway=subway_entrance](around:%d,%.6f,%.6f);"
+        ")->.pd;"
+        "rel(bn.po)[route~\"^(bus|tram|subway|train|light_rail)$\"](bn.pd);"
+        "out tags;"
+    ) % (radio_m, _ola, _olo, radio_m, _ola, _olo, radio_m, _ola, _olo,
+         radio_m, _ola, _olo,
+         radio_m, _dla, _dlo, radio_m, _dla, _dlo, radio_m, _dla, _dlo,
+         radio_m, _dla, _dlo)
+    d = _overpass_post(_q, timeout=30)
+    if d is None:
+        return []
+    _orden_tipo = {"subway": 0, "light_rail": 1, "train": 2, "tram": 3, "bus": 4}
+    out, vistos = [], set()
+    for el in (d.get("elements") or []):
+        t = el.get("tags") or {}
+        _num = _lineas_de_relacion(t)
+        if not _num:
+            continue
+        _tipo = (t.get("route") or "bus").lower()
+        # La misma linea suele venir en los DOS sentidos (ida y vuelta): se
+        # deduplica por numero+tipo y se queda la primera.
+        _k = (_tipo, _num)
+        if _k in vistos:
+            continue
+        vistos.add(_k)
+        _nom = (t.get("name") or "").strip()
+        # "Línea 45: Ciudad Universitaria → Remedios de Escalada" -> ramal
+        _ramal = ""
+        if ":" in _nom:
+            _ramal = _nom.split(":", 1)[1].strip()[:60]
+        out.append({"linea": _num, "tipo": _tipo, "nombre": _nom[:80],
+                    "ramal": _ramal,
+                    "desde": (t.get("from") or "")[:40],
+                    "hasta": (t.get("to") or "")[:40]})
+    out.sort(key=lambda x: (_orden_tipo.get(x["tipo"], 9),
+                            int(x["linea"]) if x["linea"].isdigit() else 999))
+    out = out[:limite]
+    _cache_guardar(_ck, out)
+    return out
+
+
+def lineas_en_paradas(origen, radio_m=450, limite=12):
+    """LINEAS REALES de las paradas cercanas (no solo el nombre de la parada).
+
+    POR QUE (29/11): `_paradas_nominatim` devuelve el nombre ("Mitre y Paraná")
+    pero **`lineas` vacio**, porque en Argentina OSM no usa `route_ref` en la
+    parada: las lineas estan en las relaciones `route=*`. Sin esto el mapa
+    decia "Parada Mitre y Paraná" y NUNCA QUE COLECTIVO TOMAR.
+    """
+    if not origen:
+        return []
+    try:
+        _la, _lo = float(origen["lat"]), float(origen["lon"])
+    except (KeyError, TypeError, ValueError):
+        return []
+    _ck = "lineasparada:%d:%.4f,%.4f" % (radio_m, _la, _lo)
+    _c = _cache_leer(_ck)
+    if _c is not None:
+        return _c
+    _q = (
+        "[out:json][timeout:25];"
+        "(node[highway=bus_stop](around:%d,%.6f,%.6f);"
+        " node[public_transport=platform](around:%d,%.6f,%.6f);"
+        " node[railway=station](around:%d,%.6f,%.6f);"
+        " node[railway=subway_entrance](around:%d,%.6f,%.6f);"
+        ")->.p;"
+        "rel(bn.p)[route~\"^(bus|tram|subway|train|light_rail)$\"];"
+        "out tags;"
+    ) % (radio_m, _la, _lo, radio_m, _la, _lo, radio_m, _la, _lo,
+         radio_m, _la, _lo)
+    d = _overpass_post(_q, timeout=30)
+    if d is None:
+        return []
+    _orden_tipo = {"subway": 0, "light_rail": 1, "train": 2, "tram": 3, "bus": 4}
+    out, vistos = [], set()
+    for el in (d.get("elements") or []):
+        t = el.get("tags") or {}
+        _num = _lineas_de_relacion(t)
+        if not _num:
+            continue
+        _tipo = (t.get("route") or "bus").lower()
+        _k = (_tipo, _num)
+        if _k in vistos:
+            continue
+        vistos.add(_k)
+        out.append({"linea": _num, "tipo": _tipo,
+                    "nombre": (t.get("name") or "")[:80]})
+    out.sort(key=lambda x: (_orden_tipo.get(x["tipo"], 9),
+                            int(x["linea"]) if x["linea"].isdigit() else 999))
+    out = out[:limite]
+    _cache_guardar(_ck, out)
+    return out
+
+
 def decir_transporte(origen, destino=None, nombre_destino=""):
     """TEXTO COMPLETO para la VOZ: tiempos, transito y lineas.
 
@@ -872,10 +1065,29 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
             out.append("  %s %s" % (o["icono"], o["texto"]))
     if tr:
         out.append("Transito: %s, %s km/h promedio." % (tr["detalle"], tr["kmh"]))
+    # QUE COLECTIVO TOMAR, por VOZ (pedido de Leandro 29/11: *"me dice cuanto
+    # demora pero sin mostrarme cuales son"*). Va ANTES del listado de paradas:
+    # es la respuesta a "como voy".
+    if destino:
+        _dirs = lineas_directas(origen, destino) or []
+        if _dirs:
+            _nombres = []
+            for x in _dirs[:4]:
+                _nombres.append(("subte linea " if x["tipo"] in
+                                 ("subway", "light_rail") else "colectivo ")
+                                + x["linea"])
+            out.append("")
+            out.append("Te lleva directo: %s." % ", ".join(_nombres))
+        else:
+            _cerca = lineas_en_paradas(origen) or []
+            if _cerca:
+                out.append("")
+                out.append("No hay linea directa. En la parada tenes: %s."
+                           % ", ".join(x["linea"] for x in _cerca[:6]))
     paradas = (lineas or {}).get("paradas") or []
     if paradas:
         out.append("")
-        out.append("Transporte cerca:")
+        out.append("Paradas cerca:")
         for tipo, etiqueta in (("subte", "Subte"), ("tren", "Tren"),
                                ("colectivo", "Colectivo")):
             for x in [y for y in paradas if y["tipo"] == tipo][:3]:
