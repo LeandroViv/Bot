@@ -1309,3 +1309,25 @@ ezeiza, terminal...). "obelisco", "palermo", "retiro" NO estaban. Ahora
 **MEDIDO**: obelisco->aeroparque 6.6 km; retiro->ezeiza 33.5 km;
 palermo->aeroparque 4.9 km; "como llego al aeroparque" muestra solo el punto
 (sin inventar origen). Probado por HTTP `POST /texto`.
+
+## "LINEAS SIN RECORRIDO" (29/11) — 6 bugs encadenados
+Leandro: *"me tira las lineas de bondis sin decirme que recorrido harian"*.
+1. **`_nombre_parada` habia desaparecido** al reescribir el bloque de esquinas,
+   pero `_punto_parada` la llamaba -> `NameError` SILENCIOSO (dentro de un
+   `for` con try) -> la linea 8 nunca devolvia recorrido. **REGLA**: al
+   reemplazar un bloque por indice, revisar TODAS las funciones que se
+   llamaban entre medio (`grep` de cada nombre).
+2. **El espejo de Overpass da 504 intermitente** (medido: 2 de 3 andan).
+   `_overpass_post` ahora hace **2 vueltas** por los espejos (0 fallos en 10).
+3. **Los fallos se cacheaban** (`{'vacio': True}`): un 504 transitorio dejaba
+   esa linea sin recorrido PARA SIEMPRE. Hay que purgar
+   `"vacio": true` de `tgbot/memoria/mapas.jsonl` cuando se arregla algo.
+4. `decir_transporte` pedia la **ubicacion del celu** antes de mirar la frase:
+   "estoy en el obelisco, que colectivo..." contestaba "necesito saber donde
+   estas". El origen de la FRASE va PRIMERO.
+5. **"estoy en X"** no era origen: se agrego al prompt, al post-proceso y a
+   las marcas de `tramo` (`estoy en|salgo de`).
+6. Se contaba el recorrido de UNA linea; ahora se detalla **cada una** (hasta
+   3) con km + esquina de subida + esquina de bajada.
+**OJO**: si `_esquina_parada` encuentra UNA sola calle devuelve
+"sobre Av. X" (no hay cruce). Eso es correcto; no inventar esquina.
