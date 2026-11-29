@@ -37,8 +37,13 @@
   /* Capa de GIRO: es la que rota. Leaflet no la toca, por eso el zoom no
      parpadea. `overflow:hidden` en #map evita que se vean las esquinas. */
   #map{overflow:hidden}
+  /* CAPA DE GIRO: rota el CONTENIDO (tiles + rutas + pines) y NO el marco.
+     `scale` compensa las esquinas: al girar un rectangulo, la diagonal crece;
+     con factor 1.42 (sqrt(2)) el contenido cubre todo el marco sin huecos. */
   #giroCapa{position:absolute;inset:0;transform-origin:50% 50%;
-            transition:transform .18s ease-out}
+            transition:transform .18s ease-out;will-change:transform}
+  /* Los controles de Leaflet NO se rotan (quedan en el marco). */
+  .leaflet-control-container{transform:none !important}
 </style>
 </head>
 <body>
@@ -288,7 +293,16 @@ let _giro = 0;   // grados
 function _giroAplicar() {
   const g = document.getElementById('giroCapa');
   if (!g) return;
-  g.style.transform = _giro ? 'rotate(' + _giro + 'deg)' : '';
+  // ROTACION DEL CONTENIDO + ESCALA que tapa las esquinas.
+  // Sin el scale, al girar 45° se ven triangulos negros en los bordes (era el
+  // sintoma: "gira la ventana, no el mapa").
+  if (_giro) {
+    // 1.4142 = sqrt(2): el peor caso (45°) necesita esa escala.
+    const _esc = 1 + 0.42 * Math.abs(Math.sin(2 * _giro * Math.PI / 180));
+    g.style.transform = 'rotate(' + _giro + 'deg) scale(' + _esc.toFixed(3) + ')';
+  } else {
+    g.style.transform = '';
+  }
   // Los marcadores y popups se contra-rotan para que se lean derechos.
   document.querySelectorAll('.leaflet-marker-icon, .leaflet-popup').forEach(el => {
     el.style.transform = (el.style.transform || '')
@@ -602,27 +616,97 @@ function _pintarNav(nav) {
   return nav;
 }
 
+// ESTADO del panel: posicion y tamaño elegidos por el usuario.
+// Se guardan en localStorage para que se respeten al recargar.
+let _panelPos = null, _panelEsc = 1.0;
+try {
+  const _gp = JSON.parse(localStorage.getItem('vera_panel_nav') || '{}');
+  if (_gp && typeof _gp.x === 'number') _panelPos = {x: _gp.x, y: _gp.y};
+  if (_gp && typeof _gp.esc === 'number') _panelEsc = _gp.esc;
+} catch (e) {}
+
+function _panelGuardar() {
+  try {
+    localStorage.setItem('vera_panel_nav',
+      JSON.stringify({x: _panelPos ? _panelPos.x : null,
+                      y: _panelPos ? _panelPos.y : null, esc: _panelEsc}));
+  } catch (e) {}
+}
+
+// Aplica posicion (arrastrable) y escala (botones A- / A+ y gesto de pinza).
+function _panelAplicar() {
+  const el = document.getElementById('info');
+  if (!el) return;
+  el.style.maxHeight = (38 * _panelEsc) + 'vh';
+  el.style.fontSize = (13.5 * Math.min(_panelEsc, 1.4)).toFixed(1) + 'px';
+  if (_panelPos) {
+    el.style.left = _panelPos.x + 'px';
+    el.style.top = _panelPos.y + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  }
+}
+
+// Barra de ARRASTRE: se engancha en la cabecera del panel (la linea del resumen).
+function _panelArrastrable(el) {
+  if (!el || el.dataset.arrastrable) return;
+  el.dataset.arrastrable = '1';
+  let _x0 = 0, _y0 = 0, _l = 0, _t = 0, _mov = false;
+  el.style.cursor = 'move';
+  el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target.tagName === 'BUTTON') return;
+    const r = el.getBoundingClientRect();
+    _x0 = e.clientX; _y0 = e.clientY; _l = r.left; _t = r.top; _mov = true;
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!_mov) return;
+    const nl = Math.max(0, Math.min(window.innerWidth - 100, _l + e.clientX - _x0));
+    const nt = Math.max(0, Math.min(window.innerHeight - 60, _t + e.clientY - _y0));
+    _panelPos = {x: nl, y: nt};
+    _panelAplicar();
+  });
+  const _fin = () => { if (_mov) { _mov = false; _panelGuardar(); } };
+  el.addEventListener('pointerup', _fin);
+  el.addEventListener('pointercancel', _fin);
+}
+
 function _navPintarPanel() {
   const _est = document.getElementById('info');
   if (!_est) return;
   if (_navMin) {
     // BARRA DE UNA SOLA LINEA: no tapa el mapa.
     mostrarInfo(
-      '<div style="display:flex;align-items:center;gap:8px">' +
+      '<div id="navAsa" style="display:flex;align-items:center;gap:6px">' +
       '<div style="flex:1;min-width:0;font-size:12px;white-space:nowrap;' +
-      'overflow:hidden;text-overflow:ellipsis">🚗 <b>' + _navResumen + '</b>' +
+      'overflow:hidden;text-overflow:ellipsis">⠿ 🚗 <b>' + _navResumen + '</b>' +
       '</div>' +
+      '<button id="navMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
+      '<button id="navMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
       '<button id="navAbrir" class="chip" style="margin:0">▲</button>' +
       '</div>');
+    _panelAplicar();
+    _panelArrastrable(document.getElementById('navAsa'));
     document.getElementById('navAbrir').onclick = () => {
       _navMin = false; _navPintarPanel();
     };
+    document.getElementById('navMenos').onclick = () => {
+      _panelEsc = Math.max(0.7, _panelEsc - 0.15);
+      _panelAplicar(); _panelGuardar();
+    };
+    document.getElementById('navMas').onclick = () => {
+      _panelEsc = Math.min(2.0, _panelEsc + 0.15);
+      _panelAplicar(); _panelGuardar();
+    };
     return;
   }
-  let html = '<div style="display:flex;align-items:center;gap:8px;' +
-    'margin-bottom:6px"><div style="flex:1;font-size:12px">🚗 <b>' +
+  let html = '<div id="navAsa" style="display:flex;align-items:center;gap:6px;' +
+    'margin-bottom:6px"><div style="flex:1;font-size:12px">⠿ 🚗 <b>' +
     _navResumen + '</b><br><span style="color:#8b93a1;font-size:11px">' +
     _navTextoDest + '</span></div>' +
+    '<button id="navMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
+    '<button id="navMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
     '<button id="navMin" class="chip" style="margin:0">▼</button></div>';
   html += '<div style="max-height:24vh;overflow-y:auto">';
   _navPasos.slice(0, 10).forEach((p, i) => {
@@ -640,8 +724,18 @@ function _navPintarPanel() {
           '<button id="navVozBtn" class="chip">🚗 Navegar con voz</button>' +
           '<button id="navParar" class="chip" style="display:none">⏹ Parar</button>';
   mostrarInfo(html);
+  _panelAplicar();
+  _panelArrastrable(document.getElementById('navAsa'));
   document.getElementById('navMin').onclick = () => {
     _navMin = true; _navPintarPanel();
+  };
+  document.getElementById('navMenos').onclick = () => {
+    _panelEsc = Math.max(0.7, _panelEsc - 0.15);
+    _panelAplicar(); _panelGuardar();
+  };
+  document.getElementById('navMas').onclick = () => {
+    _panelEsc = Math.min(2.0, _panelEsc + 0.15);
+    _panelAplicar(); _panelGuardar();
   };
   document.getElementById('navEscuchar').onclick = () => _navDecir(_navPasos.length);
   document.getElementById('navVozBtn').onclick = _navEmpezarVoz;
@@ -667,7 +761,10 @@ function _navEmpezarVoz() {
     document.getElementById('navVozBtn').style.display = 'none';
     document.getElementById('navParar').style.display = '';
   } catch (e) {}
-  _navDecir(3);
+  // SOLO el primer paso (antes leia 3 de corrido = el "choclo").
+  _navIdx = 0;
+  _navUltimoAviso = "";
+  _navDecirPaso(_navPasos[0]);
   // Flecha inicial con la ultima posicion conocida y zoom de navegacion.
   if (_yo) {
     _flechaPintar(_yo.lat, _yo.lon, null);
@@ -703,12 +800,24 @@ function _navEmpezarVoz() {
     const sig = _navPasos[_navIdx];
     if (!sig || sig.lat == null) return;
     const d = _dist(la, lo, sig.lat, sig.lon);
+    // AVISO ANTICIPADO: a ~200 m del punto del paso, se dice el paso ACTUAL
+    // para que te prepares (es lo que hace Google). El texto ya trae la
+    // distancia de la maniobra, asi que no se repite el numero.
+    if (d < 200 && d > 40 && !_navAvisado[_navIdx]) {
+      _navAvisado[_navIdx] = true;
+      _navHablar('En ' + Math.round(d / 10) * 10 + ' metros, ' +
+                 sig.texto.replace(/^Girá /, 'girá ').replace(/^Salí /, 'salí '));
+    }
     if (d < 40) {              // llegaste al punto del paso
       _navIdx++;
+      _navAvisado[_navIdx] = false;
       const nuevo = _navPasos[_navIdx];
       if (nuevo) {
         _navDecirPaso(nuevo);
         if (_navIdx >= _navPasos.length) _navPararVoz();
+      } else {
+        _navHablar('Llegaste al destino');
+        _navPararVoz();
       }
     }
   }, e => mostrarInfo('GPS: ' + e.message),
@@ -781,10 +890,34 @@ function _flechaQuitar() {
   _rumboCalc = 0;
 }
 
-function _navDecirPaso(p) {
-  const u = new SpeechSynthesisUtterance(p.texto + (p.dist ? ', ' + p.dist : ''));
+// VOZ EN TIEMPO REAL, UN PASO A LA VEZ (pedido de Leandro: *"que la voz me
+// diga los pasos en rt a medida que me muevo en lugar de tirar todo el choclo"*).
+// Antes: `_navDecir(3)` leia TRES pasos seguidos al arrancar y despues solo
+// avisaba al llegar al punto (tarde). Ahora:
+//   - al arrancar dice SOLO el primer paso,
+//   - cuando faltan ~200 m avisa "en 200 metros, ..." (anticipado),
+//   - cuando estas encima (~40 m) dice el paso siguiente.
+// `_navUltimoAviso` evita repetir la misma frase en cada lectura del GPS.
+let _navUltimoAviso = "";
+let _navAvisado = {};
+
+function _navHablar(txt) {
+  if (!txt || !('speechSynthesis' in window)) return;
+  if (txt === _navUltimoAviso) return;     // no repetir
+  _navUltimoAviso = txt;
+  const u = new SpeechSynthesisUtterance(txt);
   u.lang = 'es-AR';
+  u.rate = 1.02;
   try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+
+function _navDecirPaso(p) {
+  if (!p) return;
+  // La frase YA trae la distancia ("Salí por X y seguí 100 m"). Agregar `dist`
+  // aparte daba "seguí 100 m, 104 m" (la misma distancia dos veces, redondeada
+  // distinto). Solo se agrega si la frase NO la menciona.
+  const _yaLaTiene = /\bseguí\s+[\d.,]+\s*(m|km)\b/.test(p.texto || "");
+  _navHablar(p.texto + ((p.dist && !_yaLaTiene) ? ', ' + p.dist : ''));
 }
 
 async function _navRecalcular(lat, lon) {

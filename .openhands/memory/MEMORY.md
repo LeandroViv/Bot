@@ -916,3 +916,34 @@ VPS) que ejecute el script cada 5 min. Detalle: `reinstalar/cron_ping.md`
 (la version vieja quedo en `cron_ping.md.viejo`).
 **OJO**: ademas de pausarse, el runtime RECICLA el container (uptime 1 min, sin
 `/tmp`). Despues de un reciclado hay que correr `arrancar.sh`.
+
+## MAPA: ROTAR EL CONTENIDO, PANEL MOVIBLE, VOZ PASO A PASO (29/11)
+Tres pedidos de Leandro en cadena.
+
+### 1) "EL GIRAR TIENE QUE SER DEL CONTENIDO, NO DE LA VENTANA"
+Rotaba `#giroCapa` (el contenedor entero) y al girar quedaban **esquinas
+vacias** del marco. Ahora la rotacion va con **`scale()` compensatorio**:
+`_esc = 1 + 0.42 * |sin(2*giro)|` (en 45° da 1.42 = sqrt(2), el peor caso).
+Medido: `rotate(45deg) scale(1.42)`. Los **controles de Leaflet NO se rotan**
+(`.leaflet-control-container{transform:none !important}`) -> el zoom y el boton
+de ubicacion quedan derechos, en el marco.
+
+### 2) "EL INDICADOR DE PASOS MOVIBLE Y TAMAÑO MOVIL"
+`_panelArrastrable(el)`: pointer events (como el panel del mapa de la PWA), con
+`setPointerCapture`. Se engancha en `#navAsa` (la cabecera con ⠿).
+`_panelEsc` + botones **A- / A+** (0.7 a 2.0), aplicados a `max-height` y
+`font-size` en `_panelAplicar()`. **Se guarda en `localStorage`**
+(`vera_panel_nav`) asi respeta posicion y tamaño al recargar.
+Medido: alto 47 px, se movio a (30,200), escala 1.0 -> 1.3 -> 1.6.
+
+### 3) "QUE LA VOZ DIGA LOS PASOS EN RT, NO EL CHOCLO"
+Antes `_navDecir(3)` leia TRES pasos de corrido al arrancar y despues solo
+avisaba al llegar al punto (tarde). Ahora:
+- al arrancar dice **SOLO el primer paso**,
+- **aviso anticipado**: a ~200 m del punto dice "En 200 metros, <paso>",
+- al estar encima (~40 m) dice el siguiente,
+- al final: "Llegaste al destino".
+`_navUltimoAviso` evita repetir la misma frase en cada lectura del GPS y
+`_navAvisado[idx]` evita repetir el aviso anticipado del mismo paso.
+**TRAMPA**: la frase ya trae la distancia ("y seguí 100 m"); agregar `p.dist`
+aparte daba **"seguí 100 m, 104 m"**. Se chequea con regex antes de agregarla.
