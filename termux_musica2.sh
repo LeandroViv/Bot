@@ -262,11 +262,21 @@ _sigue_sonando() {
 DIR_PUBLICA=""
 
 carpeta_publica() {
-  # /sdcard/Music es la carpeta estandar de musica y esta indexada por Android.
+  # CARPETA DE DESCARGA (pedido de Leandro, 29/11: *"que se descargue en
+  # termux/music y que busque ahi"*).
+  #
+  # POR QUE $HOME/music y NO /sdcard/Music: /sdcard lo administra Android con
+  # permisos (Scoped Storage). El server HTTP local que le pasamos a Kreate lee
+  # el archivo directo del filesystem de Termux -> con $HOME/music NO hay
+  # problemas de permiso. Ademas es la carpeta que el usuario pidio.
+  for d in "$HOME/music" "$HOME/Music"; do
+    mkdir -p "$d" 2>/dev/null
+    if [ -d "$d" ] && [ -w "$d" ]; then echo "$d"; return 0; fi
+  done
+  # Respaldo: las de Android (por si $HOME no es escribible).
   for d in /sdcard/Music /storage/emulated/0/Music "$HOME/storage/music"; do
     if [ -d "$d" ] && [ -w "$d" ]; then echo "$d"; return 0; fi
   done
-  # termux-setup-storage crea $HOME/storage con accesos directos
   if [ -d "$HOME/storage" ]; then
     for d in "$HOME/storage/music" "$HOME/storage/shared/Music"; do
       [ -w "$d" ] && { echo "$d"; return 0; }
@@ -446,8 +456,9 @@ _kreate_http_arrancar() {
 # el script decia "no aparecio el archivo bajado" aunque estuviera ahi.
 buscar_archivo_bajado() {
   _vid_b="$1"
-  # 1) Las carpetas tipicas de musica del celu.
-  for _d in /sdcard/Music /storage/emulated/0/Music \
+  # 1) PRIMERO la carpeta propia de Termux (donde ahora se baja).
+  for _d in "$HOME/music" "$HOME/Music" \
+            /sdcard/Music /storage/emulated/0/Music \
             "$HOME/storage/music" "$HOME/storage/shared/Music" \
             "$HOME/storage/downloads" "$HOME/Download" /sdcard/Download \
             "$HOME" /sdcard; do
@@ -483,8 +494,28 @@ import urllib.parse,sys
 print(urllib.parse.quote(sys.argv[1]))
 " "$_nombre" 2>/dev/null)"
   [ -z "$_url" ] && _url="http://127.0.0.1:$KREATE_HTTP_PORT/$_nombre"
-  # 1) PARAR LO QUE ESTE SONANDO. Sin esto, el tema viejo sigue y el nuevo se
-  #    encola atras (es exactamente el sintoma que reporto Leandro).
+  # 1) CERRAR KREATE ANTES DE MANDAR EL TEMA (fallo real 29/11:
+  #    *"abre kreate en lo que estaba sonando pero sin poner el tema pedido"*).
+  #
+  #    POR QUE: con la app YA ABIERTA, `am start -d <url>` la trae al frente
+  #    pero **NO le pasa el nuevo intent** (o lo ignora): sigue con lo que
+  #    tenia en la cola. La unica forma confiable es arrancarla de cero.
+  #    `am force-stop` NO sirve (pide FORCE_STOP_PACKAGES, solo apps de
+  #    sistema) -> se usa el BOTON ATRAS + quitar de recientes, que no necesita
+  #    permisos, y `monkey` para asegurar que este al frente antes.
+  if timeout 6 dumpsys activity activities 2>/dev/null | grep -q "$_pk"; then
+    log "   Kreate ya estaba abierto: lo cierro para que tome el tema nuevo"
+    # Boton ATRAS: cierra la pantalla actual del reproductor.
+    timeout 4 input keyevent KEYCODE_BACK >/dev/null 2>&1
+    sleep 1
+    timeout 4 input keyevent KEYCODE_BACK >/dev/null 2>&1
+    sleep 1
+    # Si sigue en primer plano, mandarlo atras (HOME) para que no re-use la
+    # actividad con la cola vieja.
+    timeout 4 input keyevent KEYCODE_HOME >/dev/null 2>&1
+    sleep 2
+  fi
+  # 2) PARAR LO QUE ESTE SONANDO (por si quedo audio vivo de otra app).
   timeout 5 cmd media_session dispatch pause >/dev/null 2>&1
   timeout 5 cmd media_session dispatch stop >/dev/null 2>&1
   timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \

@@ -1025,3 +1025,28 @@ el archivo puede haber quedado en OTRA (`$HOME/storage/music` vs `/sdcard/Music`
 **PROBADO**: `.mp4` de 90000 B en una carpeta DISTINTA a la calculada, sin
 termux-api -> lo encontro, levanto el server en 127.0.0.1 y
 **"Kreate reproduciendo el tema pedido (confirmado)"**.
+
+## KREATE: "ABRE EN LO QUE ESTABA SONANDO SIN EL TEMA PEDIDO" (29/11)
+Leandro: *"script abre kreate en lo que estaba sonando pero sin poner el tema
+pedido"* y *"que se descargue en termux/music y que busque ahi"*.
+
+### EL BUG: `am start` NO le pasa el intent a una app YA ABIERTA
+Con Kreate **ya en primer plano/recientes**, `am start -a VIEW -d <url> -p <pk>`
+la trae al frente pero **NO le entrega el intent nuevo**: sigue con la cola que
+tenia. Parar/soltar el media session no alcanza.
+**NO SIRVE `am force-stop`**: pide `FORCE_STOP_PACKAGES` (protectionLevel
+`signature|privileged`) -> desde Termux falla SIEMPRE.
+**ARREGLO**: antes de mandar el tema, si Kreate esta abierto
+(`dumpsys activity activities | grep <pk>`), se cierra con **KEYCODE_BACK x2 +
+KEYCODE_HOME** (no necesita permisos). Asi el `am start` cae sobre una app
+recien arrancada y SI toma la URL.
+**PROBADO**: Kreate abierto con "hotel california" + pedido de "thrill is gone"
+-> detecta "ya estaba abierto", lo cierra, abre la URL y confirma
+**"Kreate reproduciendo el tema pedido"** (y el tema viejo queda en "").
+
+### CARPETA: ahora `$HOME/music` (lo que pidio Leandro)
+`carpeta_publica()` prueba **`$HOME/music` primero** (y lo crea con `mkdir -p`),
+porque `/sdcard` lo administra Android con Scoped Storage y el server HTTP local
+que le pasamos a Kreate lee el archivo directo del filesystem de Termux.
+Respaldo: /sdcard/Music, $HOME/storage/... `buscar_archivo_bajado()` tambien
+empieza por `$HOME/music`.
