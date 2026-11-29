@@ -1050,3 +1050,30 @@ porque `/sdcard` lo administra Android con Scoped Storage y el server HTTP local
 que le pasamos a Kreate lee el archivo directo del filesystem de Termux.
 Respaldo: /sdcard/Music, $HOME/storage/... `buscar_archivo_bajado()` tambien
 empieza por `$HOME/music`.
+
+## KREATE: EL DETECTOR NO LO ENCONTRABA (29/11)
+Log real de Leandro: `OJO: no encontre ninguna app que acepte archivos de audio.
+Probando por nombre tampoco aparecio Kreate. apps que aceptan audio/* (VIEW):`
+**(la lista salio VACIA)** — y sin embargo *"kreate abre con autoplay continuando
+lista vigente"*: la app ESTABA instalada y funcionando.
+**POR QUE FALLO CADA VIA**:
+1. Nombres fijos (`com.kreate.music`, `app.kreate`...): el real es otro.
+2. `pm list packages | grep kreate`: si el paquete se llama `com.ebol.kreateapp`
+   matchea, pero puede no estar en `pm` por permisos.
+3. `cmd package query-activities ... audio/*`: **devolvio VACIO**.
+4. `grep -viE "...media..."` en ese filtro **descartaba paquetes con "media"** en
+   el nombre.
+**ARREGLO — 5 vias, de la mas confiable a la menos**:
+1. **SESION DE MEDIA ACTIVA** (`dumpsys media_session | grep package=`): si la
+   app ESTA SONANDO dice su paquete EXACTO. Es la mejor deteccion.
+2. Nombres fijos conocidos.
+3. `pm list packages | grep -i kreate|creat`.
+4. `query-activities audio/*` **sin** el filtro de "media" (solo se descarta lo
+   del SISTEMA: android, com.android., com.google.android, com.sec.android).
+5. `pm list packages -3 | grep -iE "kreate|creat|music|player|audio"`.
+**DIAGNOSTICO**: `listar_apps_audio()` ahora lista **todas las apps de terceros**
+(`pm list packages -3`) y las **sesiones de media activas**, y el aviso dice el
+comando exacto para forzar: `KREATE_PKG=<paquete> REPRODUCTOR=kreate bash ...`.
+**PROBADO con stubs**: paquete detectado por sesion (`com.ebol.kreateapp`) y el
+flujo completo: cierra la app que estaba sonando "hotel california" y confirma
+**"Kreate reproduciendo el tema pedido"**.

@@ -382,31 +382,52 @@ _kreate_pkg() {
   _k=$(timeout 6 pm list packages 2>/dev/null | grep -i "kreate\|creat" \
        | head -1 | sed 's/^package://')
   [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
-  # 3) LA PREGUNTA REAL: ¿que app instalada ACEPTA un archivo de audio?
-  #    Adivinar el nombre del paquete fallo (Leandro: "Kreate no esta instalado"
-  #    y sin embargo la app estaba). Android sabe quien maneja audio/*; se le
-  #    pregunta con query-activities y se filtra por las que NO son el sistema.
-  _k=$(timeout 8 cmd package query-activities -a android.intent.action.VIEW \
-       -t "audio/*" 2>/dev/null \
-       | grep -oE "name=[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+" | head -40 \
-       | grep -viE "video|gallery|filemanager|documentsui|media|photo|bluetooth|share|chooser|android\." \
-       | head -1 | sed 's|name=||; s|/.*||')
+  # 3) LA SESION DE MEDIA ACTIVA: si Kreate ESTA SONANDO (Leandro: *"kreate
+  #    abre con autoplay continuando lista vigente"*), la sesion dice su
+  #    paquete EXACTO. Es la deteccion mas confiable de todas.
+  #    OJO: `dumpsys media_session` imprime el paquete en la linea "package=".
+  _k=$(timeout 8 dumpsys media_session 2>/dev/null \
+       | grep -oE "package=[a-zA-Z0-9_.]+" | sed 's/package=//' \
+       | grep -viE "^android$|^com\.android\.|^com\.google\.android" \
+       | sort -u | head -1)
+  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
+  # 4) LA PREGUNTA REAL: ¿que app instalada ACEPTA un archivo de audio?
+  #    Antes el filtro `grep -viE "...media..."` descartaba paquetes con "media"
+  #    en el nombre (com.kreate.MEDIA, etc). Ahora solo se descarta lo que es
+  #    claramente del SISTEMA.
+  _todas=$(timeout 10 cmd package query-activities -a android.intent.action.VIEW \
+           -t "audio/*" 2>/dev/null \
+           | grep -oE "name=[a-zA-Z0-9_.]+/" | sed 's|name=||; s|/$||' \
+           | sort -u)
+  _k=$(printf '%s\n' "$_todas" \
+       | grep -viE "^android$|^com\.android\.|^com\.google\.android|^com\.sec\.android" \
+       | head -1)
+  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
+  # 5) ULTIMO RECURSO: cualquier app de terceros cuyo nombre "huela" a musica.
+  _k=$(timeout 8 pm list packages -3 2>/dev/null | sed 's/^package://' \
+       | grep -iE "kreate|creat|music|player|audio" | head -1)
   [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
   return 1
 }
 
 # DIAGNOSTICO: lista las apps que aceptan audio, para saber el paquete real.
 listar_apps_audio() {
-  log "apps que aceptan audio/* (VIEW):"
-  timeout 10 cmd package query-activities -a android.intent.action.VIEW \
-    -t "audio/*" 2>/dev/null \
-    | grep -oE "name=[a-zA-Z0-9_.]+/" | sed 's|name=||; s|/$||' | sort -u \
-    | while read -r _p; do
-        _n=$(timeout 4 dumpsys package "$_p" 2>/dev/null \
-             | grep -m1 -oE "applicationInfo.*label=[^ ]+" | cut -d= -f2)
-        log "  ${_p}   ${_n}"
-      done
-  log "para forzar uno:  KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
+  log "apps de TERCEROS instaladas (asi se ve el paquete de Kreate):"
+  _todas=$(timeout 10 pm list packages -3 2>/dev/null | sed 's/^package://' | sort)
+  if [ -z "$_todas" ]; then
+    log "  (pm no devolvio nada: ¿Termux tiene permiso? probá 'pm list packages')"
+  else
+    printf '%s\n' "$_todas" | head -25 | while read -r _p; do log "  $_p"; done
+    _cuantas=$(printf '%s\n' "$_todas" | wc -l)
+    log "  ($_cuantas en total)"
+  fi
+  # Ademas, si hay una sesion de media viva, su paquete es el reproductor.
+  _sess=$(timeout 8 dumpsys media_session 2>/dev/null \
+          | grep -oE "package=[a-zA-Z0-9_.]+" | sed 's/package=//' | sort -u)
+  if [ -n "$_sess" ]; then
+    log "sesiones de media ACTIVAS (el reproductor que esta sonando):"
+    printf '%s\n' "$_sess" | while read -r _p; do log "  $_p"; done
+  fi
 }
 
 # Manda el archivo a Kreate con el intent VIEW. Usa el content:// de MediaStore
@@ -1616,10 +1637,14 @@ if [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
   if [ -n "$_pk_diag" ]; then
     log "app para kreate: $_pk_diag"
   else
-    log "OJO: no encontre ninguna app que acepte archivos de audio."
+    log "OJO: no pude detectar automaticamente que app de musica usar."
     log "     Probando por nombre tampoco aparecio Kreate."
     listar_apps_audio
-    log "     Igual el script sigue: cuando pidas un tema lo vuelvo a buscar."
+    log ""
+    log "     SI KREATE ESTA INSTALADO, forzalo asi (sacá el paquete de la lista):"
+    log "       KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
+    log "     O abri Kreate y poné un tema: con una sesion activa lo detecto solo."
+    log ""
   fi
   command -v termux-media-scan >/dev/null 2>&1 \
     && log "termux-media-scan: si" \
