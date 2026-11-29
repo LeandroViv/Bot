@@ -875,7 +875,12 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
 
 
 def _overpass_post(consulta, timeout=25):
-    """POST a Overpass probando los espejos. Devuelve el JSON o None."""
+    """POST a Overpass probando los espejos. Devuelve el JSON o None.
+
+    OJO (29/11): el espejo de mail.ru a veces responde en 0.4 s y a veces se
+    queda 20 s. Se corta con `timeout` y se pasa al siguiente: sin esto un
+    pedido de transporte podia tardar 78 s.
+    """
     import urllib.parse as _up
     import urllib.request as _ur
     for _u in OVERPASS_MIRRORES:
@@ -987,6 +992,132 @@ def lineas_directas(origen, destino, radio_m=700, limite=6):
     out = out[:limite]
     _cache_guardar(_ck, out)
     return out
+
+
+def _dist_m(a, b):
+    """Distancia en metros entre dos puntos {lat,lon} (plana, sobra a esta escala)."""
+    import math as _m
+    dy = (a["lat"] - b["lat"]) * 111320.0
+    dx = (a["lon"] - b["lon"]) * 111320.0 * _m.cos(a["lat"] * 0.0174533)
+    return _m.hypot(dx, dy)
+
+
+def _rels_de_linea(linea, origen, radio_grado=0.12):
+    """IDs de las relaciones `route=bus` de una linea, cerca del origen.
+
+    Se busca por `ref` en un bbox alrededor del origen (no en toda la ciudad)
+    para que Overpass no tarde 30 s.
+    """
+    try:
+        _la, _lo = float(origen["lat"]), float(origen["lon"])
+    except (KeyError, TypeError, ValueError):
+        return []
+    _r = radio_grado
+    _q = ('[out:json][timeout:25];'
+          'rel[route~"^(bus|tram|subway|train|light_rail)$"][ref="%s"]'
+          '(%.5f,%.5f,%.5f,%.5f);out ids;'
+          % (linea, _la - _r, _lo - _r, _la + _r, _lo + _r))
+    d = _overpass_post(_q, timeout=20)
+    if not d:
+        return []
+    return [e["id"] for e in (d.get("elements") or []) if e.get("id")]
+
+
+def recorrido_linea(linea, origen, destino, radio_m=900, max_puntos=400):
+    """EL RECORRIDO REAL de la linea, desde la parada donde SUBIS hasta donde BAJAS.
+
+    Pedido de Leandro (29/11): *"me tiene que trazar la linea con el recorrido
+    que haria, donde tomarlo y hasta donde"*.
+
+    COMO: la relacion `route=bus` de OSM trae (a) los WAYS con la geometria de
+    la calle por donde va y (b) los NODOS de parada en orden. Se arma UNA
+    polilinea con los ways, se ubica la parada mas cercana al origen y la mas
+    cercana al destino, y se RECORTA entre esos dos puntos.
+    Si la parada de subida queda DESPUES de la de bajada, esa relacion va al
+    revés: se usa la otra (ida/vuelta) o se invierte el trozo.
+
+    Devuelve {"puntos": [[lat,lon],...], "sube": {...}, "baja": {...},
+              "km": x, "rel": id} o None.
+    """
+    if not (origen and destino and linea):
+        return None
+    _ck = ("recorrido:%s:%.4f,%.4f->%.4f,%.4f"
+           % (linea, origen["lat"], origen["lon"],
+              destino["lat"], destino["lon"]))
+    _c = _cache_leer(_ck)
+    if _c is not None:
+        return None if _c.get("vacio") else _c
+    _ids = _rels_de_linea(linea, origen)
+    if not _ids:
+        # Se cachea el FALLO: si la linea no esta en OSM, repetir la busqueda
+        # cuesta 20 s y siempre da lo mismo (fue lo que hacia tardar 78 s).
+        _cache_guardar(_ck, {"vacio": True})
+        return None
+    # 40 s de tope: la relacion pesa ~100 KB y con eso alcanza. Antes eran 90 s
+    # y un espejo lento dejaba el pedido de transporte colgado.
+    d = _overpass_post('[out:json][timeout:30];rel(id:%s);out geom;'
+                       % ",".join(str(i) for i in _ids), timeout=40)
+    if not d:
+        return None
+    _mejor = None
+    for rel in (d.get("elements") or []):
+        _m = rel.get("members") or []
+        # 1) LA POLILINEA: solo los ways, en el orden en que vienen.
+        pts = []
+        for x in _m:
+            if x.get("type") != "way":
+                continue
+            for p in (x.get("geometry") or []):
+                q = {"lat": p["lat"], "lon": p["lon"]}
+                if not pts or _dist_m(pts[-1], q) > 0.5:
+                    pts.append(q)
+        # 2) LAS PARADAS, en orden de recorrido.
+        par = [x for x in _m if x.get("type") == "node" and x.get("lat")
+               and x.get("role") in ("stop", "stop_entry_only")]
+        if len(pts) < 20 or len(par) < 4:
+            continue
+        # 3) Donde subir y donde bajar = la parada mas cercana a cada punta.
+        _io = min(range(len(par)), key=lambda i: _dist_m(origen, par[i]))
+        _idd = min(range(len(par)), key=lambda i: _dist_m(destino, par[i]))
+        _d_sub = _dist_m(origen, par[_io])
+        _d_baj = _dist_m(destino, par[_idd])
+        if _io == _idd or _d_sub > radio_m or _d_baj > radio_m:
+            continue
+        # 4) Ubicar esas paradas DENTRO de la polilinea.
+        _ip = min(range(len(pts)), key=lambda i: _dist_m(par[_io], pts[i]))
+        _fp = min(range(len(pts)), key=lambda i: _dist_m(par[_idd], pts[i]))
+        if _ip == _fp:
+            continue
+        # Si la de subida queda despues, el trozo se toma al reves.
+        _inv = _ip > _fp
+        trozo = pts[min(_ip, _fp):max(_ip, _fp) + 1]
+        if _inv:
+            trozo = list(reversed(trozo))
+        # 5) Recorte por si la polilinea viene larga (no mandar 5000 puntos).
+        if len(trozo) > max_puntos:
+            _paso = len(trozo) / float(max_puntos)
+            trozo = [trozo[int(i * _paso)] for i in range(max_puntos - 1)]
+            trozo.append(pts[max(_ip, _fp)])
+        _km = sum(_dist_m(trozo[i], trozo[i + 1])
+                  for i in range(len(trozo) - 1)) / 1000.0
+        _cand = {
+            "puntos": [[round(p["lat"], 6), round(p["lon"], 6)] for p in trozo],
+            "sube": {"lat": par[_io]["lat"], "lon": par[_io]["lon"],
+                     "dist_m": int(_d_sub)},
+            "baja": {"lat": par[_idd]["lat"], "lon": par[_idd]["lon"],
+                     "dist_m": int(_d_baj)},
+            "km": round(_km, 1),
+            "rel": rel.get("id"),
+            "nombre": ((rel.get("tags") or {}).get("name") or "")[:80],
+        }
+        # Se queda el recorrido MAS CORTO que una las dos puntas: es el que
+        # menos vueltas da (hay ramales que dan la vuelta entera).
+        if _mejor is None or _cand["km"] < _mejor["km"]:
+            _mejor = _cand
+    # Se guarda TAMBIEN cuando no hubo resultado (`{"vacio": True}`): evita
+    # reintentar la linea que no traza en CADA pedido.
+    _cache_guardar(_ck, _mejor if _mejor else {"vacio": True})
+    return _mejor
 
 
 def lineas_en_paradas(origen, radio_m=450, limite=12):

@@ -5155,10 +5155,32 @@ class Handler(BaseHTTPRequestHandler):
                         # transbordo) + las que pasan por la parada del origen.
                         _dirs = _mpt.lineas_directas(_o3, _d3) if _d3 else []
                         _cerca = _mpt.lineas_en_paradas(_o3)
+                        # EL RECORRIDO (29/11): *"me tiene que trazar la linea
+                        # con el recorrido que haria, donde tomarlo y hasta
+                        # donde"*. Se calcula SOLO para la primera linea
+                        # directa (trazar 6 recorridos tarda y ensucia el mapa).
+                        # Se prueba CADA linea directa hasta que una trace el
+                        # recorrido: no todas las lineas tienen la relacion con
+                        # geometria completa en OSM (la 8, por ejemplo, no).
+                        _r_rec = None
+                        if _dirs and _d3:
+                            for _dl in _dirs:
+                                try:
+                                    _rec = _mpt.recorrido_linea(
+                                        _dl["linea"], _o3, _d3)
+                                except Exception as _exr:  # noqa: BLE001
+                                    print("  [recorrido] %r" % (_exr,))
+                                    _rec = None
+                                if _rec:
+                                    _rec["linea"] = _dl["linea"]
+                                    _rec["tipo"] = _dl["tipo"]
+                                    _r_rec = _rec
+                                    break
                         _r = {"alternativas": _alts,
                               "paradas": (_lin or {}).get("paradas") or [],
                               "lineas_directas": _dirs or [],
                               "lineas_cerca": _cerca or [],
+                              "recorrido": _r_rec,
                               "fuente": (_lin or {}).get("fuente") or "",
                               "transito": _tr}
                     self._enviar(200, _jt.dumps(_r, ensure_ascii=False))

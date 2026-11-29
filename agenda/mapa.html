@@ -101,6 +101,9 @@ let capaRuta = null, marcadores = [];
 
 function limpiar(){
   if(capaRuta){ map.removeLayer(capaRuta); capaRuta = null; }
+  // Tambien se borra el RECORRIDO del bondi: si no, queda dibujado el de la
+  // busqueda anterior pisando la nueva.
+  if(capaRecorrido){ map.removeLayer(capaRecorrido); capaRecorrido = null; }
   marcadores.forEach(m => map.removeLayer(m));
   marcadores = [];
 }
@@ -365,6 +368,53 @@ async function verTransporte(destino) {
       html += '<div style="font-size:11.5px;color:#8b93a1;margin-top:4px">' +
         'Tránsito: ' + d.transito.detalle + ' (' + d.transito.kmh + ' km/h)</div>';
     }
+    // AVISO: el recorrido sale de Overpass y puede tardar ~20-40 s la primera
+    // vez (despues queda cacheado). Sin este aviso parecia que se habia colgado.
+    if ((d.lineas_directas || []).length && !d.recorrido) {
+      html = '<div id="recAviso" style="font-size:11.5px;color:#f0c04a;' +
+        'margin:2px 0 6px">⏳ trazando el recorrido del ' +
+        d.lineas_directas[0].linea + '…</div>' + html;
+    }
+    // ===== EL RECORRIDO (29/11) =====
+    // Pedido de Leandro: *"me tiene que trazar la linea con el recorrido que
+    // haria, donde tomarlo y hasta donde"*.
+    // El servidor devuelve el trozo REAL de la linea (geometria de OSM) entre
+    // la parada donde subis y la parada donde bajas.
+    if (d.recorrido && (d.recorrido.puntos || []).length > 1) {
+      const rc = d.recorrido;
+      const col = (rc.tipo === 'subway' || rc.tipo === 'light_rail') ? '#e05c5c'
+                : rc.tipo === 'train' ? '#8b5cf6' : '#3aa0ff';
+      // 1) La linea del recorrido, ARRIBA de todo (pane alto) para que no la
+      //    tapen los pines.
+      if (capaRecorrido) { map.removeLayer(capaRecorrido); }
+      capaRecorrido = L.polyline(rc.puntos, {
+        color: col, weight: 6, opacity: .92, lineJoin: 'round'
+      }).addTo(map);
+      capaRecorrido.bringToFront();
+      // 2) Pin donde TOMARLO.
+      const _mkSube = marcador(rc.sube.lat, rc.sube.lon,
+        '<b>Tomá el ' + rc.linea + ' acá</b><br>' +
+        Math.round(rc.sube.dist_m) + ' m de donde estás', '#7ee787');
+      // 3) Pin donde BAJAR.
+      const _mkBaja = marcador(rc.baja.lat, rc.baja.lon,
+        '<b>Bajate del ' + rc.linea + ' acá</b><br>' +
+        Math.round(rc.baja.dist_m) + ' m del destino', '#f0c04a');
+      // 4) Que el mapa encuadre el recorrido.
+      map.fitBounds(capaRecorrido.getBounds(), {padding: [40, 70]});
+      // 5) Resumen en el panel: donde subir, donde bajar y cuanto son.
+      html = '<div style="background:#14210f;border:1px solid #2f5a24;' +
+        'border-radius:8px;padding:6px 8px;margin:2px 0 6px">' +
+        '<b style="color:#7ee787">Recorrido del ' + rc.linea + '</b>' +
+        '<div style="font-size:12px;margin-top:2px">' +
+        '🟢 Subí a ' + Math.round(rc.sube.dist_m) + ' m de donde estás' +
+        '<br>🟡 Bajate ' + Math.round(rc.baja.dist_m) + ' m antes del destino' +
+        '<br>🛣️ Son ' + String(rc.km).replace('.', ',') + ' km en el bondi' +
+        '</div></div>' + html;
+    } else if ((d.lineas_directas || []).length) {
+      html = '<div style="font-size:11.5px;color:#8b93a1;margin:2px 0 6px">' +
+        '(no pude trazar el recorrido; probá de nuevo en un rato)</div>' + html;
+    }
+
     // ARRASTRABLE (29/11): antes era `mostrarInfo(html)` y el recuadro tapaba
     // el mapa sin poder moverse.
     _panelFlotante(html, {titulo: '🚏 Transporte', alto: 26});
@@ -640,6 +690,8 @@ document.getElementById('barra').appendChild(_btnMic);
 // `nav` dibuja la ruta CON los pasos numerados en el mapa y una lista abajo.
 // `navVoz` ademas va diciendo cada paso (Web Speech) mientras te moves.
 let _navPasos = [], _navIdx = 0, _navWatch = null, _navVoz = false;
+// Capa del RECORRIDO de colectivo (para poder reemplazarla sin apilar).
+let capaRecorrido = null;
 
 async function navegar(destino) {
   const dest = (destino || document.getElementById('q').value || '').trim();
