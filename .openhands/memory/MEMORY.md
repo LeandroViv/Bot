@@ -890,3 +890,29 @@ carga pasos -> `_navPasos` quedaba en 0 y el panel minimizado salia vacio
 **PROBADO con CDP** (GPS simulado): 25 pasos cargados, panel de 47 px (5%),
 flecha que pasa de `40.416775` a `40.425` al mover la posicion y rota a
 **19.3°**. Captura: 818 colores (mapa visible) y **873 pixeles azules** (flecha).
+
+## "/ping" NO DESPIERTA UN SANDBOX PAUSADO (29/11, medido)
+Leandro: *"Server caido a pesar del cronjob"*. **Tenía razon y la doc anterior
+estaba MAL.**
+**MEDIDO en `voz/pings.log`**: el cron llego PUNTUAL cada 5 min hasta las
+**08:35** (08:10, 08:15, 08:20, 08:25, 08:30, 08:35) y despues NADA. El container
+arranco de cero a las **10:09**. = **1 h 34 min caido con el cron andando.**
+**CAUSA**: `/ping` corre DENTRO del sandbox. Cuando se pausa, la URL publica da
+**502** y no hay ningun proceso vivo que pueda reaccionar. El cron le pega a un
+502 y no pasa nada. `/ping` sirve para levantar el STACK (ollama, agenda,
+supervisor), NO para despertar el sandbox.
+**LO QUE SI FUNCIONA** (verificado, 200 en 2.3 s):
+```
+POST https://app.all-hands.dev/api/v1/sandboxes/<ID>/resume
+Authorization: Bearer $OPENHANDS_API_KEY   -> {"success":true}
+```
+Es **idempotente** (si esta RUNNING devuelve 200 igual).
+**`despertar_sandbox.sh`** (nuevo, raiz del repo): estado por API -> resume si
+PAUSED -> espera RUNNING -> recien ahi `/ping` -> verifica -> loguea en
+`despertador.log`. Acepta `SANDBOX_ID` y `RUNTIME_ID` por entorno.
+**LO QUE FALTA (del lado de Leandro)**: cron-job.org **no puede correr scripts**,
+solo pegarle a URLs. Hace falta un runner externo (GitHub Actions, PC con cron,
+VPS) que ejecute el script cada 5 min. Detalle: `reinstalar/cron_ping.md`
+(la version vieja quedo en `cron_ping.md.viejo`).
+**OJO**: ademas de pausarse, el runtime RECICLA el container (uptime 1 min, sin
+`/tmp`). Despues de un reciclado hay que correr `arrancar.sh`.
