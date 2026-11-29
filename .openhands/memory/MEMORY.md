@@ -1257,3 +1257,26 @@ CDP por websocket a mano (`--remote-debugging-port=9333
 con `PointerEvent('pointerdown'|'pointermove'|'pointerup')`. Medido: se mueve
 (top 499 -> 52), alto 250 px de 757, y la posicion SE GUARDA en
 `localStorage['vera_panel_nav']` (tras recargar vuelve a top=52 left=20).
+
+## MAPA: ESQUINAS de la parada (29/11) — "a 284 m" no sirve
+Leandro, tres veces: *"que me diga donde subir y hasta donde pero con las
+esquinas precisas"*.
+**POR QUE FALLABA**: el `name` del nodo de parada en CABA **no es una esquina**:
+es UNA calle ("Avenida Presidente Roque Sáenz Peña") o la estación
+("Metrobús 9 de Julio"). No ubica a nadie parado en la vereda.
+**COMO SE SACA LA ESQUINA**: `way(around:45,LAT,LON)[highway][name];out geom;`
+-> se ordena por distancia REAL a la geometría y se arma "A y B".
+Ejemplo verificado: `Av. 9 de Julio y Tucumán`.
+**TRAMPA 1**: el Metrobús está como `highway=service` y se colaba como "calle".
+-> **LISTA BLANCA** de highway (motorway/trunk/primary/secondary/tertiary/
+unclassified/residential/living_street/pedestrian + links). Con lista negra NO
+alcanza.
+**TRAMPA 2**: `out tags` NO trae geometría -> el orden es arbitrario y en una
+esquina de avenida elegía la paralela. Hay que pedir `out geom`.
+**TRAMPA 3 (la que me hizo perder tiempo)**: el caché. Si se agrega un campo al
+recorrido y no se cambia la CLAVE, se sirve el viejo sin el campo y parece que
+el código no anda. La clave ahora es `recorrido3:...`. Además hay que BORRAR las
+entradas viejas de `tgbot/memoria/mapas.jsonl`.
+**SIN CRUCE**: Aeroparque no tiene esquina (una sola avenida) -> se devuelve
+"sobre Av. Costanera Rafael Obligado", que ES la ubicación. No inventar cruce.
+**CAMPO**: `donde` = lo que se muestra (esquina > nombre de parada > metros).
