@@ -2810,14 +2810,42 @@ def _pide_ver_mapa(texto):
     "ábreme el mapa por favor mostrándome ese recorrido" no matcheaba ninguna.
     """
     t = (texto or "").lower()
-    verbos = ("mostra", "muestra", "mostr", "abri", "abrí", "abre", "ábre",
-              "abrem", "abrím", "pasame", "pasáme", "quiero ver", "dibuja",
-              "dibujá", "traza", "trazá")
-    sustantivos = ("mapa", "recorrido", "ruta", "camino", "trayecto")
+    # Sin acentos para comparar: "abrí" y "abri" son lo mismo escrito a mano.
+    import unicodedata as _ud
+
+    def _sinac(x):
+        return "".join(c for c in _ud.normalize("NFD", x)
+                       if _ud.category(c) != "Mn")
+    t = _sinac(t)
+    verbos = ("mostra", "muestra", "mostr", "abri", "abre", "abrem", "pasame",
+              "quiero ver", "dibuja", "traza", "manda", "tirame", "tirarme",
+              "enseniame", "enseniame", "mira", "ver")
+    sustantivos = ("mapa", "recorrido", "ruta", "camino", "trayecto", "plano",
+                   "itinerario")
+    # PEDIDOS QUE SON UN MAPA SIN DECIR "MAPA": los que preguntan COMO LLEGAR o
+    # QUE COLECTIVO TOMAR. Leandro (29/11): *"el mapa se tiene que poder llamar
+    # por escrito tambien"*. Antes habia que escribir "mostrame el mapa".
+    _como_llegar = any(x in t for x in (
+        "como llego", "como ir", "como voy", "como llegar", "que colectivo",
+        "que bondi", "cual colectivo", "cual bondi", "como me voy",
+        "que linea me lleva", "como viajo"))
+    # "mapa" SOLO o "mapa de X a Y": cuando la palabra arranca el pedido, es un
+    # pedido de mapa aunque no haya verbo ("mapa de obelisco a aeroparque").
+    _t0 = t.strip(" .,!?")
+    _solo_mapa = (_t0 in ("mapa", "el mapa", "mapa che", "un mapa", "mapita")
+                  or _t0.startswith("mapa ")
+                  or _t0.startswith("el mapa ")
+                  # "necesito/quero el mapa": pedido explicito sin verbo de la
+                  # lista. Se exige la palabra "mapa" para no abrir el mapa en
+                  # cualquier charla ("necesito plata").
+                  or any(x in t for x in ("necesito el mapa", "quiero el mapa",
+                                          "queria el mapa", "preciso el mapa")))
     # LA IA TIENE LA ULTIMA PALABRA: si el harness no lo detecta pero el pedido
     # MENCIONA un mapa/ruta/recorrido, se le pregunta al modelo (no se descarta
     # por regla fija). Asi no se pierde una forma de pedirlo que no anticipamos.
-    _menciona = any(x in t for x in sustantivos) or "plano" in t
+    if _solo_mapa or _como_llegar:
+        return True
+    _menciona = any(x in t for x in sustantivos)
     if _menciona and not any(v in t for v in verbos):
         _ia = _ia_decide_mapa(texto)
         if _ia is not None:

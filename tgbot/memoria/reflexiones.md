@@ -183,3 +183,6 @@
 
 ## 2026-11-29 16:11
 - Cuando el comando de mapa devuelve vacío, Vera menciona específicamente que el servicio no está respondiendo en ciertos casos (ej. con Obelisco), lo cual es un detalle de diagnóstico nuevo.
+
+## 2026-11-29 17:42
+- El servicio de mapas está fallando consistentemente incluso con lugares conocidos como Obelisco y Madrid.

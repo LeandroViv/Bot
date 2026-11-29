@@ -1991,8 +1991,12 @@ def _geocodificar_entendiendo(frase, ciudad=""):
                 return False
         return True
 
-    # 3) Literal (y con la ciudad si la hay).
-    for _intento in ([f] + (["%s, %s" % (f, ciudad)] if ciudad else [])):
+    # 3) CON LA CIUDAD PRIMERO, despues literal.
+    # POR QUE (29/11): al reves, "Obelisco" a secas lo resolvia a **Verona,
+    # Italia** (Nominatim devuelve algo y se corta ahi) -> el origen del viaje
+    # quedaba en Italia y el mapa no trazaba nada. Con la ciudad primero,
+    # "Obelisco, Buenos Aires, Argentina" da el Obelisco de verdad.
+    for _intento in ((['%s, %s' % (f, ciudad)] if ciudad else []) + [f]):
         try:
             _g = geocodificar(_intento)
         except Exception:  # noqa: BLE001
@@ -2020,6 +2024,142 @@ def _sin_acentos_txt(s):
     import unicodedata as _ud
     return "".join(c for c in _ud.normalize("NFD", (s or "").lower())
                    if _ud.category(c) != "Mn")
+
+
+def _llm_txt(sistema, usuario, max_tokens=60):
+    """Pregunta al modelo LOCAL (Ollama) directo, sin pasar por egm.
+
+    POR QUE NO `egm._llm` (29/11): `egm._llm` CACHEA por (sistema, user) y
+    devuelve la respuesta guardada. Al cambiar el prompt entre pruebas, la
+    clave cambiaba pero el modelo contestaba cosas de OTRA consulta anterior
+    (devolvia "Obelisco->Aeroparque" para "de retiro a ezeiza"), asi que el
+    mapa mostraba lugares que nadie pidio. Para extraer datos de UNA frase
+    conviene ir derecho al modelo y no heredar cache ni rotacion.
+    Devuelve "" si no hay modelo disponible (el que llama usa su respaldo).
+    """
+    _t = (usuario or "").strip()
+    if not _t:
+        return ""
+    try:
+        _datos = json.dumps({
+            # El modelo CHICO: para extraer dos nombres de una frase alcanza y
+            # no se "inventa" lugares como el grande.
+            "model": os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b"),
+            "messages": [{"role": "system", "content": sistema},
+                         {"role": "user", "content": usuario}],
+            "max_tokens": max_tokens,
+            "temperature": 0,
+            "stream": False,
+        }).encode()
+        _req = urllib.request.Request(
+            "http://127.0.0.1:11434/v1/chat/completions", data=_datos,
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(_req, timeout=60) as r:
+            d = json.loads(r.read().decode("utf-8", "replace") or "{}")
+        return ((d.get("choices") or [{}])[0].get("message", {})
+                .get("content") or "").strip()
+    except Exception as exc:  # noqa: BLE001
+        print("  [mapas] ollama no respondio: %r" % (exc,))
+        return ""
+
+
+def _partir_con_ia(texto):
+    """LA IA PARTE LA FRASE en origen y destino. Devuelve (origen, destino).
+
+    POR QUE (29/11): la deteccion de lugares era una LISTA de 9 claves
+    (aeropuerto, centro, ezeiza, terminal...). Cualquier otro lugar se perdia y
+    ademas la frase se "talaba": con "de obelisco a aeroparque" tomaba el
+    aeropuerto como origen y perdia el destino. Leandro: *"la ia tiene que
+    darse cuenta en lugar de talarme las frases"*.
+    Ahora el modelo lee la frase y dice cual es cual, sin listas.
+    Devuelve ("","") si no se pudo.
+    """
+    _t = (texto or "").strip()
+    if len(_t) < 6:
+        return "", ""
+    _ck = "partiria:" + _t[:120].lower()
+    _c = _cache_leer(_ck)
+    if _c is not None:
+        return (_c.get("o") or ""), (_c.get("d") or "")
+    _sistema = (
+        "Sos un extractor de lugares de un pedido de viaje en Argentina. "
+        "Responde EXACTAMENTE en una linea: ORIGEN=<lugar>|DESTINO=<lugar>. "
+        "Si el pedido no dice de donde sale, ORIGEN=. "
+        "Si no pide ir a ningun lado, DESTINO=. "
+        "Pone SOLO el nombre del lugar (calle, barrio, ciudad o lugar "
+        "conocido), sin explicaciones ni comillas. "
+        # SIN EJEMPLOS LITERALES (29/11): con "ORIGEN=obelisco|DESTINO=
+        # aeroparque" como ejemplo, el modelo lo COPIABA tal cual y devolvia
+        # Obelisco->Aeroparque aunque el pedido fuera "de retiro a ezeiza".
+        "Usa SIEMPRE los lugares del pedido, nunca otros.")
+    # REINTENTO (29/11): el modelo de la casa contesta VACIO de vez en cuando
+    # (esta saturado o el proveedor da 429). Con una sola llamada, el pedido
+    # salia sin origen y el mapa marcaba un solo punto. Se reintenta 3 veces.
+    _r = ""
+    for _int in range(3):
+        _r = _llm_txt(_sistema, "PEDIDO: " + _t[:220], max_tokens=40)
+        if _r and ("ORIGEN" in _r.upper() or "DESTINO" in _r.upper()):
+            break
+        if _int < 2:
+            print("  [mapas] el modelo no contesto, reintento %d" % (_int + 1))
+            time.sleep(1.5)
+    _o = _d = ""
+    _m = re.search(r"ORIGEN\s*=\s*([^|\n]*)", _r or "", re.I)
+    if _m:
+        _o = _m.group(1).strip(' .,"\'')
+    _m = re.search(r"DESTINO\s*=\s*([^|\n]*)", _r or "", re.I)
+    if _m:
+        _d = _m.group(1).strip(' .,"\'')
+    # "None"/"ninguno" del modelo = vacio.
+    for _x in ("none", "ninguno", "n/a", "-"):
+        if _o.lower() == _x:
+            _o = ""
+        if _d.lower() == _x:
+            _d = ""
+    # ---- POST-PROCESO DETERMINISTICO ----
+    # El modelo chico se equivoca de dos maneras concretas (medido):
+    #  1) repite el destino en el origen ("de retiro a ezeiza" -> ezeiza/ezeiza)
+    #  2) inventa un destino cuando solo se nombro uno ("como llego al
+    #     aeroparque" -> aeroparque/Buenos Aires)
+    # Las dos se corrigen sin modelo, mirando la FRASE.
+    _tl = " " + " ".join((texto or "").lower().split()) + " "
+    if _o and _d and _o.strip().lower() == _d.strip().lower():
+        # El modelo repitio el mismo lugar. NO se borra el origen: se saca el
+        # lugar que va DESPUES del "de"/"desde" de la frase, que es el real.
+        _mde = re.search(r"(?:^|\s)(?:de|desde)\s+((?:el|la|los|las)?\s*"
+                         r"[^,.;]{2,40}?)\s+(?:a|al|hasta|hacia)\s", _tl)
+        if _mde:
+            _o = _mde.group(1).strip()
+        else:
+            _o = ""
+    # Si NO hay marca de origen ("de/desde X"), el origen no existe.
+    if _o and not re.search(r"(^|\s)(de|desde)\s+\S", _tl):
+        _o = ""
+    # Si NO hay marca de destino ("a/hasta/hacia Y"), el destino no existe.
+    if _d and not re.search(r"(\s)(a|al|hasta|hacia)\s+\S", _tl):
+        _d = ""
+    # DESTINO SIN "de X" (solo se nombro a donde ir): el modelo tiende a
+    # devolver la CIUDAD ("Buenos Aires") en vez del lugar del pedido. Se toma
+    # lo que va DESPUES del "a/al/hasta/hacia" de la frase, que es el destino
+    # real ("como llego al aeroparque" -> "aeroparque").
+    if _d and not re.search(r"(^|\s)(de|desde)\s+\S", _tl):
+        _mdest = re.search(r"\s(?:a|al|hasta|hacia)\s+((?:el|la|los|las)?\s*"
+                           r"[^,.;?]{2,40})$", _tl)
+        if _mdest:
+            _d = _mdest.group(1).strip()
+    # OJO: NO se saca el articulo. "la plata" es el nombre de la ciudad; sin
+    # el "la" el geocodificador puede caer en otro lado. Si sobra ("el centro")
+    # el geocodificador lo entiende igual.
+    _o = _o.strip()
+    _d = _d.strip()
+    # NO se cachea un resultado VACIO: si el modelo no contesto (o contesto
+    # mal), guardar "nada" deja el pedido roto PARA SIEMPRE. Antes, un fallo
+    # transitorio del modelo dejaba cacheado {'o':'','d':''} y despues ese
+    # pedido nunca mas funcionaba (fue el caso de "desde palermo hasta el
+    # aeroparque").
+    if _o or _d:
+        _cache_guardar(_ck, {"o": _o, "d": _d})
+    return _o, _d
 
 
 def tramo(texto, ciudad=None):
@@ -2068,13 +2208,34 @@ def tramo(texto, ciudad=None):
                     " me voy de ", " arranco en ")
 
     def _marca_antes_de(pos):
-        previo = t[:pos]
+        """Rol (dest/orig) segun la palabra que viene JUSTO ANTES del lugar.
+
+        TRAMPA (29/11): las marcas se guardaban como " a ", " de " (con
+        espacios a los dos lados) y se comparaban con `endswith(m.strip())`
+        sobre un texto YA recortado (`rstrip`). El texto termina en "a", sin el
+        espacio final -> `endswith("a")` nunca matchea " al "/" a la " y el
+        destino se perdia. Hay que comparar por PALABRA, no por sufijo.
+        """
+        # Se normaliza a espacios simples y se miran las ultimas palabras.
+        previo = " ".join(t[:pos].split())
+        _ult = previo.split()
+        if not _ult:
+            return ""
+
+        def _termina_con(frase):
+            f = frase.strip().split()
+            return len(_ult) >= len(f) and _ult[-len(f):] == f
+
+        # PRIMERO el DESTINO: en "de X a Y" manda el " a " de Y.
         for m in _dest_marcas:
-            if previo.rstrip().endswith(m.strip()):
+            if _termina_con(m):
                 return "dest"
         for m in _orig_marcas:
-            if previo.rstrip().endswith(m.strip()):
+            if _termina_con(m):
                 return "orig"
+        # " de " SUELTO (no "desde", no "del"): origen en "de X a Y".
+        if _ult[-1] == "de":
+            return "orig"
         return ""
 
     origen = destino = None
@@ -2158,6 +2319,39 @@ def tramo(texto, ciudad=None):
                     origen = resolver_lugar(resto, _ciudad)
                     if origen:
                         break
+
+    # LA IA (29/11): si el pedido tiene la forma explicita "de X a Y", la IA
+    # MANDA sobre la lista: la lista de 9 lugares deja el origen en la ciudad
+    # (o lo pierde) y el viaje sale mal. Leandro: *"la ia tiene que darse
+    # cuenta en lugar de talarme las frases"*.
+    import re as _re_xy
+    # Tambien "desde X hasta Y" y "de X hasta Y": son el mismo pedido.
+    _hay_xy = bool(_re_xy.search(
+        r"(\bde|\bdesde)\s+\S.{1,60}?\s+(a|al|hasta|hacia)\s+(el|la|los|las|"
+        r"un|una)?\s*\S", t))
+    if _hay_xy or not (origen and destino):
+        _o_txt, _d_txt = _partir_con_ia(texto)
+        # Con "de X a Y" explicito se PISA lo que haya dicho la lista: es mas
+        # confiable que las claves conocidas.
+        if _hay_xy and _o_txt:
+            origen = None
+        if _hay_xy and _d_txt:
+            destino = None
+        if _o_txt and not origen:
+            _l = _geocodificar_entendiendo(_o_txt, _ciudad or "")
+            if _l:
+                origen = _l
+                print("  [mapas] origen por IA: %s"
+                      % (_l.get("nombre") or "")[:50])
+        if _d_txt and not destino:
+            _l = _geocodificar_entendiendo(_d_txt, _ciudad or "")
+            if _l:
+                destino = _l
+                print("  [mapas] destino por IA: %s"
+                      % (_l.get("nombre") or "")[:50])
+        # Si el origen quedo igual al destino, el origen es la ubicacion real.
+        if origen and destino and _dist_km(origen, destino) < 0.3:
+            origen = None
 
     out = {}
     if origen:
