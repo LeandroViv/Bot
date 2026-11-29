@@ -22,3 +22,10 @@ tgbot/memoria/agente_conv.json
 ollama2/
 apk/*.AppImage
 apk/*.apk
+
+# CREDENCIALES (29/11): estaban VERSIONADAS y el repo de respaldo es PUBLICO.
+# Los archivos siguen en disco; git ya no los sigue.
+tgbot/token.txt
+tgbot/token_msg.txt
+agente.key
+riplay_ma/data/
