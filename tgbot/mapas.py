@@ -259,8 +259,24 @@ CIUDADES = {
 }
 
 
-def ciudad_del_texto(texto, defecto="Cordoba, Argentina"):
-    """La ciudad que nombra el texto (o la de defecto)."""
+# Lugares que SOLO existen en Buenos Aires: si aparecen, la ciudad es CABA.
+# POR QUE (29/11): el defecto era **Cordoba** y "estoy en la cancha de velez"
+# (o "obelisco", "palermo", "retiro") caia en Cordoba o, peor, en Italia
+# (Villafranca di Verona) -> el viaje daba 2410 km. Leandro es de Buenos Aires.
+_SOLO_CABA = ("obelisco", "velez", "palermo", "retiro", "recoleta", "belgrano",
+              "caballito", "flores", "once", "congreso", "la boca", "san telmo",
+              "microcentro", "puerto madero", "chacarita", "colegiales",
+              "nuñez", "nunez", "devoto", "liniers", "mataderos", "barracas",
+              "avellaneda", "lanus", "moron", "san isidro", "vicente lopez",
+              "tigre", "quilmes", "banfield", "temperley", "lomas de zamora")
+
+
+def ciudad_del_texto(texto, defecto="Buenos Aires, Argentina"):
+    """La ciudad que nombra el texto (o la de defecto).
+
+    El DEFECTO es Buenos Aires: es donde vive y viaja el usuario. Antes era
+    Cordoba y cualquier lugar de CABA se geocodificaba mal (o en Italia).
+    """
     t = " " + (texto or "").lower() + " "
     # AEROPUERTO conocido -> su ciudad real (si no, "ezeiza" caia en Cordoba).
     for _k, (_q, _ciudad_real) in AEROPUERTOS.items():
@@ -269,6 +285,10 @@ def ciudad_del_texto(texto, defecto="Cordoba, Argentina"):
     for clave, ciudad in CIUDADES.items():
         if " " + clave in t or clave + " " in t:
             return ciudad
+    # Barrios y lugares que solo existen en CABA/GBA.
+    for _b in _SOLO_CABA:
+        if _b in t:
+            return "Buenos Aires, Argentina"
     return defecto
 
 
@@ -611,7 +631,8 @@ def transito(origen, destino):
     return out
 
 
-def alternativas(origen, destino, nombre_destino=""):
+def alternativas(origen, destino, nombre_destino="", _paradas=None,
+                 _directas=None, _tt=None, _tr=None):
     """ALTERNATIVAS de transporte para el trayecto, ordenadas por conveniencia.
 
     Pedido de Leandro: *"que me muestre distintas alternativas de transporte en
@@ -627,9 +648,14 @@ def alternativas(origen, destino, nombre_destino=""):
     """
     if not origen or not destino:
         return []
-    tt = tiempos_transporte(origen, destino) or {}
-    tr = transito(origen, destino) or {}
-    paradas = (lineas_transporte(origen) or {}).get("paradas") or []
+    # TODO se reusa si viene calculado (29/11): cada consulta repetida cuesta
+    # 1-20 s y se sumaban ("cuelga en el buscando transporte").
+    tt = _tt if _tt is not None else (tiempos_transporte(origen, destino) or {})
+    tr = _tr if _tr is not None else (transito(origen, destino) or {})
+    if _paradas is not None:
+        paradas = _paradas
+    else:
+        paradas = (lineas_transporte(origen) or {}).get("paradas") or []
     opciones = []
 
     def _t(d):
@@ -673,14 +699,15 @@ def alternativas(origen, destino, nombre_destino=""):
     if auto:
         _km_pub = round(auto["km"] * 1.15, 1)      # el bondi no va derecho
         _min_pub = int(round(_km_pub / 18.0 * 60))  # 18 km/h con esperas
-        _directas = lineas_directas(origen, destino) or []
+        _directas = (_directas if _directas is not None
+                     else (lineas_directas(origen, destino) or []))
         _nums = [x["linea"] for x in _directas]
         if _nums:
             # Con linea directa se puede estimar mejor: no hay trasbordo.
             _ltxt = " (linea %s directa)" % ", ".join(_nums[:4])
             _conv = 2
         else:
-            _cerca = lineas_en_paradas(origen) or []
+            _cerca = _con_limite(lambda: lineas_en_paradas(origen), 12, []) or []
             _ltxt = ""
             if _cerca:
                 _ltxt = ". En la parada: %s" % ", ".join(
@@ -799,12 +826,34 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
     _c = _cache_leer(_ck)
     if _c:
         return _c
-    # 1) NOMINATIM PRIMERO: <1 s y casi nunca cae (Overpass da 502 a menudo).
-    _nom = _paradas_nominatim(lat, lon, radio / 1000.0, limite)
+    # 1) NOMINATIM PRIMERO, CON TOPE DURO (29/11): `_paradas_nominatim` hace 6
+    # busquedas con 1 s de espera entre cada una; si el servidor esta lento,
+    # tardaba 37 s MEDIDOS y el pedido entero se colgaba ("cuelga en el buscando
+    # transporte"). Con tope de 8 s: si no llega, se sigue con lo que haya.
+    _nom = _con_limite(lambda: _paradas_nominatim(lat, lon, radio / 1000.0,
+                                                  limite), 6, [])
     if _nom:
         out = {"paradas": _nom, "fuente": "nominatim"}
         _cache_guardar(_ck, out)
         return out
+    # Si Nominatim no llego, el respaldo Overpass TAMBIEN va con tope: sin esto
+    # el "respaldo" costaba otros 20-30 s y el tope no servia de nada.
+    _resp = _con_limite(lambda: _paradas_overpass(lat, lon, radio, limite),
+                        7, {})
+    if _resp:
+        _cache_guardar(_ck, _resp)
+        return _resp
+    return {}
+    return {}
+
+
+def _paradas_overpass(lat, lon, radio, limite=10):
+    """Paradas por Overpass (RESPALDO de `lineas_transporte`).
+
+    Se separo en su propia funcion (29/11) para poder llamarla con TOPE DE
+    TIEMPO: dentro de `lineas_transporte` el respaldo costaba otros 20-30 s y
+    el tope de Nominatim no servia de nada.
+    """
     # OJO: el cuerpo va como `data=<query>` URL-ENCODED en un POST. Con
     # urllib.urlencode({"data": q}) ANDA; lo que fallaba antes era el armado de
     # la query (pedia stop_position y no devolvia nada en Madrid).
@@ -870,6 +919,10 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
     _orden = {"subte": 0, "tren": 1, "colectivo": 2, "parada": 3}
     paradas.sort(key=lambda x: _orden.get(x["tipo"], 9))
     out = {"paradas": paradas[:limite], "fuente": "overpass"}
+    return out
+
+
+
     _cache_guardar(_ck, out)
     return out
 
@@ -957,33 +1010,64 @@ def lineas_directas(origen, destino, radio_m=700, limite=6):
         return _c
     # El radio va en metros. Un `around` de 700 m cubre "la parada de la esquina"
     # sin agarrar lineas de otro barrio.
+    # CONSULTA EN DOS PASOS (29/11): la version anterior pedia las lineas que
+    # tocan origen Y destino en UNA consulta; Overpass la resolvia con un
+    # `rel(bn...)(bn...)` que tardaba **74 s** medidos en zonas con muchas
+    # lineas -> "cuelga en el buscando transporte".
+    # Ahora: (1) se piden las lineas de las paradas del ORIGEN (barato, ~2 s) y
+    # (2) se filtra en PYTHON por las que tambien pasan cerca del DESTINO.
+    # Para (2) alcanza con mirar los nodos de parada de esas relaciones, que
+    # ya vienen en la misma respuesta.
     _q = (
-        "[out:json][timeout:25];"
-        "(node[highway=bus_stop](around:%d,%.6f,%.6f);"
-        " node[public_transport=platform](around:%d,%.6f,%.6f);"
-        " node[railway=station](around:%d,%.6f,%.6f);"
-        " node[railway=subway_entrance](around:%d,%.6f,%.6f);"
-        ")->.po;"
-        "(node[highway=bus_stop](around:%d,%.6f,%.6f);"
-        " node[public_transport=platform](around:%d,%.6f,%.6f);"
-        " node[railway=station](around:%d,%.6f,%.6f);"
-        " node[railway=subway_entrance](around:%d,%.6f,%.6f);"
-        ")->.pd;"
-        "rel(bn.po)[route~\"^(bus|tram|subway|train|light_rail)$\"](bn.pd);"
-        "out tags;"
-    ) % (radio_m, _ola, _olo, radio_m, _ola, _olo, radio_m, _ola, _olo,
-         radio_m, _ola, _olo,
-         radio_m, _dla, _dlo, radio_m, _dla, _dlo, radio_m, _dla, _dlo,
-         radio_m, _dla, _dlo)
-    d = _overpass_post(_q, timeout=30)
+        "[out:json][timeout:18];"
+        "(nwr[public_transport~\"stop_position|platform|station\"]"
+        "(around:%d,%.6f,%.6f);"
+        " node[highway=bus_stop](around:%d,%.6f,%.6f);)->.po;"
+        "rel(bn.po)[route~\"^(bus|tram|subway|train|light_rail)$\"]->.r;"
+        # SIN LA GEOMETRIA DE LOS WAYS (29/11): con `out geom` Overpass
+        # devolvia 18 MB y tardaba 20-70 s o daba 504. Con `out body` +
+        # las coordenadas de los nodos aparte son 5 s y 6 MB, y alcanza
+        # para saber si la linea tambien pasa cerca del destino.
+        ".r out body;"
+        "node(r.r);"
+        "out skel;"
+    ) % (radio_m, _ola, _olo, radio_m, _ola, _olo)
+    # TOPE DURO de 25 s: si el espejo esta lento, se devuelve vacio y el texto
+    # dice las lineas de la parada (mejor eso que 2 minutos de espera).
+    d = _con_limite(lambda: _overpass_post(_q, timeout=22), 25, None)
     if d is None:
         return []
     _orden_tipo = {"subway": 0, "light_rail": 1, "train": 2, "tram": 3, "bus": 4}
     out, vistos = [], set()
+    # 1) INDICE id -> coordenada (los nodos vienen aparte, con `out skel`)
+    _coord = {}
     for el in (d.get("elements") or []):
+        if el.get("type") == "node" and el.get("lat") is not None:
+            _coord[el["id"]] = (el["lat"], el["lon"])
+    # 2) Cada RELACION es una LINEA: se mira si alguna de sus paradas cae
+    #    cerca del destino, usando el indice de coordenadas.
+    for el in (d.get("elements") or []):
+        if el.get("type") != "relation":
+            continue
         t = el.get("tags") or {}
         _num = _lineas_de_relacion(t)
         if not _num:
+            continue
+        _cerca_dest = False
+        for _m in (el.get("members") or []):
+            if _m.get("type") != "node":
+                continue
+            if _m.get("role") not in ("stop", "stop_entry_only", "platform",
+                                      "platform_entry_only"):
+                continue
+            _c = _coord.get(_m.get("ref"))
+            if not _c:
+                continue
+            if _dist_m({"lat": _dla, "lon": _dlo},
+                       {"lat": _c[0], "lon": _c[1]}) <= radio_m:
+                _cerca_dest = True
+                break
+        if not _cerca_dest:
             continue
         _tipo = (t.get("route") or "bus").lower()
         # La misma linea suele venir en los DOS sentidos (ida y vuelta): se
@@ -1004,7 +1088,10 @@ def lineas_directas(origen, destino, radio_m=700, limite=6):
     out.sort(key=lambda x: (_orden_tipo.get(x["tipo"], 9),
                             int(x["linea"]) if x["linea"].isdigit() else 999))
     out = out[:limite]
-    _cache_guardar(_ck, out)
+    # NO se cachea VACIO (29/11): un 504 transitorio de Overpass dejaba
+    # cacheado "no hay lineas" para ese par de puntos PARA SIEMPRE.
+    if out:
+        _cache_guardar(_ck, out)
     return out
 
 
@@ -1027,23 +1114,8 @@ def _rels_de_linea(linea, origen, radio_grado=0.12):
     except (KeyError, TypeError, ValueError):
         return []
     _r = radio_grado
-    # OJO (29/11): el `ref` de OSM NO es solo el numero. La linea 8 es `8A`
-    # (Aeroparque -> Ezeiza) y `8-5` (Ex 5); la 50 es `50R`; la 129 es `129CR`.
-    # Con `ref="8"` EXACTO no encontraba NADA -> la linea salia en la lista de
-    # "te llevan directo" pero SIN recorrido (Leandro: *"me tira varias
-    # alternativas pero me muestra recorrido de una unicamente"*).
-    # Se busca por PREFIJO, pero exigiendo que despues del numero venga el
-    # final o algo que no sea otro digito: `^8($|[^0-9])` matchea "8", "8A",
-    # "8-5" y NO matchea "80", "85" ni "87".
-    _q = ('[out:json][timeout:25];'
-          'rel[route~"^(bus|tram|subway|train|light_rail)$"]'
-          '[ref~"^%s($|[^0-9])"]'
-          '(%.5f,%.5f,%.5f,%.5f);out ids;'
-          % (linea, _la - _r, _lo - _r, _la + _r, _lo + _r))
-    d = _overpass_post(_q, timeout=20)
-    if not d:
-        return []
-    return [e["id"] for e in (d.get("elements") or []) if e.get("id")]
+
+
 
 
 def _nombre_parada(lat, lon, radio_m=40):
@@ -1173,6 +1245,39 @@ def _esquina_parada(lat, lon, radio_m=45):
         _e = "sobre %s" % _corto(calles[0])
     _cache_guardar(_ck, {"e": _e})
     return _e
+
+
+def _con_limite(fn, segundos, defecto=None):
+    """Corre `fn()` con un LIMITE DURO de tiempo. Devuelve `defecto` si se pasa.
+
+    POR QUE (29/11): un tope "entre llamadas" no alcanza: UNA sola consulta
+    puede tardar 70 s y el pedido quedaba colgado ("cuelga en el buscando
+    transporte"). Y **SIGALRM no sirve**: el servidor atiende en varios HILOS y
+    `signal` solo funciona en el hilo principal (en los demas tira ValueError
+    y el tope no se aplicaba nunca).
+    Se usa un HILO aparte con `join(timeout)`: funciona en cualquier hilo.
+    El hilo que queda colgado es daemon, no frena el proceso.
+    """
+    import threading as _th
+
+    _caja = {}
+
+    def _correr():
+        try:
+            _caja["r"] = fn()
+        except Exception as _e:  # noqa: BLE001
+            _caja["e"] = _e
+
+    _t = _th.Thread(target=_correr, daemon=True)
+    _t.start()
+    _t.join(float(segundos))
+    if _t.is_alive():
+        print("  [mapas] corte por tiempo (%ds)" % segundos)
+        return defecto
+    if "e" in _caja:
+        print("  [mapas] error dentro del limite: %r" % (_caja["e"],))
+        return defecto
+    return _caja.get("r")
 
 
 def recorrido_linea(linea, origen, destino, radio_m=900, max_puntos=400):
@@ -1305,7 +1410,9 @@ def lineas_en_paradas(origen, radio_m=450, limite=12):
         "out tags;"
     ) % (radio_m, _la, _lo, radio_m, _la, _lo, radio_m, _la, _lo,
          radio_m, _la, _lo)
-    d = _overpass_post(_q, timeout=30)
+    # TOPE DURO (29/11): medido 72,7 s en una zona con muchas lineas, y sin
+    # tope colgaba el pedido entero (lo llamaba `alternativas`).
+    d = _con_limite(lambda: _overpass_post(_q, timeout=14), 15, None)
     if d is None:
         return []
     _orden_tipo = {"subway": 0, "light_rail": 1, "train": 2, "tram": 3, "bus": 4}
@@ -1338,9 +1445,40 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
     """
     if not origen:
         return ""
-    tt = tiempos_transporte(origen, destino) if destino else {}
-    tr = transito(origen, destino) if destino else {}
-    lineas = lineas_transporte(origen)
+    # TOPE GLOBAL (29/11): todo el pedido tiene que contestar en <30 s. Si una
+    # consulta se cuelga, se sigue sin ese dato en vez de dejar al usuario
+    # esperando minutos ("cuelga en el buscando transporte").
+    import time as _tg
+    _t0 = _tg.time()
+    # PRESUPUESTO COMPARTIDO (29/11): poner un tope por etapa NO alcanza porque
+    # los topes SE SUMAN (8+16+20+25 = 69 s). Aca cada etapa recibe solo lo que
+    # queda del total, asi el pedido nunca pasa de `TRANSP_TOTAL` segundos.
+    # Leandro: *"cuelga en el buscando transporte"*.
+    _total = float(os.environ.get("TRANSP_TOTAL", "20"))
+
+    def _queda(_minimo=4.0):
+        return max(_minimo, _total - (_tg.time() - _t0))
+
+    # ORDEN POR IMPORTANCIA (29/11): lo PRIMERO es "que linea me lleva y por
+    # donde", porque es lo que el usuario pidio. Las paradas sueltas y los
+    # tiempos son secundarios: si no llegan a tiempo, se contestan igual.
+    # Antes se gastaba el presupuesto en paradas y quedaba sin tiempo para las
+    # lineas -> 42 s y SIN lineas (peor que antes).
+    tt = (_con_limite(lambda: tiempos_transporte(origen, destino),
+                      min(5, _queda()), {}) if destino else {})
+    tr = (_con_limite(lambda: transito(origen, destino),
+                      min(4, _queda()), {}) if destino else {})
+    _directas = (_con_limite(lambda: lineas_directas(origen, destino),
+                             _queda(6), []) if destino else [])
+    # Las PARADAS SOLO SI HACEN FALTA (29/11): si ya hay lineas directas, el
+    # usuario tiene su respuesta y las paradas son relleno -> no se gastan 12 s
+    # en ellas. Solo se piden si NO hay directas (ahi son LA respuesta).
+    if _directas:
+        lineas = {}
+    else:
+        lineas = _con_limite(lambda: lineas_transporte(origen),
+                             min(10, _queda(4)), {})
+    _paradas = (lineas or {}).get("paradas") or []
     if not tt and not tr and not (lineas or {}).get("paradas"):
         return ""
     out = []
@@ -1348,7 +1486,8 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
         out.append("Para ir a %s, tenes estas opciones:"
                    % (nombre_destino or "ese lugar"))
         # ALTERNATIVAS ordenadas por conveniencia (pedido de Leandro).
-        for o in alternativas(origen, destino):
+        for o in alternativas(origen, destino, _paradas=_paradas,
+                              _directas=_directas):
             out.append("  %s %s" % (o["icono"], o["texto"]))
     if tr:
         out.append("Transito: %s, %s km/h promedio." % (tr["detalle"], tr["kmh"]))
@@ -1356,7 +1495,7 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
     # demora pero sin mostrarme cuales son"*). Va ANTES del listado de paradas:
     # es la respuesta a "como voy".
     if destino:
-        _dirs = lineas_directas(origen, destino) or []
+        _dirs = _directas or []
         if _dirs:
             _nombres = []
             for x in _dirs[:4]:
@@ -1368,12 +1507,24 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
             # km), que es lo que sirve. Repetir "colectivo 8, 45" era ruido.
             # DONDE SUBIR Y DONDE BAJAR, con la ESQUINA (29/11): *"que me diga
             # donde subir y hasta donde pero con las esquinas precisas"*.
-            # UN RECORRIDO POR LINEA: antes solo se decia el de la primera y
-            # las demas quedaban como un numero suelto (Leandro: *"me tira las
-            # lineas sin decirme que recorrido harian"*).
+            # UN RECORRIDO POR LINEA, CON TOPE DE TIEMPO (29/11).
+            # POR QUE EL TOPE: trazar cada linea cuesta 20-70 s (Overpass devuelve
+            # relaciones de 100 KB) y hacerlo con 3 lineas colgaba el pedido MAS
+            # DE 4 MINUTOS: Leandro, *"cuelga en el buscando transporte"*.
+            # Se reparte un presupuesto: si no alcanza, se dicen las lineas sin
+            # el detalle en vez de dejar al usuario esperando.
+            import time as _tp
+            _tope = _tp.time() + max(4.0, _total - (_tp.time() - _t0))
             _dichos = 0
             for _dl in _dirs[:3]:
-                _rec = recorrido_linea(_dl["linea"], origen, destino)
+                if _tp.time() > _tope:
+                    print("  [transporte] tope de tiempo: dejo los recorridos "
+                          "que faltan")
+                    break
+                _resta = max(6.0, _tope - _tp.time())
+                _rec = _con_limite(
+                    lambda _l=_dl["linea"]: recorrido_linea(_l, origen, destino),
+                    _resta)
                 if not _rec:
                     continue
                 _s = _rec["sube"].get("donde") or ""
@@ -1394,11 +1545,20 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                 out.append("  (no pude trazar el recorrido ahora; probá de "
                            "nuevo en un rato)")
         else:
-            _cerca = lineas_en_paradas(origen) or []
+            # OJO: NO decir "no hay linea directa" sin comprobarlo. Si el
+            # servidor de mapas no contesto, NO SE SABE: es distinto de "no
+            # hay". Leandro: *"me tira las lineas sin decirme que recorrido"*.
+            _cerca = _con_limite(lambda: lineas_en_paradas(origen), 10, []) or []
             if _cerca:
                 out.append("")
-                out.append("No hay linea directa. En la parada tenes: %s."
+                out.append("No encontre una linea que te lleve directo. En la "
+                           "parada tenes: %s."
                            % ", ".join(x["linea"] for x in _cerca[:6]))
+            else:
+                out.append("")
+                out.append("El servidor de mapas no me contesto a tiempo, asi "
+                           "que no pude ver que linea te lleva. Proba de nuevo "
+                           "en un rato.")
     paradas = (lineas or {}).get("paradas") or []
     if paradas:
         out.append("")
@@ -2041,6 +2201,19 @@ def _geocodificar_entendiendo(frase, ciudad=""):
     def _sirve(g):
         if not g:
             return False
+        # GUARDA DE DISTANCIA (29/11): "obelisco" a secas devolvia el Obelisco
+        # de **Villafranca di Verona** (Italia) y el viaje daba 2410 km. Si la
+        # ciudad es conocida y el resultado cae a mas de 300 km, es basura.
+        if ciudad:
+            try:
+                _cc = geocodificar(ciudad)
+                if _cc and _dist_km(_cc, g) > 300:
+                    print("  [mapas] descarto %r: esta a %.0f km de %s"
+                          % ((g.get("nombre") or "")[:30],
+                             _dist_km(_cc, g), ciudad))
+                    return False
+            except Exception:  # noqa: BLE001
+                pass
         _n = _sin_acentos_txt(g.get("nombre") or "")
         if _quiere_tipo and _quiere_tipo not in _n:
             # El usuario hablaba de un aeropuerto y le devolvieron un hotel.

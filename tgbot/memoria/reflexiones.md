@@ -189,3 +189,10 @@
 
 ## 2026-11-29 18:12
 - Cuando el mapa devuelve vacío, Vera menciona específicamente que el servicio no está respondiendo incluso con lugares conocidos como Obelisco y Madrid.
+
+## 2026-11-29 18:42
+- Si el mapa devuelve un recorrido (Obelisco a Aeroparque), proporciona detalles específicos de distancia y tiempo en auto/taxi, bici, colectivo y a pie.
+- Cuando se consulta transporte en Buenos Aires (Obelisco a Aeroparque), Vera puede identificar líneas de colectivo directas (8, 45) y puntos de subida/bajada específicos.
+
+## 2026-11-29 19:42
+- Al calcular rutas, si el destino es el Obelisco en Buenos Aires, Vera puede identificar líneas de colectivo directas (8, 106, 109) desde la cancha de Vélez.

@@ -450,8 +450,13 @@ async function verTransporte(destino) {
       _fila += '</div>';
       html = _fila + html;
     } else if ((d.lineas_directas || []).length) {
-      html = '<div style="font-size:11.5px;color:#8b93a1;margin:2px 0 6px">' +
-        '(no pude trazar el recorrido; probá de nuevo en un rato)</div>' + html;
+      // Los recorridos se calculan EN SEGUNDO PLANO (tardan 10-70 s segun el
+      // servidor de mapas). Se reintenta solo hasta que aparezcan, asi el
+      // usuario no tiene que volver a tocar nada.
+      html = '<div id="recEspera" style="font-size:11.5px;color:#f0c04a;' +
+        'margin:2px 0 6px">⏳ trazando los recorridos… (aparecen solos)</div>' +
+        html;
+      _recReintentar(destino);
     }
 
     // ARRASTRABLE (29/11): antes era `mostrarInfo(html)` y el recuadro tapaba
@@ -998,6 +1003,22 @@ function _panelFlotante(html, opciones) {
     _panelAplicar(); _panelGuardar();
   };
   return _el;
+}
+
+// REINTENTO de recorridos: mientras el servidor los calcula, se vuelve a pedir
+// cada 6 s (maximo 12 veces). Cuando llegan, se dibujan solos.
+let _recTimer = null;
+function _recReintentar(dest) {
+  if (_recTimer) clearTimeout(_recTimer);
+  let _n = 0;
+  const _pedir = async () => {
+    _n++;
+    if (_n > 12) return;
+    try {
+      await verTransporte(dest);
+    } catch (e) {}
+  };
+  _recTimer = setTimeout(_pedir, 6000);
 }
 
 function _navPintarPanel() {

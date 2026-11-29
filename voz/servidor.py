@@ -5186,15 +5186,33 @@ class Handler(BaseHTTPRequestHandler):
                                 _d3 = None
                         _alts = []
                         if _d3:
-                            _alts = _mpt.alternativas(_o3, _d3, _txt_t)
+                            # Se le pasa TODO lo ya calculado (lineas, tiempos y
+                            # transito): cada consulta repetida se sumaba al
+                            # cuelgue.
+                            _tt_a = _mpt._con_limite(
+                                lambda: _mpt.tiempos_transporte(_o3, _d3),
+                                8, {})
+                            _tr_a = _mpt._con_limite(
+                                lambda: _mpt.transito(_o3, _d3), 6, {})
+                            _alts = _mpt.alternativas(
+                                _o3, _d3, _txt_t, _directas=_dirs,
+                                _tt=_tt_a, _tr=_tr_a) or []
                         _lin = _mpt.lineas_transporte(_o3)
                         _tr = _mpt.transito(_o3, _d3) if _d3 else {}
                         # QUE COLECTIVO TOMAR (29/11): pedido de Leandro,
                         # *"me dice cuanto demora pero sin mostrarme cuales son"*.
                         # Son las lineas que tocan origen Y destino (sin
                         # transbordo) + las que pasan por la parada del origen.
-                        _dirs = _mpt.lineas_directas(_o3, _d3) if _d3 else []
-                        _cerca = _mpt.lineas_en_paradas(_o3)
+                        # TOPE DURO por consulta (29/11): el endpoint del mapa
+                        # se quedaba 52 s "buscando" cuando Overpass estaba
+                        # saturado. Con tope, contesta con lo que haya y el
+                        # mapa reintenta solo.
+                        _dirs = (_mpt._con_limite(
+                            lambda: _mpt.lineas_directas(_o3, _d3), 18, [])
+                            if _d3 else [])
+                        _cerca = (_mpt._con_limite(
+                            lambda: _mpt.lineas_en_paradas(_o3), 10, [])
+                            if not _dirs else [])
                         # LOS RECORRIDOS (29/11). Antes se trazaba SOLO el de
                         # la primera linea que andaba (`break`) y el mapa
                         # mostraba una sola linea aunque habia varias: Leandro,
@@ -5203,20 +5221,41 @@ class Handler(BaseHTTPRequestHandler):
                         # Ahora se trazan TODAS las lineas directas. Cada una
                         # queda cacheada: la primera vez tarda, despues es
                         # instantaneo.
+                        # RECORRIDOS EN SEGUNDO PLANO (29/11): trazar cada
+                        # linea cuesta 10-70 s segun como este Overpass, y el
+                        # mapa se quedaba "buscando" todo ese tiempo (Leandro:
+                        # *"cuelga en el buscando transporte"*).
+                        # Ahora el endpoint contesta YA con las lineas, y los
+                        # recorridos se van calculando aparte: el mapa los pide
+                        # de nuevo en unos segundos y aparecen.
                         _recs = []
                         if _dirs and _d3:
+                            _krec = "recs:%.4f,%.4f->%.4f,%.4f" % (
+                                _o3["lat"], _o3["lon"], _d3["lat"], _d3["lon"])
+                            _guardados = _mpt._cache_leer(_krec) or {}
                             for _dl in _dirs:
-                                try:
-                                    _rec = _mpt.recorrido_linea(
-                                        _dl["linea"], _o3, _d3)
-                                except Exception as _exr:  # noqa: BLE001
-                                    print("  [recorrido] %r" % (_exr,))
-                                    _rec = None
+                                _rec = (_guardados or {}).get(_dl["linea"])
                                 if _rec:
-                                    _rec["linea"] = _dl["linea"]
-                                    _rec["tipo"] = _dl["tipo"]
-                                    _rec["ramal"] = _dl.get("ramal") or ""
                                     _recs.append(_rec)
+                            if not _recs:
+                                # Se dispara el calculo en un hilo y se sigue.
+                                import threading as _thr
+                                def _trazar():
+                                    _hechos = {}
+                                    for _dl in _dirs:
+                                        try:
+                                            _r = _mpt.recorrido_linea(
+                                                _dl["linea"], _o3, _d3)
+                                        except Exception:  # noqa: BLE001
+                                            _r = None
+                                        if _r:
+                                            _r["linea"] = _dl["linea"]
+                                            _r["tipo"] = _dl["tipo"]
+                                            _r["ramal"] = _dl.get("ramal") or ""
+                                            _hechos[_dl["linea"]] = _r
+                                    if _hechos:
+                                        _mpt._cache_guardar(_krec, _hechos)
+                                _thr.Thread(target=_trazar, daemon=True).start()
                         _r = {"alternativas": _alts,
                               "paradas": (_lin or {}).get("paradas") or [],
                               "lineas_directas": _dirs or [],
