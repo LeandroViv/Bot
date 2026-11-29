@@ -832,3 +832,30 @@ URL `.../vera_ZZZ123.m4a`, `Kreate reproduciendo (confirmado)`, y
 `curl` del archivo devuelve **HTTP 200 con los 90000 bytes completos**.
 **TRAMPA**: `python3 -m http.server` SI soporta `--directory` (verificado);
 sirve para no tener que cambiar de carpeta con `cd` en un subshell.
+
+## KREATE: "SUENA LO QUE TENIA EN COLA SIN CAMBIAR EL TEMA" (28/11)
+Leandro: *"testealo con un tema y que arranque... me suena lo que tenia en cola
+sin cambiar el tema que suena"*.
+**CAUSA**: Kreate, al recibir un intent nuevo, **agrega a su cola** en vez de
+reemplazar. Si ya estaba sonando algo, sigue sonando ESO. Y el chequeo de antes
+solo miraba `state=3` ("hay algo sonando"), sin mirar **QUE** sonaba -> decia
+"reproduciendo (confirmado)" aunque fuera el tema viejo.
+**ARREGLO** en `kreate_abrir_url()`:
+1. **PARAR** antes de abrir: `cmd media_session dispatch pause` + `dispatch stop`
+   + broadcast 127 (pause de auriculares). Sin esto el nuevo se encola atras.
+2. **VERIFICAR EL TEMA**, no solo el estado: `_pkg_tema_actual` lee la
+   `description` de la metadata y se compara con `_tema_coincide`.
+3. Si suena otro: **reintento** (abrir la app + stop + mandar el intent otra vez)
+   y se vuelve a verificar. Si aun asi no cambia, lo DICE (no miente).
+
+### DOS TRAMPAS que costaron el test
+- **`grep -A20 <paquete>` devolvia VACIO** con dumpsys largo: el bloque se
+  cortaba antes de la linea `metadata:`. Ahora `awk` recorre TODO el dumpsys y
+  busca la metadata mas cercana despues del paquete (tope 40 lineas, no 20).
+- **COLISION DE VARIABLES en sh**: `_tema_coincide` usaba `_pedido`/`_actual`
+  como globales y `kreate_abrir_url` tambien usa `_pedido` para la consulta del
+  usuario -> se PISABAN y el chequeo nunca disparaba. Ahora son `_tc_ped`/`_tc_act`,
+  y el vigilante usa `_ped_v`.
+**PROBADO con dumpsys real (binario en PATH)**: suena "hotel california", pido
+"thrill is gone" -> avisa, reintenta y confirma el tema pedido. Y con la cola
+vacia arranca directo en 1 intento.

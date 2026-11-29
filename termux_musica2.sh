@@ -442,7 +442,14 @@ _kreate_http_arrancar() {
 
 kreate_abrir_url() {
   # Abre el tema en Kreate POR URL (no necesita MediaStore ni termux-api).
+  #
+  # FALLO REAL 28/11: *"me suena lo que tenia en cola sin cambiar el tema"*.
+  # Kreate, al recibir un intent nuevo, AGREGA a su cola en vez de reemplazar;
+  # y si ya estaba sonando algo, sigue sonando ESO. Ademas el chequeo de antes
+  # solo miraba `state=3` (que hay algo sonando), sin mirar QUE sonaba -> decia
+  # "reproduciendo (confirmado)" aunque fuera el tema viejo.
   _arch="$1"
+  _pedido="${2:-}"
   _pk="$(_kreate_pkg)" || { log "   Kreate no esta instalado"; return 1; }
   [ -s "$_arch" ] || { log "   no existe el archivo"; return 1; }
   _nombre="$(basename "$_arch")"
@@ -451,6 +458,13 @@ import urllib.parse,sys
 print(urllib.parse.quote(sys.argv[1]))
 " "$_nombre" 2>/dev/null)"
   [ -z "$_url" ] && _url="http://127.0.0.1:$KREATE_HTTP_PORT/$_nombre"
+  # 1) PARAR LO QUE ESTE SONANDO. Sin esto, el tema viejo sigue y el nuevo se
+  #    encola atras (es exactamente el sintoma que reporto Leandro).
+  timeout 5 cmd media_session dispatch pause >/dev/null 2>&1
+  timeout 5 cmd media_session dispatch stop >/dev/null 2>&1
+  timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \
+    --es command 127 >/dev/null 2>&1   # 127 = PAUSE/STOP de auriculares
+  sleep 1
   log "   abriendo por URL: $_url"
   # SIN `-t`: el filtro por mimeType puede descartar el intent (ya nos paso con
   # RiPlay). `-p` alcanza para dirigirlo a Kreate.
@@ -460,10 +474,47 @@ print(urllib.parse.quote(sys.argv[1]))
   # PLAY de refuerzo (Android no hace autoplay desde un intent).
   _reanudar_riplay "$_pk"
   sleep 2
+  # 2) VERIFICAR QUE SUENE **EL TEMA PEDIDO**, no solo que haya algo sonando.
   _est="$(timeout 6 dumpsys media_session 2>/dev/null | grep -A 2 "$_pk" \
           | grep -oE 'state=[0-9]+' | head -1)"
+  _t_act="$(_pkg_tema_actual "$_pk")"
+  if [ "$_est" = "state=3" ]; then
+    if [ -n "$_pedido" ] && [ -n "$_t_act" ] \
+       && ! _tema_coincide "$_pedido" "$_t_act"; then
+      # Suena algo, pero NO es lo que se pidio: el intent no reemplazo la cola.
+      _tc=$(printf '%s' "$_t_act" | cut -c1-38)
+      if [ -n "$_tc" ]; then
+        log "   OJO: suena '$_tc' y NO lo pedido. Reintento reemplazando la cola."
+      else
+        log "   OJO: no cambio el tema (no pude leer cual suena). Reintento."
+      fi
+      # Segundo intento: abrir la app, parar del todo y volver a mandar el tema.
+      timeout 6 monkey -p "$_pk" -c android.intent.category.LAUNCHER 1 \
+        >/dev/null 2>&1
+      sleep 2
+      timeout 5 cmd media_session dispatch stop >/dev/null 2>&1
+      sleep 1
+      timeout 10 am start -a android.intent.action.VIEW -d "$_url" -p "$_pk" \
+        >/dev/null 2>&1
+      sleep 4
+      _reanudar_riplay "$_pk"
+      sleep 2
+      _t_act2="$(_pkg_tema_actual "$_pk")"
+      _est2="$(timeout 6 dumpsys media_session 2>/dev/null | grep -A 2 "$_pk" \
+               | grep -oE 'state=[0-9]+' | head -1)"
+      if [ "$_est2" = "state=3" ] \
+         && _tema_coincide "$_pedido" "$_t_act2"; then
+        log "   Kreate reproduciendo EL TEMA PEDIDO (confirmado)"
+        return 0
+      fi
+      _tc2=$(printf '%s' "$_t_act2" | cut -c1-38)
+      log "   NO pude cambiar el tema (sigue '${_tc2:-desconocido}')"
+      return 1
+    fi
+    log "   Kreate reproduciendo el tema pedido (confirmado)"
+    return 0
+  fi
   case "$_est" in
-    state=3) log "   Kreate reproduciendo (confirmado)"; return 0 ;;
     state=*) log "   Kreate abierto pero en pausa ($_est)"; return 1 ;;
   esac
   log "   Kreate abierto (no pude confirmar el estado)"
@@ -485,7 +536,7 @@ kreate_abrir() {
     log "   sin termux-api: uso la via URL (no necesita MediaStore)"
     indexar "$_arch" >/dev/null 2>&1
     if _kreate_http_arrancar; then
-      kreate_abrir_url "$_arch"
+      kreate_abrir_url "$_arch" "$CONSULTA"
       return $?
     fi
     log "   no pude levantar el servidor local; abro la app igual"
@@ -983,29 +1034,48 @@ _est_get_tema() { cat "$ESTADO_TEMA" 2>/dev/null; }
 # QUE esta sonando en ese paquete: devuelve el "description" de la sesion.
 # `dumpsys media_session` imprime metadata=... con la descripcion del track.
 _pkg_tema_actual() {
-  timeout 6 dumpsys media_session 2>/dev/null \
-    | grep -A20 "${1:-}" \
-    | grep -m1 -oE 'metadata:.*' \
-    | sed 's/.*description=//; s/,.*//' \
+  # QUE esta sonando en ese paquete: la `description` de la metadata de la
+  # sesion de media. Devuelve "" si no la encuentra.
+  #
+  # OJO (fallo real 28/11): la version anterior hacia `grep -A20 <paquete>` y
+  # despues buscaba `metadata:` DENTRO de esas 20 lineas. Con dumpsys largo (o
+  # si el paquete aparece varias veces) el bloque se cortaba y devolvia VACIO ->
+  # el chequeo "suena otro tema" comparaba contra "" y decia cosas raras
+  # ("suena '' y NO lo pedido").
+  # Ahora: se toma TODO el dumpsys y se busca la linea de metadata mas cercana
+  # DESPUES del paquete, sin limite fijo de lineas.
+  _pk_t="${1:-}"
+  [ -n "$_pk_t" ] || return 1
+  timeout 8 dumpsys media_session 2>/dev/null | awk -v pk="$_pk_t" '
+    index($0, pk) { dentro = 1; sig = 0; next }
+    dentro && /metadata:/ { print; exit }
+    dentro { sig++ }
+    dentro && sig > 40 { dentro = 0 }
+  ' | sed -e 's/.*description=//' -e 's/,.*//' -e 's/^ *//' -e 's/ *$//' \
     | tr '[:upper:]' '[:lower:]'
 }
+
 
 # ¿El tema que esta sonando es el que PEDIMOS? Compara palabras del pedido
 # contra la descripcion de la sesion. Evita que el vigilante "reanude" un tema
 # VIEJO cuando el usuario pidio otro (fallo real 28/11: "me esta iniciando
 # kreate con un tema que tenia en cola pero sin respetar pedido").
 _tema_coincide() {
-  _pedido="$(_sinac_sh "$1")"
-  _actual="$(_sinac_sh "$2")"
-  [ -n "$_pedido" ] || return 1
-  [ -n "$_actual" ] || return 1
+  # OJO: NO usar `_pedido`/`_actual` aca. Son los nombres que usa
+  # `kreate_abrir_url` para la consulta del usuario, y al ser globales en sh se
+  # PISABAN: el chequeo "suena otro tema" nunca se disparaba (el aviso no
+  # aparecia y se reintentaba sin motivo).
+  _tc_ped="$(_sinac_sh "$1")"
+  _tc_act="$(_sinac_sh "$2")"
+  [ -n "$_tc_ped" ] || return 1
+  [ -n "$_tc_act" ] || return 1
   _ok=0
-  for _w in $_pedido; do
+  for _w in $_tc_ped; do
     case "$_w" in
       de|del|la|el|los|las|un|una|y|the|a|is|en|con) continue ;;
     esac
     [ ${#_w} -lt 3 ] && continue
-    case "$_actual" in
+    case "$_tc_act" in
       *"$_w"*) _ok=$((_ok+1)) ;;
     esac
   done
@@ -1089,7 +1159,7 @@ iniciar_vigia() {
         _ms="$(date +%s)"
       fi
       # QUE se pidio (lo deja marcar_play_manual en el archivo de estado).
-      _ped="$(_est_get_tema)"
+      _ped_v="$(_est_get_tema)"
       if [ -n "$_ms" ] && [ $(( $(date +%s) - _ms )) -lt 600 ]; then
         if [ "${REPRODUCTOR:-mpv}" = "strawberry" ]; then
           _reanudar_strawberry
@@ -1105,9 +1175,9 @@ iniciar_vigia() {
             # que el script abra el correcto. Mandar play a ciegas era lo que
             # ponia a sonar un tema que nadie pidio.
             _t_act="$(_pkg_tema_actual "$_pk_k")"
-            if [ -n "$_t_act" ] && [ -n "$_ped" ] && ! _tema_coincide "$_ped" "$_t_act"; then
+            if [ -n "$_t_act" ] && [ -n "$_ped_v" ] && ! _tema_coincide "$_ped_v" "$_t_act"; then
               _tc=$(printf '%s' "$_t_act" | cut -c1-40)
-              _pc=$(printf '%s' "$_ped" | cut -c1-30)
+              _pc=$(printf '%s' "$_ped_v" | cut -c1-30)
               log "   vigilante: sono '$_tc' pero pediste '$_pc': no reanudo"
             else
               _reanudar_riplay "$_pk_k"
