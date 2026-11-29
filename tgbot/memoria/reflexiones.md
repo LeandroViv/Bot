@@ -173,3 +173,10 @@
 
 ## 2026-11-29 10:35
 - Al recibir un mensaje cortado o desarmado, debe pedirle a Vera que aclare qué necesita buscar (aunque en previas se menciona pedir aclaración, esta charla muestra el *contexto* específico de pedirle a Vera que aclare).
+
+## 2026-11-29 14:41
+- Si el pedido llega desarmado o cortado, debe pedirle a Vera que aclare qué necesita buscar, mencionando el texto recibido (ej. "A ver, email, ma pa, por favor").
+- Cuando la solicitud de música no se confirma en Termux, debe recordarle al usuario que abra Termux en el celular para verificar el arranque.
+
+## 2026-11-29 15:11
+- Si el comando de mapa devuelve vacío, Vera debe solicitar un recorrido concreto en lugar de solo preguntar qué lugar quiere.

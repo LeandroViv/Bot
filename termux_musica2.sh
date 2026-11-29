@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux43-reanudar-de-verdad"
+VER="v2026-11-29-termux44-link-kreate"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -262,54 +262,89 @@ _sigue_sonando() {
 DIR_PUBLICA=""
 
 carpeta_publica() {
-  # CARPETA DE DESCARGA (pedido de Leandro, 29/11: *"que se descargue en
-  # termux/music y que busque ahi"*).
+  # CARPETA DE DESCARGA — tiene que ser COMPARTIDA (/sdcard), NO $HOME.
   #
-  # POR QUE $HOME/music y NO /sdcard/Music: /sdcard lo administra Android con
-  # permisos (Scoped Storage). El server HTTP local que le pasamos a Kreate lee
-  # el archivo directo del filesystem de Termux -> con $HOME/music NO hay
-  # problemas de permiso. Ademas es la carpeta que el usuario pidio.
+  # POR QUE CAMBIO (29/11, verificado en el codigo de Kreate): la biblioteca
+  # local de Kreate sale de `MediaStore.Audio` con `IS_MUSIC != 0`
+  # (MediaStoreScanner.kt). MediaStore solo indexa almacenamiento COMPARTIDO;
+  # $HOME es privado de Termux y Android no lo ve -> el tema bajado ahi NO
+  # aparece NUNCA en la app. Ese era el sintoma exacto de Leandro: *"la app abre
+  # pero falla en ver la carpeta"*.
+  #
+  # /storage/emulated/0 es la RUTA CANONICA (lo que MediaStore guarda en DATA):
+  # con /sdcard la comparacion por ruta puede no matchear.
+  for d in /storage/emulated/0/Music /sdcard/Music "$HOME/storage/music"; do
+    mkdir -p "$d" 2>/dev/null
+    if [ -d "$d" ] && [ -w "$d" ]; then echo "$d"; return 0; fi
+  done
+  # Ultimo recurso: $HOME/music. Se baja igual, pero la app NO lo va a ver
+  # (solo sirve para mpv).
   for d in "$HOME/music" "$HOME/Music"; do
     mkdir -p "$d" 2>/dev/null
     if [ -d "$d" ] && [ -w "$d" ]; then echo "$d"; return 0; fi
   done
-  # Respaldo: las de Android (por si $HOME no es escribible).
-  for d in /sdcard/Music /storage/emulated/0/Music "$HOME/storage/music"; do
-    if [ -d "$d" ] && [ -w "$d" ]; then echo "$d"; return 0; fi
-  done
-  if [ -d "$HOME/storage" ]; then
-    for d in "$HOME/storage/music" "$HOME/storage/shared/Music"; do
-      [ -w "$d" ] && { echo "$d"; return 0; }
-    done
-  fi
   echo ""
 }
 
 indexar() {
-  # Le pide a Android que agregue el archivo a MediaStore (asi RiPlay lo ve).
+  # Agrega el archivo a MediaStore (asi la biblioteca de Kreate lo ve).
   # CON TIMEOUT: estas llamadas a Android pueden quedarse esperando y trabar
   # todo el script (fue el bug: "ya estaba bajado..." y ahi quedaba).
   #
-  # NO MIENTE: antes decia "indexado (broadcast)" SIEMPRE, aunque el broadcast
-  # fallara. Ahora devuelve 1 si no pudo, y el que llama lo reporta.
+  # NO MIENTE: `termux-media-scan` sale 0 SIEMPRE (solo dispara el escaneo
+  # asincrono y no mira el resultado), asi que antes se reportaba "indexado"
+  # aunque el archivo no estuviera en el indice. Ahora se dispara el escaneo y
+  # se COMPRUEBA de verdad con `uri_mediastore` (que consulta el proveedor).
   _f="$1"
+  [ -s "$_f" ] || { log "   no existe el archivo a indexar"; return 1; }
   log "   indexando en MediaStore..."
   if command -v termux-media-scan >/dev/null 2>&1; then
-    if timeout 8 termux-media-scan -v "$_f" >/dev/null 2>&1; then
-      log "   indexado"
-      return 0
-    fi
-    log "   termux-media-scan fallo, pruebo con el broadcast"
+    timeout 8 termux-media-scan "$_f" >/dev/null 2>&1
   else
     log "   sin termux-media-scan (falta 'pkg install termux-api')"
   fi
-  if timeout 5 am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
-       -d "file://$_f" >/dev/null 2>&1; then
-    log "   indexado (broadcast)"
+  # Respaldo del escaneo (en Android 10+ este broadcast esta deprecado, pero
+  # algunos ROMs lo siguen atendiendo; no molesta).
+  timeout 5 am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+    -d "file://$_f" >/dev/null 2>&1
+  # El escaneo es ASINCRONO: se le da tiempo y se verifica en el indice.
+  if ! command -v content >/dev/null 2>&1; then
+    log "   escaneo pedido (sin 'content' no puedo verificar que entro al indice)"
     return 0
   fi
-  log "   NO pude indexar: RiPlay no lo va a ver"
+  _u=""
+  for _i in 1 2 3 4 5 6; do
+    _u="$(uri_mediastore "$_f")"
+    [ -n "$_u" ] && break
+    sleep 1
+  done
+  if [ -n "$_u" ]; then
+    log "   indexado: $_u"
+    return 0
+  fi
+  log "   NO pude indexar: la app no lo va a ver"
+  log "   (el archivo tiene que estar en /sdcard: MediaStore no indexa \$HOME)"
   return 1
+}
+
+# El content:// REAL del archivo en MediaStore, o "" si no esta en el indice.
+# POR QUE (29/11): `termux-media-scan -l` NO EXISTE (el script solo acepta
+# -v/-r), asi que el `content://` con ID nunca se armaba y se le pasaba a la
+# app `content://media/external/audio/media` (la COLECCION, sin id) -> Kreate
+# abria y no reproducia nada. Aca se busca el id por RUTA con `content query`.
+uri_mediastore() {
+  _fm="$1"
+  [ -s "$_fm" ] || return 1
+  command -v content >/dev/null 2>&1 || return 1
+  # MediaStore guarda la ruta CANONICA: con /sdcard/... puede no matchear.
+  _fm="$(printf '%s' "$_fm" | sed 's|^/sdcard/|/storage/emulated/0/|')"
+  # Se escapan las comillas simples (SQL de `content query`).
+  _fq="$(printf '%s' "$_fm" | sed "s/'/''/g")"
+  _id="$(timeout 10 content query --uri content://media/external/audio/media \
+          --projection _id --where "_data='$_fq'" 2>/dev/null \
+          | grep -oE '_id=[0-9]+' | head -1 | cut -d= -f2)"
+  [ -n "$_id" ] || return 1
+  printf 'content://media/external/audio/media/%s' "$_id"
 }
 
 # DESCARGA EN SEGUNDO PLANO: si se hace en primer plano, el bucle NO puede
@@ -368,63 +403,72 @@ descarga_terminada() {
 # autoplay deja de depender del catalogo de YouTube y pasa a ser "bajar y
 # mandar el intent", que es justo lo que el vigilante necesita para reanudar.
 KREATE_PKG=""
+# Archivo donde se RECUERDA el paquete detectado. Con `pm` roto (el caso real de
+# Leandro: "Failure calling service package") no hay forma de volver a
+# detectarlo, y el usuario no deberia tener que exportar KREATE_PKG cada vez.
+KREATE_PKG_FILE="$HOME/.vera_kreate_pkg"
+
+# NOMBRES REALES (verificados 29/11 en F-Droid + GitHub, no adivinados):
+#   me.knighthat.kreate   = Kreate v2.2.5 (la que se instala desde GitHub/F-Droid)
+#   me.knighthat.kreate3  = Kreate3 (beta de Patreon; SI acepta archivos)
+#   it.fast4x.riplay / it.fast4x.rimusic = RiPlay/RiMusic
+#   com.ebol.kreateapp    = el paquete que aparecia en el log del celu
+KREATE_NOMBRES="me.knighthat.kreate me.knighthat.kreate3 com.ebol.kreateapp \
+it.fast4x.riplay it.fast4x.rimusic com.kreate.music app.kreate com.kreate"
+
+_kreate_pkg_guardar() {
+  # Se guarda SOLO lo detectado por una via fuerte (nombre exacto / actividad).
+  [ -n "${1:-}" ] || return 0
+  printf '%s\n' "$1" > "$KREATE_PKG_FILE" 2>/dev/null
+}
+
 _kreate_pkg() {
   [ -n "$KREATE_PKG" ] && { echo "$KREATE_PKG"; return 0; }
-  # 1) POR NOMBRE primero (lo mas barato y lo mas probable).
-  for p in com.kreate.music kreate.music app.kreate com.kreate \
-           me.kreate.music com.kreate.app music.kreate com.kreate.player \
-           com.kreateapp.kreate app.kreate.music; do
+  # 0) LO YA DETECTADO (y verificado) en una corrida anterior.
+  if [ -s "$KREATE_PKG_FILE" ]; then
+    _p0="$(head -1 "$KREATE_PKG_FILE" 2>/dev/null | tr -d '[:space:]')"
+    if [ -n "$_p0" ]; then KREATE_PKG="$_p0"; echo "$_p0"; return 0; fi
+  fi
+  # 1) NOMBRE EXACTO (lo mas barato y lo mas probable).
+  for p in $KREATE_NOMBRES; do
     if timeout 6 pm list packages 2>/dev/null | grep -qi "package:$p$"; then
-      KREATE_PKG="$p"; echo "$p"; return 0
+      KREATE_PKG="$p"; _kreate_pkg_guardar "$p"; echo "$p"; return 0
     fi
   done
-  # 2) POR NOMBRE PARCIAL (por si el paquete no esta en la lista de arriba).
+  # 2) NOMBRE PARCIAL (por si el paquete no esta en la lista de arriba).
   _k=$(timeout 6 pm list packages 2>/dev/null | grep -i "kreate\|creat" \
        | head -1 | sed 's/^package://')
-  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
-  # 3) LA SESION DE MEDIA ACTIVA: si Kreate ESTA SONANDO (Leandro: *"kreate
-  #    abre con autoplay continuando lista vigente"*), la sesion dice su
+  [ -n "$_k" ] && { KREATE_PKG="$_k"; _kreate_pkg_guardar "$_k"; echo "$_k"; return 0; }
+  # 3) LA SESION DE MEDIA ACTIVA: si la app ESTA SONANDO, la sesion dice su
   #    paquete EXACTO. Es la deteccion mas confiable de todas.
-  #    OJO: `dumpsys media_session` imprime el paquete en la linea "package=".
   _k=$(timeout 8 dumpsys media_session 2>/dev/null \
        | grep -oE "package=[a-zA-Z0-9_.]+" | sed 's/package=//' \
-       | grep -viE "^android$|^com\.android\.|^com\.google\.android" \
+       | grep -viE "^android$|^com\\.android\\.|^com\\.google\\.android" \
        | sort -u | head -1)
-  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
-  # 4) LA PREGUNTA REAL: ¿que app instalada ACEPTA un archivo de audio?
-  #    Antes el filtro `grep -viE "...media..."` descartaba paquetes con "media"
-  #    en el nombre (com.kreate.MEDIA, etc). Ahora solo se descarta lo que es
-  #    claramente del SISTEMA.
-  _todas=$(timeout 10 cmd package query-activities -a android.intent.action.VIEW \
-           -t "audio/*" 2>/dev/null \
-           | grep -oE "name=[a-zA-Z0-9_.]+/" | sed 's|name=||; s|/$||' \
-           | sort -u)
-  _k=$(printf '%s\n' "$_todas" \
-       | grep -viE "^android$|^com\.android\.|^com\.google\.android|^com\.sec\.android" \
-       | head -1)
-  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
-  # 5) ULTIMO RECURSO: cualquier app de terceros cuyo nombre "huela" a musica.
-  _k=$(timeout 8 pm list packages -3 2>/dev/null | sed 's/^package://' \
-       | grep -iE "kreate|creat|music|player|audio" | head -1)
-  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
-  # 6) SI `pm` ESTA ROTO (en el Termux de Leandro da
-  #    "Failure calling service package: Failed transaction"), se le pregunta
-  #    a ANDROID quien maneja la URL. `cmd package resolve-activity` tambien
-  #    usa el servicio package, pero es OTRA entrada y a veces responde.
+  [ -n "$_k" ] && { KREATE_PKG="$_k"; _kreate_pkg_guardar "$_k"; echo "$_k"; return 0; }
+  # 4) PREGUNTARLE A ANDROID QUIEN ABRE UN LINK DE MUSIC (es lo que Kreate v2
+  #    ACEPTA: su manifest declara host music.youtube.com pathPrefix /watch).
+  #    No depende de `pm`: se lanza el intent y se mira que activity quedo.
+  _k="$(_kreate_pkg_por_intent 2>/dev/null)"
+  [ -n "$_k" ] && { KREATE_PKG="$_k"; _kreate_pkg_guardar "$_k"; echo "$_k"; return 0; }
+  # 5) `cmd package resolve-activity`: otra entrada del mismo servicio; a veces
+  #    responde cuando `pm list` falla.
   _k=$(timeout 10 cmd package resolve-activity --brief \
-       -a android.intent.action.VIEW -t "audio/*" 2>/dev/null \
+       -a android.intent.action.VIEW \
+       -d "https://music.youtube.com/watch?v=dQw4w9WgXcQ" 2>/dev/null \
        | grep -oE "^[a-zA-Z0-9_.]+/" | sed 's|/$||' | head -1)
-  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
-  # 7) LEER EL PAQUETE DEL PROPIO PROCESO: si hay UNA sola app de musica
-  #    abierta, `/proc/<pid>/cmdline` la nombra. Es lo mas crudo y no depende
-  #    de `pm` ni del servicio package.
+  case "$_k" in
+    ""|android|com.android.*|com.google.android.*) ;;
+    *) KREATE_PKG="$_k"; _kreate_pkg_guardar "$_k"; echo "$_k"; return 0 ;;
+  esac
+  # 6) LEER EL PAQUETE DEL PROPIO PROCESO: si la app esta abierta,
+  #    `/proc/<pid>/cmdline` la nombra. No depende de `pm`.
   for _pid in $(timeout 6 ps -A -o PID 2>/dev/null | tail -n +2); do
     _cl=$(tr '\0' ' ' < "/proc/$_pid/cmdline" 2>/dev/null)
     case "$_cl" in
-      *kreate*|*Kreate*|*KREATE*)
-        # el cmdline del proceso es el paquete/mayordomo: se saca el paquete
+      *kreate*|*Kreate*|*KREATE*|*riplay*|*RiPlay*|*rimusic*)
         _cand=$(printf '%s' "$_cl" | grep -oE "[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+){2,}" | head -1)
-        [ -n "$_cand" ] && { KREATE_PKG="$_cand"; echo "$_cand"; return 0; }
+        [ -n "$_cand" ] && { KREATE_PKG="$_cand"; _kreate_pkg_guardar "$_cand"; echo "$_cand"; return 0; }
         ;;
     esac
   done
@@ -453,45 +497,6 @@ listar_apps_audio() {
 
 # Manda el archivo a Kreate con el intent VIEW. Usa el content:// de MediaStore
 # (con file:// Android 7+ tira FileUriExposedException).
-# ---------- KREATE: ABRIR POR URL (SIN TERMUX-API) ----------
-# POR QUE (fallo real 28/11): con el intent de ARCHIVO, si falta termux-api el
-# content:// queda sin el ID (`content://media/external/audio/media`) y apunta a
-# la COLECCION, no al tema -> Kreate abre pero no reproduce NADA. Leandro:
-# *"Kreate falla en abrir"*.
-# SOLUCION SIN TERMUX-API: el propio CELU sirve el archivo por HTTP en
-# 127.0.0.1 y se le pasa a Kreate una URL (http://127.0.0.1:PORT/tema.m4a).
-# Cualquier app que acepte audio/* lo abre por URL sin necesitar MediaStore.
-KREATE_HTTP_PORT="${KREATE_HTTP_PORT:-8899}"
-KREATE_HTTP_PID=""
-
-_kreate_http_arrancar() {
-  # Levanta un servidor HTTP minimo (python) sirviendo la carpeta de musica.
-  # Se guarda el PID en un archivo: el vigilante corre en un subshell.
-  _pf="$HOME/.vera_kreate_http.pid"
-  if [ -f "$_pf" ]; then
-    _old=$(cat "$_pf" 2>/dev/null)
-    if [ -n "$_old" ] && kill -0 "$_old" 2>/dev/null; then
-      KREATE_HTTP_PID="$_old"; return 0
-    fi
-  fi
-  _dir="$(carpeta_publica)"
-  [ -z "$_dir" ] && return 1
-  command -v python3 >/dev/null 2>&1 || return 1
-  nohup python3 -m http.server "$KREATE_HTTP_PORT" --bind 127.0.0.1 \
-        --directory "$_dir" >"$HOME/kreate_http.log" 2>&1 &
-  _new=$!
-  echo "$_new" > "$_pf"
-  KREATE_HTTP_PID="$_new"
-  sleep 1
-  # Verificar que responda de verdad.
-  if timeout 4 python3 -c "import urllib.request,sys;urllib.request.urlopen('http://127.0.0.1:$KREATE_HTTP_PORT/',timeout=3)" 2>/dev/null; then
-    log "   servidor local de musica: 127.0.0.1:$KREATE_HTTP_PORT"
-    return 0
-  fi
-  log "   el servidor local no respondio"
-  return 1
-}
-
 # Busca `vera_<vid>.*` en TODAS las carpetas posibles y devuelve la ruta.
 # POR QUE: `carpeta_publica()` elige UNA (la primera escribible) pero el celu
 # puede haber bajado a otra (`$HOME/storage/music` vs `/sdcard/Music`). Sin esto
@@ -518,81 +523,97 @@ buscar_archivo_bajado() {
   return 1
 }
 
+_kreate_pkg_por_intent() {
+  # DETECTAR LA APP SIN `pm`: se lanza el link que la app DECLARA en su
+  # manifest (music.youtube.com/watch -> Kreate/RiPlay lo tienen con
+  # pathPrefix="/watch") y se mira QUE activity quedo al frente.
+  # POR QUE (29/11): el servicio `package` de Android esta CAIDO en el Termux
+  # real de Leandro ("Failure calling service package: Failed transaction"):
+  # `pm` y `cmd package` no responden. Esta via no los necesita.
+  timeout 8 am start -a android.intent.action.VIEW \
+    -d "https://music.youtube.com/watch?v=dQw4w9WgXcQ" >/dev/null 2>&1
+  sleep 3
+  _act=$(timeout 8 dumpsys activity activities 2>/dev/null \
+         | grep -m1 -oE "mResumedActivity.*" \
+         | grep -oE "[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+" | head -1)
+  _pkp=$(printf '%s' "$_act" | cut -d/ -f1)
+  case "$_pkp" in
+    ""|android|com.android.*|com.google.android.*)
+      return 1 ;;
+  esac
+  # Se descarta el selector de apps (ResolverActivity / Chooser) y el navegador
+  # (si el link lo abrio Chrome, no sirve como reproductor).
+  case "$_pkp" in
+    *resolver*|*Resolver*|*chooser*|*Chooser*|*intentresolver*|*chrome*|*browser*)
+      return 1 ;;
+  esac
+  echo "$_pkp"
+  return 0
+}
+
 kreate_abrir_url() {
-  # Abre el tema en Kreate POR URL (no necesita MediaStore ni termux-api).
+  # Abre el tema en la app por LINK de YouTube Music.
   #
-  # FALLO REAL 28/11: *"me suena lo que tenia en cola sin cambiar el tema"*.
-  # Kreate, al recibir un intent nuevo, AGREGA a su cola en vez de reemplazar;
-  # y si ya estaba sonando algo, sigue sonando ESO. Ademas el chequeo de antes
-  # solo miraba `state=3` (que hay algo sonando), sin mirar QUE sonaba -> decia
-  # "reproduciendo (confirmado)" aunque fuera el tema viejo.
-  _arch="$1"
+  # POR QUE POR LINK Y NO POR ARCHIVO (29/11, verificado en el codigo de la
+  # app, no adivinado): Kreate v2.2.5 (la que se instala desde GitHub/F-Droid)
+  # es un cliente de YouTube Music. Su `MainActivity` solo sabe hacer
+  # `Innertube.song(videoId)` + `forcePlay()` con un link /watch, y su manifest
+  # NO declara `audio/*` ni `file://`/`content://`: si se le manda un archivo,
+  # Android no le entrega el intent y la app abre con la cola vieja.
+  # (El soporte de archivos locales es de Kreate3, la beta de Patreon.)
+  #
+  # Se CERRARLA antes de mandar el link: con la app ya abierta, `am start`
+  # puede traerla al frente sin entregar el intent nuevo y sigue sonando lo de
+  # antes (fallo real: *"abre kreate en lo que estaba sonando pero sin poner el
+  # tema pedido"*). `am force-stop` no sirve (permiso de sistema) -> BACK + HOME.
+  _vid="$1"
   _pedido="${2:-}"
-  _pk="$(_kreate_pkg)" || { log "   Kreate no esta instalado"; return 1; }
-  [ -s "$_arch" ] || { log "   no existe el archivo"; return 1; }
-  _nombre="$(basename "$_arch")"
-  _url="http://127.0.0.1:$KREATE_HTTP_PORT/$(python3 -c "
-import urllib.parse,sys
-print(urllib.parse.quote(sys.argv[1]))
-" "$_nombre" 2>/dev/null)"
-  [ -z "$_url" ] && _url="http://127.0.0.1:$KREATE_HTTP_PORT/$_nombre"
-  # 1) CERRAR KREATE ANTES DE MANDAR EL TEMA (fallo real 29/11:
-  #    *"abre kreate en lo que estaba sonando pero sin poner el tema pedido"*).
-  #
-  #    POR QUE: con la app YA ABIERTA, `am start -d <url>` la trae al frente
-  #    pero **NO le pasa el nuevo intent** (o lo ignora): sigue con lo que
-  #    tenia en la cola. La unica forma confiable es arrancarla de cero.
-  #    `am force-stop` NO sirve (pide FORCE_STOP_PACKAGES, solo apps de
-  #    sistema) -> se usa el BOTON ATRAS + quitar de recientes, que no necesita
-  #    permisos, y `monkey` para asegurar que este al frente antes.
+  _pk="${3:-$(_kreate_pkg)}"
+  [ -n "$_pk" ] || { log "   no se detecto la app de musica"; return 1; }
+  [ -n "$_vid" ] || { log "   falta el id del tema"; return 1; }
+
   if timeout 6 dumpsys activity activities 2>/dev/null | grep -q "$_pk"; then
-    log "   Kreate ya estaba abierto: lo cierro para que tome el tema nuevo"
-    # Boton ATRAS: cierra la pantalla actual del reproductor.
+    log "   la app ya estaba abierta: la cierro para que tome el tema nuevo"
     timeout 4 input keyevent KEYCODE_BACK >/dev/null 2>&1
     sleep 1
     timeout 4 input keyevent KEYCODE_BACK >/dev/null 2>&1
     sleep 1
-    # Si sigue en primer plano, mandarlo atras (HOME) para que no re-use la
-    # actividad con la cola vieja.
     timeout 4 input keyevent KEYCODE_HOME >/dev/null 2>&1
     sleep 2
   fi
-  # 2) PARAR LO QUE ESTE SONANDO (por si quedo audio vivo de otra app).
   timeout 5 cmd media_session dispatch pause >/dev/null 2>&1
   timeout 5 cmd media_session dispatch stop >/dev/null 2>&1
-  timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \
-    --es command 127 >/dev/null 2>&1   # 127 = PAUSE/STOP de auriculares
   sleep 1
-  log "   abriendo por URL: $_url"
-  # SIN `-t`: el filtro por mimeType puede descartar el intent (ya nos paso con
-  # RiPlay). `-p` alcanza para dirigirlo a Kreate.
+
+  _url="https://music.youtube.com/watch?v=$_vid"
+  log "   abriendo $_url en $_pk"
+  # SIN `-t`: el filtro por mimeType descarta el intent si no matchea.
   timeout 10 am start -a android.intent.action.VIEW -d "$_url" -p "$_pk" \
     >/dev/null 2>&1
   sleep 4
-  # PLAY de refuerzo (Android no hace autoplay desde un intent).
   _reanudar_riplay "$_pk"
   sleep 2
-  # 2) VERIFICAR QUE SUENE **EL TEMA PEDIDO**, no solo que haya algo sonando.
+  _verificar_tema "$_pk" "$_pedido" "$_vid"
+}
+
+_verificar_tema() {
+  # Dice la VERDAD: mira la sesion de media y compara QUE suena con lo pedido.
+  _pk="$1"; _pedido="${2:-}"; _vid="${3:-}"
   _est="$(timeout 6 dumpsys media_session 2>/dev/null | grep -A 2 "$_pk" \
           | grep -oE 'state=[0-9]+' | head -1)"
   _t_act="$(_pkg_tema_actual "$_pk")"
   if [ "$_est" = "state=3" ]; then
     if [ -n "$_pedido" ] && [ -n "$_t_act" ] \
        && ! _tema_coincide "$_pedido" "$_t_act"; then
-      # Suena algo, pero NO es lo que se pidio: el intent no reemplazo la cola.
       _tc=$(printf '%s' "$_t_act" | cut -c1-38)
-      if [ -n "$_tc" ]; then
-        log "   OJO: suena '$_tc' y NO lo pedido. Reintento reemplazando la cola."
-      else
-        log "   OJO: no cambio el tema (no pude leer cual suena). Reintento."
-      fi
-      # Segundo intento: abrir la app, parar del todo y volver a mandar el tema.
+      log "   OJO: suena '$_tc' y NO lo pedido. Reintento."
       timeout 6 monkey -p "$_pk" -c android.intent.category.LAUNCHER 1 \
         >/dev/null 2>&1
       sleep 2
       timeout 5 cmd media_session dispatch stop >/dev/null 2>&1
       sleep 1
-      timeout 10 am start -a android.intent.action.VIEW -d "$_url" -p "$_pk" \
+      timeout 10 am start -a android.intent.action.VIEW \
+        -d "https://music.youtube.com/watch?v=$_vid" -p "$_pk" \
         >/dev/null 2>&1
       sleep 4
       _reanudar_riplay "$_pk"
@@ -600,73 +621,60 @@ print(urllib.parse.quote(sys.argv[1]))
       _t_act2="$(_pkg_tema_actual "$_pk")"
       _est2="$(timeout 6 dumpsys media_session 2>/dev/null | grep -A 2 "$_pk" \
                | grep -oE 'state=[0-9]+' | head -1)"
-      if [ "$_est2" = "state=3" ] \
-         && _tema_coincide "$_pedido" "$_t_act2"; then
-        log "   Kreate reproduciendo EL TEMA PEDIDO (confirmado)"
+      if [ "$_est2" = "state=3" ] && _tema_coincide "$_pedido" "$_t_act2"; then
+        log "   reproduciendo EL TEMA PEDIDO (confirmado)"
         return 0
       fi
       _tc2=$(printf '%s' "$_t_act2" | cut -c1-38)
       log "   NO pude cambiar el tema (sigue '${_tc2:-desconocido}')"
       return 1
     fi
-    log "   Kreate reproduciendo el tema pedido (confirmado)"
+    log "   reproduciendo el tema pedido (confirmado)"
     return 0
   fi
   case "$_est" in
-    state=*) log "   Kreate abierto pero en pausa ($_est)"; return 1 ;;
+    state=*) log "   app abierta pero en pausa ($_est)"; return 1 ;;
   esac
-  log "   Kreate abierto (no pude confirmar el estado)"
+  log "   app abierta (no pude confirmar el estado)"
   return 0
 }
 
 kreate_abrir() {
+  # Camino de KREATE. Dos casos:
+  #   a) Kreate3 (acepta archivos): se baja + se indexa y se le pasa el
+  #      content:// REAL de MediaStore (con id). Asi suena el archivo LOCAL
+  #      aunque YouTube bloquee.
+  #   b) Kreate v2 (solo YouTube Music): se le pasa el LINK del tema. El
+  #      archivo se baja igual (queda en /sdcard/Music para escucharlo a mano
+  #      desde la biblioteca de la app, que lee MediaStore).
   _arch="$1"
-  _pk="$(_kreate_pkg)" || { log "   Kreate no esta instalado"; return 1; }
-  [ -s "$_arch" ] || { log "   no existe el archivo"; return 1; }
-  _uri=""
-  if command -v termux-media-scan >/dev/null 2>&1; then
-    _uri="$(timeout 6 termux-media-scan -l "$_arch" 2>/dev/null | grep -oE 'content://[^ ]+' | head -1)"
-  fi
-  if [ -z "$_uri" ]; then
-    # SIN termux-api NO se puede armar el content:// del archivo (el generico
-    # apunta a la coleccion y Kreate no reproduce nada). Se usa la via URL, que
-    # no necesita MediaStore.
-    log "   sin termux-api: uso la via URL (no necesita MediaStore)"
-    indexar "$_arch" >/dev/null 2>&1
-    if _kreate_http_arrancar; then
-      kreate_abrir_url "$_arch" "$CONSULTA"
-      return $?
-    fi
-    log "   no pude levantar el servidor local; abro la app igual"
-    _uri=""
-  fi
-  [ -z "$_uri" ] && {
-    timeout 6 monkey -p "$_pk" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-    log "   abri Kreate (sin archivo): elegi el tema a mano"
-    return 1
-  }
-  log "   abriendo en Kreate ($_pk)..."
-  # 1) INTENT con el archivo (esto es lo que hace el autoplay REAL).
-  timeout 8 am start -a android.intent.action.VIEW -d "$_uri" \
-    -t "audio/*" -p "$_pk" >/dev/null 2>&1
-  sleep 3
-  # 2) Si no quedo al frente, abrir la app y mandar PLAY.
-  timeout 6 monkey -p "$_pk" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 &
-  _mp=$!
-  ( sleep 8; kill "$_mp" 2>/dev/null ) >/dev/null 2>&1 &
-  wait "$_mp" 2>/dev/null
-  sleep 2
-  # 3) PLAY por la via oficial (misma cascada que RiPlay), con SU paquete.
-  _reanudar_riplay "$_pk"
-  sleep 2
-  # 4) VERIFICAR de verdad (no decir "sonando" de gusto): mirar la sesion.
-  _est="$(timeout 6 dumpsys media_session 2>/dev/null | grep -A 2 "$_pk" | grep -oE 'state=[0-9]+' | head -1)"
-  case "$_est" in
-    state=3) log "   Kreate reproduciendo (confirmado)"; return 0 ;;
-    state=*) log "   Kreate abierto pero en pausa ($_est)"; return 1 ;;
+  _pk="$(_kreate_pkg)" || { log "   no se detecto la app de musica"; return 1; }
+
+  case "$_pk" in
+    me.knighthat.kreate3*)
+      # Kreate3: archivo local.
+      _uri="$(uri_mediastore "$_arch")"
+      if [ -z "$_uri" ]; then
+        indexar "$_arch" >/dev/null 2>&1
+        _uri="$(uri_mediastore "$_arch")"
+      fi
+      if [ -n "$_uri" ]; then
+        log "   abriendo el ARCHIVO ($_uri) en Kreate3"
+        timeout 8 am start -a android.intent.action.VIEW -d "$_uri" \
+          -t "audio/*" -p "$_pk" >/dev/null 2>&1
+        sleep 3
+        _reanudar_riplay "$_pk"
+        sleep 2
+        _verificar_tema "$_pk" "$CONSULTA" "$VID"
+        return $?
+      fi
+      log "   no pude indexar el archivo; pruebo con el link"
+      ;;
   esac
-  log "   Kreate abierto (no pude confirmar el estado)"
-  return 0
+
+  # Kreate v2 (o respaldo): link de YouTube Music.
+  [ -n "${VID:-}" ] || { log "   no hay id de tema para abrir"; return 1; }
+  kreate_abrir_url "$VID" "$CONSULTA" "$_pk"
 }
 
 # ---------- AUTOPLAY EN RIPLAY ----------
@@ -876,10 +884,7 @@ _riplay_abierto() {
 reproducir_kreate() {
   CONSULTA="$1"
   command -v python3 >/dev/null 2>&1 || { log "   falta python3"; return 1; }
-  # OJO (29/11): la deteccion del PAQUETE va DESPUES de descargar. Antes
-  # abortaba aca, y con `pm` roto ("Failed transaction") el archivo no se
-  # bajaba NUNCA. El archivo se baja igual; si despues no hay app, al menos
-  # queda en $HOME/music y se avisa.
+
   VID="$(resolver_id "$CONSULTA")"
   if [ -z "$VID" ]; then
     # NO culpar a yt-dlp sin mirar: el fallo real (28/11) fue que faltaba
@@ -890,9 +895,6 @@ reproducir_kreate() {
       log "   FALTA ver_resolver.py (el buscador de temas)"
       log "   bajalo: curl -sL $SERVER/ver_resolver.py -o $HOME/ver_resolver.py"
       reportar abrir 0 "falta ver_resolver.py"
-    elif ! command -v python3 >/dev/null 2>&1; then
-      log "   falta python3 (pkg install python)"
-      reportar abrir 0 "falta python3"
     else
       log "   el buscador no devolvio nada para: $CONSULTA"
       log "   (puede ser que la red del celu no llegue a YouTube)"
@@ -900,87 +902,111 @@ reproducir_kreate() {
     fi
     return 1
   fi
-  log "   id: $VID (Kreate)"
+  log "   id: $VID"
   reportar id 1 "$VID"
 
-  _dir="$(carpeta_publica)"
-  if [ -z "$_dir" ]; then
-    log "   NO tengo acceso a /sdcard/Music (corre: termux-setup-storage)"
-    reportar abrir 0 "sin acceso a /sdcard"
+  _pk="$(_kreate_pkg 2>/dev/null)"
+  if [ -z "$_pk" ]; then
+    log "   no pude detectar la app de musica."
+    log "   abrila a mano una vez, o forzá el paquete:"
+    log "     KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
+    listar_apps_audio
+    reportar abrir 0 "sin app detectada"
     return 1
   fi
-  # Ya bajado? (cualquier extension)
-  _arch=""
-  # OJO (29/11): faltaba **.mp4**, que es lo que devuelve `ba/b` en algunos
-  # videos. Si el archivo quedaba en .mp4 el script decia "no aparecio el
-  # archivo" y Kreate no abria NADA (Leandro: *"falla en tomar lo descargado"*).
-  for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
-            "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka \
-            "$_dir/vera_$VID".mp4 "$_dir/vera_$VID".ogg \
-            "$_dir/vera_$VID".aac; do
-    [ -s "$_c" ] && { _arch="$_c"; break; }
-  done
-  # Si no esta en la carpeta calculada, se busca en las otras candidatas.
-  if [ -z "$_arch" ]; then
-    _arch="$(buscar_archivo_bajado "$VID")"
+
+  case "$_pk" in
+    me.knighthat.kreate3*)
+      # Kreate3 SI reproduce archivos locales: se baja y se le pasa el archivo.
+      _bajar_y_abrir_archivo "$VID" "$_pk"
+      return $?
+      ;;
+  esac
+
+  # Kreate v2 / RiPlay / RiMusic = clientes de YouTube Music: NO leen archivos
+  # locales por intent (verificado en su manifest y en MainActivity: solo
+  # `Innertube.song(id) + forcePlay` con un link /watch). Se manda el LINK.
+  kreate_abrir_url "$VID" "$CONSULTA" "$_pk"
+  _ok=$?
+  # ADEMAS se baja una copia a /sdcard/Music (la UNICA carpeta que la app ve en
+  # su biblioteca "On device"). Va en SEGUNDO PLANO: no demora la reproduccion.
+  # Asi el tema queda tambien como archivo, para escucharlo sin datos.
+  _bajar_copia_de_fondo "$VID"
+  return $_ok
+}
+
+_bajar_copia_de_fondo() {
+  # Copia local para la biblioteca. NO bloquea y NO cambia el resultado.
+  _vid="$1"
+  [ -n "$_vid" ] || return 0
+  _dir="$(carpeta_publica)"
+  [ -n "$_dir" ] || return 0
+  case "$_dir" in
+    /storage/emulated/0/*|/sdcard/*) ;;
+    *) return 0 ;;   # si no es compartida, la app no la veria: no gastar datos
+  esac
+  [ -n "$(buscar_archivo_bajado "$_vid")" ] && return 0
+  (
+    _d="$(dirname "$0")"
+    _py="$_d/ver_bajar.py"
+    [ -f "$_py" ] || _py="$HOME/ver_bajar.py"
+    [ -f "$_py" ] || exit 0
+    command -v python3 >/dev/null 2>&1 || exit 0
+    timeout 300 python3 "$_py" "$_vid" "$_dir" >>"$HOME/vera_dl.log" 2>&1
+    _f="$(ls -1 "$_dir"/vera_"$_vid".* 2>/dev/null | head -1)"
+    [ -s "$_f" ] || exit 0
+    timeout 8 termux-media-scan "$_f" >/dev/null 2>&1
+  ) >/dev/null 2>&1 &
+}
+
+_bajar_y_abrir_archivo() {
+  # Solo para apps que ACEPTAN archivos (Kreate3). Baja a /sdcard/Music (lo
+  # unico que MediaStore indexa), indexa y abre el content:// REAL.
+  _vid="$1"; _pk="$2"
+  _dir="$(carpeta_publica)"
+  if [ -z "$_dir" ]; then
+    log "   no tengo carpeta escribible (corre: termux-setup-storage)"
+    reportar abrir 0 "sin carpeta escribible"
+    return 1
   fi
+  _arch="$(buscar_archivo_bajado "$_vid")"
   if [ -n "$_arch" ]; then
     _b=$(wc -c < "$_arch" 2>/dev/null || echo 0)
-    [ "${_b:-0}" -lt 50000 ] && { log "   archivo incompleto: rebajo"; rm -f "$_arch"; _arch=""; }
+    [ "${_b:-0}" -lt 50000 ] && { rm -f "$_arch"; _arch=""; }
   fi
   if [ -z "$_arch" ]; then
     log "   bajando a $_dir ..."
-    descargar_async "$VID" "$_dir" || { log "   no pude bajar"; reportar abrir 0 "descarga fallo"; return 1; }
-    # Buscar el archivo en TODAS las carpetas y extensiones (incluye .mp4).
-    for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
-              "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka \
-              "$_dir/vera_$VID".mp4 "$_dir/vera_$VID".ogg \
-              "$_dir/vera_$VID".aac; do
-      [ -s "$_c" ] && { _arch="$_c"; break; }
+    descargar_async "$_vid" "$_dir" \
+      || { log "   no pude bajar"; reportar abrir 0 "descarga fallo"; return 1; }
+    # `descargar_async` lanza yt-dlp en SEGUNDO PLANO y vuelve enseguida: hay
+    # que ESPERARLA. Antes se buscaba el archivo una linea despues y siempre
+    # decia "no aparecio el archivo bajado" (bug real).
+    _t0=$(date +%s)
+    while ! descarga_terminada; do
+      if [ $(( $(date +%s) - _t0 )) -gt 180 ]; then
+        log "   la descarga supero 180s: la aborto"
+        kill "$DL_PID" 2>/dev/null; DL_PID=""
+        reportar abrir 0 "descarga abortada (180s)"
+        return 1
+      fi
+      sleep 3
     done
-    [ -z "$_arch" ] && _arch="$(buscar_archivo_bajado "$VID")"
+    _arch="$(buscar_archivo_bajado "$_vid")"
   fi
   if [ -z "$_arch" ]; then
-    log "   no aparecio el archivo bajado"
-    # DIAGNOSTICO: mostrar que SI hay en la carpeta, para no adivinar.
-    _dir_d="$(carpeta_publica)"
-    log "   carpeta: ${_dir_d:-'(sin acceso)'}"
-    if [ -n "$_dir_d" ] && [ -d "$_dir_d" ]; then
-      _hay=$(ls -1 "$_dir_d" 2>/dev/null | grep -i "vera_" | tail -5)
-      if [ -n "$_hay" ]; then
-        log "   archivos vera_ que hay:"
-        echo "$_hay" | while read -r _l; do log "     $_l"; done
-      else
-        log "   no hay NINGUN archivo vera_* ahi"
-      fi
-    fi
-    log "   revisá $HOME/vera_dl.log (ahi escribe yt-dlp)"
+    log "   no aparecio el archivo bajado (revisá $HOME/vera_dl.log)"
     reportar abrir 0 "no se bajo el archivo"
     return 1
   fi
-  _bytes=$(wc -c < "$_arch" 2>/dev/null || echo 0)
-  log "   archivo: $(basename "$_arch") (${_bytes} bytes)"
-  if [ "${_bytes:-0}" -lt 20000 ]; then
-    log "   OJO: pesa muy poco (${_bytes} B): probablemente sea un error, no audio"
-    log "   mirá $HOME/vera_dl.log"
-  fi
-  indexar "$_arch" >/dev/null 2>&1
-  _pk="$(_kreate_pkg 2>/dev/null)"
-  if [ -z "$_pk" ]; then
-    log "   el tema SE BAJO: $_arch"
-    log "   pero no pude detectar la app (pm puede estar roto en este Termux)."
-    log "   abrila a mano, o forzá el paquete:"
-    log "     KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
-    reportar abrir 0 "bajado pero sin app detectada"
+  log "   archivo: $(basename "$_arch") ($(wc -c < "$_arch" 2>/dev/null) bytes)"
+  if ! indexar "$_arch" >/dev/null 2>&1; then
+    log "   NO esta en MediaStore: la app no lo va a ver"
+    log "   el tema quedo en: $_arch"
+    reportar abrir 0 "descargado pero sin indexar"
     return 1
   fi
-  if kreate_abrir "$_arch" "$CONSULTA"; then
-    _est_set "$(date +%s)"
-    reportar abrir 1 "kreate $VID"
-    return 0
-  fi
-  reportar abrir 0 "kreate no arranco"
-  return 1
+  VID="$VID"
+  kreate_abrir "$_arch" "$CONSULTA"
 }
 
 reproducir_riplay_url() {
@@ -1036,14 +1062,12 @@ arrancar_riplay() {
   # 1) ABRIR EL ARCHIVO (lo mas confiable): `am start` con el content URI de
   #    MediaStore. Antes se abria con `file://` y Android 7+ lo bloquea
   #    (FileUriExposedException). Con `content://` la app SI lo recibe.
+  # OJO (29/11): `termux-media-scan -l` NO EXISTE (solo acepta -v/-r). Se
+  # usaba igual y devolvia vacio -> caia en el respaldo `.../audio/media`, que
+  # es la COLECCION (sin id) y la app abria sin tema. Ahora se resuelve el
+  # content:// REAL con `uri_mediastore` (busca el id por ruta).
   _uri=""
-  if command -v termux-media-scan >/dev/null 2>&1 && [ -n "$_arch" ]; then
-    _uri="$(timeout 6 termux-media-scan -l "$_arch" 2>/dev/null | grep -oE 'content://[^ ]+' | head -1)"
-  fi
-  if [ -z "$_uri" ] && [ -n "$_arch" ]; then
-    # respaldo: el id de MediaStore se puede armar desde la ruta
-    _uri="content://media/external/audio/media"
-  fi
+  [ -n "$_arch" ] && _uri="$(uri_mediastore "$_arch")"
   if [ -n "$_uri" ]; then
     timeout 8 am start -a android.intent.action.VIEW -d "$_uri" \
       -t "audio/*" -p "$APP" >/dev/null 2>&1
@@ -1616,16 +1640,29 @@ if [ "${1:-}" = "--diag" ]; then
     log "     (Android 10+ bloquea lanzar apps desde Termux sin eso)"
   fi
   if detectar_app; then
-    log "app de musica: $APP"
-  else
-    log "FALTA RiPlay/RiMusic"
-    log "  MANDAME ESTO (para saber el nombre del paquete):"
-    log "  --- apps de usuario ---"
-    pm list packages -3 2>/dev/null | head -25 | sed 's/^/    /'
-    log "  --- las que parecen de musica ---"
-    pm list packages 2>/dev/null | grep -iE "music|ri|tube|vlc|spot" \
-      | head -10 | sed 's/^/    /'
+    log "app de musica (RiPlay): $APP"
   fi
+  # PAQUETE QUE USA EL MODO ELEGIDO. Se detecta con las 6 vias de `_kreate_pkg`
+  # (no depende de `pm`: en este Termux el servicio package esta caido).
+  _pk_d="$(_kreate_pkg 2>/dev/null)"
+  if [ -n "$_pk_d" ]; then
+    log "app detectada para el modo: $_pk_d"
+    case "$_pk_d" in
+      me.knighthat.kreate3*)
+        log "  -> Kreate3: reproduce ARCHIVOS locales (baja + indexa)" ;;
+      me.knighthat.kreate*|it.fast4x.*)
+        log "  -> cliente de YouTube Music: reproduce por LINK (no lee archivos)" ;;
+    esac
+  else
+    log "NO pude detectar la app de musica. Esto es lo que hay:"
+    listar_apps_audio
+    log "  forzala asi: KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
+  fi
+  # LO QUE IMPORTA PARA LA BIBLIOTECA: `content` es el comando que CONSULTA
+  # MediaStore (sin el no se puede verificar el indexado ni armar el content://).
+  command -v content >/dev/null 2>&1 \
+    && log "content (MediaStore): si" \
+    || log "content (MediaStore): NO -> no puedo verificar el indexado"
   log -n "servidor: "; curl -s -m 8 -o /dev/null -w "%{http_code}\n" "$SERVER/salud"
   log -n "cola:     "; curl -s -m 8 "$COLA" | head -c 120; log ""
   log -n "script:   "; curl -s -m 8 -o /dev/null -w "%{http_code}\n" "$SERVER/termux_musica2.sh"
@@ -1635,8 +1672,25 @@ fi
 # ---------- parar ----------
 if [ "${1:-}" = "--parar" ]; then
   log "parando la app de musica..."
-  detectar_app && am force-stop "$APP" >/dev/null 2>&1
-  log "listo"
+  # `am force-stop` NO sirve desde Termux (pide FORCE_STOP_PACKAGES, permiso de
+  # sistema): siempre fallaba y el script igual decia "listo". Se usa la via
+  # que si funciona: frenar la sesion de media y mandar la app atras.
+  _pkp="$(_kreate_pkg 2>/dev/null)"
+  timeout 5 cmd media_session dispatch pause >/dev/null 2>&1
+  timeout 5 cmd media_session dispatch stop >/dev/null 2>&1
+  timeout 4 am broadcast -a android.intent.action.MEDIA_BUTTON \
+    --es command 127 >/dev/null 2>&1
+  if [ -n "$_pkp" ]; then
+    timeout 4 input keyevent KEYCODE_BACK >/dev/null 2>&1
+    timeout 4 input keyevent KEYCODE_HOME >/dev/null 2>&1
+  fi
+  sleep 2
+  # SE VERIFICA: si la sesion sigue en PLAYING, no se dice "listo".
+  if [ -n "$_pkp" ] && _pkg_sonando "$_pkp"; then
+    log "OJO: $_pkp sigue sonando (cerrala a mano o pedi 'silencio' desde Vera)"
+    exit 1
+  fi
+  log "listo (nada sonando)"
   exit 0
 fi
 
@@ -1668,19 +1722,20 @@ if [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
   _pk_diag="$(_kreate_pkg 2>/dev/null)"
   if [ -n "$_pk_diag" ]; then
     log "app para kreate: $_pk_diag"
+    case "$_pk_diag" in
+      me.knighthat.kreate3*)
+        log "   Kreate3: bajo el tema y lo abro como ARCHIVO (no depende de YouTube)" ;;
+      *)
+        log "   cliente de YouTube Music: abro el tema por LINK (no lee archivos)" ;;
+    esac
   else
     log "OJO: no pude detectar automaticamente que app de musica usar."
-    log "     Probando por nombre tampoco aparecio Kreate."
     listar_apps_audio
     log ""
-    log "     SI KREATE ESTA INSTALADO, forzalo asi (sacá el paquete de la lista):"
+    log "     forzá el paquete (queda guardado para la próxima):"
     log "       KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
-    log "     O abri Kreate y poné un tema: con una sesion activa lo detecto solo."
     log ""
   fi
-  command -v termux-media-scan >/dev/null 2>&1 \
-    && log "termux-media-scan: si" \
-    || log "termux-media-scan: NO (pkg install termux-api) -> puede fallar el intent"
 fi
 log "arranque: sin tocar lo que este sonando"
 log "escuchando (cada 2s) | server: $SERVER"
@@ -1903,9 +1958,12 @@ print(c.corregir_tema(sys.argv[1]))
       #                    lista. Verificado en el codigo de RiPlay (su pagina
       #                    On device consulta MediaStore.Audio.Media).
       if [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
-        # KREATE: baja a /sdcard/Music, lo indexa y lo ABRE con intent.
-        # Es el unico modo con autoplay REAL de archivo local (RiPlay no acepta
-        # archivos; Kreate si). El vigilante despues lo reanuda si se pausa.
+        # KREATE: depende de QUE app haya.
+        #   Kreate3 (beta)  -> baja el tema, lo indexa y le pasa el ARCHIVO.
+        #   Kreate v2/RiPlay-> cliente de YouTube Music: se le pasa el LINK
+        #                      (NO acepta archivos por intent: verificado en su
+        #                      manifest y en MainActivity).
+        # Igual queda una copia en /sdcard/Music para la biblioteca.
         marcar_play_manual
         # GUARDAR QUE PIDIO: el vigilante lo usa para no reanudar un tema VIEJO.
         _est_set_tema "$CONSULTA"

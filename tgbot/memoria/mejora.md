@@ -456,3 +456,6 @@
 - (Mi voz/palabra) Digo mas RAPIDO: 'castellano', 'rioplatense', 'buenos'
 - (Mi voz/palabra) Digo mas AGUDO: 'en' (185.8Hz), 'rioplatense' (128.2Hz), 'castellano' (100.6Hz)
 - (Mi voz/palabra) En afirmacion: volumen ~-23.4 dB, ritmo ~4.82 sil/seg, f0 ~81.9 Hz
+
+## 2026-11-29 14:45
+- (Mi voz/palabra) En afirmacion: volumen ~-18.2 dB, ritmo ~1.0 sil/seg, f0 ~98.2 Hz

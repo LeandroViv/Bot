@@ -27,10 +27,12 @@ def bajar(vid, carpeta):
     o = {
         "quiet": True,
         "no_warnings": True,
-        # "ba/b" = mejor audio disponible, sin exigir contenedor (no todos los
-        # videos tienen m4a). Con "bestaudio[ext=m4a]" fallaba con
-        # "Requested format is not available".
-        "format": "ba/b",
+        # m4a PRIMERO (29/11): Android indexa el .webm como VIDEO, no como
+        # musica (MediaStore deja IS_MUSIC=0), y Kreate solo lista lo que tiene
+        # IS_MUSIC != 0 -> el tema quedaba invisible en la biblioteca. El m4a es
+        # un contenedor de audio puro y se indexa como musica. El respaldo
+        # `bestaudio/best` cubre los videos que no tienen pista m4a.
+        "format": "bestaudio[ext=m4a]/bestaudio/best",
         "outtmpl": plantilla,
         "noplaylist": True,
         "nopart": True,

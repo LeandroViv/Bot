@@ -1,21 +1,21 @@
 {
  "reproductor": {
-  "t": 1795962923.9622836,
+  "t": 1795963457.87483,
   "ok": true,
   "detalle": "mpv"
  },
  "ytdlp": {
-  "t": 1795962924.7314286,
+  "t": 1795963458.5308928,
   "ok": true,
   "detalle": "ok"
  },
  "version": {
-  "t": 1795962936.308402,
+  "t": 1795963480.4596422,
   "ok": true,
   "detalle": "v2026-11-27-termux43-reanudar-de-verdad"
  },
  "id": {
-  "t": 1795913788.6500418,
+  "t": 1795963613.8439786,
   "ok": true,
   "detalle": "P_Qw4KgqpYI"
  },
@@ -25,9 +25,9 @@
   "detalle": "P_Qw4KgqpYI"
  },
  "abrir": {
-  "t": 1795962948.9216986,
+  "t": 1795963645.030914,
   "ok": false,
-  "detalle": "kreate no instalado"
+  "detalle": "bajado pero sin app detectada"
  },
  "silencio": {
   "t": 1795912321.5590415,
@@ -35,7 +35,7 @@
   "detalle": "mpv detenido"
  },
  "tema": {
-  "t": 1795962950.2487419,
+  "t": 1795963646.3329494,
   "ok": false,
   "detalle": "The Thrill Is Gone - B.B. King"
  },

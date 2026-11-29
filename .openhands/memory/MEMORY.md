@@ -1136,3 +1136,38 @@ paquete **DESPUES**, justo antes de abrir. Si no hay app, avisa
 **PROBADO con `pm` ROTO a proposito** (stub que devuelve el error): detecta
 `com.ebol.kreateapp` por la sesion de media, baja el archivo, cierra Kreate y
 confirma **"Kreate reproduciendo el tema pedido"**.
+
+## KREATE v2.2.5 **NO REPRODUCE ARCHIVOS** (29/11, causa raiz verificada)
+Sintoma de Leandro: *"la app abre pero falla en ver la carpeta"* / *"abre en lo
+que estaba sonando sin el tema pedido"*.
+**Verificado leyendo el codigo fuente** (no adivinado):
+- `me.knighthat.kreate` = Kreate **v2.2.5** (F-Droid/GitHub). Es fork de RiMusic,
+  o sea un cliente de **YouTube Music**. Su `MainActivity` solo hace
+  `Innertube.song(videoId) + forcePlay()` con un link `/watch`.
+- Su manifest **NO declara `audio/*`, ni `file://`, ni `content://`**: si se le
+  manda un archivo, Android NO le entrega el intent -> la app abre con la cola
+  vieja. (El soporte de archivos locales es de **Kreate3**, beta de Patreon,
+  paquete `me.knighthat.kreate3`.)
+- Su biblioteca local (`OnDeviceMedia.kt`) lee `MediaStore.Audio` con
+  `IS_MUSIC > 0`. MediaStore **solo indexa almacenamiento COMPARTIDO**:
+  `$HOME` (privado de Termux) **nunca** aparece.
+- `.webm` se indexa como VIDEO (`IS_MUSIC=0`) -> invisible en la app. Bajar
+  `bestaudio[ext=m4a]` primero (ahora `ver_bajar.py`).
+**TRAMPA**: `termux-media-scan -l` **NO EXISTE** (el script solo acepta -v/-r y
+sale 0 SIEMPRE, sin verificar nada). Se usaba igual -> `_uri` vacio -> se le
+pasaba a la app `content://media/external/audio/media` (la COLECCION, sin id).
+**ARREGLO (v2026-11-29-termux44-link-kreate)**:
+1. `carpeta_publica()` -> `/storage/emulated/0/Music` (ruta canonica) primero.
+2. `uri_mediastore()`: id real por ruta con `content query --where "_data=..."`.
+   `indexar()` ahora **verifica** en el indice (antes mentia).
+3. `reproducir_kreate()`: si la app es `me.knighthat.kreate3*` -> baja+indexa+
+   archivo; si es v2/RiPlay -> **link** `music.youtube.com/watch?v=<id>`.
+   Ademas `_bajar_copia_de_fondo()` deja el m4a en /sdcard/Music (biblioteca).
+4. `_kreate_pkg()`: nombres REALES (`me.knighthat.kreate`...) y el resultado se
+   **guarda en `$HOME/.vera_kreate_pkg`** (con `pm` roto no se puede redetectar).
+   Nueva via sin `pm`: lanzar `music.youtube.com/watch` y leer `mResumedActivity`.
+**BUG LATENTE ARREGLADO**: `descargar_async` lanza yt-dlp en 2do plano y vuelve
+al toque; `_bajar_y_abrir_archivo` buscaba el archivo una linea despues -> decia
+"no aparecio el archivo bajado" siempre. Hay que esperar `descarga_terminada`.
+**`--parar`**: usaba `am force-stop` (pide FORCE_STOP_PACKAGES: imposible desde
+Termux) y decia "listo" igual. Ahora frena la sesion de media y VERIFICA.
