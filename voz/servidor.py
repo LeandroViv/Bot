@@ -5550,6 +5550,20 @@ class Handler(BaseHTTPRequestHandler):
                                  "text/x-shellscript; charset=utf-8")
             except OSError as _ed:
                 self._enviar(404, json.dumps({"error": str(_ed)}))
+        elif ruta in ("/despertar_sandbox.sh", "/ver_resolver.py",
+                      "/ver_audio_url.py", "/ver_bajar.py"):
+            # Scripts que el CELU (o un cron externo) tiene que poder bajar.
+            # Antes solo se servia termux_musica2.sh y los demas daban 404.
+            _nom = ruta.lstrip("/")
+            try:
+                _p = os.path.join(BASE_PROYECTO, _nom)
+                with open(_p, "rb") as _f:
+                    _datos = _f.read()
+                _tipo = ("text/x-python; charset=utf-8" if _nom.endswith(".py")
+                         else "text/x-shellscript; charset=utf-8")
+                self._enviar(200, _datos, _tipo)
+            except OSError as _exc:
+                self._enviar(404, json.dumps({"error": str(_exc)}))
         elif ruta == "/termux_musica2.sh":
             # El CELU baja este script y se auto-actualiza con el.
             # Si el sandbox se recicla cambia la URL: el celu tiene que bajarlo
