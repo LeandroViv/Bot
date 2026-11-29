@@ -883,16 +883,30 @@ def _overpass_post(consulta, timeout=25):
     """
     import urllib.parse as _up
     import urllib.request as _ur
-    for _u in OVERPASS_MIRRORES:
-        try:
-            _datos = _up.urlencode({"data": consulta}).encode()
-            _req = _ur.Request(_u, data=_datos)
-            _req.add_header("User-Agent", UA)
-            _req.add_header("Content-Type", "application/x-www-form-urlencoded")
-            with _ur.urlopen(_req, timeout=timeout) as _resp:
-                return json.loads(_resp.read().decode("utf-8", "replace") or "{}")
-        except Exception as exc:  # noqa: BLE001
-            print("  [mapas] overpass fallo (%s): %r" % (_u[:34], exc))
+    # REINTENTOS (29/11): el espejo de mail.ru da 504 INTERMITENTE (medido:
+    # 2 de 3 andan). Sin reintentar, una consulta que falla devuelve vacio y
+    # el mapa muestra UNA linea de las dos, o ninguna: "me tira las lineas sin
+    # decirme que recorrido". Se hacen 2 vueltas completas por los espejos.
+    import time as _tm
+    for _vuelta in range(2):
+        for _u in OVERPASS_MIRRORES:
+            try:
+                _datos = _up.urlencode({"data": consulta}).encode()
+                _req = _ur.Request(_u, data=_datos)
+                _req.add_header("User-Agent", UA)
+                _req.add_header("Content-Type",
+                                "application/x-www-form-urlencoded")
+                with _ur.urlopen(_req, timeout=timeout) as _resp:
+                    _txt = _resp.read().decode("utf-8", "replace") or "{}"
+                    _d = json.loads(_txt)
+                    # Un 200 con lista VACIA puede ser "no hay datos" o un
+                    # espejo que no tiene esa zona: se acepta (es valido).
+                    return _d
+            except Exception as exc:  # noqa: BLE001
+                print("  [mapas] overpass fallo v%d (%s): %r"
+                      % (_vuelta + 1, _u[:30], exc))
+        if _vuelta == 0:
+            _tm.sleep(2)
     return None
 
 
@@ -1030,6 +1044,35 @@ def _rels_de_linea(linea, origen, radio_grado=0.12):
     if not d:
         return []
     return [e["id"] for e in (d.get("elements") or []) if e.get("id")]
+
+
+def _nombre_parada(lat, lon, radio_m=40):
+    """NOMBRE del nodo de parada ("Metrobús 9 de Julio"), como RESPALDO.
+
+    Se usa solo cuando `_esquina_parada` no encontro calles (una parada en medio
+    de una avenida, sin cruce cerca). Es peor que la esquina, pero ubica mas
+    que decir "a 284 m".
+    OJO (29/11): esta funcion se habia PERDIDO al reescribir el bloque de
+    esquinas, y `_punto_parada` la seguia llamando -> `NameError` silencioso
+    que hacia que la linea 8 no devolviera recorrido y el mapa mostrara una
+    sola linea de las dos ("me tira las lineas sin decirme que recorrido").
+    """
+    _ck = "nomparada:%.5f,%.5f" % (lat, lon)
+    _c = _cache_leer(_ck)
+    if _c is not None:
+        return _c.get("n") or ""
+    _q = ('[out:json][timeout:15];'
+          'node(around:%d,%.6f,%.6f)[public_transport~"stop|platform"];'
+          'out tags;' % (int(radio_m), lat, lon))
+    d = _overpass_post(_q, timeout=15)
+    _nom = ""
+    for e in ((d or {}).get("elements") or []):
+        _n = ((e.get("tags") or {}).get("name") or "").strip()
+        if _n:
+            _nom = _n[:60]
+            break
+    _cache_guardar(_ck, {"n": _nom})
+    return _nom
 
 
 def _punto_parada(nodo, dist_m):
@@ -1321,20 +1364,35 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                                  ("subway", "light_rail") else "colectivo ")
                                 + x["linea"])
             out.append("")
-            out.append("Te lleva directo: %s." % ", ".join(_nombres))
+            # Sin la lista suelta: abajo va el detalle POR LINEA (con esquina y
+            # km), que es lo que sirve. Repetir "colectivo 8, 45" era ruido.
             # DONDE SUBIR Y DONDE BAJAR, con la ESQUINA (29/11): *"que me diga
             # donde subir y hasta donde pero con las esquinas precisas"*.
-            _rec = recorrido_linea(_dirs[0]["linea"], origen, destino)
-            if _rec:
-                # `donde` = esquina real ("9 de Julio y Tucuman").
+            # UN RECORRIDO POR LINEA: antes solo se decia el de la primera y
+            # las demas quedaban como un numero suelto (Leandro: *"me tira las
+            # lineas sin decirme que recorrido harian"*).
+            _dichos = 0
+            for _dl in _dirs[:3]:
+                _rec = recorrido_linea(_dl["linea"], origen, destino)
+                if not _rec:
+                    continue
                 _s = _rec["sube"].get("donde") or ""
                 _b = _rec["baja"].get("donde") or ""
-                if _s:
-                    out.append("  Tomalo en %s (%d m de donde estás)."
-                               % (_s, _rec["sube"]["dist_m"]))
-                if _b:
-                    out.append("  Bajate en %s (%d m del destino)."
-                               % (_b, _rec["baja"]["dist_m"]))
+                if not (_s or _b):
+                    continue
+                # "sobre Av. X" ya arranca con preposicion: no se le pone "en".
+                _pre_s = "" if _s.lower().startswith("sobre ") else "en "
+                _pre_b = "" if _b.lower().startswith("sobre ") else "en "
+                _t = "  Linea %s (%s km): subis %s%s (%d m); bajas %s%s " \
+                     "(%d m del destino)." % (
+                         _dl["linea"], str(_rec["km"]).replace(".", ","),
+                         _pre_s, _s, _rec["sube"]["dist_m"],
+                         _pre_b, _b, _rec["baja"]["dist_m"])
+                out.append(_t)
+                _dichos += 1
+            if not _dichos:
+                out.append("  (no pude trazar el recorrido ahora; probá de "
+                           "nuevo en un rato)")
         else:
             _cerca = lineas_en_paradas(origen) or []
             if _cerca:
@@ -1352,9 +1410,8 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                 out.append("  - %s %s%s" % (etiqueta, x["nombre"], _l))
     if out:
         out.append("")
-        out.append("(Tiempos y transito calculados ahora con OpenStreetMap. "
-                   "Las lineas son las paradas cercanas; no incluyen horarios "
-                   "en vivo.)")
+        out.append("(Recorridos y esquinas salen de OpenStreetMap. Los minutos "
+                   "son estimados: no hay horarios en vivo gratis en Argentina.)")
     return "\n".join(out)
 
 
@@ -2084,7 +2141,8 @@ def _partir_con_ia(texto):
     _sistema = (
         "Sos un extractor de lugares de un pedido de viaje en Argentina. "
         "Responde EXACTAMENTE en una linea: ORIGEN=<lugar>|DESTINO=<lugar>. "
-        "Si el pedido no dice de donde sale, ORIGEN=. "
+        "Si el pedido dice 'estoy en X' o 'salgo de X', ese es el ORIGEN. "
+        "Si no dice de donde sale, ORIGEN=. "
         "Si no pide ir a ningun lado, DESTINO=. "
         "Pone SOLO el nombre del lugar (calle, barrio, ciudad o lugar "
         "conocido), sin explicaciones ni comillas. "
@@ -2132,12 +2190,20 @@ def _partir_con_ia(texto):
             _o = _mde.group(1).strip()
         else:
             _o = ""
-    # Si NO hay marca de origen ("de/desde X"), el origen no existe.
-    if _o and not re.search(r"(^|\s)(de|desde)\s+\S", _tl):
+    # Si NO hay marca de origen ("de/desde/estoy en X"), el origen no existe.
+    _hay_orig = re.search(r"(^|\s)(de|desde|estoy en|salgo de)\s+\S", _tl)
+    if _o and not _hay_orig:
         _o = ""
     # Si NO hay marca de destino ("a/hasta/hacia Y"), el destino no existe.
     if _d and not re.search(r"(\s)(a|al|hasta|hacia)\s+\S", _tl):
         _d = ""
+    # ORIGEN POR "ESTOY EN X" (29/11): es la forma mas natural de decir donde
+    # estas, y el modelo chico a veces la ignora.
+    if not _o:
+        _mest = re.search(r"estoy\s+(?:en|por|sobre)\s+((?:el|la|los|las)?\s*"
+                          r"[^,.;?]{2,40})", _tl)
+        if _mest:
+            _o = _mest.group(1).strip()
     # DESTINO SIN "de X" (solo se nombro a donde ir): el modelo tiende a
     # devolver la CIUDAD ("Buenos Aires") en vez del lugar del pedido. Se toma
     # lo que va DESPUES del "a/al/hasta/hacia" de la frase, que es el destino

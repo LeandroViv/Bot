@@ -2542,8 +2542,20 @@ def _transporte_de_paso(texto, canal=None):
         import sys as _st
         _st.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import mapas as _mt
-        # ORIGEN: la ubicacion del celu (la reporta la PWA).
-        _o = _ubicacion_reciente()
+        # ORIGEN: 1) el que diga la FRASE ("estoy en X", "de X a Y"); 2) la
+        # ubicacion del celu (la reporta la PWA).
+        # FALLO REAL (29/11): se exigia la ubicacion del celu ANTES de mirar la
+        # frase, asi que "estoy en el obelisco, que colectivo me lleva al
+        # aeroparque" contestaba "necesito saber donde estas" aunque el origen
+        # estaba escrito. Leandro: *"continua impreciso"*.
+        _o = None
+        try:
+            _tro = _mt.tramo(texto)
+            _o = _tro.get("origen")
+        except Exception:  # noqa: BLE001
+            _o = None
+        if not _o:
+            _o = _ubicacion_reciente()
         if not _o:
             return ("Para eso necesito saber donde estas. Abri la app de Vera "
                     "un momento (manda tu ubicacion) o decime 'estoy en X'.")
