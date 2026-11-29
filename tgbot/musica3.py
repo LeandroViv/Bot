@@ -54,6 +54,17 @@ def encolar(consulta, url=None, video_id=None, titulo=None, servicio="vlc"):
                 video_id = None
     except Exception:  # noqa: BLE001
         pass
+    # NORMALIZAR el titulo: la IA devuelve "The Thrill Is Gone — B.B. King"
+    # (guion largo em-dash). Ese caracter viaja a la busqueda del CELU y a la
+    # comparacion de canal de ver_resolver. Se pasa a guion comun y se limpian
+    # comillas raras. (Fallo real 29/11: el titulo quedaba con "—".)
+    try:
+        consulta = (consulta or "").replace("\u2014", "-").replace("\u2013", "-")
+        consulta = consulta.replace("\u201c", "").replace("\u201d", "")
+        consulta = consulta.replace("\u2018", "").replace("\u2019", "'")
+        consulta = " ".join(consulta.split()).strip(" -")
+    except Exception:  # noqa: BLE001
+        pass
     if not url and video_id:
         url = "https://www.youtube.com/watch?v=%s" % video_id
     # Si no vino el id (o la consulta se corrigio), lo resuelvo ACA. El sandbox

@@ -38,10 +38,14 @@ python3 -c "import edge_tts" 2>/dev/null || pip install --quiet edge-tts >> "$LO
 
 # UN SOLO SUPERVISOR: si ya hay otro, este sale. Sin esto se apilan y el
 # segundo hijo muere en loop por "Address already in use".
+# OJO (29/11): `pgrep -f supervisor_voz.sh` se encuentra a SI MISMO (el comando
+# con que lo lanzas tambien contiene el nombre) -> la guarda mataba al propio
+# supervisor y la voz no arrancaba NUNCA. Se compara por el PID del padre real:
+# un supervisor VIVO ya tiene un hijo `voz/servidor.py` corriendo.
 _MI_PID=$$
-_OTROS=$(pgrep -f "supervisor_voz.sh" 2>/dev/null | grep -v "^${_MI_PID}$" | head -1)
+_OTROS=$(pgrep -f "voz/servidor.py" 2>/dev/null | head -1)
 if [ -n "$_OTROS" ]; then
-  echo "=== supervisor: ya hay otro corriendo (PID $_OTROS); salgo ===" >> "$LOG"
+  echo "=== supervisor: ya hay un servidor vivo (PID $_OTROS); salgo ===" >> "$LOG"
   exit 0
 fi
 

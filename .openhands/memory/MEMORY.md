@@ -1096,3 +1096,23 @@ basura. Y `tail /tmp/voz.log` muestra el `Address already in use` en loop.
   puerto. Con 5 s volvia a fallar en loop.
 **PROBADO**: lanzar un segundo supervisor -> sale solo; quedan **1 supervisor y
 1 servidor**, `/salud` 200.
+
+## LA GUARDA DEL SUPERVISOR SE MATABA A SI MISMA (29/11)
+Al agregar la guarda de instancia unica con `pgrep -f supervisor_voz.sh`,
+**la voz no arrancaba NUNCA**: el `pgrep` encontraba el PROPIO comando con el que
+se lanzaba (`bash supervisor_voz.sh`) y el script salia con "ya hay otro".
+**COMO SE VIO**: `bash -x supervisor_voz.sh` mostraba que moria justo despues
+de `pgrep -f supervisor_voz.sh`. `curl /salud` daba **000** y 0 servidores.
+**ARREGLO**: la guarda ahora mira `pgrep -f "voz/servidor.py"`: si ya hay un
+SERVIDOR vivo, no arranca otro. Eso es lo que realmente importa (evitar dos
+procesos peleando por el puerto), y no se auto-detecta.
+**REGLA**: nunca usar `pgrep -f <nombre del propio script>` como guarda: el
+comando de lanzamiento matchea. Mirar el PROCESO HIJO o un pidfile.
+
+## TITULO CON GUION LARGO (em-dash) EN LA COLA DE MUSICA (29/11)
+La IA (corrector de temas) devuelve `"The Thrill Is Gone — B.B. King"` con
+**em-dash** (`\u2014`). Ese caracter viajaba a la busqueda del CELU y a la
+comparacion de canal de `ver_resolver`, y ademas queda feo en el log.
+`musica3.encolar()` ahora normaliza: `\u2014`/`\u2013` -> `-`, comillas curvas
+fuera, espacios colapsados. Verificado: la cola queda
+**`The Thrill Is Gone - B.B. King`** (sin em-dash).
