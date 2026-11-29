@@ -5184,10 +5184,20 @@ class Handler(BaseHTTPRequestHandler):
                                 _d3 = _mpt.geocodificar(_txt_t)
                             except Exception:  # noqa: BLE001
                                 _d3 = None
+                        # ORDEN CORRECTO (29/11): primero las LINEAS DIRECTAS
+                        # (lo que el usuario pidio) y despues las alternativas,
+                        # que las usan. Antes estaba al reves y el endpoint
+                        # tiraba "cannot access local variable '_dirs'".
+                        _dirs = (_mpt._con_limite(
+                            lambda: _mpt.lineas_directas(_o3, _d3), 18, [])
+                            if _d3 else [])
+                        _cerca = (_mpt._con_limite(
+                            lambda: _mpt.lineas_en_paradas(_o3), 10, [])
+                            if not _dirs else [])
                         _alts = []
                         if _d3:
-                            # Se le pasa TODO lo ya calculado (lineas, tiempos y
-                            # transito): cada consulta repetida se sumaba al
+                            # Se le pasa TODO lo ya calculado (lineas, tiempos
+                            # y transito): cada consulta repetida se sumaba al
                             # cuelgue.
                             _tt_a = _mpt._con_limite(
                                 lambda: _mpt.tiempos_transporte(_o3, _d3),
@@ -5198,21 +5208,7 @@ class Handler(BaseHTTPRequestHandler):
                                 _o3, _d3, _txt_t, _directas=_dirs,
                                 _tt=_tt_a, _tr=_tr_a) or []
                         _lin = _mpt.lineas_transporte(_o3)
-                        _tr = _mpt.transito(_o3, _d3) if _d3 else {}
-                        # QUE COLECTIVO TOMAR (29/11): pedido de Leandro,
-                        # *"me dice cuanto demora pero sin mostrarme cuales son"*.
-                        # Son las lineas que tocan origen Y destino (sin
-                        # transbordo) + las que pasan por la parada del origen.
-                        # TOPE DURO por consulta (29/11): el endpoint del mapa
-                        # se quedaba 52 s "buscando" cuando Overpass estaba
-                        # saturado. Con tope, contesta con lo que haya y el
-                        # mapa reintenta solo.
-                        _dirs = (_mpt._con_limite(
-                            lambda: _mpt.lineas_directas(_o3, _d3), 18, [])
-                            if _d3 else [])
-                        _cerca = (_mpt._con_limite(
-                            lambda: _mpt.lineas_en_paradas(_o3), 10, [])
-                            if not _dirs else [])
+                        _tr = _tr_a if _d3 else {}
                         # LOS RECORRIDOS (29/11). Antes se trazaba SOLO el de
                         # la primera linea que andaba (`break`) y el mapa
                         # mostraba una sola linea aunque habia varias: Leandro,

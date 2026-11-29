@@ -459,3 +459,17 @@
 
 ## 2026-11-29 14:45
 - (Mi voz/palabra) En afirmacion: volumen ~-18.2 dB, ritmo ~1.0 sil/seg, f0 ~98.2 Hz
+
+## 2026-11-29 20:23
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'en', 'de'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'de', 'en'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'en', 'de'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'de' (229.4Hz), 'en' (112.9Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'en' (112.9Hz), 'de' (229.4Hz)
+
+## 2026-11-29 20:23
+- (Mi voz/palabra) Digo mas FUERTE: 'de', 'en'
+- (Mi voz/palabra) Digo mas BAJO: 'en', 'de'
+- (Mi voz/palabra) Digo mas RAPIDO: 'en', 'de'
+- (Mi voz/palabra) Digo mas AGUDO: 'en' (284.0Hz), 'de' (250.3Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-29.2 dB, ritmo ~2.98 sil/seg, f0 ~209.1 Hz

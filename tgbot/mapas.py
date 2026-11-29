@@ -922,11 +922,6 @@ def _paradas_overpass(lat, lon, radio, limite=10):
     return out
 
 
-
-    _cache_guardar(_ck, out)
-    return out
-
-
 def _overpass_post(consulta, timeout=25):
     """POST a Overpass probando los espejos. Devuelve el JSON o None.
 
@@ -1114,8 +1109,22 @@ def _rels_de_linea(linea, origen, radio_grado=0.12):
     except (KeyError, TypeError, ValueError):
         return []
     _r = radio_grado
-
-
+    # OJO (29/11): el `ref` de OSM NO es solo el numero. La linea 8 es `8A`
+    # (Aeroparque -> Ezeiza) y `8-5` (Ex 5); la 50 es `50R`; la 129 es `129CR`.
+    # Con `ref="8"` EXACTO no encontraba NADA -> la linea salia en la lista de
+    # "te llevan directo" pero SIN recorrido.
+    # Se busca por PREFIJO exigiendo que despues del numero venga el final o
+    # algo que no sea otro digito: `^8($|[^0-9])` matchea "8", "8A", "8-5" y
+    # NO matchea "80", "85" ni "87".
+    _q = ('[out:json][timeout:20];'
+          'rel[route~"^(bus|tram|subway|train|light_rail)$"]'
+          '[ref~"^%s($|[^0-9])"]'
+          '(%.5f,%.5f,%.5f,%.5f);out ids;'
+          % (linea, _la - _r, _lo - _r, _la + _r, _lo + _r))
+    d = _overpass_post(_q, timeout=20)
+    if not d:
+        return []
+    return [e["id"] for e in (d.get("elements") or []) if e.get("id")]
 
 
 def _nombre_parada(lat, lon, radio_m=40):
@@ -1314,10 +1323,14 @@ def recorrido_linea(linea, origen, destino, radio_m=900, max_puntos=400):
         # cuesta 20 s y siempre da lo mismo (fue lo que hacia tardar 78 s).
         _cache_guardar(_ck, {"vacio": True})
         return None
-    # 40 s de tope: la relacion pesa ~100 KB y con eso alcanza. Antes eran 90 s
-    # y un espejo lento dejaba el pedido de transporte colgado.
-    d = _overpass_post('[out:json][timeout:30];rel(id:%s);out geom;'
-                       % ",".join(str(i) for i in _ids), timeout=40)
+    # TOPE DURO (29/11): con 10 relaciones `out geom` pesa MEGAS y colgaba el
+    # pedido entero (medido: se paso de 250 s). Se limita a las 4 primeras
+    # relaciones (alcanza: son ida/vuelta de la misma linea) y 20 s.
+    _ids = _ids[:4]
+    d = _con_limite(
+        lambda: _overpass_post('[out:json][timeout:15];rel(id:%s);out geom;'
+                               % ",".join(str(i) for i in _ids), timeout=18),
+        20, None)
     if not d:
         return None
     _mejor = None
@@ -1526,10 +1539,21 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                     lambda _l=_dl["linea"]: recorrido_linea(_l, origen, destino),
                     _resta)
                 if not _rec:
+                    # SIN RECORRIDO IGUAL SE DICE LA LINEA (29/11): antes se
+                    # hacia `continue` y la linea DESAPARECIA del texto aunque
+                    # fuera la unica que te lleva. Leandro: *"me tira las
+                    # lineas sin decirme que recorrido"*.
+                    out.append("  Linea %s: te lleva directo (no pude sacar "
+                               "las esquinas ahora)." % _dl["linea"])
+                    _dichos += 1
                     continue
                 _s = _rec["sube"].get("donde") or ""
                 _b = _rec["baja"].get("donde") or ""
-                if not (_s or _b):
+                if not (_s and _b):
+                    out.append("  Linea %s (%s km): te lleva directo."
+                               % (_dl["linea"],
+                                  str(_rec["km"]).replace(".", ",")))
+                    _dichos += 1
                     continue
                 # "sobre Av. X" ya arranca con preposicion: no se le pone "en".
                 _pre_s = "" if _s.lower().startswith("sobre ") else "en "

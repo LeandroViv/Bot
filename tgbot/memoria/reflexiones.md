@@ -196,3 +196,6 @@
 
 ## 2026-11-29 19:42
 - Al calcular rutas, si el destino es el Obelisco en Buenos Aires, Vera puede identificar líneas de colectivo directas (8, 106, 109) desde la cancha de Vélez.
+
+## 2026-11-29 20:12
+- Cuando el servidor de mapas no responde a tiempo, Vera debe notificar al usuario y sugerir intentarlo más tarde.
