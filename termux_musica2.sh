@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-29-termux44-link-kreate"
+VER="v2026-11-29-termux45-no-abrir-al-arrancar"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -51,27 +51,39 @@ fi
 # ---------- detectar la app de musica ----------
 detectar_app() {
   APP=""
+  # OJO (29/11, BUG REAL): antes el paso 4 hacia
+  #   am start ... music.youtube.com -p <paquete>
+  # para "probar" si la app existia. **Eso ABRE la app de verdad** y, si ya
+  # estaba sonando algo, la trae al frente y le inyecta un link con
+  # `forcePlay` -> el tema que tenia en cola vuelve a arrancar. Es exactamente
+  # lo que reporto Leandro: *"arranco el script y suena lo que habia en cola"*.
+  # REGLA: detectar NUNCA puede lanzar la app.
+  # Y ademas: si `pm` esta roto ("Failed transaction") NO se puede concluir que
+  # la app falte. Eso es "no lo se", no "no esta".
+  APP_SABIDO=1
   # 1) pm list packages (todas)
   for p in it.fast4x.riplay com.riplay it.fast4x.rimusic; do
-    if pm list packages 2>/dev/null | grep -q "package:$p$"; then
+    if timeout 6 pm list packages 2>/dev/null | grep -q "package:$p$"; then
       APP="$p"; return 0
     fi
   done
-  # 2) solo apps de USUARIO (RiPlay lo es; pm a veces no las ve)
-  APP=$(pm list packages -3 2>/dev/null | grep -iE "riplay|rimusic|fast4x" \
-        | head -1 | cut -d: -f2)
-  [ -n "$APP" ] && return 0
-  # 3) cmd package (Android 8+)
-  APP=$(cmd package list packages 2>/dev/null \
+  # 2) solo apps de USUARIO (pm a veces no las ve)
+  APP=$(timeout 6 pm list packages -3 2>/dev/null \
         | grep -iE "riplay|rimusic|fast4x" | head -1 | cut -d: -f2)
   [ -n "$APP" ] && return 0
-  # 4) probar el intent DIRECTO: si el paquete existe, abre
-  for p in it.fast4x.riplay com.riplay it.fast4x.rimusic; do
-    if am start -a android.intent.action.VIEW \
-         -d "https://music.youtube.com/" -p "$p" >/dev/null 2>&1; then
-      APP="$p"; return 0
-    fi
-  done
+  # 3) cmd package (Android 8+)
+  APP=$(timeout 6 cmd package list packages 2>/dev/null \
+        | grep -iE "riplay|rimusic|fast4x" | head -1 | cut -d: -f2)
+  [ -n "$APP" ] && return 0
+  # 4) SIN lanzar nada: la sesion de media dice el paquete de lo que suena.
+  APP=$(timeout 8 dumpsys media_session 2>/dev/null \
+        | grep -oE "package=[a-zA-Z0-9_.]+" | sed 's/package=//' \
+        | grep -iE "riplay|rimusic|fast4x" | head -1)
+  [ -n "$APP" ] && return 0
+  # 5) Si el servicio `package` esta caido, NO se puede afirmar que no este.
+  if timeout 6 pm list packages 2>&1 | grep -qi "Failure calling service package"; then
+    APP_SABIDO=0
+  fi
   return 1
 }
 
@@ -414,6 +426,7 @@ KREATE_PKG_FILE="$HOME/.vera_kreate_pkg"
 #   it.fast4x.riplay / it.fast4x.rimusic = RiPlay/RiMusic
 #   com.ebol.kreateapp    = el paquete que aparecia en el log del celu
 KREATE_NOMBRES="me.knighthat.kreate me.knighthat.kreate3 com.ebol.kreateapp \
+com.nevar.nzik.foss com.nevar.nzik \
 it.fast4x.riplay it.fast4x.rimusic com.kreate.music app.kreate com.kreate"
 
 _kreate_pkg_guardar() {
@@ -423,6 +436,12 @@ _kreate_pkg_guardar() {
 }
 
 _kreate_pkg() {
+  # $1 (opcional) = id del tema que se va a pedir. SOLO si viene se permite
+  # sondear abriendo la app, y se sondea con ESE link: si la sonda abre la app
+  # y arranca algo, arranca justo lo pedido.
+  # Con $1 vacio (diagnostico de arranque, vigilante) NO se abre NADA: abrir la
+  # app en el arranque es lo que hacia sonar la cola vieja (bug real 29/11).
+  _vid_sonda="${1:-}"
   [ -n "$KREATE_PKG" ] && { echo "$KREATE_PKG"; return 0; }
   # 0) LO YA DETECTADO (y verificado) en una corrida anterior.
   if [ -s "$KREATE_PKG_FILE" ]; then
@@ -446,11 +465,12 @@ _kreate_pkg() {
        | grep -viE "^android$|^com\\.android\\.|^com\\.google\\.android" \
        | sort -u | head -1)
   [ -n "$_k" ] && { KREATE_PKG="$_k"; _kreate_pkg_guardar "$_k"; echo "$_k"; return 0; }
-  # 4) PREGUNTARLE A ANDROID QUIEN ABRE UN LINK DE MUSIC (es lo que Kreate v2
-  #    ACEPTA: su manifest declara host music.youtube.com pathPrefix /watch).
-  #    No depende de `pm`: se lanza el intent y se mira que activity quedo.
-  _k="$(_kreate_pkg_por_intent 2>/dev/null)"
-  [ -n "$_k" ] && { KREATE_PKG="$_k"; _kreate_pkg_guardar "$_k"; echo "$_k"; return 0; }
+  # 4) SONDA CON INTENT: solo cuando se va a REPRODUCIR (ver arriba). Abre la
+  #    app un instante; por eso nunca se hace en el arranque ni en el vigilante.
+  if [ -n "$_vid_sonda" ]; then
+    _k="$(_kreate_pkg_por_intent "$_vid_sonda" 2>/dev/null)"
+    [ -n "$_k" ] && { KREATE_PKG="$_k"; _kreate_pkg_guardar "$_k"; echo "$_k"; return 0; }
+  fi
   # 5) `cmd package resolve-activity`: otra entrada del mismo servicio; a veces
   #    responde cuando `pm list` falla.
   _k=$(timeout 10 cmd package resolve-activity --brief \
@@ -524,31 +544,42 @@ buscar_archivo_bajado() {
 }
 
 _kreate_pkg_por_intent() {
-  # DETECTAR LA APP SIN `pm`: se lanza el link que la app DECLARA en su
-  # manifest (music.youtube.com/watch -> Kreate/RiPlay lo tienen con
-  # pathPrefix="/watch") y se mira QUE activity quedo al frente.
-  # POR QUE (29/11): el servicio `package` de Android esta CAIDO en el Termux
-  # real de Leandro ("Failure calling service package: Failed transaction"):
-  # `pm` y `cmd package` no responden. Esta via no los necesita.
-  timeout 8 am start -a android.intent.action.VIEW \
-    -d "https://music.youtube.com/watch?v=dQw4w9WgXcQ" >/dev/null 2>&1
-  sleep 3
-  _act=$(timeout 8 dumpsys activity activities 2>/dev/null \
-         | grep -m1 -oE "mResumedActivity.*" \
-         | grep -oE "[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+" | head -1)
-  _pkp=$(printf '%s' "$_act" | cut -d/ -f1)
-  case "$_pkp" in
-    ""|android|com.android.*|com.google.android.*)
-      return 1 ;;
-  esac
-  # Se descarta el selector de apps (ResolverActivity / Chooser) y el navegador
-  # (si el link lo abrio Chrome, no sirve como reproductor).
-  case "$_pkp" in
-    *resolver*|*Resolver*|*chooser*|*Chooser*|*intentresolver*|*chrome*|*browser*)
-      return 1 ;;
-  esac
-  echo "$_pkp"
-  return 0
+  # $1 = id del tema: se sondea con SU link, no con uno cualquiera.
+  # DETECTAR EL PAQUETE SIN `pm` (que en el Termux de Leandro esta roto:
+  # "Failure calling service package: Failed transaction").
+  #
+  # COMO: se prueba CADA paquete candidato con `am start -p <paquete>`. Si el
+  # paquete NO existe, `am start` falla y no pasa nada. Si existe, se abre: se
+  # lee la activity al frente y se CIERRA enseguida (BACK+HOME).
+  #
+  # POR QUE ASI Y NO LANZANDO UN LINK SUELTO (29/11): `am start -d <link>` SIN
+  # `-p` lo resuelve Android, y si la app no esta registrada como manejadora
+  # del link lo abre el NAVEGADOR. Asi fue como el script termino abriendo
+  # RiPlay (y arrancando lo que tenia en cola) en vez de detectar nada.
+  #
+  # OJO: esta funcion ABRE la app un instante. Solo se llama cuando el paquete
+  # NO se pudo detectar de otra forma (con `pm` roto).
+  _link_sonda="https://music.youtube.com/watch?v=${1:-dQw4w9WgXcQ}"
+  for _cand in $KREATE_NOMBRES; do
+    timeout 6 am start -a android.intent.action.VIEW \
+      -d "$_link_sonda" -p "$_cand" >/dev/null 2>&1 || continue
+    sleep 2
+    _act=$(timeout 8 dumpsys activity activities 2>/dev/null \
+           | grep -m1 -oE "mResumedActivity.*" \
+           | grep -oE "[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+" | head -1)
+    _pkp=$(printf '%s' "$_act" | cut -d/ -f1)
+    # Se cierra lo que se abrio para probar: no se deja sonando nada.
+    if [ -n "$_pkp" ]; then
+      timeout 4 input keyevent KEYCODE_BACK >/dev/null 2>&1
+      timeout 4 input keyevent KEYCODE_HOME >/dev/null 2>&1
+    fi
+    # Tiene que haber quedado AL FRENTE ESE paquete: si no, el intent no lo
+    # tomo (paquete inexistente, o el sistema lo redirigio).
+    [ "$_pkp" = "$_cand" ] || continue
+    echo "$_cand"
+    return 0
+  done
+  return 1
 }
 
 kreate_abrir_url() {
@@ -648,7 +679,7 @@ kreate_abrir() {
   #      archivo se baja igual (queda en /sdcard/Music para escucharlo a mano
   #      desde la biblioteca de la app, que lee MediaStore).
   _arch="$1"
-  _pk="$(_kreate_pkg)" || { log "   no se detecto la app de musica"; return 1; }
+  _pk="$(_kreate_pkg "${VID:-}")" || { log "   no se detecto la app de musica"; return 1; }
 
   case "$_pk" in
     me.knighthat.kreate3*)
@@ -905,7 +936,8 @@ reproducir_kreate() {
   log "   id: $VID"
   reportar id 1 "$VID"
 
-  _pk="$(_kreate_pkg 2>/dev/null)"
+  # Aca SI se permite sondear (vamos a reproducir): se sondea con el link del tema.
+  _pk="$(_kreate_pkg "$VID" 2>/dev/null)"
   if [ -z "$_pk" ]; then
     log "   no pude detectar la app de musica."
     log "   abrila a mano una vez, o forzá el paquete:"
@@ -1697,9 +1729,13 @@ fi
 # ---------- arranque ----------
 log "== VERA MUSICA (RiPlay) $VER =="
 if detectar_app; then
-  log "app de musica: $APP"
+  log "app de musica (RiPlay): $APP"
+elif [ "${APP_SABIDO:-1}" = "0" ]; then
+  # `pm` roto NO significa que la app falte: no se asusta al usuario.
+  log "aviso: el servicio 'package' de Android no responde (pm roto)"
+  log "        no puedo listar apps; el modo kreate detecta la suya aparte"
 else
-  log "AVISO: no encontre RiPlay/RiMusic (abri la app una vez)"
+  log "aviso: no encontre RiPlay/RiMusic (abri la app una vez)"
 fi
 command -v am >/dev/null 2>&1 || log "  FALTA termux-api (pkg install termux-api)"
 # OJO: NO hacer force-stop al arrancar. RiPlay tiene servicio propio y puede
@@ -1729,12 +1765,11 @@ if [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
         log "   cliente de YouTube Music: abro el tema por LINK (no lee archivos)" ;;
     esac
   else
-    log "OJO: no pude detectar automaticamente que app de musica usar."
-    listar_apps_audio
-    log ""
-    log "     forzá el paquete (queda guardado para la próxima):"
-    log "       KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
-    log ""
+    # NO se abre la app para detectar (eso arrancaba la cola vieja: bug 29/11).
+    # El paquete se resuelve recien cuando pidas un tema.
+    log "aviso: no pude leer el paquete con 'pm' (servicio caido)."
+    log "       lo detecto sola cuando pidas un tema."
+    log "       si falla, forzalo: KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
   fi
 fi
 log "arranque: sin tocar lo que este sonando"

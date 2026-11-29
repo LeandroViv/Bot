@@ -1,18 +1,18 @@
 {
  "reproductor": {
-  "t": 1795963457.87483,
-  "ok": true,
-  "detalle": "mpv"
+  "t": 1795969284.2156854,
+  "ok": false,
+  "detalle": "FALTA mpv: pkg install mpv"
  },
  "ytdlp": {
-  "t": 1795963458.5308928,
-  "ok": true,
-  "detalle": "ok"
+  "t": 1795969284.2397614,
+  "ok": false,
+  "detalle": "pip install yt-dlp"
  },
  "version": {
-  "t": 1795963480.4596422,
+  "t": 1795969284.3110294,
   "ok": true,
-  "detalle": "v2026-11-27-termux43-reanudar-de-verdad"
+  "detalle": "v2026-11-29-termux44-link-kreate"
  },
  "id": {
   "t": 1795963613.8439786,
@@ -25,9 +25,9 @@
   "detalle": "P_Qw4KgqpYI"
  },
  "abrir": {
-  "t": 1795963645.030914,
+  "t": 1795969284.4775434,
   "ok": false,
-  "detalle": "bajado pero sin app detectada"
+  "detalle": "falta ver_resolver.py"
  },
  "silencio": {
   "t": 1795912321.5590415,
@@ -35,7 +35,7 @@
   "detalle": "mpv detenido"
  },
  "tema": {
-  "t": 1795963646.3329494,
+  "t": 1795969284.536988,
   "ok": false,
   "detalle": "The Thrill Is Gone - B.B. King"
  },

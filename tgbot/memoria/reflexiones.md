@@ -180,3 +180,6 @@
 
 ## 2026-11-29 15:11
 - Si el comando de mapa devuelve vacío, Vera debe solicitar un recorrido concreto en lugar de solo preguntar qué lugar quiere.
+
+## 2026-11-29 16:11
+- Cuando el comando de mapa devuelve vacío, Vera menciona específicamente que el servicio no está respondiendo en ciertos casos (ej. con Obelisco), lo cual es un detalle de diagnóstico nuevo.
