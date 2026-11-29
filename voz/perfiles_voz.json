@@ -1,91 +1,6 @@
 [
  {
   "archivo": "oido_perfil.bin",
-  "dur": 10.56,
-  "db": -57.3,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   87,
-   88,
-   89,
-   90,
-   91,
-   92,
-   93,
-   100
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 89.9,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 18.42,
-  "db": -56.5,
-  "ritmo_palabras_seg": 0.11,
-  "ritmo_silabas_seg": 0.16,
-  "silabas": 3,
-  "armonicos_hz": [
-   100,
-   1180,
-   1181,
-   1182,
-   1183,
-   1184,
-   1185,
-   1186
-  ],
-  "silabas_perfil": [
-   {
-    "silaba": "el",
-    "db": -59.5,
-    "dur_ms": 6140.0,
-    "f0": 390.2
-   },
-   {
-    "silaba": "au",
-    "db": -74.3,
-    "dur_ms": 6140.0,
-    "f0": 340.4
-   },
-   {
-    "silaba": "dio",
-    "db": -52.6,
-    "dur_ms": 6140.0,
-    "f0": 301.9
-   }
-  ],
-  "palabras_perfil": [],
-  "f0": 301.9,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 5.88,
-  "db": -43.7,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   936,
-   937,
-   938,
-   939,
-   940,
-   941,
-   942,
-   943
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 313.7,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
   "dur": 9.84,
   "db": -77.7,
   "ritmo_palabras_seg": 0.0,
@@ -854,6 +769,176 @@
   "silabas_perfil": [],
   "palabras_perfil": [],
   "f0": 363.6,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 1.74,
+  "db": -35.0,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   796,
+   797,
+   798,
+   799,
+   800,
+   801,
+   802,
+   803
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 280.7,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 10.02,
+  "db": -18.2,
+  "ritmo_palabras_seg": 0.6,
+  "ritmo_silabas_seg": 1.0,
+  "silabas": 10,
+  "armonicos_hz": [
+   97,
+   192,
+   193,
+   195,
+   197,
+   198,
+   199,
+   200
+  ],
+  "silabas_perfil": [
+   {
+    "silaba": "po",
+    "db": -71.4,
+    "dur_ms": 1002.0,
+    "f0": 266.7
+   },
+   {
+    "silaba": "ne",
+    "db": -77.8,
+    "dur_ms": 1002.0,
+    "f0": 98.2
+   },
+   {
+    "silaba": "mos",
+    "db": -30.8,
+    "dur_ms": 1002.0,
+    "f0": 381.0
+   },
+   {
+    "silaba": "en",
+    "db": -24.5,
+    "dur_ms": 1002.0,
+    "f0": 148.1
+   },
+   {
+    "silaba": "mis",
+    "db": -26.4,
+    "dur_ms": 1002.0,
+    "f0": 98.2
+   },
+   {
+    "silaba": "gol",
+    "db": -17.0,
+    "dur_ms": 1002.0,
+    "f0": 372.1
+   },
+   {
+    "silaba": "de",
+    "db": -11.1,
+    "dur_ms": 1002.0,
+    "f0": 118.5
+   },
+   {
+    "silaba": "vi",
+    "db": -14.6,
+    "dur_ms": 1002.0,
+    "f0": 101.3
+   },
+   {
+    "silaba": "ni",
+    "db": -18.7,
+    "dur_ms": 1002.0,
+    "f0": 97.0
+   },
+   {
+    "silaba": "qin",
+    "db": -56.9,
+    "dur_ms": 1002.0,
+    "f0": 347.8
+   }
+  ],
+  "palabras_perfil": [
+   {
+    "palabra": "ponemos",
+    "db": -73.0,
+    "dur_ms": 1670.0,
+    "sils": 3,
+    "f0": 266.7
+   },
+   {
+    "palabra": "en",
+    "db": -31.0,
+    "dur_ms": 1670.0,
+    "sils": 1,
+    "f0": 390.2
+   },
+   {
+    "palabra": "mis",
+    "db": -25.0,
+    "dur_ms": 1670.0,
+    "sils": 1,
+    "f0": 148.1
+   },
+   {
+    "palabra": "gol",
+    "db": -13.3,
+    "dur_ms": 1670.0,
+    "sils": 1,
+    "f0": 119.4
+   },
+   {
+    "palabra": "de",
+    "db": -13.9,
+    "dur_ms": 1670.0,
+    "sils": 1,
+    "f0": 100.6
+   },
+   {
+    "palabra": "viniquín",
+    "db": -39.5,
+    "dur_ms": 1670.0,
+    "sils": 3,
+    "f0": 80.4
+   }
+  ],
+  "f0": 98.2,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 5.76,
+  "db": -46.6,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   200,
+   201,
+   204,
+   205,
+   206,
+   207,
+   227,
+   228
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 207.8,
   "intencion": "afirmacion"
  }
 ]

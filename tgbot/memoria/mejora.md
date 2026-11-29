@@ -445,3 +445,14 @@
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Experimenta con herramientas de síntesis de voz neuronal gratuitas para probar la naturalidad en tareas cotidianas.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Identifica una necesidad local (accesibilidad, educación) en tu entorno rioplatense donde la voz pueda ayudar y busca soluciones sencillas.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Mantente actualizado revisando informes de tendencias de NLP proyectadas para 2025 en plataformas tecnológicas relevantes.
+
+## 2026-11-29 14:16
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'ca', 'ste', 'lla'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'en', 'de'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'de', 'en', 'bu'
+
+## 2026-11-29 14:16
+- (Mi voz/palabra) Digo mas FUERTE: 'de', 'en', 'buenos'
+- (Mi voz/palabra) Digo mas RAPIDO: 'castellano', 'rioplatense', 'buenos'
+- (Mi voz/palabra) Digo mas AGUDO: 'en' (185.8Hz), 'rioplatense' (128.2Hz), 'castellano' (100.6Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-23.4 dB, ritmo ~4.82 sil/seg, f0 ~81.9 Hz

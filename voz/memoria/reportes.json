@@ -1,16 +1,16 @@
 {
  "reproductor": {
-  "t": 1795961209.9348476,
+  "t": 1795961744.422442,
   "ok": true,
   "detalle": "mpv"
  },
  "ytdlp": {
-  "t": 1795961210.6063933,
+  "t": 1795961745.1233435,
   "ok": true,
   "detalle": "ok"
  },
  "version": {
-  "t": 1795961230.1083076,
+  "t": 1795961764.6409109,
   "ok": true,
   "detalle": "v2026-11-27-termux43-reanudar-de-verdad"
  },
@@ -25,7 +25,7 @@
   "detalle": "P_Qw4KgqpYI"
  },
  "abrir": {
-  "t": 1795961310.1805103,
+  "t": 1795961861.2788873,
   "ok": false,
   "detalle": "kreate no instalado"
  },
@@ -35,9 +35,9 @@
   "detalle": "mpv detenido"
  },
  "tema": {
-  "t": 1795961311.4274387,
+  "t": 1795961862.6759577,
   "ok": false,
-  "detalle": "sril is gone de bb king"
+  "detalle": "mi"
  },
  "pausa": {
   "t": 1795785627.0462997,
