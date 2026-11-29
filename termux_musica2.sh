@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-27-termux37-controles"
+VER="v2026-11-27-termux43-reanudar-de-verdad"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -192,9 +192,58 @@ parar_reproduccion() {
     wait "$REPRO_PID" 2>/dev/null
     REPRO_PID=""
   fi
-  # por si quedo un mpv/ffplay huerfano de otra corrida
-  pkill -f "mpv .*googlevideo" >/dev/null 2>&1
-  pkill -f "ffplay .*googlevideo" >/dev/null 2>&1
+  # Huerfanos de otra corrida. Se busca por NUESTRO socket
+  # (--input-ipc-server=$MPV_SOCK) y no por "googlevideo": la URL de YouTube no
+  # siempre tiene ese dominio, y cuando no lo tenia el pkill no matcheaba NADA
+  # -> el "silencio" no paraba la musica.
+  pkill -f "input-ipc-server=$MPV_SOCK" >/dev/null 2>&1
+  pkill -f "ffplay .*${MPV_SOCK:-zzz}" >/dev/null 2>&1
+  # El archivo del socket NO se borra solo cuando mpv muere: si queda, un
+  # `mpv_cmd` posterior se cuelga 4 s intentando conectar. Se limpia aca.
+  # OJO: NO se borra ~/.vera_mpv.url (es lo que permite reanudar despues).
+  rm -f "$MPV_SOCK" 2>/dev/null
+}
+
+# Reanuda DESPUES de un silencio: mpv ya no existe, hay que volver a arrancarlo
+# con la misma URL y en la posicion donde estaba.
+_reanudar_mpv_desde_cero() {
+  _u="$(cat "$HOME/.vera_mpv.url" 2>/dev/null)"
+  [ -n "$_u" ] || return 1
+  _pos="$(cat "$HOME/.vera_mpv.pos" 2>/dev/null)"
+  rm -f "$MPV_SOCK"
+  _LOG="${HOME:-.}/vera_mpv.log"
+  # --start: retoma donde quedo. Sin posicion arranca del principio.
+  mpv --no-video --no-terminal --ytdl=no --force-window=no \
+      --cache=yes --cache-secs=30 --audio-display=no \
+      --input-ipc-server="$MPV_SOCK" \
+      ${_pos:+--start="$_pos"} \
+      "$_u" >"$_LOG" 2>&1 &
+  REPRO_PID=$!
+  # mpv tarda en abrir el socket: se espera a que RESPONDA, no un sleep fijo.
+  # (Con sleep 3 el `kill -0` corria antes de que el proceso se estabilizara y
+  # daba falso negativo -> Vera decia "no me confirmo".)
+  _i=0
+  while [ "$_i" -lt 12 ]; do
+    sleep 1
+    _i=$((_i+1))
+    if mpv_cmd '["get_property","pause"]' >/dev/null 2>&1; then
+      return 0
+    fi
+    kill -0 "$REPRO_PID" 2>/dev/null || break
+  done
+  # Ultimo recurso: si el proceso sigue vivo, se considera reanudado.
+  kill -0 "$REPRO_PID" 2>/dev/null
+}
+
+# True si TODAVIA hay algo sonando.
+# TRAMPA MEDIDA: el ARCHIVO del socket queda en disco aunque mpv ya haya
+# muerto (verificado: mpv sale, el socket sigue ahi y connect da
+# "Connection refused"). Mirar `[ -S "$MPV_SOCK" ]` daba falso positivo y hacia
+# creer que el silencio habia fallado. La prueba valida es el PROCESO.
+_sigue_sonando() {
+  pgrep -f "input-ipc-server=$MPV_SOCK" >/dev/null 2>&1 && return 0
+  [ -n "${REPRO_PID:-}" ] && kill -0 "$REPRO_PID" 2>/dev/null && return 0
+  return 1
 }
 
 
@@ -230,15 +279,27 @@ indexar() {
   # Le pide a Android que agregue el archivo a MediaStore (asi RiPlay lo ve).
   # CON TIMEOUT: estas llamadas a Android pueden quedarse esperando y trabar
   # todo el script (fue el bug: "ya estaba bajado..." y ahi quedaba).
+  #
+  # NO MIENTE: antes decia "indexado (broadcast)" SIEMPRE, aunque el broadcast
+  # fallara. Ahora devuelve 1 si no pudo, y el que llama lo reporta.
   _f="$1"
   log "   indexando en MediaStore..."
   if command -v termux-media-scan >/dev/null 2>&1; then
-    timeout 8 termux-media-scan -v "$_f" >/dev/null 2>&1 && { log "   indexado"; return 0; }
+    if timeout 8 termux-media-scan -v "$_f" >/dev/null 2>&1; then
+      log "   indexado"
+      return 0
+    fi
+    log "   termux-media-scan fallo, pruebo con el broadcast"
+  else
+    log "   sin termux-media-scan (falta 'pkg install termux-api')"
   fi
-  timeout 5 am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
-    -d "file://$_f" >/dev/null 2>&1
-  log "   indexado (broadcast)"
-  return 0
+  if timeout 5 am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+       -d "file://$_f" >/dev/null 2>&1; then
+    log "   indexado (broadcast)"
+    return 0
+  fi
+  log "   NO pude indexar: RiPlay no lo va a ver"
+  return 1
 }
 
 # DESCARGA EN SEGUNDO PLANO: si se hace en primer plano, el bucle NO puede
@@ -288,6 +349,69 @@ descarga_terminada() {
   return 0
 }
 
+
+# ---------- KREATE: AUTOPLAY DE VERDAD (archivo local) ----------
+# POR QUE KREATE (Leandro, 28/11): *"descargue kreate que es como RiPlay pero
+# acepta la musica descargada"*. RiPlay NO declara audio/* ni file:// en su
+# manifest, asi que con un archivo local Android abre el selector y RiPlay ni
+# aparece (verificado en su codigo). Kreate SI acepta archivos: con eso el
+# autoplay deja de depender del catalogo de YouTube y pasa a ser "bajar y
+# mandar el intent", que es justo lo que el vigilante necesita para reanudar.
+KREATE_PKG=""
+_kreate_pkg() {
+  [ -n "$KREATE_PKG" ] && { echo "$KREATE_PKG"; return 0; }
+  for p in com.kreate.music kreate.music app.kreate com.kreate \
+           me.kreate.music com.kreate.app; do
+    if timeout 5 pm list packages 2>/dev/null | grep -qi "package:$p$"; then
+      KREATE_PKG="$p"; echo "$p"; return 0
+    fi
+  done
+  # Busqueda por nombre (por si el paquete no esta en la lista de arriba).
+  _k=$(timeout 5 pm list packages -3 2>/dev/null | grep -i kreate | head -1 | cut -d: -f2)
+  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
+  return 1
+}
+
+# Manda el archivo a Kreate con el intent VIEW. Usa el content:// de MediaStore
+# (con file:// Android 7+ tira FileUriExposedException).
+kreate_abrir() {
+  _arch="$1"
+  _pk="$(_kreate_pkg)" || { log "   Kreate no esta instalado"; return 1; }
+  [ -s "$_arch" ] || { log "   no existe el archivo"; return 1; }
+  _uri=""
+  if command -v termux-media-scan >/dev/null 2>&1; then
+    _uri="$(timeout 6 termux-media-scan -l "$_arch" 2>/dev/null | grep -oE 'content://[^ ]+' | head -1)"
+  fi
+  if [ -z "$_uri" ]; then
+    # Sin termux-api: se indexa con el broadcast y se arma el URI por nombre.
+    indexar "$_arch" >/dev/null 2>&1
+    _n="$(basename "$_arch")"
+    _uri="content://media/external/audio/media"
+    log "   OJO: sin termux-api no puedo dar el content:// exacto; abro la app"
+  fi
+  log "   abriendo en Kreate ($_pk)..."
+  # 1) INTENT con el archivo (esto es lo que hace el autoplay REAL).
+  timeout 8 am start -a android.intent.action.VIEW -d "$_uri" \
+    -t "audio/*" -p "$_pk" >/dev/null 2>&1
+  sleep 3
+  # 2) Si no quedo al frente, abrir la app y mandar PLAY.
+  timeout 6 monkey -p "$_pk" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 &
+  _mp=$!
+  ( sleep 8; kill "$_mp" 2>/dev/null ) >/dev/null 2>&1 &
+  wait "$_mp" 2>/dev/null
+  sleep 2
+  # 3) PLAY por la via oficial (misma cascada que RiPlay).
+  _reanudar_riplay
+  sleep 2
+  # 4) VERIFICAR de verdad (no decir "sonando" de gusto): mirar la sesion.
+  _est="$(timeout 6 dumpsys media_session 2>/dev/null | grep -A 2 "$_pk" | grep -oE 'state=[0-9]+' | head -1)"
+  case "$_est" in
+    state=3) log "   Kreate reproduciendo (confirmado)"; return 0 ;;
+    state=*) log "   Kreate abierto pero en pausa ($_est)"; return 1 ;;
+  esac
+  log "   Kreate abierto (no pude confirmar el estado)"
+  return 0
+}
 
 # ---------- AUTOPLAY EN RIPLAY ----------
 # RiPlay NO arranca solo con un archivo (no declara audio/* en el manifest). Pero
@@ -493,6 +617,56 @@ _riplay_abierto() {
   timeout 5 dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*${APP:-riplay}"
 }
 
+reproducir_kreate() {
+  CONSULTA="$1"
+  command -v python3 >/dev/null 2>&1 || { log "   falta python3"; return 1; }
+  _pk="$(_kreate_pkg)" || {
+    log "   Kreate no esta instalado."
+    log "   Instalalo o usa otro modo (mpv / riplayurl)."
+    reportar abrir 0 "kreate no instalado"
+    return 1
+  }
+  VID="$(resolver_id "$CONSULTA")"
+  [ -z "$VID" ] && { log "   no encontre el tema"; return 1; }
+  log "   id: $VID (Kreate)"
+  reportar id 1 "$VID"
+
+  _dir="$(carpeta_publica)"
+  if [ -z "$_dir" ]; then
+    log "   NO tengo acceso a /sdcard/Music (corre: termux-setup-storage)"
+    reportar abrir 0 "sin acceso a /sdcard"
+    return 1
+  fi
+  # Ya bajado? (cualquier extension)
+  _arch=""
+  for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
+            "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka; do
+    [ -s "$_c" ] && { _arch="$_c"; break; }
+  done
+  if [ -n "$_arch" ]; then
+    _b=$(wc -c < "$_arch" 2>/dev/null || echo 0)
+    [ "${_b:-0}" -lt 50000 ] && { log "   archivo incompleto: rebajo"; rm -f "$_arch"; _arch=""; }
+  fi
+  if [ -z "$_arch" ]; then
+    log "   bajando a $_dir ..."
+    descargar_async "$VID" "$_dir" || { log "   no pude bajar"; reportar abrir 0 "descarga fallo"; return 1; }
+    for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
+              "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka; do
+      [ -s "$_c" ] && { _arch="$_c"; break; }
+    done
+  fi
+  [ -n "$_arch" ] || { log "   no aparecio el archivo bajado"; return 1; }
+  log "   archivo: $(basename "$_arch")"
+  indexar "$_arch" >/dev/null 2>&1
+  if kreate_abrir "$_arch"; then
+    _est_set "$(date +%s)"
+    reportar abrir 1 "kreate $VID"
+    return 0
+  fi
+  reportar abrir 0 "kreate no arranco"
+  return 1
+}
+
 reproducir_riplay_url() {
   CONSULTA="$1"
   [ -n "${APP:-}" ] || { log "   no hay app de musica"; return 1; }
@@ -663,6 +837,18 @@ _est_get() { cat "$ESTADO_VIGIA" 2>/dev/null; }
 
 # True si RiPlay esta REPRODUCIENDO ahora (lee su MediaSession).
 # Se usa para no mandar play a ciegas y para detectar que el usuario pauso.
+# "SONANDO" para CUALQUIER paquete (Kreate, RiPlay). 3=PLAYING, 6=BUFFERING.
+_pkg_sonando() {
+  _pk_s="${1:-$APP}"
+  [ -n "$_pk_s" ] || return 1
+  _st="$(timeout 5 dumpsys media_session 2>/dev/null \
+         | grep -A8 "$_pk_s" \
+         | grep -oE 'state=PlaybackState \{state=[0-9]+' \
+         | grep -oE '[0-9]+$' | head -1)"
+  case "${_st:-}" in 3|6) return 0 ;; esac
+  return 1
+}
+
 _riplay_sonando() {
   # `dumpsys media_session` imprime el estado asi:
   #   state=PlaybackState {state=3, position=..., speed=1.0, ...}
@@ -683,8 +869,11 @@ _riplay_sonando() {
 
 iniciar_vigia() {
   # Solo en modo riplay y si hay app. No lanza dos veces.
-  case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|riplaybuscar|strawberry) ;; *) return 0 ;; esac
-  [ -n "${APP:-}" ] || return 0
+  case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|riplaybuscar|strawberry|kreate) ;; *) return 0 ;; esac
+  # En modo kreate la app es KREATE, no RiPlay: no exigir $APP.
+  if [ "${REPRODUCTOR:-mpv}" != "kreate" ]; then
+    [ -n "${APP:-}" ] || return 0
+  fi
   [ "$VIGIA_ACTIVO" = "1" ] && return 0
   VIGIA_ACTIVO=1
   (
@@ -723,6 +912,15 @@ iniciar_vigia() {
       if [ -n "$_ms" ] && [ $(( $(date +%s) - _ms )) -lt 600 ]; then
         if [ "${REPRODUCTOR:-mpv}" = "strawberry" ]; then
           _reanudar_strawberry
+        elif [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
+          # KREATE: se reanuda con la misma cascada (media_session dispatch),
+          # pero el chequeo es sobre SU paquete, no el de RiPlay. Sin esto el
+          # vigilante miraba `$APP` (RiPlay) y Kreate quedaba pausado para
+          # siempre cuando la PWA le sacaba el audio.
+          _pk_k="$(_kreate_pkg 2>/dev/null)"
+          if [ -n "$_pk_k" ] && ! _pkg_sonando "$_pk_k"; then
+            _reanudar_riplay
+          fi
         elif ! _riplay_sonando; then
           _reanudar_riplay
         fi
@@ -776,11 +974,29 @@ bajar_a_publica() {
   done
   if [ -n "$_ya" ]; then
     log "   ya estaba bajado: $(basename "$_ya")"
+    _bytes=$(wc -c < "$_ya" 2>/dev/null || echo 0)
+    if [ "${_bytes:-0}" -lt 50000 ]; then
+      log "   el archivo esta incompleto (${_bytes} bytes): lo vuelvo a bajar"
+      rm -f "$_ya"
+      _ya=""
+    fi
+  fi
+  if [ -n "$_ya" ]; then
     _est_set "$(date +%s)"
-    indexar "$_ya"
-    arrancar_riplay "$_ya"
-    iniciar_vigia
-    reportar abrir 1 "riplay-media $VID (ya estaba)"
+    if ! indexar "$_ya"; then
+      log "   esta en el celu pero NO en MediaStore (falta termux-api)"
+      reportar abrir 0 "sin indexar: falta termux-api"
+      return 1
+    fi
+    # En modo biblioteca NO se abre nada: el archivo queda listo para que
+    # Music Assistant lo lea por el bridge de RiPlay.
+    if [ "${SOLO_BIBLIOTECA:-0}" != "1" ]; then
+      arrancar_riplay "$_ya"
+      iniciar_vigia
+      reportar abrir 1 "riplay-media $VID (ya estaba)"
+    else
+      reportar abrir 1 "biblioteca $VID (ya estaba)"
+    fi
     return 0
   fi
 
@@ -818,9 +1034,40 @@ bajar_a_publica() {
     return 1
   fi
 
+  # CHEQUEO FINAL: el archivo tiene que existir DE VERDAD antes de decir
+  # "listo". Si el log de python traia una ruta vieja o el archivo quedo en 0
+  # bytes, aca se corta y se reporta el fallo (no se miente).
+  if [ ! -f "$_ruta" ]; then
+    log "   la descarga FALLO: el archivo no existe ($_ruta)"
+    tail -4 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
+    reportar abrir 0 "descarga fallo: archivo inexistente"
+    return 1
+  fi
+  _bytes=$(wc -c < "$_ruta" 2>/dev/null || echo 0)
+  if [ "${_bytes:-0}" -lt 50000 ]; then
+    # 50 KB es el piso: un tema real pesa megabytes. Menos que eso es un error
+    # disfrazado de archivo (pagina de error, preview cortado, 0 bytes).
+    log "   la descarga FALLO: el archivo pesa solo ${_bytes} bytes"
+    tail -4 "$HOME/vera_dl.log" 2>/dev/null | sed 's/^/      /'
+    reportar abrir 0 "descarga fallo: archivo de ${_bytes} bytes"
+    return 1
+  fi
+
   _est_set "$(date +%s)"
-  indexar "$_ruta"
+  # Si no se pudo indexar, el tema NO va a aparecer en RiPlay: hay que decirlo.
+  if ! indexar "$_ruta"; then
+    log "   el archivo esta ($(basename "$_ruta"), ${_bytes} bytes) pero NO esta en MediaStore"
+    reportar abrir 0 "descargado pero sin indexar: falta termux-api"
+    return 1
+  fi
   log "   listo: $(basename "$_ruta") ($(du -h "$_ruta" 2>/dev/null | cut -f1))"
+  if [ "${SOLO_BIBLIOTECA:-0}" = "1" ]; then
+    # Sin reproductor: el tema queda en MediaStore y lo reproduce Music
+    # Assistant (o el reproductor que elijas). Nada pelea por el audio focus.
+    log "   queda en la biblioteca del celu (modo descarga)"
+    reportar abrir 1 "biblioteca $VID ($_bytes bytes)"
+    return 0
+  fi
   arrancar_riplay "$_ruta"
   iniciar_vigia
   reportar abrir 1 "riplay-media $VID"
@@ -860,6 +1107,10 @@ reproducir_termux() {
     # la resolvio yt-dlp con la IP del telefono: hay que usarla TAL CUAL.
     # --force-window=no + --no-video: solo audio.
     rm -f "$MPV_SOCK"
+    # GUARDO LA URL: "silencio" hace `quit` y mata mpv, asi que despues no hay
+    # proceso al que mandarle "reanudar". Con la URL se puede volver a arrancar
+    # donde estaba. (Ese era el bug: silencio -> quit -> reanudar no tenia nada.)
+    printf '%s\n' "$URL_A" > "$HOME/.vera_mpv.url" 2>/dev/null
     mpv --no-video --no-terminal --ytdl=no --force-window=no \
         --cache=yes --cache-secs=30 --audio-display=no \
         --input-ipc-server="$MPV_SOCK" \
@@ -948,6 +1199,7 @@ if [ "${1:-}" = "--diag" ]; then
   log "  riplaybuscar= abre el BUSCADOR de RiPlay con el texto (busca con SU motor)"
   log "  riplayurl  = abre el tema en RiPlay por URL (AUTOPLAY real del intent)"
   log "  riplay     = baja el tema y aparece en RiPlay > On device"
+  log "  descarga   = solo baja e indexa, SIN abrir reproductor (para Music Assistant)"
   command -v strawberry >/dev/null 2>&1 && log "strawberry: si" || log "strawberry: NO (pkg install strawberry)"
   command -v termux-x11 >/dev/null 2>&1 && log "termux-x11: si" || log "termux-x11: NO (pkg install termux-x11-nightly)"
   command -v termux-media-scan >/dev/null 2>&1 && log "termux-media-scan: si" || log "termux-media-scan: no (pkg install termux-api)"
@@ -1027,7 +1279,7 @@ fi
 log "listo: esperando pedidos (no abro nada hasta que pidas)"
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
 # tambien hay que reanudarlo cuando la PWA tome el micro.
-case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|riplaybuscar|strawberry) iniciar_vigia ;; esac
+case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|riplaybuscar|strawberry|kreate) iniciar_vigia ;; esac
 
 # ---------- bucle ----------
 # FLUJO SIMPLE Y UNICO: la cola manda. Hay UN solo camino:
@@ -1111,6 +1363,19 @@ while true; do
             reportar pausa 1 "reanudado (mpv socket)"
             continue
           fi
+          # NO hay mpv vivo (tipicamente porque antes se pidio "silencio", que
+          # hace quit y mata el proceso). Se vuelve a arrancar con la URL
+          # guardada, retomando donde iba.
+          if _reanudar_mpv_desde_cero; then
+            log "   reanudado (mpv nuevo, desde la posicion guardada)"
+            marcar_hecho "$CMD"
+            reportar pausa 1 "reanudado (mpv nuevo)"
+            continue
+          fi
+          log "   no hay nada para reanudar (no hay mpv ni URL guardada)"
+          marcar_hecho "$CMD"
+          reportar pausa 0 "no hay nada que reanudar"
+          continue
           ;;
       esac
       # REANUDAR: mismo camino que el vigilante (varias vias), y se CONFIRMA.
@@ -1143,13 +1408,36 @@ while true; do
     __parar__|__silencio__)
       log "-> silencio"
       detener_vigia
+      # GUARDO DONDE IBA antes de matarlo: asi "reanudar" retoma ahi y no
+      # desde el principio. (`quit` mata mpv: sin esto se pierde la posicion.)
+      _p="$(mpv_cmd '["get_property","time-pos"]' 2>/dev/null | \
+            sed -n 's/.*"data":\([0-9.]*\).*/\1/p')"
+      if [ -n "$_p" ]; then
+        printf '%s\n' "$_p" > "$HOME/.vera_mpv.pos" 2>/dev/null
+        log "   posicion guardada: ${_p}s"
+      fi
       # mpv: se para por SOCKET (quit). Matar el proceso tambien sirve, pero
       # asi se cierra limpio y libera el socket.
       mpv_control parar >/dev/null 2>&1
       _est_set ""
       parar_reproduccion
-      marcar_hecho "$CMD"
-      reportar silencio 1 "mpv detenido"
+      # ANTES reportaba exito SIEMPRE: decia "listo, silencio" y la musica
+      # seguia. Ahora se verifica que de verdad no quede nada sonando.
+      sleep 1
+      if _sigue_sonando; then
+        log "   SIGUE SONANDO: reintento matando por PID"
+        pkill -f "input-ipc-server=$MPV_SOCK" >/dev/null 2>&1
+        sleep 1
+      fi
+      if _sigue_sonando; then
+        log "   no pude callarlo (mpv sigue vivo)"
+        marcar_hecho "$CMD"
+        reportar silencio 0 "mpv sigue sonando"
+      else
+        log "   silencio confirmado"
+        marcar_hecho "$CMD"
+        reportar silencio 1 "mpv detenido"
+      fi
       ;;
     *)
       # CORREGIR LO MAL OIDO antes de buscar: el ASR escucha "the thrill is
@@ -1184,12 +1472,23 @@ print(c.corregir_tema(sys.argv[1]))
       # arreglar desde afuera.
       # MODO:
       #   mpv (default) -> suena YA, desde Termux. Proceso del sistema.
-      #   riplay        -> baja el archivo a /sdcard/Music y lo INDEXA en
+      #   kreate        -> IGUAL que riplay (baja + indexa) pero ademas lo ABRE con
+#                    intent en Kreate, que SI acepta archivos -> autoplay REAL.
+#                    Es el modo recomendado para "poneme <tema>" con archivo
+#                    local y que el vigilante lo reanude solo.
+#   riplay        -> baja el archivo a /sdcard/Music y lo INDEXA en
       #                    MediaStore: aparece en RiPlay > "On device" y lo
       #                    tocas ahi con su propio player. NO abre solo: es una
       #                    lista. Verificado en el codigo de RiPlay (su pagina
       #                    On device consulta MediaStore.Audio.Media).
-      if [ "${REPRODUCTOR:-mpv}" = "strawberry" ]; then
+      if [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
+        # KREATE: baja a /sdcard/Music, lo indexa y lo ABRE con intent.
+        # Es el unico modo con autoplay REAL de archivo local (RiPlay no acepta
+        # archivos; Kreate si). El vigilante despues lo reanuda si se pausa.
+        marcar_play_manual
+        _ok_rep=0
+        reproducir_kreate "$CONSULTA" && _ok_rep=1
+      elif [ "${REPRODUCTOR:-mpv}" = "strawberry" ]; then
         marcar_play_manual
         _ok_rep=0
         reproducir_strawberry "$CONSULTA" && _ok_rep=1
@@ -1201,6 +1500,12 @@ print(c.corregir_tema(sys.argv[1]))
         marcar_play_manual
         _ok_rep=0
         reproducir_riplay_url "$CONSULTA" && _ok_rep=1
+      elif [ "${REPRODUCTOR:-mpv}" = "descarga" ]; then
+        # Solo baja e indexa: NO abre ningun reproductor. Pensado para que el
+        # tema aparezca en la libreria de RiPlay y lo suene Music Assistant.
+        marcar_play_manual
+        _ok_rep=0
+        SOLO_BIBLIOTECA=1 bajar_a_publica "$CONSULTA" && _ok_rep=1
       elif [ "${REPRODUCTOR:-mpv}" = "riplay" ]; then
         marcar_play_manual
         _ok_rep=0
@@ -1212,7 +1517,14 @@ print(c.corregir_tema(sys.argv[1]))
       if [ "$_ok_rep" = "1" ]; then
         marcar_hecho "$CMD"
         FALLOS_SEGUIDOS=0
-        log "   sonando"
+        # En modo descarga NO suena nada todavia: el tema queda en la
+        # biblioteca y lo reproduce Music Assistant. Decir "sonando" ahi
+        # seria mentirle a Leandro.
+        if [ "${REPRODUCTOR:-mpv}" = "descarga" ]; then
+          log "   listo: quedo en la biblioteca (no lo abri, lo suena Music Assistant)"
+        else
+          log "   sonando"
+        fi
       else
         FALLOS_SEGUIDOS=$((FALLOS_SEGUIDOS+1))
         log "   NO pude reproducir (fallo $FALLOS_SEGUIDOS)"

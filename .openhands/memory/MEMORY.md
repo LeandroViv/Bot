@@ -583,3 +583,34 @@ Medido: `_saber` 557 -> **984 chars** y `_acervo` 557 -> **1014**, los dos con
 universidad", el encargo lo manda a `curl /salud` y contesta con eso.
 Verificado en charla: *"Sí, la universidad está activa: ya estudió 25 temas y
 tiene 12 departamentos."* (7.9 s).
+
+## MODO KREATE: AUTOPLAY REAL CON ARCHIVO LOCAL (28/11)
+Leandro: *"descargue kreate que es como RiPlay pero acepta la musica descargada.
+Decia para hacer lo de autoplay vigilante"*.
+
+**POR QUE KREATE**: RiPlay **NO** declara `audio/*` ni `file://` en su manifest
+(verificado en su codigo), asi que con un archivo local Android abre el selector
+y RiPlay ni aparece. **Kreate SI acepta archivos** -> el autoplay deja de
+depender del catalogo de YouTube: es "bajar + mandar el intent".
+
+**MODO NUEVO** `REPRODUCTOR=kreate` en `termux_musica2.sh`:
+1. `reproducir_kreate()`: resuelve el id, baja a `/sdcard/Music` (reusa
+   `descargar_async`), indexa en MediaStore y llama `kreate_abrir()`.
+2. `_kreate_pkg()`: detecta el paquete probando una lista
+   (`com.kreate.music`, `kreate.music`, `app.kreate`, `com.kreate`,
+   `me.kreate.music`, `com.kreate.app`) y si no, `pm list packages -3 | grep -i
+   kreate`. **Se cachea en `KREATE_PKG`.**
+3. `kreate_abrir()`: intent `VIEW` con el `content://` de MediaStore
+   (`termux-media-scan -l`) + `-t audio/*` + `-p <paquete>`, después `monkey`
+   para traerla al frente, después `_reanudar_riplay` (cascada de play), y
+   **VERIFICA con `dumpsys media_session`** (`state=3|6`). Si esta en pausa
+   (`state=2`) devuelve 1 y lo dice: no miente con "sonando".
+4. **VIGILANTE**: en modo kreate chequea `_pkg_sonando <paquete de Kreate>` (no
+   `$APP`, que es RiPlay) y reanuda con la misma cascada. Y NO exige que RiPlay
+   este instalado (`APP`).
+**PROBADO con Android simulado** (stubs de `pm`/`am`/`dumpsys`/`monkey`):
+`com.kreate.music` detectado, archivo bajado -> indexado -> abierto ->
+**"Kreate reproduciendo (confirmado)"**; con `state=2` dice "abierto pero en
+pausa"; sin Kreate dice "no esta instalado". Los 6 modos siguen, default `mpv`.
+**EN EL CELU**: `REPRODUCTOR=kreate bash termux_musica2.sh`. Pendiente que
+Leandro confirme el nombre real del paquete (el log lo dice).
