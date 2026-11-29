@@ -1116,3 +1116,23 @@ comparacion de canal de `ver_resolver`, y ademas queda feo en el log.
 `musica3.encolar()` ahora normaliza: `\u2014`/`\u2013` -> `-`, comillas curvas
 fuera, espacios colapsados. Verificado: la cola queda
 **`The Thrill Is Gone - B.B. King`** (sin em-dash).
+
+## `pm` ROTO EN TERMUX: "Failed transaction" (29/11)
+Log real de Leandro: `apps de TERCEROS instaladas: cmd: Failure calling service
+package: Failed transaction (2147483646) (1 en total)`.
+**El servicio `package` de Android esta caido/colgado** en ese Termux: `pm` y
+`cmd package` NO responden. Por eso ninguna deteccion por nombre funcionaba.
+**Y PEOR**: el script **abortaba ANTES de descargar** si no encontraba el
+paquete -> *"la busqueda automatica de termux/musica falla, debería descargar"*.
+**ARREGLO 1 (ORDEN)**: `reproducir_kreate()` **descarga PRIMERO** y detecta el
+paquete **DESPUES**, justo antes de abrir. Si no hay app, avisa
+*"el tema SE BAJO: <ruta>"* (antes perdia la descarga).
+**ARREGLO 2 (DETECCION SIN `pm`)** — dos vias nuevas:
+- `cmd package resolve-activity --brief -a VIEW -t "audio/*"` (otra entrada del
+  mismo servicio; a veces responde cuando `pm list` falla).
+- **LEER `/proc/<pid>/cmdline`**: si hay un proceso con "kreate" en la linea de
+  comandos, se saca el paquete con un regex de nombres de paquete. **NO depende
+  de `pm` ni del servicio package.**
+**PROBADO con `pm` ROTO a proposito** (stub que devuelve el error): detecta
+`com.ebol.kreateapp` por la sesion de media, baja el archivo, cierra Kreate y
+confirma **"Kreate reproduciendo el tema pedido"**.

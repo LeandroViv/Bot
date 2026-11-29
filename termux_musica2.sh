@@ -407,6 +407,27 @@ _kreate_pkg() {
   _k=$(timeout 8 pm list packages -3 2>/dev/null | sed 's/^package://' \
        | grep -iE "kreate|creat|music|player|audio" | head -1)
   [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
+  # 6) SI `pm` ESTA ROTO (en el Termux de Leandro da
+  #    "Failure calling service package: Failed transaction"), se le pregunta
+  #    a ANDROID quien maneja la URL. `cmd package resolve-activity` tambien
+  #    usa el servicio package, pero es OTRA entrada y a veces responde.
+  _k=$(timeout 10 cmd package resolve-activity --brief \
+       -a android.intent.action.VIEW -t "audio/*" 2>/dev/null \
+       | grep -oE "^[a-zA-Z0-9_.]+/" | sed 's|/$||' | head -1)
+  [ -n "$_k" ] && { KREATE_PKG="$_k"; echo "$_k"; return 0; }
+  # 7) LEER EL PAQUETE DEL PROPIO PROCESO: si hay UNA sola app de musica
+  #    abierta, `/proc/<pid>/cmdline` la nombra. Es lo mas crudo y no depende
+  #    de `pm` ni del servicio package.
+  for _pid in $(timeout 6 ps -A -o PID 2>/dev/null | tail -n +2); do
+    _cl=$(tr '\0' ' ' < "/proc/$_pid/cmdline" 2>/dev/null)
+    case "$_cl" in
+      *kreate*|*Kreate*|*KREATE*)
+        # el cmdline del proceso es el paquete/mayordomo: se saca el paquete
+        _cand=$(printf '%s' "$_cl" | grep -oE "[a-z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+){2,}" | head -1)
+        [ -n "$_cand" ] && { KREATE_PKG="$_cand"; echo "$_cand"; return 0; }
+        ;;
+    esac
+  done
   return 1
 }
 
@@ -855,12 +876,10 @@ _riplay_abierto() {
 reproducir_kreate() {
   CONSULTA="$1"
   command -v python3 >/dev/null 2>&1 || { log "   falta python3"; return 1; }
-  _pk="$(_kreate_pkg)" || {
-    log "   Kreate no esta instalado."
-    log "   Instalalo o usa otro modo (mpv / riplayurl)."
-    reportar abrir 0 "kreate no instalado"
-    return 1
-  }
+  # OJO (29/11): la deteccion del PAQUETE va DESPUES de descargar. Antes
+  # abortaba aca, y con `pm` roto ("Failed transaction") el archivo no se
+  # bajaba NUNCA. El archivo se baja igual; si despues no hay app, al menos
+  # queda en $HOME/music y se avisa.
   VID="$(resolver_id "$CONSULTA")"
   if [ -z "$VID" ]; then
     # NO culpar a yt-dlp sin mirar: el fallo real (28/11) fue que faltaba
@@ -912,10 +931,14 @@ reproducir_kreate() {
   if [ -z "$_arch" ]; then
     log "   bajando a $_dir ..."
     descargar_async "$VID" "$_dir" || { log "   no pude bajar"; reportar abrir 0 "descarga fallo"; return 1; }
+    # Buscar el archivo en TODAS las carpetas y extensiones (incluye .mp4).
     for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
-              "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka; do
+              "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka \
+              "$_dir/vera_$VID".mp4 "$_dir/vera_$VID".ogg \
+              "$_dir/vera_$VID".aac; do
       [ -s "$_c" ] && { _arch="$_c"; break; }
     done
+    [ -z "$_arch" ] && _arch="$(buscar_archivo_bajado "$VID")"
   fi
   if [ -z "$_arch" ]; then
     log "   no aparecio el archivo bajado"
@@ -942,7 +965,16 @@ reproducir_kreate() {
     log "   mirá $HOME/vera_dl.log"
   fi
   indexar "$_arch" >/dev/null 2>&1
-  if kreate_abrir "$_arch"; then
+  _pk="$(_kreate_pkg 2>/dev/null)"
+  if [ -z "$_pk" ]; then
+    log "   el tema SE BAJO: $_arch"
+    log "   pero no pude detectar la app (pm puede estar roto en este Termux)."
+    log "   abrila a mano, o forzá el paquete:"
+    log "     KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
+    reportar abrir 0 "bajado pero sin app detectada"
+    return 1
+  fi
+  if kreate_abrir "$_arch" "$CONSULTA"; then
     _est_set "$(date +%s)"
     reportar abrir 1 "kreate $VID"
     return 0
