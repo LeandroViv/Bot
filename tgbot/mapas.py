@@ -1134,7 +1134,12 @@ def lineas_directas(origen, destino, radio_m=700, limite=6, _forzar=False):
         # Si el paso 2 funciono, se exige que la linea llegue al destino.
         # Si fallo (None), NO se descarta: mejor mostrar la linea de mas que
         # decir "no hay ninguna" cuando el servidor no contesto.
-        if _cerca_ids and len(_rels) <= 40 and el.get("id") not in _cerca_ids:
+        # FILTRAR SIEMPRE que el paso 2 haya respondido (29/11). Antes habia
+        # un `len(_rels) <= 40` "por las dudas": con 145 relaciones NO filtraba
+        # NADA y devolvia las 145 lineas como "te llevan directo" cuando en
+        # realidad solo 2 llegaban al destino. Leandro: *"me tira varias
+        # alternativas"* (que no iban).
+        if _cerca_ids and el.get("id") not in _cerca_ids:
             continue
         _tipo = (t.get("route") or "bus").lower()
         # La misma linea suele venir en los DOS sentidos (ida y vuelta): se
@@ -1264,7 +1269,11 @@ def _esquina_parada(lat, lon, radio_m=45):
     _ck = "esquina:%.5f,%.5f" % (lat, lon)
     _c = _cache_leer(_ck)
     if _c is not None:
-        return _c.get("e") or ""
+        _v = _c.get("_vacio_hasta")
+        if _v and time.time() >= _v:
+            _c = None      # vencio: se vuelve a preguntar
+        else:
+            return _c.get("e") or ""
     # `out geom`: hace falta la geometria para saber QUE CALLE PASA MAS CERCA.
     # Con `out tags` el orden es arbitrario y en una esquina de avenida podia
     # elegir la paralela en vez de la transversal.
@@ -1316,7 +1325,10 @@ def _esquina_parada(lat, lon, radio_m=45):
     # Ejemplo real: la parada de Aeroparque esta sobre la Costanera, sin cruce
     # cerca; decir "Avenida Costanera Rafael Obligado" ES la ubicacion.
     if not calles:
-        _cache_guardar(_ck, {"e": ""})
+        # NO se cachea el vacio PARA SIEMPRE (29/11): si Overpass fallo, esa
+        # parada quedaba sin esquina en todos los pedidos siguientes (se veia
+        # "sube: Lima" en vez de "Av. de Mayo y Salta"). Se guarda 10 minutos.
+        _cache_guardar(_ck, {"e": "", "_vacio_hasta": time.time() + 600})
         return ""
     _corto = lambda n: n.replace("Avenida ", "Av. ").replace("avenida ", "Av. ")
     if len(calles) >= 2:
@@ -1381,23 +1393,34 @@ def recorridos_varias(lineas, origen, destino, radio_m=900, max_puntos=400):
     _ckr_all = "relsids_all:%.3f,%.3f" % (round(origen["lat"], 3),
                                           round(origen["lon"], 3))
     _mapa_ids = _cache_leer(_ckr_all)
-    if not isinstance(_mapa_ids, dict):
+    # QUE FALTEN LINEAS (29/11): la clave es por ZONA, asi que si el cache se
+    # armo con 2 lineas, despues pidiendo 6 solo encontraba 2 y las otras 4
+    # quedaban SIN recorrido para siempre. Ahora se completa lo que falte.
+    _faltan_ln = [l for l in lineas
+                  if not (isinstance(_mapa_ids, dict) and _mapa_ids.get(l))]
+    if not isinstance(_mapa_ids, dict) or _faltan_ln:
         _ola, _olo = float(origen["lat"]), float(origen["lon"])
-        _rg = 0.12
-        _patron = "|".join("^%s($|[^0-9])" % _l for _l in lineas)
+        _rg = 0.20
+        _pedir = _faltan_ln if (isinstance(_mapa_ids, dict)
+                                and _mapa_ids) else list(lineas)
+        _patron = "|".join("^%s($|[^0-9])" % _l for _l in _pedir)
         _q = ('[out:json][timeout:20];'
               'rel[route~"^(bus|tram|subway|train|light_rail)$"]'
               '[ref~"%s"](%.5f,%.5f,%.5f,%.5f);out tags;'
               % (_patron, _ola - _rg, _olo - _rg, _ola + _rg, _olo + _rg))
         _d0 = _con_limite(lambda: _overpass_post(_q, timeout=18), 20, None)
-        _mapa_ids = {}
+        _nuevo = dict(_mapa_ids) if isinstance(_mapa_ids, dict) else {}
         for _e in ((_d0 or {}).get("elements") or []):
             _n = _lineas_de_relacion(_e.get("tags") or {})
             if _n:
-                _mapa_ids.setdefault(_n, []).append(_e.get("id"))
-        if _mapa_ids:
+                _nuevo.setdefault(_n, []).append(_e.get("id"))
+        if _nuevo:
+            _mapa_ids = _nuevo
             _cache_guardar(_ckr_all, _mapa_ids)
-    _por_linea = {_ln: (_mapa_ids or {}).get(_ln, [])[:2] for _ln in lineas}
+    # 3 relaciones por linea: la 8 tiene `8`, `8-5` (Ex 5) y `8A` (Aeroparque).
+    # Con 2 solo agarraba los "Ex 5", que NO van al aeropuerto, y la linea
+    # aparecia en la lista pero sin recorrido.
+    _por_linea = {_ln: (_mapa_ids or {}).get(_ln, [])[:3] for _ln in lineas}
     _por_linea = {k: v for k, v in _por_linea.items() if v}
     if not _por_linea:
         return _res

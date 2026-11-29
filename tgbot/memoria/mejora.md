@@ -558,3 +558,25 @@
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Experimenta con herramientas de texto a voz modernas para evaluar la naturalidad del habla.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) No confíes solo en sistemas antiguos basados en reglas; busca soluciones basadas en IA.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Considera cómo la voz puede mejorar tu accesibilidad o aprendizaje en lugar de solo usarla como notificación.
+
+## 2026-11-29 23:25
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Existe un LLM open-source (ia-rioplatense) que simula un porteño usando Llama 3.1 8B.
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) El sistema de clonación de voz rioplatense fue documentado en diciembre de 2023.
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) El modelo local (ia-rioplatense) funciona en Apple Silicon y utiliza RAG sobre 319 ejemplos.
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Los estudios sitúan el sistema de clonación de voz rioplatense dentro del estado del arte en lengua hispana.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Prueba modelos open-source locales para experimentar con acentos regionales sin depender de APIs externas.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Investiga recursos específicos (como los 319 ejemplos) para entrenar o refinar modelos en dialectos concretos.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Valora la implementación en hardware accesible (como Apple Silicon) para reducir barreras de entrada tecnológica.
+
+## 2026-11-29 23:47
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) UNTREF ganó el Premio INARIA por aplicación de IA en flujo de trabajo de voz (detección, limpieza, TTS) el 14/Nov/2025
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) NLP interpreta voz en apps argentinas, incluyendo correctores y chatbots bancarios (ORBITECH, 30/Abr/2026)
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) Existe desarrollo de voz artificial con entonación Portuñol/Argentina (Sep/2016)
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) TTS avanzado permite síntesis de voz con alta naturalidad adaptada al contexto argentino
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) Prueba aplicaciones argentinas que usen voz para ver cómo interpretan tu acento local.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) Busca herramientas de síntesis de voz que ofrezcan modelos con entonación argentina para comunicaciones más naturales.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) Considera cómo la IA de voz puede optimizar tareas diarias, como en flujos de trabajo o atención bancaria, en lugar de solo usarla para entretenimiento.
+
+## 2026-11-29 23:48
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Aplicaciones clave incluyen accesibilidad, asistentes virtuales y educación
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Considera cómo la voz puede mejorar la accesibilidad o el aprendizaje en tu vida diaria.

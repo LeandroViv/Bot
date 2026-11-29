@@ -1,251 +1,6 @@
 [
  {
   "archivo": "oido_perfil.bin",
-  "dur": 4.86,
-  "db": -40.7,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   804,
-   816,
-   817,
-   818,
-   819,
-   820,
-   821,
-   822
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 400.0,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 2.28,
-  "db": -35.4,
-  "ritmo_palabras_seg": 5.7,
-  "ritmo_silabas_seg": 9.65,
-  "silabas": 22,
-  "armonicos_hz": [
-   532,
-   534,
-   535,
-   536,
-   538,
-   541,
-   542,
-   543
-  ],
-  "silabas_perfil": [
-   {
-    "silaba": "el",
-    "db": -25.3,
-    "dur_ms": 126.6,
-    "f0": 296.3
-   },
-   {
-    "silaba": "usu",
-    "db": -32.0,
-    "dur_ms": 126.6,
-    "f0": 152.4
-   },
-   {
-    "silaba": "a",
-    "db": -33.2,
-    "dur_ms": 126.6,
-    "f0": 285.7
-   },
-   {
-    "silaba": "rio",
-    "db": -35.8,
-    "dur_ms": 126.6,
-    "f0": 123.1
-   },
-   {
-    "silaba": "di",
-    "db": -32.0,
-    "dur_ms": 126.6,
-    "f0": 271.2
-   },
-   {
-    "silaba": "ce",
-    "db": -37.7,
-    "dur_ms": 126.6,
-    "f0": 67.5
-   },
-   {
-    "silaba": "co",
-    "db": -51.7,
-    "dur_ms": 126.6,
-    "f0": 266.7
-   },
-   {
-    "silaba": "sas",
-    "db": -58.0,
-    "dur_ms": 126.6,
-    "f0": 320.0
-   },
-   {
-    "silaba": "co",
-    "db": -56.5,
-    "dur_ms": 126.6,
-    "f0": 296.3
-   },
-   {
-    "silaba": "mo",
-    "db": -57.5,
-    "dur_ms": 126.6,
-    "f0": 219.2
-   },
-   {
-    "silaba": "qe",
-    "db": -66.7,
-    "dur_ms": 126.6,
-    "f0": 64.3
-   },
-   {
-    "silaba": "onda",
-    "db": -67.4,
-    "dur_ms": 126.6,
-    "f0": 121.2
-   },
-   {
-    "silaba": "qe",
-    "db": -68.5,
-    "dur_ms": 126.6,
-    "f0": 129.0
-   },
-   {
-    "silaba": "onda",
-    "db": -67.2,
-    "dur_ms": 126.6,
-    "f0": 129.0
-   },
-   {
-    "silaba": "qe",
-    "db": -68.4,
-    "dur_ms": 126.6,
-    "f0": 235.3
-   },
-   {
-    "silaba": "onda",
-    "db": -69.5,
-    "dur_ms": 126.6,
-    "f0": 116.8
-   },
-   {
-    "silaba": "qe",
-    "db": -66.4,
-    "dur_ms": 126.6,
-    "f0": 129.0
-   },
-   {
-    "silaba": "onda",
-    "db": -68.2,
-    "dur_ms": 127.4,
-    "f0": 129.0
-   }
-  ],
-  "palabras_perfil": [
-   {
-    "palabra": "el",
-    "db": -26.3,
-    "dur_ms": 175.4,
-    "sils": 1,
-    "f0": 296.3
-   },
-   {
-    "palabra": "usuario",
-    "db": -32.6,
-    "dur_ms": 175.4,
-    "sils": 3,
-    "f0": 296.3
-   },
-   {
-    "palabra": "dice",
-    "db": -35.6,
-    "dur_ms": 175.4,
-    "sils": 2,
-    "f0": 100.6
-   },
-   {
-    "palabra": "cosas",
-    "db": -33.0,
-    "dur_ms": 175.4,
-    "sils": 2,
-    "f0": 271.2
-   },
-   {
-    "palabra": "como",
-    "db": -43.4,
-    "dur_ms": 175.4,
-    "sils": 2,
-    "f0": 105.3
-   },
-   {
-    "palabra": "qué",
-    "db": -57.5,
-    "dur_ms": 175.4,
-    "sils": 1,
-    "f0": 313.7
-   },
-   {
-    "palabra": "onda",
-    "db": -56.2,
-    "dur_ms": 175.4,
-    "sils": 2,
-    "f0": 148.1
-   },
-   {
-    "palabra": "qué",
-    "db": -66.2,
-    "dur_ms": 175.4,
-    "sils": 1,
-    "f0": 111.9
-   },
-   {
-    "palabra": "onda",
-    "db": -67.7,
-    "dur_ms": 175.4,
-    "sils": 2,
-    "f0": 118.5
-   },
-   {
-    "palabra": "qué",
-    "db": -67.8,
-    "dur_ms": 175.4,
-    "sils": 1,
-    "f0": 129.0
-   },
-   {
-    "palabra": "onda",
-    "db": -68.3,
-    "dur_ms": 175.4,
-    "sils": 2,
-    "f0": 117.6
-   },
-   {
-    "palabra": "qué",
-    "db": -67.1,
-    "dur_ms": 175.4,
-    "sils": 1,
-    "f0": 116.8
-   },
-   {
-    "palabra": "onda",
-    "db": -68.4,
-    "dur_ms": 175.5,
-    "sils": 2,
-    "f0": 129.0
-   }
-  ],
-  "f0": 285.7,
-  "intencion": "pregunta"
- },
- {
-  "archivo": "oido_perfil.bin",
   "dur": 4.2,
   "db": -50.3,
   "ritmo_palabras_seg": 0.0,
@@ -634,6 +389,50 @@
   "silabas_perfil": [],
   "palabras_perfil": [],
   "f0": 181.8,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 6.3,
+  "db": -47.7,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   192,
+   245,
+   684,
+   685,
+   716,
+   717,
+   718,
+   721
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 117.6,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 17.58,
+  "db": -62.5,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   74,
+   75,
+   76,
+   77,
+   78,
+   79,
+   80,
+   81
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 86.0,
   "intencion": "afirmacion"
  }
 ]

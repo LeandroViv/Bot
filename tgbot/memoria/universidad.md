@@ -358,3 +358,36 @@
 - Experimenta con herramientas de texto a voz modernas para evaluar la naturalidad del habla.
 - No confíes solo en sistemas antiguos basados en reglas; busca soluciones basadas en IA.
 - Considera cómo la voz puede mejorar tu accesibilidad o aprendizaje en lugar de solo usarla como notificación.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-11-29)
+- Existe un LLM open-source (ia-rioplatense) que simula un porteño usando Llama 3.1 8B.
+- El sistema de clonación de voz rioplatense fue documentado en diciembre de 2023.
+- El modelo local (ia-rioplatense) funciona en Apple Silicon y utiliza RAG sobre 319 ejemplos.
+- Los estudios sitúan el sistema de clonación de voz rioplatense dentro del estado del arte en lengua hispana.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-11-29)
+- Prueba modelos open-source locales para experimentar con acentos regionales sin depender de APIs externas.
+- Investiga recursos específicos (como los 319 ejemplos) para entrenar o refinar modelos en dialectos concretos.
+- Valora la implementación en hardware accesible (como Apple Silicon) para reducir barreras de entrada tecnológica.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent (2026-11-29)
+- UNTREF ganó el Premio INARIA por aplicación de IA en flujo de trabajo de voz (detección, limpieza, TTS) el 14/Nov/2025
+- NLP interpreta voz en apps argentinas, incluyendo correctores y chatbots bancarios (ORBITECH, 30/Abr/2026)
+- Existe desarrollo de voz artificial con entonación Portuñol/Argentina (Sep/2016)
+- TTS avanzado permite síntesis de voz con alta naturalidad adaptada al contexto argentino
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-11-29)
+- TTS avanzado utiliza deep learning y NLP para generar habla natural
+- El TTS ha evolucionado de sistemas basados en reglas a modelos de IA
+- Tendencias futuras del TTS se centran en una síntesis más natural y expresiva (2025)
+- Aplicaciones clave incluyen accesibilidad, asistentes virtuales y educación
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent (2026-11-29)
+- Prueba aplicaciones argentinas que usen voz para ver cómo interpretan tu acento local.
+- Busca herramientas de síntesis de voz que ofrezcan modelos con entonación argentina para comunicaciones más naturales.
+- Considera cómo la IA de voz puede optimizar tareas diarias, como en flujos de trabajo o atención bancaria, en lugar de solo usarla para entretenimiento.
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-11-29)
+- Experimenta con herramientas de texto a voz modernas para evaluar la naturalidad del habla.
+- No confíes solo en sistemas antiguos basados en reglas; busca soluciones basadas en IA.
+- Considera cómo la voz puede mejorar la accesibilidad o el aprendizaje en tu vida diaria.
