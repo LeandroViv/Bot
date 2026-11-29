@@ -859,3 +859,34 @@ solo miraba `state=3` ("hay algo sonando"), sin mirar **QUE** sonaba -> decia
 **PROBADO con dumpsys real (binario en PATH)**: suena "hotel california", pido
 "thrill is gone" -> avisa, reintenta y confirma el tema pedido. Y con la cola
 vacia arranca directo en 1 intento.
+
+## MAPA: PANEL MINIMIZABLE + FLECHA QUE TE SIGUE (28/11)
+Leandro: *"los pasos de navegacion tapan el mapa"* y *"que aparezca la flechita
+que se mueve a medida que me muevo tipo Google"*.
+
+### PANEL MINIMIZABLE
+`_navPintarPanel()` con estado `_navMin`. **Arranca MINIMIZADO**: una sola linea
+(`🚗 23,6 km, 25 min` + boton ▲). Expandido: lista con `max-height:24vh` +
+scroll y el paso ACTUAL resaltado. Medido: **47 px de 900 = 5% de la pantalla**
+(antes 15% y tapaba).
+
+### FLECHA QUE SE MUEVE Y ROTA
+`_flechaPintar(lat, lon, rumbo)`:
+- Marcador con un triangulo CSS (`border-bottom` azul) en `#flechaTri`.
+- Se le pasa la posicion en CADA lectura de `watchPosition` -> se mueve.
+- **Rumbo**: usa `p.coords.heading` si el celu lo da; si no (parado) lo calcula
+  con `_bearing()` entre la lectura anterior y la nueva (solo si se movio >3 m,
+  para no rotar con el ruido del GPS).
+- Si el mapa esta GIRADO, la flecha se contra-rota para leerse derecha.
+- Al empezar la navegacion: flecha + `map.setView(..., 17)` (zoom de navegacion).
+- Al parar: `_flechaQuitar()`.
+
+### TRAMPA: `?q=` abria con `buscar()`, NO con navegacion
+El link que manda Vera (`?q=...&olat&olon&dlat&dlon`) hacia `buscar()`, que NO
+carga pasos -> `_navPasos` quedaba en 0 y el panel minimizado salia vacio
+(`🚗 ▲`). Ahora: si el link trae **origen Y destino** se abre directo con
+`/navegar` y `_pintarNav`.
+
+**PROBADO con CDP** (GPS simulado): 25 pasos cargados, panel de 47 px (5%),
+flecha que pasa de `40.416775` a `40.425` al mover la posicion y rota a
+**19.3°**. Captura: 818 colores (mapa visible) y **873 pixeles azules** (flecha).

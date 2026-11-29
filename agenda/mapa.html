@@ -592,24 +592,60 @@ function _pintarNav(nav) {
       document.getElementById('pasoIr').onclick = _navEmpezarVoz;
     });
   });
-  let html = '<b>' + (nav.resumen || '') + '</b><br>' +
-    '<span style="color:#8b93a1;font-size:12px">' +
-    (nav.destino && nav.destino.nombre ? nav.destino.nombre : '') + '</span><br><br>';
-  _navPasos.slice(0, 8).forEach((p, i) => {
-    html += '<div style="margin:3px 0"><b>' + (i+1) + '.</b> ' + p.texto +
-            (p.dist ? ' <span style="color:#8b93a1">(' + p.dist + ')</span>' : '') +
-            '</div>';
+  // MINIMIZABLE (pedido de Leandro: *"los pasos tapan el mapa"*).
+  // Arranca MINIMIZADO: una linea con el resumen y el boton de expandir.
+  // Expandido muestra la lista, pero con tope 30vh y scroll.
+  _navMin = true;
+  _navResumen = nav.resumen || '';
+  _navTextoDest = (nav.destino && nav.destino.nombre) ? nav.destino.nombre : '';
+  _navPintarPanel();
+  return nav;
+}
+
+function _navPintarPanel() {
+  const _est = document.getElementById('info');
+  if (!_est) return;
+  if (_navMin) {
+    // BARRA DE UNA SOLA LINEA: no tapa el mapa.
+    mostrarInfo(
+      '<div style="display:flex;align-items:center;gap:8px">' +
+      '<div style="flex:1;min-width:0;font-size:12px;white-space:nowrap;' +
+      'overflow:hidden;text-overflow:ellipsis">🚗 <b>' + _navResumen + '</b>' +
+      '</div>' +
+      '<button id="navAbrir" class="chip" style="margin:0">▲</button>' +
+      '</div>');
+    document.getElementById('navAbrir').onclick = () => {
+      _navMin = false; _navPintarPanel();
+    };
+    return;
+  }
+  let html = '<div style="display:flex;align-items:center;gap:8px;' +
+    'margin-bottom:6px"><div style="flex:1;font-size:12px">🚗 <b>' +
+    _navResumen + '</b><br><span style="color:#8b93a1;font-size:11px">' +
+    _navTextoDest + '</span></div>' +
+    '<button id="navMin" class="chip" style="margin:0">▼</button></div>';
+  html += '<div style="max-height:24vh;overflow-y:auto">';
+  _navPasos.slice(0, 10).forEach((p, i) => {
+    const _act = (i === _navIdx);
+    html += '<div style="margin:2px 0;font-size:12.5px;' +
+      (_act ? 'background:#2d2a10;border-radius:6px;padding:3px 5px;' : '') +
+      '"><b>' + (i+1) + '.</b> ' + p.texto +
+      (p.dist ? ' <span style="color:#8b93a1">(' + p.dist + ')</span>' : '') +
+      '</div>';
   });
-  if (_navPasos.length > 8) html += '<div style="color:#8b93a1">+' +
-    (_navPasos.length - 8) + ' pasos más en el mapa</div>';
-  html += '<br><button id="navEscuchar" class="chip">🔊 Escuchar</button>' +
+  html += '</div>';
+  if (_navPasos.length > 10) html += '<div style="color:#8b93a1;font-size:11px">' +
+    '+' + (_navPasos.length - 10) + ' pasos más en el mapa</div>';
+  html += '<button id="navEscuchar" class="chip">🔊 Escuchar</button>' +
           '<button id="navVozBtn" class="chip">🚗 Navegar con voz</button>' +
           '<button id="navParar" class="chip" style="display:none">⏹ Parar</button>';
   mostrarInfo(html);
+  document.getElementById('navMin').onclick = () => {
+    _navMin = true; _navPintarPanel();
+  };
   document.getElementById('navEscuchar').onclick = () => _navDecir(_navPasos.length);
   document.getElementById('navVozBtn').onclick = _navEmpezarVoz;
   document.getElementById('navParar').onclick = _navPararVoz;
-  return nav;
 }
 
 function _navDecir(cuantos) {
@@ -627,13 +663,22 @@ function _navEmpezarVoz() {
   if (!('speechSynthesis' in window)) return;
   if (!navigator.geolocation) return mostrarInfo('Sin GPS no puedo navegar.');
   _navVoz = true;
-  document.getElementById('navVozBtn').style.display = 'none';
-  document.getElementById('navParar').style.display = '';
+  try {
+    document.getElementById('navVozBtn').style.display = 'none';
+    document.getElementById('navParar').style.display = '';
+  } catch (e) {}
   _navDecir(3);
+  // Flecha inicial con la ultima posicion conocida y zoom de navegacion.
+  if (_yo) {
+    _flechaPintar(_yo.lat, _yo.lon, null);
+    map.setView([_yo.lat, _yo.lon], 17, {animate: true});
+  }
   // Se vigila la posicion: cuando pasás cerca de un paso, avisa el siguiente.
   _navWatch = navigator.geolocation.watchPosition(p => {
     if (!_navVoz) return;
     const la = p.coords.latitude, lo = p.coords.longitude;
+    // FLECHA: se mueve (y rota) con vos en cada lectura del GPS.
+    _flechaPintar(la, lo, p.coords.heading);
     // DESVIO: si te alejas de la ruta, se RECALCULA desde donde estas.
     // Pedido de Leandro: *"que rediseñe el camino si me voy desviando"*.
     if (_navRuta && _navRuta.length > 2) {
@@ -671,6 +716,70 @@ function _navEmpezarVoz() {
 }
 
 let _navRuta = [], _navDesvio = 60, _navFuera = 0, _navDestino = null;
+let _navMin = true, _navResumen = "", _navTextoDest = "";
+
+// FLECHA QUE SE MUEVE CON VOS (pedido de Leandro: *"que aparezca la flechita
+// que se mueve a medida que me muevo en la navegacion tipo Google"*).
+// Es un marcador con un icono en forma de flecha: se le pasa la posicion nueva
+// en cada lectura del GPS y se ROTA con el rumbo (heading). Si el celu no da
+// rumbo (parado), se calcula con el movimiento anterior.
+let _flecha = null, _posAnt = null, _rumboCalc = 0;
+
+function _flechaPintar(lat, lon, rumbo) {
+  if (rumbo == null || isNaN(rumbo)) {
+    // Sin brújula: se estima con el desplazamiento respecto de la lectura previa.
+    if (_posAnt) {
+      const d = _dist(_posAnt.lat, _posAnt.lon, lat, lon);
+      if (d > 3) {                    // >3 m: se movió de verdad
+        _rumboCalc = _bearing(_posAnt.lat, _posAnt.lon, lat, lon);
+      }
+    }
+    rumbo = _rumboCalc;
+  } else {
+    _rumboCalc = rumbo;
+  }
+  _posAnt = {lat: lat, lon: lon};
+  if (!_flecha) {
+    _flecha = L.marker([lat, lon], {
+      zIndexOffset: 1000,
+      icon: L.divIcon({className:'', iconSize:[34,34], iconAnchor:[17,17],
+        html:'<div style="width:34px;height:34px;display:grid;place-items:center">' +
+             '<div id="flechaTri" style="width:0;height:0;' +
+             'border-left:9px solid transparent;border-right:9px solid transparent;' +
+             'border-bottom:20px solid #4da3ff;' +
+             'filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));' +
+             'transform:rotate(' + rumbo + 'deg);transition:transform .25s ease-out">' +
+             '</div></div>'})
+    }).addTo(map);
+  } else {
+    _flecha.setLatLng([lat, lon]);
+    const tri = document.getElementById('flechaTri');
+    if (tri) tri.style.transform = 'rotate(' + rumbo + 'deg)';
+  }
+  // La flecha SIEMPRE se lee derecha aunque el mapa este girado.
+  const el = _flecha.getElement();
+  if (el) {
+    el.style.transform = (el.style.transform || '')
+      .replace(/\s*rotate\(-?[\d.]+deg\)/g, '') +
+      (_giro ? ' rotate(' + (-_giro) + 'deg)' : '');
+  }
+}
+
+function _bearing(la1, lo1, la2, lo2) {
+  // Rumbo (grados, 0 = norte) entre dos puntos.
+  const r = Math.PI / 180;
+  const dLo = (lo2 - lo1) * r;
+  const y = Math.sin(dLo) * Math.cos(la2 * r);
+  const x = Math.cos(la1 * r) * Math.sin(la2 * r) -
+            Math.sin(la1 * r) * Math.cos(la2 * r) * Math.cos(dLo);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
+function _flechaQuitar() {
+  if (_flecha) { try { map.removeLayer(_flecha); } catch (e) {} _flecha = null; }
+  _posAnt = null;
+  _rumboCalc = 0;
+}
 
 function _navDecirPaso(p) {
   const u = new SpeechSynthesisUtterance(p.texto + (p.dist ? ', ' + p.dist : ''));
@@ -702,6 +811,7 @@ async function _navRecalcular(lat, lon) {
 
 function _navPararVoz() {
   _navVoz = false;
+  _flechaQuitar();
   if (_navWatch != null) {
     try { navigator.geolocation.clearWatch(_navWatch); } catch (e) {}
     _navWatch = null;
@@ -729,8 +839,34 @@ _btnNav.style.cssText = 'background:#cfb755;color:#1a1a1a;border:0;border-radius
 _btnNav.onclick = () => navegar();
 document.getElementById('barra').appendChild(_btnNav);
 
-// Si viene con ?q=... se busca solo (util para abrir desde un mensaje)
-if(params.get('q')){ document.getElementById('q').value = params.get('q'); buscar(); }
+// Si viene con ?q=... se busca solo (util para abrir desde un mensaje).
+// PERO si trae origen Y destino (olat/olon/dlat/dlon) es una NAVEGACION: se abre
+// con los pasos, el panel minimizado y la flecha -> no con `buscar()`.
+const _conOrigen = params.get('olat') && params.get('dlat');
+if(params.get('q')){
+  document.getElementById('q').value = params.get('q');
+  if(_conOrigen){
+    // Se arma el destino desde las coordenadas del link (ya resueltas por Vera)
+    // y se navega directo.
+    const _d = {lat: parseFloat(params.get('dlat')),
+                lon: parseFloat(params.get('dlon')),
+                nombre: params.get('q')};
+    const _o = {lat: parseFloat(params.get('olat')),
+                lon: parseFloat(params.get('olon')), nombre: 'Salida'};
+    _yo = _o;
+    (async () => {
+      try {
+        const r = await fetch('/navegar?desde=' + _o.lat + ',' + _o.lon +
+                              '&hasta=' + encodeURIComponent(params.get('q')));
+        const nav = await r.json();
+        if (nav && nav.pasos) { _pintarNav(nav); return; }
+      } catch (e) {}
+      buscar();   // si falla, al menos el mapa
+    })();
+  } else {
+    buscar();
+  }
+}
 </script>
 </body>
 </html>
