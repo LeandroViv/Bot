@@ -1171,3 +1171,44 @@ al toque; `_bajar_y_abrir_archivo` buscaba el archivo una linea despues -> decia
 "no aparecio el archivo bajado" siempre. Hay que esperar `descarga_terminada`.
 **`--parar`**: usaba `am force-stop` (pide FORCE_STOP_PACKAGES: imposible desde
 Termux) y decia "listo" igual. Ahora frena la sesion de media y VERIFICA.
+
+## "ARRANCO EL SCRIPT Y SUENA LA COLA VIEJA" (29/11, BUG MIO, arreglado)
+Log real de Leandro: apenas arranca `termux_musica2.sh` suena lo que tenia en
+cola, sin haber pedido nada.
+**Causa**: `detectar_app()` hacia `am start -d music.youtube.com -p <paquete>`
+para "probar" si la app existia. **Eso abre la app de verdad** y le inyecta un
+link, y la app hace `forcePlay` -> reanuda el tema que tenia en cola.
+**REGLA NUEVA**: la DETECCION nunca puede lanzar la app. Si hace falta sondear
+(porque `pm` esta roto), se hace SOLO al reproducir y con el link del tema
+pedido (`_kreate_pkg <vid>`), nunca en el arranque ni en el vigilante.
+Ademas `pm` roto ("Failed transaction") es "no lo se", NO "la app no esta":
+no hay que asustar al usuario con un aviso falso.
+
+## N-ZIK vs KREATE (29/11): para lo nuestro NO es mejor
+N-Zik = `com.nevar.nzik.foss` (F-Droid), otro cliente de **YouTube Music**
+(repo N-Zik-Group/N-Zik). Verificado en su codigo:
+- manifest: mismo filtro que Kreate (`music.youtube.com` + `pathPrefix="/watch"`);
+  **NO** declara `audio/*` ni `file://`/`content://` -> **no abre archivos
+  locales por intent**.
+- `OnDeviceMedia.kt`: biblioteca = `MediaStore.Audio` con
+  `IS_MUSIC>0 OR DURATION>0 OR MIME LIKE 'audio/%'`.
+  **UNICA VENTAJA REAL**: acepta archivos que MediaStore tenga con `MIME
+  audio/*` aunque `IS_MUSIC=0`. O sea, un `.webm` de audio **si** aparece en
+  N-Zik y NO en Kreate. Es un filtro mas amplio, nada mas.
+- Mismo flujo de link (`forcePlay`) que Kreate/RiPlay.
+**Conclusion**: no cambia la arquitectura (sigue siendo "link o MediaStore"),
+solo afloja el filtro de la biblioteca. NO se migro. Ya esta en
+`KREATE_NOMBRES` por si lo instala.
+
+## RESPALDO GITHUB: el token del entorno NO ESCRIBE (29/11)
+`LeandroViv/Bot` es **PUBLICO**. El `GITHUB_TOKEN` del entorno es de una
+**GitHub App** (`x-oauth-client-id`, sin scopes OAuth): LEE todo, pero al
+escribir da **403 "Resource not accessible by integration"** aunque
+`permissions.push` diga `true`. Git ademas exige `https://x-access-token:<tok>@`
+(con el token pelado da 403 "Permission denied").
+Falta: Contents = Read and write en la App (o un PAT clasico con `repo`).
+`guardar_github.sh` ya: usa `x-access-token`, no miente con PIPESTATUS y
+ABORTA si queda alguna credencial en la copia.
+**TRAMPA GRAVE**: `tgbot/token.txt` y `tgbot/token_msg.txt` (tokens REALES del
+bot) estaban VERSIONADOS. Se sacaron del indice y se agregaron a `.gitignore`.
+Si alguna vez se empujo a un repo publico, HAY QUE ROTAR esos tokens.
