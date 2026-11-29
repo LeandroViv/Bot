@@ -25,10 +25,12 @@ NOMINATIM = "https://nominatim.openstreetmap.org/search"
 OSRM = "https://router.project-osrm.org/route/v1"
 # Espejos de Overpass, en orden de confiabilidad MEDIDA (29/11): mail.ru
 # responde en <1 s y tiene CABA; api.de da 502; kumi queda colgado.
+# SOLO el que funciona (29/11, medido): `overpass-api.de` da **Connection
+# refused** y `kumi.systems` hace **timeout SIEMPRE**. Tenerlos en la lista
+# costaba 2 timeouts por consulta (~40 s) y era la causa de que el mapa
+# "colgara buscando transporte".
 OVERPASS_MIRRORES = (
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
 )
 UA = "vera-asistente-personal/1.0 (uso propio)"
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memoria")
@@ -55,13 +57,27 @@ def _get(url, timeout=12):
 
 
 def _cache_leer(clave):
+    """Lee del cache. Devuelve None si no esta.
+
+    OJO (29/11): antes solo leia el ARCHIVO si `_mem` estaba vacio. Una vez
+    cargado en memoria, **nunca volvia a mirar el archivo** -> lo que otro
+    proceso (o el hilo de trazado) acababa de guardar NO se veia, y cada pedido
+    volvia a consultar Overpass (20 s). Ahora, si la clave no esta en memoria,
+    se relee el archivo (es chico: unas miles de lineas).
+    """
+    if clave in _mem:
+        return _mem[clave]
     try:
-        if not _mem:
-            for l in open(CACHE, encoding="utf-8"):
-                if l.strip():
+        with open(CACHE, encoding="utf-8") as _f:
+            for l in _f:
+                if not l.strip():
+                    continue
+                try:
                     d = json.loads(l)
-                    _mem[d.get("k")] = d.get("v")
-    except (OSError, ValueError):
+                except ValueError:
+                    continue
+                _mem[d.get("k")] = d.get("v")
+    except OSError:
         pass
     return _mem.get(clave)
 
@@ -923,38 +939,31 @@ def _paradas_overpass(lat, lon, radio, limite=10):
 
 
 def _overpass_post(consulta, timeout=25):
-    """POST a Overpass probando los espejos. Devuelve el JSON o None.
+    """POST a Overpass. Devuelve el JSON o None.
 
-    OJO (29/11): el espejo de mail.ru a veces responde en 0.4 s y a veces se
-    queda 20 s. Se corta con `timeout` y se pasa al siguiente: sin esto un
-    pedido de transporte podia tardar 78 s.
+    OJO (29/11): se probaban 3 espejos en 2 vueltas. Pero `overpass-api.de`
+    devuelve **Connection refused** y `kumi.systems` **siempre** hace timeout
+    (medido en el log): esperar a esos dos costaba 2x timeout POR CONSULTA.
+    Ahora se usa SOLO el espejo que funciona (mail.ru) y como mucho se
+    reintenta UNA vez. Si falla, se devuelve None rapido: el que llama decide.
     """
     import urllib.parse as _up
     import urllib.request as _ur
-    # REINTENTOS (29/11): el espejo de mail.ru da 504 INTERMITENTE (medido:
-    # 2 de 3 andan). Sin reintentar, una consulta que falla devuelve vacio y
-    # el mapa muestra UNA linea de las dos, o ninguna: "me tira las lineas sin
-    # decirme que recorrido". Se hacen 2 vueltas completas por los espejos.
-    import time as _tm
-    for _vuelta in range(2):
-        for _u in OVERPASS_MIRRORES:
-            try:
-                _datos = _up.urlencode({"data": consulta}).encode()
-                _req = _ur.Request(_u, data=_datos)
-                _req.add_header("User-Agent", UA)
-                _req.add_header("Content-Type",
-                                "application/x-www-form-urlencoded")
-                with _ur.urlopen(_req, timeout=timeout) as _resp:
-                    _txt = _resp.read().decode("utf-8", "replace") or "{}"
-                    _d = json.loads(_txt)
-                    # Un 200 con lista VACIA puede ser "no hay datos" o un
-                    # espejo que no tiene esa zona: se acepta (es valido).
-                    return _d
-            except Exception as exc:  # noqa: BLE001
-                print("  [mapas] overpass fallo v%d (%s): %r"
-                      % (_vuelta + 1, _u[:30], exc))
-        if _vuelta == 0:
-            _tm.sleep(2)
+    for _u in OVERPASS_MIRRORES:
+        try:
+            _datos = _up.urlencode({"data": consulta}).encode()
+            _req = _ur.Request(_u, data=_datos)
+            _req.add_header("User-Agent", UA)
+            _req.add_header("Content-Type", "application/x-www-form-urlencoded")
+            with _ur.urlopen(_req, timeout=timeout) as _resp:
+                _txt = _resp.read().decode("utf-8", "replace") or "{}"
+                return json.loads(_txt)
+        except Exception as exc:  # noqa: BLE001
+            print("  [mapas] overpass fallo (%s): %r" % (_u[:34], exc))
+            # Si es un error de CONEXION (no timeout), no vale la pena
+            # insistir con el mismo espejo.
+            if "refused" in str(exc).lower():
+                continue
     return None
 
 
@@ -980,7 +989,32 @@ def _lineas_de_relacion(tags):
     return _m.group(1) if _m else ""
 
 
-def lineas_directas(origen, destino, radio_m=700, limite=6):
+_REFRESCANDO = set()
+
+
+def _refrescando(clave):
+    return clave in _REFRESCANDO
+
+
+def _refrescar_atras(clave, ola, olo, dla, dlo, radio_m):
+    """Recalcula en segundo plano y actualiza el cache. No bloquea."""
+    import threading as _th
+    _REFRESCANDO.add(clave)
+
+    def _tarea():
+        try:
+            lineas_directas({"lat": ola, "lon": olo},
+                            {"lat": dla, "lon": dlo},
+                            radio_m=radio_m, _forzar=True)
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            _REFRESCANDO.discard(clave)
+
+    _th.Thread(target=_tarea, daemon=True).start()
+
+
+def lineas_directas(origen, destino, radio_m=700, limite=6, _forzar=False):
     """QUE COLECTIVO/SUBTE TE LLEVA de origen a destino, SIN transbordo.
 
     Pedido de Leandro (29/11): *"el mapa me dice cuanto demora en colectivo pero
@@ -998,10 +1032,30 @@ def lineas_directas(origen, destino, radio_m=700, limite=6):
         _dla, _dlo = float(destino["lat"]), float(destino["lon"])
     except (KeyError, TypeError, ValueError):
         return []
-    _ck = ("directas:%d:%.4f,%.4f->%.4f,%.4f"
-           % (radio_m, _ola, _olo, _dla, _dlo))
-    _c = _cache_leer(_ck)
-    if _c is not None:
+    # CLAVE POR ZONA, NO POR PUNTO EXACTO (29/11): con 4 decimales (~11 m),
+    # moverse 20 m invalidaba el cache y habia que esperar Overpass de nuevo.
+    # Con 3 decimales (~110 m) la misma esquina reusa el resultado.
+    # OJO: hay que redondear ANTES de armar la clave; si se formatea el float
+    # original con %.3f, dos puntos distintos de la misma zona dan claves
+    # distintas igual (el formato no agrupa, solo recorta el texto).
+    _zo = (round(_ola, 3), round(_olo, 3))
+    _zd = (round(_dla, 3), round(_dlo, 3))
+    _ck = ("directas:%d:%.3f,%.3f->%.3f,%.3f"
+           % (radio_m, _zo[0], _zo[1], _zd[0], _zd[1]))
+    _c = None if _forzar else _cache_leer(_ck)
+    # OJO (29/11): el cache guarda una LISTA de lineas, y la marca de "vacio"
+    # es un DICT. Hay que distinguirlos: `_c.get(...)` sobre una lista tira
+    # AttributeError y rompia TODAS las consultas con cache.
+    if isinstance(_c, dict) and _c.get("_vacio_hasta"):
+        if time.time() < _c["_vacio_hasta"]:
+            return []
+        _c = None
+    if isinstance(_c, list) and _c:
+        # STALE-WHILE-REVALIDATE (29/11): Overpass tarda 6-20 s por consulta y
+        # a veces 40. Si YA hay un resultado para esta zona, se devuelve AL
+        # INSTANTE y se refresca atras. Asi el mapa responde siempre rapido.
+        if not _refrescando(_ck):
+            _refrescar_atras(_ck, _ola, _olo, _dla, _dlo, radio_m)
         return _c
     # El radio va en metros. Un `around` de 700 m cubre "la parada de la esquina"
     # sin agarrar lineas de otro barrio.
@@ -1013,56 +1067,68 @@ def lineas_directas(origen, destino, radio_m=700, limite=6):
     # (2) se filtra en PYTHON por las que tambien pasan cerca del DESTINO.
     # Para (2) alcanza con mirar los nodos de parada de esas relaciones, que
     # ya vienen en la misma respuesta.
+    # PASO 1 (liviano): SOLO las lineas que pasan por las paradas del origen.
+    # Medido (29/11): `out tags` = 76 KB en 5 s; con `out body` + los nodos
+    # costaba 5 MB y 11 s. La diferencia es lo que hacia lento el mapa.
+    # BBOX en vez de `around` (29/11): medido 5-8 s y 14 KB contra 10 s y 76 KB.
+    # El bbox es un cuadrado que contiene el circulo del radio.
+    _dlat = radio_m / 111000.0
+    _dlon = radio_m / (111000.0 * max(0.2, __import__("math").cos(
+        _ola * 0.0174533)))
     _q = (
-        "[out:json][timeout:18];"
+        "[out:json][timeout:15];"
         "(nwr[public_transport~\"stop_position|platform|station\"]"
-        "(around:%d,%.6f,%.6f);"
-        " node[highway=bus_stop](around:%d,%.6f,%.6f);)->.po;"
+        "(%.6f,%.6f,%.6f,%.6f);"
+        " node[highway=bus_stop](%.6f,%.6f,%.6f,%.6f);)->.po;"
         "rel(bn.po)[route~\"^(bus|tram|subway|train|light_rail)$\"]->.r;"
-        # SIN LA GEOMETRIA DE LOS WAYS (29/11): con `out geom` Overpass
-        # devolvia 18 MB y tardaba 20-70 s o daba 504. Con `out body` +
-        # las coordenadas de los nodos aparte son 5 s y 6 MB, y alcanza
-        # para saber si la linea tambien pasa cerca del destino.
-        ".r out body;"
-        "node(r.r);"
-        "out skel;"
-    ) % (radio_m, _ola, _olo, radio_m, _ola, _olo)
+        ".r out tags;"
+    ) % (_ola - _dlat, _olo - _dlon, _ola + _dlat, _olo + _dlon,
+         _ola - _dlat, _olo - _dlon, _ola + _dlat, _olo + _dlon)
     # TOPE DURO de 25 s: si el espejo esta lento, se devuelve vacio y el texto
     # dice las lineas de la parada (mejor eso que 2 minutos de espera).
-    d = _con_limite(lambda: _overpass_post(_q, timeout=22), 25, None)
+    # Tope interno 10 s (antes 25): el endpoint espera a este hilo,
+    # asi que este numero manda. Con 25 el endpoint tardaba 20 s.
+    d = _con_limite(lambda: _overpass_post(_q, timeout=8), 10, None)
     if d is None:
         return []
     _orden_tipo = {"subway": 0, "light_rail": 1, "train": 2, "tram": 3, "bus": 4}
     out, vistos = [], set()
-    # 1) INDICE id -> coordenada (los nodos vienen aparte, con `out skel`)
-    _coord = {}
-    for el in (d.get("elements") or []):
-        if el.get("type") == "node" and el.get("lat") is not None:
-            _coord[el["id"]] = (el["lat"], el["lon"])
-    # 2) Cada RELACION es una LINEA: se mira si alguna de sus paradas cae
-    #    cerca del destino, usando el indice de coordenadas.
-    for el in (d.get("elements") or []):
-        if el.get("type") != "relation":
-            continue
+    _rels = [el for el in (d.get("elements") or [])
+             if el.get("type") == "relation"]
+    # PASO 2: ¿cuales de esas lineas pasan tambien cerca del DESTINO?
+    # Se pide UNA sola vez, solo para las relaciones del paso 1 y solo sus
+    # paradas (coordenadas, sin geometria ni tags): es liviano.
+    _cerca_ids = set()
+    if _rels:
+        # TOPE DE RELACIONES: con 100+ relaciones esta consulta sola tarda 10 s.
+        # Se mandan como maximo 40 (las primeras, que ya vienen ordenadas por
+        # tipo: subte/tren antes que colectivo). Las que quedan afuera NO se
+        # descartan: se muestran igual (mejor una de mas que ninguna).
+        _ids_rel = [r["id"] for r in _rels if r.get("id")][:40]
+        if _ids_rel:
+            _dlat2 = radio_m / 111000.0
+            _dlon2 = radio_m / (111000.0 * max(0.2, __import__("math").cos(
+                _dla * 0.0174533)))
+            _q2 = ("[out:json][timeout:12];"
+                   "rel(id:%s)->.r;"
+                   "node(r.r)(%.6f,%.6f,%.6f,%.6f);"
+                   "out ids;"
+                   % (",".join(str(i) for i in _ids_rel),
+                      _dla - _dlat2, _dlo - _dlon2,
+                      _dla + _dlat2, _dlo + _dlon2))
+            _d2 = _con_limite(lambda: _overpass_post(_q2, timeout=6), 7, None)
+            for _e in ((_d2 or {}).get("elements") or []):
+                if _e.get("type") == "relation" and _e.get("id"):
+                    _cerca_ids.add(_e["id"])
+    for el in _rels:
         t = el.get("tags") or {}
         _num = _lineas_de_relacion(t)
         if not _num:
             continue
-        _cerca_dest = False
-        for _m in (el.get("members") or []):
-            if _m.get("type") != "node":
-                continue
-            if _m.get("role") not in ("stop", "stop_entry_only", "platform",
-                                      "platform_entry_only"):
-                continue
-            _c = _coord.get(_m.get("ref"))
-            if not _c:
-                continue
-            if _dist_m({"lat": _dla, "lon": _dlo},
-                       {"lat": _c[0], "lon": _c[1]}) <= radio_m:
-                _cerca_dest = True
-                break
-        if not _cerca_dest:
+        # Si el paso 2 funciono, se exige que la linea llegue al destino.
+        # Si fallo (None), NO se descarta: mejor mostrar la linea de mas que
+        # decir "no hay ninguna" cuando el servidor no contesto.
+        if _cerca_ids and len(_rels) <= 40 and el.get("id") not in _cerca_ids:
             continue
         _tipo = (t.get("route") or "bus").lower()
         # La misma linea suele venir en los DOS sentidos (ida y vuelta): se
@@ -1083,10 +1149,11 @@ def lineas_directas(origen, destino, radio_m=700, limite=6):
     out.sort(key=lambda x: (_orden_tipo.get(x["tipo"], 9),
                             int(x["linea"]) if x["linea"].isdigit() else 999))
     out = out[:limite]
-    # NO se cachea VACIO (29/11): un 504 transitorio de Overpass dejaba
-    # cacheado "no hay lineas" para ese par de puntos PARA SIEMPRE.
-    if out:
-        _cache_guardar(_ck, out)
+    # El VACIO se guarda con VENCIMIENTO CORTO (29/11): antes no se guardaba
+    # nunca, asi que cada pedido volvia a golpear a Overpass (19 s) y el mapa
+    # parecia colgado. Ahora se guarda 3 minutos: si fue un 504 pasajero, se
+    # recupera solo; si de verdad no hay lineas, no se martilla el servidor.
+    _cache_guardar(_ck, out if out else {"_vacio_hasta": time.time() + 180})
     return out
 
 

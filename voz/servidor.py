@@ -5188,26 +5188,65 @@ class Handler(BaseHTTPRequestHandler):
                         # (lo que el usuario pidio) y despues las alternativas,
                         # que las usan. Antes estaba al reves y el endpoint
                         # tiraba "cannot access local variable '_dirs'".
-                        _dirs = (_mpt._con_limite(
-                            lambda: _mpt.lineas_directas(_o3, _d3), 18, [])
-                            if _d3 else [])
-                        _cerca = (_mpt._con_limite(
-                            lambda: _mpt.lineas_en_paradas(_o3), 10, [])
-                            if not _dirs else [])
+                        # PRESUPUESTO DEL ENDPOINT (29/11): medido 41 s con
+                        # Overpass saturado -> el mapa se quedaba "buscando".
+                        # 12 s de tope: contesta con lo que tenga y el mapa
+                        # reintenta solo (los recorridos van en otro hilo).
+                        # 8 s es el techo: el mapa tiene que contestar YA.
+                        # Si Overpass esta lento, se muestran los tiempos y el
+                        # mapa reintenta (el endpoint se llama solo).
+                        _t_ini = __import__("time").time()
+                        _TOT = 8.0
+
+                        def _resta(_min=3.0):
+                            """Segundos que quedan del presupuesto.
+
+                            OJO (29/11): devolvia `max(_min, ...)`, o sea un
+                            MINIMO de 3 s por llamada. Con 4 llamadas eran 12 s
+                            garantizados AUNQUE ya se hubiera pasado del total
+                            -> el tope de 8 s no se respetaba nunca.
+                            Ahora devuelve lo que queda (0 si se agoto) y el
+                            que llama decide: si es 0, NO se hace la consulta.
+                            """
+                            _q = _TOT - (__import__("time").time() - _t_ini)
+                            return max(0.0, _q)
+
+                        _dbg_t = __import__("time").time()
+                        _dirs = []
+                        if _d3 and _resta() > 2:
+                            _dirs = _mpt._con_limite(
+                                lambda: _mpt.lineas_directas(_o3, _d3),
+                                _resta(), []) or []
+                        # Las paradas solo si sobra tiempo Y no hay lineas
+                        # directas (si hay directas, son relleno).
+                        _cerca = []
+                        if not _dirs and _resta(0) > 3:
+                            _cerca = _mpt._con_limite(
+                                lambda: _mpt.lineas_en_paradas(_o3),
+                                _resta(3), []) or []
+                        print("  [DBG] dirs+paradas: %.1fs" % (__import__("time").time()-_dbg_t))
                         _alts = []
                         if _d3:
                             # Se le pasa TODO lo ya calculado (lineas, tiempos
                             # y transito): cada consulta repetida se sumaba al
                             # cuelgue.
+                            # Tiempos y transito son de las consultas MAS
+                            # rapidas (1 s): van primero si hay lugar.
                             _tt_a = _mpt._con_limite(
                                 lambda: _mpt.tiempos_transporte(_o3, _d3),
-                                8, {})
+                                min(5, _resta()), {})
                             _tr_a = _mpt._con_limite(
-                                lambda: _mpt.transito(_o3, _d3), 6, {})
+                                lambda: _mpt.transito(_o3, _d3),
+                                min(4, _resta()), {})
                             _alts = _mpt.alternativas(
                                 _o3, _d3, _txt_t, _directas=_dirs,
                                 _tt=_tt_a, _tr=_tr_a) or []
-                        _lin = _mpt.lineas_transporte(_o3)
+                        print("  [DBG] alts: %.1fs (total %.1fs)" % (__import__("time").time()-_dbg_t, __import__("time").time()-_t_ini))
+                        _lin = {}
+                        if _resta() > 2:
+                            _lin = _mpt._con_limite(
+                                lambda: _mpt.lineas_transporte(_o3),
+                                _resta(), {}) or {}
                         _tr = _tr_a if _d3 else {}
                         # LOS RECORRIDOS (29/11). Antes se trazaba SOLO el de
                         # la primera linea que andaba (`break`) y el mapa

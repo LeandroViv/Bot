@@ -1,86 +1,64 @@
 [
  {
   "archivo": "oido_perfil.bin",
-  "dur": 7.38,
-  "db": -28.5,
+  "dur": 0.48,
+  "db": -51.9,
   "ritmo_palabras_seg": 0.0,
   "ritmo_silabas_seg": 0.0,
   "silabas": 0,
   "armonicos_hz": [
-   653,
-   654,
-   655,
-   657,
-   658,
-   659,
-   662,
-   737
+   100,
+   102,
+   479,
+   495,
+   502,
+   504,
+   506,
+   510
   ],
   "silabas_perfil": [],
   "palabras_perfil": [],
-  "f0": 228.6,
+  "f0": 250.0,
   "intencion": "afirmacion"
  },
  {
   "archivo": "oido_perfil.bin",
-  "dur": 3.96,
-  "db": -24.8,
+  "dur": 0.48,
+  "db": -44.5,
   "ritmo_palabras_seg": 0.0,
   "ritmo_silabas_seg": 0.0,
   "silabas": 0,
   "armonicos_hz": [
-   86,
-   87,
-   572,
-   573,
-   577,
-   578,
-   579,
-   580
+   260,
+   262,
+   264,
+   439,
+   441,
+   443,
+   445,
+   447
   ],
   "silabas_perfil": [],
   "palabras_perfil": [],
-  "f0": 296.3,
+  "f0": 285.7,
   "intencion": "afirmacion"
  },
  {
   "archivo": "oido_perfil.bin",
-  "dur": 2.64,
+  "dur": 4.86,
   "db": -40.7,
   "ritmo_palabras_seg": 0.0,
   "ritmo_silabas_seg": 0.0,
   "silabas": 0,
   "armonicos_hz": [
-   65,
-   66,
-   74,
-   77,
-   79,
-   81,
-   82,
-   83
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 87.4,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 16.02,
-  "db": -57.0,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   109,
-   110,
-   111,
-   112,
-   462,
-   464,
-   465,
-   466
+   804,
+   816,
+   817,
+   818,
+   819,
+   820,
+   821,
+   822
   ],
   "silabas_perfil": [],
   "palabras_perfil": [],
@@ -89,286 +67,525 @@
  },
  {
   "archivo": "oido_perfil.bin",
-  "dur": 22.86,
-  "db": -50.1,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
+  "dur": 2.28,
+  "db": -35.4,
+  "ritmo_palabras_seg": 5.7,
+  "ritmo_silabas_seg": 9.65,
+  "silabas": 22,
   "armonicos_hz": [
-   65,
-   66,
-   70,
-   74,
-   75,
-   77,
-   81,
-   82
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 82.9,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 0.9,
-  "db": -58.4,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   94,
-   95,
-   96,
-   97,
-   98,
-   100,
-   102,
-   111
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 77.7,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 2.82,
-  "db": -40.3,
-  "ritmo_palabras_seg": 2.13,
-  "ritmo_silabas_seg": 4.96,
-  "silabas": 14,
-  "armonicos_hz": [
-   307,
-   308,
-   309,
-   310,
-   311,
-   312,
-   313,
-   314
+   532,
+   534,
+   535,
+   536,
+   538,
+   541,
+   542,
+   543
   ],
   "silabas_perfil": [
    {
-    "silaba": "en",
-    "db": -77.5,
-    "dur_ms": 188.0,
-    "f0": 77.7
+    "silaba": "el",
+    "db": -25.3,
+    "dur_ms": 126.6,
+    "f0": 296.3
    },
    {
-    "silaba": "ca",
-    "db": -75.2,
-    "dur_ms": 188.0,
-    "f0": 107.4
-   },
-   {
-    "silaba": "ste",
-    "db": -80.0,
-    "dur_ms": 188.0,
-    "f0": 74.8
-   },
-   {
-    "silaba": "lla",
-    "db": -82.0,
-    "dur_ms": 188.0,
+    "silaba": "usu",
+    "db": -32.0,
+    "dur_ms": 126.6,
     "f0": 152.4
    },
    {
-    "silaba": "no",
-    "db": -77.1,
-    "dur_ms": 188.0,
-    "f0": 121.2
+    "silaba": "a",
+    "db": -33.2,
+    "dur_ms": 126.6,
+    "f0": 285.7
    },
    {
     "silaba": "rio",
-    "db": -29.4,
-    "dur_ms": 188.0,
+    "db": -35.8,
+    "dur_ms": 126.6,
+    "f0": 123.1
+   },
+   {
+    "silaba": "di",
+    "db": -32.0,
+    "dur_ms": 126.6,
+    "f0": 271.2
+   },
+   {
+    "silaba": "ce",
+    "db": -37.7,
+    "dur_ms": 126.6,
+    "f0": 67.5
+   },
+   {
+    "silaba": "co",
+    "db": -51.7,
+    "dur_ms": 126.6,
+    "f0": 266.7
+   },
+   {
+    "silaba": "sas",
+    "db": -58.0,
+    "dur_ms": 126.6,
     "f0": 320.0
    },
    {
-    "silaba": "pla",
-    "db": -37.3,
-    "dur_ms": 188.0,
-    "f0": 320.0
+    "silaba": "co",
+    "db": -56.5,
+    "dur_ms": 126.6,
+    "f0": 296.3
    },
    {
-    "silaba": "te",
-    "db": -49.7,
-    "dur_ms": 188.0,
-    "f0": 150.9
+    "silaba": "mo",
+    "db": -57.5,
+    "dur_ms": 126.6,
+    "f0": 219.2
    },
    {
-    "silaba": "nse",
-    "db": -41.6,
-    "dur_ms": 188.0,
-    "f0": 400.0
+    "silaba": "qe",
+    "db": -66.7,
+    "dur_ms": 126.6,
+    "f0": 64.3
    },
    {
-    "silaba": "de",
-    "db": -55.3,
-    "dur_ms": 188.0,
-    "f0": 340.4
+    "silaba": "onda",
+    "db": -67.4,
+    "dur_ms": 126.6,
+    "f0": 121.2
    },
    {
-    "silaba": "bu",
-    "db": -54.2,
-    "dur_ms": 188.0,
-    "f0": 400.0
+    "silaba": "qe",
+    "db": -68.5,
+    "dur_ms": 126.6,
+    "f0": 129.0
    },
    {
-    "silaba": "e",
-    "db": -63.4,
-    "dur_ms": 188.0,
-    "f0": 85.6
+    "silaba": "onda",
+    "db": -67.2,
+    "dur_ms": 126.6,
+    "f0": 129.0
    },
    {
-    "silaba": "nos",
-    "db": -62.8,
-    "dur_ms": 188.0,
-    "f0": 222.2
+    "silaba": "qe",
+    "db": -68.4,
+    "dur_ms": 126.6,
+    "f0": 235.3
    },
    {
-    "silaba": "ai",
-    "db": -66.6,
-    "dur_ms": 188.0,
-    "f0": 87.9
+    "silaba": "onda",
+    "db": -69.5,
+    "dur_ms": 126.6,
+    "f0": 116.8
    },
    {
-    "silaba": "res",
-    "db": -68.7,
-    "dur_ms": 188.0,
-    "f0": 87.0
+    "silaba": "qe",
+    "db": -66.4,
+    "dur_ms": 126.6,
+    "f0": 129.0
+   },
+   {
+    "silaba": "onda",
+    "db": -68.2,
+    "dur_ms": 127.4,
+    "f0": 129.0
    }
   ],
   "palabras_perfil": [
    {
-    "palabra": "en",
-    "db": -76.8,
-    "dur_ms": 470.0,
+    "palabra": "el",
+    "db": -26.3,
+    "dur_ms": 175.4,
     "sils": 1,
-    "f0": 177.8
+    "f0": 296.3
    },
    {
-    "palabra": "castellano",
-    "db": -79.0,
-    "dur_ms": 470.0,
-    "sils": 4,
-    "f0": 76.2
+    "palabra": "usuario",
+    "db": -32.6,
+    "dur_ms": 175.4,
+    "sils": 3,
+    "f0": 296.3
    },
    {
-    "palabra": "rioplatense",
-    "db": -32.8,
-    "dur_ms": 470.0,
-    "sils": 4,
-    "f0": 320.0
+    "palabra": "dice",
+    "db": -35.6,
+    "dur_ms": 175.4,
+    "sils": 2,
+    "f0": 100.6
    },
    {
-    "palabra": "de",
-    "db": -45.0,
-    "dur_ms": 470.0,
+    "palabra": "cosas",
+    "db": -33.0,
+    "dur_ms": 175.4,
+    "sils": 2,
+    "f0": 271.2
+   },
+   {
+    "palabra": "como",
+    "db": -43.4,
+    "dur_ms": 175.4,
+    "sils": 2,
+    "f0": 105.3
+   },
+   {
+    "palabra": "qué",
+    "db": -57.5,
+    "dur_ms": 175.4,
     "sils": 1,
-    "f0": 400.0
+    "f0": 313.7
    },
    {
-    "palabra": "buenos",
-    "db": -57.6,
-    "dur_ms": 470.0,
+    "palabra": "onda",
+    "db": -56.2,
+    "dur_ms": 175.4,
     "sils": 2,
-    "f0": 400.0
+    "f0": 148.1
    },
    {
-    "palabra": "aires",
-    "db": -65.1,
-    "dur_ms": 470.0,
+    "palabra": "qué",
+    "db": -66.2,
+    "dur_ms": 175.4,
+    "sils": 1,
+    "f0": 111.9
+   },
+   {
+    "palabra": "onda",
+    "db": -67.7,
+    "dur_ms": 175.4,
     "sils": 2,
-    "f0": 89.9
+    "f0": 118.5
+   },
+   {
+    "palabra": "qué",
+    "db": -67.8,
+    "dur_ms": 175.4,
+    "sils": 1,
+    "f0": 129.0
+   },
+   {
+    "palabra": "onda",
+    "db": -68.3,
+    "dur_ms": 175.4,
+    "sils": 2,
+    "f0": 117.6
+   },
+   {
+    "palabra": "qué",
+    "db": -67.1,
+    "dur_ms": 175.4,
+    "sils": 1,
+    "f0": 116.8
+   },
+   {
+    "palabra": "onda",
+    "db": -68.4,
+    "dur_ms": 175.5,
+    "sils": 2,
+    "f0": 129.0
    }
   ],
-  "f0": 320.0,
+  "f0": 285.7,
+  "intencion": "pregunta"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 4.2,
+  "db": -50.3,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   85,
+   90,
+   100,
+   105,
+   119,
+   120,
+   129,
+   130
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 67.2,
   "intencion": "afirmacion"
  },
  {
   "archivo": "oido_perfil.bin",
-  "dur": 1.74,
+  "dur": 2.52,
+  "db": -28.4,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   143,
+   144,
+   145,
+   146,
+   147,
+   148,
+   196,
+   197
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 158.4,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 2.64,
+  "db": -44.4,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   71,
+   136,
+   137,
+   138,
+   139,
+   140,
+   141,
+   142
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 152.4,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 2.4,
+  "db": -36.2,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   265,
+   266,
+   267,
+   268,
+   269,
+   270,
+   271,
+   272
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 69.6,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 13.98,
+  "db": -35.8,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   71,
+   154,
+   155,
+   156,
+   157,
+   158,
+   159,
+   160
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 76.2,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 4.02,
+  "db": -21.8,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   74,
+   75,
+   4505,
+   5447,
+   6625,
+   6727,
+   6777,
+   6778
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 118.5,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 7.92,
   "db": -35.4,
   "ritmo_palabras_seg": 0.0,
   "ritmo_silabas_seg": 0.0,
   "silabas": 0,
   "armonicos_hz": [
-   100,
-   365,
-   390,
-   395,
-   424,
-   432,
-   437,
-   439
+   75,
+   132,
+   134,
+   137,
+   139,
+   141,
+   3579,
+   3669
   ],
   "silabas_perfil": [],
   "palabras_perfil": [],
-  "f0": 228.6,
+  "f0": 66.4,
   "intencion": "afirmacion"
  },
  {
   "archivo": "oido_perfil.bin",
-  "dur": 2.1,
-  "db": -47.7,
+  "dur": 3.18,
+  "db": -41.7,
   "ritmo_palabras_seg": 0.0,
   "ritmo_silabas_seg": 0.0,
   "silabas": 0,
   "armonicos_hz": [
-   100,
-   120,
    132,
    133,
+   134,
    135,
-   140,
-   142,
-   160
+   136,
+   137,
+   138,
+   139
   ],
   "silabas_perfil": [],
   "palabras_perfil": [],
-  "f0": 225.4,
+  "f0": 150.9,
   "intencion": "afirmacion"
  },
  {
   "archivo": "oido_perfil.bin",
-  "dur": 4.26,
-  "db": -51.7,
+  "dur": 8.52,
+  "db": -26.7,
   "ritmo_palabras_seg": 0.0,
   "ritmo_silabas_seg": 0.0,
   "silabas": 0,
   "armonicos_hz": [
-   100,
-   142,
-   199,
-   200,
-   4296,
-   4298,
-   4299,
-   4300
+   147,
+   148,
+   547,
+   752,
+   754,
+   758,
+   759,
+   760
   ],
   "silabas_perfil": [],
   "palabras_perfil": [],
-  "f0": 390.2,
+  "f0": 133.3,
   "intencion": "afirmacion"
  },
  {
   "archivo": "oido_perfil.bin",
-  "dur": 1.68,
-  "db": -49.0,
+  "dur": 6.72,
+  "db": -36.8,
   "ritmo_palabras_seg": 0.0,
   "ritmo_silabas_seg": 0.0,
   "silabas": 0,
   "armonicos_hz": [
-   99,
-   100,
-   198,
-   200,
-   422,
-   659,
-   660,
-   665
+   208,
+   209,
+   210,
+   211,
+   212,
+   213,
+   302,
+   303
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 103.2,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 23.58,
+  "db": -32.5,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   95,
+   96,
+   97,
+   98
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 117.6,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 2.52,
+  "db": -28.2,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   82,
+   83,
+   84,
+   85,
+   86,
+   87,
+   88,
+   90
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 87.0,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 2.7,
+  "db": -37.3,
+  "ritmo_palabras_seg": 0.37,
+  "ritmo_silabas_seg": 0.74,
+  "silabas": 2,
+  "armonicos_hz": [
+   68,
+   69,
+   70,
+   72,
+   73,
+   74,
+   75,
+   76
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 80.8,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 1.86,
+  "db": -34.5,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   434,
+   435,
+   436,
+   437,
+   438,
+   439,
+   440,
+   441
   ],
   "silabas_perfil": [],
   "palabras_perfil": [],
@@ -377,442 +594,46 @@
  },
  {
   "archivo": "oido_perfil.bin",
-  "dur": 1.62,
-  "db": -55.4,
+  "dur": 2.7,
+  "db": -40.7,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   7017,
+   7018,
+   7019,
+   7118,
+   7119,
+   7134,
+   7135,
+   7136
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 275.9,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 4.32,
+  "db": -39.2,
   "ritmo_palabras_seg": 0.0,
   "ritmo_silabas_seg": 0.0,
   "silabas": 0,
   "armonicos_hz": [
    85,
-   86,
-   95,
-   100,
-   129,
-   130,
-   135,
-   136
+   426,
+   427,
+   431,
+   432,
+   433,
+   434,
+   438
   ],
   "silabas_perfil": [],
   "palabras_perfil": [],
-  "f0": 69.9,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 3.0,
-  "db": -27.9,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   110,
-   111,
-   112,
-   113,
-   114,
-   115,
-   116,
-   117
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 134.5,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 1.68,
-  "db": -43.3,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   1538,
-   1539,
-   1996,
-   1997,
-   1998,
-   1999,
-   2000,
-   2001
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 400.0,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 4.62,
-  "db": -22.3,
-  "ritmo_palabras_seg": 2.38,
-  "ritmo_silabas_seg": 4.11,
-  "silabas": 19,
-  "armonicos_hz": [
-   94,
-   95,
-   101,
-   102,
-   105,
-   106,
-   107,
-   108
-  ],
-  "silabas_perfil": [
-   {
-    "silaba": "el",
-    "db": -60.9,
-    "dur_ms": 288.8,
-    "f0": 137.9
-   },
-   {
-    "silaba": "usu",
-    "db": -34.9,
-    "dur_ms": 288.8,
-    "f0": 186.0
-   },
-   {
-    "silaba": "a",
-    "db": -15.5,
-    "dur_ms": 288.8,
-    "f0": 79.2
-   },
-   {
-    "silaba": "rio",
-    "db": -15.0,
-    "dur_ms": 288.8,
-    "f0": 122.1
-   },
-   {
-    "silaba": "di",
-    "db": -21.3,
-    "dur_ms": 288.8,
-    "f0": 131.1
-   },
-   {
-    "silaba": "ce",
-    "db": -24.5,
-    "dur_ms": 288.8,
-    "f0": 400.0
-   },
-   {
-    "silaba": "co",
-    "db": -45.8,
-    "dur_ms": 288.8,
-    "f0": 96.4
-   },
-   {
-    "silaba": "sas",
-    "db": -55.2,
-    "dur_ms": 288.8,
-    "f0": 106.7
-   },
-   {
-    "silaba": "co",
-    "db": -55.9,
-    "dur_ms": 288.8,
-    "f0": 258.1
-   },
-   {
-    "silaba": "mo",
-    "db": -39.2,
-    "dur_ms": 288.8,
-    "f0": 301.9
-   },
-   {
-    "silaba": "qe",
-    "db": -16.4,
-    "dur_ms": 288.8,
-    "f0": 141.6
-   },
-   {
-    "silaba": "onda",
-    "db": -73.5,
-    "dur_ms": 288.8,
-    "f0": 222.2
-   },
-   {
-    "silaba": "qe",
-    "db": -66.9,
-    "dur_ms": 288.8,
-    "f0": 67.2
-   },
-   {
-    "silaba": "onda",
-    "db": -52.3,
-    "dur_ms": 288.8,
-    "f0": 179.8
-   },
-   {
-    "silaba": "qe",
-    "db": -69.6,
-    "dur_ms": 288.8,
-    "f0": 137.9
-   },
-   {
-    "silaba": "onda",
-    "db": -71.1,
-    "dur_ms": 288.8,
-    "f0": 144.1
-   }
-  ],
-  "palabras_perfil": [
-   {
-    "palabra": "el",
-    "db": -48.8,
-    "dur_ms": 420.0,
-    "sils": 1,
-    "f0": 400.0
-   },
-   {
-    "palabra": "usuario",
-    "db": -18.1,
-    "dur_ms": 420.0,
-    "sils": 3,
-    "f0": 79.2
-   },
-   {
-    "palabra": "dice",
-    "db": -15.3,
-    "dur_ms": 420.0,
-    "sils": 2,
-    "f0": 122.1
-   },
-   {
-    "palabra": "cosas",
-    "db": -24.2,
-    "dur_ms": 420.0,
-    "sils": 2,
-    "f0": 400.0
-   },
-   {
-    "palabra": "como",
-    "db": -44.0,
-    "dur_ms": 420.0,
-    "sils": 2,
-    "f0": 71.7
-   },
-   {
-    "palabra": "qué",
-    "db": -55.1,
-    "dur_ms": 420.0,
-    "sils": 1,
-    "f0": 258.1
-   },
-   {
-    "palabra": "onda",
-    "db": -19.1,
-    "dur_ms": 420.0,
-    "sils": 2,
-    "f0": 141.6
-   },
-   {
-    "palabra": "qué",
-    "db": -24.7,
-    "dur_ms": 420.0,
-    "sils": 1,
-    "f0": 92.0
-   },
-   {
-    "palabra": "onda",
-    "db": -67.8,
-    "dur_ms": 420.0,
-    "sils": 2,
-    "f0": 183.9
-   },
-   {
-    "palabra": "qué",
-    "db": -53.9,
-    "dur_ms": 420.0,
-    "sils": 1,
-    "f0": 179.8
-   },
-   {
-    "palabra": "onda",
-    "db": -71.3,
-    "dur_ms": 420.0,
-    "sils": 2,
-    "f0": 144.1
-   }
-  ],
-  "f0": 139.1,
-  "intencion": "pregunta"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 4.98,
-  "db": -45.1,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   2362,
-   2363,
-   2364,
-   2367,
-   2368,
-   2369,
-   2370,
-   2371
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 340.4,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 3.3,
-  "db": -22.0,
-  "ritmo_palabras_seg": 1.52,
-  "ritmo_silabas_seg": 1.52,
-  "silabas": 5,
-  "armonicos_hz": [
-   110,
-   111,
-   217,
-   218,
-   221,
-   222,
-   223,
-   224
-  ],
-  "silabas_perfil": [
-   {
-    "silaba": "no",
-    "db": -20.2,
-    "dur_ms": 660.0,
-    "f0": 152.4
-   },
-   {
-    "silaba": "no",
-    "db": -17.3,
-    "dur_ms": 660.0,
-    "f0": 111.1
-   },
-   {
-    "silaba": "no",
-    "db": -24.4,
-    "dur_ms": 660.0,
-    "f0": 82.5
-   },
-   {
-    "silaba": "no",
-    "db": -59.1,
-    "dur_ms": 660.0,
-    "f0": 390.2
-   },
-   {
-    "silaba": "no",
-    "db": -66.1,
-    "dur_ms": 660.0,
-    "f0": 188.2
-   }
-  ],
-  "palabras_perfil": [
-   {
-    "palabra": "no",
-    "db": -20.2,
-    "dur_ms": 660.0,
-    "sils": 1,
-    "f0": 152.4
-   },
-   {
-    "palabra": "no",
-    "db": -17.3,
-    "dur_ms": 660.0,
-    "sils": 1,
-    "f0": 111.1
-   },
-   {
-    "palabra": "no",
-    "db": -24.4,
-    "dur_ms": 660.0,
-    "sils": 1,
-    "f0": 82.5
-   },
-   {
-    "palabra": "no",
-    "db": -59.1,
-    "dur_ms": 660.0,
-    "sils": 1,
-    "f0": 390.2
-   },
-   {
-    "palabra": "no",
-    "db": -66.1,
-    "dur_ms": 660.0,
-    "sils": 1,
-    "f0": 188.2
-   }
-  ],
-  "f0": 111.9,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 5.46,
-  "db": -31.5,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   84,
-   85,
-   86,
-   91,
-   92,
-   99,
-   100,
-   101
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 93.0,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 5.76,
-  "db": -49.0,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   1030,
-   1031,
-   1043,
-   1044,
-   1045,
-   1057,
-   1058,
-   1064
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 363.6,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 9.18,
-  "db": -36.5,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   93,
-   94,
-   97,
-   98,
-   99,
-   100,
-   101,
-   136
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 108.8,
+  "f0": 372.1,
   "intencion": "afirmacion"
  }
 ]

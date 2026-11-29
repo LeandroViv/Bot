@@ -585,24 +585,12 @@ _btnUp.onclick = _volverNorte;
 const _barraG = document.getElementById('barra');
 _barraG.appendChild(_btnGi); _barraG.appendChild(_btnUp); _barraG.appendChild(_btnGd);
 
-// Gesto de dos dedos para girar (como Google Maps).
-let _rot0 = 0, _giro0 = 0;
-const _mapEl = document.getElementById('map');
-_mapEl.addEventListener('touchstart', (e) => {
-  if (e.touches.length === 2) {
-    const [a, b] = e.touches;
-    _rot0 = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) * 180 / Math.PI;
-    _giro0 = _giro;
-  }
-}, {passive: true});
-_mapEl.addEventListener('touchmove', (e) => {
-  if (e.touches.length === 2) {
-    const [a, b] = e.touches;
-    const ang = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) * 180 / Math.PI;
-    _giro = _giro0 + (ang - _rot0);
-    _giroAplicar();
-  }
-}, {passive: true});
+// GESTO DE DOS DEDOS: SE SACO EL GIRO (29/11).
+// Leandro: *"el zoom in y out hacen girar la pantalla, evitar eso"*.
+// La pinza se usa para ZOOM, y ademas el angulo entre los dos dedos cambia
+// unos grados sin querer al pellizcar -> el mapa giraba solo. Ahora la pinza
+// hace SOLO zoom (lo maneja Leaflet) y se gira unicamente con los botones
+// ⟲ / ⟳ de la barra.
 
 // ===== AUTOCOMPLETAR tipo Google =====
 // Pedido de Leandro: *"que el buscador despliegue resultados cuando escribo tipo

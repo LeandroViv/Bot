@@ -510,3 +510,38 @@
 - (Mi voz/palabra) Digo mas RAPIDO: 'qué', 'onda', 'no'
 - (Mi voz/palabra) Digo mas AGUDO: 'no' (184.9Hz), 'qué' (176.6Hz), 'onda' (156.5Hz)
 - (Mi voz/palabra) En afirmacion: volumen ~-31.1 dB, ritmo ~3.24 sil/seg, f0 ~215.9 Hz
+
+## 2026-11-29 21:01
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'qe', 'onda', 'rio'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'no', 'el'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'a', 'di', 'rio'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'mo' (260.5Hz), 'ce' (233.8Hz), 'co' (229.4Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'qe' (129.2Hz), 'onda' (148.9Hz)
+
+## 2026-11-29 21:01
+- (Mi voz/palabra) Digo mas FUERTE: 'usuario', 'dice', 'cosas'
+- (Mi voz/palabra) Digo mas RAPIDO: 'qué', 'onda', 'el'
+- (Mi voz/palabra) Digo mas AGUDO: 'el' (348.1Hz), 'cosas' (335.6Hz), 'usuario' (187.8Hz)
+- (Mi voz/palabra) En pregunta: volumen ~-28.9 dB, ritmo ~6.88 sil/seg, f0 ~212.4 Hz
+
+## 2026-11-29 21:01
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'qe', 'onda', 'el'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'a', 'rio', 'di'
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'rio' (122.6Hz), 'qe' (129.2Hz)
+
+## 2026-11-29 21:01
+- (Mi voz/palabra) En afirmacion: volumen ~-22.0 dB, ritmo ~1.52 sil/seg, f0 ~111.9 Hz
+
+## 2026-11-29 21:07
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'co', 'qe', 'onda'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'no', 'onda'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'no', 'co', 'qe'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'co' (281.5Hz), 'no' (184.9Hz), 'qe' (139.4Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'onda' (124.0Hz), 'qe' (139.4Hz)
+
+## 2026-11-29 21:07
+- (Mi voz/palabra) Digo mas AGUDO: 'no' (184.9Hz), 'qué' (167.8Hz), 'onda' (128.3Hz)
+- (Mi voz/palabra) En pregunta: volumen ~-35.4 dB, ritmo ~9.65 sil/seg, f0 ~285.7 Hz
+
+## 2026-11-29 21:08
+- (Mi voz/palabra) Digo mas AGUDO: 'qué' (167.8Hz), 'onda' (128.3Hz)
