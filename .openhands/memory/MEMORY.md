@@ -947,3 +947,22 @@ avisaba al llegar al punto (tarde). Ahora:
 `_navAvisado[idx]` evita repetir el aviso anticipado del mismo paso.
 **TRAMPA**: la frase ya trae la distancia ("y seguí 100 m"); agregar `p.dist`
 aparte daba **"seguí 100 m, 104 m"**. Se chequea con regex antes de agregarla.
+
+## RESPALDO: `guardar_github.sh` FUNCIONA (29/11)
+Leandro: *"Guarda contexto che. Tiene que estar la charla y los archivos
+seguros"*.
+**RIESGO REAL**: el repo **no tiene remote**. Si el sandbox se BORRA (no solo se
+recicla) se pierde todo. Reciclarse no lo borra (el repo queda), pero un borrado
+si.
+**`guardar_github.sh`** (reescrito): copia el repo a un temporal, **filtra
+secretos** y lo empuja a GitHub.
+- **TRAMPA GRANDE**: usaba `rsync`, que **NO esta instalado** en el sandbox
+  (`command not found`). La copia quedaba en **4 KB** sin avisar y se pusheaba
+  vacio. Ahora usa **`tar`** (siempre esta) y **aborta si la copia queda vacia**.
+- Excluye: `.git`, `__pycache__`, `*.pyc`, `ollama2` (**6.9 GB** de modelos),
+  `apk/*.AppImage` (**360 MB**), `riplay_ma/data`, `*.env`.
+- Borra `token*.txt`, `agente.key`, `.env*` y REDACTa claves que hayan quedado
+  escritas en codigo/docs (`nvapi-`, `sk-or-v1-`, tokens de Telegram). Si
+  despues del redactado todavia encuentra alguna, **ABORTA**.
+**MEDIDO**: 16 MB, 413 archivos, 0 binarios pesados, 0 claves.
+**USO**: `GH_TOKEN=... bash guardar_github.sh` (REPO y RAMA por entorno).
