@@ -2396,6 +2396,20 @@ async function _mapaChequear(){
 }
 setInterval(_mapaChequear, 3000);
 
+// REPORTAR LA UBICACION AL SERVIDOR: asi "llevame a X" por VOZ sabe de donde
+// salir, sin tener que tocar el mapa. Se manda al abrir y cada 2 minutos.
+if (navigator.geolocation) {
+  const _reportarUbi = () => {
+    navigator.geolocation.getCurrentPosition(p => {
+      fetch('/ubicacion?lat=' + p.coords.latitude + '&lon=' +
+            p.coords.longitude).catch(()=>{});
+      log('ubicacion reportada al servidor');
+    }, ()=>{}, {enableHighAccuracy: false, maximumAge: 120000, timeout: 20000});
+  };
+  setTimeout(_reportarUbi, 4000);
+  setInterval(_reportarUbi, 120000);
+}
+
 // AVISO CHIQUITO (una sola linea, no tapa la llamada) con el boton para abrir.
 function _mapaAviso(url, consulta){
   try{

@@ -708,3 +708,56 @@ arranque/freno en loop. Ademas `arrancar_riplay()` llamaba DOS veces seguidas.
 Ahora: se mira el estado y **si ya suena no manda NADA**; si esta pausado manda
 **una** orden (`dispatch play`) y solo escala si sigue pausado. Probado: pausado
 -> 1 orden; ya sonando -> 0 ordenes.
+
+## MAPA TIPO GOOGLE MAPS (28/11, tanda grande)
+Pedidos de Leandro en cadena: navegar por GPS, buscador que despliegue, click en
+lugares, transporte con lineas, tránsito, girar el mapa, street view, desde/hacia,
+alternativas de transporte y recalcular si se desvía.
+
+### LA IA ENTIENDE EL LUGAR (lo mas importante)
+**FALLO REAL**: "el aeropuerto de barajas" geocodificado LITERAL devolvia
+**"AP Hotel & Parking Madrid Aeropuerto"** -> 0,0 km. Peor: `tramo()` ponia el
+aeropuerto como ORIGEN y Madrid como destino.
+Arreglos en `mapas.py`:
+- `_geocodificar_entendiendo()`: saca articulos/muletillas, prueba literal y con
+  la ciudad, y **RECHAZA** la coincidencia si el usuario pidio un TIPO de lugar
+  (aeropuerto/estacion/museo/plaza...) y le devolvieron un hotel/parking/tienda.
+- `_ia_interpreta_lugar()`: si aun asi no sirve, le pasa a la IA las
+  COINCIDENCIAS REALES y le pide el nombre limpio ("NUNCA contestes un
+  hotel/parking cuando pidieron un aeropuerto").
+- `tramo()` respeta **"hasta X"** como DESTINO (antes se lo comia y ponia la
+  ciudad entera). Verificado: barajas->aeropuerto, atocha->estacion,
+  prado->museo, ezeiza->pistarrini.
+
+### TRANSPORTE (`tiempos_transporte`, `transito`, `alternativas`)
+- **TRES PERFILES REALES**: `routing.openstreetmap.de/routed-foot|bike|car`
+  (`routed-<tipo>/route/v1/<perfil>`). OJO: el OSRM publico solo tiene auto y
+  pedirle "foot" devuelve el MISMO dato que auto (miente).
+  Madrid->Barajas: pie 17,2 km/3h53, bici 20,9/1h35, auto 23,6/25min.
+- **TRANSITO** (`transito`): `annotations.speed` por tramo. Madrid dio 526
+  tramos, media 15 km/h, 100 tramos <10 km/h -> nivel "denso". NO es trafico en
+  vivo de Google (pago), pero se calcula en cada pedido.
+- **ALTERNATIVAS** (`alternativas`): pie / bici / auto / publico, ordenadas por
+  conveniencia. El publico se ESTIMA (18 km/h + 15% de desvio) y se marca
+  `estimado: True`; se listan las lineas cercanas.
+- **LINEAS** (`lineas_transporte`): Overpass API. TRAMPA: la consulta con 5
+  tipos de nodo + `stop_position` TARDA 40 s o da 502/timeout; conviene
+  `nwr` y menos tipos. El nombre de la linea sale de `route_ref`.
+- **POR VOZ**: `_pide_transporte()` + `_transporte_de_paso()` en servidor.py,
+  ANTES de navegar y del agente. Acepta "desde X hasta Y".
+
+### MAPA WEB (`agenda/mapa.html`)
+- **Autocompletar** (`/sugerir`): lista desplegable a los 350 ms de escribir.
+- **Dictar** (🎤): Web Speech llena el buscador y despliega.
+- **Ficha** (`/ficha`): click en un pin = nombre + direccion + que hacer +
+  botones "Cómo llego" y "Ver la calle".
+- **DESDE/HACIA**: dos inputs; si "Desde" esta vacio usa el GPS.
+- **GIRAR**: Leaflet no rota; se rota `.leaflet-map-pane` con CSS y se
+  contra-rotan los marcadores. Botones ⟲/⟳/"N" + gesto de dos dedos.
+- **STREET VIEW**: Google es pago; se usa **Mapillary** (embed sin key).
+- **NAVEGAR** (`/navegar`): pasos numerados en el mapa, "Navegar con voz"
+  (watchPosition: anuncia el paso al pasar a <40 m) y **RECALCULO**: si te
+  alejas >60 m de la ruta 3 veces seguidas, pide la ruta nueva desde donde estas
+  y dice "te desviaste, te busco otro camino".
+- La PWA reporta la ubicacion a `GET /ubicacion?lat=&lon=` cada 2 min (asi
+  "llevame a X" por voz sabe de donde salir).

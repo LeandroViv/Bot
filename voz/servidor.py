@@ -467,6 +467,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 # Va por threading.local para que la vea toda la cascada sin pasar parametros.
 _EXTRA = threading.local()
 _CLASIF_ULT = {}
+_UBICACION = {}
 
 # Candado del TTS: el server es MULTIHILO y el streaming pide varias frases casi
 # juntas. edge-tts es un servicio EXTERNO: si lo bombardeamos en paralelo se
@@ -2514,6 +2515,186 @@ def _paneles_a_pedido(texto):
         return ""
 
 
+def _pide_transporte(texto):
+    """True si pide INFO DE TRANSPORTE (a pie, subte, colectivo, transito)."""
+    t = (texto or "").strip().lower()
+    if len(t) < 8:
+        return False
+    import unicodedata as _ud
+    _p = "".join(c for c in _ud.normalize("NFD", t)
+                 if _ud.category(c) != "Mn")
+    return any(k in _p for k in (
+        "a pie", "caminando", "en subte", "en metro", "que subte", "que linea",
+        "que colectivo", "que bondi", "en colectivo", "en bondi", "en tren",
+        "cuanto tardo", "cuanto demora", "como me conviene ir", "en bici",
+        "transito", "trafico", "hay mucho trafico", "esta complicado",
+    ))
+
+
+def _transporte_de_paso(texto, canal=None):
+    """TRANSPORTE por VOZ: tiempos a pie/auto/bici, transito y lineas.
+
+    Pedido de Leandro: *"que todo eso que implementas se pueda por voz"*.
+    """
+    try:
+        if not _pide_transporte(texto):
+            return ""
+        import sys as _st
+        _st.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _mt
+        # ORIGEN: la ubicacion del celu (la reporta la PWA).
+        _o = _ubicacion_reciente()
+        if not _o:
+            return ("Para eso necesito saber donde estas. Abri la app de Vera "
+                    "un momento (manda tu ubicacion) o decime 'estoy en X'.")
+        # DESDE/HACIA explicitos ("desde X hasta Y"): se respetan los dos.
+        import re as _rt2
+        _md = _rt2.search(r"\bdesde\s+(.+?)\s+hasta\s+(.+)$", texto, _rt2.I)
+        if _md:
+            _o2 = None
+            try:
+                _o2 = _mt.geocodificar(_md.group(1).strip(" ,.:;"))
+            except Exception:  # noqa: BLE001
+                _o2 = None
+            _d2 = None
+            try:
+                _d2 = _mt.geocodificar(_md.group(2).strip(" ,.:;"))
+            except Exception:  # noqa: BLE001
+                _d2 = None
+            if _o2 and _d2:
+                _txt2 = _mt.decir_transporte(_o2, _d2,
+                                             _d2.get("nombre") or _md.group(2))
+                if _txt2:
+                    return _txt2
+
+        # DESTINO: se usa `tramo()`, que es la UNICA fuente de verdad de lugares
+        # (ya sabe de aeropuertos, "al centro de X", etc.). Antes se geocodificaba
+        # el recorte del regex y "el aeropuerto de barajas" (con el "el" pegado)
+        # caia en un PARKING en vez del aeropuerto.
+        import re as _rt
+        _dest_txt = ""
+        _dest = None
+        try:
+            _tr = _mt.tramo(texto)
+            _dest = _tr.get("destino") or _tr.get("origen")
+            if _dest:
+                _dest_txt = _dest.get("nombre") or ""
+        except Exception:  # noqa: BLE001
+            _dest = None
+        if not _dest:
+            _m = _rt.search(r"(?:a|hasta|hacia|para)\s+([^,.]{4,60})", texto)
+            _dest_txt = (_m.group(1).strip() if _m else "").strip()
+            _dest_txt = _rt.sub(r"^(el|la|los|las|un|una)\s+", "", _dest_txt,
+                                flags=_rt.I)
+            if _dest_txt and len(_dest_txt) > 3:
+                try:
+                    _dest = _mt.geocodificar(_dest_txt)
+                except Exception:  # noqa: BLE001
+                    _dest = None
+        _txt = _mt.decir_transporte(_o, _dest,
+                                    (_dest or {}).get("nombre") or _dest_txt)
+        if not _txt:
+            return ("No encontre datos de transporte para eso, che.")
+        return _txt
+    except Exception as _exc:  # noqa: BLE001
+        print("  [transporte] %r" % (_exc,))
+        return ""
+
+
+def _pide_navegar(texto):
+    """True si pide NAVEGAR ("llevame a", "como voy a", "navega hasta")."""
+    t = (texto or "").strip().lower()
+    if len(t) < 8:
+        return False
+    import unicodedata as _ud
+    _p = "".join(c for c in _ud.normalize("NFD", t)
+                 if _ud.category(c) != "Mn")
+    return any(k in _p for k in (
+        "llevame a", "llevame hasta", "navega a", "navega hasta",
+        "navegar a", "navegar hasta", "guiame a", "guiame hasta",
+        "como voy a", "como llego a", "indicame como ir a",
+        "arranca el navegador", "modo navegacion", "empeza a navegar",
+    ))
+
+
+def _navegar_de_paso(texto, canal=None):
+    """NAVEGACION por voz: calcula los giros, los dice y abre el mapa.
+
+    Pedido de Leandro: *"navegar en el mapa con el GPS, ir hacia un lugar tipo
+    Google Maps a traves de la voz"*.
+
+    Origen: la ULTIMA ubicacion que reporto la PWA (`/ubicacion`) si es reciente;
+    si no, el ultimo destino guardado, y si no, el mismo `tramo()` de siempre.
+    """
+    try:
+        if not _pide_navegar(texto):
+            return ""
+        import sys as _snv
+        _snv.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _mn
+        # Destino: lo que sigue al verbo.
+        import re as _rn
+        _t = (texto or "").strip()
+        _m = _rn.search(r"(?:llevame|lleváme|navega|navegá|guiame|guiáme|"
+                        r"como voy|como llego|ir)\s+(?:a|hasta|hacia)\s+(.+)$",
+                        _t, _rn.I)
+        _dest_txt = (_m.group(1).strip(" ,.:;") if _m else "").strip()
+        if not _dest_txt:
+            return ""
+        _dest = _mn.geocodificar(_dest_txt) or None
+        if not _dest:
+            _tr0 = _mn.tramo(_dest_txt)
+            _dest = _tr0.get("destino") or _tr0.get("origen")
+        if not _dest:
+            return ("No encontre '%s' para navegar, che." % _dest_txt[:40])
+        # ORIGEN: la ubicacion del celu si la tenemos fresca.
+        _org = _ubicacion_reciente()
+        if not _org:
+            _tr1 = _mn.tramo(_dest_txt)
+            _org = _tr1.get("origen")
+        if not _org:
+            return ("Se a donde ir (%s) pero no se desde donde. Decime "
+                    "'estoy en X' o abri el mapa y toca el GPS."
+                    % (_dest.get("nombre") or _dest_txt)[:50])
+        _nav = _mn.navegacion(_org, _dest)
+        if not _nav:
+            return "No pude calcular la ruta, che."
+        # El mapa se abre APARTE con la ruta (mismo mecanismo que /mapa_pedido).
+        try:
+            from urllib.parse import quote as _q
+            _base = os.environ.get(
+                "MAPA_PUB",
+                "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
+            _u = ("%s/mapa.html?q=%s&olat=%.6f&olon=%.6f&dlat=%.6f&dlon=%.6f"
+                  % (_base, _q(_dest.get("nombre") or _dest_txt),
+                     _org["lat"], _org["lon"], _dest["lat"], _dest["lon"]))
+            _MAP_PEND.update({"url": _u, "q": _dest.get("nombre") or _dest_txt,
+                              "ts": time.time()})
+        except Exception:  # noqa: BLE001
+            pass
+        _txt = _mn.decir_navegacion(_nav, max_pasos=4)
+        _EXTRA.ya_publicado = True
+        _publicar_en_chat(texto, _txt, "navegacion")
+        return _txt
+    except Exception as _exc:  # noqa: BLE001
+        print("  [navegar] %r" % (_exc,))
+        return ""
+
+
+def _ubicacion_reciente(max_min=10):
+    """La ultima ubicacion que reporto la PWA (si es de los ultimos minutos)."""
+    try:
+        _d = _UBICACION
+        if not _d or not _d.get("lat"):
+            return None
+        if time.time() - float(_d.get("ts") or 0) > max_min * 60:
+            return None
+        return {"lat": float(_d["lat"]), "lon": float(_d["lon"]),
+                "nombre": _d.get("nombre") or "tu ubicacion"}
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _universidad_de_paso(texto, canal=None):
     """LA UNIVERSIDAD PRIMERO: los goldfish estudian el tema CON LA WEB y
     contestan con lo que aprendieron.
@@ -3000,6 +3181,24 @@ def pensar_stream(texto, historial=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
+    # TRANSPORTE por voz: tiempos, transito y lineas.
+    try:
+        _trv = _transporte_de_paso(texto, canal="voz")
+        if _trv:
+            yield _trv
+            return
+    except Exception as _etv:  # noqa: BLE001
+        print("  [transporte voz] %r" % (_etv,))
+
+    # NAVEGAR (accion concreta, antes que el agente: son segundos, no minutos).
+    try:
+        _navs = _navegar_de_paso(texto, canal="voz")
+        if _navs:
+            yield _navs
+            return
+    except Exception as _env:  # noqa: BLE001
+        print("  [navegar voz] %r" % (_env,))
+
     # ─── AGENTE PRIMERO (tiene PRIORIDAD sobre las herramientas) ───
     # Pedido de Leandro: "el agente se tiene que anticipar para revisar; tiene
     # prioridad sobre las herramientas". El agente LEE el pedido, decide y, si
@@ -3541,6 +3740,22 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             return _rap
         return ("Quise corregirme el codigo pero no pude lanzar el agente. "
                 "Fijate que el sandbox este despierto.")
+
+    # TRANSPORTE: a pie / auto / bici, transito y lineas.
+    try:
+        _trp = _transporte_de_paso(texto, canal=canal or "texto")
+        if _trp:
+            return _trp
+    except Exception as _etp:  # noqa: BLE001
+        print("  [transporte texto] %r" % (_etp,))
+
+    # NAVEGAR (accion concreta): "llevame a X" -> giros + abre el mapa.
+    try:
+        _navm = _navegar_de_paso(texto, canal=canal or "texto")
+        if _navm:
+            return _navm
+    except Exception as _enm:  # noqa: BLE001
+        print("  [navegar texto] %r" % (_enm,))
 
     # IA PRINCIPAL (AGENTE GENERAL): mismo mecanismo que la agenda. El agente
     # CORRE los comandos (mapas, web, universidad) y contesta con datos reales.
@@ -4717,6 +4932,23 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _exp:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_exp)[:200]}))
             return
+        if ruta == "/ubicacion":
+            # La PWA reporta su posicion; "llevame a X" la usa como origen.
+            try:
+                from urllib.parse import urlparse as _upu, parse_qs as _pqu
+                _qu = _pqu(_upu(self.path).query)
+                if (_qu.get("get") or [""])[0] == "1":
+                    _u = _ubicacion_reciente()
+                    self._enviar(200, json.dumps(_u or {}))
+                    return
+                _la = float((_qu.get("lat") or ["0"])[0])
+                _lo = float((_qu.get("lon") or ["0"])[0])
+                _UBICACION.update({"lat": _la, "lon": _lo, "ts": time.time(),
+                                   "nombre": (_qu.get("nombre") or [""])[0]})
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _eu3:  # noqa: BLE001
+                self._enviar(400, json.dumps({"error": str(_eu3)[:120]}))
+            return
         if ruta == "/mapa_pedido":
             # La PWA consulta esto: si hay un mapa pedido por voz, lo abre.
             try:
@@ -4788,7 +5020,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(404, json.dumps({"error": str(_efm)}))
                 return
         if ruta in ("/saber", "/mapa", "/quehacer", "/buscar", "/geo",
-                    "/direccion", "/inversa", "/direcciones", "/ruta_dir"):
+                    "/direccion", "/inversa", "/direcciones", "/ruta_dir",
+                    "/navegar", "/sugerir", "/ficha"):
             # HERRAMIENTAS consultables por GET (el agente las llama con curl
             # simple, sin body). /saber?tema=X, /mapa?texto=X, etc.
             try:
@@ -4878,6 +5111,95 @@ class Handler(BaseHTTPRequestHandler):
                     # VARIAS coincidencias (para desambiguar)
                     import mapas as _mpv
                     _r = {"coincidencias": _mpv.buscar_direcciones(_txt)}
+                elif ruta == "/sugerir":
+                    # AUTOCOMPLETAR tipo Google: mientras se escribe, devuelve
+                    # coincidencias para desplegar en una lista.
+                    # Pedido de Leandro: *"que despliegue resultados cuando
+                    # escribo tipo el Google tambien por voz"*.
+                    import json as _js
+                    import mapas as _mps
+                    _txt_s = (_q.get("q") or _q.get("texto") or [""])[0].strip()
+                    _ciudad_s = (_q.get("ciudad") or [""])[0] or None
+                    if len(_txt_s) < 3:
+                        _r = {"sugerencias": []}
+                    else:
+                        try:
+                            _sg = _mps.buscar_direcciones(_txt_s, _ciudad_s, n=6)
+                        except Exception:  # noqa: BLE001
+                            _sg = []
+                        _r = {"sugerencias": _sg or []}
+                    self._enviar(200, _js.dumps(_r, ensure_ascii=False))
+                    return
+                elif ruta == "/ficha":
+                    # FICHA del lugar (tipo tocar un pin en Google Maps):
+                    # nombre, direccion, que hay alrededor y como llegar.
+                    import json as _jf
+                    import mapas as _mpf
+                    _txt_f = (_q.get("texto") or _q.get("q") or [""])[0].strip()
+                    _lat_f = _lon_f = None
+                    try:
+                        _lat_f = float((_q.get("lat") or [""])[0])
+                        _lon_f = float((_q.get("lon") or [""])[0])
+                    except (TypeError, ValueError):
+                        _lat_f = _lon_f = None
+                    _nombre_f = (_q.get("nombre") or [""])[0]
+                    if _lat_f is None and _txt_f:
+                        _g = _mpf.geocodificar(_txt_f) or {}
+                        _lat_f, _lon_f = _g.get("lat"), _g.get("lon")
+                        _nombre_f = _nombre_f or _g.get("nombre") or _txt_f
+                    if _lat_f is None:
+                        _r = {"error": "no encontre el lugar"}
+                    else:
+                        _dir_inv = _mpf.que_hay_en(_lat_f, _lon_f) or ""
+                        _cerca = ""
+                        try:
+                            _cerca = _mpf.que_hacer(_nombre_f or _dir_inv) or ""
+                        except Exception:  # noqa: BLE001
+                            pass
+                        _r = {"lat": _lat_f, "lon": _lon_f,
+                              "nombre": _nombre_f or _dir_inv,
+                              "direccion": _dir_inv,
+                              "que_hacer": _cerca[:900]}
+                    self._enviar(200, _jf.dumps(_r, ensure_ascii=False))
+                    return
+                elif ruta == "/navegar":
+                    # NAVEGACION tipo Google Maps: ruta + instrucciones de giro.
+                    # Pedido de Leandro: "navegar en el mapa con el GPS, ir hacia
+                    # un lugar a traves de la voz y buscador".
+                    import json as _jn
+                    import mapas as _mpn
+                    _ds = (_q.get("desde") or [""])[0]
+                    _hs = (_q.get("hasta") or _q.get("texto") or [""])[0]
+                    _o = _d = None
+                    def _par(ss):
+                        try:
+                            _la, _lo = ss.split(",")
+                            return {"lat": float(_la), "lon": float(_lo)}
+                        except (ValueError, AttributeError):
+                            return None
+                    _o = _par(_ds)
+                    if _hs:
+                        _d = _par(_hs) or _mpn.geocodificar(_hs) or None
+                        if _d and not _d.get("nombre"):
+                            _d["nombre"] = _hs
+                    if not _d:
+                        # Sin destino explicito: se usa el mismo motor que la voz.
+                        _tr = _mpn.tramo(_hs or "centro")
+                        _o = _o or _tr.get("origen")
+                        _d = _d or _tr.get("destino")
+                    if not (_o and _d):
+                        _r = {"error": "no pude resolver el destino"}
+                    else:
+                        _nav = _mpn.navegacion(_o, _d)
+                        if not _nav:
+                            _r = {"error": "no pude calcular la ruta"}
+                        else:
+                            _nav["ruta"] = _mpn.puntos_ruta(_o, _d)
+                            _nav["origen"] = {"lat": _o["lat"], "lon": _o["lon"],
+                                              "nombre": _o.get("nombre") or ""}
+                            _r = _nav
+                    self._enviar(200, _jn.dumps(_r, ensure_ascii=False))
+                    return
                 elif ruta == "/ruta_dir":
                     # RUTA entre dos DIRECCIONES exactas
                     import mapas as _mpr

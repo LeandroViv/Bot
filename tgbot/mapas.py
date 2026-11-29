@@ -381,6 +381,547 @@ def puntos_ruta(origen, destino, perfil="driving"):
         return []
 
 
+# ─────────────── NAVEGACION: INSTRUCCIONES DE GIRO ───────────────
+# Pedido de Leandro: *"agregale navegar en el mapa con el GPS, ir hacia un lugar
+# tipo Google Maps a traves de la voz y el buscador"*.
+# OSRM ya devuelve los pasos (`steps=true`), GRATIS y sin API key: aca se traducen
+# al espanol y se agrupan por maniobra para poder leerlos/decirlos.
+
+# Codigos de maniobra de OSRM. Los nombres son los de `maneuver.type`.
+_GIROS = {
+    "depart": "Salí",
+    "arrive": "Llegaste",
+    "turn": "Girá",
+    "new name": "Seguí",
+    "continue": "Seguí",
+    "merge": "Incorporáte",
+    "on ramp": "Tomá la subida",
+    "off ramp": "Tomá la bajada",
+    "fork": "En la bifurcación",
+    "end of road": "Al final de la calle",
+    "roundabout": "En la rotonda",
+    "rotary": "En la rotonda",
+    "roundabout turn": "En la rotonda",
+    "exit roundabout": "Salí de la rotonda",
+    "exit rotary": "Salí de la rotonda",
+    "use lane": "Usá el carril",
+    "notification": "Atención",
+    "roundabout": "En la rotonda",
+}
+
+_MODS = {
+    "uturn": "dando la vuelta",
+    "sharp right": "cerrado a la derecha",
+    "right": "a la derecha",
+    "slight right": " leve a la derecha",
+    "straight": "derecho",
+    "slight left": "leve a la izquierda",
+    "left": "a la izquierda",
+    "sharp left": "cerrado a la izquierda",
+}
+
+
+def _fmt_dist(m):
+    """Metros -> '120 m' o '1,4 km' (como se dice en la calle)."""
+    try:
+        m = float(m or 0)
+    except (TypeError, ValueError):
+        return ""
+    if m < 1000:
+        return "%d m" % int(round(m / 10.0) * 10)
+    km = m / 1000.0
+    return ("%.1f km" % km).replace(".", ",")
+
+
+def _fmt_tiempo(seg):
+    try:
+        seg = float(seg or 0)
+    except (TypeError, ValueError):
+        return ""
+    if seg < 60:
+        return "%d seg" % int(seg)
+    if seg < 3600:
+        return "%d min" % int(round(seg / 60.0))
+    h = int(seg // 3600)
+    m = int(round((seg % 3600) / 60.0))
+    return "%d h %d min" % (h, m) if m else "%d h" % h
+
+
+def _frase_paso(paso):
+    """Un paso de OSRM -> frase corta para leer o decir en voz alta."""
+    man = paso.get("maneuver") or {}
+    tipo = str(man.get("type") or "")
+    modo = str(man.get("modifier") or "")
+    via = ""
+    for n in (man.get("name") or "", paso.get("name") or ""):
+        if n:
+            via = n
+            break
+    dist = _fmt_dist(paso.get("distance"))
+    if tipo == "arrive":
+        return "Llegaste al destino" + (" (%s)" % via if via else "")
+    if tipo == "depart":
+        base = "Salí" + (" por " + via if via else "")
+        return (base + " y seguí %s" % dist) if dist else base
+    verbo = _GIROS.get(tipo, "Seguí")
+    mod = _MODS.get(modo, modo if modo else "")
+    if tipo in ("roundabout", "rotary", "roundabout turn", "exit roundabout",
+                "exit rotary"):
+        exit_n = man.get("exit")
+        base = "En la rotonda"
+        if exit_n:
+            base += ", tomá la salida %d" % int(exit_n)
+        if via:
+            base += " por " + via
+        return base
+    partes = [verbo]
+    if mod:
+        partes.append(mod)
+    if via:
+        partes.append("por " + via)
+    frase = " ".join(partes)
+    if dist:
+        frase += " y seguí " + dist
+    return frase
+
+
+# Perfiles REALES de OpenStreetMap (routing.openstreetmap.de sirve los tres).
+# El OSRM publico (router.project-osrm.org) solo tiene auto: pedirle "foot"
+# devuelve el MISMO que el auto (medido: 15.3 km "a pie" para 15 km en auto).
+_TRAMOS_WEB = "https://routing.openstreetmap.de/routed-%s/route/v1/%s/"
+
+
+def tiempos_transporte(origen, destino):
+    """Cuanto se tarda en AUTO, A PIE y EN BICI, con datos REALES.
+
+    Pedido de Leandro: *"el transporte tambien que me muestre lineas y ir a pie y
+    cuanto demoraria cada cosa actualizado"*.
+
+    Devuelve {"auto": {...}, "pie": {...}, "bici": {...}} con km/min de cada uno.
+    Solo incluye los que se pudieron calcular (nunca inventa).
+    """
+    if not origen or not destino:
+        return {}
+    _ck = "trans:%.4f,%.4f->%.4f,%.4f" % (origen["lat"], origen["lon"],
+                                          destino["lat"], destino["lon"])
+    _c = _cache_leer(_ck)
+    if _c:
+        return _c
+    perfiles = (("auto", "car", "driving"), ("pie", "foot", "foot"),
+                ("bici", "bike", "bike"))
+    out = {}
+    for clave, ruta_tipo, perfil in perfiles:
+        # openstreetmap.de (los tres perfiles de verdad)
+        _u = (_TRAMOS_WEB % (ruta_tipo, perfil)
+              + "%s,%s;%s,%s?overview=false"
+              % (origen["lon"], origen["lat"], destino["lon"], destino["lat"]))
+        d = None
+        try:
+            d = _get(_u, timeout=18)
+        except Exception:  # noqa: BLE001
+            d = None
+        if not (d and d.get("routes")):
+            # Respaldo: el OSRM publico, SOLO para auto (los otros mienten).
+            if clave == "auto":
+                try:
+                    d = _get("%s/driving/%s,%s;%s,%s?overview=false"
+                             % (OSRM, origen["lon"], origen["lat"],
+                                destino["lon"], destino["lat"]), timeout=18)
+                except Exception:  # noqa: BLE001
+                    d = None
+            if not (d and d.get("routes")):
+                continue
+        r0 = d["routes"][0]
+        km = round((r0.get("distance") or 0) / 1000.0, 1)
+        seg = float(r0.get("duration") or 0)
+        out[clave] = {"km": km, "min": int(round(seg / 60.0)),
+                      "tiempo": _fmt_tiempo(seg)}
+    if out:
+        _cache_guardar(_ck, out)
+    return out
+
+
+def transito(origen, destino):
+    """TRANSITO REAL: velocidad tramo por tramo que calcula el ruteador.
+
+    Pedido de Leandro: *"que detecte cuanto transito hay tambien"*.
+
+    OSRM devuelve `annotations.speed` por tramo (km/h). Con eso se detecta
+    cuánto tráfico hay: si la media real esta muy por debajo de la velocidad de
+    la via, hay congestión. NO es trafico en vivo de Google (eso es pago), pero
+    sale de los datos de la via y del calculo del ruteador, actualizado en cada
+    pedido.
+
+    Devuelve {"km","min","kmh","nivel","detalle"} o {}.
+    """
+    if not origen or not destino:
+        return {}
+    _ck = "transito:%.4f,%.4f->%.4f,%.4f" % (origen["lat"], origen["lon"],
+                                             destino["lat"], destino["lon"])
+    _c = _cache_leer(_ck)
+    if _c:
+        return _c
+    _u = ("https://routing.openstreetmap.de/routed-car/route/v1/driving/"
+          "%s,%s;%s,%s?overview=false&annotations=true"
+          % (origen["lon"], origen["lat"], destino["lon"], destino["lat"]))
+    d = None
+    try:
+        d = _get(_u, timeout=25)
+    except Exception:  # noqa: BLE001
+        d = None
+    if not (d and d.get("routes")):
+        try:
+            d = _get("%s/driving/%s,%s;%s,%s?overview=false&annotations=true"
+                     % (OSRM, origen["lon"], origen["lat"],
+                        destino["lon"], destino["lat"]), timeout=25)
+        except Exception:  # noqa: BLE001
+            return {}
+    if not (d and d.get("routes")):
+        return {}
+    r0 = d["routes"][0]
+    an = ((r0.get("legs") or [{}])[0].get("annotation") or {})
+    sp = [x for x in (an.get("speed") or []) if x is not None]
+    if not sp:
+        return {}
+    media = sum(sp) / len(sp)
+    km = round((r0.get("distance") or 0) / 1000.0, 1)
+    seg = float(r0.get("duration") or 0)
+    # Niveles: en ciudad lo normal es 25-40 km/h. Debajo de 18 hay trafico.
+    if media >= 35:
+        nivel, detalle = "fluido", "se circula bien"
+    elif media >= 22:
+        nivel, detalle = "normal", "trafico normal"
+    elif media >= 14:
+        nivel, detalle = "denso", "bastante trafico"
+    else:
+        nivel, detalle = "congestionado", "trafico pesado"
+    # Cuantos tramos estan por debajo de 10 km/h (semáforos/atasco).
+    lentos = sum(1 for x in sp if x < 10)
+    out = {"km": km, "min": int(round(seg / 60.0)),
+           "kmh": round(media), "nivel": nivel, "detalle": detalle,
+           "tramos": len(sp), "lentos": lentos}
+    _cache_guardar(_ck, out)
+    return out
+
+
+def alternativas(origen, destino, nombre_destino=""):
+    """ALTERNATIVAS de transporte para el trayecto, ordenadas por conveniencia.
+
+    Pedido de Leandro: *"que me muestre distintas alternativas de transporte en
+    cada trayecto pedido"*.
+
+    Combina lo que SABEMOS calcular gratis y lo devuelve como opciones:
+      - A pie (si es < 45 min, si no se avisa que es largo)
+      - En bici
+      - En auto/taxi
+      - Transporte publico: se estima con la distancia real, a 18 km/h de media
+        en ciudad (incluye esperas), y se marcan las LINEAS que hay cerca.
+    Cada opcion lleva: medio, km, min, texto y `conviene` (ranking).
+    """
+    if not origen or not destino:
+        return []
+    tt = tiempos_transporte(origen, destino) or {}
+    tr = transito(origen, destino) or {}
+    paradas = (lineas_transporte(origen) or {}).get("paradas") or []
+    opciones = []
+
+    def _t(d):
+        return d["tiempo"] if d else ""
+
+    pie = tt.get("pie")
+    if pie:
+        _largo = pie["min"] > 45
+        opciones.append({
+            "medio": "pie", "icono": "🚶", "km": pie["km"], "min": pie["min"],
+            "texto": "A pie: %s km, %s%s"
+                     % (str(pie["km"]).replace(".", ","), pie["tiempo"],
+                        " (es largo)" if _largo else ""),
+            "conviene": 4 if _largo else 2,
+        })
+    bici = tt.get("bici")
+    if bici:
+        opciones.append({
+            "medio": "bici", "icono": "🚲", "km": bici["km"], "min": bici["min"],
+            "texto": "En bici: %s km, %s"
+                     % (str(bici["km"]).replace(".", ","), bici["tiempo"]),
+            "conviene": 2,
+        })
+    auto = tt.get("auto")
+    if auto:
+        _tr_txt = ""
+        if tr:
+            _tr_txt = " (%s)" % tr["detalle"]
+        opciones.append({
+            "medio": "auto", "icono": "🚗", "km": auto["km"], "min": auto["min"],
+            "texto": "En auto o taxi: %s km, %s%s"
+                     % (str(auto["km"]).replace(".", ","), auto["tiempo"],
+                        _tr_txt),
+            "conviene": 1,
+        })
+    # TRANSPORTE PUBLICO: no hay API de horarios gratis, pero se puede estimar
+    # con la distancia real y decir QUE lineas hay. Se avisa que es estimado.
+    if auto:
+        _km_pub = round(auto["km"] * 1.15, 1)      # el bondi no va derecho
+        _min_pub = int(round(_km_pub / 18.0 * 60))  # 18 km/h con esperas
+        _lineas = [x for x in paradas if x.get("lineas")][:3]
+        _ltxt = ""
+        if _lineas:
+            _ltxt = ". Cerca: " + "; ".join(
+                "%s %s" % (x["nombre"], x["lineas"]) for x in _lineas)
+        opciones.append({
+            "medio": "publico", "icono": "🚇", "km": _km_pub, "min": _min_pub,
+            "texto": ("En transporte publico: unos %d min (estimado)%s"
+                      % (_min_pub, _ltxt)),
+            "conviene": 3 if pie and pie["min"] > 45 else 2,
+            "estimado": True,
+        })
+    opciones.sort(key=lambda o: (o["conviene"], o["min"]))
+    return opciones
+
+
+def lineas_transporte(origen, destino=None, radio=400, limite=10):
+    """SUBTE, COLECTIVOS y TRENES cerca del origen (OpenStreetMap, gratis).
+
+    Pedido de Leandro: *"y subte y los colectivos tambien che"*.
+
+    Da lo que se puede saber SIN API paga: las paradas reales y las LINEAS que
+    pasan (tag `route_ref`, ej "1 2 3 46"). NO da horarios en vivo (eso necesita
+    la API de cada ciudad).
+    """
+    if not origen:
+        return {}
+    try:
+        lat = float(origen["lat"])
+        lon = float(origen["lon"])
+    except (KeyError, TypeError, ValueError):
+        return {}
+    _ck = "lineas2:%.4f,%.4f:%d" % (lat, lon, radio)
+    _c = _cache_leer(_ck)
+    if _c:
+        return _c
+    # OJO: el cuerpo va como `data=<query>` URL-ENCODED en un POST. Con
+    # urllib.urlencode({"data": q}) ANDA; lo que fallaba antes era el armado de
+    # la query (pedia stop_position y no devolvia nada en Madrid).
+    _q = ("[out:json][timeout:25];("
+          "node[highway=bus_stop](around:%d,%f,%f);"
+          "node[public_transport=platform](around:%d,%f,%f);"
+          "node[railway=station](around:%d,%f,%f);"
+          "node[station=subway](around:%d,%f,%f);"
+          "node[railway=subway_entrance](around:%d,%f,%f);"
+          ");out body 80;"
+          % (radio, lat, lon, radio, lat, lon, radio * 2, lat, lon,
+             radio * 2, lat, lon, radio, lat, lon))
+    d = None
+    for _u in ("https://overpass-api.de/api/interpreter",
+               "https://overpass.kumi.systems/api/interpreter"):
+        try:
+            import urllib.request as _ur
+            import urllib.parse as _up
+            _datos = _up.urlencode({"data": _q}).encode()
+            _req = _ur.Request(_u, data=_datos)
+            _req.add_header("User-Agent", "vera-mapa/1.0 (mapa personal)")
+            _req.add_header("Content-Type",
+                            "application/x-www-form-urlencoded")
+            with _ur.urlopen(_req, timeout=30) as _resp:
+                import json as _js2
+                d = _js2.loads(_resp.read().decode("utf-8", "replace"))
+            if d and d.get("elements"):
+                break
+        except Exception as exc:  # noqa: BLE001
+            print("  [mapas] overpass fallo (%s): %r" % (_u[:30], exc))
+            d = None
+    if not d:
+        return {}
+    paradas, vistos = [], set()
+    for el in (d.get("elements") or []):
+        tg = el.get("tags") or {}
+        nombre = (tg.get("name") or tg.get("ref") or "").strip()
+        if not nombre:
+            continue
+        # Tipo REAL de parada.
+        if tg.get("station") == "subway" or tg.get("railway") == "subway_entrance":
+            tipo = "subte"
+        elif tg.get("railway") == "station":
+            tipo = "tren"
+        elif tg.get("highway") == "bus_stop":
+            tipo = "colectivo"
+        else:
+            tipo = "parada"
+        lineas = (tg.get("route_ref") or tg.get("lines") or
+                  tg.get("ref") or "").strip()
+        if nivel_ciudad := tg.get("network"):
+            pass
+        k = (nombre.lower(), tipo)
+        if k in vistos:
+            continue
+        vistos.add(k)
+        paradas.append({"nombre": nombre[:60], "tipo": tipo,
+                        "lineas": lineas[:80], "lat": el.get("lat"),
+                        "lon": el.get("lon")})
+    # Orden: subte primero (es lo que mas se usa), despues tren y colectivo.
+    _orden = {"subte": 0, "tren": 1, "colectivo": 2, "parada": 3}
+    paradas.sort(key=lambda x: _orden.get(x["tipo"], 9))
+    out = {"paradas": paradas[:limite]}
+    _cache_guardar(_ck, out)
+    return out
+
+
+def decir_transporte(origen, destino=None, nombre_destino=""):
+    """TEXTO COMPLETO para la VOZ: tiempos, transito y lineas.
+
+    Pedido de Leandro: *"que todo eso que implementas se pueda por voz"*.
+    Incluye a pie / auto / bici con tiempos reales, el transito del auto y las
+    paradas de subte/colectivo/tren con sus lineas.
+    """
+    if not origen:
+        return ""
+    tt = tiempos_transporte(origen, destino) if destino else {}
+    tr = transito(origen, destino) if destino else {}
+    lineas = lineas_transporte(origen)
+    if not tt and not tr and not (lineas or {}).get("paradas"):
+        return ""
+    out = []
+    if tt:
+        out.append("Para ir a %s, tenes estas opciones:"
+                   % (nombre_destino or "ese lugar"))
+        # ALTERNATIVAS ordenadas por conveniencia (pedido de Leandro).
+        for o in alternativas(origen, destino):
+            out.append("  %s %s" % (o["icono"], o["texto"]))
+    if tr:
+        out.append("Transito: %s, %s km/h promedio." % (tr["detalle"], tr["kmh"]))
+    paradas = (lineas or {}).get("paradas") or []
+    if paradas:
+        out.append("")
+        out.append("Transporte cerca:")
+        for tipo, etiqueta in (("subte", "Subte"), ("tren", "Tren"),
+                               ("colectivo", "Colectivo")):
+            for x in [y for y in paradas if y["tipo"] == tipo][:3]:
+                _l = (" - lineas " + x["lineas"]) if x.get("lineas") else ""
+                out.append("  - %s %s%s" % (etiqueta, x["nombre"], _l))
+    if out:
+        out.append("")
+        out.append("(Tiempos y transito calculados ahora con OpenStreetMap. "
+                   "Las lineas son las paradas cercanas; no incluyen horarios "
+                   "en vivo.)")
+    return "\n".join(out)
+
+
+def navegacion(origen, destino, max_pasos=25):
+    """Instrucciones de giro entre dos puntos. Devuelve dict o None.
+
+    {"km", "min", "pasos": [{"n", "texto", "dist", "lat", "lon"}],
+     "resumen", "destino":{lat,lon,nombre}}
+
+    GRATIS (OSRM `steps=true`), sin API key. Se cachea: el OSRM publico tiene
+    tope de 1 pedido/s.
+    """
+    if not origen or not destino:
+        return None
+    _ck = "nav:%.4f,%.4f->%.4f,%.4f" % (origen["lat"], origen["lon"],
+                                        destino["lat"], destino["lon"])
+    _c = _cache_leer(_ck)
+    if _c:
+        return _c
+    url = ("%s/driving/%s,%s;%s,%s?overview=full&geometries=geojson"
+           "&steps=true&annotations=false"
+           % (OSRM, origen["lon"], origen["lat"], destino["lon"],
+              destino["lat"]))
+    _espejo = ("https://routing.openstreetmap.de/routed-car/route/v1/driving/"
+               "%s,%s;%s,%s?overview=full&geometries=geojson&steps=true"
+               % (origen["lon"], origen["lat"], destino["lon"],
+                  destino["lat"]))
+    d = None
+    for _u in (url, _espejo):
+        try:
+            d = _get(_u)
+            if d and d.get("routes"):
+                break
+            d = None
+        except Exception:  # noqa: BLE001
+            continue
+    if not d:
+        return None
+    try:
+        r0 = d["routes"][0]
+        km = round((r0.get("distance") or 0) / 1000.0, 1)
+        minutos = int(round((r0.get("duration") or 0) / 60.0))
+        pasos = []
+        for i, leg in enumerate(r0.get("legs") or []):
+            for paso in (leg.get("steps") or []):
+                man = paso.get("maneuver") or {}
+                loc = man.get("location") or [None, None]
+                pasos.append({
+                    "n": len(pasos) + 1,
+                    "texto": _frase_paso(paso),
+                    "dist": _formato_corto(paso.get("distance")),
+                    "lat": loc[1], "lon": loc[0],
+                    "tipo": man.get("type"),
+                })
+        # Se agrupan los "Seguí" seguidos (OSRM parte la misma calle en tramos).
+        agrupados = []
+        for p in pasos:
+            if (agrupados and p["texto"].startswith("Seguí")
+                    and agrupados[-1]["texto"].startswith("Seguí")):
+                agrupados[-1]["texto"] = p["texto"]
+                agrupados[-1]["dist"] = p["dist"]
+                continue
+            agrupados.append(p)
+        agrupados = agrupados[:max_pasos]
+        for i, p in enumerate(agrupados, 1):
+            p["n"] = i
+        out = {
+            "km": km, "min": minutos,
+            "resumen": "%s km, %s" % (str(km).replace(".", ","),
+                                      _fmt_tiempo(minutos * 60)),
+            "pasos": agrupados,
+            "destino": {"lat": destino["lat"], "lon": destino["lon"],
+                        "nombre": destino.get("nombre") or ""},
+        }
+        _cache_guardar(_ck, out)
+        return out
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [mapas] navegacion fallo: {exc!r}")
+        return None
+
+
+def _formato_corto(m):
+    """Metros -> texto corto para la lista de pasos."""
+    try:
+        m = float(m or 0)
+    except (TypeError, ValueError):
+        return ""
+    if m < 1000:
+        return "%d m" % int(m)
+    return ("%.1f km" % (m / 1000.0)).replace(".", ",")
+
+
+def decir_navegacion(nav, max_pasos=4):
+    """Las instrucciones como TEXTO para que Vera las lea por voz."""
+    if not nav or not nav.get("pasos"):
+        return ""
+    out = ["Son %s. Te doy los primeros pasos:" % nav.get("resumen", "")]
+    for p in nav["pasos"][:max_pasos]:
+        if p.get("tipo") == "arrive":
+            out.append("  %d. %s" % (p["n"], p["texto"]))
+            continue
+        # La distancia ya va DENTRO de la frase ("... y seguí 100 m"): repetirla
+        # entre parentesis daba "seguí 100 m (104 m)". Solo se agrega si la
+        # frase NO la trae (p.ej. "Llegaste al destino").
+        _t = p["texto"]
+        _extra = ""
+        # Se compara el NUMERO, no el texto: la frase dice "seguí 100 m"
+        # (redondeado a decenas) y `dist` dice "104 m" -> el texto no matchea
+        # aunque sea la misma distancia.
+        _ya_la_tiene = " y seguí " in _t or "seguí " in _t
+        if p.get("dist") and not _ya_la_tiene:
+            _extra = " (%s)" % p["dist"]
+        out.append("  %d. %s%s" % (p["n"], _t, _extra))
+    if len(nav["pasos"]) > max_pasos:
+        out.append("Los otros %d pasos estan en el mapa."
+                   % (len(nav["pasos"]) - max_pasos))
+    return "\n".join(out)
+
+
 # ─────────────── HERRAMIENTAS DE DIRECCION ───────────────
 # Pedido de Leandro: "agregale todas las herramientas de direccion".
 # Nominatim resuelve direcciones exactas ("Calle Alcalá 100, Madrid" OK), asi
@@ -812,6 +1353,123 @@ def parece_consulta_mapa(texto):
     return any(c in t for c in claves)
 
 
+_CACHE_LUGAR_IA = {}
+
+
+def _ia_interpreta_lugar(frase):
+    """LA IA ENTIENDE el lugar: devuelve el nombre LIMPIO para geocodificar.
+
+    Pedido de Leandro: *"si ve que hay que sacar articulo o simplificar un nombre
+    lo que sea"*.
+
+    POR QUE (fallo real 28/11): "el aeropuerto de barajas" geocodificado literal
+    daba **"AP Hotel & Parking Madrid Aeropuerto"** (un parking de al lado) y
+    "0,0 km". La IA entiende que "barajas" es el aeropuerto, saca el articulo y
+    elige el nombre correcto entre las coincidencias.
+    """
+    f = " ".join((frase or "").split()).strip()
+    if len(f) < 3:
+        return ""
+    if f in _CACHE_LUGAR_IA:
+        return _CACHE_LUGAR_IA[f]
+    try:
+        import egm as _eg
+        # Se le dan las coincidencias REALES del geocodificador y tiene que
+        # elegir la que corresponde a lo que quiso decir el usuario.
+        _cos = buscar_direcciones(f, None, n=6) or []
+        _lista = "\n".join(
+            "%d) %s" % (i + 1, (c.get("nombre") or "")[:110])
+            for i, c in enumerate(_cos)) or "(ninguna)"
+        r = _eg._llm(
+            "El usuario pidio un LUGAR y hay que geocodificarlo. Te doy lo que "
+            "dijo y las coincidencias que devolvio un buscador de mapas.\n"
+            "Contesta SOLO el nombre del lugar como buscarlo (sin articulo, sin "
+            "ciudad si sobra), en una linea. Si ninguna coincidencia es lo que "
+            "quiso decir, contesta el nombre simplificado igual (ej: de 'el "
+            "aeropuerto de barajas' -> 'Aeropuerto de Barajas Madrid').\n"
+            "NUNCA contestes un hotel/parking/comercio cuando el usuario pidio "
+            "un aeropuerto, estacion o monumento.",
+            f"LO QUE DIJO: {f}\n\nCOINCIDENCIAS:\n{_lista}",
+            max_tokens=40)
+        out = " ".join((r or "").split()).strip(' ."\'')
+        if not out or len(out) > 90 or out.upper() == "NADA":
+            out = ""
+        _CACHE_LUGAR_IA[f] = out
+        if out:
+            print("  [mapas-ia] %r -> %r" % (f, out))
+        return out
+    except Exception as _exc:  # noqa: BLE001
+        print("  [mapas-ia] fallo: %r" % (_exc,))
+        return ""
+
+
+def _geocodificar_entendiendo(frase, ciudad=""):
+    """Geocodifica ENTENDIENDO la frase (articulos, simplificacion, sentido).
+
+    1) Limpia articulos y muletillas.
+    2) Prueba literal y con la ciudad agregada.
+    3) Si lo que encuentra es un comercio/hotel/parking pero el usuario hablaba
+       de un tipo de lugar (aeropuerto, estacion, museo, hotel...), RECHAZA esa
+       coincidencia y pide a la IA el nombre correcto.
+    """
+    import re as _re_g
+    f = " ".join((frase or "").split()).strip(" ,.:;")
+    # 1) Articulos y muletillas del habla.
+    f = _re_g.sub(r"^(el|la|los|las|un|una|lo|al)\s+", "", f, flags=_re_g.I)
+    f = _re_g.sub(r"\b(cerca de|por favor|che|dale|bueno|ese|este)\b", " ", f,
+                  flags=_re_g.I)
+    f = " ".join(f.split()).strip(" ,.:;")
+    if len(f) < 3:
+        return None
+    # 2) Tipos de lugar que NO se deben confundir con comercios.
+    _tipos = ("aeropuerto", "airport", "estacion", "estación", "terminal",
+              "museo", "monumento", "plaza", "parque", "hospital",
+              "universidad", "estadio", "catedral", "iglesia", "puerto")
+    _quiere_tipo = next((x for x in _tipos if x in _sin_acentos_txt(f)), "")
+    _basura = ("hotel", "parking", "apartamento", "hostal", "garaje",
+               "restaurante", "bar ", "cafeteria", "tienda", "gasolinera")
+
+    def _sirve(g):
+        if not g:
+            return False
+        _n = _sin_acentos_txt(g.get("nombre") or "")
+        if _quiere_tipo and _quiere_tipo not in _n:
+            # El usuario hablaba de un aeropuerto y le devolvieron un hotel.
+            if any(b in _n for b in _basura):
+                return False
+        return True
+
+    # 3) Literal (y con la ciudad si la hay).
+    for _intento in ([f] + (["%s, %s" % (f, ciudad)] if ciudad else [])):
+        try:
+            _g = geocodificar(_intento)
+        except Exception:  # noqa: BLE001
+            _g = None
+        if _sirve(_g):
+            return _g
+    # 4) La IA entiende el sentido y devuelve el nombre limpio.
+    _ia = _ia_interpreta_lugar(f)
+    if _ia:
+        for _intento in ([_ia] + (["%s, %s" % (_ia, ciudad)] if ciudad else [])):
+            try:
+                _g = geocodificar(_intento)
+            except Exception:  # noqa: BLE001
+                _g = None
+            if _g:
+                return _g
+    # 5) Ultimo recurso: lo que haya (mejor algo que nada).
+    try:
+        return geocodificar(f)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _sin_acentos_txt(s):
+    import unicodedata as _ud
+    return "".join(c for c in _ud.normalize("NFD", (s or "").lower())
+                   if _ud.category(c) != "Mn")
+
+
 def tramo(texto, ciudad=None):
     """ORIGEN y DESTINO reales del pedido, con la ruta medida.
 
@@ -907,6 +1565,27 @@ def tramo(texto, ciudad=None):
     # ("abrime el mapa del aeropuerto de ezeiza"), se muestra ESE punto: antes
     # se inventaba el centro de la ciudad y el mapa dibujaba una ruta de 30 km
     # que nadie pidio.
+    # "HASTA X" / "A X": el lugar que viene despues del conector ES el destino.
+    # FALLO REAL (28/11): "cuanto tardo a pie hasta el aeropuerto de barajas"
+    # dejaba el aeropuerto como ORIGEN y ponia Madrid como destino -> 0,0 km.
+    # Antes de inventar un destino por defecto, se respeta el "hasta".
+    if not destino:
+        import re as _re_h
+        _mh = _re_h.search(
+            r"\b(?:hasta|hacia)\s+(?:el|la|los|las|un|una)?\s*([^,.]{3,60})$",
+            t, _re_h.I)
+        if _mh:
+            _txt_h = _mh.group(1).strip(" ,.:;")
+            _g_h = _geocodificar_entendiendo(_txt_h, _ciudad or "")
+            if _g_h:
+                destino = _g_h
+                print("  [mapas] destino por 'hasta': %s"
+                      % (destino.get("nombre") or "")[:50])
+                # Si el origen quedo siendo el MISMO lugar, se libera para que
+                # se use la ubicacion real (no tiene sentido ir de X a X).
+                if origen and _dist_km(origen, destino) < 0.3:
+                    origen = None
+
     _pide_ruta = any(k in t for k in (
         " al ", " a la ", " hasta ", " hacia ", "como voy", "como llego",
         "como me muevo", "ir al", "ir a la", "ir del", "ir de", "cuanto tardo",

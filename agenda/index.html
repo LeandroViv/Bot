@@ -54,6 +54,38 @@
 
  .leyenda{display:flex;gap:14px;padding:8px 14px;font-size:11px;color:var(--dim);flex-wrap:wrap;
           border-top:1px solid var(--line)}
+ /* --- franjas fijas (lista + alta/baja) --- */
+ .franjas{width:100%;max-width:900px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+ .franjas .cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+ .franjas .cab b{font-size:14px}
+ .franjas .cab .hint{font-size:11.5px;color:var(--dim)}
+ .franjas .lista{display:flex;flex-direction:column;gap:6px}
+ .franjas .fila{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);
+       border-radius:10px;padding:7px 10px;font-size:12.5px}
+ .franjas .fila .nom{font-weight:600}
+ .franjas .fila .cuando{color:var(--dim);font-size:11.5px}
+ .franjas .fila button{margin-left:auto;font:inherit;font-size:13px;font-weight:700;padding:5px 10px;border-radius:8px;
+       border:1px solid rgba(239,106,94,.4);background:transparent;color:var(--err);cursor:pointer}
+ .franjas .nueva{display:grid;grid-template-columns:1.4fr .8fr .8fr 2fr auto;gap:7px;margin-top:9px}
+ .franjas .nueva input{font:inherit;font-size:12.5px;color:var(--fg);background:var(--card2);
+       border:1px solid var(--line);border-radius:9px;padding:8px;outline:none;width:100%}
+ .franjas .nueva .dias{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+ .franjas .nueva .dias label{font-size:10.5px;color:var(--dim);display:flex;align-items:center;gap:2px}
+ .franjas .nueva button{font:inherit;font-size:12.5px;font-weight:650;padding:8px 12px;border-radius:9px;border:0;
+       background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;cursor:pointer}
+ @media(max-width:640px){ .franjas .nueva{grid-template-columns:1fr 1fr} }
+ /* --- hoja de acciones (borrar desde el celu) --- */
+ .hoja{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;
+       align-items:flex-end;justify-content:center}
+ .hoja-caja{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);
+       border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+ .hoja-tit{font-size:15px;font-weight:650;margin-bottom:2px}
+ .hoja-sub{font-size:12px;color:var(--dim);margin-bottom:12px}
+ .hoja-btn{display:block;width:100%;font:inherit;font-size:15px;font-weight:650;padding:14px;
+       border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--fg);
+       cursor:pointer;margin-bottom:8px;text-align:center}
+ .hoja-btn.borrar{background:rgba(239,106,94,.15);border-color:rgba(239,106,94,.5);color:var(--err)}
+ .hoja-btn.sec{background:transparent;color:var(--dim)}
  .leyenda i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
  .leyenda .a{background:linear-gradient(180deg,var(--ev),var(--ev2))}
  .leyenda .b{background:repeating-linear-gradient(45deg,var(--fr),var(--fr) 3px,var(--fr2) 3px,var(--fr2) 6px)}
@@ -120,6 +152,7 @@
   </div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     <a class="pill" href="/api/ics" download="agenda.ics">⬇ .ics</a>
+    <span class="pill" id="pReloj" title="hora de Buenos Aires">--:--</span>
     <span class="pill" id="pEstado">cargando…</span>
   </div>
 </div>
@@ -159,6 +192,23 @@
   <input id="fTitulo" type="text" placeholder="¿Qué hay que hacer?" style="grid-column:4/-1">
   <textarea id="fNota" placeholder="Nota (opcional)"></textarea>
   <button class="ancho" id="agregar">Agregar</button>
+</div>
+
+<div class="franjas">
+  <div class="cab">
+    <b>⏱️ Franjas (fijas semana a semana, o con fecha puntual)</b>
+    <span class="hint" id="frEstado"></span>
+  </div>
+  <div class="lista" id="frLista"></div>
+  <div class="nueva">
+    <input id="frNombre" type="text" placeholder="Nombre (ej: Laburo)">
+    <input id="frDesde" type="time" title="desde">
+    <input id="frHasta" type="time" title="hasta">
+    <input id="frFecha" type="date" title="fecha puntual (opcional)">
+    <div class="dias" id="frDias"></div>
+    <button id="frAgregar">+ franja</button>
+  </div>
+  <div class="hint" style="margin-top:6px">Sin fecha = se repite cada semana (elegí los días). Con fecha = solo ese día.</div>
 </div>
 
 </div><!-- /panelCal -->
@@ -205,7 +255,59 @@ async function cargar(){
       (franjas.length?" · "+franjas.length+" franjas":"");
   }catch(e){ log("no pude cargar: "+e.message); $('pEstado').className="pill err"; $('pEstado').textContent="sin conexión"; }
   pintar();
+  pintarFranjas();
 }
+
+// --- FRANJAS FIJAS: lista con borrado a mano + alta ---
+const DIAS_FR=["lun","mar","mié","jue","vie","sáb","dom"];
+function pintarFranjas(){
+  const c=$('frLista'); if(!c) return;
+  c.innerHTML="";
+  if(!franjas.length){
+    c.innerHTML='<div class="vacio">No hay franjas fijas.</div>';
+  }else{
+    // ordeno por dia y hora para que se lea comodo
+    franjas.slice().sort((a,b)=>(a.dias[0]-b.dias[0])||(min(a.desde)-min(b.desde))).forEach(f=>{
+      const d=document.createElement('div'); d.className="fila";
+      const dias=(f.dias||[]).map(x=>DIAS_FR[x-1]).join(" ");
+      const cuando = f.fecha ? (f.fecha+" · "+DIAS_FR[dSem(f.fecha)-1]) : dias;
+      d.innerHTML=`<span class="nom">${esc(f.nombre)}</span>
+        <span class="cuando">${esc(f.desde)}–${esc(f.hasta)} · ${esc(cuando)}${f.fecha?' (puntual)':''}</span>`;
+      const b=document.createElement('button'); b.textContent="🗑"; b.title="Borrar esta franja";
+      b.onclick=async()=>{
+        if(!confirm("¿Borrar la franja «"+f.nombre+"» ("+f.desde+"–"+f.hasta+")?")) return;
+        await fetch("/api/franjas",{method:"DELETE",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({id:f.id,tipo:"franja"})});
+        cargar();
+      };
+      d.appendChild(b); c.appendChild(d);
+    });
+  }
+  $('frEstado').textContent=franjas.length?franjas.length+" en total":"";
+}
+// checkboxes de dias (una sola vez)
+(function initDiasFranja(){
+  const cont=$('frDias'); if(!cont || cont.dataset.list) return;
+  cont.dataset.list="1";
+  cont.innerHTML=DIAS_FR.map((n,i)=>`<label><input type="checkbox" value="${i+1}">${n}</label>`).join("");
+})();
+$('frAgregar').onclick=async()=>{
+  const nombre=$('frNombre').value.trim(), desde=$('frDesde').value, hasta=$('frHasta').value;
+  const fecha=$('frFecha').value;
+  const dias=[...$('frDias').querySelectorAll('input:checked')].map(x=>parseInt(x.value));
+  if(!nombre||!desde||!hasta){ log("franja: falta nombre u horario"); return; }
+  // CON FECHA: no hace falta elegir dias. SIN FECHA: si.
+  if(!fecha && !dias.length){ log("franja: elegí días (o poné una fecha)"); return; }
+  try{
+    const cuerpo = fecha ? {nombre,desde,hasta,fecha} : {nombre,desde,hasta,dias};
+    const r=await fetch("/api/franjas",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(cuerpo)});
+    if(!r.ok){ log("el servidor dijo: "+r.status); return; }
+    $('frNombre').value=""; $('frDesde').value=""; $('frHasta').value=""; $('frFecha').value="";
+    $('frDias').querySelectorAll('input').forEach(x=>x.checked=false);
+    await cargar();
+  }catch(e){ log("no pude agregar la franja: "+e.message); }
+};
 
 function diasVista(){
   if(modo==="dia") return [new Date(sel+"T12:00:00")];
@@ -239,11 +341,12 @@ function pintar(){
     const f=iso(d), esHoy=f===hoyIso;
     let inner="";
     for(let h=H0;h<=H1;h++) inner+=`<div class="lineah" style="top:${(h-H0)*PXH}px"></div>`;
-    // franjas fijas del dia
-    franjas.filter(x=>x.dias.includes(dSem(f))).forEach(x=>{
+    // franjas: las SEMANALES se repiten por dia de la semana; las CON FECHA
+    // (puntuales) solo se dibujan el dia exacto.
+    franjas.filter(x=> x.fecha ? (x.fecha===f) : (x.dias||[]).includes(dSem(f))).forEach(x=>{
       const a=min(x.desde), b=min(x.hasta);
       if(a==null||b==null||b<=a) return;
-      inner+=bloque(x.nombre, a, b, "fr", x.desde, x.hasta, "");
+      inner+=bloque(x.nombre, a, b, "fr", x.desde, x.hasta, x.id);
     });
     // eventos del dia
     eventos.filter(e=>e.fecha===f).forEach(e=>{
@@ -258,21 +361,36 @@ function pintar(){
   });
   $('grilla').innerHTML=`<div class="horas" style="height:${(H1-H0)*PXH}px">${horas}</div>${cols}`;
   $('grilla').style.height=((H1-H0)*PXH)+"px";
-  // click en bloques de evento: marcar/borrar
+  // click en bloques de evento: marcar hecho. BORRAR: long-press (Android) o
+  // shift+click (compu). Antes SOLO shift+click -> en Android no habia shift y no
+  // se podia borrar. Ahora mantener apretado abre la hoja de acciones con "Borrar".
   $('grilla').querySelectorAll('.bloque.ev[data-id]').forEach(el=>{
+    const id=el.dataset.id;
+    const e=()=>eventos.find(x=>x.id===id);
     el.onclick=async ev=>{
       ev.stopPropagation();
-      const id=el.dataset.id, e=eventos.find(x=>x.id===id);
-      if(ev.shiftKey){
-        if(!confirm("¿Borrar «"+e.titulo+"»?")) return;
-        await fetch("/api/eventos",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
-      }else{
-        await fetch("/api/eventos",{method:"PATCH",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({id,hecho:!e.hecho})});
-      }
+      const evt=e(); if(!evt) return;
+      if(ev.shiftKey){ _borrarEvento(id, evt.titulo); return; }
+      await fetch("/api/eventos",{method:"PATCH",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({id,hecho:!evt.hecho})});
       cargar();
     };
-    el.title="click: marcar hecho · shift+click: borrar";
+    // LONG-PRESS: abre la hoja de acciones (Borrar / Marcar hecho).
+    _longPress(el, ()=>{ const evt=e(); if(evt) _accionesEvento(id, evt); });
+    el.title="tocar: marcar hecho · mantener apretado: borrar";
+  });
+  // click en bloques de FRANJA fija: borrar a mano (con confirmacion)
+  $('grilla').querySelectorAll('.bloque.fr[data-id]').forEach(el=>{
+    el.onclick=async ev=>{
+      ev.stopPropagation();
+      const id=el.dataset.id, f=franjas.find(x=>x.id===id);
+      if(!f) return;
+      if(!confirm("¿Borrar la franja «"+f.nombre+"» ("+f.desde+"–"+f.hasta+")?")) return;
+      await fetch("/api/franjas",{method:"DELETE",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({id,tipo:"franja"})});
+      cargar();
+    };
+    el.title="click: borrar esta franja fija";
   });
   // click en una columna: prellenar la fecha
   $('grilla').querySelectorAll('.col').forEach((el,i)=>{
@@ -286,6 +404,52 @@ function bloque(titulo, a, b, cl, h1, h2, id){
   const hh=(h1?h1+(h2?"–"+h2:""):"");
   return `<div class="bloque ${cl}" ${id?`data-id="${id}"`:""} style="top:${top}px;height:${alto}px">
     <span class="hh">${hh}</span>${esc(titulo)}</div>`;
+}
+
+// ---- BORRAR EN ANDROID (sin shift) ----
+// LONG-PRESS: dispara `cb` si el dedo/click se mantiene ~550ms sin moverse.
+// Funciona en touch (Android) y en mouse (compu). Cancela si hay scroll.
+function _longPress(el, cb){
+  let t=null, moved=false, sy=0, sx=0;
+  const arrancar=(x,y)=>{ moved=false; sx=x; sy=y;
+    t=setTimeout(()=>{ if(!moved){ t=null; try{ cb(); }catch(e){} } }, 550); };
+  const cancelar=()=>{ if(t){ clearTimeout(t); t=null; } };
+  el.addEventListener('touchstart',e=>{ const p=e.touches[0]; arrancar(p.clientX,p.clientY); },{passive:true});
+  el.addEventListener('touchmove',e=>{ const p=e.touches[0];
+    if(Math.abs(p.clientX-sx)>12||Math.abs(p.clientY-sy)>12){ moved=true; cancelar(); } },{passive:true});
+  el.addEventListener('touchend',cancelar);
+  el.addEventListener('touchcancel',cancelar);
+  el.addEventListener('mousedown',e=>arrancar(e.clientX,e.clientY));
+  el.addEventListener('mouseup',cancelar);
+  el.addEventListener('mouseleave',cancelar);
+}
+async function _borrarEvento(id, titulo){
+  if(!confirm("¿Borrar «"+(titulo||"el evento")+"»?")) return;
+  await fetch("/api/eventos",{method:"DELETE",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({id})});
+  cargar();
+}
+// HOJA DE ACCIONES (bottom sheet): aparece al mantener apretado un evento. Tiene
+// botones GRANDES -> "Borrar" se puede tocar en el celu (antes solo shift+click).
+function _accionesEvento(id, evt){
+  let sh=document.getElementById('hojaAcc');
+  if(sh) sh.remove();
+  sh=document.createElement('div'); sh.id="hojaAcc"; sh.className="hoja";
+  sh.innerHTML=`<div class="hoja-caja">
+      <div class="hoja-tit">${esc(evt.titulo||"Evento")}</div>
+      <div class="hoja-sub">${esc(evt.fecha||"")} ${esc(evt.hora||"")}</div>
+      <button class="hoja-btn" id="accHecho">${evt.hecho?"↩ Marcar como pendiente":"✓ Marcar como hecho"}</button>
+      <button class="hoja-btn borrar" id="accBorrar">🗑 Borrar</button>
+      <button class="hoja-btn sec" id="accCancelar">Cancelar</button>
+    </div>`;
+  document.body.appendChild(sh);
+  const cerrar=()=>sh.remove();
+  sh.onclick=e=>{ if(e.target===sh) cerrar(); };
+  sh.querySelector('#accCancelar').onclick=cerrar;
+  sh.querySelector('#accBorrar').onclick=async()=>{ cerrar(); await _borrarEvento(id, evt.titulo); };
+  sh.querySelector('#accHecho').onclick=async()=>{ cerrar();
+    await fetch("/api/eventos",{method:"PATCH",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({id,hecho:!evt.hecho})}); cargar(); };
 }
 
 // navegacion
@@ -318,12 +482,23 @@ $('tabChat').onclick=()=>{ $('tabChat').classList.add('act'); $('tabCal').classL
 
 // ---------------- CHAT ----------------
 let adjuntos=[];          // {nombre, texto}
+// El historial se GUARDA en el navegador: al reabrir la agenda el chat sigue
+// donde lo dejaste (antes se reiniciaba cada vez).
+const CLAVE_CHAT="agenda_chat_v1";
 let historial=[];         // {role, content}
+try{ historial=JSON.parse(localStorage.getItem(CLAVE_CHAT)||"[]")||[]; }catch(e){ historial=[]; }
+function guardarChat(){ try{ localStorage.setItem(CLAVE_CHAT, JSON.stringify(historial.slice(-60))); }catch(e){} }
 
 function burbuja(txt, quien){
   const d=document.createElement('div');
   d.className="msg "+quien; d.textContent=txt;
   $('hilos').appendChild(d); $('hilos').scrollTop=1e6; return d;
+}
+function pintarHistorial(){
+  const h=$('hilos'); if(!h) return;
+  h.innerHTML="";
+  historial.forEach(m=>burbuja(m.content||"", m.role==="user"?"yo":"ia"));
+  h.scrollTop=1e6;
 }
 function pintarAdjuntos(){
   $('adjuntos').innerHTML="";
@@ -373,9 +548,13 @@ async function enviarChat(){
     else{
       burbuja(d.respuesta || "(sin respuesta)", "ia");
       historial.push({role:"user",content:txt},{role:"assistant",content:d.respuesta||""});
+      guardarChat();
       // Los que Vera YA aplico a la agenda: los muestro como "agendado".
       if((d.eventos_creados||[]).length){
-        burbuja("Listo, agendado: "+(d.eventos_creados.map(e=>(e.fecha+" "+e.hora+" "+e.titulo)).join(" | ")), "pie");
+        const cr=d.eventos_creados;
+        const ver=cr.slice(0,4).map(e=>(e.fecha+" "+e.hora+" "+e.titulo)).join(" | ");
+        const resto=cr.length>4 ? " ... y "+(cr.length-4)+" mas" : "";
+        burbuja("Listo, agendado: "+ver+resto, "pie");
         cargar();
       }
       // Los que solo sugirio (por si el usuario decide): boton "Agendar".
@@ -451,7 +630,37 @@ function pararDictado(){
   $('texto').focus();
 }
 
-burbuja("¡Hola! Soy Vera. Contame qué tenés que hacer y te ayudo a ubicarlo. "+
-        "Podés adjuntar un archivo con la lista (📎) o dictarme por voz (🎤).", "ia");
+if(historial.length){
+  pintarHistorial();          // seguimos la charla anterior
+}else{
+  burbuja("¡Hola! Soy Vera. Contame qué tenés que hacer y te ayudo a ubicarlo. "+
+          "Podés adjuntar un archivo con la lista (📎) o dictarme por voz (🎤).", "ia");
+}
 cargar();
+
+// RELOJ DE BUENOS AIRES (el server corre en UTC; la UI tiene que mostrar LA HORA
+// DEL USUARIO). Se calcula con Intl y la zona de Buenos Aires.
+(function relojBA(){
+  const el=document.getElementById("pReloj"); if(!el) return;
+  const fmt=new Intl.DateTimeFormat("es-AR",{timeZone:"America/Argentina/Buenos_Aires",
+    hour:"2-digit",minute:"2-digit",hour12:false});
+  const tick=()=>{ try{ el.textContent=fmt.format(new Date())+" BA"; }catch(e){} };
+  tick(); setInterval(tick, 20000);
+})();
+
+// AVISO DEL HARNESS: la agenda le pregunta al server de voz si hay trabas del
+// harness (que la encorsetan) y, si hay, AVISA al usuario con la sugerencia.
+(async ()=>{
+  try{
+    const r = await fetch("http://127.0.0.1:12001/avisos_harness",
+      {method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    const d = await r.json();
+    const av = (d.avisos||[]).slice(-3);
+    if(av.length){
+      burbuja("⚠️ El harness de agenda tiene " + (d.total||av.length) +
+        " traba(s) que te pueden encorsetar:", "pie");
+      av.forEach(a=>burbuja("• "+a.consulta+"\n    "+a.traba+"\n    sugiere: "+a.sugerencia, "pie"));
+    }
+  }catch(e){ /* si el server de voz no esta, no molesto */ }
+})();
 </script></body></html>

@@ -27,9 +27,20 @@
 <body>
 <div id="map"></div>
 <div id="barra">
-  <input id="q" placeholder="Ej: aeropuerto de Madrid al centro" autocomplete="off">
-  <button id="ir">Buscar</button>
-  <button id="ubi" class="sec" title="Mi ubicacion">📍</button>
+  <div style="display:flex;gap:6px;width:100%">
+    <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+      <input id="desde" placeholder="Desde (o 📍 mi ubicación)" autocomplete="off"
+             style="padding:9px 12px;border-radius:9px;border:1px solid #444;
+                    background:#252525;color:#eee;font-size:14px">
+      <input id="q" placeholder="Hasta: destino" autocomplete="off"
+             style="padding:9px 12px;border-radius:9px;border:1px solid #444;
+                    background:#252525;color:#eee;font-size:15px">
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <button id="ir">Buscar</button>
+      <button id="ubi" class="sec" title="Mi ubicacion">📍</button>
+    </div>
+  </div>
 </div>
 <div id="info"></div>
 
@@ -213,6 +224,477 @@ async function _ubiAlCentro() {
 document.getElementById('ubi').onclick = _ubiResolver;
 // Atajo: "¿dónde estoy?" por parametro (?ubi=1) para abrirlo desde un mensaje.
 if (new URLSearchParams(location.search).get('ubi')) _ubiResolver();
+
+// ===== STREET VIEW (imagenes reales de la calle) =====
+// Pedido de Leandro: *"que tenga opcion de vista tipo street View"*.
+// Google Street View necesita API key paga. La alternativa GRATIS y abierta es
+// **Mapillary** (imagenes de calle de OpenStreetMap), que se embebe sin key.
+// Si el lugar tiene foto, se muestra; si no, se dice y se abre el link.
+function _streetView(lat, lon, nombre) {
+  const u = 'https://www.mapillary.com/embed?map_style=Mapillary%20streets' +
+            '&image_key=&lat=' + lat + '&lng=' + lon + '&z=17';
+  const win = window.open(u, '_blank');
+  if (!win) {
+    mostrarInfo('<b>Street View (Mapillary)</b><br>' +
+      '<a href="' + u + '" target="_blank" style="color:#cfb755">Abrir la vista ' +
+      'de la calle</a><br><span style="color:#8b93a1;font-size:12px">' +
+      (nombre || '') + '</span>');
+  }
+}
+
+// ===== GIRAR EL MAPA =====
+// Pedido de Leandro: *"que el mapa se pueda girar tambien"*.
+// Leaflet NO tiene rotacion nativa (las capas de tiles son rectangulares). Se
+// hace girando el CONTENEDOR con CSS y rotando cada punto al dibujarlo, asi los
+// pines quedan siempre derechos y la ruta se mantiene alineada.
+// Botones ⟲ / ⟳ y "volver al norte".
+let _giro = 0;   // grados
+
+function _aplicarGiro() {
+  const c = document.querySelector('.leaflet-map-pane');
+  if (c) {
+    // El mapa de Leaflet se rota entero; los marcadores se contra-rotan.
+    c.style.transform = 'rotate(' + _giro + 'deg)';
+    c.style.transformOrigin = '50% 50%';
+  }
+  // Cada marcador/popup se endereza para que se lea bien.
+  document.querySelectorAll('.leaflet-marker-icon, .leaflet-popup').forEach(el => {
+    el.style.transform = (el.style.transform || '').replace(/\s*rotate\(-?[\d.]+deg\)/g, '')
+      + ' rotate(' + (-_giro) + 'deg)';
+  });
+  const lbl = document.getElementById('giroLbl');
+  if (lbl) lbl.textContent = _giro ? (_giro + '°') : 'N';
+}
+
+function _girar(delta) {
+  _giro = (_giro + delta) % 360;
+  if (_giro < 0) _giro += 360;
+  _aplicarGiro();
+}
+function _volverNorte() { _giro = 0; _aplicarGiro(); }
+
+// Botones en la barra.
+const _btnGi = document.createElement('button');
+_btnGi.textContent = '⟲';
+_btnGi.title = 'Girar a la izquierda';
+_btnGi.style.cssText = 'background:#333;color:#ddd;border:0;border-radius:9px;' +
+  'padding:9px 12px;font-size:15px';
+_btnGi.onclick = () => _girar(-30);
+const _btnGd = document.createElement('button');
+_btnGd.textContent = '⟳';
+_btnGd.title = 'Girar a la derecha';
+_btnGd.style.cssText = _btnGi.style.cssText;
+_btnGd.onclick = () => _girar(30);
+const _btnUp = document.createElement('button');
+_btnUp.id = 'giroLbl';
+_btnUp.textContent = 'N';
+_btnUp.title = 'Volver al norte';
+_btnUp.style.cssText = 'background:#333;color:#ddd;border:0;border-radius:9px;' +
+  'padding:9px 10px;font-size:13px;font-weight:700;min-width:44px';
+_btnUp.onclick = _volverNorte;
+const _barra = document.getElementById('barra');
+_barra.appendChild(_btnGi); _barra.appendChild(_btnUp); _barra.appendChild(_btnGd);
+
+// Gesto de dos dedos para girar (como Google Maps).
+let _rot0 = 0, _giro0 = 0;
+const _mapEl = document.getElementById('map');
+_mapEl.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 2) {
+    const [a, b] = e.touches;
+    _rot0 = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) * 180 / Math.PI;
+    _giro0 = _giro;
+  }
+}, {passive: true});
+_mapEl.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 2) {
+    const [a, b] = e.touches;
+    const ang = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX) * 180 / Math.PI;
+    _giro = _giro0 + (ang - _rot0);
+    _aplicarGiro();
+  }
+}, {passive: true});
+
+// ===== AUTOCOMPLETAR tipo Google =====
+// Pedido de Leandro: *"que el buscador despliegue resultados cuando escribo tipo
+// el Google tambien por voz"*. Mientras se escribe (>=3 letras) se piden
+// coincidencias a /sugerir y se despliega una lista; al tocar una, se elige.
+// Tambien se puede dictar: el boton 🎤 usa el reconocimiento del navegador y
+// llena el buscador como si hubieras escrito.
+let _sugTimer = null, _sugActual = [];
+
+function _sugCerrar() {
+  const d = document.getElementById('sugerencias');
+  if (d) d.remove();
+  _sugActual = [];
+}
+
+function _sugElegir(s) {
+  _sugCerrar();
+  document.getElementById('q').value = s.nombre || '';
+  limpiar();
+  marcador(s.lat, s.lon, '<b>' + (s.nombre || '').split(',')[0] + '</b>', '#cfb755');
+  map.setView([s.lat, s.lon], 16);
+  _ficha({lat: s.lat, lon: s.lon, nombre: s.nombre});
+}
+
+function _sugPintar(lista) {
+  _sugCerrar();
+  if (!lista || !lista.length) return;
+  _sugActual = lista;
+  const inp = document.getElementById('q');
+  const d = document.createElement('div');
+  d.id = 'sugerencias';
+  // Se pega debajo del buscador.
+  d.style.cssText = 'position:absolute;z-index:1200;left:10px;right:10px;' +
+    'top:' + (inp.getBoundingClientRect().bottom + 2) + 'px;background:#1b2029;' +
+    'border:1px solid #3a3a3a;border-radius:10px;overflow:hidden;' +
+    'box-shadow:0 10px 30px rgba(0,0,0,.6);max-height:45vh;overflow-y:auto';
+  lista.forEach((s, i) => {
+    const row = document.createElement('div');
+    const corto = (s.nombre || '').split(',')[0];
+    const resto = (s.nombre || '').split(',').slice(1).join(',').trim();
+    row.innerHTML = '<div style="padding:10px 12px;border-bottom:1px solid #252b36;' +
+      'cursor:pointer"><b style="font-size:14px">📍 ' + corto + '</b>' +
+      '<div style="font-size:11.5px;color:#8b93a1;margin-top:2px">' +
+      resto.slice(0, 90) + '</div></div>';
+    row.onclick = () => _sugElegir(s);
+    d.appendChild(row);
+  });
+  document.body.appendChild(d);
+}
+
+async function _sugBuscar(txt) {
+  if (txt.trim().length < 3) return _sugCerrar();
+  try {
+    const u = '/sugerir?q=' + encodeURIComponent(txt);
+    const r = await fetch(u);
+    const d = await r.json();
+    _sugPintar(d.sugerencias || []);
+  } catch (e) { _sugCerrar(); }
+}
+
+// Se engancha al input: 350 ms de espera para no pedir en cada tecla.
+document.getElementById('q').addEventListener('input', (e) => {
+  const v = e.target.value;
+  if (_sugTimer) clearTimeout(_sugTimer);
+  _sugTimer = setTimeout(() => _sugBuscar(v), 350);
+});
+// Enter: si hay sugerencias, elige la primera (como Google).
+document.getElementById('desde').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); navegar(); }
+});
+document.getElementById('q').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && _sugActual.length) {
+    e.preventDefault(); e.stopPropagation();
+    _sugElegir(_sugActual[0]);
+  }
+  if (e.key === 'Escape') _sugCerrar();
+});
+
+// ===== FICHA DEL LUGAR (tipo tocar un pin) =====
+// Pedido de Leandro: *"que pueda ir haciendo clic en lugares y me muestre info"*.
+async function _ficha(lugar) {
+  mostrarInfo('Buscando info del lugar…');
+  try {
+    const u = '/ficha?lat=' + lugar.lat + '&lon=' + lugar.lon +
+              '&nombre=' + encodeURIComponent(lugar.nombre || '');
+    const r = await fetch(u);
+    const d = await r.json();
+    if (d.error) return mostrarInfo('No pude obtener la ficha: ' + d.error);
+    let html = '<b>📍 ' + (d.nombre || 'Lugar') + '</b>';
+    if (d.direccion) {
+      html += '<div style="font-size:12.5px;color:#b9c0cc;margin-top:4px">' +
+              d.direccion + '</div>';
+    }
+    html += '<div style="font-size:11.5px;color:#8b93a1;margin-top:4px">' +
+            d.lat.toFixed(5) + ', ' + d.lon.toFixed(5) + '</div>';
+    if (d.que_hacer) {
+      html += '<div style="margin-top:8px;font-size:13px">' +
+              String(d.que_hacer).replace(/</g, '&lt;').replace(/\n/g, '<br>') +
+              '</div>';
+    }
+    html += '<br><button id="fichaIr" class="chip">🚗 Cómo llego</button>' +
+            '<button id="fichaSt" class="chip">📷 Ver la calle</button>' +
+            '<button id="fichaCerrar" class="chip">✕ Cerrar</button>';
+    mostrarInfo(html);
+    document.getElementById('fichaIr').onclick = () => {
+      document.getElementById('q').value = d.nombre || '';
+      navegar(d.nombre || d.direccion || '');
+    };
+    document.getElementById('fichaSt').onclick = () =>
+      _streetView(d.lat, d.lon, d.nombre);
+    document.getElementById('fichaCerrar').onclick = () => {
+      document.getElementById('info').style.display = 'none';
+    };
+  } catch (e) { mostrarInfo('Error: ' + e.message); }
+}
+
+// ===== DICTAR EL DESTINO (por voz) =====
+// Boton 🎤 en la barra: usa el reconocimiento del navegador y llena el buscador.
+let _dictando = false;
+const _btnMic = document.createElement('button');
+_btnMic.id = 'micBtn';
+_btnMic.textContent = '🎤';
+_btnMic.title = 'Dictar el destino';
+_btnMic.style.cssText = 'background:#333;color:#ddd;border:0;border-radius:9px;' +
+  'padding:9px 12px;font-size:15px';
+_btnMic.onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return mostrarInfo('Este navegador no permite dictar por voz.');
+  if (_dictando) return;
+  const rec = new SR();
+  rec.lang = 'es-AR'; rec.interimResults = true; rec.maxAlternatives = 1;
+  _dictando = true;
+  _btnMic.style.background = '#a52a2a';
+  rec.onresult = (ev) => {
+    let txt = '';
+    for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+    document.getElementById('q').value = txt;
+    if (ev.results[ev.results.length - 1].isFinal) {
+      _sugBuscar(txt);              // despliega los resultados
+      setTimeout(() => {            // y si hay uno claro, lo elige
+        if (_sugActual.length) _sugElegir(_sugActual[0]);
+      }, 700);
+    }
+  };
+  rec.onerror = () => { _dictando = false; _btnMic.style.background = '#333'; };
+  rec.onend = () => { _dictando = false; _btnMic.style.background = '#333'; };
+  try { rec.start(); } catch (e) {}
+};
+document.getElementById('barra').appendChild(_btnMic);
+
+// ===== NAVEGAR (tipo Google Maps): instrucciones de giro =====
+// Pedido de Leandro: *"agregale navegar en el mapa con el GPS, ir hacia un lugar
+// tipo Google Maps a traves de la voz y buscador"*.
+// `nav` dibuja la ruta CON los pasos numerados en el mapa y una lista abajo.
+// `navVoz` ademas va diciendo cada paso (Web Speech) mientras te moves.
+let _navPasos = [], _navIdx = 0, _navWatch = null, _navVoz = false;
+
+async function navegar(destino) {
+  const dest = (destino || document.getElementById('q').value || '').trim();
+  if (!dest) return mostrarInfo('Decime a dónde querés ir.');
+  mostrarInfo('Calculando la ruta a ' + dest + '…');
+  // Origen: lo que se escriba en "Desde"; si esta vacio, tu GPS.
+  let o = _yo;
+  const desdeTxt = (document.getElementById('desde').value || '').trim();
+  if (desdeTxt) {
+    try {
+      const r0 = await fetch('/direccion?texto=' + encodeURIComponent(desdeTxt));
+      const d0 = await r0.json();
+      if (d0 && d0.lat) {
+        o = {lat: d0.lat, lon: d0.lon, nombre: d0.nombre || desdeTxt};
+      }
+    } catch (e) {}
+  }
+  if (!o) {
+    const r = await fetch('/geo?texto=' + encodeURIComponent(dest));
+    const g = await r.json();
+    return _navConGeo(dest, g);
+  }
+  return _navPedir(o.lat, o.lon, dest);
+}
+
+async function _navConGeo(dest, g) {
+  // Sin GPS: usa el origen que resuelva el servidor (o el que haya en el link).
+  const url = '/navegar?texto=' + encodeURIComponent(dest);
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    if (d && d.pasos) return _pintarNav(d);
+    mostrarInfo('No pude calcular la ruta: ' + (d.error || 'sin datos'));
+  } catch (e) { mostrarInfo('Error: ' + e.message); }
+}
+
+async function _navPedir(lat, lon, dest) {
+  try {
+    const url = '/navegar?desde=' + lat + ',' + lon +
+                '&hasta=' + encodeURIComponent(dest);
+    const r = await fetch(url);
+    const d = await r.json();
+    if (d && d.pasos) return _pintarNav(d);
+    mostrarInfo('No pude calcular la ruta a ' + dest + ': ' +
+                (d.error || 'sin datos'));
+  } catch (e) { mostrarInfo('Error: ' + e.message); }
+}
+
+function _pintarNav(nav) {
+  limpiar();
+  _navPasos = nav.pasos || [];
+  _navIdx = 0;
+  _navRuta = nav.ruta || [];
+  _navDestino = nav.destino || null;
+  const pts = nav.ruta || [];
+  if (pts.length > 1) {
+    capaRuta = L.polyline(pts, {color:'#cfb755', weight:6, opacity:.9}).addTo(map);
+    map.fitBounds(capaRuta.getBounds(), {padding:[50,90]});
+  }
+  // Punto de salida y destino.
+  if (pts.length) {
+    const _mO = marcador(pts[0][0], pts[0][1], '<b>Salís de acá</b>', '#7ee787');
+    // CLICK en el pin = ficha del lugar (tipo Google).
+    _mO.on('click', () => _ficha({lat: pts[0][0], lon: pts[0][1],
+                                  nombre: 'Salida'}));
+  }
+  if (nav.destino) {
+    const _mD = marcador(nav.destino.lat, nav.destino.lon,
+                         '<b>' + (nav.destino.nombre || 'Destino') + '</b>', '#5ec8e7');
+    _mD.on('click', () => _ficha({lat: nav.destino.lat, lon: nav.destino.lon,
+                                  nombre: nav.destino.nombre || 'Destino'}));
+  }
+  // Numero en cada paso, sobre el mapa.
+  _navPasos.forEach((p, i) => {
+    if (p.lat == null) return;
+    const _mkPaso = L.marker([p.lat, p.lon], {
+      icon: L.divIcon({className:'', iconSize:[24,24],
+        html:'<div style="background:#cfb755;color:#1a1a1a;border-radius:50%;' +
+             'width:22px;height:22px;display:grid;place-items:center;' +
+             'font:700 12px system-ui;border:2px solid #1a1a1a">' + (i+1) + '</div>'})
+    }).addTo(map);
+    // Tocar el numero muestra QUE hay que hacer ahi.
+    _mkPaso.on('click', () => {
+      mostrarInfo('<b>Paso ' + (i+1) + '</b><br>' + p.texto +
+                  (p.dist ? '<br><span style="color:#8b93a1">' + p.dist +
+                            '</span>' : '') +
+                  '<br><br><button id="pasoIr" class="chip">🚗 Navegar</button>');
+      document.getElementById('pasoIr').onclick = _navEmpezarVoz;
+    });
+  });
+  let html = '<b>' + (nav.resumen || '') + '</b><br>' +
+    '<span style="color:#8b93a1;font-size:12px">' +
+    (nav.destino && nav.destino.nombre ? nav.destino.nombre : '') + '</span><br><br>';
+  _navPasos.slice(0, 8).forEach((p, i) => {
+    html += '<div style="margin:3px 0"><b>' + (i+1) + '.</b> ' + p.texto +
+            (p.dist ? ' <span style="color:#8b93a1">(' + p.dist + ')</span>' : '') +
+            '</div>';
+  });
+  if (_navPasos.length > 8) html += '<div style="color:#8b93a1">+' +
+    (_navPasos.length - 8) + ' pasos más en el mapa</div>';
+  html += '<br><button id="navEscuchar" class="chip">🔊 Escuchar</button>' +
+          '<button id="navVozBtn" class="chip">🚗 Navegar con voz</button>' +
+          '<button id="navParar" class="chip" style="display:none">⏹ Parar</button>';
+  mostrarInfo(html);
+  document.getElementById('navEscuchar').onclick = () => _navDecir(_navPasos.length);
+  document.getElementById('navVozBtn').onclick = _navEmpezarVoz;
+  document.getElementById('navParar').onclick = _navPararVoz;
+  return nav;
+}
+
+function _navDecir(cuantos) {
+  if (!('speechSynthesis' in window)) return;
+  const partes = _navPasos.slice(0, cuantos || 4)
+    .map((p, i) => (i + 1) + '. ' + p.texto + (p.dist ? ', ' + p.dist : ''));
+  const u = new SpeechSynthesisUtterance(partes.join('. '));
+  u.lang = 'es-AR';
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+function _navEmpezarVoz() {
+  // Navegacion por voz: sigue tu posicion y va diciendo el paso que toca.
+  if (!('speechSynthesis' in window)) return;
+  if (!navigator.geolocation) return mostrarInfo('Sin GPS no puedo navegar.');
+  _navVoz = true;
+  document.getElementById('navVozBtn').style.display = 'none';
+  document.getElementById('navParar').style.display = '';
+  _navDecir(3);
+  // Se vigila la posicion: cuando pasás cerca de un paso, avisa el siguiente.
+  _navWatch = navigator.geolocation.watchPosition(p => {
+    if (!_navVoz) return;
+    const la = p.coords.latitude, lo = p.coords.longitude;
+    // DESVIO: si te alejas de la ruta, se RECALCULA desde donde estas.
+    // Pedido de Leandro: *"que rediseñe el camino si me voy desviando"*.
+    if (_navRuta && _navRuta.length > 2) {
+      let minD = Infinity;
+      for (const pt of _navRuta) {
+        const dd = _dist(la, lo, pt[0], pt[1]);
+        if (dd < minD) minD = dd;
+        if (minD < 15) break;
+      }
+      if (minD > _navDesvio) {
+        // Solo si sigue desviado (no por un salto puntual del GPS).
+        _navFuera = (_navFuera || 0) + 1;
+        if (_navFuera >= 3) {
+          _navFuera = 0;
+          _navRecalcular(la, lo);
+          return;
+        }
+      } else {
+        _navFuera = 0;
+      }
+    }
+    const sig = _navPasos[_navIdx];
+    if (!sig || sig.lat == null) return;
+    const d = _dist(la, lo, sig.lat, sig.lon);
+    if (d < 40) {              // llegaste al punto del paso
+      _navIdx++;
+      const nuevo = _navPasos[_navIdx];
+      if (nuevo) {
+        _navDecirPaso(nuevo);
+        if (_navIdx >= _navPasos.length) _navPararVoz();
+      }
+    }
+  }, e => mostrarInfo('GPS: ' + e.message),
+     {enableHighAccuracy: true, maximumAge: 2000, timeout: 15000});
+}
+
+let _navRuta = [], _navDesvio = 60, _navFuera = 0, _navDestino = null;
+
+function _navDecirPaso(p) {
+  const u = new SpeechSynthesisUtterance(p.texto + (p.dist ? ', ' + p.dist : ''));
+  u.lang = 'es-AR';
+  try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+
+async function _navRecalcular(lat, lon) {
+  // Te desviaste: se pide la ruta de nuevo DESDE donde estas.
+  const dest = _navDestino && _navDestino.nombre
+    ? _navDestino.nombre : document.getElementById('q').value;
+  if (!dest) return;
+  log('desvio detectado: recalculo la ruta');
+  _navDecirPaso({texto: 'Te desviaste, te busco otro camino'});
+  try {
+    const r = await fetch('/navegar?desde=' + lat + ',' + lon +
+                          '&hasta=' + encodeURIComponent(dest));
+    const d = await r.json();
+    if (d && d.pasos) {
+      _navIdx = 0;
+      _navPasos = d.pasos;
+      _navRuta = d.ruta || [];
+      _navDestino = d.destino || null;
+      _pintarNav(d);
+      _navDecirPaso(_navPasos[0] || {texto: 'Seguí'});
+    }
+  } catch (e) { log('no pude recalcular: ' + e.message); }
+}
+
+function _navPararVoz() {
+  _navVoz = false;
+  if (_navWatch != null) {
+    try { navigator.geolocation.clearWatch(_navWatch); } catch (e) {}
+    _navWatch = null;
+  }
+  try { speechSynthesis.cancel(); } catch (e) {}
+  try { document.getElementById('navParar').style.display = 'none'; } catch (e) {}
+  try { document.getElementById('navVozBtn').style.display = ''; } catch (e) {}
+}
+
+function _dist(la1, lo1, la2, lo2) {
+  // Haversine, metros.
+  const R = 6371000, r = Math.PI / 180;
+  const dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r;
+  const a = Math.sin(dLa/2)**2 + Math.cos(la1*r) * Math.cos(la2*r) * Math.sin(dLo/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+// Boton NAVEGAR en la barra.
+const _btnNav = document.createElement('button');
+_btnNav.id = 'navBtn';
+_btnNav.textContent = '🚗 Ir';
+_btnNav.title = 'Navegar hasta el destino del buscador';
+_btnNav.style.cssText = 'background:#cfb755;color:#1a1a1a;border:0;border-radius:9px;' +
+  'padding:9px 14px;font-weight:700;font-size:15px';
+_btnNav.onclick = () => navegar();
+document.getElementById('barra').appendChild(_btnNav);
 
 // Si viene con ?q=... se busca solo (util para abrir desde un mensaje)
 const params = new URLSearchParams(location.search);
