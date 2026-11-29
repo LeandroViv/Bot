@@ -1006,3 +1006,22 @@ Ahora `_panelEsc` aplica **`transform:scale()`** al panel entero (ancho, alto,
 letra y padding), con `transformOrigin:'left bottom'`. Medido: ancho 420 -> 525
 con A+ x2. Se agrego **pinch-zoom** (`_panelPinza`) y el paso de escala es
 redondeado (`Math.round(x*100)/100`) porque 1.15-0.15 daba 1.2999999.
+
+## KREATE "FALLA EN TOMAR LO DESCARGADO" (29/11)
+Leandro: *"respecto de la musica por kreate el problema es que falla en tomar lo
+descargado"*.
+**CAUSA 1 (la grande)**: el script buscaba solo **m4a, webm, opus, mka**.
+`ver_bajar.py` baja con `format: "ba/b"`, que **puede dejar .mp4** (y ogg/aac).
+Con .mp4 el script decia "no aparecio el archivo bajado" y Kreate no abria NADA.
+**CAUSA 2**: `carpeta_publica()` elige UNA carpeta (la primera escribible), pero
+el archivo puede haber quedado en OTRA (`$HOME/storage/music` vs `/sdcard/Music`).
+**ARREGLO**:
+- Extensiones completas: `m4a webm opus mka mp4 ogg aac`.
+- **`buscar_archivo_bajado()`**: prueba las carpetas tipicas Y despues
+  `timeout 15 find /sdcard $HOME -maxdepth 3 -name "vera_<vid>.*"`.
+- **DIAGNOSTICO**: si no lo encuentra, lista los `vera_*` que SI hay en la
+  carpeta y manda a mirar `$HOME/vera_dl.log`. Si pesa <20000 B avisa que
+  probablemente sea un error, no audio.
+**PROBADO**: `.mp4` de 90000 B en una carpeta DISTINTA a la calculada, sin
+termux-api -> lo encontro, levanto el server en 127.0.0.1 y
+**"Kreate reproduciendo el tema pedido (confirmado)"**.

@@ -440,6 +440,31 @@ _kreate_http_arrancar() {
   return 1
 }
 
+# Busca `vera_<vid>.*` en TODAS las carpetas posibles y devuelve la ruta.
+# POR QUE: `carpeta_publica()` elige UNA (la primera escribible) pero el celu
+# puede haber bajado a otra (`$HOME/storage/music` vs `/sdcard/Music`). Sin esto
+# el script decia "no aparecio el archivo bajado" aunque estuviera ahi.
+buscar_archivo_bajado() {
+  _vid_b="$1"
+  # 1) Las carpetas tipicas de musica del celu.
+  for _d in /sdcard/Music /storage/emulated/0/Music \
+            "$HOME/storage/music" "$HOME/storage/shared/Music" \
+            "$HOME/storage/downloads" "$HOME/Download" /sdcard/Download \
+            "$HOME" /sdcard; do
+    [ -d "$_d" ] || continue
+    for _e in m4a webm opus mka mp4 ogg aac; do
+      _f="$_d/vera_$_vid_b.$_e"
+      if [ -s "$_f" ]; then echo "$_f"; return 0; fi
+    done
+  done
+  # 2) BUSQUEDA REAL: `find` acotado (2 niveles) por si bajo a cualquier otro
+  #    lado. Con timeout: `find` en /sdcard entero puede tardar mucho.
+  _f2="$(timeout 15 find /sdcard "$HOME" -maxdepth 3 -type f \
+          -name "vera_${_vid_b}.*" 2>/dev/null | head -1)"
+  [ -n "$_f2" ] && [ -s "$_f2" ] && { echo "$_f2"; return 0; }
+  return 1
+}
+
 kreate_abrir_url() {
   # Abre el tema en Kreate POR URL (no necesita MediaStore ni termux-api).
   #
@@ -815,10 +840,19 @@ reproducir_kreate() {
   fi
   # Ya bajado? (cualquier extension)
   _arch=""
+  # OJO (29/11): faltaba **.mp4**, que es lo que devuelve `ba/b` en algunos
+  # videos. Si el archivo quedaba en .mp4 el script decia "no aparecio el
+  # archivo" y Kreate no abria NADA (Leandro: *"falla en tomar lo descargado"*).
   for _c in "$_dir/vera_$VID".m4a "$_dir/vera_$VID".webm \
-            "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka; do
+            "$_dir/vera_$VID".opus "$_dir/vera_$VID".mka \
+            "$_dir/vera_$VID".mp4 "$_dir/vera_$VID".ogg \
+            "$_dir/vera_$VID".aac; do
     [ -s "$_c" ] && { _arch="$_c"; break; }
   done
+  # Si no esta en la carpeta calculada, se busca en las otras candidatas.
+  if [ -z "$_arch" ]; then
+    _arch="$(buscar_archivo_bajado "$VID")"
+  fi
   if [ -n "$_arch" ]; then
     _b=$(wc -c < "$_arch" 2>/dev/null || echo 0)
     [ "${_b:-0}" -lt 50000 ] && { log "   archivo incompleto: rebajo"; rm -f "$_arch"; _arch=""; }
@@ -831,8 +865,30 @@ reproducir_kreate() {
       [ -s "$_c" ] && { _arch="$_c"; break; }
     done
   fi
-  [ -n "$_arch" ] || { log "   no aparecio el archivo bajado"; return 1; }
-  log "   archivo: $(basename "$_arch")"
+  if [ -z "$_arch" ]; then
+    log "   no aparecio el archivo bajado"
+    # DIAGNOSTICO: mostrar que SI hay en la carpeta, para no adivinar.
+    _dir_d="$(carpeta_publica)"
+    log "   carpeta: ${_dir_d:-'(sin acceso)'}"
+    if [ -n "$_dir_d" ] && [ -d "$_dir_d" ]; then
+      _hay=$(ls -1 "$_dir_d" 2>/dev/null | grep -i "vera_" | tail -5)
+      if [ -n "$_hay" ]; then
+        log "   archivos vera_ que hay:"
+        echo "$_hay" | while read -r _l; do log "     $_l"; done
+      else
+        log "   no hay NINGUN archivo vera_* ahi"
+      fi
+    fi
+    log "   revisá $HOME/vera_dl.log (ahi escribe yt-dlp)"
+    reportar abrir 0 "no se bajo el archivo"
+    return 1
+  fi
+  _bytes=$(wc -c < "$_arch" 2>/dev/null || echo 0)
+  log "   archivo: $(basename "$_arch") (${_bytes} bytes)"
+  if [ "${_bytes:-0}" -lt 20000 ]; then
+    log "   OJO: pesa muy poco (${_bytes} B): probablemente sea un error, no audio"
+    log "   mirá $HOME/vera_dl.log"
+  fi
   indexar "$_arch" >/dev/null 2>&1
   if kreate_abrir "$_arch"; then
     _est_set "$(date +%s)"
