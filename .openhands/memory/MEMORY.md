@@ -1477,6 +1477,23 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## EL MAPA TENIA DOS CAMINOS: "BUSCAR" ERA EL VIEJO (30/11)
+Leandro: *"falla en encontrar el museo del Prado y usa servicio anterior en
+lugar de gtfs"*.
+**CAUSA**: el mapa tenia DOS botones con caminos distintos:
+- **"Buscar"** (`buscar()`) -> `/mapa` + `/geo`: el servicio **VIEJO** (ruta en
+  auto por OSRM y `geocodificar` SIN recuadro). "Museo del Prado" caia en
+  **"Prado, Punta Chica, Victoria, Partido de San Fernando"** (barrio de Tigre).
+- **"Ir"** (`navegar()`) -> `/navegar`: el camino NUEVO con GTFS.
+**REGLA**: al arreglar algo, revisar TODOS los caminos que llevan al mismo
+lugar. Ya paso con la geocodificacion (voz vs `/navegar`) y ahora con el boton.
+**ARREGLOS**: "Buscar" llama a `navegar()`; sin GPS ni "Desde" pero con ciudad
+elegida el origen es el CENTRO de esa ciudad (Sol/Obelisco) y `/navegar` sin
+`desde` usa ese centro para el recuadro; se elimino el fallback a `_navConGeo`.
+**VERIFICADO** (celu 412x915, solo "Buscar" + Madrid + "Museo del Prado"): 7
+lineas (2, 26, 9, 20, 5, 1, 15), destino Madrid, metro 2 SOL->Cibeles, cero
+texto de "en auto".
+
 ## MADRID GTFS: FALTABAN 238 LINEAS + TRANSBORDOS (30/11)
 Leandro: *"en Madrid falla en usar gtfs"* y *"si es subte que me muestre donde
 combinar lineas si requiere"*.
