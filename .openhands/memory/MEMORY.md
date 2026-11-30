@@ -1477,6 +1477,28 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## "DECIS QUE ARREGLAS Y ESTA IGUAL" (30/11) — LEER ANTES DE DECIR LISTO
+Leandro: *"por que decis que arreglas y esta igual / desde aeropuerto a museo
+del Prado dos alternativas y pasos muestra una"*.
+**EL CASO EXACTO HAY QUE PROBARLO, NO UNO PARECIDO.** Yo probaba Sol->Prado
+(funcionaba) y el reportaba Aeropuerto->Prado (fallaba). **REGLA: reproducir
+con los MISMOS datos que el usuario, en el navegador, antes de decir listo.**
+**4 bugs reales de ese caso**:
+1. **ORIGEN EN TEXTO IGNORADO**: el mapa manda `desde` como TEXTO cuando lo
+   escribis a mano; `/navegar` solo entendia `lat,lon` y si no usaba el CENTRO
+   de la ciudad. Ahora geocodifica el origen en texto.
+2. **TRANSBORDO SOLO SI NO HABIA DIRECTA**: Aeropuerto->Prado tiene la 203
+   directa (58 min) y se descartaban las combinaciones (101+5 = 44 min, MEJOR).
+   Ahora tambien se agregan cuando mejoran a la directa.
+3. **CACHE CON RESULTADO VIEJO**: `pasos_viaje` cachea por coordenadas; el
+   origen geocodificado caia en la misma clave. Purgar `pasos:` al cambiar la
+   logica de armado.
+4. **`mapa.html` SIN ANTI-CACHE**: el celular usaba la version vieja del mapa
+   (por eso "esta igual"). Ahora `Cache-Control: no-store` + ETag.
+**RESULTADO**: 1 alternativa -> 7 (33 pasos en el panel).
+**TRAMPA DE VERIFICACION**: el panel arranca MINIMIZADO; para ver pasos hacer
+`_navMin=false; _navPintarPanel()` antes de leer `innerText`.
+
 ## PASOS DE TODAS LAS ALTERNATIVAS (30/11)
 Leandro: *"me tira dos alternativas de transporte y los pasos únicamente me
 muestran una"*.
