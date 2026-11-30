@@ -1497,3 +1497,22 @@ mapa.
 **LIMITE**: el GTFS de CABA **no cubre el Aeroparque** (parada mas cercana de
 la 8 a 5,7 km). Destinos fuera de la Ciudad -> cae a Overpass.
 **NUNCA versionar** `gtfs/*.zip` ni `gtfs/indice.json` (209/118 MB).
+
+## APP DE MUSICA: portada + playlist (29/11)
+`https://work-2-.../musica.html` (tambien `/musica_app`, `/reproductor`).
+Muestra QUE suena en mpv con la **portada de YouTube** y la cola.
+**CADENA**: `reproducir_termux()` del script del celu -> `_sonando_guardar`
+guarda `$HOME/.vera_sonando.json` y hace
+`/reporte?que=sonando&detalle=<video_id>|<titulo>` -> el server lo junta en
+**`GET /musica_ahora`** (titulo, video_id, portada, hace_seg, pausa, playlist
+de `musica3`) -> la app lo pinta y refresca cada 3 s.
+**PORTADA**: `https://i.ytimg.com/vi/<id>/maxresdefault.jpg` es **publica y sin
+clave**. TRAMPA: `maxresdefault` NO existe para todos los videos (404) -> en la
+app el `onerror` cae a `hqdefault.jpg`. Verificado: las dos dan 200.
+**CONTROLES**: pausa/silencio/siguiente mandan `POST /texto` (la unica puerta
+al celular). **PWA**: `musica_manifest.json` + `musica_icono.svg` (servidos
+aparte) -> "Agregar a pantalla de inicio".
+**COMO SE PRUEBA**: se puede simular el celu con
+`curl --get --data-urlencode "que=sonando" --data-urlencode "detalle=<vid>|<tit>"
+<server>/reporte` y despues mirar `/musica_ahora`. Para el dibujo: chromium
+headless + CDP (`naturalWidth` de la portada, `.fila .mini` cargadas).
