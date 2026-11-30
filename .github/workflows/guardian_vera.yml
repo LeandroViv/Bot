@@ -1,0 +1,38 @@
+name: Guardian Vera (revive el server sin crear sandboxes)
+
+# POR QUE GITHUB ACTIONS Y NO UNA AUTOMATION DE OPENHANDS:
+# el servicio de Automations CREA UN SANDBOX POR CORRIDA. Corriendo cada 10 min
+# serian ~144 sandboxes por dia (el tope es 20/dia -> las automatizaciones
+# viejas de este repo quedaron SKIPPED). GitHub Actions corre en la infra de
+# GitHub: no crea ningun sandbox, solo le pega a la API de OpenHands para
+# despertar/verificar el que YA existe.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guardian-vera
+  cancel-in-progress: false
+
+jobs:
+  guardian:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Revivir el stack
+        env:
+          OPENHANDS_API_KEY: ${{ secrets.OPENHANDS_API_KEY }}
+          OPENHANDS_CLOUD_API_URL: https://app.all-hands.dev
+          SANDBOX_ID: ${{ vars.VERA_SANDBOX_ID }}
+          TARGET_CONVERSATION_ID: ${{ vars.VERA_CONVERSATION_ID }}
+        run: python3 guardia_externa.py
