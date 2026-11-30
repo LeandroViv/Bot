@@ -1077,11 +1077,63 @@ function _conInterino(finalTxt, inter){
 // hace nada. Asi no se pisan los arranques (que es lo que re-pedia permiso).
 // GUARDA anti-bucle: no rearmar mas de una vez cada 400ms.
 let _ultimoArmado=0;
+// MUSICA SONANDO -> SOLTAR EL MICROFONO (30/11).
+// PROBLEMA REAL: Android le da el AUDIO FOCUS a UNA sola app. Mientras el
+// SpeechRecognition esta abierto (aunque no hables) el microfono esta TOMADO, y
+// el sistema PAUSA la musica de las otras apps (SimpMusic). Leandro: *"con
+// oido del navegador se silencia o se pausa"*.
+// SOLUCION: si hay musica sonando, se CIERRA el oido (no se rearma solo) y se
+// escucha SOLO al tocar el boton (push-to-talk). Asi la musica suena y vos
+// seguis pudiendo pedir cosas.
+let _musicaSonando=false;
+let _oidoAntesDeMusica=true;   // para restaurar el manos-libres al parar la musica
+
+function _hayMusica(){
+  // 1) El <audio> REAL de la PWA (`auTema`): es el camino principal y el que
+  //    suena en segundo plano. (NO existe ningun `radioEl`: me lo invente al
+  //    escribir esto la primera vez y el test lo cazo.)
+  try{
+    const au=document.getElementById('auTema');
+    if(au && !au.paused && !au.ended && au.currentTime > 0) return true;
+  }catch(e){}
+  // 2) YouTube Music embebido (iframe): estado 1 = reproduciendo.
+  try{
+    if(window.ytPlayer && typeof ytPlayer.getPlayerState === "function"
+       && ytPlayer.getPlayerState() === 1) return true;
+  }catch(e){}
+  // 3) La radio por relay (si algun dia vuelve a usarse un <audio> aparte).
+  try{
+    if(window.radioEl && !radioEl.paused) return true;
+  }catch(e){}
+  return false;
+}
+
+// Se llama desde el vigia (cada 3 s) y al arrancar/parar musica.
+function _musicaCambio(){
+  const ahora=_hayMusica();
+  if(ahora === _musicaSonando) return;      // sin cambios
+  _musicaSonando = ahora;
+  if(ahora){
+    // EMPEZO la musica: soltar el micro para que Android no la pause.
+    _oidoAntesDeMusica = !mudo && !!SR;
+    try{ _oidoOff(); }catch(e){}
+    try{ _soltarFocoAudio(); }catch(e){}
+    pintar("escuchando","🎵 música · tocá el mic para hablarme","");
+    log("musica sonando -> oido cerrado (Android pausa la musica si el micro esta tomado)");
+  } else {
+    // PARO la musica: volver al manos-libres si estaba prendido.
+    pintar("escuchando","te escucho…","");
+    if(_oidoAntesDeMusica && !mudo && SR && activo){ setTimeout(_oidoOn, 300); }
+    log("musica parada -> oido manos-libres restaurado");
+  }
+}
 function _oidoOn(){
   // OJO: NO bloqueo por `pensando`/`hablando`/`_vozSonando()`. El oido tiene que
   // quedar ABIERTO mientras Vera habla, si no NO puedo detectar tu INTERRUPCION
   // (barge-in). El eco de ella se filtra por TEXTO (`_esEco`).
   if(!SR || activoRec || mudo) return false;
+  // Con musica sonando solo se abre si lo pide el usuario (push-to-talk).
+  if(_musicaSonando && !window._pttForzado) return false;
   const ahora=Date.now();
   if(ahora-_ultimoArmado < 400) return false;
   _ultimoArmado=ahora;
@@ -1238,7 +1290,10 @@ function armarRec(){
     activoRec=false;
     // El navegador CORTA el reconocimiento solo. Lo rearmo SIEMPRE (tambien
     // durante el turno): el oido tiene que estar ABIERTO para poder interrumpir.
-    if(activo && !mudo){ setTimeout(_oidoOn, 150); }
+    // SI HAY MUSICA, NO SE REARMA (30/11). Este `onend` rearmaba cada 150 ms:
+    // el microfono quedaba TOMADO PARA SIEMPRE y Android pausaba la musica.
+    // Con musica sonando se espera a que el usuario toque el boton.
+    if(activo && !mudo && !_musicaSonando){ setTimeout(_oidoOn, 150); }
   };
   rec=r;
 }
@@ -1256,6 +1311,13 @@ function _agenteInterrumpeSiToca(){
   return false;
 }
 function cerrarTurno(){
+  // Si estabamos en push-to-talk por musica, al terminar el turno se SUELTA
+  // el micro (para que la musica siga sonando).
+  if(window._pttForzado){
+    window._pttForzado = false;
+    clearTimeout(window._pttTimer);
+    try{ _oidoOff(); }catch(e){}
+  }
   let txt=(dichoAcum||"").trim();
   dichoAcum="";
   // ULTIMA RED: si lo que quedo es eco de lo que dije, lo tiro.
@@ -1987,7 +2049,20 @@ $('mic').onclick=()=>{
   }else if(oidoServidorElegido()){
     arrancarMicro();
   }else if(SR){
-    _oidoOn();
+    // CON MUSICA: el boton es PUSH-TO-TALK (fuerza el oido aunque la musica
+    // este sonando). Sin musica, manos libres como siempre.
+    if(_musicaSonando){
+      window._pttForzado = true;
+      _oidoOn();
+      // se suelta solo a los 8 s (o al cerrar el turno)
+      clearTimeout(window._pttTimer);
+      window._pttTimer = setTimeout(()=>{
+        window._pttForzado = false;
+        try{ _oidoOff(); }catch(e){}
+      }, 8000);
+    } else {
+      _oidoOn();
+    }
   }
   $('mic').classList.toggle('off',mudo);
   pintar($('stage').className.includes('hablando')?"hablando":"escuchando",
@@ -2395,6 +2470,13 @@ async function _mapaChequear(){
   }catch(e){}
 }
 setInterval(_mapaChequear, 3000);
+
+// VIGIA DE MUSICA (30/11): cada 2 s mira si hay musica sonando. Si EMPEZO, se
+// suelta el microfono (Android pausa la musica si el micro esta tomado); si
+// PARO, se restaura el manos-libres. Leandro: *"con oido del navegador se
+// silencia o se pausa"*.
+setInterval(()=>{ try{ _musicaCambio(); }catch(e){} }, 2000);
+try{ _musicaCambio(); }catch(e){}
 
 // REPORTAR LA UBICACION AL SERVIDOR: asi "llevame a X" por VOZ sabe de donde
 // salir, sin tener que tocar el mapa. Se manda al abrir y cada 2 minutos.
