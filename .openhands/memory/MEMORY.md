@@ -1450,3 +1450,29 @@ horarios REALES. Antes de eso NO prometer horarios.
   relaciones NO filtraba y devolvia las 145 como "te llevan directo"
   (7,8,9,10,17,22 a Aeroparque cuando solo van 8 y 45). Sacar ese chequeo.
 - La esquina vacia se cacheaba para siempre ("sube: Lima"); ahora vence 10 min.
+
+## GTFS OFICIAL DE CABA: HORARIOS REALES (29/11) — LO QUE FALTABA
+**Mobility Database** (catalogo abierto en GitHub:
+`MobilityData/mobility-database-catalogs`) tiene los feeds de Argentina con
+**descarga directa y SIN credenciales** (`authentication_type: 0`):
+```
+catalogs/sources/gtfs/schedule/
+  ar-buenos-aires-colectivos-buenos-aires-gtfs-1220.json
+  ar-buenos-aires-subterraneos-de-buenos-aires-subte-gtfs-6.json
+  ar-buenos-aires-trenes-argentinos-gtfs-647.json
+```
+URLs: `cdn.buenosaires.gob.ar/datosabiertos/datasets/.../colectivos-gtfs.zip`
+(209 MB, 1052 rutas, 43.594 paradas, stop_times 1,4 GB). La 45 viene como
+`45A/45B/45C/45D`. **La API `api.mobilitydatabase.org` pide token** (302); el
+catalogo de GitHub NO.
+**MODULO `tgbot/gtfs_ba.py`**: `construir_indice()` (~90 s) deja
+`gtfs/indice.json` (103 MB) con paradas + horas por (linea, parada). NO carga
+1,4 GB en memoria. Funciones instantaneas: `horarios_en_parada`,
+`parada_mas_cercana`, `lineas_que_pasan`, `decir_horarios`.
+Regenerar: `python3 tgbot/gtfs_ba.py --bajar` (zip+indice van en .gitignore).
+**TRAMPA**: `horarios_en_parada` miraba solo las N paradas MAS CERCANAS; la de
+la linea pedida quedaba afuera (la 45 esta a 289 m y habia 6 mas cerca) ->
+devolvia vacio. Recorrer TODAS las del radio y limitar al final.
+**LIMITE**: son horarios PROGRAMADOS. Tiempo real = `/colectivos/arribos` de
+`apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
+Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
