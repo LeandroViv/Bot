@@ -1477,6 +1477,49 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## MAPA: TODAS LAS LINEAS + PUNTO MOVIL + HORARIOS REALES (30/11)
+Leandro: *"los pasos me indica uno solo de los colectivos, que se pueda poner en
+todos"*, *"el punto móvil con dónde estoy en cualquier navegación"*, *"que diga
+horarios los reales en lugar de en 2 minutos"*, *"navegación con voz de GPS en
+rt también"*.
+1. **TODAS LAS LINEAS**: `mapas.pasos_viaje()` ahora arma el viaje de CADA
+   linea directa (`_pasos_de_linea` por linea) y devuelve `viajes` ordenados
+   por `min_total`. `pasos` sigue siendo el mejor (compatibilidad).
+   `/navegar` devuelve `viajes`; `agenda/mapa.html` pinta un chip por linea
+   (`.navLin`) y `_navElegirViaje(i)` cambia pasos, `capaRuta`, numeros y
+   resumen. `&linea=` en `/navegar` fija el colectivo (lo usa el recalculo del
+   GPS para no cambiarte de linea en el camino).
+   **FILTRO**: viajes > 3x el mejor + 15 min se descartan (la 60 daba 241 min
+   por un ramal mal trazado; con espera > 90 min tampoco se ofrece).
+2. **PUNTO MOVIL**: `_puntoYo` es un circleMarker FUERA de `marcadores`
+   (si va adentro, `limpiar()` lo borra en cada busqueda y desaparece).
+   `_puntoYoSeguir()` hace getCurrentPosition (rapido) + watchPosition (sigue).
+   `_flechaPintar()` mueve el mismo punto. Se prende al abrir el mapa.
+3. **HORARIOS REALES (BUG GRANDE)**: `horarios_en_parada` comparaba contra
+   `time.localtime()` del CONTENEDOR, que corre en **UTC**. A las 03:50 UTC
+   (00:50 en CABA) decia "pasa en 3 min" con el servicio ya terminado. Ahora
+   `_ahora_ba()` usa `ZoneInfo("America/Argentina/Buenos_Aires")` (fallback
+   UTC-3 fijo). Ademas el texto dice la HORA: "pasa en 2 minutos a las 00:58".
+4. **HOMONIMOS**: "Palermo" desde CABA resolvia a **Sicilia** (y "Obelisco"
+   tambien, porque `geocodificar_en` busca por NOMBRE de ciudad). Nuevo
+   `mapas.geocodificar_cerca(lugar, centro, radio_km=60)` con `viewbox` +
+   `bounded=1`: solo devuelve lo que esta en el recuadro. Medido: Palermo de
+   CABA desde el Obelisco; en Madrid, la calle Palermo de Madrid.
+5. **`decir_transporte` USA GTFS PRIMERO**: Overpass daba 504 y la voz decia
+   "no encontre una linea directa" aunque habia 7. Ahora `_usar_gtfs` evita
+   llamar a `recorrido_linea` (20-70 s por linea, era lo que colgaba 4 min) y
+   detalla 5-6 lineas en **2,5 s**. El pie ya no miente ("no hay horarios en
+   vivo" era falso: los hay, programados del GTFS).
+**TRAMPA AL PROBAR**: el Chromium headless NIEGA la geolocalizacion aunque se
+use `Emulation.setGeolocationOverride` + `Browser.grantPermissions` ("User
+denied Geolocation"). Para probar el punto hay que llamar `_puntoYoPintar()`
+a mano por CDP; para el flujo real, `GET /ubicacion?lat=&lon=` y despues
+`POST /texto`.
+**VERIFICADO**: `/navegar` -> 7 viajes, chips 7, cambio de linea OK, punto
+sobrevive a `limpiar()`, hora real en el paso del bondi. Voz: "llevame a
+palermo" -> 5 lineas + pasos; "que colectivo me lleva a palermo" -> 5 lineas
+con hora de cada pase.
+
 ## EL SERVER SE CAIA AL RECICLARSE: GUARDIAN EXTERNO (30/11) — LEER PRIMERO
 Sintoma de Leandro: *"el server cae cuando se reinicia sandbox"*.
 **CAUSA**: TODO lo que lo mantiene vivo (`latido.sh`, `vigilante.sh`,
