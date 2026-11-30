@@ -1758,7 +1758,8 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
             "km": (_rec or {}).get("km") or 0}
 
 
-def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8):
+def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
+                ciudad=None):
     """PASOS COMPLETOS del viaje: caminar a la parada, el bondi y caminar al final.
 
     Pedido de Leandro (30/11): *"en pasos agrega ir hacia las paradas y caminar
@@ -1787,11 +1788,19 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8):
         _c = _g.ciudad_de(_p.get("lat"), _p.get("lon"))
         if _c:
             _ciudades.add(_c)
-    if len(_ciudades) > 1:
+    if ciudad:
+        # Ciudad FORZADA (para testear otra ciudad sin mover el GPS). Se
+        # valida igual que el origen/destino esten dentro de ella.
+        _dentro = all(_g.ciudad_de(_p.get("lat"), _p.get("lon")) in (None, ciudad)
+                      for _p in (origen, destino))
+        if not _dentro:
+            return None
+    elif len(_ciudades) > 1:
         # Viaje ENTRE ciudades distintas (Buenos Aires -> Madrid): no hay
         # colectivo. Que lo resuelva la ruta normal (avion/auto).
         return None
-    ciudad = _ciudades.pop() if _ciudades else None
+    elif _ciudades:
+        ciudad = _ciudades.pop()
     if not _g.hay_datos(ciudad):
         # Sin GTFS de esa ciudad: NO se cae al de Buenos Aires.
         return None

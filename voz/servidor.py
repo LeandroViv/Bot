@@ -5585,8 +5585,24 @@ class Handler(BaseHTTPRequestHandler):
                         except (ValueError, AttributeError):
                             return None
                     _o = _par(_ds)
+                    # La ciudad pedida a mano (selector del mapa) se usa como
+                    # pista para geocodificar el destino.
+                    _ciudad_q = (_q.get("ciudad") or [""])[0].strip() or None
                     if _hs:
-                        _d = _par(_hs) or _mpn.geocodificar(_hs) or None
+                        _d = _par(_hs)
+                        if not _d:
+                            # IGUAL QUE LA VOZ (30/11): primero el RECUADRO
+                            # alrededor del origen. Sin esto, "Palermo" desde
+                            # Buenos Aires caia en PORTUGAL (3549 km) porque el
+                            # endpoint usaba `geocodificar` pelado.
+                            try:
+                                if _o:
+                                    _d = _mpn.geocodificar_cerca(_hs, _o, 60)
+                            except Exception as _eg2:  # noqa: BLE001
+                                print("  [navegar geo] %r" % (_eg2,))
+                            if not _d:
+                                _d = _mpn.geocodificar(
+                                    _hs, _mpn.ciudad_del_texto(_hs)) or None
                         if _d and not _d.get("nombre"):
                             _d["nombre"] = _hs
                     if not _d:
@@ -5607,9 +5623,15 @@ class Handler(BaseHTTPRequestHandler):
                         # &linea= fija el colectivo (lo manda el recalculo del
                         # modo GPS para no cambiarte de linea en el camino).
                         _lin_ped = (_q.get("linea") or [""])[0].strip()
+                        # &ciudad= FUERZA el GTFS de una ciudad. Sirve para
+                        # TESTEAR Madrid aunque el GPS diga Buenos Aires
+                        # (Leandro: *"quería testear con los de Madrid"*).
+                        _ciudad_ped = (_q.get("ciudad") or [""])[0].strip() \
+                            or None
                         try:
                             _pasos_gtfs = _mpn.pasos_viaje(
-                                _o, _d, linea=_lin_ped or None)
+                                _o, _d, linea=_lin_ped or None,
+                                ciudad=_ciudad_ped)
                         except Exception as _epg:  # noqa: BLE001
                             print("  [pasos gtfs] %r" % (_epg,))
                         if _pasos_gtfs and _pasos_gtfs.get("pasos"):

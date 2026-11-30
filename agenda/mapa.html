@@ -37,11 +37,29 @@
   #barra button{padding:9px 14px;border-radius:9px;border:0;background:#cfb755;color:#1a1a1a;
                 font-weight:600;font-size:15px;cursor:pointer}
   #barra button.sec{background:#333;color:#ddd}
+  /* EL PANEL TAPABA LOS RESULTADOS (30/11). Leandro: *"el desde hacia me tapa
+     resultados"*. En el CELU flota (esta bien: no hay lugar), pero en la COMPU
+     va al COSTADO del mapa, asi la ruta y los resultados se ven enteros.
+     Se decide por ancho: >=900px = escritorio (columna al costado). */
   #info{position:absolute;z-index:1000;left:8px;bottom:8px;right:8px;max-width:520px;
         max-height:38vh;overflow-y:auto;
         background:rgba(24,24,24,.96);border:1px solid #333;border-radius:12px;padding:10px 12px;
         font-size:13.5px;line-height:1.4;display:none;
         -webkit-overflow-scrolling:touch}
+  @media (min-width:900px){
+    /* Escritorio: el mapa y el panel van UNO AL LADO DEL OTRO, sin taparse. */
+    body{display:grid;grid-template-columns:1fr 380px;
+         grid-template-areas:"barra barra" "mapa info";}
+    #barra{grid-area:barra}
+    #map{grid-area:mapa;height:calc(100vh - 74px)}
+    #info{grid-area:info;position:static;left:auto;bottom:auto;right:auto;
+          max-width:none;max-height:none;height:calc(100vh - 74px);
+          border-radius:0;border:0;border-left:1px solid #333;
+          padding:12px 14px}
+    /* El panel de navegacion usa transform:scale; en la columna se desactiva
+       el escalado por transform (romperia el layout) y se usa el ancho. */
+    #info[style*="scale"]{transform:none !important}
+  }
   #info b{color:#cfb755}
   .chip{display:inline-block;background:#2a2a2a;border:1px solid #3a3a3a;border-radius:999px;
         padding:4px 10px;margin:3px 4px 0 0;font-size:13px;cursor:pointer}
@@ -74,6 +92,13 @@
       <button id="ir">Buscar</button>
       <button id="ubi" class="sec" title="Mi ubicacion">📍</button>
     </div>
+    <select id="ciudad" title="Ciudad del transporte"
+            style="padding:9px 10px;border-radius:9px;border:1px solid #444;
+                   background:#252525;color:#eee;font-size:14px">
+      <option value="">🚌 Auto (por mi ubicación)</option>
+      <option value="ba">Buenos Aires</option>
+      <option value="madrid">Madrid</option>
+    </select>
   </div>
 </div>
 <div id="info"></div>
@@ -842,10 +867,18 @@ async function _navConGeo(dest, g) {
   } catch (e) { mostrarInfo('Error: ' + e.message); }
 }
 
+// CIUDAD ELEGIDA A MANO: sirve para TESTEAR el transporte de otra ciudad sin
+// estar alla (Leandro: *"quería testear con los de Madrid"*). Vacio = auto.
+function _ciudadQS() {
+  const el = document.getElementById('ciudad');
+  const c = el ? (el.value || '') : '';
+  return c ? ('&ciudad=' + encodeURIComponent(c)) : '';
+}
+
 async function _navPedir(lat, lon, dest) {
   try {
     const url = '/navegar?desde=' + lat + ',' + lon +
-                '&hasta=' + encodeURIComponent(dest);
+                '&hasta=' + encodeURIComponent(dest) + _ciudadQS();
     const r = await fetch(url);
     const d = await r.json();
     if (d && d.pasos) return _pintarNav(d);
@@ -1412,7 +1445,8 @@ async function _navRecalcular(lat, lon) {
     const _lin = (_navPasos.find(x => x.tipo === 'bondi') || {}).linea || '';
     const r = await fetch('/navegar?desde=' + lat + ',' + lon +
                           '&hasta=' + encodeURIComponent(dest) +
-                          (_lin ? '&linea=' + encodeURIComponent(_lin) : ''));
+                          (_lin ? '&linea=' + encodeURIComponent(_lin) : '') +
+                          _ciudadQS());
     const d = await r.json();
     if (d && d.pasos) {
       _navIdx = 0;
@@ -1473,7 +1507,8 @@ if(params.get('q')){
     (async () => {
       try {
         const r = await fetch('/navegar?desde=' + _o.lat + ',' + _o.lon +
-                              '&hasta=' + encodeURIComponent(params.get('q')));
+                              '&hasta=' + encodeURIComponent(params.get('q')) +
+                              _ciudadQS());
         const nav = await r.json();
         if (nav && nav.pasos) { _pintarNav(nav); return; }
       } catch (e) {}
