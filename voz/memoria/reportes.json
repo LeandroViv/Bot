@@ -1,36 +1,36 @@
 {
  "reproductor": {
-  "t": 1796002199.0738823,
+  "t": 1796003071.567375,
   "ok": true,
   "detalle": "mpv"
  },
  "ytdlp": {
-  "t": 1796002199.7785544,
+  "t": 1796003072.2405016,
   "ok": true,
   "detalle": "ok"
  },
  "version": {
-  "t": 1796002200.5135972,
+  "t": 1796003088.5315127,
   "ok": true,
-  "detalle": "v2026-11-30-termux46-posicion"
+  "detalle": "v2026-11-30-termux48-menos-python"
  },
  "id": {
-  "t": 1796002269.7485528,
-  "ok": false,
-  "detalle": "B.B. King The Thrill Is Gone"
+  "t": 1796003396.4525034,
+  "ok": true,
+  "detalle": "Denb_dD-5qA"
  },
  "directa": {
-  "t": 1796001614.8526342,
+  "t": 1796003409.1633613,
   "ok": true,
   "detalle": "Denb_dD-5qA"
  },
  "abrir": {
-  "t": 1796001623.3750796,
+  "t": 1796003419.25004,
   "ok": true,
   "detalle": "mpv Denb_dD-5qA"
  },
  "silencio": {
-  "t": 1796001776.6234574,
+  "t": 1796003643.406343,
   "ok": true,
   "detalle": "mpv detenido"
  },
@@ -40,9 +40,9 @@
   "detalle": "B.B. King The Thrill Is Gone"
  },
  "pausa": {
-  "t": 1796001801.575949,
+  "t": 1796004142.2742834,
   "ok": true,
-  "detalle": "reanudado (mpv nuevo)"
+  "detalle": "pausado (mpv socket)"
  },
  "buscar": {
   "t": 1795760947.9634233,
@@ -50,13 +50,13 @@
   "detalle": "thrill is gone gone de bbking"
  },
  "sonando": {
-  "t": 1796002066.5037155,
+  "t": 1796003397.127842,
   "ok": true,
   "detalle": "Denb_dD-5qA|BB King The Thrill Is Gone"
  },
  "posicion": {
-  "t": 1796002066.5325527,
+  "t": 1796004390.5824733,
   "ok": true,
-  "detalle": "60/296/0"
+  "detalle": "315/326/1"
  }
 }

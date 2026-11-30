@@ -604,3 +604,14 @@
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Experimenta con herramientas de texto a voz basadas en IA para ver la mejora en la naturalidad.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) No confíes solo en sistemas antiguos basados en reglas; busca soluciones con aprendizaje profundo.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Considera cómo la voz asistida puede mejorar tu accesibilidad o aprendizaje diario.
+
+## 2026-11-30 02:02
+- (Mi voz/silaba) Subo el VOLUMEN en: 'co', 'qe', 'onda'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'qe' (191.3Hz), 'co' (182.2Hz), 'onda' (131.3Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'onda' (131.3Hz), 'co' (182.2Hz)
+
+## 2026-11-30 02:02
+- (Mi voz/palabra) Digo mas FUERTE: 'onda', 'qué'
+- (Mi voz/palabra) Digo mas BAJO: 'qué', 'onda'
+- (Mi voz/palabra) Digo mas AGUDO: 'qué' (184.6Hz), 'onda' (115.4Hz)
+- (Mi voz/palabra) En pregunta: volumen ~-20.2 dB, ritmo ~4.95 sil/seg, f0 ~141.6 Hz

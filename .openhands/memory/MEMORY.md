@@ -1603,3 +1603,25 @@ En un celular eso come CPU y el bucle se bloquea esperando cada uno.
 **REGLA**: en el celu, cada `python3 -c` es caro. Juntar TODO en una llamada.
 **TRAMPA**: no anidar heredocs `<<'PY'` dentro de otro `python3 - <<'PY'`:
 rompe el script. El lector se escribe con un archivo aparte.
+GUARDADO 30/11 (3ra) — PEDIDOS PENDIENTES DE LEANDRO
+
+## URGENTE: mpv tarda en arrancar ("antes era instantaneo")
+Sospecha: el bucle del celu hace cosas antes de reproducir. Revisar el ORDEN:
+`reproducir_termux()` llama `resolver_id` (yt-dlp, tarda 5-20 s) ANTES de
+levantar mpv. Antes era instantaneo porque el video_id YA venia en la cola
+(el server lo resolvia). AHORA `musica3.encolar()` guarda `video_id` vacio en
+los pedidos de la voz -> el celu tiene que buscar en YouTube SIEMPRE.
+ARREGLO PENSADO: usar el `video_id` de la cola si viene; si no, resolver.
+
+## PEDIDOS NUEVOS
+1. "en cuantos minutos estarian llegando los colectivos segun programado"
+   -> ya hay GTFS; falta mostrarlo en el MAPA (hoy solo en el texto).
+2. En los PASOS: agregar "ir caminando a la parada" y "caminar desde la parada
+   al destino" (antes solo el tramo en bondi).
+3. DESCARGAR GTFS DE MADRID (subtes y colectivos/EMT) y dejarlo listo.
+
+## REGLAS QUE NO SE PUEDEN OLVIDAR
+- Subir `VER=` del script SIEMPRE que se lo toque (si no, el celu no lo baja).
+- En el celu cada `python3 -c` es CARO: juntar todo en UNA llamada.
+- No anidar heredocs `<<'PY'` dentro de `python3 - <<'PY'`.
+- El servidor NO espera a Overpass: GTFS primero (0,05 s).
