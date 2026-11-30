@@ -1476,3 +1476,24 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 **LIMITE**: son horarios PROGRAMADOS. Tiempo real = `/colectivos/arribos` de
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
+
+## EL MAPA USA EL GTFS LOCAL (29/11) — ya no depende de Overpass
+`gtfs_ba.py` ahora indexa tambien `shapes.txt`:
+`formas` (shape_id -> [[lat,lon],...]) y `forma_de_linea`
+(linea -> sentido -> shape_id). Indice: 118 MB.
+Funciones instantaneas:
+- `recorrido(linea, origen, destino)` -> recorta el shape entre la parada de
+  subida y la de bajada (0,01 s).
+- `lineas_directas(origen, destino)` -> lineas con parada en origen Y destino
+  (2 s la 1ra vez, 0,02 s con cache).
+`/transporte` usa GTFS PRIMERO (lineas + recorridos); Overpass solo de respaldo.
+Los recorridos se arman EN EL MISMO PEDIDO (son instantaneos): sin hilo.
+**MEDIDO** Obelisco->Palermo: 1,8 s, 6 lineas, **6 capas dibujadas** (CDP).
+Antes: 20 s y una sola.
+**NO ES BUG**: "Congreso" geocodifica a **Belgrano** (calle Congreso de
+Belgrano) -> da 1 linea. Si el usuario dice un lugar ambiguo, el geocoder
+puede elegir otro. Revisar `ciudad_del_texto`/`geocodificar` antes de culpar al
+mapa.
+**LIMITE**: el GTFS de CABA **no cubre el Aeroparque** (parada mas cercana de
+la 8 a 5,7 km). Destinos fuera de la Ciudad -> cae a Overpass.
+**NUNCA versionar** `gtfs/*.zip` ni `gtfs/indice.json` (209/118 MB).
