@@ -1477,6 +1477,21 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## N27: "SI ANDA QUIERO QUE APAREZCA EN LOS DOS LADOS" (30/11)
+Leandro: *"la n27 figura en transporte sin estar en pasos"* -> yo la SAQUE de
+transporte (arreglo al reves) -> *"che pero si anda quiero que aparezca en los
+dos lados"*.
+**LA N27 SIRVE** (llega a Cibeles); es NOCTURNA: su proximo pase es 23:54
+(578 min de espera). El problema era la INCONSISTENCIA: `pasos_viaje` filtraba
+por `MAX_ESPERA_MIN` (45) y `/transporte` no.
+**REGLA**: cuando dos paneles no coinciden, la salida NO es borrar el dato del
+que lo muestra: es que el OTRO tambien lo muestre, marcado. Un dato real con
+espera larga se muestra con su hora y se ordena al final.
+**ARREGLO**: `pasos_viaje` no descarta por espera; el filtro de "absurdo"
+(3x el mejor) tiene EXCEPCION para espera > MAX (la N27 tarda 638 min por
+esperar, es real). Orden: directas pronto -> combos -> espera larga al final,
+con "(pasa en 578 min)" en ambar.
+
 ## "ME MUESTRA LAS COMBINADAS UNICAMENTE" = CAJA DE 24vh (30/11)
 Leandro: *"pasos me muestra las combinadas unicamente"*.
 **NO faltaban datos**: la directa (203) SI venia del servidor, pero la caja de
