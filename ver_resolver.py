@@ -160,7 +160,18 @@ def buscar(consulta, explicar=False):
             print("  %s %-12s canal=%-22s %s" % (
                 (nivel or "no").ljust(8), c["id"], c["canal"][:22],
                 c["titulo"][:24]), file=sys.stderr)
-    return exacto or probable or ""
+    # ULTIMO RECURSO (30/11): si nada matcheo el canal, devolver el PRIMER
+    # resultado razonable en vez de vacio.
+    # POR QUE: desde el celular YouTube devuelve a veces canales que no
+    # coinciden con el artista (subidas, remixes) y el filtro descartaba TODO
+    # -> "no pude encontrar el tema" aunque hubiera resultados validos.
+    # Mejor poner un tema parecido que decir que no encontro nada.
+    if exacto or probable:
+        return exacto or probable
+    for c in _candidatos(consulta):
+        if c["id"]:
+            return c["id"]
+    return ""
 
 
 if __name__ == "__main__":

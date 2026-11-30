@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-30-termux46-posicion"
+VER="v2026-11-30-termux47-silencio-y-resolver"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -129,7 +129,15 @@ resolver_id() {
   _dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
   for _r in "$_dir/ver_resolver.py" "$HOME/ver_resolver.py" ./ver_resolver.py; do
     if [ -f "$_r" ]; then
-      python3 "$_r" "$CONSULTA" 2>/dev/null
+      # YA NO SE TAPA EL ERROR (30/11): con `2>/dev/null` un fallo de yt-dlp
+      # (modulo viejo, YouTube bloqueando) salia como "no encontre el tema" y
+      # no habia forma de saber POR QUE. Ahora se guarda la ultima linea.
+      _out="$(timeout 120 python3 "$_r" "$CONSULTA" 2>"$HOME/vera_resolver.err")"
+      _err="$(tail -1 "$HOME/vera_resolver.err" 2>/dev/null | cut -c1-160)"
+      if [ -z "$_out" ] && [ -n "$_err" ]; then
+        log "   [resolver] fallo: $_err"
+      fi
+      printf '%s' "$_out"
       return 0
     fi
   done
@@ -1785,7 +1793,25 @@ if [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
     log "       si falla, forzalo: KREATE_PKG=<paquete> REPRODUCTOR=kreate bash $0"
   fi
 fi
-log "arranque: sin tocar lo que este sonando"
+# ARRANQUE EN SILENCIO (30/11): Leandro: *"tiene que arrancar en silencio"*.
+# Antes decia "sin tocar lo que este sonando" y si habia un tema de la vez
+# anterior, SEGUIA SONANDO al arrancar. Ahora se corta al arrancar.
+# Se usa el MISMO mecanismo que el comando "silencio" (mpv + /mudo.mp3): no
+# necesita permisos (matar la app desde Termux es imposible).
+if [ "${ARRANCAR_EN_SILENCIO:-1}" = "1" ]; then
+  log "arranque en silencio: corto lo que este sonando"
+  timeout 5 cmd media_session dispatch pause >/dev/null 2>&1
+  timeout 5 cmd media_session dispatch stop >/dev/null 2>&1
+  _mudo_url="$SERVER/mudo.mp3"
+  # mpv: cargar el silencio reemplaza el tema.
+  if command -v mpv >/dev/null 2>&1; then
+    timeout 8 am start -a android.intent.action.VIEW -d "$_mudo_url" \
+      -t "audio/*" -p is.xyz.mpv >/dev/null 2>&1
+  fi
+  # Cualquier reproductor: un PLAY/PAUSE explicito no molesta si no hay nada.
+  timeout 4 input keyevent KEYCODE_MEDIA_PAUSE >/dev/null 2>&1
+  sleep 1
+fi
 log "escuchando (cada 2s) | server: $SERVER"
 
 # ARRANQUE "ALERTA": el script queda ESCUCHANDO la cola y NO abre nada.

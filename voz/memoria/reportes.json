@@ -1,23 +1,23 @@
 {
  "reproductor": {
-  "t": 1796001488.9356275,
+  "t": 1796002199.0738823,
   "ok": true,
   "detalle": "mpv"
  },
  "ytdlp": {
-  "t": 1796001489.6459599,
+  "t": 1796002199.7785544,
   "ok": true,
   "detalle": "ok"
  },
  "version": {
-  "t": 1796001490.4063904,
+  "t": 1796002200.5135972,
   "ok": true,
-  "detalle": "v2026-11-29-termux45-no-abrir-al-arrancar"
+  "detalle": "v2026-11-30-termux46-posicion"
  },
  "id": {
-  "t": 1796001604.4380114,
-  "ok": true,
-  "detalle": "Denb_dD-5qA"
+  "t": 1796002269.7485528,
+  "ok": false,
+  "detalle": "B.B. King The Thrill Is Gone"
  },
  "directa": {
   "t": 1796001614.8526342,
@@ -35,9 +35,9 @@
   "detalle": "mpv detenido"
  },
  "tema": {
-  "t": 1795969284.536988,
+  "t": 1796002271.1796687,
   "ok": false,
-  "detalle": "The Thrill Is Gone - B.B. King"
+  "detalle": "B.B. King The Thrill Is Gone"
  },
  "pausa": {
   "t": 1796001801.575949,
