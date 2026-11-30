@@ -1,5 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# VERA MUSICA — RiPlay / RiMusic. Escucha la cola y abre los temas en la app.
+# VERA MUSICA — SimpMusic (antes RiPlay/RiMusic). Escucha la cola y
+# abre los temas con el deep link simpmusic://watch?v=<id>.
 #
 # v2026-11-26-riplay2
 #
@@ -14,7 +15,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-30-termux48-menos-python"
+VER="v2026-11-30-termux50-simpmusic-control"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -61,6 +62,15 @@ detectar_app() {
   # Y ademas: si `pm` esta roto ("Failed transaction") NO se puede concluir que
   # la app falte. Eso es "no lo se", no "no esta".
   APP_SABIDO=1
+  APP_ES_MPV=0
+  # 0) SIMPMUSIC PRIMERO (30/11): es la que se usa ahora. Leandro: *"tengo
+  # simpmusic descargado"*. Paquete confirmado en su manifest:
+  # com.maxrave.simpmusic. Se busca por NOMBRE EXACTO y despues por patron.
+  for p in com.maxrave.simpmusic com.maxrave.simpmusic.debug; do
+    if timeout 6 pm list packages 2>/dev/null | grep -q "package:$p$"; then
+      APP="$p"; APP_SABIDO=1; APP_ES_MPV=0; return 0
+    fi
+  done
   # 1) pm list packages (todas)
   for p in it.fast4x.riplay com.riplay it.fast4x.rimusic; do
     if timeout 6 pm list packages 2>/dev/null | grep -q "package:$p$"; then
@@ -69,11 +79,11 @@ detectar_app() {
   done
   # 2) solo apps de USUARIO (pm a veces no las ve)
   APP=$(timeout 6 pm list packages -3 2>/dev/null \
-        | grep -iE "riplay|rimusic|fast4x" | head -1 | cut -d: -f2)
+        | grep -iE "simpmusic|riplay|rimusic|fast4x" | head -1 | cut -d: -f2)
   [ -n "$APP" ] && return 0
   # 3) cmd package (Android 8+)
   APP=$(timeout 6 cmd package list packages 2>/dev/null \
-        | grep -iE "riplay|rimusic|fast4x" | head -1 | cut -d: -f2)
+        | grep -iE "simpmusic|riplay|rimusic|fast4x" | head -1 | cut -d: -f2)
   [ -n "$APP" ] && return 0
   # 4) SIN lanzar nada: la sesion de media dice el paquete de lo que suena.
   APP=$(timeout 8 dumpsys media_session 2>/dev/null \
@@ -1165,12 +1175,39 @@ mpv_pausado() {
 
 mpv_control() {
   # $1 = pausar|reanudar|parar|estado|volumen|siguiente
+  # CON SIMPMUSIC NO HAY SOCKET mpv (30/11). El control va por MediaSession:
+  # SimpMusic declara MediaSessionService + MediaButtonReceiver, asi que
+  # `input keyevent` le llega. Con mpv se sigue usando el socket.
   case "$1" in
-    pausar)    mpv_cmd '["set_property","pause",true]' >/dev/null ;;
-    reanudar)  mpv_cmd '["set_property","pause",false]' >/dev/null ;;
-    parar)     mpv_cmd '["quit"]' >/dev/null ;;
-    estado)    mpv_cmd '["get_property","pause"]' ;;
-    volumen)   mpv_cmd "[\"set_property\",\"volume\",${2:-80}]" >/dev/null ;;
+    pausar)
+      if [ "${APP_ES_MPV:-0}" = "1" ]; then
+        mpv_cmd '["set_property","pause",true]' >/dev/null
+      else
+        timeout 4 input keyevent KEYCODE_MEDIA_PAUSE >/dev/null 2>&1
+      fi ;;
+    reanudar)
+      if [ "${APP_ES_MPV:-0}" = "1" ]; then
+        mpv_cmd '["set_property","pause",false]' >/dev/null
+      else
+        timeout 4 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
+      fi ;;
+    parar)
+      if [ "${APP_ES_MPV:-0}" = "1" ]; then
+        mpv_cmd '["quit"]' >/dev/null
+      else
+        timeout 4 input keyevent KEYCODE_MEDIA_PAUSE >/dev/null 2>&1
+      fi ;;
+    estado)
+      if [ "${APP_ES_MPV:-0}" = "1" ]; then
+        mpv_cmd '["get_property","pause"]'
+      else
+        timeout 6 dumpsys media_session 2>/dev/null \
+          | grep -oE "state=[A-Za-z]+" | head -1
+      fi ;;
+    volumen)
+      if [ "${APP_ES_MPV:-0}" = "1" ]; then
+        mpv_cmd "[\"set_property\",\"volume\",${2:-80}]" >/dev/null
+      fi ;;
     *) return 1 ;;
   esac
 }
@@ -2024,19 +2061,27 @@ while true; do
     __parar__|__silencio__)
       log "-> silencio"
       detener_vigia
-      # GUARDO DONDE IBA antes de matarlo: asi "reanudar" retoma ahi y no
-      # desde el principio. (`quit` mata mpv: sin esto se pierde la posicion.)
-      _p="$(mpv_cmd '["get_property","time-pos"]' 2>/dev/null | \
-            sed -n 's/.*"data":\([0-9.]*\).*/\1/p')"
-      if [ -n "$_p" ]; then
-        printf '%s\n' "$_p" > "$HOME/.vera_mpv.pos" 2>/dev/null
-        log "   posicion guardada: ${_p}s"
+      if [ "${APP_ES_MPV:-0}" = "1" ]; then
+        # GUARDO DONDE IBA antes de matarlo: asi "reanudar" retoma ahi y no
+        # desde el principio. (`quit` mata mpv: sin esto se pierde la posicion.)
+        _p="$(mpv_cmd '["get_property","time-pos"]' 2>/dev/null | \
+              sed -n 's/.*"data":\([0-9.]*\).*/\1/p')"
+        if [ -n "$_p" ]; then
+          printf '%s\n' "$_p" > "$HOME/.vera_mpv.pos" 2>/dev/null
+          log "   posicion guardada: ${_p}s"
+        fi
+        mpv_control parar >/dev/null 2>&1
+        _est_set ""
+        parar_reproduccion
+      else
+        # SIMPMUSIC: no se mata la app (perderia la cola). Se PAUSA por
+        # MediaSession y, si no obedece, se manda PAUSA otra vez.
+        timeout 4 input keyevent KEYCODE_MEDIA_PAUSE >/dev/null 2>&1
+        sleep 1
+        timeout 4 input keyevent KEYCODE_MEDIA_PAUSE >/dev/null 2>&1
+        log "   pausa enviada por MediaSession (SimpMusic)"
+        _est_set ""
       fi
-      # mpv: se para por SOCKET (quit). Matar el proceso tambien sirve, pero
-      # asi se cierra limpio y libera el socket.
-      mpv_control parar >/dev/null 2>&1
-      _est_set ""
-      parar_reproduccion
       # ANTES reportaba exito SIEMPRE: decia "listo, silencio" y la musica
       # seguia. Ahora se verifica que de verdad no quede nada sonando.
       sleep 1

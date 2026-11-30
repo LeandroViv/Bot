@@ -40,7 +40,8 @@ def _escribir(items):
             f.write(json.dumps(it, ensure_ascii=False) + "\n")
 
 
-def encolar(consulta, url=None, video_id=None, titulo=None, servicio="vlc"):
+def encolar(consulta, url=None, video_id=None, titulo=None,
+            servicio="simpmusic"):
     """Deja UN pedido. Borra los pendientes anteriores (suena solo lo actual)."""
     # CORREGIR LO MAL OIDO: "free is gone de bb cream" -> "thrill is gone de bb king"
     try:
@@ -98,11 +99,13 @@ def encolar(consulta, url=None, video_id=None, titulo=None, servicio="vlc"):
         # suele ser un video de usuario y RiPlay lo abre con DURACION 0).
         "comando": (
             f'am start -a android.intent.action.VIEW '
-            # youtube.com, NO music.youtube.com: RiPlay abre los links de MUSIC
-            # como "catalogo" y con un id que no es de Music queda en DURACION 0
-            # (bloqueado). Con youtube.com lo reproduce igual. El id lo re-resuelve
-            # el CELU con su IP (el del sandbox puede estar bloqueado).
-            f'-d "https://www.youtube.com/watch?v={video_id}" -p __APP__'
+            # SIMPMUSIC (30/11): `simpmusic://watch?v=ID` es lo que hace
+            # `loadSharedMediaItem(videoId)` en App.kt -> reproduce al toque y
+            # ADEMAS resuelve el audio con la IP del CELU (sin yt-dlp, sin mpv,
+            # sin Termux). Leandro: *"simpmusic://watch?v= con ese"*.
+            # El deep link de youtube.com tambien anda, pero puede caer en otra
+            # app si hay varias instaladas; el esquema propio es inequivoco.
+            f'-d "simpmusic://watch?v={video_id}" -p __APP__'
             if video_id else
             f'am start -a android.intent.action.VIEW '
             f'-d "https://music.youtube.com/search?q='
