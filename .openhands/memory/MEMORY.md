@@ -1477,6 +1477,29 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## VELOCIDAD: EL "TRAZANDO RECORRIDO" ERA OSRM (30/11)
+Leandro: *"se cuelga en trazando recorrido"* / *"el asunto es que muestre
+rapido con el gtfs"*. **CUATRO causas medidas** (no adivinadas):
+1. **LA PEOR**: al final de `/navegar` habia
+   `_nav["ruta"] = _mpn.puntos_ruta(_o, _d)` -> **OSRM** (servicio VIEJO, ruta
+   en AUTO, 0,4-3,5 s) y **pisaba la geometria del colectivo** del GTFS. Ahora
+   solo se usa si el GTFS no dio ruta. **REGLA**: despues de armar la ruta con
+   GTFS, NO sobrescribirla con `puntos_ruta`.
+2. `pasos_viaje` no tenia cache: recalculaba 8 lineas x 4 consultas por
+   busqueda. Ahora cachea por (origen, destino, ciudad, linea, radio).
+3. Cada caminata llamaba a OSRM a pie (0,56 s) x2 por viaje x8. Ahora
+   `_caminata()` devuelve LINEA RECTA si el tramo es <= 1200 m.
+4. `/transporte` preguntaba `hay_datos()` SIN ciudad -> en Madrid False -> no
+   trazaba -> la UI quedaba en "trazando..." para siempre. Ademas
+   `_recReintentar` reseteaba su contador en cada vuelta (infinito): ahora el
+   contador vive FUERA de la funcion, tope 6 intentos, y avisa al rendirse.
+**MEDIDO**: 12 consultas en frio -> ANTES 1,91 s prom / 6,20 s peor (Retiro);
+AHORA 1,15 s / 3,10 s. Repetida 0,003 s. En el navegador (celu, tocar Buscar):
+**102 ms** hasta ver 7 lineas.
+**TRAMPA AL INSTRUMENTAR**: agregar un `_lap()` dentro de un `try` rompe la
+sintaxis (`expected except`) y el supervisor reinicia en loop. Verificar con
+`ast.parse` ANTES de reiniciar.
+
 ## EL MAPA TENIA DOS CAMINOS: "BUSCAR" ERA EL VIEJO (30/11)
 Leandro: *"falla en encontrar el museo del Prado y usa servicio anterior en
 lugar de gtfs"*.
