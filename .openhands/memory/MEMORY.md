@@ -1567,3 +1567,23 @@ Ultimo commit: **`c7f566c`**. Server arriba y verificado (200 en /salud,
 `termux_musica2.sh` VER=`v2026-11-30-termux46-posicion` (el celu se actualiza
 solo al arrancar; si dice otra version, bajarlo a mano).
 Pendiente unico: tiempo REAL de colectivos (api de CABA con client_id gratis).
+
+## ARRANQUE EN SILENCIO + RESOLVER (30/11, `3d312d4`)
+Leandro: *"tiene que arrancar en silencio"* / *"no pude encontrar el tema"* /
+*"antes andaba rapidisimo"*.
+1. **EL ARRANQUE NO ERA EN SILENCIO**: el log decia literal
+   `arranque: sin tocar lo que este sonando` -> si habia un tema de la vez
+   anterior, SEGUIA. Ahora frena la sesion de media y carga `/mudo.mp3` en mpv
+   (mismo mecanismo que "silencio", sin permisos). `ARRANCAR_EN_SILENCIO=0` lo
+   apaga.
+2. **`buscar()` del resolver devolvia VACIO** si ningun canal coincidia con el
+   artista (desde el celu YouTube devuelve subidas/remixes) -> "no pude
+   encontrar el tema". Ahora cae al primer resultado razonable.
+3. **El error estaba tapado** por `2>/dev/null` en `resolver_id`. Ahora escribe
+   `$HOME/vera_resolver.err` y loguea la ultima linea. **REGLA**: nunca tapar
+   el stderr de yt-dlp/python en el celu; sin eso no hay diagnostico.
+**VELOCIDAD OK (verificado)**: `/transporte` con GTFS = **2,2 s la 1ra vez,
+0,05 s despues** (6 lineas + 6 recorridos). `gtfs_ba.lineas_directas` 0,00 s,
+`gtfs_ba.recorrido` 0,01 s. Si alguna medicion da 20-80 s es porque se llamo a
+`mapas.lineas_directas` / `mapas.recorridos_varias` (version OVERPASS, que el
+servidor YA NO usa).
