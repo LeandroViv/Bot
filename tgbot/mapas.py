@@ -56,6 +56,17 @@ def _get(url, timeout=12):
         return json.loads(r.read().decode("utf-8", "replace") or "{}")
 
 
+def _get_geo(url, timeout=4):
+    """Igual que `_get` pero con tope CORTO para geocoding.
+
+    Nominatim a veces tarda 1-4 s (medido: "Caballito" 1,26 s, "Museo del
+    Prado" 4,5 s en un pico). Leandro: *"el asunto es que muestre rapido"*.
+    Con 4 s de tope, si el servidor esta lento se sigue sin ese dato en vez de
+    dejar al usuario esperando.
+    """
+    return _get(url, timeout=timeout)
+
+
 def _cache_leer(clave):
     """Lee del cache. Devuelve None si no esta.
 
@@ -112,7 +123,7 @@ def geocodificar(lugar, pista=""):
         {"q": consulta, "format": "json", "limit": 1, "addressdetails": 0})
     try:
         _esperar()
-        res = _get(url)
+        res = _get_geo(url)
     except Exception as exc:  # noqa: BLE001
         print(f"  [mapas] geocoding fallo: {exc!r}")
         return None
@@ -1721,6 +1732,24 @@ def _nombre_medio(tipo, ciudad=""):
     return "el colectivo"
 
 
+def _caminata(origen, destino, max_osrm_m=1200):
+    """Geometria de la caminata. Si es CORTA, linea recta (instantaneo).
+
+    Pedido de Leandro: *"el asunto es que muestre rapido"*. Medido: cada
+    `puntos_ruta(..., "foot")` cuesta ~0,56 s contra OSRM, y `pasos_viaje`
+    arma hasta 8 viajes -> 2 caminatas por viaje = varios segundos. Para un
+    tramo de 300 m la recta alcanza y no se nota.
+    """
+    try:
+        _d = _dist_km(origen, destino)
+    except Exception:  # noqa: BLE001
+        _d = 0
+    if _d * 1000 <= max_osrm_m:
+        return [[float(origen["lat"]), float(origen["lon"])],
+                [float(destino["lat"]), float(destino["lon"])]]
+    return puntos_ruta(origen, destino, "foot")
+
+
 def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
                     tipo="bus"):
     """Los 3 pasos (caminar / bondi / caminar) de UNA linea. None si no sirve."""
@@ -1737,7 +1766,7 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
         return None
     pasos = []
     # 1) CAMINAR HASTA LA PARADA (OSRM a pie, con geometria para el mapa).
-    _w1 = puntos_ruta(origen, _sube, "foot")
+    _w1 = _caminata(origen, _sube)
     _m1 = 0
     if _w1:
         _m1 = int(round(_dist_km(origen, _sube) / 5.0 * 60))  # 5 km/h
@@ -1787,7 +1816,7 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
                   "ruta": (_rec or {}).get("puntos") or [],
                   "min": _min_bondi})
     # 3) CAMINAR DESDE LA PARADA AL DESTINO.
-    _w2 = puntos_ruta(_baja, destino, "foot")
+    _w2 = _caminata(_baja, destino)
     if _w2:
         _m2 = int(round(_dist_km(_baja, destino) / 5.0 * 60))
         pasos.append({"tipo": "caminar", "texto":
@@ -1820,7 +1849,7 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
                  "nombre": t["transbordo"]}
         pasos = []
         # 1) caminar ala parada de la 1ra linea
-        _w1 = puntos_ruta(origen, _sube, "foot")
+        _w1 = _caminata(origen, _sube)
         _m1 = max(1, int(round(_dist_km(origen, _sube) / 5.0 * 60)))
         pasos.append({"tipo": "caminar",
                       "texto": "Caminá %d m hasta %s (%d min a pie)" % (
@@ -1872,7 +1901,7 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
                       "lat": _comb["lat"], "lon": _comb["lon"],
                       "ruta": (_rec2 or {}).get("puntos") or [], "min": _mb2})
         # 5) caminar al destino
-        _w2 = puntos_ruta(_baja, destino, "foot")
+        _w2 = _caminata(_baja, destino)
         _m2 = max(1, int(round(_dist_km(_baja, destino) / 5.0 * 60)))
         pasos.append({"tipo": "caminar",
                       "texto": "Caminá %d m desde %s hasta el destino (%d min "
@@ -1917,6 +1946,16 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
         import gtfs_ba as _g
     except Exception:  # noqa: BLE001
         return None
+    # CACHE (30/11): sin esto cada busqueda recalculaba TODO (8 lineas x 4
+    # consultas al GTFS + geocoding). Leandro: *"el asunto es que muestre
+    # rapido"*. La clave incluye origen/destino/ciudad/linea/radio.
+    _ckv = "pasos:%.4f,%.4f->%.4f,%.4f|%s|%s|%d|%d" % (
+        origen.get("lat") or 0, origen.get("lon") or 0,
+        destino.get("lat") or 0, destino.get("lon") or 0,
+        (ciudad or ""), (linea or ""), int(radio_m), int(limite))
+    _cv = _cache_leer(_ckv)
+    if _cv is not None:
+        return _cv
     # LA CIUDAD SALE DE LAS COORDENADAS (30/11). Leandro: *"le pedí viaje de
     # Madrid y me tiró bondis de acá"*. Antes se usaba SIEMPRE el GTFS de Buenos
     # Aires (o lo que dijera GTFS_CIUDAD, que nadie setea): un viaje en Madrid
@@ -1965,8 +2004,14 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
             print("  [transbordo] %r" % (_et,))
             _trans = []
         if _trans:
-            return _viajes_con_transbordo(origen, destino, _trans, radio_m,
-                                          ciudad)
+            _tr_out = _viajes_con_transbordo(origen, destino, _trans, radio_m,
+                                             ciudad)
+            if _tr_out:
+                try:
+                    _cache_guardar(_ckv, _tr_out)
+                except Exception:  # noqa: BLE001
+                    pass
+            return _tr_out
         return None
     viajes = []
     for _l in lineas:
@@ -2010,6 +2055,10 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
             "linea": mejor["linea"], "sube": mejor["sube"],
             "baja": mejor["baja"], "espera_min": mejor["espera_min"],
             "min_total": mejor["min_total"], "ciudad": ciudad or ""}
+    try:
+        _cache_guardar(_ckv, _out)
+    except Exception:  # noqa: BLE001
+        pass
     if _servicio_tarde:
         _out["aviso"] = ("El servicio recien arranca: el primero pasa a las %s "
                          "(%d min de espera)." % (
@@ -2711,7 +2760,7 @@ def geocodificar_cerca(lugar, centro, radio_km=60):
          "viewbox": _vb, "bounded": 1})
     try:
         _esperar()
-        res = _get(url)
+        res = _get_geo(url)
     except Exception as exc:  # noqa: BLE001
         print(f"  [mapas] geocerca fallo: {exc!r}")
         return None

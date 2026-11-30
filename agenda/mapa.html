@@ -325,6 +325,8 @@ document.getElementById('q').addEventListener('keydown', e => { if(e.key==='Ente
 // nadie manejando. Ahora resuelve la DIRECCION REAL (geocoding inverso, que el
 // servidor ya tenia en /inversa) y ofrece rutas desde donde estas.
 let _yo = null;   // {lat, lon, nombre} de la ultima ubicacion conocida
+// Estado del reintento de recorridos (se declara ACA porque se usa mas abajo).
+let _recTimer = null, _recIntentos = 0, _recClave = '';
 
 function _ubiPedir() {
   // Devuelve una promesa con {lat, lon}. `enableHighAccuracy` mejora mucho en
@@ -450,7 +452,7 @@ setTimeout(() => { try { _puntoYoSeguir(); } catch (e) {} }, 1200);
 // Pedido de Leandro: *"el mapa continua sin darme transporte publico"*.
 // Pide a `/transporte` las paradas cercanas + los tiempos (pie/bici/auto/publico)
 // y las DIBUJA en el mapa y en el panel.
-async function verTransporte(destino) {
+async function verTransporte(destino, esReintento) {
   // SIN GPS TAMBIEN SE PUEDE (30/11). Leandro: *"me pide activar la ubicación,
   // quiero saber los bondis y subte de Madrid estando acá"*. Si eligio una
   // ciudad a mano, alcanza con escribir DESDE a mano: no hace falta el GPS.
@@ -578,7 +580,8 @@ async function verTransporte(destino) {
     }
     // AVISO: el recorrido sale de Overpass y puede tardar ~20-40 s la primera
     // vez (despues queda cacheado). Sin este aviso parecia que se habia colgado.
-    if ((d.lineas_directas || []).length && !d.recorrido) {
+    if ((d.lineas_directas || []).length && !d.recorrido &&
+        !(d.recorridos || []).length && _recIntentos < 6) {
       html = '<div id="recAviso" style="font-size:11.5px;color:#f0c04a;' +
         'margin:2px 0 6px">⏳ trazando el recorrido del ' +
         d.lineas_directas[0].linea + '…</div>' + html;
@@ -1240,18 +1243,28 @@ function _panelFlotante(html, opciones) {
 
 // REINTENTO de recorridos: mientras el servidor los calcula, se vuelve a pedir
 // cada 6 s (maximo 12 veces). Cuando llegan, se dibujan solos.
-let _recTimer = null;
 function _recReintentar(dest) {
-  if (_recTimer) clearTimeout(_recTimer);
-  let _n = 0;
-  const _pedir = async () => {
-    _n++;
-    if (_n > 12) return;
-    try {
-      await verTransporte(dest);
-    } catch (e) {}
-  };
-  _recTimer = setTimeout(_pedir, 6000);
+  // OJO (30/11): el contador tiene que vivir FUERA de la funcion. Antes cada
+  // `verTransporte` volvia a llamar a `_recReintentar`, que reseteaba `_n` a 0:
+  // reintentaba PARA SIEMPRE y el cartel "trazando el recorrido" nunca se iba
+  // (Leandro: *"se cuelga en trazando recorrido"*).
+  const clave = String(dest || '');
+  if (clave !== _recClave) { _recClave = clave; _recIntentos = 0; }
+  if (_recTimer) { clearTimeout(_recTimer); _recTimer = null; }
+  if (_recIntentos >= 6) {
+    // Se rindio: se AVISA en vez de dejar el cartel girando.
+    const _av = document.getElementById('recAviso');
+    if (_av) {
+      _av.style.color = '#f0c04a';
+      _av.textContent = '⚠️ no pude trazar el recorrido en el mapa ' +
+                        '(las líneas y horarios de arriba sí son reales)';
+    }
+    return;
+  }
+  _recTimer = setTimeout(async () => {
+    _recIntentos++;
+    try { await verTransporte(dest, true); } catch (e) {}
+  }, 4000);
 }
 
 function _navPintarPanel() {

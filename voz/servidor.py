@@ -5461,14 +5461,22 @@ class Handler(BaseHTTPRequestHandler):
                                 _todo_gtfs = False
                                 try:
                                     import gtfs_ba as _gbz
-                                    _todo_gtfs = _gbz.hay_datos()
+                                    # CON LA CIUDAD (30/11): sin esto, en
+                                    # Madrid daba False (preguntaba por el
+                                    # indice de Buenos Aires), no trazaba nada
+                                    # en el pedido y todo caia al hilo ->
+                                    # "se cuelga en trazando recorrido".
+                                    _todo_gtfs = _gbz.hay_datos(_ciudad_tp)
                                 except Exception:  # noqa: BLE001
                                     _todo_gtfs = False
                                 if _todo_gtfs:
                                     for _dl in _faltan:
                                         try:
                                             _r = _gbz.recorrido(_dl["linea"],
-                                                                _o3, _d3)
+                                                                _o3, _d3,
+                                                                ciudad=_ciudad_tp,
+                                                                nombre_destino=(
+                                                                    _txt_t or ""))
                                         except Exception:  # noqa: BLE001
                                             _r = None
                                         if _r:
@@ -5498,17 +5506,32 @@ class Handler(BaseHTTPRequestHandler):
                                         _lote = {}
                                         try:
                                             import gtfs_ba as _gbr
-                                            if _gbr.hay_datos():
+                                            # CIUDAD: sin esto el hilo buscaba
+                                            # en Buenos Aires aunque el viaje
+                                            # fuera de Madrid -> no trazaba
+                                            # nada y la UI quedaba en
+                                            # "trazando el recorrido" PARA
+                                            # SIEMPRE (Leandro: *"se cuelga en
+                                            # trazando recorrido"*).
+                                            if _gbr.hay_datos(_ciudad_tp):
                                                 for _dd in _dirs_faltan:
                                                     _r = _gbr.recorrido(
-                                                        _dd["linea"], _o3, _d3)
+                                                        _dd["linea"], _o3, _d3,
+                                                        ciudad=_ciudad_tp,
+                                                        nombre_destino=(
+                                                            _txt_t or ""))
                                                     if _r:
                                                         _lote[_dd["linea"]] = _r
                                         except Exception as _exr2:  # noqa: BLE001
                                             print("  [gtfs-rec] %r" % (_exr2,))
-                                        _faltan_osm = [_d for _d in _dirs_faltan
-                                                       if _d["linea"]
-                                                       not in _lote]
+                                        # Overpass SOLO si no hay GTFS de esa
+                                        # ciudad (en Madrid el GTFS alcanza; y
+                                        # Overpass de CABA no sabe nada de
+                                        # Madrid, era otra fuente de cuelgue).
+                                        _faltan_osm = ([] if _ciudad_tp else
+                                                       [_d for _d in _dirs_faltan
+                                                        if _d["linea"]
+                                                        not in _lote])
                                         if _faltan_osm:
                                             try:
                                                 _lote.update(
@@ -5713,7 +5736,14 @@ class Handler(BaseHTTPRequestHandler):
                         if not _nav:
                             _r = {"error": "no pude calcular la ruta"}
                         else:
-                            _nav["ruta"] = _mpn.puntos_ruta(_o, _d)
+                            # NO PISAR LA RUTA DEL GTFS (30/11). Antes se hacia
+                            # `_nav["ruta"] = puntos_ruta(...)`: eso es OSRM, el
+                            # servicio VIEJO (ruta en AUTO, 0,4-3,5 s en frio) y
+                            # tiraba a la basura la geometria del colectivo que
+                            # el GTFS acababa de armar. Leandro: *"el asunto es
+                            # que muestre rapido con el gtfs"*.
+                            if not _nav.get("ruta"):
+                                _nav["ruta"] = _mpn.puntos_ruta(_o, _d)
                             _nav["origen"] = {"lat": _o["lat"], "lon": _o["lon"],
                                               "nombre": _o.get("nombre") or ""}
                             _r = _nav
