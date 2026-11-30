@@ -312,7 +312,12 @@ async function buscar(){
   }
 }
 
-document.getElementById('ir').onclick = buscar;
+// "Buscar" hace lo MISMO que "Ir": navega con el GTFS. Antes llamaba a
+// `buscar()` (servicio VIEJO: /mapa + /geo, ruta en auto y geocoding sin
+// recuadro) y por eso "Museo del Prado" caia en "Prado, Punta Chica, Victoria"
+// (un barrio de Tigre) en vez del museo de Madrid. Leandro: *"falla en
+// encontrar el museo del Prado y usa servicio anterior en lugar de gtfs"*.
+document.getElementById('ir').onclick = () => navegar();
 document.getElementById('q').addEventListener('keydown', e => { if(e.key==='Enter') buscar(); });
 
 // GPS: "¿dónde estoy?" y "¿cómo llego desde acá?".
@@ -970,9 +975,22 @@ async function navegar(destino) {
     } catch (e) {}
   }
   if (!o) {
-    const r = await fetch('/geo?texto=' + encodeURIComponent(dest));
-    const g = await r.json();
-    return _navConGeo(dest, g);
+    // SIN GPS NI "Desde" pero CON CIUDAD ELEGIDA: se arranca desde el centro
+    // de esa ciudad. Asi "elegí Madrid + escribí el destino + Buscar" alcanza
+    // (Leandro: *"quiero saber los bondis de Madrid estando acá"*).
+    const _cs = (document.getElementById('ciudad') || {}).value || '';
+    const _CENTRO = {ba: {lat: -34.6037, lon: -58.3816, nombre: 'Obelisco'},
+                     madrid: {lat: 40.4168, lon: -3.7038,
+                              nombre: 'Puerta del Sol'}};
+    if (_cs && _CENTRO[_cs]) {
+      o = Object.assign({}, _CENTRO[_cs]);
+      document.getElementById('desde').value = o.nombre;
+      _puntoYoPintar(o.lat, o.lon);
+    } else {
+      mostrarInfo('<b>¿Desde dónde salís?</b><br>Escribí el origen arriba, ' +
+                  'tocá 📍 o elegí una ciudad en el selector.');
+      return;
+    }
   }
   return _navPedir(o.lat, o.lon, dest);
 }

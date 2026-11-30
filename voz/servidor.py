@@ -5612,6 +5612,18 @@ class Handler(BaseHTTPRequestHandler):
                     # La ciudad pedida a mano (selector del mapa) se usa como
                     # pista para geocodificar el destino.
                     _ciudad_q = (_q.get("ciudad") or [""])[0].strip() or None
+                    # SIN ORIGEN pero CON CIUDAD: se usa el centro de esa
+                    # ciudad. Si no, el recuadro no existe y el destino se
+                    # resuelve en CUALQUIER lado ("Museo del Prado" caia en
+                    # Prado, Punta Chica, Victoria - un barrio de Tigre).
+                    if not _o and _ciudad_q:
+                        _CENTROS = {
+                            "madrid": {"lat": 40.4168, "lon": -3.7038,
+                                       "nombre": "Puerta del Sol, Madrid"},
+                            "ba": {"lat": -34.6037, "lon": -58.3816,
+                                   "nombre": "Obelisco, Buenos Aires"},
+                        }
+                        _o = dict(_CENTROS.get(_ciudad_q) or {}) or None
                     if _hs:
                         _d = _par(_hs)
                         if not _d:
