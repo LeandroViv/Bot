@@ -587,3 +587,7 @@
 - (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) La evolución del TTS ha superado los sistemas basados en reglas y tuberías concatenativas.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Considera cómo la voz puede mejorar la accesibilidad en tu entorno diario (ej. lectura de documentos).
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Investiga casos de uso de asistentes de voz en tu área de interés para ver aplicaciones prácticas.
+
+## 2026-11-30 00:31
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Considera cómo la voz puede mejorar la accesibilidad en tareas diarias, como leer documentos.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Investiga casos de uso en educación o soporte para ver cómo la voz puede simplificar procesos.

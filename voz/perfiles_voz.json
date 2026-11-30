@@ -1,28 +1,6 @@
 [
  {
   "archivo": "oido_perfil.bin",
-  "dur": 4.2,
-  "db": -50.3,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   85,
-   90,
-   100,
-   105,
-   119,
-   120,
-   129,
-   130
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 67.2,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
   "dur": 2.52,
   "db": -28.4,
   "ritmo_palabras_seg": 0.0,
@@ -433,6 +411,28 @@
   "silabas_perfil": [],
   "palabras_perfil": [],
   "f0": 86.0,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 3.54,
+  "db": -31.2,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   794,
+   795,
+   796,
+   797,
+   798,
+   799,
+   800,
+   801
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 400.0,
   "intencion": "afirmacion"
  }
 ]

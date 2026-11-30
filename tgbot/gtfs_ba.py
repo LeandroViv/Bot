@@ -91,14 +91,33 @@ def construir_indice(zip_path=None, salida=None):
                 "nombre": (x.get("route_long_name") or "")[:60],
             }
 
-    # 3) VIAJES: trip_id -> (linea, direccion)
+    # 3) VIAJES: trip_id -> (linea, direccion) y trip_id -> shape_id
     viajes = {}
+    trip_shape = {}
     with z.open("trips.txt") as f:
         for x in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
             r = rutas.get(x.get("route_id"))
             if not r:
                 continue
             viajes[x["trip_id"]] = (r["linea"], x.get("direction_id") or "0")
+            if x.get("shape_id"):
+                trip_shape[x["trip_id"]] = x["shape_id"]
+
+    # 3b) FORMA (geometria) de cada shape: es el RECORRIDO dibujable.
+    #     Se guarda solo para los shapes que usa alguna linea (todos).
+    formas = {}
+    with z.open("shapes.txt") as f:
+        for x in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
+            try:
+                formas.setdefault(x["shape_id"], []).append(
+                    (int(x["shape_pt_sequence"]), float(x["shape_pt_lat"]),
+                     float(x["shape_pt_lon"])))
+            except (KeyError, ValueError):
+                continue
+    # ordenar por secuencia y dejar solo [lat, lon] con 5 decimales
+    for k in formas:
+        formas[k].sort()
+        formas[k] = [[round(p[1], 5), round(p[2], 5)] for p in formas[k]]
 
     # 4) HORARIOS: por (linea, parada) la lista de horas de paso.
     #    Se descarta la direccion para ahorrar: al usuario le importa "a que
@@ -119,12 +138,33 @@ def construir_indice(zip_path=None, salida=None):
     for k in horarios:
         horarios[k] = sorted(set(horarios[k]))
 
+    # Que shape usar para dibujar: por linea, el primero de cada sentido.
+    forma_de_linea = {}
+    for tid, (lin, dirn) in viajes.items():
+        sh = trip_shape.get(tid)
+        if not sh or sh not in formas:
+            continue
+        forma_de_linea.setdefault(lin, {})
+        forma_de_linea[lin].setdefault(dirn, sh)
+
     datos = {"paradas": paradas, "rutas": rutas, "horarios": horarios,
+             "formas": formas, "forma_de_linea": forma_de_linea,
              "viajes": len(viajes)}
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, separators=(",", ":"))
     return len(paradas)
+
+
+# Cache compartido con `mapas` (mismo archivo jsonl): asi no hay dos caches.
+try:
+    from mapas import _cache_leer, _cache_guardar
+except Exception:  # noqa: BLE001
+    def _cache_leer(_k):
+        return None
+
+    def _cache_guardar(_k, _v):
+        return None
 
 
 _IND = None
@@ -236,6 +276,118 @@ def lineas_que_pasan(lat, lon, radio_m=400):
         if sid in cerca:
             out.add(lin)
     return sorted(out, key=lambda x: (len(x), x))
+
+
+def _dist(a, b):
+    import math
+    dy = (a[0] - b[0]) * 111320.0
+    dx = (a[1] - b[1]) * 111320.0 * math.cos(a[0] * 0.0174533)
+    return math.hypot(dx, dy)
+
+
+def recorrido(linea, origen, destino, radio_m=1200):
+    """RECORRIDO de una linea desde donde subis hasta donde bajas (del GTFS).
+
+    Usa `shapes.txt` (la geometria real del recorrido) y recorta el tramo entre
+    la parada mas cercana al origen y la mas cercana al destino.
+    Es INSTANTANEO: no consulta ningun servidor.
+
+    Devuelve {"puntos", "sube", "baja", "km", "linea"} o None.
+    """
+    ind = _indice()
+    fd = (ind.get("forma_de_linea") or {}).get(linea) or {}
+    if not fd:
+        return None
+    # La parada de subida/bajada mas cercana de ESA linea.
+    sube = parada_mas_cercana(origen["lat"], origen["lon"], linea, radio_m)
+    baja = parada_mas_cercana(destino["lat"], destino["lon"], linea, radio_m)
+    if not sube or not baja or sube["stop_id"] == baja["stop_id"]:
+        return None
+    # Se elige el sentido cuyo shape pase mas cerca de las dos puntas.
+    mejor = None
+    for _dirn, sh in fd.items():
+        pts = (ind.get("formas") or {}).get(sh)
+        if not pts or len(pts) < 10:
+            continue
+        _d = (_dist_min(pts, sube) + _dist_min(pts, baja))
+        if mejor is None or _d < mejor[0]:
+            mejor = (_d, pts)
+    if not mejor:
+        return None
+    pts = mejor[1]
+    # Recortar entre las dos paradas.
+    i_s = _idx_min(pts, sube)
+    i_b = _idx_min(pts, baja)
+    if i_s == i_b:
+        return None
+    a, b = (i_s, i_b) if i_s < i_b else (i_b, i_s)
+    trozo = pts[a:b + 1]
+    if i_s > i_b:
+        trozo = list(reversed(trozo))
+    # Recorte por tamano (no mandar 3000 puntos al navegador).
+    if len(trozo) > 400:
+        paso = len(trozo) / 400.0
+        trozo = [trozo[int(i * paso)] for i in range(399)] + [trozo[-1]]
+    km = sum(_dist(trozo[i], trozo[i + 1])
+             for i in range(len(trozo) - 1)) / 1000.0
+    return {"puntos": trozo, "linea": linea, "km": round(km, 1),
+            "sube": {"lat": sube["lat"], "lon": sube["lon"],
+                     "dist_m": sube["dist_m"], "nombre": sube["nombre"],
+                     "donde": sube["nombre"]},
+            "baja": {"lat": baja["lat"], "lon": baja["lon"],
+                     "dist_m": baja["dist_m"], "nombre": baja["nombre"],
+                     "donde": baja["nombre"]}}
+
+
+def _idx_min(pts, p):
+    return min(range(len(pts)),
+               key=lambda i: _dist(pts[i], (p["lat"], p["lon"])))
+
+
+def _dist_min(pts, p):
+    return _dist(pts[_idx_min(pts, p)], (p["lat"], p["lon"]))
+
+
+def lineas_directas(origen, destino, radio_m=700, limite=6):
+    """LINEAS que te llevan de origen a destino SIN transbordo (del GTFS).
+
+    Reemplaza la version de Overpass (29/11): el GTFS ya tiene las paradas de
+    cada linea, asi que es INSTANTANEO y no depende de un servidor que se cae.
+    """
+    ind = _indice()
+    if not ind.get("horarios"):
+        return []
+    _ck = "gtfsdir:%.3f,%.3f->%.3f,%.3f" % (
+        round(origen["lat"], 3), round(origen["lon"], 3),
+        round(destino["lat"], 3), round(destino["lon"], 3))
+    _c = _cache_leer(_ck) if "_cache_leer" in globals() else None
+    if _c is not None:
+        return _c
+    # Paradas del origen y del destino (una sola pasada sobre el indice).
+    o_sids = {sid for _d, sid, _n in _cerca(origen["lat"], origen["lon"],
+                                            radio_m, 999)}
+    d_sids = {sid for _d, sid, _n in _cerca(destino["lat"], destino["lon"],
+                                            radio_m, 999)}
+    if not o_sids or not d_sids:
+        return []
+    # Una linea sirve si tiene parada en el origen Y en el destino.
+    por_linea = {}
+    for k in ind["horarios"]:
+        lin, sid = k.split("|", 1)
+        if sid in o_sids:
+            por_linea.setdefault(lin, set()).add("o")
+        if sid in d_sids:
+            por_linea.setdefault(lin, set()).add("d")
+    out = []
+    for lin, lados in por_linea.items():
+        if lados != {"o", "d"}:
+            continue
+        out.append({"linea": lin, "tipo": "bus", "nombre": "Linea " + lin,
+                    "ramal": ""})
+    out.sort(key=lambda x: (len(x["linea"]), x["linea"]))
+    out = out[:limite]
+    _cache_guardar(_ck, out)
+    return out
 
 
 def decir_horarios(lat, lon, linea=None, radio_m=400, limite=5):

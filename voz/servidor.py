@@ -5211,31 +5211,27 @@ class Handler(BaseHTTPRequestHandler):
                             _q = _TOT - (__import__("time").time() - _t_ini)
                             return max(0.0, _q)
 
-                        _dbg_t = __import__("time").time()
-                        # NO ESPERAR A OVERPASS (29/11): si no hay lineas en
-                        # cache, se devuelve vacio YA y se calculan atras. El
-                        # mapa muestra los tiempos y las lineas aparecen solas
-                        # en el siguiente reintento (cada 6 s).
-                        # Leandro: *"es muy lento cuando hay varias lineas"*.
+                        # GTFS LOCAL PRIMERO (29/11): el mapa usa el GTFS
+                        # descargado. Es INSTANTANEO (0,01 s), oficial, y no
+                        # depende de Overpass (que se cae y tarda 20 s).
+                        # Overpass queda solo como respaldo si no hay GTFS.
                         _dirs = []
-                        _ck_dirs = "directas:700:%.3f,%.3f->%.3f,%.3f" % (
-                            round(_o3["lat"], 3), round(_o3["lon"], 3),
-                            round(_d3["lat"], 3), round(_d3["lon"], 3)
-                        ) if _d3 else ""
-                        _cach = _mpt._cache_leer(_ck_dirs) if _ck_dirs else None
-                        if isinstance(_cach, list) and _cach:
-                            _dirs = _cach
-                        elif _d3:
-                            # Se dispara el calculo atras y se sigue.
-                            import threading as _thd
-
-                            def _calc_dir(_o=_o3, _d=_d3):
-                                try:
-                                    _mpt.lineas_directas(_o, _d)
-                                except Exception:  # noqa: BLE001
-                                    pass
-
-                            _thd.Thread(target=_calc_dir, daemon=True).start()
+                        try:
+                            import gtfs_ba as _gba
+                            if _gba.hay_datos() and _d3:
+                                _dirs = _gba.lineas_directas(_o3, _d3) or []
+                        except Exception as _exg:  # noqa: BLE001
+                            print("  [gtfs] %r" % (_exg,))
+                            _dirs = []
+                        if not _dirs and _d3:
+                            _ck_dirs = ("directas:700:%.3f,%.3f->%.3f,%.3f"
+                                        % (round(_o3["lat"], 3),
+                                           round(_o3["lon"], 3),
+                                           round(_d3["lat"], 3),
+                                           round(_d3["lon"], 3)))
+                            _cach = _mpt._cache_leer(_ck_dirs)
+                            if isinstance(_cach, list) and _cach:
+                                _dirs = _cach
                         # Las paradas solo si sobra tiempo Y no hay lineas
                         # directas (si hay directas, son relleno).
                         _cerca = []
@@ -5243,7 +5239,6 @@ class Handler(BaseHTTPRequestHandler):
                             _cerca = _mpt._con_limite(
                                 lambda: _mpt.lineas_en_paradas(_o3),
                                 _resta(3), []) or []
-                        print("  [DBG] dirs+paradas: %.1fs" % (__import__("time").time()-_dbg_t))
                         _alts = []
                         if _d3:
                             # Se le pasa TODO lo ya calculado (lineas, tiempos
@@ -5260,7 +5255,6 @@ class Handler(BaseHTTPRequestHandler):
                             _alts = _mpt.alternativas(
                                 _o3, _d3, _txt_t, _directas=_dirs,
                                 _tt=_tt_a, _tr=_tr_a) or []
-                        print("  [DBG] alts: %.1fs (total %.1fs)" % (__import__("time").time()-_dbg_t, __import__("time").time()-_t_ini))
                         _lin = {}
                         if _resta() > 2:
                             _lin = _mpt._con_limite(
@@ -5301,9 +5295,34 @@ class Handler(BaseHTTPRequestHandler):
                                 else:
                                     _faltan.append(_dl)
                             if _faltan:
+                                # CON GTFS ES INSTANTANEO (29/11): los
+                                # recorridos se arman EN EL MISMO PEDIDO (0,01 s
+                                # por linea), sin hilo ni reintentos. El hilo
+                                # solo se usa si hay que caer a Overpass.
+                                _todo_gtfs = False
+                                try:
+                                    import gtfs_ba as _gbz
+                                    _todo_gtfs = _gbz.hay_datos()
+                                except Exception:  # noqa: BLE001
+                                    _todo_gtfs = False
+                                if _todo_gtfs:
+                                    for _dl in _faltan:
+                                        try:
+                                            _r = _gbz.recorrido(_dl["linea"],
+                                                                _o3, _d3)
+                                        except Exception:  # noqa: BLE001
+                                            _r = None
+                                        if _r:
+                                            _r["tipo"] = _dl["tipo"]
+                                            _r["ramal"] = _dl.get("ramal") or ""
+                                            _recs.append(_r)
+                                            _guardados[_dl["linea"]] = _r
+                                    if _guardados:
+                                        _mpt._cache_guardar(_krec, _guardados)
                                 # Se trazan SOLO las que faltan, en un hilo.
                                 import threading as _thr
-                                _dirs_faltan = list(_faltan)
+                                _dirs_faltan = ([] if _todo_gtfs
+                                                else list(_faltan))
 
                                 def _trazar():
                                     # UNA SOLA CONSULTA PARA TODAS (29/11):
@@ -5313,9 +5332,33 @@ class Handler(BaseHTTPRequestHandler):
                                     # varias lineas"*).
                                     _hechos = dict(_guardados or {})
                                     try:
-                                        _lote = _mpt.recorridos_varias(
-                                            [_d["linea"] for _d in _dirs_faltan],
-                                            _o3, _d3)
+                                        # GTFS PRIMERO (29/11): los
+                                        # recorridos salen de `shapes.txt`,
+                                        # instantaneo y oficial. Overpass solo
+                                        # para las lineas que el GTFS no tenga.
+                                        _lote = {}
+                                        try:
+                                            import gtfs_ba as _gbr
+                                            if _gbr.hay_datos():
+                                                for _dd in _dirs_faltan:
+                                                    _r = _gbr.recorrido(
+                                                        _dd["linea"], _o3, _d3)
+                                                    if _r:
+                                                        _lote[_dd["linea"]] = _r
+                                        except Exception as _exr2:  # noqa: BLE001
+                                            print("  [gtfs-rec] %r" % (_exr2,))
+                                        _faltan_osm = [_d for _d in _dirs_faltan
+                                                       if _d["linea"]
+                                                       not in _lote]
+                                        if _faltan_osm:
+                                            try:
+                                                _lote.update(
+                                                    _mpt.recorridos_varias(
+                                                        [_d["linea"] for _d
+                                                         in _faltan_osm],
+                                                        _o3, _d3) or {})
+                                            except Exception:  # noqa: BLE001
+                                                pass
                                     except Exception as _exl:  # noqa: BLE001
                                         print("  [recorridos] %r" % (_exl,))
                                         _lote = {}
