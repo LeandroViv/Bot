@@ -954,7 +954,7 @@ let _navPasos = [], _navIdx = 0, _navWatch = null, _navVoz = false;
 // TODOS los viajes (una entrada por linea directa) y cual esta elegida.
 // Leandro: *"los pasos me indica uno solo de los colectivos, que se pueda poner
 // en todos"* -> el panel muestra un chip por linea y cambia los pasos.
-let _navViajes = [], _navViajeIdx = 0, _navMarcas = [];
+let _navViajes = [], _navViajeIdx = 0, _navMarcas = [], _navTodas = false;
 // Capa del RECORRIDO de colectivo (para poder reemplazarla sin apilar).
 // Es un layerGroup: puede tener VARIAS lineas a la vez.
 let capaRecorrido = null;
@@ -1035,6 +1035,9 @@ async function _navPedir(lat, lon, dest) {
 function _pintarNav(nav) {
   limpiar();
   _navViajes = nav.viajes || [];
+  // Arranca mostrando TODAS las alternativas si hay mas de una (Leandro:
+  // *"me tira dos alternativas y los pasos me muestran una"*).
+  _navTodas = _navViajes.length > 1;
   _navViajeIdx = 0;
   _navPasos = nav.pasos || [];
   _navIdx = 0;
@@ -1321,18 +1324,44 @@ function _navPintarPanel() {
     });
     html += '</div>';
   }
+  // VER TODAS LAS ALTERNATIVAS (30/11). Leandro: *"me tira dos alternativas de
+  // transporte y los pasos únicamente me muestran una"*. Antes los pasos eran
+  // SIEMPRE los del viaje elegido. Con este boton se ven los de TODOS, uno
+  // abajo del otro, para comparar sin ir tocando los chips.
+  if (_navViajes.length > 1) {
+    html += '<button id="navTodas" class="chip" style="margin:0 0 6px">' +
+      (_navTodas ? '📋 Ver solo la elegida' : '📋 Ver los pasos de las ' +
+       _navViajes.length + ' alternativas') + '</button>';
+  }
   html += '<div style="max-height:24vh;overflow-y:auto">';
-  _navPasos.slice(0, 10).forEach((p, i) => {
-    const _act = (i === _navIdx);
-    html += '<div style="margin:2px 0;font-size:12.5px;' +
-      (_act ? 'background:#2d2a10;border-radius:6px;padding:3px 5px;' : '') +
-      '"><b>' + (i+1) + '.</b> ' + p.texto +
-      (p.dist ? ' <span style="color:#8b93a1">(' + p.dist + ')</span>' : '') +
-      '</div>';
-  });
+  if (_navTodas && _navViajes.length > 1) {
+    _navViajes.forEach((v, k) => {
+      const _sel = (k === _navViajeIdx);
+      html += '<div style="margin:8px 0 3px;padding:3px 6px;border-radius:6px;' +
+        'font-size:12.5px;font-weight:700;' +
+        (_sel ? 'background:#3a3410;color:#cfb755;' : 'background:#242424;') +
+        '">' + (v.linea || '?') + ' · ' + (v.min || '?') + ' min' +
+        (_sel ? ' (elegida)' : '') + '</div>';
+      (v.pasos || []).forEach((p, i) => {
+        html += '<div style="margin:1px 0 1px 8px;font-size:12px">' +
+          '<b>' + (i+1) + '.</b> ' + p.texto +
+          (p.dist ? ' <span style="color:#8b93a1">(' + p.dist + ')</span>' : '') +
+          '</div>';
+      });
+    });
+  } else {
+    _navPasos.slice(0, 10).forEach((p, i) => {
+      const _act = (i === _navIdx);
+      html += '<div style="margin:2px 0;font-size:12.5px;' +
+        (_act ? 'background:#2d2a10;border-radius:6px;padding:3px 5px;' : '') +
+        '"><b>' + (i+1) + '.</b> ' + p.texto +
+        (p.dist ? ' <span style="color:#8b93a1">(' + p.dist + ')</span>' : '') +
+        '</div>';
+    });
+    if (_navPasos.length > 10) html += '<div style="color:#8b93a1;' +
+      'font-size:11px">+' + (_navPasos.length - 10) + ' pasos más en el mapa</div>';
+  }
   html += '</div>';
-  if (_navPasos.length > 10) html += '<div style="color:#8b93a1;font-size:11px">' +
-    '+' + (_navPasos.length - 10) + ' pasos más en el mapa</div>';
   html += '<button id="navEscuchar" class="chip">🔊 Escuchar</button>' +
           '<button id="navVozBtn" class="chip">🚗 Navegar con voz</button>' +
           '<button id="navParar" class="chip" style="display:none">⏹ Parar</button>';
@@ -1356,6 +1385,8 @@ function _navPintarPanel() {
   document.querySelectorAll('.navLin').forEach(b => {
     b.onclick = () => _navElegirViaje(parseInt(b.dataset.i, 10));
   });
+  const _bTodas = document.getElementById('navTodas');
+  if (_bTodas) _bTodas.onclick = () => { _navTodas = !_navTodas; _navPintarPanel(); };
   document.getElementById('navEscuchar').onclick = () => _navDecir(_navPasos.length);
   document.getElementById('navVozBtn').onclick = _navEmpezarVoz;
   document.getElementById('navParar').onclick = _navPararVoz;
@@ -1367,6 +1398,7 @@ function _navElegirViaje(i) {
   const v = _navViajes[i];
   if (!v) return;
   _navViajeIdx = i;
+  _navTodas = false;
   _navPasos = v.pasos || [];
   _navIdx = 0;
   _navResumen = (v.min || '?') + ' min en total (linea ' + (v.linea || '?') + ')';
