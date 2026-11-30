@@ -1492,7 +1492,10 @@ lista vacia. `pm` roto = "no lo se", NO "no esta".
 **ADEMAS**: `reproducir_simpmusic` usaba `APP="${APP:-...}"` en vez de abortar;
 `am start` NO se tapa con `2>/dev/null` (se loguea y se reporta), y si falla
 se reintenta SIN `-p`.
-**VER**: `v2026-11-30-termux52-sin-pm`.
+**VER**: `v2026-11-30-termux53-fix-unbound`.
+**TRAMPA**: el script usa `set -u`. Un `$_1` (en vez de `$1`) tumba TODO el
+arranque con "unbound variable" sin decir donde. Si aparece ese error, buscar
+`$_<digito>` y variables de funcion usadas sin asignar.
 
 ## SIMPMUSIC: REEMPLAZA A mpv (30/11)
 Leandro: *"tengo simpmusic descargado... si se puede saltear el termux mejor"*
