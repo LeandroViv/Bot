@@ -5505,7 +5505,43 @@ class Handler(BaseHTTPRequestHandler):
                     if not (_o and _d):
                         _r = {"error": "no pude resolver el destino"}
                     else:
-                        _nav = _mpn.navegacion(_o, _d)
+                        # PASOS CON CAMINATA + HORARIO DEL GTFS (30/11):
+                        # Leandro: *"en pasos agrega ir hacia las paradas y
+                        # caminar desde las paradas"* y *"en cuantos minutos
+                        # estarian llegando los colectivos"*.
+                        # Si hay GTFS se usan ESOS pasos (caminar -> bondi ->
+                        # caminar); si no, la ruta en auto de siempre.
+                        _pasos_gtfs = None
+                        try:
+                            _pasos_gtfs = _mpn.pasos_viaje(_o, _d)
+                        except Exception as _epg:  # noqa: BLE001
+                            print("  [pasos gtfs] %r" % (_epg,))
+                        if _pasos_gtfs and _pasos_gtfs.get("pasos"):
+                            _nav = {
+                                "pasos": [
+                                    {"n": i + 1, "texto": p.get("texto"),
+                                     "dist": p.get("dist") or "",
+                                     "lat": p.get("lat"), "lon": p.get("lon"),
+                                     "tipo": p.get("tipo"),
+                                     "ruta": p.get("ruta") or []}
+                                    for i, p in enumerate(_pasos_gtfs["pasos"])
+                                ],
+                                "resumen": "%d min en total (linea %s)" % (
+                                    _pasos_gtfs.get("min_total") or 0,
+                                    _pasos_gtfs.get("linea") or ""),
+                                "destino": {"lat": _d["lat"], "lon": _d["lon"],
+                                            "nombre": _d.get("nombre") or ""},
+                                "km": 0,
+                                "min": _pasos_gtfs.get("min_total") or 0,
+                                "fuente": "gtfs",
+                            }
+                            # La geometria del mapa: la union de los tramos.
+                            _pts = []
+                            for _p in _pasos_gtfs["pasos"]:
+                                _pts.extend(_p.get("ruta") or [])
+                            _nav["ruta"] = _pts
+                        else:
+                            _nav = _mpn.navegacion(_o, _d)
                         if not _nav:
                             _r = {"error": "no pude calcular la ruta"}
                         else:

@@ -33,7 +33,45 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 _DIRS = [os.path.join(BASE, "gtfs"),
          os.path.join(os.path.dirname(BASE), "gtfs")]
 DIR = next((d for d in _DIRS if os.path.isdir(d)), _DIRS[0])
-INDICE = os.path.join(DIR, "indice.json")
+
+# MULTI-CIUDAD (30/11): el modulo sirve para Buenos Aires y para Madrid. Cada
+# ciudad tiene su carpeta y su indice; se elige con GTFS_CIUDAD ("ba"|"madrid").
+CIUDADES = {
+    "ba": {
+        "dir": DIR,
+        "zips": ["colectivos-gtfs.zip"],
+        "urls": ["https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
+                 "transporte-y-obras-publicas/colectivos-gtfs/"
+                 "colectivos-gtfs.zip"],
+    },
+    "madrid": {
+        # OJO: DIR ya es `<proyecto>/gtfs` -> Madrid va en `gtfs/madrid`.
+        "dir": os.path.join(DIR, "madrid"),
+        # METRO (incluye frecuencias) + EMT (colectivos urbanos).
+        "zips": ["metro.zip", "emt.zip"],
+        "urls": [
+            "https://crtm.maps.arcgis.com/sharing/rest/content/items/"
+            "5c7f2951962540d69ffe8f640d94c246/data",
+            "https://servicios.emtmadrid.es:8443/gtfs/transitemt.zip",
+        ],
+    },
+}
+
+
+def _ciudad():
+    return os.environ.get("GTFS_CIUDAD", "ba").strip().lower()
+
+
+def _cfg():
+    return CIUDADES.get(_ciudad(), CIUDADES["ba"])
+
+
+def _ruta_indice():
+    c = _cfg()
+    return os.path.join(c["dir"], "indice.json")
+
+
+INDICE = _ruta_indice()
 ZIP = os.path.join(DIR, "colectivos-gtfs.zip")
 
 URL_COLECTIVOS = ("https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
@@ -63,9 +101,24 @@ def construir_indice(zip_path=None, salida=None):
     """
     import csv
     import io
-    zp = zip_path or ZIP
-    out = salida or INDICE
-    z = zipfile.ZipFile(zp)
+    if zip_path:
+        zips = [zip_path] if isinstance(zip_path, str) else list(zip_path)
+    else:
+        _c = _cfg()
+        zips = [os.path.join(_c["dir"], n) for n in _c["zips"]]
+        zips = [z for z in zips if os.path.isfile(z)]
+    out = salida or _ruta_indice()
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    return _construir_de_zips(zips, out)
+
+
+def _construir_de_zips(zips, out):
+    """Arma el indice leyendo UNO O VARIOS zips (Madrid = metro + EMT)."""
+    import csv
+    import io
+    if not zips:
+        return 0
+    z = zipfile.ZipFile(zips[0])
 
     # 1) PARADAS
     paradas = {}
@@ -147,6 +200,80 @@ def construir_indice(zip_path=None, salida=None):
         forma_de_linea.setdefault(lin, {})
         forma_de_linea[lin].setdefault(dirn, sh)
 
+    # SEGUNDO ZIP (y siguientes): se SUMAN paradas, horarios y formas.
+    # En Madrid el metro y los colectivos vienen en feeds SEPARADOS.
+    for _zp in zips[1:]:
+        try:
+            _z2 = zipfile.ZipFile(_zp)
+        except (OSError, zipfile.BadZipFile):
+            continue
+        try:
+            with _z2.open("stops.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    try:
+                        paradas[x["stop_id"]] = [float(x["stop_lat"]),
+                                                 float(x["stop_lon"]),
+                                                 (x.get("stop_name") or "")[:60]]
+                    except (KeyError, ValueError):
+                        continue
+            _r2 = {}
+            with _z2.open("routes.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    _n = (x.get("route_short_name") or "").strip()
+                    _mm = re.match(r"^(\d{1,3}[A-Za-z]?)", _n)
+                    _r2[x["route_id"]] = {
+                        "linea": _mm.group(1) if _mm else _n[:6],
+                        "ramal": _n, "nombre": (x.get("route_long_name")
+                                                or "")[:60]}
+            _v2, _ts2 = {}, {}
+            with _z2.open("trips.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    _rr = _r2.get(x.get("route_id"))
+                    if not _rr:
+                        continue
+                    _v2[x["trip_id"]] = _rr["linea"]
+                    if x.get("shape_id"):
+                        _ts2[x["trip_id"]] = x["shape_id"]
+            with _z2.open("shapes.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    try:
+                        formas.setdefault(x["shape_id"], []).append(
+                            (int(x["shape_pt_sequence"]),
+                             float(x["shape_pt_lat"]),
+                             float(x["shape_pt_lon"])))
+                    except (KeyError, ValueError):
+                        continue
+            with _z2.open("stop_times.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    _lin = _v2.get(x.get("trip_id"))
+                    if not _lin:
+                        continue
+                    _sg = _seg(x.get("departure_time") or x.get("arrival_time"))
+                    if _sg is None:
+                        continue
+                    horarios.setdefault(_lin + "|" + x["stop_id"],
+                                        []).append(_sg)
+            for _k in _ts2:
+                pass
+            viajes.update(_v2)
+        except (KeyError, OSError):
+            continue
+
+    # OJO: en el primer zip las formas YA se ordenaron y quedaron [lat,lon]
+    # (2 elementos). Solo hay que normalizar las que agregaron los otros zips
+    # (3 elementos: seq, lat, lon).
+    for k in formas:
+        if formas[k] and len(formas[k][0]) == 3:
+            formas[k].sort()
+            formas[k] = [[round(q[1], 5), round(q[2], 5)] for q in formas[k]]
+    for k in horarios:
+        horarios[k] = sorted(set(horarios[k]))
+
     datos = {"paradas": paradas, "rutas": rutas, "horarios": horarios,
              "formas": formas, "forma_de_linea": forma_de_linea,
              "viajes": len(viajes)}
@@ -170,19 +297,24 @@ except Exception:  # noqa: BLE001
 _IND = None
 
 
+_IND_CIUDAD = [None, None]
+
+
 def _indice():
-    global _IND
-    if _IND is None:
+    """Carga el indice de la ciudad elegida (se recuerda cual se cargo)."""
+    _c = _ciudad()
+    if _IND_CIUDAD[0] != _c or _IND_CIUDAD[1] is None:
         try:
-            with open(INDICE, encoding="utf-8") as f:
-                _IND = json.load(f)
+            with open(_ruta_indice(), encoding="utf-8") as f:
+                _IND_CIUDAD[1] = json.load(f)
         except (OSError, ValueError):
-            _IND = {"paradas": {}, "rutas": {}, "horarios": {}}
-    return _IND
+            _IND_CIUDAD[1] = {"paradas": {}, "rutas": {}, "horarios": {}}
+        _IND_CIUDAD[0] = _c
+    return _IND_CIUDAD[1]
 
 
 def hay_datos():
-    return os.path.isfile(INDICE)
+    return os.path.isfile(_ruta_indice())
 
 
 def _cerca(lat, lon, radio_m=400, limite=6):
@@ -412,12 +544,21 @@ def decir_horarios(lat, lon, linea=None, radio_m=400, limite=5):
 
 
 def bajar_y_construir():
-    """Baja el GTFS oficial y arma el indice. 209 MB + ~90 s."""
+    """Baja el GTFS oficial de la ciudad elegida y arma el indice.
+
+    Buenos Aires: 209 MB + ~90 s. Madrid: metro 1,5 MB + EMT 17,6 MB.
+    """
     import urllib.request
-    os.makedirs(DIR, exist_ok=True)
-    print("bajando GTFS de colectivos (209 MB)...")
-    urllib.request.urlretrieve(URL_COLECTIVOS, ZIP)
-    print("listo, armando indice...")
+    c = _cfg()
+    os.makedirs(c["dir"], exist_ok=True)
+    for url, nom in zip(c["urls"], c["zips"]):
+        dest = os.path.join(c["dir"], nom)
+        if os.path.isfile(dest) and os.path.getsize(dest) > 10000:
+            print("%s ya esta (%d MB)" % (nom, os.path.getsize(dest) // 1000000))
+            continue
+        print("bajando %s..." % nom)
+        urllib.request.urlretrieve(url, dest)
+    print("armando indice de %s..." % _ciudad())
     n = construir_indice()
     print("indice: %d paradas" % n)
     return n

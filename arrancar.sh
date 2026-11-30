@@ -49,6 +49,10 @@ fi
 python3 -c "import piper" 2>/dev/null || pip install --quiet piper-tts >> "$LOG" 2>&1
 python3 -c "import faster_whisper" 2>/dev/null || pip install --quiet faster-whisper >> "$LOG" 2>&1
 python3 -c "import ddgs" 2>/dev/null || pip install --quiet ddgs >> "$LOG" 2>&1
+# yt-dlp: SIN ESTO el server no puede resolver el video_id y el CELU
+# tiene que buscar en YouTube antes de sonar -> mpv tarda 10-20 s en
+# arrancar (Leandro: "antes era instantaneo"). El reciclado se lo lleva.
+python3 -c "import yt_dlp" 2>/dev/null || pip install --quiet yt-dlp >> "$LOG" 2>&1
 python3 -c "import telegram" 2>/dev/null || pip install --quiet python-telegram-bot >> "$LOG" 2>&1
 
 # 2) Ollama (cerebro local, sin topes)

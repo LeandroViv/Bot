@@ -1661,6 +1661,88 @@ def lineas_en_paradas(origen, radio_m=450, limite=12):
     return out
 
 
+def pasos_viaje(origen, destino, linea=None, radio_m=700):
+    """PASOS COMPLETOS del viaje: caminar a la parada, el bondi y caminar al final.
+
+    Pedido de Leandro (30/11): *"en pasos agrega ir hacia las paradas y caminar
+    desde las paradas hacia donde vamos"* y *"en cuantos minutos estarian
+    llegando los colectivos segun programado"*.
+
+    Todo con datos REALES:
+      - el tramo caminando sale de OSRM (`foot`);
+      - la parada y la hora de paso, del GTFS oficial.
+    Devuelve {"pasos": [...], "linea", "sube", "baja", "min_total"} o None.
+    """
+    try:
+        import gtfs_ba as _g
+    except Exception:  # noqa: BLE001
+        return None
+    if not _g.hay_datos():
+        return None
+    # 1) QUE LINEA (si no la dicen, la primera directa).
+    if not linea:
+        _d = _g.lineas_directas(origen, destino, radio_m=radio_m, limite=1)
+        if not _d:
+            return None
+        linea = _d[0]["linea"]
+    # 2) LA PARADA de esa linea mas cercana al origen y al destino.
+    _sube = _g.parada_mas_cercana(origen["lat"], origen["lon"], linea, radio_m)
+    _baja = _g.parada_mas_cercana(destino["lat"], destino["lon"], linea,
+                                  radio_m)
+    if not _sube or not _baja:
+        return None
+    pasos = []
+    # 3) CAMINAR HASTA LA PARADA (OSRM a pie, con geometria para el mapa).
+    _w1 = puntos_ruta(origen, _sube, "foot")
+    _m1 = 0
+    if _w1:
+        _m1 = int(round(_dist_km(origen, _sube) / 5.0 * 60))  # 5 km/h
+        pasos.append({"tipo": "caminar", "texto":
+                      "Caminá %d m hasta %s (%d min a pie)" % (
+                          _sube["dist_m"], _sube["nombre"], max(1, _m1)),
+                      "dist": "%d m" % _sube["dist_m"],
+                      "lat": _sube["lat"], "lon": _sube["lon"],
+                      "ruta": _w1, "min": max(1, _m1)})
+    # 4) EL BONDI + EN CUANTOS MINUTOS PASA (GTFS programado).
+    _hs = _g.horarios_en_parada(_sube["lat"], _sube["lon"], linea,
+                                radio_m=120, limite=1)
+    _espera = None
+    _hora = ""
+    if _hs:
+        _espera = _hs[0]["seg"] // 60
+        _hora = _hs[0]["hora"]
+    _rec = _g.recorrido(linea, origen, destino, radio_m)
+    _min_bondi = None
+    if _rec:
+        _min_bondi = int(round(_rec["km"] / 18.0 * 60))  # 18 km/h con paradas
+    _txt_bondi = "Tomá el %s en %s" % (linea, _sube["nombre"])
+    if _espera is not None:
+        _txt_bondi += (" · pasa %s (%d min)" % (
+            "ahora" if _espera < 1 else "en %d min" % _espera, _espera)
+            if _espera >= 1 else " · pasa ahora")
+    _txt_bondi += " y bajate en %s" % _baja["nombre"]
+    if _min_bondi:
+        _txt_bondi += " (%d min de viaje)" % _min_bondi
+    pasos.append({"tipo": "bondi", "texto": _txt_bondi,
+                  "linea": linea, "espera_min": _espera, "hora": _hora,
+                  "lat": _sube["lat"], "lon": _sube["lon"],
+                  "ruta": (_rec or {}).get("puntos") or [],
+                  "min": _min_bondi})
+    # 5) CAMINAR DESDE LA PARADA AL DESTINO.
+    _w2 = puntos_ruta(_baja, destino, "foot")
+    if _w2:
+        _m2 = int(round(_dist_km(_baja, destino) / 5.0 * 60))
+        pasos.append({"tipo": "caminar", "texto":
+                      "Caminá %d m desde %s hasta el destino (%d min a pie)"
+                      % (_baja["dist_m"], _baja["nombre"], max(1, _m2)),
+                      "dist": "%d m" % _baja["dist_m"],
+                      "lat": destino["lat"], "lon": destino["lon"],
+                      "ruta": _w2, "min": max(1, _m2)})
+    _tot = sum(x.get("min") or 0 for x in pasos) + (_espera or 0)
+    return {"pasos": pasos, "linea": linea, "sube": _sube, "baja": _baja,
+            "espera_min": _espera, "min_total": _tot}
+
+
 def decir_transporte(origen, destino=None, nombre_destino=""):
     """TEXTO COMPLETO para la VOZ: tiempos, transito y lineas.
 

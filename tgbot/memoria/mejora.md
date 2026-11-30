@@ -615,3 +615,11 @@
 - (Mi voz/palabra) Digo mas BAJO: 'qué', 'onda'
 - (Mi voz/palabra) Digo mas AGUDO: 'qué' (184.6Hz), 'onda' (115.4Hz)
 - (Mi voz/palabra) En pregunta: volumen ~-20.2 dB, ritmo ~4.95 sil/seg, f0 ~141.6 Hz
+
+## 2026-11-30 02:08
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) El TTS ha evolucionado desde sistemas basados en reglas y tuberías concatenativas
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Tendencias futuras de TTS con IA se centran en síntesis de voz más natural y expresiva
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Usos clave incluyen accesibilidad, asistentes virtuales, educación y soporte
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Experimenta con herramientas de texto a voz modernas para evaluar la naturalidad en lugar de usar sistemas antiguos.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Considera cómo la voz sintética puede mejorar la accesibilidad o la educación en tu entorno diario.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) No esperes a que la tecnología sea perfecta; empieza integrando asistentes virtuales o herramientas de voz en tareas sencillas.

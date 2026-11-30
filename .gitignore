@@ -34,3 +34,8 @@ riplay_ma/data/
 # Se bajan con `python3 tgbot/gtfs_ba.py --bajar`.
 gtfs/*.zip
 gtfs/indice.json
+
+# GTFS de Madrid (1,5 MB metro + 17,6 MB EMT): se regeneran con
+# `python3 tgbot/gtfs_ba.py --madrid`
+gtfs/madrid/*.zip
+gtfs/madrid/indice.json
