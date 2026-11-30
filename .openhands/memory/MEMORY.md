@@ -1477,6 +1477,37 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## MULTI-CIUDAD: MADRID (30/11) — "me tiró bondis de acá"
+Leandro: *"le pedí viaje de Madrid y me tiró bondis de acá"*.
+**CAUSA**: la ciudad del GTFS salia de `GTFS_CIUDAD` (default "ba", que nadie
+setea). Un viaje en Madrid consultaba el indice de CABA -> sin paradas ->
+`None` -> caia a **Overpass de CABA** -> lineas porteñas.
+**ARREGLO**: `gtfs_ba.ciudad_de(lat, lon)` deduce la ciudad por RECUADRO
+(`RECUADROS`: ba -35.05..-34.30/-58.90..-58.05, madrid 39.90..40.75/-4.10..-3.30).
+`_indice(ciudad)` guarda **UN INDICE POR CIUDAD** en `_IND_CACHE` (antes habia un
+slot y volver de Madrid a BA recargaba 123 MB). Todas las publicas aceptan
+`ciudad=`. Si origen y destino son de ciudades distintas -> `None` (no hay
+colectivo) y la voz lo avisa.
+**6 BUGS que aparecieron probando** (todos arreglados):
+1. La clave de cache `gtfsdir:` NO incluia la ciudad -> Madrid reusaba CABA.
+   Ahora `gtfsdir:<ciudad>:lat,lon->lat,lon`.
+2. **Zona horaria**: se comparaba el GTFS de Madrid contra la hora de BUENOS
+   AIRES (5 h). Ahora `_ahora_de(ciudad)` -> `Europe/Madrid` /
+   `America/Argentina/Buenos_Aires` (fallback offset fijo).
+3. Gatillo de navegacion pedia `"llevame a"` LITERAL: **"llevame AL bernabeu"**
+   no matcheaba y contestaba el LLM con una respuesta inventada. Ahora regex
+   `verbos + (a|al|a la|a las|hasta|hacia|para)`. Probado 8/8, 0 falsos.
+4. El origen se resolvia DESPUES de geocodificar el destino -> el recuadro
+   `bounded=1` nunca se aplicaba. Ahora `_org` va PRIMERO.
+5. El indice no guardaba `route_type`: decia "el colectivo 5" para el METRO de
+   Madrid. Ahora `tipo` = subway/train/bus (hay que REGENERAR el indice de
+   Madrid, tarda 9 s; el de BA no hace falta para esto).
+6. Esperas > 45 min se filtran (`MAX_ESPERA_MIN`); si TODAS son largas
+   (madrugada en Madrid, el metro arranca 6:00) se avisa "el servicio recien
+   arranca: el primero pasa a las 06:28".
+**VERIFICADO**: Madrid Sol->Bernabeu = metro 5 + EMT 51/147/150 (a las 08:00 da
+9-21 min con hora real); BA Obelisco->Palermo = 5-7 colectivos. Voz y mapa.
+
 ## MAPA: TODAS LAS LINEAS + PUNTO MOVIL + HORARIOS REALES (30/11)
 Leandro: *"los pasos me indica uno solo de los colectivos, que se pueda poner en
 todos"*, *"el punto móvil con dónde estoy en cualquier navegación"*, *"que diga
