@@ -1477,6 +1477,33 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## SIMPMUSIC: REEMPLAZA A mpv (30/11)
+Leandro: *"tengo simpmusic descargado... si se puede saltear el termux mejor"*
+y *"simpmusic://watch?v= con ese"*.
+**QUE ES**: cliente FOSS de YouTube Music (Kotlin, `maxrave-dev/SimpMusic`,
+GPL-3). Paquete **`com.maxrave.simpmusic`**.
+**EL DEEP LINK QUE REPRODUCE** (verificado en `composeApp/.../App.kt`):
+```
+simpmusic://watch?v=<VIDEO_ID>   ->  viewModel.loadSharedMediaItem(videoId)
+```
+Tambien anda `youtu.be/<id>` y `youtube.com/watch?v=<id>`, pero el esquema
+propio es inequivoco (no cae en otra app).
+**POR QUE ES MEJOR QUE mpv + yt-dlp**: SimpMusic resuelve el audio CON LA IP
+DEL CELU. Se va yt-dlp del celu, mpv, el socket IPC y el script de resolucion.
+**LIMITE IMPORTANTE**: declara `MEDIA_PLAY_FROM_SEARCH` en el manifest pero
+**NO lo maneja** (el codigo solo lee `intent.data`). NO se puede pedir
+"reproducí X" por texto: hay que mandar el `video_id` (el sandbox lo busca).
+**CONTROL**: declara `SimpleMediaService` (MediaSessionService +
+MediaLibraryService, EXPORTADO) y `MediaButtonReceiver` -> los
+`input keyevent KEYCODE_MEDIA_*` le llegan. Con mpv se sigue usando el socket
+(flag `APP_ES_MPV` en `termux_musica2.sh`).
+**SILENCIO**: con SimpMusic NO se mata la app (perderia la cola): se PAUSA por
+MediaSession. `_reportar_posicion` sale sola si no hay socket mpv.
+**VER**: `v2026-11-30-termux50-simpmusic-control`.
+**NO PROBADO EN EL CELU** (no esta en el sandbox): falta confirmar que el deep
+link abre y suena. Probar a mano:
+`am start -a android.intent.action.VIEW -d "simpmusic://watch?v=zEmi8dkD1BQ"`
+
 ## N27: "SI ANDA QUIERO QUE APAREZCA EN LOS DOS LADOS" (30/11)
 Leandro: *"la n27 figura en transporte sin estar en pasos"* -> yo la SAQUE de
 transporte (arreglo al reves) -> *"che pero si anda quiero que aparezca en los
