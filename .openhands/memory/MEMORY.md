@@ -1497,6 +1497,22 @@ se reintenta SIN `-p`.
 arranque con "unbound variable" sin decir donde. Si aparece ese error, buscar
 `$_<digito>` y variables de funcion usadas sin asignar.
 
+## OIDO DEL NAVEGADOR + MUSICA = AUDIO FOCUS (30/11)
+Leandro: *"con oido del navegador se silencia o se pausa"* / *"quiero usar el
+oido del navegador"*.
+**CAUSA**: con el `SpeechRecognition` abierto el microfono queda TOMADO y
+Android da el audio a UNA sola app -> PAUSA SimpMusic. Lo que lo dejaba tomado
+para siempre era el `onend` que REARMABA cada 150 ms.
+**ARREGLO**: `_hayMusica()` (mira `auTema` —el `<audio>` REAL—, el iframe de
+YouTube en estado 1 y `radioEl` si existiera) + `_musicaCambio()` en un vigia
+de 2 s: si empieza la musica CIERRA el oido y avisa "🎵 música · tocá el mic";
+si para, restaura manos libres. `onend` no rearma con musica; `_oidoOn` solo se
+abre con `window._pttForzado` (boton = push-to-talk, se suelta a los 8 s).
+**TRAMPA**: invente `radioEl`, que NO EXISTE en la PWA. El elemento real es
+`auTema` (`<audio id="auTema">`). El test con CDP lo cazo.
+**LIMITE REAL**: la PWA y SimpMusic son apps distintas; sin root no se puede
+compartir el audio focus. Con musica el oido queda en PUSH-TO-TALK.
+
 ## SIMPMUSIC: REEMPLAZA A mpv (30/11)
 Leandro: *"tengo simpmusic descargado... si se puede saltear el termux mejor"*
 y *"simpmusic://watch?v= con ese"*.
