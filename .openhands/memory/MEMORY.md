@@ -1477,6 +1477,30 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## MADRID GTFS: FALTABAN 238 LINEAS + TRANSBORDOS (30/11)
+Leandro: *"en Madrid falla en usar gtfs"* y *"si es subte que me muestre donde
+combinar lineas si requiere"*.
+**BUG GRAVE**: en `_construir_de_zips`, `_r2` (las rutas del **SEGUNDO zip**,
+la EMT de Madrid) se usaba para los viajes pero **NUNCA se sumaba a `rutas`**.
+El indice quedaba con **13 rutas (solo metro)** y **238 lineas** en `horarios`:
+las de la EMT salian SIN TIPO y todo fallaba. Fix: `rutas.update(_r2)` (+ las
+formas del 2do zip en `forma_de_linea`). Ahora 251 rutas (238 bus + 13 subway).
+**SIEMPRE verificar**: `len(ind["rutas"])` tiene que ser ~igual a la cantidad de
+lineas distintas en `ind["horarios"]`. Si no, falta un `update`.
+**TRANSBORDOS** (`gtfs_ba.lineas_con_transbordo`): cuando no hay directa, busca
+pares linea1+linea2 por ESTACIONES COMPARTIDAS (por nombre normalizado) y arma
+`caminar -> linea1 -> combinar -> linea2 -> caminar`. El paso es
+`tipo="combinar"` y la voz lo dice textual ("Hacé COMBINACIÓN en X: tomá el
+metro 8"). Verificado Sol->T4: metro 9 + colectivo 200 en Avenida de America.
+**TRAMPA 1**: en `pasos_viaje` habia un `return None` si no habia directas
+ANTES del bloque de transbordo -> nunca se intentaba y caia a la ruta en AUTO.
+El chequeo de transbordo va PRIMERO.
+**TRAMPA 2**: `parada_mas_cercana` elegia "BARAJAS" (417 m, cercanias) en vez de
+"AEROPUERTO T-4" (2412 m) porque miraba solo la distancia. Ahora acepta
+`nombre=` y prefiere la que coincide: margen 5x, se ignoran palabras de relleno
+(madrid/barajas/aeropuerto/terminal/...) y se comparan DIGITOS (T4 == T-4).
+OJO: `_norm_est` parte "T4" en "t 4" -> comparar tambien sin espacios.
+
 ## MAPA ANDROID: EL SELECTOR NO SE VEIA + MADRID SIN GPS (30/11)
 Leandro: *"el coso de elegir ciudad queda sin verse en android"*, *"me pide
 activar la ubicación, quiero saber los bondis y subte de Madrid estando acá"*,
