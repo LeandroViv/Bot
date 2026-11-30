@@ -10,8 +10,6 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
-  push:
-    branches: [guardian-externo]
 
 permissions:
   contents: read
