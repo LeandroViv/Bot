@@ -1368,10 +1368,18 @@ function _navPintarPanel() {
     // me muestra las combinadas unicamente"* -> en realidad la directa estaba
     // al final (7 bloques, 1400 px) y no se alcanzaba sin scrollear mucho.
     // Asi lo primero que ves es "sin combinar".
+    // ORDEN: directas que pasan PRONTO, despues las combinaciones, y AL FINAL
+    // las de espera larga (nocturnas como la N27: pasa 23:54). Asi lo util
+    // para salir ahora queda arriba, y la N27 figura igual (Leandro: *"si anda
+    // quiero que aparezca en los dos lados"*) sin estorbar.
+    const _MAXE = 45;
     const _ordenados = _navViajes.map((v, k) => ({v, k})).sort((a, b) => {
+      const tA = (a.v.espera_min != null && a.v.espera_min > _MAXE) ? 1 : 0;
+      const tB = (b.v.espera_min != null && b.v.espera_min > _MAXE) ? 1 : 0;
+      if (tA !== tB) return tA - tB;              // las de espera larga al final
       const ca = (a.v.pasos || []).some(p => p.tipo === 'combinar') ? 1 : 0;
       const cb = (b.v.pasos || []).some(p => p.tipo === 'combinar') ? 1 : 0;
-      if (ca !== cb) return ca - cb;              // directas primero
+      if (ca !== cb) return ca - cb;              // directas antes que combos
       return (a.v.min || 0) - (b.v.min || 0);     // luego por duracion
     });
     _ordenados.forEach(({v, k}) => {
@@ -1380,6 +1388,9 @@ function _navPintarPanel() {
         'font-size:12.5px;font-weight:700;' +
         (_sel ? 'background:#3a3410;color:#cfb755;' : 'background:#242424;') +
         '">' + (v.linea || '?') + ' · ' + (v.min || '?') + ' min' +
+        ((v.espera_min != null && v.espera_min > _MAXE)
+          ? ' <span style="font-weight:400;color:#f0c04a">(pasa en ' +
+            v.espera_min + ' min)</span>' : '') +
         (_sel ? ' (elegida)' : '') + '</div>';
       (v.pasos || []).forEach((p, i) => {
         html += '<div style="margin:1px 0 1px 8px;font-size:12px">' +

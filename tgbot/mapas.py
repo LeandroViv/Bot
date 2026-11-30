@@ -2052,27 +2052,33 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
     # las 06:28 (72 min de espera). Es un dato REAL, pero no sirve para decidir
     # ahora. Se descartan las que superan `MAX_ESPERA` (salvo que TODAS lo
     # superen, ahi se muestran igual con el aviso).
+    # NO SE DESCARTA NADA (30/11). Leandro: *"che pero si anda quiero que
+    # aparezca en los dos lados"*. La N27 pasa a las 23:10 (es nocturna): SIRVE,
+    # solo que hay que esperar. Antes se filtraba por espera y por eso figuraba
+    # en transporte pero no en los pasos. Ahora se muestra SIEMPRE, con su hora
+    # real, y las de espera larga quedan al final (ordenadas por duracion).
     _MAX_ESPERA = int(os.environ.get("MAX_ESPERA_MIN", "45"))
-    _ok = [v for v in viajes
-           if (v.get("espera_min") is None) or (v["espera_min"] <= _MAX_ESPERA)]
-    _servicio_tarde = False
-    if _ok:
-        viajes = _ok
-    elif viajes:
-        # NINGUNA pasa pronto (madrugada: el servicio arranca a las 6). Es
-        # honesto decirlo en vez de resumir "83 min en total" cuando 72 son de
-        # espera.
-        _servicio_tarde = True
-        viajes.sort(key=lambda v: (v.get("espera_min") or 9999))
-    # La mejor primero: menos minutos totales (incluye la espera).
-    viajes.sort(key=lambda v: (v.get("min_total") or 9999, v.get("linea") or ""))
-    # VIAJES ABSURDOS FUERA: si una linea tarda mas del triple que la mejor, el
-    # trazado esta mal (visto: la 60 daba 241 min contra 24 del mejor porque el
-    # GTFS le asigna un ramal que da la vuelta). No se ofrece.
+    # ORDEN: primero las que pasan PRONTO (espera <= MAX), despues las de
+    # espera larga (nocturnas como la N27), y dentro de cada grupo por
+    # duracion. Antes se ordenaba solo por min_total y la N27 quedaba ultima;
+    # despues el filtro de "absurdos" la borraba (640 min vs 60).
+    def _clave(v):
+        _e = v.get("espera_min")
+        _tarde = 0 if (_e is None or _e <= _MAX_ESPERA) else 1
+        return (_tarde, v.get("min_total") or 9999, v.get("linea") or "")
+    viajes.sort(key=_clave)
+    _servicio_tarde = bool(viajes) and all(
+        (v.get("espera_min") or 0) > _MAX_ESPERA for v in viajes)
+    # VIAJES ABSURDOS FUERA: se descartan los que tardan mas del triple que el
+    # mejor... PERO solo si su ESPERA tambien es razonable. Una nocturna como
+    # la N27 tarda 640 min porque hay que esperar hasta las 23:10: es REAL, no
+    # un error de trazado. Leandro: *"si anda quiero que aparezca en los dos
+    # lados"*.
     _mejor_min = viajes[0].get("min_total") or 0
     if _mejor_min:
         viajes = [v for v in viajes
-                  if (v.get("min_total") or 0) <= _mejor_min * 3 + 15]
+                  if (v.get("min_total") or 0) <= _mejor_min * 3 + 15
+                  or (v.get("espera_min") or 0) > _MAX_ESPERA]
     mejor = viajes[0]
     _out = {"pasos": mejor["pasos"], "viajes": viajes,
             "linea": mejor["linea"], "sube": mejor["sube"],
