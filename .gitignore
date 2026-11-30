@@ -29,3 +29,8 @@ tgbot/token.txt
 tgbot/token_msg.txt
 agente.key
 riplay_ma/data/
+
+# GTFS de colectivos (209 MB el zip, 103 MB el indice): NO van a git.
+# Se bajan con `python3 tgbot/gtfs_ba.py --bajar`.
+gtfs/*.zip
+gtfs/indice.json

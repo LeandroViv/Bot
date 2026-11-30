@@ -391,3 +391,14 @@
 - Experimenta con herramientas de texto a voz modernas para evaluar la naturalidad del habla.
 - No confíes solo en sistemas antiguos basados en reglas; busca soluciones basadas en IA.
 - Considera cómo la voz puede mejorar la accesibilidad o el aprendizaje en tu vida diaria.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-11-30)
+- TTS avanzado utiliza deep learning y NLP para generar habla natural.
+- El avance del TTS se enfoca en la síntesis de voz más expresiva y accesible (Tendencias 2025).
+- Aplicaciones clave incluyen asistentes, educación y soporte, además de accesibilidad.
+- La evolución del TTS ha superado los sistemas basados en reglas y tuberías concatenativas.
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-11-30)
+- Experimenta con herramientas de texto a voz modernas para evaluar la naturalidad del habla.
+- Considera cómo la voz puede mejorar la accesibilidad en tu entorno diario (ej. lectura de documentos).
+- Investiga casos de uso de asistentes de voz en tu área de interés para ver aplicaciones prácticas.

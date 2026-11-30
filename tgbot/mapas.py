@@ -1751,12 +1751,32 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                     lambda _l=_dl["linea"]: recorrido_linea(_l, origen, destino),
                     _resta)
                 if not _rec:
-                    # SIN RECORRIDO IGUAL SE DICE LA LINEA (29/11): antes se
-                    # hacia `continue` y la linea DESAPARECIA del texto aunque
-                    # fuera la unica que te lleva. Leandro: *"me tira las
-                    # lineas sin decirme que recorrido"*.
-                    out.append("  Linea %s: te lleva directo (no pude sacar "
-                               "las esquinas ahora)." % _dl["linea"])
+                    # SIN RECORRIDO, SE USA EL GTFS OFICIAL (29/11): dice DONDE
+                    # esta la parada de esa linea y A QUE HORA pasa, sin
+                    # depender de Overpass. Es instantaneo.
+                    _g = ""
+                    try:
+                        import gtfs_ba as _gb2
+                        if _gb2.hay_datos():
+                            _pd = _gb2.parada_mas_cercana(origen["lat"],
+                                                          origen["lon"],
+                                                          _dl["linea"], 900)
+                            if _pd:
+                                _g = (" subis en %s (%d m)" % (
+                                    _pd["nombre"], _pd["dist_m"]))
+                                _hs = _gb2.horarios_en_parada(
+                                    _pd["lat"], _pd["lon"], _dl["linea"],
+                                    radio_m=120, limite=1)
+                                if _hs:
+                                    _mm = _hs[0]["seg"] // 60
+                                    _g += ("; pasa %s" % (
+                                        "ahora" if _mm < 1
+                                        else ("en %d min" % _mm)))
+                                _g += "."
+                    except Exception:  # noqa: BLE001
+                        _g = ""
+                    out.append("  Linea %s: te lleva directo.%s"
+                               % (_dl["linea"], _g))
                     _dichos += 1
                     continue
                 _s = _rec["sube"].get("donde") or ""
@@ -1770,11 +1790,27 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                 # "sobre Av. X" ya arranca con preposicion: no se le pone "en".
                 _pre_s = "" if _s.lower().startswith("sobre ") else "en "
                 _pre_b = "" if _b.lower().startswith("sobre ") else "en "
-                _t = "  Linea %s (%s km): subis %s%s (%d m); bajas %s%s " \
-                     "(%d m del destino)." % (
-                         _dl["linea"], str(_rec["km"]).replace(".", ","),
-                         _pre_s, _s, _rec["sube"]["dist_m"],
-                         _pre_b, _b, _rec["baja"]["dist_m"])
+                # HORARIO REAL del GTFS oficial (29/11): si esta disponible,
+                # se dice a que hora pasa. Es el dato que faltaba.
+                _hora_txt = ""
+                try:
+                    import gtfs_ba as _gb
+                    if _gb.hay_datos():
+                        _hs = _gb.horarios_en_parada(
+                            _rec["sube"]["lat"], _rec["sube"]["lon"],
+                            _dl["linea"], radio_m=350, limite=1)
+                        if _hs:
+                            _m = _hs[0]["seg"] // 60
+                            _hora_txt = (" Proximo: %s." % (
+                                "ahora" if _m < 1 else
+                                ("en %d min" % _m)))
+                except Exception:  # noqa: BLE001
+                    _hora_txt = ""
+                _t = ("  Linea %s (%s km): subis %s%s (%d m); bajas %s%s "
+                      "(%d m del destino).%s" % (
+                          _dl["linea"], str(_rec["km"]).replace(".", ","),
+                          _pre_s, _s, _rec["sube"]["dist_m"],
+                          _pre_b, _b, _rec["baja"]["dist_m"], _hora_txt))
                 out.append(_t)
                 _dichos += 1
             if not _dichos:
