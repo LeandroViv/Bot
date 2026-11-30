@@ -1514,6 +1514,23 @@ se pausa (audio focus) y vuelve 1 s despues de soltar. Tocar el mic una vez
 sigue siendo necesario sin root.
 **VER**: `v2026-11-30-termux54-autoplay-continuo`.
 
+### OIDO DEL NAVEGADOR QUEDABA SORDO CON MUSICA (30/11) — el bug real
+Leandro: *"con oido sensible va pero falla con el del navegador"*.
+**POR QUE EL DEL SERVIDOR ANDA Y EL DEL NAVEGADOR NO**: el del servidor usa
+`getUserMedia` (stream persistente, no se cierra). El del NAVEGADOR usa
+`SpeechRecognition`, que **Chrome cierra solo cada pocos segundos**. Sin rearme
+queda SORDO para siempre.
+**LO QUE LO ROMPIO** (mi cambio anterior): `_musicaCambio()` hacia `_oidoOff()`
+al empezar la musica y `onend` no rearmaba con `!_musicaSonando` -> 0 rearmes.
+**ARREGLO**: no cerrar el oido con musica; `onend` rearma SIEMPRE (700 ms con
+musica, 150 sin); el rearme del onend va con `window._rearmeForzado` y saltea el
+throttle de 400 ms de `_oidoOn` (un cierre real no es un doble start).
+**COMO SE PRUEBA**: inyectar un `SpeechRecognition` FALSO con
+`Page.addScriptToEvaluateOnNewDocument` (ANTES de cargar; si se inyecta despues,
+`const SR` ya tomo el nativo) que llame `onend` solo cada 400 ms, y contar
+`window.__armados`. ANTES: 0 en 5 s. AHORA: 10 en 5 s.
+**DATO**: `sordoHasta` se asigna pero NUNCA se lee (codigo muerto).
+
 ## OIDO DEL NAVEGADOR + MUSICA = AUDIO FOCUS (30/11)
 Leandro: *"con oido del navegador se silencia o se pausa"* / *"quiero usar el
 oido del navegador"*.
