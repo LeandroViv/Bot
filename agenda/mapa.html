@@ -542,6 +542,19 @@ async function verTransporte(destino, esReintento) {
         'border:1px solid rgba(255,255,255,.25)">' +
         l.linea + '</span>';
     };
+    // VIAJES COMPLETOS (30/11): el mismo motor que los pasos, con combos.
+    // Leandro: *"en el ejemplo pasos te dan mas alternativas que transporte"*.
+    if ((d.viajes || []).length) {
+      html += '<div style="margin:2px 0 4px"><b style="color:#7ee787">' +
+        'Alternativas (' + d.viajes.length + '):</b><br>' +
+        '<span style="display:flex;flex-wrap:wrap;gap:6px">' +
+        d.viajes.map(v => '<span style="display:inline-block;background:' +
+          (v.combinacion ? '#4a3a10' : '#2a2a2a') + ';border:1px solid #444;' +
+          'border-radius:7px;padding:3px 9px;font-size:13px;' +
+          'font-weight:700">' + v.linea +
+          ' <span style="font-weight:400;opacity:.8">' + v.min + "'" +
+          '</span></span>').join('') + '</span></div>';
+    }
     if ((d.lineas_directas || []).length) {
       html += '<div style="margin:2px 0 4px"><b style="color:#7ee787">Te llevan ' +
         'directo:</b><br><span style="display:flex;flex-wrap:wrap;gap:6px">' +
@@ -636,8 +649,12 @@ async function verTransporte(destino, esReintento) {
       // Resumen: una fila por linea, tocable para resaltarla.
       let _fila = '<div style="background:#14210f;border:1px solid #2f5a24;' +
         'border-radius:8px;padding:6px 8px;margin:2px 0 6px">' +
+        // Aclarar que son las lineas DIRECTAS dibujadas (no las alternativas
+        // de viaje, que incluyen combinaciones). Antes decia "2 recorridos"
+        // arriba y "Alternativas (7)" abajo y parecia una contradiccion.
         '<b style="color:#7ee787">' + recs.length +
-        (recs.length === 1 ? ' recorrido' : ' recorridos') + '</b>';
+        (recs.length === 1 ? ' recorrido dibujado' : ' recorridos dibujados') +
+        '</b><span style="color:#8b93a1;font-size:11px"> (líneas directas)</span>';
       recs.forEach((rc, i) => {
         const esSubte = rc.tipo === 'subway' || rc.tipo === 'light_rail';
         const col = rc.color || (esSubte ? '#e05c5c'

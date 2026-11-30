@@ -5576,9 +5576,33 @@ class Handler(BaseHTTPRequestHandler):
                                     if _hechos:
                                         _mpt._cache_guardar(_krec, _hechos)
                                 _thr.Thread(target=_trazar, daemon=True).start()
+                        # MISMO MOTOR QUE LOS PASOS (30/11). Leandro: *"en el
+                        # ejemplo pasos te dan mas alternativas que transporte
+                        # por que esa diferencia"*. /transporte solo listaba
+                        # lineas DIRECTAS (2) mientras /navegar armaba tambien
+                        # COMBINACIONES (7). Ahora se usa el mismo motor, asi
+                        # los dos paneles dicen lo mismo.
+                        _viajes_tp = []
+                        if _d3:
+                            try:
+                                _pgv = _mpt.pasos_viaje(_o3, _d3,
+                                                        ciudad=_ciudad_tp)
+                                for _v in ((_pgv or {}).get("viajes") or []):
+                                    _viajes_tp.append({
+                                        "linea": _v.get("linea") or "",
+                                        "min": _v.get("min_total") or 0,
+                                        "pasos": len(_v.get("pasos") or []),
+                                        "combinacion": any(
+                                            p.get("tipo") == "combinar"
+                                            for p in (_v.get("pasos") or [])),
+                                    })
+                            except Exception as _evt:  # noqa: BLE001
+                                print("  [transporte viajes] %r" % (_evt,))
                         _r = {"alternativas": _alts,
                               "paradas": (_lin or {}).get("paradas") or [],
                               "lineas_directas": _dirs or [],
+                              # Lo MISMO que muestran los pasos (con combos).
+                              "viajes": _viajes_tp,
                               "lineas_cerca": _cerca or [],
                               # Lista con TODAS (para dibujarlas todas).
                               "recorridos": _recs,
