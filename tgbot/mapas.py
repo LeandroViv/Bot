@@ -2023,6 +2023,29 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
             continue
         if _v and _v.get("pasos"):
             viajes.append(_v)
+    # TRASBORDOS TAMBIEN CUANDO HAY DIRECTA (30/11). Leandro: *"desde
+    # aeropuerto a museo del Prado dos alternativas y pasos muestra una"*.
+    # Aeropuerto->Prado: la 203 tarda 59 min; combinando 200+5 son 44 min.
+    # Antes el transbordo SOLO se buscaba si NO habia ninguna directa, asi que
+    # se perdian las mejores alternativas.
+    try:
+        _mejor_directo = min((v.get("min_total") or 9999) for v in viajes) \
+            if viajes else 9999
+        _trans2 = _g.lineas_con_transbordo(origen, destino, radio_m=radio_m,
+                                           ciudad=ciudad, limite=3)
+        # Solo las que MEJORAN a la directa (o si no hay directa).
+        _trans2 = [t for t in _trans2
+                   if (t.get("min_total") or 9999) < _mejor_directo]
+        if _trans2:
+            _con_t = _viajes_con_transbordo(origen, destino, _trans2,
+                                            radio_m, ciudad)
+            if _con_t and _con_t.get("viajes"):
+                _ya = {v.get("linea") for v in viajes}
+                for _vt in _con_t["viajes"]:
+                    if _vt.get("linea") not in _ya:
+                        viajes.append(_vt)
+    except Exception as _et2:  # noqa: BLE001
+        print("  [transbordo+] %r" % (_et2,))
     if not viajes:
         return None
     # ESPERAS LARGAS FUERA (30/11): a las 05:16 de Madrid el primer 51 pasa a

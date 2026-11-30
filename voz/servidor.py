@@ -5190,8 +5190,31 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     with open(os.path.join(BASE_PROYECTO, "agenda",
                                            "mapa.html"), "rb") as _fm:
-                        self._enviar(200, _fm.read(),
+                        _html = _fm.read()
+                    # SIN CACHE (30/11): sin esto el CELU seguia usando la
+                    # version vieja del mapa y Leandro veia los arreglos como
+                    # si no existieran (*"por que decis que arreglas y esta
+                    # igual"*). Se manda ETag por hash para no re-descargar
+                    # de mas, pero siempre se revalida.
+                    import hashlib as _hl
+                    _etag = '"' + _hl.md5(_html).hexdigest()[:16] + '"'
+                    if (self.headers.get("If-None-Match") or "") == _etag:
+                        self.send_response(304)
+                        self.send_header("ETag", _etag)
+                        self.send_header("Cache-Control", "no-cache")
+                        self.end_headers()
+                        return
+                    self.send_response(200)
+                    self.send_header("Content-Type",
                                      "text/html; charset=utf-8")
+                    self.send_header("Cache-Control",
+                                     "no-cache, no-store, must-revalidate")
+                    self.send_header("Pragma", "no-cache")
+                    self.send_header("Expires", "0")
+                    self.send_header("ETag", _etag)
+                    self.send_header("Content-Length", str(len(_html)))
+                    self.end_headers()
+                    self.wfile.write(_html)
                 except OSError as _efm:
                     self._enviar(404, json.dumps({"error": str(_efm)}))
                 return
@@ -5635,6 +5658,27 @@ class Handler(BaseHTTPRequestHandler):
                     # La ciudad pedida a mano (selector del mapa) se usa como
                     # pista para geocodificar el destino.
                     _ciudad_q = (_q.get("ciudad") or [""])[0].strip() or None
+                    # ORIGEN EN TEXTO (30/11): el mapa manda "desde" como
+                    # TEXTO cuando lo escribis a mano ("Aeropuerto Madrid-
+                    # Barajas T4"). Antes se ignoraba y se usaba el CENTRO de
+                    # la ciudad -> el viaje salia desde el centro y las
+                    # alternativas eran otras (Leandro: *"desde aeropuerto a
+                    # museo del Prado dos alternativas y pasos muestra una"*).
+                    if not _o and _ds.strip():
+                        # El origen no tiene recuadro (no sabemos donde esta),
+                        # asi que se geocodifica con la ciudad que nombre el
+                        # texto o la del selector.
+                        try:
+                            _o = _mpn.geocodificar(
+                                _ds,
+                                _mpn.ciudad_del_texto(_ds)
+                                if _ds.strip() else
+                                {"madrid": "Madrid, España",
+                                 "ba": "Buenos Aires, Argentina"}.get(
+                                     _ciudad_q or "", "")) or None
+                        except Exception as _ego:  # noqa: BLE001
+                            print("  [navegar origen] %r" % (_ego,))
+                            _o = None
                     # SIN ORIGEN pero CON CIUDAD: se usa el centro de esa
                     # ciudad. Si no, el recuadro no existe y el destino se
                     # resuelve en CUALQUIER lado ("Museo del Prado" caia en
