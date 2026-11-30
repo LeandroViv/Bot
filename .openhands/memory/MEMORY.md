@@ -1477,6 +1477,47 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## EL SERVER SE CAIA AL RECICLARSE: GUARDIAN EXTERNO (30/11) — LEER PRIMERO
+Sintoma de Leandro: *"el server cae cuando se reinicia sandbox"*.
+**CAUSA**: TODO lo que lo mantiene vivo (`latido.sh`, `vigilante.sh`,
+`supervisor_voz.sh`) corre ADENTRO del sandbox -> si el sandbox se pausa o se
+recicla, se mueren los tres juntos y no queda nadie que los levante. `/ping`
+desde afuera NO despierta un sandbox pausado (ya estaba medido el 29/11: 1 h 34
+min caido con el cron pegando puntual).
+**NO USAR AUTOMATIONS DE OPENHANDS PARA ESTO**: el servicio de Automations
+**crea un SANDBOX POR CORRIDA**. A 10 min son 144/dia; el tope es 20/dia y por
+eso las 2 automatizaciones viejas de este repo quedaron `SKIPPED` con
+`status_detail.kind = "daily_sandbox_limit"`. Un guardian asi se auto-mata.
+**SOLUCION (implementada, PR #1 de LeandroViv/Bot)**: GitHub Actions.
+- `guardia_externa.py` (raiz del repo): busca el sandbox que YA existe
+  (`SANDBOX_ID` -> conversacion -> el mas nuevo con imagen agent-server),
+  `resume` si esta PAUSED, manda la guardia por bash al agent-server y verifica
+  /salud desde afuera. NUNCA llama a endpoints de creacion.
+- `guardia_rapida.sh` (corre adentro): levanta `arrancar.sh` DESPRENDIDO y
+  rearma `latido.sh`. Se manda **inline en base64** (`/tmp/guardia_rapida.sh`)
+  para no depender del checkout; el script busca el checkout por `arrancar.sh`.
+- `.github/workflows/guardian_vera.yml`: cron `*/10 * * * *`.
+- Requiere secret `OPENHANDS_API_KEY` y variables `VERA_SANDBOX_ID` +
+  `VERA_CONVERSATION_ID` (ya cargados).
+- **DESTRUYE los anteriores**: PAUSED/MISSING con `created_at` previo al de
+  Vera. No toca RUNNING ni los mas nuevos. Pedido textual de Leandro: *"que el
+  guardian evite generar sandbox, y si genera que destruya los anteriores"*.
+- **TRAMPA**: GitHub solo corre `schedule`/`workflow_dispatch` de workflows
+  que estan en la rama DEFAULT. En una rama no aparecen ni en la lista. Para
+  probar en una rama: agregar `push: branches: [...]` (temporal), push, y
+  sacarlo despues.
+**BUG QUE APARECIO PROBANDO**: al matar el server, `arrancar.sh` quedaba
+colgado en `do_wait` (esperando a `ollama serve` / `servidor.py`) y el chequeo
+decia "arranque ya en curso" PARA SIEMPRE -> ninguna recuperacion posterior
+andaba. Ahora se mata si tiene >10 min (`etimes`).
+**OTRA TRAMPA**: el repo local NO comparte historia con `main` de GitHub
+(commit `6cdbd17`). Un PR desde esa historia da 422 "no history in common":
+clonar `main` aparte y copiar los archivos.
+**VERIFICADO EN ACTIONS** (run 46346218927): `guardia (http 200): ok`,
+`FINAL: voz 200 | agenda 200`.
+**TOKEN**: `GITHUB_TOKEN` del entorno es de una GitHub App SIN escritura (403 en
+PRs y push). Para escribir hay que usar el PAT del usuario (`ghp_...`).
+
 ## EL MAPA USA EL GTFS LOCAL (29/11) — ya no depende de Overpass
 `gtfs_ba.py` ahora indexa tambien `shapes.txt`:
 `formas` (shape_id -> [[lat,lon],...]) y `forma_de_linea`
