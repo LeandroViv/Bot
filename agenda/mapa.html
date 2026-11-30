@@ -29,10 +29,12 @@
   #map{position:relative;flex:1 1 auto;min-height:0;z-index:0;
        overflow:hidden;contain:paint;isolation:isolate;
        clip-path:inset(0)}
-  #barra{position:relative;z-index:2000;width:100%;padding:8px;background:#181818;
-         border-bottom:1px solid #333;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
-         flex:0 0 auto}
-  #barra input{flex:1;min-width:180px;padding:9px 12px;border-radius:9px;border:1px solid #444;
+  #barra{position:relative;z-index:2000;width:100%;box-sizing:border-box;
+         padding:8px;background:#181818;
+         border-bottom:1px solid #333;display:flex;flex-direction:column;
+         gap:6px;align-items:stretch;flex:0 0 auto;overflow:hidden}
+  #barra input{flex:1;min-width:0;width:100%;box-sizing:border-box;
+               padding:9px 12px;border-radius:9px;border:1px solid #444;
                background:#252525;color:#eee;font-size:15px}
   #barra button{padding:9px 14px;border-radius:9px;border:0;background:#cfb755;color:#1a1a1a;
                 font-weight:600;font-size:15px;cursor:pointer}
@@ -42,20 +44,49 @@
      va al COSTADO del mapa, asi la ruta y los resultados se ven enteros.
      Se decide por ancho: >=900px = escritorio (columna al costado). */
   #info{position:absolute;z-index:1000;left:8px;bottom:8px;right:8px;max-width:520px;
-        max-height:38vh;overflow-y:auto;
+        /* Nunca mas alto que la pantalla menos la barra (antes 38vh fijo y con
+           la barra alta se comia el mapa entero). */
+        max-height:min(38vh, calc(100vh - 190px));overflow-y:auto;
         background:rgba(24,24,24,.96);border:1px solid #333;border-radius:12px;padding:10px 12px;
         font-size:13.5px;line-height:1.4;display:none;
         -webkit-overflow-scrolling:touch}
+  /* CELU: barra COMPACTA. Medido en 360x800: la barra llegaba a 372 px (casi
+     la mitad de la pantalla). La causa eran los BOTONES que se agregan por JS
+     (buscar, giro, micro, navegar): son `display:block` y con
+     `flex-direction:column` en #barra cada uno ocupaba una FILA ENTERA.
+     Ahora los botones van EN LINEA y la barra queda de ~130 px. */
+  @media (max-width:899px){
+    #barra{padding:6px;gap:5px;display:flex;flex-direction:column}
+    #barra input{padding:7px 10px;font-size:14px}
+    #barra button{padding:7px 11px;font-size:14px}
+    #ciudad{padding:7px 8px !important;font-size:13px !important}
+    #barra > div:last-child{flex-wrap:nowrap}
+    #barra > div:last-child #ciudad{flex:1 1 auto}
+    /* Botones sueltos de la barra: en UNA fila, con scroll horizontal si no
+       entran (antes cada uno era una fila de 36 px). */
+    #barra > button{flex:0 0 auto;width:auto}
+    #barra{flex-wrap:wrap;flex-direction:row;align-items:center}
+    #barra > div{flex:1 1 100%}
+    #barra > button{order:5}
+  }
+
   @media (min-width:900px){
-    /* Escritorio: el mapa y el panel van UNO AL LADO DEL OTRO, sin taparse. */
+    /* Escritorio: el mapa y el panel van UNO AL LADO DEL OTRO, sin taparse.
+       OJO (30/11): antes se ponia `height:calc(100vh - 74px)` suponiendo una
+       barra de 74 px; la barra mide 139 (dos inputs + selector) y el panel se
+       SALIA 89 px por abajo. Ahora el alto sale del AREA de la grilla
+       (100% + min-height:0), asi se adapta a cualquier alto de barra. */
     body{display:grid;grid-template-columns:1fr 380px;
-         grid-template-areas:"barra barra" "mapa info";}
-    #barra{grid-area:barra}
-    #map{grid-area:mapa;height:calc(100vh - 74px)}
+         grid-template-areas:"barra barra" "mapa info";
+         grid-template-rows:auto minmax(0,1fr);
+         height:100vh;max-height:100vh;overflow:hidden}
+    #barra{grid-area:barra;min-height:0}
+    #map{grid-area:mapa;height:100%;min-height:0}
     #info{grid-area:info;position:static;left:auto;bottom:auto;right:auto;
-          max-width:none;max-height:none;height:calc(100vh - 74px);
+          max-width:none;height:100%;min-height:0;
+          max-height:100%;overflow-y:auto;
           border-radius:0;border:0;border-left:1px solid #333;
-          padding:12px 14px}
+          padding:12px 14px 24px}
     /* El panel de navegacion usa transform:scale; en la columna se desactiva
        el escalado por transform (romperia el layout) y se usa el ancho. */
     #info[style*="scale"]{transform:none !important}
@@ -80,22 +111,35 @@
 <div id="map"></div>
 <div id="barra">
   <div style="display:flex;gap:6px;width:100%">
-    <div style="flex:1;display:flex;flex-direction:column;gap:4px">
-      <input id="desde" placeholder="Desde (o 📍 mi ubicación)" autocomplete="off"
-             style="padding:9px 12px;border-radius:9px;border:1px solid #444;
-                    background:#252525;color:#eee;font-size:14px">
-      <input id="q" placeholder="Hasta: destino" autocomplete="off"
+    <div style="flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:4px">
+      <div style="display:flex;gap:4px">
+        <input id="desde" list="desdeLista"
+               placeholder="Desde (o 📍 mi ubicación)" autocomplete="off"
+               style="flex:1;min-width:0;padding:9px 12px;border-radius:9px;
+                      border:1px solid #444;background:#252525;color:#eee;
+                      font-size:14px">
+        <button id="desdePick" class="sec" title="Elegir de la lista"
+                style="padding:9px 10px">▾</button>
+      </div>
+      <datalist id="desdeLista"></datalist>
+      <input id="q" list="qLista" placeholder="Hasta: destino" autocomplete="off"
              style="padding:9px 12px;border-radius:9px;border:1px solid #444;
                     background:#252525;color:#eee;font-size:15px">
+      <datalist id="qLista"></datalist>
     </div>
-    <div style="display:flex;flex-direction:column;gap:4px">
-      <button id="ir">Buscar</button>
-      <button id="ubi" class="sec" title="Mi ubicacion">📍</button>
-    </div>
+  </div>
+  <!-- SEGUNDA FILA: botones + ciudad. Antes el selector quedaba al costado del
+       bloque de inputs, que con flex:1 se comia el ancho y lo empujaba FUERA
+       de la pantalla en Android (medido: arrancaba en x=337 y terminaba en 557
+       con pantalla de 360). Ahora va en su propia fila, siempre visible. -->
+  <div style="display:flex;gap:6px;width:100%;align-items:center;flex-wrap:wrap">
+    <button id="ir">Buscar</button>
+    <button id="ubi" class="sec" title="Mi ubicacion">📍</button>
     <select id="ciudad" title="Ciudad del transporte"
-            style="padding:9px 10px;border-radius:9px;border:1px solid #444;
+            style="flex:1 1 150px;min-width:0;max-width:100%;
+                   padding:9px 10px;border-radius:9px;border:1px solid #444;
                    background:#252525;color:#eee;font-size:14px">
-      <option value="">🚌 Auto (por mi ubicación)</option>
+      <option value="">🚌 Auto (mi ubicación)</option>
       <option value="ba">Buenos Aires</option>
       <option value="madrid">Madrid</option>
     </select>
@@ -105,6 +149,35 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+
+// LUGARES FRECUENTES POR CIUDAD (para el desplegable de "Desde" y "Hasta").
+// Leandro: *"en desde ponele también lista desplegable"*. Con la ciudad en
+// "Auto" no se sabe cual mostrar, asi que se muestran las dos listas.
+const _LUGARES = {
+  ba: ['Obelisco, Buenos Aires', 'Plaza de Mayo, Buenos Aires',
+       'Retiro, Buenos Aires', 'Palermo, Buenos Aires',
+       'Belgrano, Buenos Aires', 'La Boca, Buenos Aires',
+       'Caballito, Buenos Aires', 'Congreso, Buenos Aires',
+       'Aeroparque, Buenos Aires', 'Ezeiza, Buenos Aires',
+       'Terminal de Ómnibus de Retiro', 'Estadio Monumental'],
+  madrid: ['Puerta del Sol, Madrid', 'Plaza Mayor, Madrid',
+           'Atocha, Madrid', 'Gran Vía, Madrid',
+           'Santiago Bernabéu, Madrid', 'Nuevos Ministerios, Madrid',
+           'Moncloa, Madrid', 'Chamartín, Madrid',
+           'Aeropuerto Madrid-Barajas T4', 'IFEMA, Madrid',
+           'Plaza de Cibeles, Madrid', 'La Latina, Madrid'],
+};
+
+function _llenarLugares() {
+  const sel = document.getElementById('ciudad');
+  const c = sel ? (sel.value || '') : '';
+  const lista = c ? (_LUGARES[c] || []) : [..._LUGARES.ba, ..._LUGARES.madrid];
+  const dl = document.getElementById('desdeLista');
+  if (dl) dl.innerHTML = lista.map(x => '<option value="' + x + '">').join('');
+  const dl2 = document.getElementById('qLista');
+  if (dl2) dl2.innerHTML = lista.map(x => '<option value="' + x + '">').join('');
+}
+
 // OJO: `params` va PRIMERO. Estaba definido al final del script, pero `buscar()`
 // lo usa; con un `const` mas abajo, llamar a buscar() antes daba ReferenceError
 // (temporal dead zone) y la ruta NO se dibujaba ("se tienen que dibujar las
@@ -342,6 +415,26 @@ async function _ubiAlCentro() {
 }
 
 document.getElementById('ubi').onclick = _ubiResolver;
+// Boton "▾" de Desde: enfoca el input y despliega la lista (en el celu el
+// datalist no se abre solo al tocar el campo).
+try {
+  document.getElementById('desdePick').onclick = () => {
+    const i = document.getElementById('desde');
+    i.focus();
+    try { i.showPicker(); } catch (e) {
+      // Fallback: alternar un <select> oculto con los mismos lugares.
+      const sel = document.getElementById('ciudad');
+      const c = sel ? (sel.value || '') : '';
+      const lista = c ? (_LUGARES[c] || []) : [..._LUGARES.ba, ..._LUGARES.madrid];
+      mostrarInfo('<b>¿Desde dónde salís?</b><br>' + lista.map(x =>
+        '<button class="chip" onclick="document.getElementById(\'desde\').value=' +
+        JSON.stringify(x) + '">' + x + '</button>').join(''));
+    }
+  };
+  const _selC = document.getElementById('ciudad');
+  if (_selC) _selC.onchange = _llenarLugares;
+} catch (e) {}
+_llenarLugares();
 // Atajo: "¿dónde estoy?" por parametro (?ubi=1) para abrirlo desde un mensaje.
 if (new URLSearchParams(location.search).get('ubi')) _ubiResolver();
 // PUNTO MOVIL SIEMPRE: apenas abre el mapa se empieza a seguir el GPS (si el
@@ -353,13 +446,40 @@ setTimeout(() => { try { _puntoYoSeguir(); } catch (e) {} }, 1200);
 // Pide a `/transporte` las paradas cercanas + los tiempos (pie/bici/auto/publico)
 // y las DIBUJA en el mapa y en el panel.
 async function verTransporte(destino) {
-  if (!_yo) {
-    mostrarInfo('Primero tocá 📍 para saber dónde estás.');
+  // SIN GPS TAMBIEN SE PUEDE (30/11). Leandro: *"me pide activar la ubicación,
+  // quiero saber los bondis y subte de Madrid estando acá"*. Si eligio una
+  // ciudad a mano, alcanza con escribir DESDE a mano: no hace falta el GPS.
+  const _cSel = (document.getElementById('ciudad') || {}).value || '';
+  const _desdeTxt = (document.getElementById('desde').value || '').trim();
+  let _origen = _yo;
+  if (_desdeTxt && (!_origen || _cSel)) {
+    // Se geocodifica lo que escribio en "Desde".
+    try {
+      const r0 = await fetch('/direccion?texto=' + encodeURIComponent(_desdeTxt));
+      const d0 = await r0.json();
+      if (d0 && d0.lat) _origen = {lat: d0.lat, lon: d0.lon,
+                                   nombre: d0.nombre || _desdeTxt};
+    } catch (e) {}
+  }
+  if (!_origen && _cSel) {
+    // Sin GPS y sin "Desde": se usa un punto conocido de la ciudad elegida.
+    const _CENTRO = {ba: {lat: -34.6037, lon: -58.3816, nombre: 'Obelisco'},
+                     madrid: {lat: 40.4168, lon: -3.7038, nombre: 'Puerta del Sol'}};
+    _origen = _CENTRO[_cSel] || null;
+    if (_origen) {
+      document.getElementById('desde').value = _origen.nombre;
+      _puntoYoPintar(_origen.lat, _origen.lon);
+    }
+  }
+  if (!_origen) {
+    mostrarInfo('Primero tocá 📍 para saber dónde estás, o elegí una ciudad y ' +
+                'escribí desde dónde salís.');
     return;
   }
+  _yo = _origen;
   mostrarInfo('Buscando transporte…');
   try {
-    let u = '/transporte?lat=' + _yo.lat + '&lon=' + _yo.lon;
+    let u = '/transporte?lat=' + _origen.lat + '&lon=' + _origen.lon;
     const dest = destino || document.getElementById('q').value.trim();
     if (dest) {
       u += '&texto=' + encodeURIComponent(dest);
@@ -367,6 +487,7 @@ async function verTransporte(destino) {
       const gd = await dgeo.json();
       if (gd && gd.lat) u += '&dlat=' + gd.lat + '&dlon=' + gd.lon;
     }
+    if (_cSel) u += '&ciudad=' + encodeURIComponent(_cSel);
     const r = await fetch(u);
     const d = await r.json();
     if (d.error) return mostrarInfo('No pude: ' + d.error);
@@ -874,6 +995,9 @@ function _ciudadQS() {
   const c = el ? (el.value || '') : '';
   return c ? ('&ciudad=' + encodeURIComponent(c)) : '';
 }
+
+
+document.addEventListener('DOMContentLoaded', _llenarLugares);
 
 async function _navPedir(lat, lon, dest) {
   try {

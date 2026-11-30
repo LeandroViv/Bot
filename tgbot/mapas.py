@@ -842,6 +842,31 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
     _c = _cache_leer(_ck)
     if _c:
         return _c
+    # 0) GTFS LOCAL PRIMERO (30/11): las paradas salen del indice oficial, al
+    # instante. Antes dependia de Nominatim/Overpass y en Madrid decia "no
+    # encontre paradas cerca" aunque el GTFS las tenia todas.
+    try:
+        import gtfs_ba as _gpar
+        _cp = _gpar.ciudad_de(lat, lon)
+        if _gpar.hay_datos(_cp):
+            _ind = _gpar._indice(_cp)
+            _cercanas = []
+            for _d, _sid, _nomp in _gpar._cerca(lat, lon, radio, 999, _cp):
+                _pr = _ind["paradas"].get(_sid)
+                if not _pr:
+                    continue
+                _tipo = "colectivo"
+                _ln = ""
+                _cercanas.append({"nombre": _nomp, "tipo": _tipo,
+                                  "lineas": _ln, "lat": _pr[0], "lon": _pr[1],
+                                  "dist_m": int(_d)})
+            if _cercanas:
+                _cercanas.sort(key=lambda x: x["dist_m"])
+                _outp = {"paradas": _cercanas[:limite], "fuente": "gtfs"}
+                _cache_guardar(_ck, _outp)
+                return _outp
+    except Exception as _egp:  # noqa: BLE001
+        print("  [paradas gtfs] %r" % (_egp,))
     # 1) NOMINATIM PRIMERO, CON TOPE DURO (29/11): `_paradas_nominatim` hace 6
     # busquedas con 1 s de espera entre cada una; si el servidor esta lento,
     # tardaba 37 s MEDIDOS y el pedido entero se colgaba ("cuelga en el buscando
@@ -1624,6 +1649,23 @@ def lineas_en_paradas(origen, radio_m=450, limite=12):
     _c = _cache_leer(_ck)
     if _c is not None:
         return _c
+    # GTFS LOCAL PRIMERO (30/11): Overpass tarda hasta 15 s y en Madrid el
+    # indice local ya sabe que lineas pasan. Es instantaneo y oficial.
+    try:
+        import gtfs_ba as _gl
+        _ci = _gl.ciudad_de(_la, _lo)
+        if _gl.hay_datos(_ci):
+            _nums = _gl.lineas_que_pasan(_la, _lo, radio_m, _ci) or []
+            if _nums:
+                _out = []
+                for _n in _nums:
+                    _out.append({"linea": _n, "tipo": "bus",
+                                 "nombre": "Linea " + _n})
+                _out = _out[:limite]
+                _cache_guardar(_ck, _out)
+                return _out
+    except Exception as _egl:  # noqa: BLE001
+        print("  [lineas gtfs] %r" % (_egl,))
     _q = (
         "[out:json][timeout:25];"
         "(node[highway=bus_stop](around:%d,%.6f,%.6f);"

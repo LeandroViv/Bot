@@ -5302,6 +5302,10 @@ class Handler(BaseHTTPRequestHandler):
                     _la = _c3("lat"); _lo = _c3("lon")
                     _dlat = _c3("dlat"); _dlon = _c3("dlon")
                     _txt_t = (_q.get("texto") or _q.get("q") or [""])[0].strip()
+                    # &ciudad= fuerza el GTFS de otra ciudad (selector del
+                    # mapa). Leandro: *"quiero saber los bondis y subte de
+                    # Madrid estando acá"*.
+                    _ciudad_tp = (_q.get("ciudad") or [""])[0].strip() or None
                     if _la is None:
                         _u = _ubicacion_reciente()
                         if _u:
@@ -5315,10 +5319,19 @@ class Handler(BaseHTTPRequestHandler):
                             _d3 = {"lat": _dlat, "lon": _dlon,
                                    "nombre": _txt_t or "destino"}
                         elif _txt_t:
+                            # IGUAL QUE /navegar: primero el RECUADRO alrededor
+                            # del origen. Sin esto, "Palermo" desde CABA caia en
+                            # Portugal y no salia ningun colectivo.
                             try:
-                                _d3 = _mpt.geocodificar(_txt_t)
+                                _d3 = _mpt.geocodificar_cerca(_txt_t, _o3, 60)
                             except Exception:  # noqa: BLE001
                                 _d3 = None
+                            if not _d3:
+                                try:
+                                    _d3 = _mpt.geocodificar(
+                                        _txt_t, _mpt.ciudad_del_texto(_txt_t))
+                                except Exception:  # noqa: BLE001
+                                    _d3 = None
                         # ORDEN CORRECTO (29/11): primero las LINEAS DIRECTAS
                         # (lo que el usuario pidio) y despues las alternativas,
                         # que las usan. Antes estaba al reves y el endpoint
@@ -5351,10 +5364,21 @@ class Handler(BaseHTTPRequestHandler):
                         # depende de Overpass (que se cae y tarda 20 s).
                         # Overpass queda solo como respaldo si no hay GTFS.
                         _dirs = []
+                        # La ciudad sale de las coordenadas, salvo que la
+                        # hayan elegido a mano.
+                        if not _ciudad_tp:
+                            _c_o = _gba_c = None
+                            try:
+                                import gtfs_ba as _gcc
+                                _c_o = _gcc.ciudad_de(_o3.get("lat"), _o3.get("lon"))
+                            except Exception:  # noqa: BLE001
+                                _c_o = None
+                            _ciudad_tp = _c_o
                         try:
                             import gtfs_ba as _gba
-                            if _gba.hay_datos() and _d3:
-                                _dirs = _gba.lineas_directas(_o3, _d3) or []
+                            if _gba.hay_datos(_ciudad_tp) and _d3:
+                                _dirs = _gba.lineas_directas(
+                                    _o3, _d3, ciudad=_ciudad_tp) or []
                         except Exception as _exg:  # noqa: BLE001
                             print("  [gtfs] %r" % (_exg,))
                             _dirs = []
