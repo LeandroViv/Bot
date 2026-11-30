@@ -1731,7 +1731,8 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
     _sube = _g.parada_mas_cercana(origen["lat"], origen["lon"], linea, radio_m,
                                   ciudad)
     _baja = _g.parada_mas_cercana(destino["lat"], destino["lon"], linea,
-                                  radio_m, ciudad)
+                                  radio_m, ciudad,
+                                  destino.get("nombre") or "")
     if not _sube or not _baja:
         return None
     pasos = []
@@ -1759,7 +1760,8 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
     if _hs:
         _espera = _hs[0]["seg"] // 60
         _hora = _hs[0]["hora"]
-    _rec = _g.recorrido(linea, origen, destino, radio_m, ciudad)
+    _rec = _g.recorrido(linea, origen, destino, radio_m, ciudad,
+                        destino.get("nombre") or "")
     _min_bondi = None
     if _rec:
         _min_bondi = int(round(_rec["km"] / 18.0 * 60))  # 18 km/h con paradas
@@ -1798,6 +1800,100 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
     return {"pasos": pasos, "linea": linea, "sube": _sube, "baja": _baja,
             "espera_min": _espera, "min_total": _tot,
             "km": (_rec or {}).get("km") or 0}
+
+
+def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
+    """Arma los PASOS de un viaje con trasbordo (caminar / linea1 / combinar /
+    linea2 / caminar) a partir de `lineas_con_transbordo`."""
+    import gtfs_ba as _g
+    viajes = []
+    for t in trans:
+        l1, l2 = t["linea1"], t["linea2"]
+        _sube = _g.parada_mas_cercana(origen["lat"], origen["lon"], l1,
+                                      radio_m, ciudad)
+        _baja = _g.parada_mas_cercana(destino["lat"], destino["lon"], l2,
+                                      radio_m, ciudad,
+                                      destino.get("nombre") or "")
+        if not _sube or not _baja:
+            continue
+        _comb = {"lat": t["transbordo_lat"], "lon": t["transbordo_lon"],
+                 "nombre": t["transbordo"]}
+        pasos = []
+        # 1) caminar ala parada de la 1ra linea
+        _w1 = puntos_ruta(origen, _sube, "foot")
+        _m1 = max(1, int(round(_dist_km(origen, _sube) / 5.0 * 60)))
+        pasos.append({"tipo": "caminar",
+                      "texto": "Caminá %d m hasta %s (%d min a pie)" % (
+                          _sube["dist_m"], _sube["nombre"], _m1),
+                      "dist": "%d m" % _sube["dist_m"],
+                      "lat": _sube["lat"], "lon": _sube["lon"],
+                      "ruta": _w1 or [], "min": _m1})
+        # 2) primer tramo
+        _med1 = _nombre_medio(t.get("tipo1"), ciudad)
+        _hs1 = _g.horarios_en_parada(_sube["lat"], _sube["lon"], l1,
+                                     radio_m=500, limite=1, ciudad=ciudad)
+        _txt1 = "Tomá %s %s en %s" % (_med1, l1, _sube["nombre"])
+        if _hs1:
+            _e1 = _hs1[0]["seg"] // 60
+            _h1 = _hs1[0].get("hora") or ""
+            _txt1 += (" · pasa %s%s" % (
+                "ahora" if _e1 < 1 else "en %d min" % _e1,
+                (" a las %s" % _h1) if _h1 else ""))
+        _txt1 += " y bajate en %s" % _comb["nombre"]
+        _rec1 = _g.recorrido(l1, _sube, _comb, radio_m=radio_m, ciudad=ciudad)
+        _mb1 = int(round((( _rec1 or {}).get("km") or 0) / 18.0 * 60)) or t.get(
+            "min_total", 30) // 2
+        if _mb1:
+            _txt1 += " (%d min de viaje)" % _mb1
+        pasos.append({"tipo": "bondi", "texto": _txt1, "linea": l1,
+                      "medio": t.get("tipo1"),
+                      "lat": _sube["lat"], "lon": _sube["lon"],
+                      "ruta": (_rec1 or {}).get("puntos") or [], "min": _mb1})
+        # 3) EL TRANSBORDO: aca esta lo que Leandro pidio.
+        _txt_c = "Hacé COMBINACIÓN en %s: tomá %s %s" % (
+            _comb["nombre"], _nombre_medio(t.get("tipo2"), ciudad), l2)
+        if t.get("espera2_min") is not None:
+            _txt_c += " (pasa en %d min)" % t["espera2_min"]
+        pasos.append({"tipo": "combinar", "texto": _txt_c, "linea": l2,
+                      "medio": t.get("tipo2"),
+                      "lat": _comb["lat"], "lon": _comb["lon"],
+                      "ruta": [], "min": t.get("espera2_min") or 0})
+        # 4) segundo tramo
+        _med2 = _nombre_medio(t.get("tipo2"), ciudad)
+        _rec2 = _g.recorrido(l2, _comb, destino, radio_m=radio_m, ciudad=ciudad,
+                             nombre_destino=destino.get("nombre") or "")
+        _mb2 = int(round(((_rec2 or {}).get("km") or 0) / 18.0 * 60))
+        _txt2 = "Tomá %s %s en %s y bajate en %s" % (
+            _med2, l2, _comb["nombre"], _baja["nombre"])
+        if _mb2:
+            _txt2 += " (%d min de viaje)" % _mb2
+        pasos.append({"tipo": "bondi", "texto": _txt2, "linea": l2,
+                      "medio": t.get("tipo2"),
+                      "lat": _comb["lat"], "lon": _comb["lon"],
+                      "ruta": (_rec2 or {}).get("puntos") or [], "min": _mb2})
+        # 5) caminar al destino
+        _w2 = puntos_ruta(_baja, destino, "foot")
+        _m2 = max(1, int(round(_dist_km(_baja, destino) / 5.0 * 60)))
+        pasos.append({"tipo": "caminar",
+                      "texto": "Caminá %d m desde %s hasta el destino (%d min "
+                               "a pie)" % (_baja["dist_m"], _baja["nombre"], _m2),
+                      "dist": "%d m" % _baja["dist_m"],
+                      "lat": destino["lat"], "lon": destino["lon"],
+                      "ruta": _w2 or [], "min": _m2})
+        viajes.append({"pasos": pasos, "linea": l1 + "+" + l2,
+                       "sube": _sube, "baja": _baja,
+                       "espera_min": t.get("espera2_min"),
+                       "min_total": t.get("min_total") or 0,
+                       "km": 0, "transbordo": _comb["nombre"]})
+    if not viajes:
+        return None
+    viajes.sort(key=lambda v: v.get("min_total") or 9999)
+    mejor = viajes[0]
+    return {"pasos": mejor["pasos"], "viajes": viajes,
+            "linea": mejor["linea"], "sube": mejor["sube"],
+            "baja": mejor["baja"], "espera_min": mejor["espera_min"],
+            "min_total": mejor["min_total"], "ciudad": ciudad or "",
+            "transbordo": mejor.get("transbordo") or ""}
 
 
 def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
@@ -1856,6 +1952,21 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
         lineas = [x["linea"] for x in _d]
         _tipos = {x["linea"]: (x.get("tipo") or "bus") for x in _d}
     if not lineas:
+        # SIN LINEA DIRECTA: se busca un viaje con TRASBORDO (30/11).
+        # Leandro: *"si es subte que me muestre donde combinar lineas"*.
+        # Ej: Sol -> Aeropuerto T4 = linea 5 + linea 8 en Nuevos Ministerios.
+        # OJO: este chequeo va ANTES del `return None` de abajo; si no, el
+        # transbordo nunca se intentaba (era el bug de "en Madrid falla").
+        try:
+            _trans = _g.lineas_con_transbordo(origen, destino,
+                                              radio_m=radio_m,
+                                              ciudad=ciudad, limite=4)
+        except Exception as _et:  # noqa: BLE001
+            print("  [transbordo] %r" % (_et,))
+            _trans = []
+        if _trans:
+            return _viajes_con_transbordo(origen, destino, _trans, radio_m,
+                                          ciudad)
         return None
     viajes = []
     for _l in lineas:
@@ -2273,6 +2384,10 @@ def decir_navegacion(nav, max_pasos=4):
     # Los pasos del GTFS NO traen "n" (los de OSRM si): se numera por posicion.
     for _i, p in enumerate(nav["pasos"][:max_pasos], 1):
         _n = p.get("n") or _i
+        # EL TRANSBORDO SE DICE CLARO: es el dato que Leandro pidio.
+        if p.get("tipo") == "combinar":
+            out.append("  %d. %s" % (_n, p["texto"]))
+            continue
         if p.get("tipo") == "arrive":
             out.append("  %d. %s" % (_n, p["texto"]))
             continue

@@ -26,6 +26,7 @@ real esta `/colectivos/arribos` de la API de CABA (pide client_id gratis).
 """
 import json
 import os
+import re
 import zipfile
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -269,9 +270,21 @@ def _construir_de_zips(zips, out):
                         continue
                     horarios.setdefault(_lin + "|" + x["stop_id"],
                                         []).append(_sg)
-            for _k in _ts2:
-                pass
+            # BUG (30/11): `_r2` (las rutas del 2do zip) NUNCA se sumaba a
+            # `rutas`. Se usaba solo para los viajes, asi que el indice de
+            # Madrid quedaba con 13 rutas (solo metro) y 238 lineas en los
+            # horarios: las de la EMT aparecian SIN tipo y `lineas_directas`
+            # no las encontraba bien.
+            rutas.update(_r2)
             viajes.update(_v2)
+            # Las formas de ESTE zip tambien sirven para dibujar.
+            for _tid2, _sh2 in _ts2.items():
+                _vv = _v2.get(_tid2)
+                if not _vv or not _sh2 or _sh2 not in formas:
+                    continue
+                _dir2 = "0"
+                forma_de_linea.setdefault(_vv, {})
+                forma_de_linea[_vv].setdefault(_dir2, _sh2)
         except (KeyError, OSError):
             continue
 
@@ -465,16 +478,23 @@ def horarios_en_parada(lat, lon, linea=None, radio_m=400, limite=6,
     return out[:max(limite, 1) * 3]
 
 
-def parada_mas_cercana(lat, lon, linea, radio_m=900, ciudad=None):
+def parada_mas_cercana(lat, lon, linea, radio_m=900, ciudad=None, nombre=""):
     """La parada de ESA linea mas cercana al punto. Instantaneo (sin Overpass).
 
     Devuelve {"lat","lon","nombre","dist_m"} o None.
     Sirve para decir DONDE subir sin depender del servidor de mapas.
+
+    `nombre`: si se pasa, se PREFIEREN las paradas cuyo nombre se parezca al
+    destino. Caso real (30/11): al aeropuerto T4 de Madrid, la parada mas
+    cercana de la linea 8 es "BARAJAS" (cercanias, 417 m) pero la buena es
+    "AEROPUERTO T-4" (2,4 km). Sin esto te bajaba en el pueblo de Barajas.
     """
     import math
     ind = _indice(ciudad)
     cl = math.cos(lat * 0.0174533)
     mejor = None
+    _obj = _norm_est(nombre) if nombre else ""
+    _mejor_coinc = None
     pref = linea + "|"
     for k in ind["horarios"]:
         if not k.startswith(pref):
@@ -486,9 +506,46 @@ def parada_mas_cercana(lat, lon, linea, radio_m=900, ciudad=None):
         dy = (p[0] - lat) * 111320.0
         dx = (p[1] - lon) * 111320.0 * cl
         d = math.hypot(dx, dy)
+        _cand = {"lat": p[0], "lon": p[1], "nombre": p[2],
+                 "dist_m": int(d), "stop_id": sid}
+        # 1) PRIORIDAD: nombre que coincida con el destino (aunque este mas
+        #    lejos, siempre dentro de un margen).
+        if _obj:
+            _nn = _norm_est(p[2])
+            # Solo las palabras SIGNIFICATIVAS: "Aeropuerto Madrid-Barajas T4"
+            # trae "madrid" y "barajas" que NO estan en "AEROPUERTO T-4" y
+            # hacian fallar el match. Se ignoran las palabras de relleno.
+            _RELLENO = {"madrid", "barajas", "buenos", "aires", "ciudad",
+                        "autonoma", "comunidad", "espana", "argentina",
+                        "terminal", "aeropuerto", "estacion", "de", "del",
+                        "la", "las", "los", "el", "y"}
+            _pal = [w for w in _obj.split()
+                    if len(w) > 1 and w not in _RELLENO]
+            if not _pal:
+                _pal = [w for w in _obj.split() if len(w) > 1]
+            # Se compara SIN espacios: `_norm_est` convierte "T4" en "t4" y
+            # "T-4" en "t 4"; sin esto "t4" nunca encuentra "t 4".
+            _nn_sin = _nn.replace(" ", "")
+            _hits = sum(1 for w in _pal
+                        if (w in _nn) or (w.replace(" ", "") in _nn_sin))
+            # Los NUMEROS DE TERMINAL tienen que coincidir: "AEROPUERTO T4" no
+            # puede matchear "AEROPUERTO T1-T2-T3" (medido: elegia T1-T2-T3).
+            # Los numeros salen del nombre ORIGINAL: `_norm_est` convierte
+            # "T4" en "t4" y "T-4" en "t 4" (los separa), asi que despues no
+            # matchean. Se comparan los digitos tal cual vienen.
+            _nums_obj = set(re.findall(r"\d", (nombre or "")))
+            _nums_par = set(re.findall(r"\d", p[2] or ""))
+            _num_ok = (not _nums_obj) or bool(_nums_obj & _nums_par)
+            # Margen 5x: la estacion "AEROPUERTO T-4" esta a 2,4 km del punto
+            # que devuelve el geocoder, y con 3x (2,1 km) quedaba afuera.
+            if _pal and _hits == len(_pal) and _num_ok and d <= radio_m * 5:
+                if _mejor_coinc is None or d < _mejor_coinc["dist_m"]:
+                    _mejor_coinc = _cand
+                continue
         if d <= radio_m and (mejor is None or d < mejor["dist_m"]):
-            mejor = {"lat": p[0], "lon": p[1], "nombre": p[2],
-                     "dist_m": int(d), "stop_id": sid}
+            mejor = _cand
+    if _mejor_coinc:
+        return _mejor_coinc
     return mejor
 
 
@@ -511,7 +568,8 @@ def _dist(a, b):
     return math.hypot(dx, dy)
 
 
-def recorrido(linea, origen, destino, radio_m=1200, ciudad=None):
+def recorrido(linea, origen, destino, radio_m=1200, ciudad=None,
+              nombre_destino=""):
     """RECORRIDO de una linea desde donde subis hasta donde bajas (del GTFS).
 
     Usa `shapes.txt` (la geometria real del recorrido) y recorta el tramo entre
@@ -528,7 +586,7 @@ def recorrido(linea, origen, destino, radio_m=1200, ciudad=None):
     sube = parada_mas_cercana(origen["lat"], origen["lon"], linea, radio_m,
                               ciudad)
     baja = parada_mas_cercana(destino["lat"], destino["lon"], linea, radio_m,
-                              ciudad)
+                              ciudad, nombre_destino)
     if not sube or not baja or sube["stop_id"] == baja["stop_id"]:
         return None
     # Se elige el sentido cuyo shape pase mas cerca de las dos puntas.
@@ -627,6 +685,139 @@ def lineas_directas(origen, destino, radio_m=700, limite=6, ciudad=None):
         out.append({"linea": lin, "tipo": _tipo, "nombre": "Linea " + lin,
                     "ramal": ""})
     out.sort(key=lambda x: (len(x["linea"]), x["linea"]))
+    out = out[:limite]
+    _cache_guardar(_ck, out)
+    return out
+
+
+def _nombres_de_linea(ind, linea, radio_m=None):
+    """{stop_id: nombre} de una linea (del indice ya cargado)."""
+    out = {}
+    pref = linea + "|"
+    for k in ind["horarios"]:
+        if not k.startswith(pref):
+            continue
+        sid = k.split("|", 1)[1]
+        p = ind["paradas"].get(sid)
+        if p:
+            out[sid] = p[2]
+    return out
+
+
+def _norm_est(x):
+    return _sinac((x or "")).replace("-", " ").replace(".", " ").strip()
+
+
+def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
+                          ciudad=None, max_espera_s=3 * 3600):
+    """Viajes de DOS tramos (con trasbordo) cuando no hay linea directa.
+
+    Pedido de Leandro: *"si es subte que me muestre dónde combinar líneas si
+    requiere"*. Ejemplo real: Sol -> Aeropuerto T4 (no hay directa; hay que
+    hacer linea 10 + linea 8 en Nuevos Ministerios).
+
+    Devuelve [{linea1, linea2, transbordo, espera2_min, min_total, tipo1,
+    tipo2}] ordenado por duracion. Todo del GTFS local, instantaneo.
+    """
+    import time as _t
+    ind = _indice(ciudad)
+    if not ind.get("horarios"):
+        return []
+    _ck = "transb:%s:%.3f,%.3f->%.3f,%.3f" % (
+        (ciudad or _ciudad()), round(origen["lat"], 3), round(origen["lon"], 3),
+        round(destino["lat"], 3), round(destino["lon"], 3))
+    _c = _cache_leer(_ck)
+    if _c is not None:
+        return _c
+    o_sids = {sid for _d, sid, _n in _cerca(origen["lat"], origen["lon"],
+                                            radio_m, 999, ciudad)}
+    d_sids = {sid for _d, sid, _n in _cerca(destino["lat"], destino["lon"],
+                                            radio_m, 999, ciudad)}
+    if not o_sids or not d_sids:
+        return []
+    # Lineas que pasan por el origen y lineas que pasan por el destino.
+    lin_o, lin_d = {}, {}
+    for k in ind["horarios"]:
+        lin, sid = k.split("|", 1)
+        if sid in o_sids:
+            lin_o.setdefault(lin, sid)
+        if sid in d_sids:
+            lin_d.setdefault(lin, sid)
+    # Una misma linea en las dos puntas ya la resuelve `lineas_directas`.
+    comunes = set(lin_o) & set(lin_d)
+    lin_o = {k: v for k, v in lin_o.items() if k not in comunes}
+    lin_d = {k: v for k, v in lin_d.items() if k not in comunes}
+    if not lin_o or not lin_d:
+        return []
+    _rutas = ind.get("rutas") or {}
+
+    def _tipo_de(lin):
+        for _r in _rutas.values():
+            if (_r.get("linea") or "") == lin:
+                return _r.get("tipo") or "bus"
+        return "bus"
+
+    # Paradas por NOMBRE de cada linea candidata (una vez por linea).
+    _cache_par = {}
+    def _par(lin):
+        if lin not in _cache_par:
+            _cache_par[lin] = _nombres_de_linea(ind, lin)
+        return _cache_par[lin]
+
+    ahora = _ahora_de(ciudad)
+    seg_ahora = ahora.tm_hour * 3600 + ahora.tm_min * 60 + ahora.tm_sec
+    out = []
+    # Se prueban los pares (linea que tomo, linea que me deja).
+    for l1, s1 in lin_o.items():
+        p1 = _par(l1)
+        for l2, s2 in lin_d.items():
+            if l1 == l2:
+                continue
+            p2 = _par(l2)
+            # Estaciones compartidas por NOMBRE (asi se llama el transbordo).
+            nombres2 = {}
+            for _sid2, _nom2 in p2.items():
+                nombres2.setdefault(_norm_est(_nom2), _sid2)
+            _inter = [(sid1, nombres2[_norm_est(nom1)])
+                      for sid1, nom1 in p1.items()
+                      if _norm_est(nom1) in nombres2]
+            if not _inter:
+                continue
+            # La estacion de transbordo mas cercana al destino (menos tramo).
+            _mejor = None
+            for sid1, sid2 in _inter:
+                _pp = ind["paradas"].get(sid1)
+                if not _pp:
+                    continue
+                _dd = _dist((_pp[0], _pp[1]), (destino["lat"], destino["lon"]))
+                if _mejor is None or _dd < _mejor[0]:
+                    _mejor = (_dd, sid1, sid2, _pp)
+            if not _mejor:
+                continue
+            _dd, sid1, sid2, _pp = _mejor
+            # Horario del 2do tramo en la estacion de transbordo.
+            _hs2 = ind["horarios"].get(l2 + "|" + sid2) or []
+            _espera2 = None
+            for h in _hs2:
+                if h >= seg_ahora:
+                    _espera2 = h - seg_ahora
+                    break
+            if _espera2 is not None and _espera2 > max_espera_s:
+                continue
+            # Minutos: se estiman con la distancia (18 km/h) + caminata.
+            _m1 = int(round(_dist((ind["paradas"][s1][0], ind["paradas"][s1][1]),
+                                  (_pp[0], _pp[1])) / 1000.0 / 18.0 * 60))
+            _m2 = int(round(_dd / 1000.0 / 18.0 * 60))
+            _tot = _m1 + _m2 + ((_espera2 or 0) // 60) + 5  # 5 min de enlace
+            out.append({
+                "linea1": l1, "linea2": l2,
+                "tipo1": _tipo_de(l1), "tipo2": _tipo_de(l2),
+                "transbordo": _pp[2],
+                "transbordo_lat": _pp[0], "transbordo_lon": _pp[1],
+                "espera2_min": (None if _espera2 is None else _espera2 // 60),
+                "min_total": _tot,
+            })
+    out.sort(key=lambda x: x["min_total"])
     out = out[:limite]
     _cache_guardar(_ck, out)
     return out
