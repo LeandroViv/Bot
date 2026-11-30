@@ -2641,11 +2641,21 @@ def _pide_navegar(texto):
     import unicodedata as _ud
     _p = "".join(c for c in _ud.normalize("NFD", t)
                  if _ud.category(c) != "Mn")
+    # OJO (30/11): antes se buscaba "llevame a" LITERAL y "llevame AL bernabeu"
+    # no matcheaba (contraccion "al" = "a el"). Leandro pidio un viaje, el
+    # gatillo no salto y contesto el LLM con una respuesta inventada.
+    # Ahora se aceptan a / al / a la / hasta / hacia / para.
+    import re as _re
+    _VERBOS = (r"(?:llevame|lleváme|navega|navegá|guiame|guiáme|"
+               r"indicame como ir|decime como ir|como voy|como llego|"
+               r"como llego|ir)")
+    _PREP = r"(?:a|al|a la|a las|a los|hasta|hacia|para)"
+    if _re.search(_VERBOS + r"\s+" + _PREP + r"\s+\S", _p):
+        return True
     return any(k in _p for k in (
-        "llevame a", "llevame hasta", "navega a", "navega hasta",
-        "navegar a", "navegar hasta", "guiame a", "guiame hasta",
-        "como voy a", "como llego a", "indicame como ir a",
         "arranca el navegador", "modo navegacion", "empeza a navegar",
+        "quiero ir a", "quiero ir al", "quiero ir a la",
+        "me llevas a", "me llevas al", "me llevas a la",
     ))
 
 
@@ -2682,11 +2692,19 @@ def _navegar_de_paso(texto, canal=None):
         import re as _rn
         _t = (texto or "").strip()
         _m = _rn.search(r"(?:llevame|lleváme|navega|navegá|guiame|guiáme|"
-                        r"como voy|como llego|ir)\s+(?:a|hasta|hacia)\s+(.+)$",
+                        r"como voy|como llego|ir|quiero ir|me llevas)\s+"
+                        r"(?:a|al|a la|a las|a los|hasta|hacia|para)\s+(.+)$",
                         _t, _rn.I)
         _dest_txt = (_m.group(1).strip(" ,.:;") if _m else "").strip()
         if not _dest_txt:
             return ""
+        # ORIGEN PRIMERO (30/11): antes se geocodificaba el destino con `_org`
+        # ANTES de calcularlo (era None) -> el recuadro nunca se aplicaba y
+        # "Palermo" volvia a caer en Sicilia. Ahora el origen se resuelve antes.
+        _org = _ubicacion_reciente()
+        if not _org:
+            _tr1 = _mn.tramo(_dest_txt)
+            _org = _tr1.get("origen")
         # GEOCODIFICAR CON LA CIUDAD DEL ORIGEN: sin pista, "Palermo" caia en
         # SICILIA (Nominatim devuelve el pueblo italiano). Con la ciudad de
         # donde estas, resuelve el barrio de al lado.
@@ -2709,11 +2727,6 @@ def _navegar_de_paso(texto, canal=None):
             _dest = _tr0.get("destino") or _tr0.get("origen")
         if not _dest:
             return ("No encontre '%s' para navegar, che." % _dest_txt[:40])
-        # ORIGEN: la ubicacion del celu si la tenemos fresca.
-        _org = _ubicacion_reciente()
-        if not _org:
-            _tr1 = _mn.tramo(_dest_txt)
-            _org = _tr1.get("origen")
         if not _org:
             return ("Se a donde ir (%s) pero no se desde donde. Decime "
                     "'estoy en X' o abri el mapa y toca el GPS."
@@ -2742,14 +2755,31 @@ def _navegar_de_paso(texto, canal=None):
                          "pasos": v.get("pasos") or []}
                         for v in (_pg.get("viajes") or [])
                     ],
-                    "resumen": "%d min en total (linea %s)" % (
-                        _pg.get("min_total") or 0, _pg.get("linea") or ""),
+                    "resumen": ("%s %d min en total (linea %s)%s" % (
+                        "AVISO:" if _pg.get("aviso") else "",
+                        _pg.get("min_total") or 0, _pg.get("linea") or "",
+                        (" en " + {"ba": "Buenos Aires",
+                                   "madrid": "Madrid"}.get(
+                                       _pg["ciudad"], _pg["ciudad"]))
+                        if _pg.get("ciudad") and _pg["ciudad"] != "ba"
+                        else "")).strip(),
+                    "aviso": _pg.get("aviso") or "",
                     "km": 0,
                     "min": _pg.get("min_total") or 0,
                 }
         except Exception as _epg:  # noqa: BLE001
             print("  [navegar gtfs] %r" % (_epg,))
         if not _nav:
+            # Sin transporte publico (otra ciudad, o sin GTFS de esa zona).
+            # Se avisa EN VEZ de devolver un viaje de otra ciudad.
+            _c_org = _mn.ciudad_de(_org.get("lat"), _org.get("lon")) \
+                if hasattr(_mn, "ciudad_de") else None
+            _c_dst = _mn.ciudad_de(_dest.get("lat"), _dest.get("lon")) \
+                if hasattr(_mn, "ciudad_de") else None
+            if _c_org and _c_dst and _c_org != _c_dst:
+                return ("Estas en %s y el destino esta en %s: no hay colectivo "
+                        "que te lleve, es un viaje largo. Te abro el mapa con la "
+                        "ruta en auto." % (_c_org, _c_dst))
             _nav = _mn.navegacion(_org, _dest)
         if not _nav:
             return "No pude calcular la ruta, che."
