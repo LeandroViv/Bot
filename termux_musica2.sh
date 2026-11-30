@@ -15,7 +15,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-30-termux53-fix-unbound"
+VER="v2026-11-30-termux54-autoplay-continuo"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -1454,7 +1454,7 @@ _riplay_sonando() {
 
 iniciar_vigia() {
   # Solo en modo riplay y si hay app. No lanza dos veces.
-  case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate) ;; *) return 0 ;; esac
+  case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate|simpmusic) ;; *) return 0 ;; esac
   # En modo kreate la app es KREATE, no RiPlay: no exigir $APP.
   if [ "${REPRODUCTOR:-mpv}" != "kreate" ]; then
     [ -n "${APP:-}" ] || return 0
@@ -1491,6 +1491,13 @@ iniciar_vigia() {
       # La UNICA forma de cortar es "silencio": detiene el vigilante y limpia el
       # estado.
       if [ "$_ms" = "pausa" ]; then
+        # OJO: en SimpMusic se RESPETA la pausa manual (Leandro pausa y no
+        # quiere que se le vuelva a prender). Antes se renovaba el timestamp y
+        # el vigilante reanudaba igual.
+        if [ "${REPRODUCTOR:-simpmusic}" = "simpmusic" ]; then
+          sleep 1
+          continue
+        fi
         _est_set "$(date +%s)"
         _ms="$(date +%s)"
       fi
@@ -1519,12 +1526,22 @@ iniciar_vigia() {
               _reanudar_riplay "$_pk_k"
             fi
           fi
+        elif [ "${REPRODUCTOR:-simpmusic}" = "simpmusic" ]; then
+          # SIMPMUSIC: se PAUSA solo cuando la PWA toma el micro (Android le da
+          # el AUDIO FOCUS a una sola app y SimpMusic obedece el
+          # AUDIOFOCUS_LOSS_TRANSIENT). Leandro: *"que se fuerce el autoplay
+          # continuo como teniamos"*. Se reanuda con MEDIA_PLAY.
+          if ! _pkg_sonando "$APP" 2>/dev/null; then
+            timeout 4 input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1
+          fi
         elif ! _riplay_sonando; then
           _reanudar_riplay
         fi
       fi
       _micro_antes="$_micro"
-      sleep 2
+      # SimpMusic se pausa al instante cuando el micro toma el foco; con 2 s se
+      # notaba el corte. 1 s en modo simpmusic.
+      if [ "${REPRODUCTOR:-simpmusic}" = "simpmusic" ]; then sleep 1; else sleep 2; fi
     done
   ) >/dev/null 2>&1 &
   VIGIA_PID=$!
@@ -1973,7 +1990,7 @@ fi
 log "listo: esperando pedidos (no abro nada hasta que pidas)"
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
 # tambien hay que reanudarlo cuando la PWA tome el micro.
-case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate) iniciar_vigia ;; esac
+case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate|simpmusic) iniciar_vigia ;; esac
 
 # ---------- bucle ----------
 # FLUJO SIMPLE Y UNICO: la cola manda. Hay UN solo camino:

@@ -1318,6 +1318,12 @@ function cerrarTurno(){
     clearTimeout(window._pttTimer);
     try{ _oidoOff(); }catch(e){}
   }
+  // CON MUSICA: apenas cerras el turno se suelta el micro, asi la musica vuelve
+  // AL INSTANTE (el vigilante del celu reanuda en ~1 s). Antes esperaba el
+  // timeout de 8 s y se sentia como si no volviera.
+  if(_musicaSonando){
+    try{ _oidoOff(); }catch(e){}
+  }
   let txt=(dichoAcum||"").trim();
   dichoAcum="";
   // ULTIMA RED: si lo que quedo es eco de lo que dije, lo tiro.
