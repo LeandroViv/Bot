@@ -44,9 +44,12 @@
      va al COSTADO del mapa, asi la ruta y los resultados se ven enteros.
      Se decide por ancho: >=900px = escritorio (columna al costado). */
   #info{position:absolute;z-index:1000;left:8px;bottom:8px;right:8px;max-width:520px;
-        /* Nunca mas alto que la pantalla menos la barra (antes 38vh fijo y con
-           la barra alta se comia el mapa entero). */
-        max-height:min(38vh, calc(100vh - 190px));overflow-y:auto;
+        /* Alto utilizable: casi toda la pantalla menos la barra. Antes 38vh y
+           con 7 alternativas (1411 px de contenido) solo se veian las primeras
+           y la linea DIRECTA quedaba fuera de vista. */
+        max-height:calc(100vh - 190px);overflow-y:auto;
+        /* que scrollee TODO el contenido, no solo la caja interna */
+        overscroll-behavior:contain;
         background:rgba(24,24,24,.96);border:1px solid #333;border-radius:12px;padding:10px 12px;
         font-size:13.5px;line-height:1.4;display:none;
         -webkit-overflow-scrolling:touch}
@@ -1147,7 +1150,11 @@ function _panelAplicar() {
   if (el.dataset.altoPropio) {
     el.style.maxHeight = 'none';
   } else {
-    el.style.maxHeight = _navMin ? 'none' : Math.round(38 * _panelEsc) + 'vh';
+    el.style.maxHeight = _navMin ? 'none'
+      : 'calc(' + Math.round(100 * _panelEsc) + 'vh - 190px)';
+    // El panel scrollea ENTERO (antes la caja interna tenia su propio tope y
+    // el contenido de abajo -la linea directa- no se alcanzaba nunca).
+    el.style.overflowY = 'auto';
   }
   if (_panelPos) {
     el.style.left = _panelPos.x + 'px';
@@ -1350,9 +1357,24 @@ function _navPintarPanel() {
       (_navTodas ? '📋 Ver solo la elegida' : '📋 Ver los pasos de las ' +
        _navViajes.length + ' alternativas') + '</button>';
   }
-  html += '<div style="max-height:24vh;overflow-y:auto">';
+  // ALTO: con 7 alternativas el contenido mide 1411 px y la caja solo 220
+  // (24vh) -> se veian las primeras y la directa (203) quedaba ABAJO, fuera de
+  // vista. Leandro: *"pasos me muestra las combinadas unicamente"* (en
+  // realidad la directa estaba 1200 px mas abajo). Ahora la caja usa el alto
+  // REAL disponible del panel.
+  html += '<div style="max-height:none;overflow-y:visible">';
   if (_navTodas && _navViajes.length > 1) {
-    _navViajes.forEach((v, k) => {
+    // ORDEN: primero las DIRECTAS, despues las que combinan. Leandro: *"pasos
+    // me muestra las combinadas unicamente"* -> en realidad la directa estaba
+    // al final (7 bloques, 1400 px) y no se alcanzaba sin scrollear mucho.
+    // Asi lo primero que ves es "sin combinar".
+    const _ordenados = _navViajes.map((v, k) => ({v, k})).sort((a, b) => {
+      const ca = (a.v.pasos || []).some(p => p.tipo === 'combinar') ? 1 : 0;
+      const cb = (b.v.pasos || []).some(p => p.tipo === 'combinar') ? 1 : 0;
+      if (ca !== cb) return ca - cb;              // directas primero
+      return (a.v.min || 0) - (b.v.min || 0);     // luego por duracion
+    });
+    _ordenados.forEach(({v, k}) => {
       const _sel = (k === _navViajeIdx);
       html += '<div style="margin:8px 0 3px;padding:3px 6px;border-radius:6px;' +
         'font-size:12.5px;font-weight:700;' +
@@ -1366,6 +1388,10 @@ function _navPintarPanel() {
           '</div>';
       });
     });
+    // Marcar cuales combinan, para que se entienda el orden.
+    html += '<div style="color:#8b93a1;font-size:11px;margin-top:4px">' +
+      'Las que dicen "+" combinan dos líneas (se ve dónde en el paso de ' +
+      'COMBINACIÓN).</div>';
   } else {
     _navPasos.slice(0, 10).forEach((p, i) => {
       const _act = (i === _navIdx);
