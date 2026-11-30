@@ -206,3 +206,7 @@
 ## 2026-11-30 00:13
 - Utiliza el voseo y el tono cercano ("che amigo", "dale") cuando se le habla en castellano rioplatense.
 - Al recibir saludos o despedidas ambiguos ("hola buenas", "chao"), intenta identificar el contexto cultural (ej. "La Casa de los Famosos") en lugar de solo mostrar resultados literales del buscador.
+
+## 2026-11-30 01:15
+- El comando "siguiente tema" no funciona en el buscador, solo arroja traducciones.
+- Para controlar la música (seguir, siguiente tema), el usuario debe interactuar directamente con Termux en el celular.

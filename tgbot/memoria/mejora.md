@@ -594,3 +594,8 @@
 
 ## 2026-11-30 00:54
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Investiga casos de uso en educación o soporte para ver cómo la voz puede optimizar procesos sin intervención humana.
+
+## 2026-11-30 01:16
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Los estudios de clonación de voz lo posicionan dentro del estado del arte en dialecto rioplatense.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Enfócate en recopilar un corpus de ejemplos auténticos y específicos del español rioplatense para mejorar la precisión.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Evalúa la compatibilidad de software con hardware común (ej. Apple Silicon) antes de implementar soluciones complejas.

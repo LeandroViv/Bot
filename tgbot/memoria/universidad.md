@@ -424,3 +424,14 @@
 - Experimenta con herramientas de texto a voz modernas para evaluar la naturalidad del habla.
 - Considera cómo la voz puede mejorar la accesibilidad en tareas diarias, como leer documentos.
 - Investiga casos de uso en educación o soporte para ver cómo la voz puede optimizar procesos sin intervención humana.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-11-30)
+- Existe un LLM open-source (ia-rioplatense) que simula un porteño usando Llama 3.1 8B.
+- El sistema de clonación de voz rioplatense fue documentado en diciembre de 2023.
+- El modelo local (ia-rioplatense) funciona en Apple Silicon y utiliza RAG sobre 319 ejemplos.
+- Los estudios de clonación de voz lo posicionan dentro del estado del arte en dialecto rioplatense.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-11-30)
+- Prueba modelos open-source locales para experimentar con acentos regionales sin depender de APIs externas.
+- Enfócate en recopilar un corpus de ejemplos auténticos y específicos del español rioplatense para mejorar la precisión.
+- Evalúa la compatibilidad de software con hardware común (ej. Apple Silicon) antes de implementar soluciones complejas.

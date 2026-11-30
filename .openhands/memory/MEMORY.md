@@ -1537,3 +1537,24 @@ headless + CDP (`naturalWidth` de la portada, `.fila .mini` cargadas).
    **"Playing · 1:23 / 4:56"** + barra al % real.
 VERIFICADO: SONANDO `Playing · 1:23 / 4:56` barra 28% boton ⏸; PAUSADO
 `Pausado · 1:23 / 4:56` boton ▶.
+
+## ESTADO GUARDADO 30/11 — LEER ESTO PRIMERO
+**Todo commiteado en `fb0822f`** (repo `/workspace/project/46f8fa06c9da45968718351458471c11`).
+**EL SANDBOX SE RECICLA Y MATA LOS PROCESOS** (30/11 01:12 paso: 502 y 0 procesos).
+Levantar: `cd /workspace/project/46f8fa06c9da45968718351458471c11 && nohup bash supervisor_voz.sh > /tmp/sup.log 2>&1 &`
+y esperar ~25 s. `/salud` da 200 con `cerebro:True voz:True`.
+La PRIMERA linea del log dice `cerebro=NO voz=NO`: es porque todavia arranca, NO es error.
+Las claves salen de `/workspace/.env.voz` (tiene `NVIDIA_API_KEY`).
+
+### QUE HAY EN EL REPO AHORA (musica)
+- `voz/musica.html` — la APP: portada, titulo, **"Playing · 1:23 / 4:56"**, barra,
+  controles y cola. Servida en `/musica.html` (tambien `/musica_app`,
+  `/reproductor`). PWA: `musica_manifest.json` + `musica_icono.svg`.
+- `/musica_ahora` — junta todo (titulo, video_id, portada YouTube, pos, dur,
+  pausa, playlist).
+- `/musica_control?accion=` — pausa/seguir/silencio/siguiente DIRECTO (sin LLM).
+- El celu reporta `sonando=<vid>|<titulo>` y `posicion=<pos>/<dur>/<pausa>`.
+- PENDIENTE CONOCIDO (30/11): "queda colgado en esos minutos en lugar de rt
+  playing" -> si NO llega el reporte `posicion`, la app muestra "hace X min"
+  (que parece colgado). Hay que mostrar **"Playing"** igual y que la barra
+  avance sola entre reportes.
