@@ -134,6 +134,11 @@ footer a{color:var(--tenue)}
 // La app NO inventa nada: pide /musica_ahora y dibuja lo que hay.
 // Se refresca sola cada 3 s (es lo que tarda el celu en reportar).
 let _ultimo = "";
+// RELOJ LOCAL (30/11): el celu reporta la posicion cada 5 s, pero entre
+// reportes el contador tiene que SEGUIR CORRIENDO. Se guarda el ultimo
+// (pos, dur) y el momento en que llego; se suma el tiempo transcurrido.
+// Sin esto el numero quedaba CONGELADO y parecia colgado.
+let _reloj = {pos: null, dur: null, t: 0, pausa: false};
 
 function $(id){ return document.getElementById(id); }
 
@@ -194,16 +199,26 @@ function pintar(d){
       linea += " · " + hms(p) + " / " + hms(t);
     } else if (p != null) {
       linea += " · " + hms(p);
+    } else if (!d.pausa) {
+      // SIN posicion (el celu todavia no la reporta): igual es "Playing".
+      // Antes decia "hace 325 min" y parecia COLGADO.
+      linea += " · ahora";
+    }
+    // Se guarda para el reloj local (avanza entre reportes).
+    // OJO: solo se REINICIA si el reporte es NUEVO (`pos_t` cambio). Si no,
+    // cada refresco de 3 s volvia a poner la posicion vieja y el contador
+    // saltaba para atras (se veia "colgado").
+    if (p != null && d.pos_t && d.pos_t !== _reloj.posT) {
+      _reloj = {pos: p, dur: t, t: Date.now(), pausa: !!d.pausa,
+                posT: d.pos_t};
+    } else if (p != null && !d.pos_t) {
+      _reloj = {pos: p, dur: t, t: Date.now(), pausa: !!d.pausa, posT: 0};
     } else {
-      linea += " · " + fmt(d.hace_seg);
+      // Mismo reporte: solo se actualiza la pausa (puede haber cambiado).
+      _reloj.pausa = !!d.pausa;
+      if (t) _reloj.dur = t;
     }
-    $("sub").textContent = linea;
-    // Barra: posicion real sobre duracion real.
-    const barra = document.querySelector("#barraProg i");
-    if (barra) {
-      const pct = (p != null && t) ? Math.min(100, 100 * p / t) : 0;
-      barra.style.width = pct.toFixed(1) + "%";
-    }
+    pintarReloj();
   } else {
     $("sub").textContent = "Poné un tema con Vera y aparece acá";
     const barra = document.querySelector("#barraProg i");
@@ -272,6 +287,25 @@ async function actualizar(){
     $("punto").className = "";
   }
 }
+
+// Pinta el estado + el contador, calculando el avance desde el ultimo reporte.
+function pintarReloj(){
+  const r = _reloj;
+  const sub = $("sub"), barra = document.querySelector("#barraProg i");
+  if (r.pos == null) return;
+  // Si esta pausado NO avanza; si suena, se suma el tiempo desde el reporte.
+  const avance = r.pausa ? 0 : (Date.now() - r.t) / 1000;
+  let pos = r.pos + avance;
+  if (r.dur) pos = Math.min(pos, r.dur);
+  sub.textContent = (r.pausa ? "Pausado" : "Playing") + " · " + hms(pos) +
+    (r.dur ? " / " + hms(r.dur) : "");
+  if (barra && r.dur) {
+    barra.style.width = Math.min(100, 100 * pos / r.dur).toFixed(1) + "%";
+  }
+}
+
+// El contador se mueve cada segundo, sin esperar al servidor.
+setInterval(() => { if(!document.hidden) pintarReloj(); }, 1000);
 
 // ===== CONTROLES =====
 // Van DIRECTO al endpoint de control, NO por /texto (29/11).

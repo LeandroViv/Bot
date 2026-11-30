@@ -6174,6 +6174,9 @@ class Handler(BaseHTTPRequestHandler):
                     # POSICION REAL del tema (29/11): el celu reporta
                     # "<pos>/<dur>/<pausa>" cada 5 s preguntandole a mpv.
                     "pos": _pos[0], "dur": _pos[1], "pausado_mpv": _pos[2],
+                    # CUANDO se reporto esa posicion: la app lo usa para NO
+                    # resetear el contador si el reporte es el mismo.
+                    "pos_t": (_rep2.get("posicion") or {}).get("t") or 0,
                     "playlist": _cola,
                     # PAUSA = ESTADO, no el ultimo evento (29/11).
                     # El celu reporta bajo la clave "pausa" TANTO "pausado..."
