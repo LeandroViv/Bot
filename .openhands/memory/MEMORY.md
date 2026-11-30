@@ -1499,7 +1499,12 @@ MediaLibraryService, EXPORTADO) y `MediaButtonReceiver` -> los
 (flag `APP_ES_MPV` en `termux_musica2.sh`).
 **SILENCIO**: con SimpMusic NO se mata la app (perderia la cola): se PAUSA por
 MediaSession. `_reportar_posicion` sale sola si no hay socket mpv.
-**VER**: `v2026-11-30-termux50-simpmusic-control`.
+**VER**: `v2026-11-30-termux51-simpmusic-default` (SimpMusic es el
+REPRODUCTOR POR DEFECTO; antes era mpv).
+**EL ID VIENE DEL SERVIDOR**: `musica3.encolar()` guarda `video_id` y el script
+lo lee de la cola (`_C_VIDEO_ID`) -> NO hace falta yt-dlp en el celu. Solo si
+la cola no trae id, cae a `resolver_id` local.
+**Para forzar otro reproductor**: `REPRODUCTOR=mpv|kreate|riplayurl|strawberry`.
 **NO PROBADO EN EL CELU** (no esta en el sandbox): falta confirmar que el deep
 link abre y suena. Probar a mano:
 `am start -a android.intent.action.VIEW -d "simpmusic://watch?v=zEmi8dkD1BQ"`
