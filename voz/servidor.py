@@ -2649,6 +2649,20 @@ def _pide_navegar(texto):
     ))
 
 
+def _dist_km(a, b):
+    """Distancia en km entre dos {"lat","lon"} (haversine)."""
+    import math as _mm
+    try:
+        _r = 6371.0
+        _la1, _lo1 = _mm.radians(float(a["lat"])), _mm.radians(float(a["lon"]))
+        _la2, _lo2 = _mm.radians(float(b["lat"])), _mm.radians(float(b["lon"]))
+        _h = (_mm.sin((_la2 - _la1) / 2) ** 2 +
+              _mm.cos(_la1) * _mm.cos(_la2) * _mm.sin((_lo2 - _lo1) / 2) ** 2)
+        return 2 * _r * _mm.asin(min(1.0, _mm.sqrt(_h)))
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
 def _navegar_de_paso(texto, canal=None):
     """NAVEGACION por voz: calcula los giros, los dice y abre el mapa.
 
@@ -2673,7 +2687,23 @@ def _navegar_de_paso(texto, canal=None):
         _dest_txt = (_m.group(1).strip(" ,.:;") if _m else "").strip()
         if not _dest_txt:
             return ""
-        _dest = _mn.geocodificar(_dest_txt) or None
+        # GEOCODIFICAR CON LA CIUDAD DEL ORIGEN: sin pista, "Palermo" caia en
+        # SICILIA (Nominatim devuelve el pueblo italiano). Con la ciudad de
+        # donde estas, resuelve el barrio de al lado.
+        _ciudad = _mn.ciudad_del_texto(_dest_txt)
+        _dest = None
+        # 1) RECUADRO alrededor de donde estas: es lo unico que evita los
+        #    homonimos ("Palermo" -> Sicilia). Medido: con bounded=1 devuelve
+        #    Palermo de CABA; en Madrid, la calle Palermo de Madrid.
+        try:
+            if _org:
+                _dest = _mn.geocodificar_cerca(_dest_txt, _org, radio_km=60)
+        except Exception as _eg:  # noqa: BLE001
+            print("  [navegar geo] %r" % (_eg,))
+        # 2) Si no esta cerca (viaje de verdad a otra ciudad), la ciudad del
+        #    texto o la de siempre.
+        if not _dest:
+            _dest = _mn.geocodificar(_dest_txt, _ciudad) or None
         if not _dest:
             _tr0 = _mn.tramo(_dest_txt)
             _dest = _tr0.get("destino") or _tr0.get("origen")
@@ -2688,7 +2718,39 @@ def _navegar_de_paso(texto, canal=None):
             return ("Se a donde ir (%s) pero no se desde donde. Decime "
                     "'estoy en X' o abri el mapa y toca el GPS."
                     % (_dest.get("nombre") or _dest_txt)[:50])
-        _nav = _mn.navegacion(_org, _dest)
+        # PASOS CON COLECTIVO PRIMERO (30/11): Leandro *"los pasos me indica uno
+        # solo de los colectivos, que se pueda poner en todos"* y *"navegacion
+        # con voz de GPS en rt tambien"*. Si hay GTFS, la voz dice las lineas y
+        # los pasos del viaje (caminar -> bondi -> caminar) y abre el mapa con
+        # el mismo recorrido; la ruta en auto queda de respaldo.
+        _nav = None
+        try:
+            _pg = _mn.pasos_viaje(_org, _dest)
+            if _pg and _pg.get("pasos"):
+                _nav = {
+                    "pasos": [
+                        {"n": i + 1, "texto": p.get("texto"),
+                         "dist": p.get("dist") or "", "tipo": p.get("tipo"),
+                         "linea": p.get("linea") or "",
+                         "lat": p.get("lat"), "lon": p.get("lon"),
+                         "ruta": p.get("ruta") or []}
+                        for i, p in enumerate(_pg["pasos"])
+                    ],
+                    "viajes": [
+                        {"linea": v.get("linea") or "",
+                         "min": v.get("min_total") or 0,
+                         "pasos": v.get("pasos") or []}
+                        for v in (_pg.get("viajes") or [])
+                    ],
+                    "resumen": "%d min en total (linea %s)" % (
+                        _pg.get("min_total") or 0, _pg.get("linea") or ""),
+                    "km": 0,
+                    "min": _pg.get("min_total") or 0,
+                }
+        except Exception as _epg:  # noqa: BLE001
+            print("  [navegar gtfs] %r" % (_epg,))
+        if not _nav:
+            _nav = _mn.navegacion(_org, _dest)
         if not _nav:
             return "No pude calcular la ruta, che."
         # El mapa se abre APARTE con la ruta (mismo mecanismo que /mapa_pedido).
@@ -5512,19 +5574,37 @@ class Handler(BaseHTTPRequestHandler):
                         # Si hay GTFS se usan ESOS pasos (caminar -> bondi ->
                         # caminar); si no, la ruta en auto de siempre.
                         _pasos_gtfs = None
+                        # &linea= fija el colectivo (lo manda el recalculo del
+                        # modo GPS para no cambiarte de linea en el camino).
+                        _lin_ped = (_q.get("linea") or [""])[0].strip()
                         try:
-                            _pasos_gtfs = _mpn.pasos_viaje(_o, _d)
+                            _pasos_gtfs = _mpn.pasos_viaje(
+                                _o, _d, linea=_lin_ped or None)
                         except Exception as _epg:  # noqa: BLE001
                             print("  [pasos gtfs] %r" % (_epg,))
                         if _pasos_gtfs and _pasos_gtfs.get("pasos"):
-                            _nav = {
-                                "pasos": [
+                            def _pasos_json(_lista):
+                                return [
                                     {"n": i + 1, "texto": p.get("texto"),
                                      "dist": p.get("dist") or "",
                                      "lat": p.get("lat"), "lon": p.get("lon"),
                                      "tipo": p.get("tipo"),
+                                     "linea": p.get("linea") or "",
                                      "ruta": p.get("ruta") or []}
-                                    for i, p in enumerate(_pasos_gtfs["pasos"])
+                                    for i, p in enumerate(_lista)
+                                ]
+                            _nav = {
+                                "pasos": _pasos_json(_pasos_gtfs["pasos"]),
+                                # TODOS los viajes (una entrada por linea
+                                # directa), ya ordenados por duracion. Leandro:
+                                # *"los pasos me indica uno solo de los
+                                # colectivos, que se pueda poner en todos"*.
+                                "viajes": [
+                                    {"linea": v.get("linea") or "",
+                                     "min": v.get("min_total") or 0,
+                                     "espera_min": v.get("espera_min"),
+                                     "pasos": _pasos_json(v.get("pasos") or [])}
+                                    for v in (_pasos_gtfs.get("viajes") or [])
                                 ],
                                 "resumen": "%d min en total (linea %s)" % (
                                     _pasos_gtfs.get("min_total") or 0,

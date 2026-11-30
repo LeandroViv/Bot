@@ -333,6 +333,27 @@ def _cerca(lat, lon, radio_m=400, limite=6):
     return out[:limite]
 
 
+_TZ_BA = None
+
+
+def _ahora_ba():
+    """struct_time con la hora de BUENOS AIRES (el GTFS esta en esa hora)."""
+    global _TZ_BA
+    if _TZ_BA is None:
+        try:
+            from zoneinfo import ZoneInfo
+            _TZ_BA = ZoneInfo("America/Argentina/Buenos_Aires")
+        except Exception:  # noqa: BLE001
+            _TZ_BA = False
+    import time as _t
+    if _TZ_BA:
+        from datetime import datetime
+        return datetime.now(_TZ_BA).timetuple()
+    # Sin tzdata (no deberia pasar en el sandbox): Argentina es UTC-3 fijo
+    # desde 2009, sin horario de verano.
+    return _t.gmtime(_t.time() - 3 * 3600)
+
+
 def horarios_en_parada(lat, lon, linea=None, radio_m=400, limite=6):
     """PROXIMOS PASES reales (programados) en las paradas cerca de un punto.
 
@@ -343,9 +364,12 @@ def horarios_en_parada(lat, lon, linea=None, radio_m=400, limite=6):
     ind = _indice()
     if not ind.get("horarios"):
         return []
-    ahora = _t.localtime()
-    # GTFS usa hora LOCAL y los segundos pueden pasar de 24 h (viajes que
-    # terminan despues de medianoche). Se compara contra la hora actual.
+    ahora = _ahora_ba()
+    # GTFS usa hora LOCAL de Buenos Aires y los segundos pueden pasar de 24 h
+    # (viajes que terminan despues de medianoche). Se compara contra la hora
+    # ACTUAL DE BUENOS AIRES, no la del contenedor: el sandbox corre en UTC y a
+    # las 03:50 UTC (00:50 en CABA) decia "pasa en 3 minutos" con el colectivo
+    # ya terminado. Leandro: *"que diga horarios los reales"*.
     seg_ahora = ahora.tm_hour * 3600 + ahora.tm_min * 60 + ahora.tm_sec
     out = []
     # OJO (29/11): antes se miraban solo las `limite` paradas MAS CERCANAS y

@@ -1661,38 +1661,19 @@ def lineas_en_paradas(origen, radio_m=450, limite=12):
     return out
 
 
-def pasos_viaje(origen, destino, linea=None, radio_m=700):
-    """PASOS COMPLETOS del viaje: caminar a la parada, el bondi y caminar al final.
-
-    Pedido de Leandro (30/11): *"en pasos agrega ir hacia las paradas y caminar
-    desde las paradas hacia donde vamos"* y *"en cuantos minutos estarian
-    llegando los colectivos segun programado"*.
-
-    Todo con datos REALES:
-      - el tramo caminando sale de OSRM (`foot`);
-      - la parada y la hora de paso, del GTFS oficial.
-    Devuelve {"pasos": [...], "linea", "sube", "baja", "min_total"} o None.
-    """
+def _pasos_de_linea(origen, destino, linea, radio_m=700):
+    """Los 3 pasos (caminar / bondi / caminar) de UNA linea. None si no sirve."""
     try:
         import gtfs_ba as _g
     except Exception:  # noqa: BLE001
         return None
-    if not _g.hay_datos():
-        return None
-    # 1) QUE LINEA (si no la dicen, la primera directa).
-    if not linea:
-        _d = _g.lineas_directas(origen, destino, radio_m=radio_m, limite=1)
-        if not _d:
-            return None
-        linea = _d[0]["linea"]
-    # 2) LA PARADA de esa linea mas cercana al origen y al destino.
     _sube = _g.parada_mas_cercana(origen["lat"], origen["lon"], linea, radio_m)
     _baja = _g.parada_mas_cercana(destino["lat"], destino["lon"], linea,
                                   radio_m)
     if not _sube or not _baja:
         return None
     pasos = []
-    # 3) CAMINAR HASTA LA PARADA (OSRM a pie, con geometria para el mapa).
+    # 1) CAMINAR HASTA LA PARADA (OSRM a pie, con geometria para el mapa).
     _w1 = puntos_ruta(origen, _sube, "foot")
     _m1 = 0
     if _w1:
@@ -1703,7 +1684,7 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700):
                       "dist": "%d m" % _sube["dist_m"],
                       "lat": _sube["lat"], "lon": _sube["lon"],
                       "ruta": _w1, "min": max(1, _m1)})
-    # 4) EL BONDI + EN CUANTOS MINUTOS PASA (GTFS programado).
+    # 2) EL BONDI + EN CUANTOS MINUTOS PASA (GTFS programado).
     _hs = _g.horarios_en_parada(_sube["lat"], _sube["lon"], linea,
                                 radio_m=120, limite=1)
     _espera = None
@@ -1716,10 +1697,16 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700):
     if _rec:
         _min_bondi = int(round(_rec["km"] / 18.0 * 60))  # 18 km/h con paradas
     _txt_bondi = "Tomá el %s en %s" % (linea, _sube["nombre"])
+    # HORA REAL del pase (GTFS, hora de Buenos Aires) + cuanto falta.
+    # Leandro: *"que diga horarios los reales en lugar de en 2 minutos"*.
     if _espera is not None:
-        _txt_bondi += (" · pasa %s (%d min)" % (
-            "ahora" if _espera < 1 else "en %d min" % _espera, _espera)
-            if _espera >= 1 else " · pasa ahora")
+        _hora_txt = (" a las %s" % _hora) if _hora else ""
+        if _espera < 1:
+            _txt_bondi += " · pasa ahora%s" % _hora_txt
+        elif _espera == 1:
+            _txt_bondi += " · pasa en 1 minuto%s" % _hora_txt
+        else:
+            _txt_bondi += " · pasa en %d minutos%s" % (_espera, _hora_txt)
     _txt_bondi += " y bajate en %s" % _baja["nombre"]
     if _min_bondi:
         _txt_bondi += " (%d min de viaje)" % _min_bondi
@@ -1728,7 +1715,7 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700):
                   "lat": _sube["lat"], "lon": _sube["lon"],
                   "ruta": (_rec or {}).get("puntos") or [],
                   "min": _min_bondi})
-    # 5) CAMINAR DESDE LA PARADA AL DESTINO.
+    # 3) CAMINAR DESDE LA PARADA AL DESTINO.
     _w2 = puntos_ruta(_baja, destino, "foot")
     if _w2:
         _m2 = int(round(_dist_km(_baja, destino) / 5.0 * 60))
@@ -1740,7 +1727,66 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700):
                       "ruta": _w2, "min": max(1, _m2)})
     _tot = sum(x.get("min") or 0 for x in pasos) + (_espera or 0)
     return {"pasos": pasos, "linea": linea, "sube": _sube, "baja": _baja,
-            "espera_min": _espera, "min_total": _tot}
+            "espera_min": _espera, "min_total": _tot,
+            "km": (_rec or {}).get("km") or 0}
+
+
+def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=4):
+    """PASOS COMPLETOS del viaje: caminar a la parada, el bondi y caminar al final.
+
+    Pedido de Leandro (30/11): *"en pasos agrega ir hacia las paradas y caminar
+    desde las paradas hacia donde vamos"* y *"en cuantos minutos estarian
+    llegando los colectivos segun programado"*.
+    Despues (30/11): *"los pasos me indica uno solo de los colectivos, que se
+    pueda poner en todos"* -> se arman los viajes de TODAS las lineas directas
+    (hasta `limite`), ordenados por duracion total.
+
+    Todo con datos REALES:
+      - el tramo caminando sale de OSRM (`foot`);
+      - la parada y la hora de paso, del GTFS oficial.
+    Devuelve {"pasos": [...], "viajes": [...], "linea", ...} o None.
+    `pasos` es el MEJOR viaje (compatibilidad); `viajes` trae todos.
+    """
+    try:
+        import gtfs_ba as _g
+    except Exception:  # noqa: BLE001
+        return None
+    if not _g.hay_datos():
+        return None
+    # QUE LINEAS: si la piden, solo esa; si no, todas las directas.
+    if linea:
+        lineas = [linea]
+    else:
+        _d = _g.lineas_directas(origen, destino, radio_m=radio_m,
+                                limite=max(1, limite))
+        lineas = [x["linea"] for x in _d]
+    if not lineas:
+        return None
+    viajes = []
+    for _l in lineas:
+        try:
+            _v = _pasos_de_linea(origen, destino, _l, radio_m)
+        except Exception as _e:  # noqa: BLE001
+            print("  [pasos %s] %r" % (_l, _e))
+            continue
+        if _v and _v.get("pasos"):
+            viajes.append(_v)
+    if not viajes:
+        return None
+    # La mejor primero: menos minutos totales (incluye la espera).
+    viajes.sort(key=lambda v: (v.get("min_total") or 9999, v.get("linea") or ""))
+    # VIAJES ABSURDOS FUERA: si una linea tarda mas del triple que la mejor, el
+    # trazado esta mal (visto: la 60 daba 241 min contra 24 del mejor porque el
+    # GTFS le asigna un ramal que da la vuelta). No se ofrece.
+    _mejor_min = viajes[0].get("min_total") or 0
+    if _mejor_min:
+        viajes = [v for v in viajes
+                  if (v.get("min_total") or 0) <= _mejor_min * 3 + 15]
+    mejor = viajes[0]
+    return {"pasos": mejor["pasos"], "viajes": viajes,
+            "linea": mejor["linea"], "sube": mejor["sube"],
+            "baja": mejor["baja"], "espera_min": mejor["espera_min"],
+            "min_total": mejor["min_total"]}
 
 
 def decir_transporte(origen, destino=None, nombre_destino=""):
@@ -1775,8 +1821,22 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                       min(5, _queda()), {}) if destino else {})
     tr = (_con_limite(lambda: transito(origen, destino),
                       min(4, _queda()), {}) if destino else {})
-    _directas = (_con_limite(lambda: lineas_directas(origen, destino),
-                             _queda(6), []) if destino else [])
+    # GTFS PRIMERO (30/11): `lineas_directas` de Overpass devolvia vacio (el
+    # espejo daba 504) y la voz decia "no encontre una linea directa" aunque
+    # habia 7. El GTFS es local e instantaneo: si tiene datos, manda.
+    _directas = []
+    _usar_gtfs = False
+    if destino:
+        try:
+            import gtfs_ba as _gd
+            if _gd.hay_datos():
+                _directas = _gd.lineas_directas(origen, destino, limite=6)
+                _usar_gtfs = bool(_directas)
+        except Exception as _ed:  # noqa: BLE001
+            print("  [transporte gtfs] %r" % (_ed,))
+    if not _directas and destino:
+        _directas = (_con_limite(lambda: lineas_directas(origen, destino),
+                                 _queda(6), []) if destino else [])
     # Las PARADAS SOLO SI HACEN FALTA (29/11): si ya hay lineas directas, el
     # usuario tiene su respuesta y las paradas son relleno -> no se gastan 12 s
     # en ellas. Solo se piden si NO hay directas (ahi son LA respuesta).
@@ -1823,15 +1883,18 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
             import time as _tp
             _tope = _tp.time() + max(4.0, _total - (_tp.time() - _t0))
             _dichos = 0
-            for _dl in _dirs[:3]:
+            for _dl in _dirs[:(6 if _usar_gtfs else 3)]:
                 if _tp.time() > _tope:
                     print("  [transporte] tope de tiempo: dejo los recorridos "
                           "que faltan")
                     break
                 _resta = max(6.0, _tope - _tp.time())
-                _rec = _con_limite(
+                # CON GTFS NO SE LLAMA A OVERPASS: `recorrido_linea` tarda
+                # 20-70 s por linea y es el que colgaba el pedido. El GTFS ya
+                # sabe la parada y la hora (va por la rama de abajo).
+                _rec = (None if _usar_gtfs else _con_limite(
                     lambda _l=_dl["linea"]: recorrido_linea(_l, origen, destino),
-                    _resta)
+                    _resta))
                 if not _rec:
                     # SIN RECORRIDO, SE USA EL GTFS OFICIAL (29/11): dice DONDE
                     # esta la parada de esa linea y A QUE HORA pasa, sin
@@ -1851,9 +1914,16 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                                     radio_m=120, limite=1)
                                 if _hs:
                                     _mm = _hs[0]["seg"] // 60
-                                    _g += ("; pasa %s" % (
+                                    # ESPERAS ABSURDAS FUERA: si la proxima
+                                    # pasa en 6 horas es un ramal mal trazado
+                                    # (la 60 daba 386 min). No se ofrece.
+                                    if _mm > 90:
+                                        continue
+                                    _hh = _hs[0].get("hora") or ""
+                                    _g += ("; pasa %s%s" % (
                                         "ahora" if _mm < 1
-                                        else ("en %d min" % _mm)))
+                                        else ("en %d min" % _mm),
+                                        (" a las %s" % _hh) if _hh else ""))
                                 _g += "."
                     except Exception:  # noqa: BLE001
                         _g = ""
@@ -1924,8 +1994,12 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
                 out.append("  - %s %s%s" % (etiqueta, x["nombre"], _l))
     if out:
         out.append("")
-        out.append("(Recorridos y esquinas salen de OpenStreetMap. Los minutos "
-                   "son estimados: no hay horarios en vivo gratis en Argentina.)")
+        if _usar_gtfs:
+            out.append("(Los horarios de paso son los OFICIALES del GTFS de "
+                       "Buenos Aires, en hora local; el resto son estimados.)")
+        else:
+            out.append("(Recorridos y esquinas salen de OpenStreetMap. Los "
+                       "minutos son estimados.)")
     return "\n".join(out)
 
 
@@ -2018,14 +2092,50 @@ def _formato_corto(m):
     return ("%.1f km" % (m / 1000.0)).replace(".", ",")
 
 
+def _minutos_hablados(m):
+    """'en 5 minutos' / 'en 1 minuto', o 'en unos minutos' si no se sabe."""
+    try:
+        _m = int(round(float(m)))
+    except (TypeError, ValueError):
+        return "en unos minutos"
+    if _m <= 0:
+        return "en menos de un minuto"
+    return "en 1 minuto" if _m == 1 else "en %d minutos" % _m
+
+
 def decir_navegacion(nav, max_pasos=4):
-    """Las instrucciones como TEXTO para que Vera las lea por voz."""
+    """Las instrucciones como TEXTO para que Vera las lea por voz.
+
+    Si hay varias lineas directas, primero dice CUALES te llevan y cuanto tardan
+    (Leandro: *"los pasos me indica uno solo de los colectivos, que se pueda
+    poner en todos"*), y despues detalla la mejor.
+    """
     if not nav or not nav.get("pasos"):
         return ""
-    out = ["Son %s. Te doy los primeros pasos:" % nav.get("resumen", "")]
-    for p in nav["pasos"][:max_pasos]:
+    out = []
+    _vs = nav.get("viajes") or []
+    if len(_vs) > 1:
+        _partes = []
+        for v in _vs[:5]:
+            # El GTFS usa `min_total`; el formato del endpoint usa `min`.
+            _m = v.get("min")
+            if _m is None:
+                _m = v.get("min_total")
+            _partes.append("el %s %s" % (
+                v.get("linea") or "?", _minutos_hablados(_m)))
+        out.append("Te llevan %d lineas: %s." % (
+            min(len(_vs), 5), ", ".join(_partes)))
+        out.append("Te detallo la mejor.")
+    _res = nav.get("resumen") or ""
+    if _res:
+        out.append("Son %s. Te doy los primeros pasos:" % _res)
+    else:
+        out.append("Te doy los primeros pasos:")
+    # Los pasos del GTFS NO traen "n" (los de OSRM si): se numera por posicion.
+    for _i, p in enumerate(nav["pasos"][:max_pasos], 1):
+        _n = p.get("n") or _i
         if p.get("tipo") == "arrive":
-            out.append("  %d. %s" % (p["n"], p["texto"]))
+            out.append("  %d. %s" % (_n, p["texto"]))
             continue
         # La distancia ya va DENTRO de la frase ("... y seguí 100 m"): repetirla
         # entre parentesis daba "seguí 100 m (104 m)". Solo se agrega si la
@@ -2035,10 +2145,13 @@ def decir_navegacion(nav, max_pasos=4):
         # Se compara el NUMERO, no el texto: la frase dice "seguí 100 m"
         # (redondeado a decenas) y `dist` dice "104 m" -> el texto no matchea
         # aunque sea la misma distancia.
-        _ya_la_tiene = " y seguí " in _t or "seguí " in _t
+        # La distancia ya va DENTRO de la frase en los pasos del GTFS
+        # ("Caminá 206 m hasta ..."), asi que no se repite entre parentesis.
+        _ya_la_tiene = (" y seguí " in _t or "seguí " in _t
+                        or "Caminá " in _t)
         if p.get("dist") and not _ya_la_tiene:
             _extra = " (%s)" % p["dist"]
-        out.append("  %d. %s%s" % (p["n"], _t, _extra))
+        out.append("  %d. %s%s" % (_n, _t, _extra))
     if len(nav["pasos"]) > max_pasos:
         out.append("Los otros %d pasos estan en el mapa."
                    % (len(nav["pasos"]) - max_pasos))
@@ -2311,6 +2424,50 @@ def _dist_km(a, b):
     dp, dl = p2 - p1, math.radians(lo2 - lo1)
     h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * 6371.0 * math.asin(math.sqrt(h))
+
+
+def geocodificar_cerca(lugar, centro, radio_km=60):
+    """Geocodifica `lugar` DENTRO de un recuadro alrededor de `centro`.
+
+    Es lo que arregla los homonimos: "Palermo" desde Buenos Aires caia en
+    **Palermo, Sicilia** (Nominatim elige el pueblo italiano). Con `viewbox` +
+    `bounded=1` solo puede devolver lo que este en el recuadro. Leandro:
+    *"el punto móvil con dónde estoy en cualquier navegación"* y, de paso,
+    que el destino sea el de SU ciudad.
+    """
+    lugar = (lugar or "").strip()
+    if not lugar or not centro:
+        return None
+    try:
+        _la, _lo = float(centro["lat"]), float(centro["lon"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    # 1 grado de latitud ~111 km. El recuadro va como (lon_min, lat_max,
+    # lon_max, lat_min), que es lo que espera Nominatim.
+    import math as _mth
+    _dlat = radio_km / 111.0
+    _dlon = radio_km / max(1.0, 111.0 * _mth.cos(_mth.radians(_la)))
+    clave = "geocerca:%.3f,%.3f|%s|%d" % (_la, _lo, lugar.lower(), radio_km)
+    _c = _cache_leer(clave)
+    if _c:
+        return _c
+    _vb = "%f,%f,%f,%f" % (_lo - _dlon, _la + _dlat, _lo + _dlon, _la - _dlat)
+    url = NOMINATIM + "?" + urllib.parse.urlencode(
+        {"q": lugar, "format": "json", "limit": 1, "addressdetails": 0,
+         "viewbox": _vb, "bounded": 1})
+    try:
+        _esperar()
+        res = _get(url)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [mapas] geocerca fallo: {exc!r}")
+        return None
+    if not res:
+        return None
+    r = res[0]
+    out = {"lat": float(r["lat"]), "lon": float(r["lon"]),
+           "nombre": (r.get("display_name") or lugar)[:120]}
+    _cache_guardar(clave, out)
+    return out
 
 
 def geocodificar_en(lugar, ciudad, radio_km=35):

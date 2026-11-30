@@ -117,6 +117,50 @@ function marcador(lat, lon, texto, color){
   return m;
 }
 
+// PUNTO MOVIL PERMANENTE ("dónde estoy" en CUALQUIER navegación).
+// Pedido de Leandro: *"el punto móvil con dónde estoy en cualquier navegación"*.
+// Va FUERA de `marcadores` a proposito: `limpiar()` vacia esa lista en cada
+// busqueda y el punto azul desaparecia. Este vive aparte y se mueve solo con
+// el GPS, aunque cambies de ruta, de linea o de destino.
+let _puntoYo = null, _puntoYoWatch = null;
+
+function _puntoYoPintar(lat, lon) {
+  if (!_puntoYo) {
+    _puntoYo = L.circleMarker([lat, lon], {
+      radius: 7, color: '#fff', weight: 2.5,
+      fillColor: '#1a73e8', fillOpacity: 1, zIndexOffset: 900
+    }).addTo(map);
+    _puntoYo.bindPopup('<b>Estás acá</b>');
+  } else {
+    _puntoYo.setLatLng([lat, lon]);
+  }
+}
+
+function _puntoYoSeguir() {
+  // Un solo vigilante para toda la sesion: si ya hay uno, no se duplica.
+  if (!navigator.geolocation) return;
+  // PRIMERO una lectura puntual: `watchPosition` puede tardar (o no disparar
+  // nunca si el sistema ya tiene una posicion cacheada). Con esto el punto
+  // aparece al toque al abrir el mapa.
+  if (_puntoYo == null) {
+    navigator.geolocation.getCurrentPosition(
+      p => {
+        _puntoYoPintar(p.coords.latitude, p.coords.longitude);
+        if (!_yo) {
+          _yo = {lat: p.coords.latitude, lon: p.coords.longitude,
+                 nombre: 'Tu ubicación'};
+        }
+      },
+      () => {},   // sin permiso: se sigue sin punto (no rompe nada)
+      {enableHighAccuracy: true, maximumAge: 20000, timeout: 15000});
+  }
+  if (_puntoYoWatch != null) return;
+  _puntoYoWatch = navigator.geolocation.watchPosition(
+    p => _puntoYoPintar(p.coords.latitude, p.coords.longitude),
+    () => {},
+    {enableHighAccuracy: true, maximumAge: 5000, timeout: 20000});
+}
+
 function mostrarInfo(html){
   const el = document.getElementById('info');
   el.innerHTML = html; el.style.display = 'block';
@@ -215,6 +259,8 @@ async function _ubiResolver() {
     dir = (d && d.direccion) ? String(d.direccion) : '';
   } catch (e) {}
   _yo = {lat: p.lat, lon: p.lon, nombre: dir || 'Tu ubicación'};
+  _puntoYoPintar(p.lat, p.lon);
+  _puntoYoSeguir();
   mostrarInfo(
     '<b>Estás acá</b><br>' +
     (dir ? dir + '<br>' : '') +
@@ -273,6 +319,9 @@ async function _ubiAlCentro() {
 document.getElementById('ubi').onclick = _ubiResolver;
 // Atajo: "¿dónde estoy?" por parametro (?ubi=1) para abrirlo desde un mensaje.
 if (new URLSearchParams(location.search).get('ubi')) _ubiResolver();
+// PUNTO MOVIL SIEMPRE: apenas abre el mapa se empieza a seguir el GPS (si el
+// usuario ya dio permiso, el navegador no vuelve a preguntar).
+setTimeout(() => { try { _puntoYoSeguir(); } catch (e) {} }, 1200);
 
 // ===== TRANSPORTE PUBLICO (subte, colectivo, tren) =====
 // Pedido de Leandro: *"el mapa continua sin darme transporte publico"*.
@@ -748,6 +797,10 @@ document.getElementById('barra').appendChild(_btnMic);
 // `nav` dibuja la ruta CON los pasos numerados en el mapa y una lista abajo.
 // `navVoz` ademas va diciendo cada paso (Web Speech) mientras te moves.
 let _navPasos = [], _navIdx = 0, _navWatch = null, _navVoz = false;
+// TODOS los viajes (una entrada por linea directa) y cual esta elegida.
+// Leandro: *"los pasos me indica uno solo de los colectivos, que se pueda poner
+// en todos"* -> el panel muestra un chip por linea y cambia los pasos.
+let _navViajes = [], _navViajeIdx = 0, _navMarcas = [];
 // Capa del RECORRIDO de colectivo (para poder reemplazarla sin apilar).
 // Es un layerGroup: puede tener VARIAS lineas a la vez.
 let capaRecorrido = null;
@@ -803,6 +856,8 @@ async function _navPedir(lat, lon, dest) {
 
 function _pintarNav(nav) {
   limpiar();
+  _navViajes = nav.viajes || [];
+  _navViajeIdx = 0;
   _navPasos = nav.pasos || [];
   _navIdx = 0;
   _navRuta = nav.ruta || [];
@@ -826,6 +881,8 @@ function _pintarNav(nav) {
                                   nombre: nav.destino.nombre || 'Destino'}));
   }
   // Numero en cada paso, sobre el mapa.
+  if (_navMarcas) _navMarcas.forEach(m => map.removeLayer(m));
+  _navMarcas = [];
   _navPasos.forEach((p, i) => {
     if (p.lat == null) return;
     const _mkPaso = L.marker([p.lat, p.lon], {
@@ -842,12 +899,16 @@ function _pintarNav(nav) {
                   '<br><br><button id="pasoIr" class="chip">🚗 Navegar</button>');
       document.getElementById('pasoIr').onclick = _navEmpezarVoz;
     });
+    _navMarcas.push(_mkPaso);
   });
   // MINIMIZABLE (pedido de Leandro: *"los pasos tapan el mapa"*).
   // Arranca MINIMIZADO: una linea con el resumen y el boton de expandir.
   // Expandido muestra la lista, pero con tope 30vh y scroll.
   _navMin = true;
   _navResumen = nav.resumen || '';
+  // El punto azul en TODA navegacion (si ya hay ubicacion conocida).
+  if (_yo) _puntoYoPintar(_yo.lat, _yo.lon);
+  _puntoYoSeguir();
   _navTextoDest = (nav.destino && nav.destino.nombre) ? nav.destino.nombre : '';
   _navPintarPanel();
   return nav;
@@ -1058,6 +1119,20 @@ function _navPintarPanel() {
     '<button id="navMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
     '<button id="navMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
     '<button id="navMin" class="chip" style="margin:0">▼</button></div>';
+  // SELECTOR DE LINEAS: un chip por colectivo que te lleva directo, con sus
+  // minutos. Tocar uno cambia los pasos del mapa y del panel.
+  if (_navViajes.length > 1) {
+    html += '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">';
+    _navViajes.forEach((v, i) => {
+      const _sel = (i === _navViajeIdx);
+      html += '<button class="chip navLin" data-i="' + i + '" style="margin:0;' +
+        (_sel ? 'background:#cfb755;color:#1a1a1a;font-weight:800;' : '') +
+        '">' + (v.linea || '?') +
+        ' <span style="font-size:10.5px;opacity:.85">' + (v.min || '?') +
+        '\'</span></button>';
+    });
+    html += '</div>';
+  }
   html += '<div style="max-height:24vh;overflow-y:auto">';
   _navPasos.slice(0, 10).forEach((p, i) => {
     const _act = (i === _navIdx);
@@ -1088,9 +1163,51 @@ function _navPintarPanel() {
     _panelEsc = Math.min(2.0, _panelEsc + 0.15);
     _panelAplicar(); _panelGuardar();
   };
+  // Tocar un chip de linea cambia TODO a ese viaje: pasos, numeros del mapa,
+  // recorrido y resumen.
+  document.querySelectorAll('.navLin').forEach(b => {
+    b.onclick = () => _navElegirViaje(parseInt(b.dataset.i, 10));
+  });
   document.getElementById('navEscuchar').onclick = () => _navDecir(_navPasos.length);
   document.getElementById('navVozBtn').onclick = _navEmpezarVoz;
   document.getElementById('navParar').onclick = _navPararVoz;
+}
+
+// CAMBIAR DE COLECTIVO: se repintan los pasos del viaje elegido, los numeros
+// sobre el mapa y el recorrido de ese bondi (los otros recorridos se borran).
+function _navElegirViaje(i) {
+  const v = _navViajes[i];
+  if (!v) return;
+  _navViajeIdx = i;
+  _navPasos = v.pasos || [];
+  _navIdx = 0;
+  _navResumen = (v.min || '?') + ' min en total (linea ' + (v.linea || '?') + ')';
+  // Recorrido: la geometria del viaje elegido (caminar + bondi + caminar).
+  if (capaRuta) { map.removeLayer(capaRuta); capaRuta = null; }
+  const pts = [];
+  _navPasos.forEach(p => (p.ruta || []).forEach(q => pts.push(q)));
+  if (pts.length > 1) {
+    capaRuta = L.polyline(pts, {color:'#cfb755', weight:6, opacity:.9}).addTo(map);
+    map.fitBounds(capaRuta.getBounds(), {padding:[50,90]});
+  }
+  // Numeros de los pasos: se borran los viejos y se ponen los nuevos.
+  if (_navMarcas) _navMarcas.forEach(m => map.removeLayer(m));
+  _navMarcas = [];
+  _navPasos.forEach((p, k) => {
+    if (p.lat == null) return;
+    const mk = L.marker([p.lat, p.lon], {
+      icon: L.divIcon({className:'', iconSize:[24,24],
+        html:'<div style="background:#cfb755;color:#1a1a1a;border-radius:50%;' +
+             'width:22px;height:22px;display:grid;place-items:center;' +
+             'font:700 12px system-ui;border:2px solid #1a1a1a">' + (k+1) + '</div>'})
+    }).addTo(map);
+    mk.on('click', () => {
+      mostrarInfo('<b>Paso ' + (k+1) + '</b><br>' + p.texto);
+    });
+    _navMarcas.push(mk);
+  });
+  _navMin = false;
+  _navPintarPanel();
 }
 
 function _navDecir(cuantos) {
@@ -1115,7 +1232,17 @@ function _navEmpezarVoz() {
   // SOLO el primer paso (antes leia 3 de corrido = el "choclo").
   _navIdx = 0;
   _navUltimoAviso = "";
-  _navDecirPaso(_navPasos[0]);
+  // DECIR QUE COLECTIVO: en el modo GPS lo primero que necesitás saber es cual
+  // tomás. Se arranca en el paso del bondi (el de caminar a la parada es corto
+  // y encima el GPS ya te marca el camino).
+  const _iBondi = _navPasos.findIndex(x => x.tipo === 'bondi');
+  if (_iBondi >= 0) {
+    _navIdx = _iBondi;
+    const _b = _navPasos[_iBondi];
+    _navHablar('Navegando con la linea ' + (_b.linea || '?') + '. ' + _b.texto);
+  } else {
+    _navDecirPaso(_navPasos[0]);
+  }
   // Flecha inicial con la ultima posicion conocida y zoom de navegacion.
   if (_yo) {
     _flechaPintar(_yo.lat, _yo.lon, null);
@@ -1199,6 +1326,7 @@ function _flechaPintar(lat, lon, rumbo) {
     _rumboCalc = rumbo;
   }
   _posAnt = {lat: lat, lon: lon};
+  _puntoYoPintar(lat, lon);   // el punto azul sigue donde estas
   if (!_flecha) {
     _flecha = L.marker([lat, lon], {
       zIndexOffset: 1000,
@@ -1279,8 +1407,12 @@ async function _navRecalcular(lat, lon) {
   log('desvio detectado: recalculo la ruta');
   _navDecirPaso({texto: 'Te desviaste, te busco otro camino'});
   try {
+    // Se pide la MISMA linea que estabas usando (si no, el recalculo te
+    // cambiaria de colectivo en la mitad del viaje).
+    const _lin = (_navPasos.find(x => x.tipo === 'bondi') || {}).linea || '';
     const r = await fetch('/navegar?desde=' + lat + ',' + lon +
-                          '&hasta=' + encodeURIComponent(dest));
+                          '&hasta=' + encodeURIComponent(dest) +
+                          (_lin ? '&linea=' + encodeURIComponent(_lin) : ''));
     const d = await r.json();
     if (d && d.pasos) {
       _navIdx = 0;
