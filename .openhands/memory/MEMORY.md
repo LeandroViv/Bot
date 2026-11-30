@@ -1477,6 +1477,19 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## "ME MUESTRA LAS COMBINADAS UNICAMENTE" = CAJA DE 24vh (30/11)
+Leandro: *"pasos me muestra las combinadas unicamente"*.
+**NO faltaban datos**: la directa (203) SI venia del servidor, pero la caja de
+pasos tenia `max-height:24vh` (220 px) y el contenido media **1411 px**. Se
+veian las primeras (las combinadas) y la directa quedaba 1200 px abajo.
+**REGLA**: cuando el usuario dice "no me muestra X", MEDIR `scrollHeight` vs
+`clientHeight` del contenedor ANTES de tocar la logica de datos.
+**ARREGLO**: la caja interna sin tope propio; scrollea el PANEL entero
+(`max-height:calc(100vh - 190px)`). Ademas ORDEN: directas primero, despues
+las que combinan (y por duracion dentro de cada grupo).
+**TRAMPA**: `#info` arranca MINIMIZADO (`_navMin=true`); para medir hay que
+hacer `_navMin=false; _navPintarPanel()`.
+
 ## DOS MOTORES: TRANSPORTE vs PASOS (30/11)
 Leandro: *"en el ejemplo pasos te dan mas alternativas que transporte, por que
 esa diferencia"*.
