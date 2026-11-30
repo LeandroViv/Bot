@@ -1114,17 +1114,21 @@ function _musicaCambio(){
   if(ahora === _musicaSonando) return;      // sin cambios
   _musicaSonando = ahora;
   if(ahora){
-    // EMPEZO la musica: soltar el micro para que Android no la pause.
+    // EMPEZO la musica. NO se cierra el oido (cerrarlo lo dejaba SORDO: el
+    // SpeechRecognition de Chrome se corta solo y sin rearme no vuelve nunca).
+    // Se deja ABIERTO: el `onend` lo rearma cada 700 ms (deja respirar el audio
+    // focus) y el vigilante del celu reanuda la musica cuando se pausa.
     _oidoAntesDeMusica = !mudo && !!SR;
-    try{ _oidoOff(); }catch(e){}
-    try{ _soltarFocoAudio(); }catch(e){}
-    pintar("escuchando","🎵 música · tocá el mic para hablarme","");
-    log("musica sonando -> oido cerrado (Android pausa la musica si el micro esta tomado)");
+    pintar("escuchando","🎵 música · te escucho igual","");
+    log("musica sonando -> oido ABIERTO con rearme cada 700 ms");
+    if(!mudo && SR && activo && !activoRec){ setTimeout(_oidoOn, 200); }
   } else {
-    // PARO la musica: volver al manos-libres si estaba prendido.
+    // PARO la musica: manos libres normal.
     pintar("escuchando","te escucho…","");
-    if(_oidoAntesDeMusica && !mudo && SR && activo){ setTimeout(_oidoOn, 300); }
-    log("musica parada -> oido manos-libres restaurado");
+    if(_oidoAntesDeMusica && !mudo && SR && activo && !activoRec){
+      setTimeout(_oidoOn, 300);
+    }
+    log("musica parada -> oido manos-libres");
   }
 }
 function _oidoOn(){
@@ -1132,10 +1136,17 @@ function _oidoOn(){
   // quedar ABIERTO mientras Vera habla, si no NO puedo detectar tu INTERRUPCION
   // (barge-in). El eco de ella se filtra por TEXTO (`_esEco`).
   if(!SR || activoRec || mudo) return false;
-  // Con musica sonando solo se abre si lo pide el usuario (push-to-talk).
-  if(_musicaSonando && !window._pttForzado) return false;
+  // OJO: NO se bloquea por musica. Antes lo bloqueaba y el oido del navegador
+  // quedaba SORDO (el SR se cierra solo y no habia quien lo reabra). Ahora se
+  // rearma siempre; el micro se suelta solo en cada `onend`. Con musica el
+  // rearme va cada 700 ms para dejar respirar el audio focus.
   const ahora=Date.now();
-  if(ahora-_ultimoArmado < 400) return false;
+  // THROTTLE: evita armar dos veces seguidas (un start() en el webview pide
+  // permiso). OJO: con musica el `onend` llega rapido y este guard REBOTABA el
+  // rearme -> el oido quedaba SORDO ("con el del navegador falla"). Cuando el
+  // rearme viene del onend se permite aunque no hayan pasado 400 ms.
+  if(!window._rearmeForzado && ahora-_ultimoArmado < 400) return false;
+  window._rearmeForzado = false;
   _ultimoArmado=ahora;
   try{
     // OBJETO NUEVO CADA VEZ (como la agenda, que es la que anda de verdad).
@@ -1288,12 +1299,26 @@ function armarRec(){
   };
   r.onend=()=>{
     activoRec=false;
-    // El navegador CORTA el reconocimiento solo. Lo rearmo SIEMPRE (tambien
-    // durante el turno): el oido tiene que estar ABIERTO para poder interrumpir.
-    // SI HAY MUSICA, NO SE REARMA (30/11). Este `onend` rearmaba cada 150 ms:
-    // el microfono quedaba TOMADO PARA SIEMPRE y Android pausaba la musica.
-    // Con musica sonando se espera a que el usuario toque el boton.
-    if(activo && !mudo && !_musicaSonando){ setTimeout(_oidoOn, 150); }
+    // El navegador CORTA el reconocimiento SOLO cada pocos segundos: es normal.
+    // ANTES (mi cambio anterior) con musica NO se rearmaba -> el oido quedaba
+    // SORDO ("con el del navegador falla"). El del SERVIDOR anda porque usa
+    // getUserMedia, que no se cierra.
+    // AHORA se rearma SIEMPRE. Con musica se suelta el micro al instante y se
+    // rearma enseguida: asi el micro no queda tomado de forma permanente y el
+    // reconocimiento no se queda sordo.
+    if(activo && !mudo){
+      if(_musicaSonando){
+        // Con musica: respiro corto (deja respirar el audio focus) y rearme
+        // FORZADO, porque el onend es un cierre real, no un doble start.
+        setTimeout(()=>{
+          try{ if(activo && !mudo){ window._rearmeForzado = true; _oidoOn(); } }catch(e){}
+        }, 700);
+      } else {
+        setTimeout(()=>{
+          try{ if(activo && !mudo){ window._rearmeForzado = true; _oidoOn(); } }catch(e){}
+        }, 150);
+      }
+    }
   };
   rec=r;
 }
