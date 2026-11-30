@@ -15,7 +15,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-30-termux51-simpmusic-default"
+VER="v2026-11-30-termux52-sin-pm"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -90,9 +90,40 @@ detectar_app() {
         | grep -oE "package=[a-zA-Z0-9_.]+" | sed 's/package=//' \
         | grep -iE "riplay|rimusic|fast4x" | head -1)
   [ -n "$APP" ] && return 0
-  # 5) Si el servicio `package` esta caido, NO se puede afirmar que no este.
+  # 5) SIN `pm` (30/11): en el Android de Leandro el servicio `package` NO
+  # RESPONDE ("pm roto"), asi que TODAS las listas de arriba vuelven vacias y
+  # el script concluia "SimpMusic no instalado" aunque SI estaba. La salida es
+  # NO PREGUNTAR: se prueba el paquete directamente con `cmd package
+  # resolve-activity` (no lista, resuelve UNO) y, si tampoco anda, se ASUME que
+  # esta y se deja que `am start` decida.
+  _pkg_existe() {
+    # Devuelve 0 si el paquete parece existir. Sin `pm list`.
+    for _q in "cmd package resolve-activity --brief -a android.intent.action.VIEW -d simpmusic://watch?v=x $_1"               "pm path $_1"; do
+      _o="$(timeout 8 $_q 2>&1)"
+      case "$_o" in
+        *"$_1"*) return 0 ;;            # lo encontro
+        *"Failure"*|*"Error"*|*"Unknown"*|*"not found"*) ;;  # no dice nada util
+      esac
+    done
+    return 1
+  }
+  # Si `pm` no puede listar NADA (servicio caido), se confia en el default.
   if timeout 6 pm list packages 2>&1 | grep -qi "Failure calling service package"; then
     APP_SABIDO=0
+    log "aviso: el servicio 'package' de Android no responde (pm roto)."
+    log "       no puedo LISTAR apps; pruebo el paquete directamente."
+    for p in com.maxrave.simpmusic com.maxrave.simpmusic.debug; do
+      if _pkg_existe "$p"; then
+        APP="$p"; APP_ES_MPV=0; APP_SABIDO=1
+        log "       encontrado por resolve-activity: $p"
+        return 0
+      fi
+    done
+    # Ultimo recurso: ASUMIR SimpMusic. `am start` avisa si no existe, y es
+    # mejor intentarlo que decir "no hay app" cuando si la hay.
+    APP="com.maxrave.simpmusic"; APP_ES_MPV=0; APP_SABIDO=1
+    log "       no pude confirmar; ASUMO $APP (si no existe, am start falla)"
+    return 0
   fi
   return 1
 }
@@ -1066,7 +1097,11 @@ _bajar_y_abrir_archivo() {
 # nada: SimpMusic resuelve el audio con la IP del celular.
 reproducir_simpmusic() {
   CONSULTA="$1"
-  [ -n "${APP:-}" ] || { log "   no hay app de musica (SimpMusic no instalado?)"; return 1; }
+  # NO se aborta por APP vacio (30/11): con `pm` roto la deteccion no puede
+  # confirmar nada y antes se cortaba con "SimpMusic no instalado" aunque SI
+  # estaba. Se intenta igual con el paquete conocido: si no existe, `am start`
+  # falla y ahi si es un error real.
+  APP="${APP:-com.maxrave.simpmusic}"
 
   # 1) EL ID QUE YA MANDO EL SERVIDOR (lo normal).
   VID="${_C_VIDEO_ID:-}"
@@ -1089,11 +1124,23 @@ reproducir_simpmusic() {
   log "   abriendo $APP con $_url"
   # SIN `-t` (mimeType): el filtro del manifest no lo declara y el intent se
   # descarta. `-p` (paquete) alcanza. TODO con timeout: `am` puede colgarse.
-  timeout 12 am start -a android.intent.action.VIEW -d "$_url" -p "$APP" \
-      >/dev/null 2>&1
+  # NO se tapa la salida: si falla hay que SABER POR QUE (antes `2>&1 >/dev/null`
+  # dejaba solo "rc=1" y no habia forma de diagnosticar a la distancia).
+  _am_out="$(timeout 12 am start -a android.intent.action.VIEW -d "$_url" \
+             -p "$APP" 2>&1)"
   _rc=$?
+  case "$_am_out" in
+    *Error*|*error*|*Exception*|*not*found*)
+      log "   am start: $(printf '%s' "$_am_out" | head -2 | tr '\n' ' ')"
+      reportar abrir 0 "$(printf '%s' "$_am_out" | head -1 | cut -c1-120)"
+      # Plan B: sin `-p` (que Android elija la app que maneje el esquema).
+      log "   reintento SIN -p (que Android elija la app)"
+      _am_out="$(timeout 12 am start -a android.intent.action.VIEW -d "$_url" 2>&1)"
+      _rc=$?
+      ;;
+  esac
   if [ "$_rc" != "0" ]; then
-    log "   am start fallo (rc=$_rc)"
+    log "   am start fallo (rc=$_rc): $(printf '%s' "$_am_out" | head -1)"
     reportar abrir 0 "am start rc=$_rc"
     return 1
   fi
@@ -1846,16 +1893,28 @@ command -v am >/dev/null 2>&1 || log "  FALTA termux-api (pkg install termux-api
 # real). El silencio es un comando aparte (tipo=parar / __parar__).
 # REPORTA que reproductor tiene al arrancar (sino, desde el server no hay forma
 # de saber si falta mpv: el log del telefono no se ve a la distancia).
-if command -v mpv >/dev/null 2>&1; then
+# QUE REPRODUCTOR SE VA A USAR (30/11). Antes esto solo miraba mpv/ffplay y
+# decia "modo elegido: mpv" aunque el default fuera SimpMusic: confundia el
+# diagnostico (Leandro leyo "mpv" y creyo que no usaba la app).
+REPRO="${REPRODUCTOR:-simpmusic}"
+if [ "$REPRO" = "simpmusic" ]; then
+  if [ -n "${APP:-}" ]; then
+    reportar reproductor 1 "simpmusic ($APP)"
+  else
+    reportar reproductor 0 "simpmusic: no pude confirmar el paquete"
+  fi
+elif command -v mpv >/dev/null 2>&1; then
   REPRO="mpv"; reportar reproductor 1 "mpv"
 elif command -v ffplay >/dev/null 2>&1; then
   REPRO="ffplay"; reportar reproductor 1 "ffplay"
 else
-  REPRO="ninguno"; reportar reproductor 0 "FALTA mpv: pkg install mpv"
+  reportar reproductor 0 "FALTA mpv: pkg install mpv"
 fi
-command -v yt-dlp >/dev/null 2>&1 && reportar ytdlp 1 "ok"   || reportar ytdlp 0 "pip install yt-dlp"
-log "reproductor disponible: $REPRO"
-log "modo elegido: ${REPRODUCTOR:-mpv}"
+command -v yt-dlp >/dev/null 2>&1 && reportar ytdlp 1 "ok"   || reportar ytdlp 0 "no hace falta con simpmusic"
+log "modo elegido: $REPRO (app: ${APP:-ninguna})"
+if [ "$REPRO" != "simpmusic" ] && command -v mpv >/dev/null 2>&1; then
+  log "  (mpv tambien esta disponible, pero el default es SimpMusic)"
+fi
 # DIAGNOSTICO del modo kreate: decir de una vez que app se va a usar.
 if [ "${REPRODUCTOR:-simpmusic}" = "kreate" ]; then
   _pk_diag="$(_kreate_pkg 2>/dev/null)"
