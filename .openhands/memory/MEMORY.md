@@ -1477,6 +1477,23 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+### `pm` ROTO EN EL ANDROID DE LEANDRO (30/11) — IMPORTANTISIMO
+El servicio `package` de ese celular **NO RESPONDE**
+(`Failure calling service package`). Consecuencia: `pm list packages`,
+`pm list packages -3` y `cmd package list packages` devuelven **VACIO**, y el
+script concluia "SimpMusic no instalado" aunque SI estaba (y elegia mpv).
+**REGLA**: en ese celular NUNCA concluir "la app no esta" a partir de una
+lista vacia. `pm` roto = "no lo se", NO "no esta".
+**COMO SE DETECTA UNA APP SIN `pm list`**:
+- `cmd package resolve-activity --brief -a android.intent.action.VIEW -d <uri> <pkg>`
+- `pm path <pkg>`
+- ultimo recurso: ASUMIR el paquete (`com.maxrave.simpmusic`) y dejar que
+  `am start` decida (su error si es informativo).
+**ADEMAS**: `reproducir_simpmusic` usaba `APP="${APP:-...}"` en vez de abortar;
+`am start` NO se tapa con `2>/dev/null` (se loguea y se reporta), y si falla
+se reintenta SIN `-p`.
+**VER**: `v2026-11-30-termux52-sin-pm`.
+
 ## SIMPMUSIC: REEMPLAZA A mpv (30/11)
 Leandro: *"tengo simpmusic descargado... si se puede saltear el termux mejor"*
 y *"simpmusic://watch?v= con ese"*.
