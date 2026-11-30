@@ -1554,7 +1554,16 @@ Las claves salen de `/workspace/.env.voz` (tiene `NVIDIA_API_KEY`).
   pausa, playlist).
 - `/musica_control?accion=` — pausa/seguir/silencio/siguiente DIRECTO (sin LLM).
 - El celu reporta `sonando=<vid>|<titulo>` y `posicion=<pos>/<dur>/<pausa>`.
-- PENDIENTE CONOCIDO (30/11): "queda colgado en esos minutos en lugar de rt
-  playing" -> si NO llega el reporte `posicion`, la app muestra "hace X min"
-  (que parece colgado). Hay que mostrar **"Playing"** igual y que la barra
-  avance sola entre reportes.
+- RESUELTO (30/11, `c7f566c`): el contador va en TIEMPO REAL. Reloj LOCAL en la
+  app (suma el tiempo desde el ultimo reporte, `setInterval` de 1 s) + `pos_t`
+  para no reiniciarlo con el mismo reporte. Sin posicion dice "Playing · ahora".
+  **TRAMPA GRANDE**: si se agrega algo al script del CELU hay que SUBIR `VER=`
+  o el auto-update no lo baja y se prueba codigo viejo (me paso con
+  `posicion`: el celu seguia en termux45).
+
+## GUARDADO 30/11 (2da vez) — TODO AL DIA
+Ultimo commit: **`c7f566c`**. Server arriba y verificado (200 en /salud,
+/musica.html, /mapa.html, /transporte).
+`termux_musica2.sh` VER=`v2026-11-30-termux46-posicion` (el celu se actualiza
+solo al arrancar; si dice otra version, bajarlo a mano).
+Pendiente unico: tiempo REAL de colectivos (api de CABA con client_id gratis).
