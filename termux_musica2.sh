@@ -14,7 +14,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-30-termux47-silencio-y-resolver"
+VER="v2026-11-30-termux48-menos-python"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -1844,15 +1844,30 @@ FALLOS_SEGUIDOS=0
 
 get_campo() {
   # $1 = campo del primer pendiente ("t", "consulta", "comando")
-  printf '%s' "$RESP" | python3 -c "
-import json,sys
+  # OJO (30/11): se llamaba 3 veces por pedido = 3 procesos python. Ahora
+  # `_leer_campos` los saca TODOS de una sola vez.
+  case "$1" in
+    t) printf '%s' "${_C_T:-}" ;;
+    consulta) printf '%s' "${_C_CONSULTA:-}" ;;
+    comando) printf '%s' "${_C_COMANDO:-}" ;;
+    *) printf '' ;;
+  esac
+}
+
+_leer_campos() {
+  # Saca t / consulta / comando del primer pendiente en UN SOLO python.
+  eval "$(printf '%s' "$RESP" | python3 -c "
+import json,sys,shlex
 try:
     d=json.load(sys.stdin); p=(d.get('pendientes') or [])
-    v=p[0].get('$1','') if p else ''
-    print('' if v is None else v)
+    if p:
+        for k in ('t','consulta','comando'):
+            v=p[0].get(k,'')
+            print('_C_%s=%s' % (k.upper(),
+                  shlex.quote('' if v is None else str(v))))
 except Exception:
-    print('')
-" 2>/dev/null
+    pass
+" 2>/dev/null)"
 }
 
 marcar_hecho() {
@@ -1868,22 +1883,47 @@ reportar version 1 "$VER"
 # 1:23 / 4:56" en vez de solo el titulo.
 _ULT_POS_T=0
 _reportar_posicion() {
+  # OJO (30/11): antes hacia TRES `mpv_cmd` = TRES procesos python cada 5 s.
+  # En un celular eso come CPU y FRENA mpv (el tema tardaba en arrancar).
+  # Ahora las 3 propiedades van en UNA SOLA conexion al socket.
   [ -S "$MPV_SOCK" ] || return 0
   _ahora=$(date +%s)
   [ $(( _ahora - _ULT_POS_T )) -lt 5 ] && return 0
   _ULT_POS_T="$_ahora"
-  _pos=$(mpv_cmd '["get_property","time-pos"]' 2>/dev/null \
-         | sed -n 's/.*"data":\([0-9.]*\).*/\1/p')
-  _dur=$(mpv_cmd '["get_property","duration"]' 2>/dev/null \
-         | sed -n 's/.*"data":\([0-9.]*\).*/\1/p')
-  _pau=$(mpv_cmd '["get_property","pause"]' 2>/dev/null \
-         | grep -o '"data":true')
-  [ -z "$_pos" ] && return 0
-  _ip=$(printf '%.0f' "$_pos")
-  _id=$(printf '%.0f' "${_dur:-0}")
-  _es="${_pau:+1}"
-  reportar posicion 1 "${_ip}/${_id}/${_es:-0}"
+  _r="$(timeout 6 python3 "$HOME/.vera_pos.py" "$MPV_SOCK" 2>/dev/null)"
+  [ -z "$_r" ] && return 0
+  reportar posicion 1 "$_r"
 }
+
+# El lector de posicion vive en un .py aparte: asi NO se anida un heredoc
+# dentro de otro (eso rompio el script el 30/11).
+_crear_lector_pos() {
+  cat > "$HOME/.vera_pos.py" <<'PY'
+import json, socket, sys
+try:
+    s = socket.socket(socket.AF_UNIX)
+    s.settimeout(3)
+    s.connect(sys.argv[1])
+    out = {}
+    for i, prop in enumerate(("time-pos", "duration", "pause")):
+        s.sendall(json.dumps({"command": ["get_property", prop],
+                              "request_id": i}).encode() + b"\n")
+        buf = b""
+        while b"\n" not in buf:
+            buf += s.recv(400)
+        try:
+            d = json.loads(buf.split(b"\n")[0].decode())
+            out[prop] = d.get("data")
+        except Exception:
+            pass
+    print("%d/%d/%d" % (int(out.get("time-pos") or 0),
+                        int(out.get("duration") or 0),
+                        1 if out.get("pause") else 0))
+except Exception:
+    sys.exit(1)
+PY
+}
+_crear_lector_pos
 
 while true; do
   # Si murio mpv (se corto el tema o lo mataron), lo damos por terminado.
@@ -1896,7 +1936,9 @@ while true; do
   RESP="$(curl -s -m 8 "$COLA" 2>/dev/null)"
   if [ -z "$RESP" ]; then sleep 3; continue; fi
 
-  T="$(get_campo t)"
+  _C_T=""; _C_CONSULTA=""; _C_COMANDO=""
+  _leer_campos
+  T="$_C_T"
   [ -z "$T" ] && { sleep 2; continue; }          # cola vacia
   [ "$T" = "$ULTIMO_T" ] && { sleep 2; continue; } # ya procesado
 

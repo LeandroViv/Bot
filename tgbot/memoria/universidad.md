@@ -435,3 +435,14 @@
 - Prueba modelos open-source locales para experimentar con acentos regionales sin depender de APIs externas.
 - Enfócate en recopilar un corpus de ejemplos auténticos y específicos del español rioplatense para mejorar la precisión.
 - Evalúa la compatibilidad de software con hardware común (ej. Apple Silicon) antes de implementar soluciones complejas.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-11-30)
+- TTS avanzado utiliza deep learning y NLP para generar habla natural
+- El TTS ha evolucionado de sistemas basados en reglas a modelos de IA
+- Tendencias futuras del TTS se centran en una síntesis más natural y expresiva (2025)
+- Aplicaciones clave incluyen asistentes, educación y accesibilidad
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-11-30)
+- Experimenta con herramientas de texto a voz basadas en IA para ver la mejora en la naturalidad.
+- No confíes solo en sistemas antiguos basados en reglas; busca soluciones con aprendizaje profundo.
+- Considera cómo la voz asistida puede mejorar tu accesibilidad o aprendizaje diario.
