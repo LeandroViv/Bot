@@ -1477,6 +1477,36 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## MAPA ANDROID: EL SELECTOR NO SE VEIA + MADRID SIN GPS (30/11)
+Leandro: *"el coso de elegir ciudad queda sin verse en android"*, *"me pide
+activar la ubicación, quiero saber los bondis y subte de Madrid estando acá"*,
+*"los resultados salen tapados"*.
+**MEDIR SIEMPRE CON CDP** (`Emulation.setDeviceMetricsOverride` mobile:true +
+`getBoundingClientRect`). Tres bugs que solo se ven asi:
+1. **SELECTOR FUERA DE PANTALLA**: en 360 px arrancaba en x=337 y terminaba en
+   557 (197 px afuera). Causa: el bloque de inputs tenia `flex:1` y se comia el
+   ancho. Ahora `#barra` es `flex-direction:column` (fila 1 inputs, fila 2
+   botones+ciudad) + `box-sizing:border-box` + `min-width:0`.
+2. **LA BARRA SE COMIA MEDIO MAPA** (372 px de 800): los botones que agrega el
+   JS (`busBtn`, `giroLbl`, `micBtn`, `navBtn`) son `display:block` y con la
+   barra en columna cada uno era UNA FILA entera. En `@media (max-width:899px)`
+   van `#barra{flex-wrap:wrap;flex-direction:row}` y `#barra>button{width:auto}`.
+   Resultado: 170 px de barra, mapa 630 px.
+3. **EL PANEL SE SALIA 89 px POR ABAJO** en escritorio: `height:calc(100vh-74px)`
+   suponia barra de 74 y mide 139. Ahora el alto sale del AREA de la grilla
+   (`grid-template-rows:auto minmax(0,1fr)` + `height:100%` + `min-height:0`).
+   En el celu: `max-height:min(38vh, calc(100vh - 190px))`.
+**SIN GPS**: `verTransporte` exigia `_yo` y decia "tocá 📍". Ahora, con ciudad
+elegida a mano alcanza escribir "Desde"; si esta vacio usa el CENTRO de la
+ciudad (`_CENTRO`: madrid Sol, ba Obelisco). NUNCA pide permiso de ubicacion.
+**DESPLEGABLE**: `datalist` en `#desde` y `#q` con `_LUGARES[ciudad]` (cambia al
+elegir la ciudad; con "Auto" muestra las dos listas) + boton "▾" con
+`showPicker()` y fallback de chips.
+**GTFS PRIMERO EN /transporte TAMBIEN**: `lineas_en_paradas` y las paradas
+cercanas usaban Overpass (15 s; en Madrid "no encontre paradas cerca"). Ahora
+salen del indice local. Medido: Madrid -> subte 1/2/3/5 + directas
+3/5/6/147/150 al instante.
+
 ## MAPA: EL PANEL TAPABA + SELECTOR DE CIUDAD (30/11, cierre)
 Leandro: *"me sigue tirando los bondis de aca y queria testear con los de
 Madrid"* y *"el desde hacia me tapa resultados"*.
