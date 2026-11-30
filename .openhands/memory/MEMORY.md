@@ -1477,6 +1477,31 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## MAPA: EL PANEL TAPABA + SELECTOR DE CIUDAD (30/11, cierre)
+Leandro: *"me sigue tirando los bondis de aca y queria testear con los de
+Madrid"* y *"el desde hacia me tapa resultados"*.
+**EL BUG DE FONDO**: el endpoint `/navegar` (el que usa el MAPA) geocodificaba
+con `geocodificar` PELADO. La VOZ ya estaba arreglada pero el MAPA no, y por eso
+seguia "tirando los bondis de aca": "Palermo" desde el Obelisco caia en
+**PORTUGAL** (3549 km) -> sin paradas cerca -> sin colectivos. Ahora el endpoint
+usa `geocodificar_cerca` igual que la voz. **REGLA: si se arregla la
+geocodificacion, hay que arreglarla en LOS DOS CAMINOS** (voz `_navegar_de_paso`
+y endpoint `/navegar`).
+- **SELECTOR DE CIUDAD** (`<select id="ciudad">`): Auto / Buenos Aires / Madrid.
+  Viaja como `&ciudad=` en `/navegar` y `pasos_viaje(ciudad=...)` lo respeta
+  (valida que origen y destino esten dentro; si no, `None` -> ruta normal).
+  Sirve para TESTEAR Madrid sin mover el GPS.
+- **PANEL TAPABA RESULTADOS**: `#info` era `position:absolute` encima del mapa,
+  justo donde va la ruta. Ahora `@media (min-width:900px)` usa
+  `body{display:grid;grid-template-columns:1fr 380px}` con areas
+  barra/mapa/info: en ESCRITORIO el panel va al COSTADO (mapa 1020 + panel 380,
+  medido con getBoundingClientRect: se tocan, no se superponen). En el CELU
+  (<900px) sigue flotando (no hay lugar). El `transform:scale` del panel de
+  navegacion se desactiva en escritorio (`#info[style*="scale"]`).
+**MEDIR EL LAYOUT**: chromium headless con `--window-size=1400,900` (y 390x844
+para celu) + `getBoundingClientRect()` de `#map` y `#info`. OJO: headless
+reporta `innerWidth` 500 aunque se pida 390 (minimo de ventana).
+
 ## MULTI-CIUDAD: MADRID (30/11) — "me tiró bondis de acá"
 Leandro: *"le pedí viaje de Madrid y me tiró bondis de acá"*.
 **CAUSA**: la ciudad del GTFS salia de `GTFS_CIUDAD` (default "ba", que nadie
