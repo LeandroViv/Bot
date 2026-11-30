@@ -1516,3 +1516,24 @@ aparte) -> "Agregar a pantalla de inicio".
 `curl --get --data-urlencode "que=sonando" --data-urlencode "detalle=<vid>|<tit>"
 <server>/reporte` y despues mirar `/musica_ahora`. Para el dibujo: chromium
 headless + CDP (`naturalWidth` de la portada, `.fila .mini` cargadas).
+
+## APP DE MUSICA: 3 bugs (29/11) — pausa falsa, silencio, minutos
+1. **"en pausa aunque suene"**: el celu reporta bajo la clave `pausa` TANTO
+   `"pausado (mpv socket)"` COMO `"reanudado (mpv nuevo)"`. La app mostraba el
+   texto crudo. Arreglo: `_es_pausa()` (solo si EMPIEZA con "paus"), y si el
+   tema empezo DESPUES del ultimo reporte de pausa -> no es pausa. Si hay
+   `posicion` (mas fresca), manda esa.
+2. **"comando silencio falla"**: `_silenciar_todo_seguro()` encolaba
+   `am force-stop __APP__` -> **imposible desde Termux** (FORCE_STOP_PACKAGES).
+   Ahora `musica3.encolar_parar(_URL_MUDO)` -> el celu carga `/mudo.mp3` con el
+   mismo intent de mpv. Ademas `/musica_control?accion=` encola DIRECTO (por
+   `/texto` el LLM podia contestar "silencio" sin ejecutarlo).
+   OJO: las acciones son `consulta=__pausa__` / `__reanudar__` (el script mira
+   `consulta`, NO `comando`); `__siguiente__` NO existe.
+3. **minutos**: el bucle del celu llama `_reportar_posicion()` cada 5 s:
+   `mpv_cmd get_property time-pos|duration|pause` -> reporta
+   `posicion=<pos>/<dur>/<pausa>`. El server lo expone como `pos`, `dur`,
+   `pausado_mpv` en `/musica_ahora`. La app muestra
+   **"Playing · 1:23 / 4:56"** + barra al % real.
+VERIFICADO: SONANDO `Playing · 1:23 / 4:56` barra 28% boton ⏸; PAUSADO
+`Pausado · 1:23 / 4:56` boton ▶.
