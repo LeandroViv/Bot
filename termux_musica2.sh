@@ -15,7 +15,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-30-termux50-simpmusic-control"
+VER="v2026-11-30-termux51-simpmusic-default"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -1059,6 +1059,51 @@ _bajar_y_abrir_archivo() {
   kreate_abrir "$_arch" "$CONSULTA"
 }
 
+# ---------- SIMPMUSIC (30/11): el reproductor nuevo ----------
+# Leandro confirmo que `simpmusic://watch?v=<id>` abre y suena.
+# VENTAJA GRANDE: el ID ya viene resuelto por el SERVIDOR (campo `video_id` de
+# la cola). NO hace falta yt-dlp en el celu, ni mpv, ni socket, ni descargar
+# nada: SimpMusic resuelve el audio con la IP del celular.
+reproducir_simpmusic() {
+  CONSULTA="$1"
+  [ -n "${APP:-}" ] || { log "   no hay app de musica (SimpMusic no instalado?)"; return 1; }
+
+  # 1) EL ID QUE YA MANDO EL SERVIDOR (lo normal).
+  VID="${_C_VIDEO_ID:-}"
+  # 2) Si no vino, se resuelve ACA (respaldo; puede tardar).
+  if [ -z "$VID" ]; then
+    log "   sin video_id en la cola: lo resuelvo con el resolver local"
+    VID="$(resolver_id "$CONSULTA")"
+  fi
+  if [ -z "$VID" ]; then
+    log "   no encontre el tema"
+    reportar id 0 "$CONSULTA"
+    return 1
+  fi
+  log "   id: $VID"
+  reportar id 1 "$VID"
+
+  # El esquema propio: inequivoco (no cae en otra app como pasaria con
+  # youtube.com si hay varias instaladas).
+  _url="simpmusic://watch?v=$VID"
+  log "   abriendo $APP con $_url"
+  # SIN `-t` (mimeType): el filtro del manifest no lo declara y el intent se
+  # descarta. `-p` (paquete) alcanza. TODO con timeout: `am` puede colgarse.
+  timeout 12 am start -a android.intent.action.VIEW -d "$_url" -p "$APP" \
+      >/dev/null 2>&1
+  _rc=$?
+  if [ "$_rc" != "0" ]; then
+    log "   am start fallo (rc=$_rc)"
+    reportar abrir 0 "am start rc=$_rc"
+    return 1
+  fi
+  reportar abrir 1 "$VID"
+  # Se guarda para poder reanudar despues de un silencio.
+  printf '%s\n' "$VID" > "$HOME/.vera_ultimo_vid" 2>/dev/null
+  sleep 2
+  return 0
+}
+
 reproducir_riplay_url() {
   CONSULTA="$1"
   [ -n "${APP:-}" ] || { log "   no hay app de musica"; return 1; }
@@ -1359,7 +1404,7 @@ _riplay_sonando() {
 
 iniciar_vigia() {
   # Solo en modo riplay y si hay app. No lanza dos veces.
-  case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|riplaybuscar|strawberry|kreate) ;; *) return 0 ;; esac
+  case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate) ;; *) return 0 ;; esac
   # En modo kreate la app es KREATE, no RiPlay: no exigir $APP.
   if [ "${REPRODUCTOR:-mpv}" != "kreate" ]; then
     [ -n "${APP:-}" ] || return 0
@@ -1404,7 +1449,7 @@ iniciar_vigia() {
       if [ -n "$_ms" ] && [ $(( $(date +%s) - _ms )) -lt 600 ]; then
         if [ "${REPRODUCTOR:-mpv}" = "strawberry" ]; then
           _reanudar_strawberry
-        elif [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
+        elif [ "${REPRODUCTOR:-simpmusic}" = "kreate" ]; then
           # KREATE: se reanuda con la misma cascada (media_session dispatch),
           # pero el chequeo es sobre SU paquete, no el de RiPlay. Sin esto el
           # vigilante miraba `$APP` (RiPlay) y Kreate quedaba pausado para
@@ -1812,7 +1857,7 @@ command -v yt-dlp >/dev/null 2>&1 && reportar ytdlp 1 "ok"   || reportar ytdlp 0
 log "reproductor disponible: $REPRO"
 log "modo elegido: ${REPRODUCTOR:-mpv}"
 # DIAGNOSTICO del modo kreate: decir de una vez que app se va a usar.
-if [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
+if [ "${REPRODUCTOR:-simpmusic}" = "kreate" ]; then
   _pk_diag="$(_kreate_pkg 2>/dev/null)"
   if [ -n "$_pk_diag" ]; then
     log "app para kreate: $_pk_diag"
@@ -1866,7 +1911,7 @@ fi
 log "listo: esperando pedidos (no abro nada hasta que pidas)"
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
 # tambien hay que reanudarlo cuando la PWA tome el micro.
-case "${REPRODUCTOR:-mpv}" in riplay|riplayurl|riplaybuscar|strawberry|kreate) iniciar_vigia ;; esac
+case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate) iniciar_vigia ;; esac
 
 # ---------- bucle ----------
 # FLUJO SIMPLE Y UNICO: la cola manda. Hay UN solo camino:
@@ -1898,7 +1943,7 @@ import json,sys,shlex
 try:
     d=json.load(sys.stdin); p=(d.get('pendientes') or [])
     if p:
-        for k in ('t','consulta','comando'):
+        for k in ('t','consulta','comando','video_id'):
             v=p[0].get(k,'')
             print('_C_%s=%s' % (k.upper(),
                   shlex.quote('' if v is None else str(v))))
@@ -1973,7 +2018,7 @@ while true; do
   RESP="$(curl -s -m 8 "$COLA" 2>/dev/null)"
   if [ -z "$RESP" ]; then sleep 3; continue; fi
 
-  _C_T=""; _C_CONSULTA=""; _C_COMANDO=""
+  _C_T=""; _C_CONSULTA=""; _C_COMANDO=""; _C_VIDEO_ID=""
   _leer_campos
   T="$_C_T"
   [ -z "$T" ] && { sleep 2; continue; }          # cola vacia
@@ -1988,7 +2033,7 @@ while true; do
       log "-> pausa (manual: el vigilante NO reanuda)"
       marcar_pausa_manual
       # MODO mpv: pausa por SOCKET (con keyevent no se pausa un proceso).
-      case "${REPRODUCTOR:-mpv}" in
+      case "${REPRODUCTOR:-simpmusic}" in
         mpv|"")
           if mpv_control pausar; then
             log "   pausado por socket (mpv)"
@@ -2008,7 +2053,7 @@ while true; do
       marcar_play_manual
       # MODO mpv: se reanuda por el SOCKET (los keyevent NO le llegan a un
       # proceso de Termux). Ese era el bug de "reanudar falla".
-      case "${REPRODUCTOR:-mpv}" in
+      case "${REPRODUCTOR:-simpmusic}" in
         mpv|"")
           if mpv_control reanudar; then
             log "   reanudado por socket (mpv)"
@@ -2142,7 +2187,7 @@ print(c.corregir_tema(sys.argv[1]))
       #                    tocas ahi con su propio player. NO abre solo: es una
       #                    lista. Verificado en el codigo de RiPlay (su pagina
       #                    On device consulta MediaStore.Audio.Media).
-      if [ "${REPRODUCTOR:-mpv}" = "kreate" ]; then
+      if [ "${REPRODUCTOR:-simpmusic}" = "kreate" ]; then
         # KREATE: depende de QUE app haya.
         #   Kreate3 (beta)  -> baja el tema, lo indexa y le pasa el ARCHIVO.
         #   Kreate v2/RiPlay-> cliente de YouTube Music: se le pasa el LINK
@@ -2162,7 +2207,11 @@ print(c.corregir_tema(sys.argv[1]))
         marcar_play_manual
         _ok_rep=0
         reproducir_riplay_buscar "$CONSULTA" && _ok_rep=1
-      elif [ "${REPRODUCTOR:-mpv}" = "riplayurl" ]; then
+      elif [ "${REPRODUCTOR:-simpmusic}" = "simpmusic" ]; then
+        marcar_play_manual
+        _ok_rep=0
+        reproducir_simpmusic "$CONSULTA" && _ok_rep=1
+      elif [ "${REPRODUCTOR:-simpmusic}" = "riplayurl" ]; then
         marcar_play_manual
         _ok_rep=0
         reproducir_riplay_url "$CONSULTA" && _ok_rep=1
