@@ -1497,6 +1497,23 @@ se reintenta SIN `-p`.
 arranque con "unbound variable" sin decir donde. Si aparece ese error, buscar
 `$_<digito>` y variables de funcion usadas sin asignar.
 
+### AUTOPLAY CONTINUO CON SIMPMUSIC (30/11)
+Leandro: *"que se fuerce el autoplay continuo como teniamos"*.
+**CAUSA**: el vigilante que reanuda la musica YA existia, pero su condicion de
+arranque no incluia `simpmusic`:
+`case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate)`
+-> con SimpMusic NUNCA arrancaba. **REGLA: al agregar un reproductor nuevo,
+agregarlo a TODAS las listas de modos** (`iniciar_vigia` y el arranque global).
+**ARREGLO**: `simpmusic` en las dos listas + rama en el bucle que manda
+`KEYCODE_MEDIA_PLAY` si no esta sonando + bucle de 1 s (antes 2) + se RESPETA
+la pausa manual (`continue` si `_est_set "pausa"`). La PWA suelta el micro al
+cerrar el turno (antes esperaba 8 s del push-to-talk).
+**VERIFICADO** (simulacion): manda UN PLAY y no insiste -> no pelea.
+**LIMITE**: es REANUDADO automatico, no manos libres. Mientras hablas SimpMusic
+se pausa (audio focus) y vuelve 1 s despues de soltar. Tocar el mic una vez
+sigue siendo necesario sin root.
+**VER**: `v2026-11-30-termux54-autoplay-continuo`.
+
 ## OIDO DEL NAVEGADOR + MUSICA = AUDIO FOCUS (30/11)
 Leandro: *"con oido del navegador se silencia o se pausa"* / *"quiero usar el
 oido del navegador"*.
