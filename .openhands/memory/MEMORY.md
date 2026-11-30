@@ -1477,6 +1477,21 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## PASOS DE TODAS LAS ALTERNATIVAS (30/11)
+Leandro: *"me tira dos alternativas de transporte y los pasos únicamente me
+muestran una"*.
+**CAUSA**: los pasos del panel salian SIEMPRE de `_navPasos` = solo el viaje
+ELEGIDO. Las alternativas estaban en los chips (`.navLin`), pero habia que
+tocarlas de a una para ver sus pasos.
+**ARREGLO**: flag `_navTodas` + boton "📋 Ver los pasos de las N alternativas"
+/ "Ver solo la elegida". En ese modo se listan TODAS: encabezado por viaje
+(linea + min + "(elegida)") y sus pasos debajo. Arranca en ese modo si hay
+mas de una. Tocar un chip sale del modo y enfoca esa (para ver su recorrido).
+**VERIFICADO**: T4 (transbordo) 4 alternativas -> 20 pasos; Prado 7 -> 21.
+**TRAMPA AL PROBAR**: el panel arranca MINIMIZADO (`_navMin=true`), asi que
+`innerText` solo trae el resumen. Para verificar los pasos hay que hacer
+`_navMin=false; _navPintarPanel()` primero.
+
 ## VELOCIDAD: EL "TRAZANDO RECORRIDO" ERA OSRM (30/11)
 Leandro: *"se cuelga en trazando recorrido"* / *"el asunto es que muestre
 rapido con el gtfs"*. **CUATRO causas medidas** (no adivinadas):
