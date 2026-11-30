@@ -1587,3 +1587,19 @@ Leandro: *"tiene que arrancar en silencio"* / *"no pude encontrar el tema"* /
 `gtfs_ba.recorrido` 0,01 s. Si alguna medicion da 20-80 s es porque se llamo a
 `mapas.lineas_directas` / `mapas.recorridos_varias` (version OVERPASS, que el
 servidor YA NO usa).
+
+## "LA VELOCIDAD DE MPV" = YO LO FRENE CON PYTHONS (30/11, `eef4131`)
+Leandro: *"la velocidad mpv decia"* -> mpv TARDABA EN ARRANCAR. No era el
+servidor (ese va a 2,2 s / 0,05 s con GTFS).
+**CAUSA (la arme yo)**: el bucle del celu corre cada 2 s y en CADA vuelta
+lanzaba **6 procesos python**:
+- 3 en `_reportar_posicion` (un `mpv_cmd` = un python POR PROPIEDAD);
+- 3 en `get_campo` (t, consulta, comando).
+En un celular eso come CPU y el bucle se bloquea esperando cada uno.
+**ARREGLO**: `_reportar_posicion` pide las 3 propiedades en **UNA conexion**
+(lector en `$HOME/.vera_pos.py`, creado por `_crear_lector_pos`), y
+`_leer_campos` saca t/consulta/comando en **UN python** (deja `_C_T`,
+`_C_CONSULTA`, `_C_COMANDO`). **6 -> 2 procesos por vuelta**.
+**REGLA**: en el celu, cada `python3 -c` es caro. Juntar TODO en una llamada.
+**TRAMPA**: no anidar heredocs `<<'PY'` dentro de otro `python3 - <<'PY'`:
+rompe el script. El lector se escribe con un archivo aparte.
