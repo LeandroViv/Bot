@@ -15,7 +15,7 @@
 #   bash termux_musica2.sh --parar      (corta la musica)
 #   SERVER=https://... bash termux_musica2.sh
 set -u
-VER="v2026-11-30-termux52-sin-pm"
+VER="v2026-11-30-termux53-fix-unbound"
 SERVER="${SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 COLA="$SERVER/musica"
 
@@ -98,10 +98,13 @@ detectar_app() {
   # esta y se deja que `am start` decida.
   _pkg_existe() {
     # Devuelve 0 si el paquete parece existir. Sin `pm list`.
-    for _q in "cmd package resolve-activity --brief -a android.intent.action.VIEW -d simpmusic://watch?v=x $_1"               "pm path $_1"; do
+    # OJO: el parametro es $1 (NO $_1: con `set -u` eso es "unbound variable").
+    _pk="$1"
+    for _q in "pm path $_pk" \
+              "cmd package resolve-activity --brief -a android.intent.action.VIEW -d simpmusic://watch?v=x $_pk"; do
       _o="$(timeout 8 $_q 2>&1)"
       case "$_o" in
-        *"$_1"*) return 0 ;;            # lo encontro
+        *"$_pk"*) return 0 ;;            # lo encontro
         *"Failure"*|*"Error"*|*"Unknown"*|*"not found"*) ;;  # no dice nada util
       esac
     done
