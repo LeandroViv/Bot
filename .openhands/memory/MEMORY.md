@@ -1477,6 +1477,21 @@ devolvia vacio. Recorrer TODAS las del radio y limitar al final.
 `apitransporte.buenosaires.gob.ar` (client_id/secret gratis, da 401 "Invalid
 Client" sin ellos). `api-transporte` (CON guion) es un formulario HTML, NO la API.
 
+## DOS MOTORES: TRANSPORTE vs PASOS (30/11)
+Leandro: *"en el ejemplo pasos te dan mas alternativas que transporte, por que
+esa diferencia"*.
+**LA DIFERENCIA ERA REAL**: habia DOS motores para lo mismo.
+- `/navegar` (pasos): directas **+ combinaciones** -> 7.
+- `/transporte` (boton 🚏): solo directas -> 2.
+**ARREGLO**: `/transporte` ahora devuelve `viajes` con el MISMO motor
+(`mapas.pasos_viaje`) y un flag `combinacion`. El panel muestra
+"Alternativas (N)". El encabezado dice "N recorridos dibujados (lineas
+directas)" para que no parezca contradecir: el recorrido DIBUJADO es por linea
+directa; la ALTERNATIVA de viaje puede combinar dos.
+**REGLA (ya van 4 veces)**: si hay dos endpoints/paneles que responden lo
+mismo, TIENEN que usar el mismo motor. Revisar `grep -n "pasos_viaje\|lineas_directas"`
+en servidor.py antes de dar algo por terminado.
+
 ## "DECIS QUE ARREGLAS Y ESTA IGUAL" (30/11) — LEER ANTES DE DECIR LISTO
 Leandro: *"por que decis que arreglas y esta igual / desde aeropuerto a museo
 del Prado dos alternativas y pasos muestra una"*.
