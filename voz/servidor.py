@@ -5047,6 +5047,29 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _ee2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ee2)[:200]}))
             return
+        if ruta in ("/musica_manifest.json", "/musica_icono.svg"):
+            # PWA de la app de musica (29/11): para "Agregar a pantalla de
+            # inicio" en Android. El manifest es lo que la vuelve instalable.
+            _nom = ruta.lstrip("/")
+            _tipo = ("application/manifest+json" if _nom.endswith(".json")
+                     else "image/svg+xml")
+            try:
+                with open(os.path.join(AQUI, _nom), "rb") as _fpw:
+                    self._enviar(200, _fpw.read(), _tipo)
+            except OSError as _epw:
+                self._enviar(404, json.dumps({"error": str(_epw)}))
+            return
+        if ruta in ("/musica.html", "/musica_app", "/reproductor"):
+            # APP DE MUSICA (29/11): muestra QUE SUENA (portada + titulo) y la
+            # cola. Pedido de Leandro: *"una app que me muestre foto de lo que
+            # escucho en mpv termux y playlist"*.
+            try:
+                with open(os.path.join(AQUI, "musica.html"), "rb") as _fmu:
+                    self._enviar(200, _fmu.read(),
+                                 "text/html; charset=utf-8")
+            except OSError as _efu:
+                self._enviar(404, json.dumps({"error": str(_efu)}))
+            return
         if ruta in ("/mapa.html", "/mapa"):
             # WEBAPP DEL MAPA: pagina con Leaflet (OpenStreetMap) que dibuja el
             # recorrido REAL. Pedido de Leandro: "que haya webapp que me muestre
@@ -6035,6 +6058,58 @@ class Handler(BaseHTTPRequestHandler):
                                             ensure_ascii=False))
             except Exception as _ee:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ee)[:150]}))
+        elif ruta == "/musica_ahora":
+            # QUE SUENA + LA PLAYLIST, para la app del celular (29/11).
+            # Todo sale de datos REALES: el celu reporta el video_id al
+            # reproducir, la portada es la miniatura publica de YouTube y la
+            # cola es `musica3`. Nada inventado.
+            try:
+                import sys as _sm2
+                _sm2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _ms2
+                _dir2 = os.path.join(BASE_PROYECTO, "voz", "memoria")
+                _rep2 = {}
+                try:
+                    with open(os.path.join(_dir2, "reportes.json"),
+                              encoding="utf-8") as _fh2:
+                        _rep2 = json.load(_fh2)
+                except (OSError, ValueError):
+                    _rep2 = {}
+                _son = _rep2.get("sonando") or {}
+                _vid = ""
+                _tit = ""
+                _det = (_son.get("detalle") or "")
+                if "|" in _det:
+                    _vid, _tit = _det.split("|", 1)
+                elif _det:
+                    _vid = _det
+                # La cola real (pendientes + lo ultimo que sono).
+                _cola = []
+                try:
+                    for _it in _ms2.pendientes():
+                        _cola.append({"titulo": _it.get("titulo")
+                                      or _it.get("consulta") or "",
+                                      "video_id": _it.get("video_id") or "",
+                                      "estado": _it.get("estado") or ""})
+                except Exception:  # noqa: BLE001
+                    _cola = []
+                _r2 = {
+                    "titulo": _tit,
+                    "video_id": _vid,
+                    # Miniatura OFICIAL de YouTube: es una URL publica, no
+                    # necesita clave ni sesion.
+                    "portada": ("https://i.ytimg.com/vi/%s/hqdefault.jpg" % _vid
+                                if _vid else ""),
+                    "portada_hd": ("https://i.ytimg.com/vi/%s/maxresdefault.jpg"
+                                   % _vid if _vid else ""),
+                    "hace_seg": (int(time.time() - _son["t"])
+                                 if _son.get("t") else None),
+                    "playlist": _cola,
+                    "pausa": (_rep2.get("pausa") or {}).get("detalle") or "",
+                }
+                self._enviar(200, json.dumps(_r2, ensure_ascii=False))
+            except Exception as _exc2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc2)[:200]}))
         elif ruta == "/reporte":
             # EL CELU REPORTA QUE PASO. Sin esto hay que adivinar: los errores de
             # `am` y de la app se pierden en el telefono. El script del celu pega

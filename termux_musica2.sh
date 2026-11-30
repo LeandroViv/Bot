@@ -1532,6 +1532,16 @@ bajar_a_publica() {
   return 0
 }
 
+_sonando_guardar() {
+  # Guarda QUE se esta reproduciendo: {video_id, titulo, t}.
+  # Lo lee la app web (via el servidor) para mostrar la portada.
+  _vid="$1"; _tit="${2:-}"
+  printf '{"video_id":"%s","titulo":"%s","t":%s}\n' \
+    "$_vid" "$(printf '%s' "$_tit" | sed 's/"/\\"/g')" "$(date +%s)" \
+    > "$HOME/.vera_sonando.json" 2>/dev/null
+  reportar sonando 1 "$_vid|$_tit"
+}
+
 reproducir_termux() {
   CONSULTA="$1"
   VID="$(resolver_id "$CONSULTA")"
@@ -1542,6 +1552,9 @@ reproducir_termux() {
   fi
   log "   id: $VID"
   reportar id 1 "$VID"
+  # QUE SUENA (29/11): la app del celular necesita SABER el tema para mostrar
+  # la portada. Se guarda el id y el titulo y se reporta al servidor.
+  _sonando_guardar "$VID" "$CONSULTA"
 
   URL_A="$(url_audio "$VID")"
   if [ -z "$URL_A" ]; then
