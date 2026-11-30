@@ -1,36 +1,36 @@
 {
  "reproductor": {
-  "t": 1795969284.2156854,
-  "ok": false,
-  "detalle": "FALTA mpv: pkg install mpv"
+  "t": 1795999848.252647,
+  "ok": true,
+  "detalle": "mpv"
  },
  "ytdlp": {
-  "t": 1795969284.2397614,
-  "ok": false,
-  "detalle": "pip install yt-dlp"
+  "t": 1795999848.9164987,
+  "ok": true,
+  "detalle": "ok"
  },
  "version": {
-  "t": 1795969284.3110294,
+  "t": 1795999849.5417123,
   "ok": true,
-  "detalle": "v2026-11-29-termux44-link-kreate"
+  "detalle": "v2026-11-29-termux45-no-abrir-al-arrancar"
  },
  "id": {
-  "t": 1795963613.8439786,
+  "t": 1796000162.9845421,
   "ok": true,
-  "detalle": "P_Qw4KgqpYI"
+  "detalle": "Denb_dD-5qA"
  },
  "directa": {
-  "t": 1795785497.448961,
+  "t": 1796000173.6726782,
   "ok": true,
-  "detalle": "P_Qw4KgqpYI"
+  "detalle": "Denb_dD-5qA"
  },
  "abrir": {
-  "t": 1795969284.4775434,
-  "ok": false,
-  "detalle": "falta ver_resolver.py"
+  "t": 1796000182.1961584,
+  "ok": true,
+  "detalle": "mpv Denb_dD-5qA"
  },
  "silencio": {
-  "t": 1795912321.5590415,
+  "t": 1796000187.999673,
   "ok": true,
   "detalle": "mpv detenido"
  },
@@ -40,9 +40,9 @@
   "detalle": "The Thrill Is Gone - B.B. King"
  },
  "pausa": {
-  "t": 1795785627.0462997,
+  "t": 1796000823.9494603,
   "ok": true,
-  "detalle": "reanudado (mpv nuevo)"
+  "detalle": "reanudado (mpv socket)"
  },
  "buscar": {
   "t": 1795760947.9634233,
@@ -50,8 +50,13 @@
   "detalle": "thrill is gone gone de bbking"
  },
  "sonando": {
-  "t": 1795999434.3814287,
+  "t": 1796000905.3424835,
   "ok": true,
-  "detalle": "P_Qw4KgqpYI|The Thrill Is Gone - B.B. King"
+  "detalle": "Denb_dD-5qA|B.B. King The Thrill Is Gone"
+ },
+ "posicion": {
+  "t": 1796000925.2688034,
+  "ok": true,
+  "detalle": "83/296/1"
  }
 }

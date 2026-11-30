@@ -1,0 +1,1 @@
+{"t": 1796000834.1098657, "consulta": "__parar__", "titulo": "silencio", "servicio": "mpv", "url": "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/mudo.mp3", "comando": "am start -a android.intent.action.VIEW -d \"https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/mudo.mp3\" -t \"audio/*\" -n org.videolan.vlc/.StartActivity", "estado": "pendiente"}

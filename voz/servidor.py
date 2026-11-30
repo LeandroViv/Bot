@@ -154,6 +154,25 @@ def esperar_confirmacion(video_id, segundos=8, claves=("abrir", "tema")):
     return "sin_dato"
 
 
+# El MP3 de silencio lo sirve ESTE servidor (30 s de silencio real). El celu
+# lo carga con el mismo `am start` que usa para la musica -> mpv lo reemplaza.
+_URL_MUDO = ("https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev"
+             "/mudo.mp3")
+
+
+def _es_pausa(rep):
+    """TRUE solo si el ultimo reporte de "pausa" dice que esta PAUSADO.
+
+    El script del celu usa la MISMA clave ("pausa") para los dos eventos:
+    "pausado (mpv socket)" y "reanudado (mpv socket)". Mirar el texto crudo
+    hacia que la app mostrara "en pausa" mientras sonaba.
+    """
+    _d = (rep.get("detalle") or "").strip().lower()
+    if not _d:
+        return False
+    return _d.startswith("paus")
+
+
 def _silenciar_todo_seguro():
     """Apaga la radio y limpia la musica pendiente. Devuelve (ok, detalle)."""
     detalle = []
@@ -168,20 +187,21 @@ def _silenciar_todo_seguro():
         _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import musica as _mus
         # deja la cola vacia: el celu para lo que este sonando
+        # SILENCIO REAL: se encola `__parar__` y el script del celu carga
+        # `/mudo.mp3` con el MISMO intent de mpv (mpv reemplaza el tema por
+        # silencio).
+        # POR QUE NO `am force-stop` (29/11): desde Termux NUNCA funciona, pide
+        # FORCE_STOP_PACKAGES (permiso de sistema). El comando fallaba en
+        # silencio y la musica SEGUIA -> "comando silencio falla".
         try:
-            # SILENCIO con musica3 + mudo.mp3. Antes usaba musica.py, que
-            # encolaba el TEMA (por eso "silencio" ponia The Thrill).
+            import musica3 as _m3s
+            _m3s.encolar_parar(_URL_MUDO)
+        except Exception as _esil:  # noqa: BLE001
+            print("  [silencio musica3] %r" % (_esil,))
             try:
-                import musica3 as _m3s
-                # El reproductor es RiPlay (no VLC). __APP__ lo reemplaza el
-                # script por el paquete detectado.
-                _m3s.encolar_comando(
-                    'am force-stop __APP__ >/dev/null 2>&1',
-                    consulta="__silencio__")
-            except Exception:  # noqa: BLE001
                 _mus.encolar("silencio")
-        except Exception:  # noqa: BLE001
-            pass
+            except Exception:  # noqa: BLE001
+                pass
         detalle.append("musica")
     except Exception as exc:  # noqa: BLE001
         print("  [silencio musica] %r" % (exc,))
@@ -6058,6 +6078,42 @@ class Handler(BaseHTTPRequestHandler):
                                             ensure_ascii=False))
             except Exception as _ee:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ee)[:150]}))
+        elif ruta == "/musica_control":
+            # CONTROL DIRECTO desde la app (29/11): pausar / seguir / silencio.
+            # POR QUE NO `/texto`: ese camino pasa por el modelo y el comando
+            # "silencio" podia irse al LLM (que contestaba otra cosa) en vez de
+            # ejecutarse. Aca se encola el comando y listo.
+            try:
+                from urllib.parse import urlparse as _upc, parse_qs as _pqc
+                _qc = _pqc(_upc(self.path).query)
+                _acc = (_qc.get("accion") or [""])[0].strip().lower()
+                import sys as _smc
+                _smc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _msc
+                _hecho = ""
+                if _acc in ("silencio", "parar", "stop"):
+                    _ok, _det = _silenciar_todo_seguro()
+                    _msc.encolar_parar(_URL_MUDO)
+                    _hecho = "silencio (%s)" % _det
+                elif _acc in ("pausa", "pausar"):
+                    # El script del celu mira `consulta == "__pausa__"` (no el
+                    # comando): es la MISMA via que usa la voz.
+                    _msc.encolar_comando("", consulta="__pausa__")
+                    _hecho = "pausa"
+                elif _acc in ("seguir", "reanudar", "play"):
+                    _msc.encolar_comando("", consulta="__reanudar__")
+                    _hecho = "seguir"
+                elif _acc in ("siguiente", "next"):
+                    _msc.encolar_comando("", consulta="__reanudar__")
+                    _hecho = "siguiente (reanuda la cola)"
+                else:
+                    self._enviar(400, json.dumps(
+                        {"error": "accion invalida: " + _acc}))
+                    return
+                self._enviar(200, json.dumps({"ok": True, "hecho": _hecho},
+                                             ensure_ascii=False))
+            except Exception as _excc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_excc)[:200]}))
         elif ruta == "/musica_ahora":
             # QUE SUENA + LA PLAYLIST, para la app del celular (29/11).
             # Todo sale de datos REALES: el celu reporta el video_id al
@@ -6076,6 +6132,17 @@ class Handler(BaseHTTPRequestHandler):
                 except (OSError, ValueError):
                     _rep2 = {}
                 _son = _rep2.get("sonando") or {}
+                # "<pos>/<dur>/<pausa>" que reporta el celu.
+                _pos = [None, None, False]
+                _detp = (_rep2.get("posicion") or {}).get("detalle") or ""
+                if "/" in _detp:
+                    _pp = _detp.split("/")
+                    try:
+                        _pos[0] = int(float(_pp[0]))
+                        _pos[1] = int(float(_pp[1])) if len(_pp) > 1 else None
+                        _pos[2] = (len(_pp) > 2 and _pp[2].strip() == "1")
+                    except (ValueError, IndexError):
+                        pass
                 _vid = ""
                 _tit = ""
                 _det = (_son.get("detalle") or "")
@@ -6104,9 +6171,30 @@ class Handler(BaseHTTPRequestHandler):
                                    % _vid if _vid else ""),
                     "hace_seg": (int(time.time() - _son["t"])
                                  if _son.get("t") else None),
+                    # POSICION REAL del tema (29/11): el celu reporta
+                    # "<pos>/<dur>/<pausa>" cada 5 s preguntandole a mpv.
+                    "pos": _pos[0], "dur": _pos[1], "pausado_mpv": _pos[2],
                     "playlist": _cola,
-                    "pausa": (_rep2.get("pausa") or {}).get("detalle") or "",
+                    # PAUSA = ESTADO, no el ultimo evento (29/11).
+                    # El celu reporta bajo la clave "pausa" TANTO "pausado..."
+                    # COMO "reanudado...". La app leia ese texto crudo y decia
+                    # "en pausa" aunque estuviera sonando. Se interpreta:
+                    # solo es pausa si el detalle EMPIEZA con "paus".
+                    "pausa": _es_pausa(_rep2.get("pausa") or {}),
                 }
+                # SI CAMBIO EL TEMA, la pausa vieja NO aplica (29/11): el
+                # reporte de "pausa" puede ser de hace 20 minutos. Se compara
+                # el timestamp: si el tema empezo DESPUES del ultimo reporte de
+                # pausa, esta sonando.
+                _t_pausa = (_rep2.get("pausa") or {}).get("t") or 0
+                _t_son = (_rep2.get("sonando") or {}).get("t") or 0
+                if _r2["pausa"] and _t_son > _t_pausa:
+                    _r2["pausa"] = False
+                # Si mpv mismo dice que esta pausado, esa es la verdad (es la
+                # consulta MAS FRESCA: cada 5 s).
+                _t_pos = (_rep2.get("posicion") or {}).get("t") or 0
+                if _t_pos > max(_t_pausa, _t_son):
+                    _r2["pausa"] = bool(_pos[2])
                 self._enviar(200, json.dumps(_r2, ensure_ascii=False))
             except Exception as _exc2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_exc2)[:200]}))

@@ -1837,11 +1837,35 @@ marcar_hecho() {
 # telefono corra ESTE codigo y no una copia vieja.
 reportar version 1 "$VER"
 
+# POSICION DEL TEMA (29/11): cada 5 s se le pregunta a mpv por socket en que
+# minuto va y cuanto dura, y se reporta. Asi la app puede mostrar "Playing ·
+# 1:23 / 4:56" en vez de solo el titulo.
+_ULT_POS_T=0
+_reportar_posicion() {
+  [ -S "$MPV_SOCK" ] || return 0
+  _ahora=$(date +%s)
+  [ $(( _ahora - _ULT_POS_T )) -lt 5 ] && return 0
+  _ULT_POS_T="$_ahora"
+  _pos=$(mpv_cmd '["get_property","time-pos"]' 2>/dev/null \
+         | sed -n 's/.*"data":\([0-9.]*\).*/\1/p')
+  _dur=$(mpv_cmd '["get_property","duration"]' 2>/dev/null \
+         | sed -n 's/.*"data":\([0-9.]*\).*/\1/p')
+  _pau=$(mpv_cmd '["get_property","pause"]' 2>/dev/null \
+         | grep -o '"data":true')
+  [ -z "$_pos" ] && return 0
+  _ip=$(printf '%.0f' "$_pos")
+  _id=$(printf '%.0f' "${_dur:-0}")
+  _es="${_pau:+1}"
+  reportar posicion 1 "${_ip}/${_id}/${_es:-0}"
+}
+
 while true; do
   # Si murio mpv (se corto el tema o lo mataron), lo damos por terminado.
   if [ -n "$REPRO_PID" ] && ! kill -0 "$REPRO_PID" 2>/dev/null; then
     REPRO_PID=""
   fi
+  # Mientras suena algo, se reporta la posicion (barra de progreso de la app).
+  [ -n "$REPRO_PID" ] && _reportar_posicion
 
   RESP="$(curl -s -m 8 "$COLA" 2>/dev/null)"
   if [ -z "$RESP" ]; then sleep 3; continue; fi
