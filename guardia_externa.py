@@ -179,7 +179,7 @@ def main():
     # DESTRUIR LOS ANTERIORES: sandboxes PAUSED o MISSING creados ANTES del de
     # Vera. Los RUNNING no se tocan (pueden ser otra conversacion en uso) y los
     # mas nuevos tampoco (pueden ser un reciclado en curso).
-    matar = os.environ.get("MATAR_SOBRANTES", "1") == "1"
+    matar = os.environ.get("MATAR_SOBRANTES", "0") == "1"
     nacimiento = sb.get("created_at") or ""
     for x in items:
         if not matar or x.get("id") == sid:
