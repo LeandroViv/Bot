@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+_otros/
+Bot/
+ollama2/
+apk/*.apk
+token.txt
+agente.key
+.env
+.env.*
+token.txt
+agenda/agente.key
+voz/simpmusic-noduck.apk
+voz/vera.apk
+apk/build/
+voz/kreate-noduck.apk
+
+# corridas de MiroFish (se regeneran; pueden crecer mucho)
+tgbot/memoria/mirofish/

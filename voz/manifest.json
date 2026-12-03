@@ -1,0 +1,17 @@
+
+{
+  "name": "Vera - llamada de voz",
+  "short_name": "Vera",
+  "description": "Charla por voz con Vera (asistente argentina)",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d12",
+  "theme_color": "#f6b73c",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "/icono.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

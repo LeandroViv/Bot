@@ -1,0 +1,32 @@
+
+services:
+  # Servidor de musica. Suena por aca (el celu manda los temas y los sube).
+  music-assistant:
+    # 2.11 es la primera version con catalogo comunitario / Marketplace.
+    image: ghcr.io/music-assistant/server:beta
+    container_name: music-assistant
+    restart: unless-stopped
+    ports:
+      - "8095:8095"
+    environment:
+      - TZ=America/Argentina/Buenos_Aires
+      # Modo dev: permite cargar el provider de ./provider.
+      # Hace falta porque el riplay 0.2.0 del catalogo NO trae setup_flow.py y
+      # Music Assistant 2.11 solo agrega providers por el setup flow.
+      - PYTHONDEVMODE=1
+      - LOG_LEVEL=DEBUG
+    volumes:
+      - ./data:/data
+      - ./provider:/providers:ro
+      # La biblioteca: aca caen los temas que sube el celu.
+      - ./musica:/media
+    command: ["--dev-providers-dir", "/providers"]
+
+  # Genera los "proof of origin" tokens de YouTube. ytmusic los necesita para
+  # hablar con YouTube; sin esto el provider ni arranca.
+  potoken:
+    image: brainicism/bgutil-ytdlp-pot-provider:2.0.2-deno
+    container_name: potoken
+    restart: unless-stopped
+    # Comparte la red del host: el provider de MA lo busca en 127.0.0.1:4416.
+    network_mode: host

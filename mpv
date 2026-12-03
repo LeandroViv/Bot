@@ -1,0 +1,5 @@
+
+#!/bin/bash
+# mpv falso: duerme como si reprodujera
+echo "mpv arrancado con: ${@: -1}" > "$HOME/fake_mpv.log"
+sleep 300

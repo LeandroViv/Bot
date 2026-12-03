@@ -1,0 +1,84 @@
+
+name: Vera keeper (mantener vivo el sandbox)
+
+# RED DE SEGURIDAD EXTERNA del bot de voz de Leandro.
+#
+# POR QUE EXISTE: el "latido" interno (latido.sh) mantiene el sandbox vivo
+# mientras el proceso vive. Pero si el sandbox SE RECICLA igual, el latido muere
+# con el y nadie lo levanta. Este workflow corre en GitHub (afuera del sandbox):
+#   1. Busca el sandbox RUNNING por la API (saca agent-server + session key:
+#      OJO, los dos ROTAN en cada reciclado, por eso se sacan de la API).
+#   2. Corre `arrancar.sh` por el agent-server -> levanta TODO (y el latido).
+#   3. Si el sandbox esta RUNNING, correr bash TAMBIEN resetea el idle.
+#
+# NO gasta cuota: no crea sandboxes (solo consulta la API y corre bash adentro).
+#
+# CONFIGURACION (una vez):
+#   Repo -> Settings -> Secrets and variables -> Actions -> New repository secret
+#     Nombre: OPENHANDS_API_KEY   Valor: (tu API key de OpenHands)
+#
+# Si NO hay ningun sandbox RUNNING (se perdio del todo), avisa en el log.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # cada 10 min (GitHub puede atrasarlo con carga)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: vera-keeper
+  cancel-in-progress: false
+
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Despertar / levantar el stack de Vera
+        env:
+          KEY: ${{ secrets.OPENHANDS_API_KEY }}
+        run: |
+          set -eu
+          API="https://app.all-hands.dev/api/v1"
+
+          echo "Buscando el sandbox RUNNING..."
+          curl -s -m 30 -H "Authorization: Bearer $KEY" \
+            "$API/sandboxes/search?limit=100" -o /tmp/sb.json
+
+          INFO=$(python3 -c '
+          import json
+          d = json.load(open("/tmp/sb.json")).get("items", [])
+          r = [s for s in d if s.get("status") == "RUNNING"]
+          if not r:
+              print("")
+          else:
+              s = r[0]
+              u = {x.get("name"): x.get("url") for x in (s.get("exposed_urls") or [])}
+              print("|".join([s["id"], u.get("AGENT_SERVER") or "",
+                              s.get("session_api_key") or ""]))
+          ')
+
+          if [ -z "$INFO" ]; then
+            echo "::warning::No hay ningun sandbox RUNNING (se reciclo o se perdio)."
+            exit 0
+          fi
+
+          IFS="|" read -r SID AGENT SKEY <<EOF
+          $INFO
+          EOF
+          echo "sandbox: $SID"
+          echo "agent-server: $AGENT"
+          if [ -z "$AGENT" ] || [ -z "$SKEY" ]; then
+            echo "::error::No pude sacar agent-server o session key."
+            exit 1
+          fi
+
+          echo "Levantando el stack (y el latido) por el agent-server..."
+          curl -s -m 120 -X POST "$AGENT/api/bash/execute_bash_command" \
+            -H "X-Session-API-Key: $SKEY" \
+            -H "Content-Type: application/json" \
+            -d '{"command":"bash /workspace/arrancar.sh >/dev/null 2>&1; pgrep -c latido.sh","timeout":180}' \
+            -o /tmp/out.json -w 'bash -> %{http_code}\n' || true
+          head -c 400 /tmp/out.json || true
+          echo "Listo."

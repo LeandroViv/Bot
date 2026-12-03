@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Vera · Música</title>
+<style>
+:root{
+  --fondo:#0e1014; --carta:#171b22; --carta2:#1e242e;
+  --texto:#eef1f6; --tenue:#8b93a1; --acento:#cfb755; --ok:#7ee787;
+  --radio:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:var(--fondo);color:var(--texto);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex;flex-direction:column;align-items:center;
+  padding:calc(14px + env(safe-area-inset-top)) 16px
+          calc(14px + env(safe-area-inset-bottom));
+  gap:16px;overflow-x:hidden;
+}
+/* FONDO DIFUSO con la propia portada: da el efecto de "reproductor". */
+#fondo{
+  position:fixed;inset:-40px;z-index:-1;background-size:cover;
+  background-position:center;filter:blur(60px) saturate(1.5) brightness(.45);
+  transform:scale(1.2);transition:background-image .5s;opacity:0;
+}
+#fondo.on{opacity:1}
+
+header{width:100%;max-width:520px;display:flex;align-items:center;gap:10px}
+header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px;flex:1}
+#punto{width:8px;height:8px;border-radius:50%;background:#444;transition:.3s}
+#punto.vivo{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+
+#portada{
+  width:min(78vw,320px);aspect-ratio:1/1;border-radius:22px;
+  background:var(--carta) center/cover no-repeat;
+  box-shadow:0 18px 50px rgba(0,0,0,.65);position:relative;overflow:hidden;
+  display:grid;place-items:center;
+}
+#portada .nota{font-size:64px;opacity:.18}
+#portada img{width:100%;height:100%;object-fit:cover;display:none}
+#portada img.on{display:block}
+
+#info{width:100%;max-width:520px;text-align:center}
+#titulo{font-size:19px;font-weight:700;margin:0 0 4px;
+        display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+        overflow:hidden;line-height:1.25}
+#sub{font-size:13px;color:var(--tenue);margin:0}
+
+#barraProg{width:100%;max-width:520px;height:4px;border-radius:3px;
+           background:#2a303b;overflow:hidden}
+#barraProg i{display:block;height:100%;width:0;background:var(--acento);
+             transition:width .9s linear}
+
+#controles{display:flex;align-items:center;justify-content:center;gap:14px;
+           width:100%;max-width:520px}
+.boton{
+  border:0;background:var(--carta2);color:var(--texto);border-radius:50%;
+  width:52px;height:52px;font-size:20px;display:grid;place-items:center;
+  cursor:pointer;transition:transform .12s,background .2s;
+}
+.boton:active{transform:scale(.92)}
+.boton.grande{width:70px;height:70px;font-size:26px;background:var(--acento);
+              color:#141414}
+.boton:disabled{opacity:.35}
+
+#cola{width:100%;max-width:520px;background:var(--carta);border-radius:var(--radio);
+      padding:6px;max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#cola h2{font-size:12px;color:var(--tenue);margin:8px 10px 6px;
+         text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+.fila{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;
+      cursor:pointer}
+.fila:active{background:var(--carta2)}
+.fila .mini{width:40px;height:40px;border-radius:8px;background:#2a303b;
+            object-fit:cover;flex:none}
+.fila .txt{flex:1;min-width:0}
+.fila .txt b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;
+             overflow:hidden;text-overflow:ellipsis}
+.fila .txt span{font-size:11.5px;color:var(--tenue)}
+.fila.sonando{background:#1f2a1c}
+.fila.sonando .txt b{color:var(--ok)}
+#vacio{color:var(--tenue);font-size:13px;text-align:center;padding:16px}
+
+footer{font-size:11px;color:#5d6572;text-align:center;max-width:520px}
+footer a{color:var(--tenue)}
+</style>
+</head>
+<body>
+<div id="fondo"></div>
+
+<header>
+  <span id="punto"></span>
+  <h1>Vera · Música</h1>
+  <button class="boton" id="refrescar" style="width:38px;height:38px;font-size:15px"
+          title="Actualizar">⟳</button>
+</header>
+
+<div id="portada">
+  <span class="nota">♪</span>
+  <img id="img" alt="Portada del tema">
+</div>
+
+<div id="info">
+  <h2 id="titulo">Sin nada sonando</h2>
+  <p id="sub">Poné un tema con Vera y aparece acá</p>
+</div>
+
+<div id="barraProg"><i></i></div>
+
+<div id="controles">
+  <button class="boton" id="silencio" title="Silencio">⏹</button>
+  <button class="boton grande" id="pausa" title="Pausa / seguir" disabled>⏸</button>
+  <button class="boton" id="siguiente" title="Siguiente">⏭</button>
+</div>
+
+<div id="cola">
+  <h2>Cola</h2>
+  <div id="lista"><div id="vacio">Todavía no pediste nada.</div></div>
+</div>
+
+<footer>
+  Los datos salen del teléfono (Termux/mpv) y la portada de YouTube.
+  <br><a href="/musica_ahora" target="_blank">ver los datos crudos</a>
+</footer>
+
+<script>
+// ===== ESTADO =====
+// La app NO inventa nada: pide /musica_ahora y dibuja lo que hay.
+// Se refresca sola cada 3 s (es lo que tarda el celu en reportar).
+let _ultimo = "";
+
+function $(id){ return document.getElementById(id); }
+
+function fmt(seg){
+  if(seg == null) return "";
+  if(seg < 60) return "hace instantes";
+  const m = Math.floor(seg/60);
+  if(m < 60) return "hace " + m + " min";
+  const h = Math.floor(m/60);
+  return "hace " + h + " h";
+}
+
+function pintar(d){
+  const vivo = !!(d.titulo || d.video_id);
+  $("punto").className = vivo ? "vivo" : "";
+
+  // PORTADA: primero la HD, si no existe caemos a la normal.
+  const img = $("img");
+  if(d.portada){
+    if(img.dataset.vid !== d.video_id){
+      img.dataset.vid = d.video_id || "";
+      img.classList.remove("on");
+      img.onerror = () => {
+        // maxresdefault no existe para todos los videos -> hqdefault.
+        if(img.src !== d.portada){
+          img.src = d.portada;
+        } else {
+          img.classList.remove("on");
+        }
+      };
+      img.src = d.portada_hd || d.portada;
+    }
+    const f = $("fondo");
+    f.style.backgroundImage = "url('" + (d.portada || "") + "')";
+    f.className = "on";
+  } else {
+    img.classList.remove("on");
+    img.dataset.vid = "";
+    $("fondo").className = "";
+  }
+
+  $("titulo").textContent = d.titulo || "Sin nada sonando";
+  $("sub").textContent = d.titulo
+    ? (d.pausa ? "en pausa · " + fmt(d.hace_seg) : fmt(d.hace_seg))
+    : "Poné un tema con Vera y aparece acá";
+
+  // COLA: el tema que suena primero, marcado.
+  const lista = $("lista");
+  const pl = d.playlist || [];
+  if(!pl.length && !d.titulo){
+    lista.innerHTML = '<div id="vacio">Todavía no pediste nada.</div>';
+    return;
+  }
+  let html = "";
+  if(d.titulo){
+    html += fila({titulo: d.titulo, video_id: d.video_id}, true);
+  }
+  pl.forEach((x, i) => { html += fila(x, false, i); });
+  lista.innerHTML = html;
+  // Tocar una fila la vuelve a pedir (manda el pedido a la voz).
+  lista.querySelectorAll(".fila").forEach(f => {
+    f.onclick = async () => {
+      const t = f.dataset.titulo;
+      if(!t) return;
+      f.style.opacity = ".5";
+      try { await fetch("/texto", {method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({texto: "poneme " + t})}); } catch(e){}
+      setTimeout(actualizar, 1200);
+    };
+  });
+}
+
+function fila(x, sonando, i){
+  const vid = x.video_id || "";
+  const mini = vid ? ("https://i.ytimg.com/vi/" + vid + "/default.jpg") : "";
+  const num = sonando ? "▶" : (i + 1);
+  return '<div class="fila' + (sonando ? ' sonando' : '') + '"' +
+    ' data-titulo="' + esc(x.titulo || "") + '">' +
+    (mini ? '<img class="mini" src="' + mini + '" alt="">'
+          : '<div class="mini" style="display:grid;place-items:center;' +
+            'color:#5d6572;font-size:12px">' + num + '</div>') +
+    '<div class="txt"><b>' + esc(x.titulo || "(sin título)") + '</b>' +
+    '<span>' + (sonando ? "sonando ahora" :
+      (x.estado === "pendiente" ? "en cola" : (x.estado || ""))) + '</span></div>' +
+    '</div>';
+}
+
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+                  .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+async function actualizar(){
+  try{
+    const r = await fetch("/musica_ahora", {cache:"no-store"});
+    const d = await r.json();
+    pintar(d);
+    const firma = JSON.stringify([d.titulo, d.video_id,
+                                  (d.playlist||[]).length, d.pausa]);
+    _ultimo = firma;
+    $("pausa").disabled = !d.titulo;
+    $("pausa").textContent = d.pausa ? "▶" : "⏸";
+  }catch(e){
+    $("sub").textContent = "no puedo hablar con el servidor";
+    $("punto").className = "";
+  }
+}
+
+// ===== CONTROLES =====
+// Pausa/silencio/siguiente van por la VOZ (es la unica puerta al celular):
+// se manda un pedido de texto y el script del celu lo ejecuta.
+async function pedir(texto){
+  try{
+    await fetch("/texto", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({texto: texto})});
+  }catch(e){}
+  setTimeout(actualizar, 1200);
+}
+$("pausa").onclick = () => pedir($("pausa").textContent === "▶" ? "segui la musica" : "pausa la musica");
+$("silencio").onclick = () => pedir("silencio");
+$("siguiente").onclick = () => pedir("siguiente tema");
+$("refrescar").onclick = actualizar;
+
+// La imagen de la portada: cuando carga bien, se muestra.
+$("img").addEventListener("load", () => $("img").classList.add("on"));
+
+// Refresco: cada 3 s si la pestaña esta visible.
+setInterval(() => { if(!document.hidden) actualizar(); }, 3000);
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden) actualizar();
+});
+actualizar();
+</script>
+</body>
+</html>
