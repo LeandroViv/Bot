@@ -1126,9 +1126,13 @@ reproducir_levyra() {  # reproducir_levyra <consulta>
   for pkg in $LEVYRA_PKGS; do
     # 1) LA BUENA: que Levyra BUSQUE y reproduzca (sale "Cancion" + autoplay).
     log "   levyra: MEDIA_PLAY_FROM_SEARCH \"$CONSULTA\" ($pkg)"
+    # `--ez levyra.autoplay true`: la APK parcheada arranca sola la primera
+    # cancion (sin autoplay se queda en el dialogo esperando "Play").
+    # `--es query` es SearchManager.QUERY; el parche lo lee de ahi.
     timeout 12 am start --user 0 \
       -a android.media.action.MEDIA_PLAY_FROM_SEARCH \
       --es query "$CONSULTA" \
+      --ez levyra.autoplay true \
       --es android.intent.extra.focus "v:music" \
       -p "$pkg" >/dev/null 2>&1
     sleep 3
