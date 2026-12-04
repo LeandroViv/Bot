@@ -72,7 +72,7 @@ def eventos(cid):
             f"?limit=100&page_id={salto}&sort_order=TIMESTAMP"
         )["items"]
 
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         tandas = list(pool.map(traer, saltos))
     salida = [e for tanda in tandas for e in tanda]
     salida.sort(key=lambda e: e.get("timestamp") or "")

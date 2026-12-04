@@ -1,6 +1,7 @@
 #!/bin/bash
 # Vigilante: revisa que todo este arriba y levanta lo que falte.
 # Pensado para correr en loop (o por cron). Idempotente.
+AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG=/tmp/vigilante.log
 echo "=== $(date) ===" >> "$LOG"
 
@@ -63,6 +64,25 @@ fi
 # hablo, se perdia el trabajo. El disco no es el problema (16 GB libres); si
 # algun dia hace falta, se archiva (tools/traer_charlas.py) en vez de borrar.
 # bash /workspace/podar_charlas.sh 1500 >> "$LOG" 2>&1
+
+# RESPALDO AUTOMATICO: si el proceso se murio (reciclado, crash), se relanza.
+# Sin esto el respaldo dependia de que nadie lo matara.
+if ! pgrep -f "[r]espaldo.sh" >/dev/null; then
+  echo "levanto respaldo" >> "$LOG"
+  ( setsid bash "$AQUI/respaldo.sh" >> "$AQUI/respaldo.log" 2>&1 < /dev/null & )
+fi
+
+# ARCHIVO DE CHARLAS: baja las conversaciones a charlas/ para no depender de
+# la nube. NO borra nada (lo contrario de podar_charlas). Es incremental
+# (--solo-faltantes): si ya esta, no la vuelve a bajar. El log va al proyecto y
+# no a /tmp, que el reciclado se lleva.
+if ! pgrep -f "[t]raer_charlas.py" >/dev/null; then
+  if [ -n "${OPENHANDS_API_KEY:-}" ] || [ -f /workspace/.env.voz ]; then
+    ( cd "$AQUI" && set -a && . /workspace/.env.voz 2>/dev/null; set +a; \
+      setsid python3 tools/traer_charlas.py --solo-faltantes \
+        >> "$AQUI/charlas.log" 2>&1 < /dev/null & )
+  fi
+fi
 
 # AUTO-MEJORA (solo REPORTE): los goldfish leen los logs y dejan las propuestas.
 # NO aplica nada solo (el usuario decide con /automejora aplicar).
