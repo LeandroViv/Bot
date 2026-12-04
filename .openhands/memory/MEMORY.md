@@ -1,5 +1,24 @@
 # MEMORY — bot de voz "Vera" (proyecto de Leandro)
 
+## RESPALDO (04/12): lo que NO hay que volver a romper
+- **El proyecto vivo es `46f8fa06...`** (original completo). `e2f10438...` es la
+  reconstruccion del 30/11 y es PEOR, pero tiene los modulos del 03/12
+  (`politica.py`, `convocar.py`, `conducta.py`, `cuantica.py`, `mirofish/`,
+  `voz/mirofish.html`) que al vivo le faltan.
+- **Las charlas se "borraban" por `podar_charlas.sh`**: `vigilante.sh` lo corria
+  cada 5 min y hacia `rm` de los eventos viejos. DESACTIVADO (linea comentada);
+  el script ahora exige `--si`. Los eventos SON la charla.
+- **`guardar_github.sh` ya NO usa `--force`** (borraba el historial en cada
+  push), **fusiona** (parte del arbol de la rama y encima el disco) y **resucita
+  borrados** desde `${commit_que_borro}^`. Ver `.openhands/memory/2026-12-04.md`.
+- **Token**: el `GITHUB_TOKEN` del entorno es `ghu_` = SOLO LECTURA. El que
+  escribe es `GH_TOKEN` (`ghp_`) en `/workspace/.env.voz`.
+- El helper de credenciales GLOBAL de OpenHands pisa el token de la URL: en el
+  repo temporal hay que hacer `git config --local credential.helper ""`.
+- Red de seguridad: `.github/workflows/respaldo.yml` (GitHub, cada 6 h, sin
+  OpenHands). Si no hay sandbox vivo, avisa y NO toca el repo.
+- `tools/traer_charlas.py` archiva las conversaciones a `charlas/` (nunca borra).
+
 ## SANDBOX ACTUAL (el de aswrhciktrzuaris MURIO)
 - Runtime **`cggskukbpfpfmajs`**, repo en **`/workspace/project/46f8fa06c9da45968718351458471c11`**
   (NO en `/workspace`; solo hay symlinks de agenda/tgbot/voz).

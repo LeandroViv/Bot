@@ -167,9 +167,13 @@ def main():
     salida = (data.get("stdout") if isinstance(data, dict) else "") or ""
     log(f"guardia (http {code}): {salida.strip()[:300]}")
 
-    # DESTRUIR SOBRANTES: cualquier sandbox que no sea el de Vera y este
-    # PAUSED o MISSING. Los RUNNING de otras conversaciones no se tocan.
-    matar = os.environ.get("MATAR_SOBRANTES", "1") == "1"
+    # DESTRUIR SOBRANTES: apagado por defecto (04/12).
+    # Estaba en "1": cada corrida del guardian (cada 10 min en GitHub Actions)
+    # borraba los sandboxes PAUSED/MISSING. Un sandbox pausado NO es basura:
+    # adentro esta el /workspace del proyecto. Borrarlo es perder el trabajo, y
+    # asi se perdieron los sandboxes con todo el laburo. Para borrar hay que
+    # pedirlo a mano: MATAR_SOBRANTES=1.
+    matar = os.environ.get("MATAR_SOBRANTES", "0") == "1"
     for x in items:
         if not matar or x.get("id") == sid:
             continue
