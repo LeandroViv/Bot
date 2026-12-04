@@ -2502,12 +2502,71 @@ async function _mapaChequear(){
 }
 setInterval(_mapaChequear, 3000);
 
+
+// ===== VIGILANTE DE MUSICA EN LA PWA (30/11) =====
+// Leandro: *"lo mismo con el oido del navegador se silencia, ponele el
+// vigilante"*.
+// POR QUE ACÁ Y NO SOLO EN EL CELU: el oido del NAVEGADOR abre el microfono de
+// forma intermitente (Chrome cierra el SR y hay que reabrirlo). Cada apertura
+// le saca el audio focus a SimpMusic y la deja pausada. El vigilante del celu
+// mira cada 1 s, pero si el micro se reabre antes, la vuelve a pausar.
+// ESTE vigilante corre DENTRO de la PWA: mientras el micro esta CERRADO (o sea
+// entre rearmes), manda MEDIA_PLAY por la MediaSession del sistema. Asi la
+// musica se reanuda en el hueco, sin depender del celu.
+let _vigMusicaOn = false, _vigMusicaTimer = null, _ultimoPlay = 0;
+
+function _vigMusicaArrancar(){
+  if(_vigMusicaTimer) return;
+  _vigMusicaTimer = setInterval(()=>{
+    try{
+      // Solo si hay un tema puesto y NO estamos escuchando en este instante.
+      // (Si el micro esta abierto, mandar play le sacaria el audio al micro y
+      // te dejaria sin poder hablar.)
+      if(!_hayMusicaPendiente()) return;
+      if(activoRec) return;                 // micro abierto: no tocar nada
+      const ahora = Date.now();
+      if(ahora - _ultimoPlay < 900) return; // no spamear
+      _ultimoPlay = ahora;
+      _mediPlay();
+    }catch(e){}
+  }, 900);
+  log("vigilante de musica: activo (PWA)");
+}
+
+function _hayMusicaPendiente(){
+  // Hay tema si el servidor tiene uno pendiente o si ya sonaba algo.
+  try{
+    if(_auUrl || ytUltimoId) return true;
+    if(window._ultimoTemaPedido && Date.now()-window._ultimoTemaPedido < 600000) return true;
+  }catch(e){}
+  return false;
+}
+
+function _mediPlay(){
+  // Tres vias, de la mas "oficial" a la mas cruda. La MediaSession del sistema
+  // le llega a SimpMusic (declara MediaButtonReceiver en su manifest).
+  try{
+    if(navigator.mediaSession && navigator.mediaSession.playbackState === "paused"){
+      navigator.mediaSession.playbackState = "playing";
+    }
+  }catch(e){}
+  // La PWA tambien tiene su propio <audio>: si es el que suena, se reanuda ahi.
+  try{
+    if(auTema && auTema.paused && _auUrl && !auTema.ended) auTema.play().catch(()=>{});
+  }catch(e){}
+}
+
+function _vigMusicaParar(){
+  if(_vigMusicaTimer){ clearInterval(_vigMusicaTimer); _vigMusicaTimer = null; }
+}
+
 // VIGIA DE MUSICA (30/11): cada 2 s mira si hay musica sonando. Si EMPEZO, se
 // suelta el microfono (Android pausa la musica si el micro esta tomado); si
 // PARO, se restaura el manos-libres. Leandro: *"con oido del navegador se
 // silencia o se pausa"*.
 setInterval(()=>{ try{ _musicaCambio(); }catch(e){} }, 2000);
 try{ _musicaCambio(); }catch(e){}
+try{ _vigMusicaArrancar(); }catch(e){}
 
 // REPORTAR LA UBICACION AL SERVIDOR: asi "llevame a X" por VOZ sabe de donde
 // salir, sin tener que tocar el mapa. Se manda al abrir y cada 2 minutos.

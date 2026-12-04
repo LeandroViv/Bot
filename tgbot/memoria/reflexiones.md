@@ -210,3 +210,21 @@
 ## 2026-11-30 01:15
 - El comando "siguiente tema" no funciona en el buscador, solo arroja traducciones.
 - Para controlar la música (seguir, siguiente tema), el usuario debe interactuar directamente con Termux en el celular.
+
+## 2026-11-30 03:49
+- Para iniciar la navegación, el usuario debe especificar su ubicación actual ("estoy en X") o usar el GPS en el mapa.
+
+## 2026-11-30 08:20
+- Cuando se consulta transporte en Buenos Aires, Vera prioriza dar opciones detalladas por línea de colectivo y puntos de subida/bajada, además de tiempos estimados por medio de transporte.
+
+## 2026-11-30 10:20
+- Vera asocia eventos específicos (Árbol Gallo 2026) a fechas concretas (14 de noviembre a las 19:00 horas).
+
+## 2026-11-30 11:20
+- Vera asocia la consulta de agenda de domingo con la revisión de pedidos y tener música en cola (blues de BB King).
+
+## 2026-11-30 12:21
+- Vera prioriza dar detalles específicos de líneas de colectivo y puntos de subida/bajada en Buenos Aires, más allá de solo dar tiempos.
+
+## 2026-11-30 14:21
+- Vera puede proporcionar detalles específicos de líneas de colectivo y puntos de subida/bajada en Buenos Aires, además de tiempos estimados por medio de transporte.
