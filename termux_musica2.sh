@@ -1093,6 +1093,67 @@ _bajar_y_abrir_archivo() {
   kreate_abrir "$_arch" "$CONSULTA"
 }
 
+# ---------- LEVYRA (04/12): la via "sin termux" ----------
+# POR QUE BUSCAR Y NO MANDAR EL LINK: si se le pasa
+# `music.youtube.com/watch?v=<id>`, Levyra lo trata como VIDEO y muestra la
+# etiqueta "Video". Si se le manda el TEXTO por MEDIA_PLAY_FROM_SEARCH, Levyra
+# hace su propia busqueda de canciones y abre la cancion (etiqueta "Cancion"),
+# ademas de arrancar sola (autoplay). Ese es el comportamiento que se pidio.
+#
+# OJO: Levyra busca en YouTube Music. Si el tema NO existe como cancion
+# (solo hay video subido por un usuario), no va a sonar nada: es a proposito,
+# se pidio "solo etiqueta cancion". El llamador debe poder caer a otro player.
+#
+# Sin termux: este bloque corre en Termux igual que el resto del script, pero
+# NO necesita mpv, ni yt-dlp, ni descargar nada: Levyra resuelve el audio con la
+# IP del celular. Es el camino mas liviano.
+LEVYRA_PKGS="com.luc4n3x.levyra com.luc4n3x.levyra.debug"
+
+_levyra_vivo() {  # 1 si Levyra quedo en primer plano
+  local f
+  f="$(timeout 8 dumpsys activity activities 2>/dev/null | grep -m1 'mResumedActivity\|topResumedActivity')"
+  case "$f" in *levyra*) return 0 ;; esac
+  return 1
+}
+
+reproducir_levyra() {  # reproducir_levyra <consulta>
+  local CONSULTA="$1" pkg _q
+  CONSULTA="$(printf '%s' "$CONSULTA" | sed 's/^ *//; s/ *$//')"
+  [ -n "$CONSULTA" ] || { log "   levyra: consulta vacia"; return 1; }
+  _q="$(printf '%s' "$CONSULTA" | sed 's/ /%20/g')"
+  reportar buscar 1 "$CONSULTA"
+
+  for pkg in $LEVYRA_PKGS; do
+    # 1) LA BUENA: que Levyra BUSQUE y reproduzca (sale "Cancion" + autoplay).
+    log "   levyra: MEDIA_PLAY_FROM_SEARCH \"$CONSULTA\" ($pkg)"
+    timeout 12 am start --user 0 \
+      -a android.media.action.MEDIA_PLAY_FROM_SEARCH \
+      --es query "$CONSULTA" \
+      --es android.intent.extra.focus "v:music" \
+      -p "$pkg" >/dev/null 2>&1
+    sleep 3
+    if _levyra_vivo; then
+      log "   levyra abierto por busqueda"
+      reportar abrir 1 "levyra-search $CONSULTA"
+      return 0
+    fi
+
+    # 2) Respaldo: abrir el buscador de YouTube Music DENTRO de Levyra. Sigue
+    #    siendo busqueda (no link de video): Levyra muestra canciones.
+    log "   levyra: buscador interno ($pkg)"
+    timeout 12 am start --user 0 -a android.intent.action.VIEW \
+      -d "https://music.youtube.com/search?q=$_q" -p "$pkg" >/dev/null 2>&1
+    sleep 3
+    if _levyra_vivo; then
+      log "   levyra abierto en su buscador (tocar el resultado)"
+      reportar abrir 1 "levyra-buscar $CONSULTA"
+      return 0
+    fi
+  done
+  log "   levyra: no pude abrirlo"
+  return 1
+}
+
 # ---------- SIMPMUSIC (30/11): el reproductor nuevo ----------
 # Leandro confirmo que `simpmusic://watch?v=<id>` abre y suena.
 # VENTAJA GRANDE: el ID ya viene resuelto por el SERVIDOR (campo `video_id` de
@@ -1526,7 +1587,17 @@ iniciar_vigia() {
               _reanudar_riplay "$_pk_k"
             fi
           fi
-        elif [ "${REPRODUCTOR:-simpmusic}" = "simpmusic" ]; then
+        elif [ "${REPRODUCTOR:-simpmusic}" = "levyra" ]; then
+        marcar_play_manual
+        _ok_rep=0
+        reproducir_levyra "$CONSULTA" && _ok_rep=1
+        # Si Levyra no encontro la CANCION (solo hay video), se cae a SimpMusic
+        # para no quedarse mudo.
+        if [ "$_ok_rep" != "1" ]; then
+          log "   levyra no la tiene como cancion -> pruebo SimpMusic"
+          reproducir_simpmusic "$CONSULTA" && _ok_rep=1
+        fi
+      elif [ "${REPRODUCTOR:-simpmusic}" = "simpmusic" ]; then
           # SIMPMUSIC: se PAUSA solo cuando la PWA toma el micro (Android le da
           # el AUDIO FOCUS a una sola app y SimpMusic obedece el
           # AUDIOFOCUS_LOSS_TRANSIENT). Leandro: *"que se fuerce el autoplay
