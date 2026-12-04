@@ -1,2 +1,22 @@
-{"k": "geo:terminal de omnibus cordoba, argentina|", "v": {"lat": -31.4225634, "lon": -64.1756569, "nombre": "Terminal de Ómnibus Córdoba, Bulevar Perón, Centro, Córdoba, Municipio de Córdoba, Pedanía Capital, Departamento Capital, Córdoba, 5000, Argentina"}, "t": 1796054477.579154}
-{"k": "geo:centro, cordoba, argentina|", "v": {"lat": -31.4134689, "lon": -64.1822269, "nombre": "Centro, Córdoba, Municipio de Córdoba, Pedanía Capital, Departamento Capital, Córdoba, X5000, Argentina"}, "t": 1796054478.3532362}
+{"k": "geo:aeropuerto internacional|madrid, españa", "v": {"lat": 40.4648049, "lon": -3.5703677, "nombre": "Aeropuerto - Terminal Internacional, T1 Salidas, Aeropuerto, Barajas, Madrid, Comunidad de Madrid, 28042, España"}, "t": 1795789589.6834342}
+{"k": "geo:centro|madrid, españa", "v": {"lat": 40.4176527, "lon": -3.7079547, "nombre": "Centro, Madrid, Comunidad de Madrid, España"}, "t": 1795789591.1086075}
+{"k": "ruta:driving:40.4648,-3.5704->40.4177,-3.7080", "v": {"km": 18.0, "min": 22, "resumen": "18.0 km, ~22 min"}, "t": 1795789591.693221}
+{"k": "geo:aeropuerto internacional|cordoba, argentina", "v": {"lat": -31.3035268, "lon": -64.2121917, "nombre": "Aeropuerto Internacional Ingeniero Ambrosio Taravella, Vito Remo Roggio, Villa Los Cortaderos, Córdoba, Municipio de Córdoba, Pedanía Capital, Departamento Capital, Córdoba, X5000,"}, "t": 1795789591.7320776}
+{"k": "geo:centro|cordoba, argentina", "v": {"lat": -31.4134689, "lon": -64.1822269, "nombre": "Centro, Córdoba, Municipio de Córdoba, Pedanía Capital, Departamento Capital, Córdoba, X5000, Argentina"}, "t": 1795789592.7333803}
+{"k": "ruta:driving:-31.3035,-64.2122->-31.4135,-64.1822", "v": {"km": 15.3, "min": 21, "resumen": "15.3 km, ~21 min"}, "t": 1795789593.091893}
+{"k": "geo:aeropuerto internacional|buenos aires, argentina", "v": {"lat": -34.8168141, "lon": -58.5474234, "nombre": "Aeropuerto Internacional Ministro Pistarini, Dorrego, Villa Guillermina, Ezeiza, Partido de Ezeiza, Buenos Aires, B1805HRQ, Argentina"}, "t": 1795789594.100804}
+{"k": "geo:centro|buenos aires, argentina", "v": {"lat": -33.3361037, "lon": -60.2220485, "nombre": "Centro, San Nicolás de los Arroyos, Partido de San Nicolás, Buenos Aires, Argentina"}, "t": 1795789594.9287198}
+{"k": "ruta:driving:-34.8168,-58.5474->-33.3361,-60.2220", "v": {"km": 258.3, "min": 174, "resumen": "258.3 km, ~174 min"}, "t": 1795789595.2868505}
+{"k": "geo:aeropuerto internacional|lima, perú", "v": {"lat": -12.019428, "lon": -77.1194091, "nombre": "Aeropuerto Internacional Jorge Chávez, Avenida Morales Duarez, 25 de Febrero, Callao, Lima Metropolitana, Callao, 07031, Perú"}, "t": 1795789596.0137727}
+{"k": "geo:centro|lima, perú", "v": {"lat": -12.0678446, "lon": -77.0129086, "nombre": "Centro, Jirón Mariscal Agustín Gamarra, Urbanización El Porvenir, La Victoria, Lima, Lima Metropolitana, Lima, 15011, Perú"}, "t": 1795789597.0673172}
+{"k": "ruta:driving:-12.0194,-77.1194->-12.0678,-77.0129", "v": {"km": 17.6, "min": 24, "resumen": "17.6 km, ~24 min"}, "t": 1795789597.4335163}
+{"k": "geo:buenos aires, argentina|", "v": {"lat": -34.6095579, "lon": -58.3887904, "nombre": "Buenos Aires, Comuna 1, Ciudad Autónoma de Buenos Aires, Argentina"}, "t": 1795789611.3813386}
+{"k": "ruta:driving:-34.8168,-58.5474->-34.6096,-58.3888", "v": {"km": 30.8, "min": 30, "resumen": "30.8 km, ~30 min"}, "t": 1795789611.7462752}
+{"k": "geo:madrid, españa|", "v": {"lat": 40.416782, "lon": -3.703507, "nombre": "Madrid, Comunidad de Madrid, España"}, "t": 1795789612.4349825}
+{"k": "ruta:driving:40.4648,-3.5704->40.4168,-3.7035", "v": {"km": 14.7, "min": 19, "resumen": "14.7 km, ~19 min"}, "t": 1795789612.793166}
+{"k": "geo:cordoba, argentina|", "v": {"lat": -31.4166867, "lon": -64.1834193, "nombre": "Córdoba, Municipio de Córdoba, Pedanía Capital, Departamento Capital, Córdoba, X5000, Argentina"}, "t": 1795789613.4742627}
+{"k": "ruta:driving:-31.3035,-64.2122->-31.4167,-64.1834", "v": {"km": 16.1, "min": 23, "resumen": "16.1 km, ~23 min"}, "t": 1795789613.8333344}
+{"k": "geo:terminal de omnibus|cordoba, argentina", "v": {"lat": -32.2864619, "lon": -63.3550564, "nombre": "Terminal de Omnibus, Tío Pujio, Municipio de Tío Pujio, Pedanía Yucat, Departamento General San Martín, Córdoba, X5900, Argentina"}, "t": 1795789620.1514742}
+{"k": "ruta:driving:-31.3035,-64.2122->-32.2865,-63.3551", "v": {"km": 144.4, "min": 94, "resumen": "144.4 km, ~94 min"}, "t": 1795789620.5163035}
+{"k": "ruta:driving:-32.2865,-63.3551->-31.4167,-64.1834", "v": {"km": 135.3, "min": 91, "resumen": "135.3 km, ~91 min"}, "t": 1795789620.9951935}
+{"k": "ruta:driving:-31.4167,-64.1834->-31.3035,-64.2122", "v": {"km": 13.9, "min": 18, "resumen": "13.9 km, ~18 min"}, "t": 1795789621.4233305}

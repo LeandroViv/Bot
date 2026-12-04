@@ -1,4 +1,0 @@
-
-#!/bin/bash
-_secs="$1"; shift
-"$@"

@@ -1,4 +1,3 @@
-
 """AUTO-EVALUACION DEL HARNESS: detecta si las instrucciones ENCORSETAN.
 
 IDEA (de Leandro): "que la ia evalue automaticamente el harness en cada
@@ -48,6 +47,45 @@ _PIDE_AL_USUARIO = (
 )
 
 
+# ───────── AUTO-REVISION: el error se detecta ANTES de contestar ─────────
+# Pedido de Leandro: "ahi la ia deberia haber autorevisado".
+# El caso real: pidio "abrime el mapa" y Vera contesto "no veo Termux, abri
+# Termux". El SISTEMA se equivoco de camino (lo mando a musica) y nadie lo
+# noto. Estas reglas detectan esa INCOHERENCIA: la respuesta habla de algo que
+# no tiene NADA que ver con el pedido.
+_INCOHERENCIAS = (
+    # (lo que pide el usuario, lo que NO deberia aparecer en la respuesta)
+    (("mapa", "recorrido", "ruta", "como llegar", "como ir"),
+     ("termux", "no veo termux", "abri termux")),
+    (("hotel", "alojamiento", "donde dormir"),
+     ("termux", "no veo termux")),
+    (("horario", "a que hora", "hasta que hora"),
+     ("termux", "no veo termux")),
+    (("musica", "tema", "cancion", "canción", "poneme"),
+     ("no tengo acceso a mapas",)),
+)
+
+
+def incoherente(texto, respuesta):
+    """True si la respuesta habla de algo que no tiene que ver con el pedido.
+
+    Es la revision MAS barata y la que mas fallos reales atrapa: el sistema
+    tomo el camino equivocado y contesta de otro tema.
+    """
+    t = _norm(texto)
+    r = _norm(respuesta)
+    if not t or not r:
+        return False, []
+    motivos = []
+    for pide, prohibido in _INCOHERENCIAS:
+        if any(k in t for k in pide):
+            for p in prohibido:
+                if p in r:
+                    motivos.append(f"pidio {pide[0]} y conteste de '{p}'")
+                    break
+    return bool(motivos), motivos
+
+
 def _norm(t):
     return re.sub(r"\s+", " ", str(t or "").lower())
 
@@ -91,6 +129,12 @@ def evaluar(texto, respuesta, herramienta_esperada=None, uso_herramienta=None):
     if len(r) < 45 and any(p in r for p in ("no puedo", "no se", "no sé",
                                             "perdón", "perdon", "disculpa")):
         motivos.append("respuesta de disculpa sin datos")
+
+    # INCOHERENCIA: la respuesta es de OTRO tema (el caso "abrime el mapa" ->
+    # "no veo Termux"). Se chequea siempre, es lo que mas fallos atrapa.
+    _inc, _mot = incoherente(texto, respuesta)
+    if _inc:
+        motivos.extend(_mot)
 
     sugerencia = ""
     if motivos:

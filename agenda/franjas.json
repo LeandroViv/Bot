@@ -1,14 +1,67 @@
 [
  {
-  "id": "1a22ede226b1d3",
-  "titulo": "Estudio",
+  "id": "7340e9a9f0e3",
+  "nombre": "Laburo",
+  "desde": "09:00",
+  "hasta": "16:00",
   "dias": [
-   0
+   1,
+   5
   ],
-  "desde": "18:00",
+  "creado": 1794151710.0800762
+ },
+ {
+  "id": "c7e660771d40",
+  "nombre": "Laburo",
+  "desde": "10:00",
+  "hasta": "16:00",
+  "dias": [
+   6
+  ],
+  "creado": 1794151797.2449577
+ },
+ {
+  "id": "f2061d5da427",
+  "nombre": "Laburo",
+  "desde": "15:00",
+  "hasta": "19:30",
+  "dias": [
+   3
+  ],
+  "creado": 1794151797.2461424
+ },
+ {
+  "id": "517426674d2d",
+  "nombre": "Coloquio",
+  "desde": "16:00",
+  "hasta": "18:00",
+  "dias": [
+   4
+  ],
+  "creado": 1794151797.2470827
+ },
+ {
+  "id": "528785ee7817",
+  "nombre": "Monografía entrega",
+  "desde": "16:00",
+  "hasta": "16:05",
+  "dias": [
+   4
+  ],
+  "creado": 1794151797.2479663
+ },
+ {
+  "id": "d8375ea3755b",
+  "nombre": "Gimnasio",
+  "desde": "19:00",
   "hasta": "20:00",
-  "vigencia_desde": "",
-  "vigencia_hasta": "",
-  "comentario": ""
+  "dias": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "creado": 1794151797.2491088
  }
 ]

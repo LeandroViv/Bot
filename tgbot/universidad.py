@@ -25,6 +25,44 @@ ESTADO = os.path.join(BASE, "universidad.estado")
 
 # --- FACULTADES / DEPARTAMENTOS ------------------------------------------------
 DEPARTAMENTOS = {
+    # ---- TURISMO: asesor de viajes con acceso REAL a mapas ----
+    # Pedido de Leandro: "decime como convocar a universidad turistica de
+    # goldfish para tenerlos listos para asesorarme y que se guarde".
+    # Tienen `mapas.py` para no inventar distancias ni tiempos.
+    "turismo": {
+        "titulo": "Turismo y Viajes",
+        "profs": [
+            ("Guia de Viaje", "traslados, distancias, tiempos reales de viaje"),
+            ("Planificador de Itinerario", "orden de las visitas, cuanto dura cada cosa"),
+            ("Experto en Transporte Local", "taxi, colectivo, metro, tren, cuanto sale"),
+            ("Conocedor del Destino", "que vale la pena ver, que conviene evitar"),
+            ("Analista de Presupuesto de Viaje", "alojamiento, comida, entradas, total"),
+        ],
+        # Se le dan MAS claves y especificas: si el tema es de viaje, gana sobre
+        # economia aunque mencione "precios" (bug real: "manejarme en europa en
+        # cuanto a transporte y precios" caia en economia).
+        "peso": 3,
+        "claves": ("europa", "transporte", "tren", "trenes", "bus", "micro",
+                   "vuelo barato", "low cost", "itinerario", "recorrer",
+                   "viaj", "turism", "turist", "vacacion", "aeropuerto", "vuelo",
+                   "hotel", "hostel", "traslado", "excursion", "paseo", "itinerario",
+                   "recorrer", "conocer", "visitar", "que ver", "que hacer en",
+                   "como llego", "cuanto tardo", "distancia", "mapa", "ciudad",
+                   "museo", "playa", "montaña", "montana", "viaje", "maleta",
+                   "pasaje", "terminal", "estacion", "estación", "checkin",
+                   "reserva", "alojamiento", "tour", "guia", "guía",
+                   # FALTABAN (medido 28/11: "a donde ir desde madrid" caia en
+                   # general porque NINGUNA clave matcheaba: no habia ciudades,
+                   # ni visa/pasaporte, ni frases de "a donde ir").
+                   "a donde", "adonde", "donde ir", "donde puedo ir",
+                   "visa", "visado", "visados", "pasaporte", "schengen",
+                   "embajada", "consulado", "seguro de viaje", "etias",
+                   "desenvolver", "desenvolverse", "manejarme", "arreglarme",
+                   "madrid", "barcelona", "edimburgo", "edinburgh", "londres",
+                   "paris", "roma", "berlin", "amsterdam", "lisboa", "praga",
+                   "viena", "dublin", "atenas", "florencia",
+                   "barajas", "ezeiza"),
+    },
     "economia": {
         "titulo": "Economia y Finanzas",
         "profs": [("Economista", "macro, inflacion, mercado"),
@@ -117,11 +155,6 @@ DEPARTAMENTOS = {
                    "mate", "yerba", "vino", "cerveza", "postre", "pan", "carne",
                    "verdura", "guiso", "tarta", "milanesa", "choripan"),
     },
-    "goldfish": {
-        "titulo": "Goldfish Espontaneos",
-        "profs": [],   # se arman en el momento con swarm.plantel(tema)
-        "claves": (),  # fallback: cualquier tema sin facultad fija
-    },
     "general": {
         "titulo": "Estudios Generales",
         "profs": [("Investigador", "busca y resume lo esencial"),
@@ -132,11 +165,15 @@ DEPARTAMENTOS = {
 }
 
 # Frases que ACTIVAN/DESACTIVAN la universidad.
+# OJO (fallo real 28/11): "que los goldfish estudien <TEMA>" estaba en la lista
+# de ACTIVACION. Resultado: en vez de estudiar lo que el usuario pidio, se
+# ACTIVABA el modo y se estudiaba un tema AL AZAR ("Economia sostenible en
+# Argentina" ante un pedido de turismo) en 284 s. La activacion solo es
+# explicita; pedir que estudien un tema va por `parece_estudio`.
 _ACTIVAR = ("activa la universidad", "activá la universidad", "prende la universidad",
-            "universidad de los goldfish", "que los goldfish estudien",
-            "que estudien los goldfish", "salgan a aprender", "vayan a estudiar",
-            "mandalos a estudiar", "abri la universidad", "abrí la universidad",
-            "modo universidad", "a estudiar che", "estudien che")
+            "abri la universidad", "abrí la universidad", "modo universidad",
+            "universidad de los goldfish", "que la universidad estudie sola",
+            "a estudiar che", "estudien che")
 _DESACTIVAR = ("desactiva la universidad", "desactivá la universidad",
                "apaga la universidad", "cerra la universidad", "cerrá la universidad",
                "basta de estudiar", "modo universidad off")
@@ -188,26 +225,53 @@ def _plano(s):
 
 
 def depto_de(tema):
-    """Elige el DEPARTAMENTO por palabras clave (rapido, sin gastar modelo)."""
+    """Elige la FACULTAD (departamento) del tema.
+
+    Primero por palabras clave (rapido, sin gastar modelo). Si NINGUNA clave
+    matchea, lo decide la IA: una palabra suelta ("edimburgo") caia en `general`
+    y el goldfish estudiaba sin especialidad. Pedido de Leandro: *"Eso lo tiene
+    que detectar la ia"*.
+    """
     t = " " + _plano(tema) + " "
-    mejor, mejor_n = "goldfish", 0
+    mejor, mejor_n = "", 0
     for nombre, d in DEPARTAMENTOS.items():
         n = sum(1 for c in d["claves"] if _plano(c).strip() in t)
+        # "peso" desempata a favor de la facultad mas especifica (turismo tiene
+        # 3 porque un tema de viaje NO debe caer en economia por "precios").
+        n = n * int(d.get("peso", 1))
         if n > mejor_n:
             mejor, mejor_n = nombre, n
-    return mejor
+    if mejor:
+        return mejor
+    return _ia_depto(tema) or "general"
 
 
-def profes(depto, tema=None):
-    """Los goldfish del departamento. Si es 'goldfish', se arman en el momento
-    con el mismo plantel espontaneo que usan los paneles."""
-    if depto == "goldfish":
-        try:
-            import swarm
-            return [(g["nombre"], g["persona"][:120])
-                    for g in swarm.plantel(tema or "tema general", n=3)]
-        except Exception:  # noqa: BLE001
-            pass
+def _ia_depto(tema):
+    """La IA elige la facultad. Devuelve el nombre del departamento o "".
+
+    Se le da la LISTA CERRADA de facultades: el modelo solo puede contestar una
+    de esas (asi no inventa una que no existe).
+    """
+    try:
+        import egm as _eg
+        lista = "\n".join("- %s: %s" % (n, d["titulo"])
+                           for n, d in DEPARTAMENTOS.items() if n != "general")
+        r = _eg._llm(
+            "Elegi en que FACULTAD de esta universidad cae un tema. Contesta "
+            "SOLO con la clave de la lista (una palabra), sin explicar. Si no "
+            "encaja en ninguna, contesta `general`.\n\n" + lista,
+            f"TEMA: {tema}", max_tokens=8)
+        a = _sinac_txt(r).strip().lower()
+        for n in DEPARTAMENTOS:
+            if n != "general" and (a.startswith(n) or n in a):
+                return n
+        return ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def profes(depto):
+    """Los goldfish FIJOS del departamento (lista de (nombre, especialidad))."""
     return DEPARTAMENTOS.get(depto, DEPARTAMENTOS["general"])["profs"]
 
 
@@ -226,21 +290,87 @@ def parece_desactivacion(texto):
 
 
 def parece_estudio(texto):
+    """True SOLO si el usuario PIDE estudiar/aprender (a pedido, no en todos).
+
+    CORRECCION DE LEANDRO (28/11): *"Estudiar es a pedido unicamente"*. Antes yo
+    habia puesto "universidad en cualquier pedido" y eso estaba MAL: un saludo o
+    una pregunta normal terminaba disparando una investigacion web y Vera
+    contestaba cualquier cosa. La universidad corre cuando el usuario lo pide.
+
+    OJO: esto es el piso barato (sin gastar modelo). La DECISION FINA de si el
+    pedido es un pedido de estudio la toma la IA: ver `_ia_decide_estudio`."""
     t = (texto or "").strip().lower()
-    return any(g in t for g in (
-        "estudien sobre", "estudiá sobre", "estudia sobre", "estudien de",
-        "aprendan sobre", "aprendan de", "aprenda sobre", "aprendas sobre",
-        "aprende sobre", "aprendé sobre", "aprender sobre",
-        "aprenda en la web", "aprendas en la web", "aprende en la web",
-        "aprendé en la web", "aprender en la web",
-        "aprenda de", "aprendas de", "aprendé de", "aprender de",
-        "investiguen sobre", "investigá sobre", "investiga sobre",
-        "investigá en la web", "investiga en la web",
-        "busca en la web sobre", "buscá en la web sobre",
-        "que aprendan", "que estudien sobre", "que estudien de",
-        "andá a aprender", "anda a aprender", "vayan a aprender",
-        "salí a aprender", "sali a aprender",
+    if len(t) < 6:
+        return False
+    import re as _re
+    import unicodedata as _ud
+
+    def _sinac(x):
+        return "".join(c for c in _ud.normalize("NFD", x)
+                       if _ud.category(c) != "Mn")
+    tn = _sinac(t)
+    # 1) VERBO de estudio en cualquier posicion ("que estudien...", "salgan a
+    #    aprender...", "investigá...").
+    if _re.search(r"\b(estudia|estudien|estudiemos|estudiar|estudie|estudio|"
+                  r"aprende|aprendan|aprendamos|aprender|aprenda|"
+                  r"investiga|investiguen|investigar|averigua|averiguen|"
+                  r"averiguar|instruite|instruyete|capacitate)\b", tn):
+        return True
+    # 2) Sustantivo con "en la universidad/facultad" ("que vayan a la facultad",
+    #    "en la universidad de turismo").
+    if _re.search(r"\b(universidad|facultad|goldfish)\b", tn):
+        return True
+    # 3) Frasear el estudio sin el verbo ("quiero que sepan sobre X",
+    #    "que los goldfish aprendan X" ya entra por (1)).
+    return any(g in tn for g in (
+        "salgan a aprender", "sali a aprender", "anda a aprender",
+        "vayan a aprender", "aprendan sobre", "aprendan de",
+        "que aprendan", "estudien sobre", "estudien de",
     ))
+
+
+def _ia_decide_estudio(texto):
+    """LA IA DECIDE si el pedido es un pedido de ESTUDIO. True/False/None.
+
+    Pedido de Leandro: *"Eso lo tiene que detectar la ia"*. Una lista de gatillos
+    siempre se queda corta: "dejá que se instruyan sobre el transporte europeo"
+    o "mandalos a la facultad a ver lo de las visas" no matchean ninguna palabra
+    fija. Aca se le pregunta al modelo con una clasificacion CERRADA (SI/NO).
+    None = no hay modelo disponible -> decide `parece_estudio()` (el piso barato).
+    """
+    try:
+        import egm as _eg
+        r = _eg._llm(
+            "Clasifica un pedido de un usuario. Responde UNA sola palabra: SI o NO.\n"
+            "SI = el usuario pide ESTUDIAR/APRENDER/INVESTIGAR algo (quiere que "
+            "alguien vaya a informarse y aprenda: 'estudia X', 'que aprendan de X', "
+            "'mandalos a la facultad a ver X', 'averiguá sobre X').\n"
+            "NO = cualquier otra cosa (saludos, charla, pedir un dato concreto, "
+            "musica, agenda, una pregunta suelta).\n"
+            "Ejemplos: 'que estudien el transporte en europa' -> SI. "
+            "'cuanto sale el tren a edimburgo' -> NO. "
+            "'hola como estas' -> NO. 'instruite sobre las visas schengen' -> SI.",
+            f"PEDIDO: {texto}", max_tokens=5)
+        a = _sinac_txt(r).strip().upper()
+        if a.startswith("SI"):
+            return True
+        if a.startswith("NO"):
+            return False
+        return None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _sinac_txt(s):
+    import unicodedata as _ud
+    return "".join(c for c in _ud.normalize("NFD", (s or ""))
+                   if _ud.category(c) != "Mn")
+
+
+def _parece_tramite(texto):
+    """True si el pedido es un tramite (NO amerita estudiar). Es el negativo de
+    `parece_estudio`, separado para poder leerlo claro en los llamadores."""
+    return not parece_estudio(texto)
 
 
 def _quiere_silencio(texto):
@@ -264,6 +394,38 @@ def _tema_de(texto):
                 tema = tema[:j].strip(" ,.:;")
         if tema:
             return tema
+    # VERBO al principio con CUALQUIER conector: "estudia como manejarme en
+    # europa" devolvia "" -> `estudiar(None)` elegia un tema AL AZAR (estudio
+    # economia argentina cuando el pedido era Europa). Fallo real.
+    #
+    # OJO ACENTOS (medido 28/11): con "cómo" (con tilde, como se escribe y como
+    # lo transcribe el oido) el conector NO matcheaba -> tema vacio -> el
+    # departamento estudiaba CUALQUIER COSA y el usuario veia una respuesta que
+    # no tenia nada que ver con lo que pidio. Los conectores van SIN acento y
+    # el texto se compara normalizado (NFD sin diacriticos).
+    import re as _re
+    import unicodedata as _ud
+
+    def _sinac(s):
+        return "".join(c for c in _ud.normalize("NFD", s)
+                       if _ud.category(c) != "Mn")
+
+    _t_norm = _sinac(t)
+    m = _re.match(r"^(?:vera[ ,]+)?(?:estudia|estudia|estudien|estudiemos|"
+                  r"aprende|aprende|aprendan|aprendamos|investiga|investiga|"
+                  r"investiguen|averigua|averigua|averiguen)\s+"
+                  r"(?:como|sobre|de|que|para|acerca de|en|a donde|adonde)\s+(.+)$",
+                  _t_norm, _re.I)
+    if m:
+        # Se recorta el ORIGINAL con el mismo largo para conservar tildes.
+        tema = t[len(t) - len(m.group(1)):].strip(" ,.:;")
+        for corte in ("por ahora", "no me cuentes", "no me digas", "sin contarme"):
+            j = tema.lower().find(corte)
+            if j > 0:
+                tema = tema[:j].strip(" ,.:;")
+        if tema:
+            return tema
+
     for g in ("estudien sobre", "estudiá sobre", "estudia sobre", "aprendan sobre",
               "aprenda sobre", "aprendas sobre", "aprende sobre", "aprendé sobre",
               "aprendan de", "aprenda en la web", "aprendas en la web",
@@ -279,8 +441,7 @@ def _tema_de(texto):
 # --- Apuntes -------------------------------------------------------------------
 def _apuntes():
     try:
-        with open(APUNTES, encoding="utf-8") as fh:
-            return [json.loads(l) for l in fh if l.strip()]
+        return [json.loads(l) for l in open(APUNTES, encoding="utf-8") if l.strip()]
     except (OSError, ValueError):
         return []
 
@@ -321,134 +482,33 @@ def _curriculum(n=5):
     return ["inflacion y precios", "energia solar", "cultura rioplatense"][:n]
 
 
-def tema_de_pedido(texto):
-    """Saca el TEMA de un pedido hablado, en vez de copiar la frase entera.
-
-    "que estudien en la universidad de internet tipo de cambio para turistas
-    para asesorarme respecto de si es mejor cambiar aca moneda o cambiar en
-    Europa gracias"  ->  "tipo de cambio para turistas: conviene cambiar en
-    Argentina o en Europa".
-    """
-    texto = " ".join((texto or "").split())
-    if len(texto) < 20:
-        return texto
-    try:
-        import egm as _eg
-        r = _eg._llm(
-            "Sos un asistente que EXTRAE EL TEMA de un pedido hablado. Te doy "
-            "la frase tal cual la dijo la persona y devolves SOLO el tema de "
-            "estudio: una linea corta y concreta (5 a 14 palabras), en "
-            "infinitivo o sustantivo. Sacá 'estudiar', 'investigar', 'en "
-            "internet', 'universidad', saludos y 'gracias'. Si el pedido es una "
-            "pregunta, el tema es esa pregunta reformulada como tema. NO "
-            "expliques, NO contestes la pregunta: solo el tema.",
-            texto, max_tokens=60)
-        r = (r or "").strip().strip('"\'.')
-        r = r.splitlines()[0].strip() if r else ""
-        if 8 <= len(r) <= 120:
-            return r
-    except Exception:  # noqa: BLE001
-        pass
-    return texto
-
-
-_EXPERTOS = (".edu", ".gov", ".org", "doi.org", "arxiv", "scielo", "redalyc",
-             "who.int", "worldbank", "imf.org", "oecd", "un.org", "conicet",
-             "nature.com", "science.org", "springer", "sciencedirect", "jstor",
-             "estudio", "informe", "paper", "investigacion", "revision",
-             "datos oficiales", "ministerio", "universidad", "oms", "fmi",
-             "banco mundial", "fuente primaria")
-_GENERICOS = ("wikipedia", "blog", "haz clic", "suscrib", "compra", "oferta",
-              "precio", "tiktok", "instagram", "facebook", "foro", "chiste",
-              "receta casera", "truco")
-
-
-def _puntaje_fuente(linea):
-    """Confia en fuentes especificas/de expertos; desprecia las genericas."""
-    bajo = _plano(linea)
-    puntaje = 0
-    for clave in _EXPERTOS:
-        if clave in bajo:
-            puntaje += 3
-    for clave in _GENERICOS:
-        if clave in bajo:
-            puntaje -= 2
-    return puntaje
-
-
-def _consultas_de(tema):
-    """Variantes para que la busqueda sea EXHAUSTIVA y no un solo tiro."""
-    base = " ".join((tema or "").split())
-    return [base + " site:edu OR site:gov",
-            base + " paper OR estudio OR informe oficial",
-            base + " revision sistematica OR metaanalisis",
-            base + " datos oficiales ministerio universidad",
-            base,
-            base + " como funciona",
-            base + " errores comunes"]
-
-
-def _material(tema, usar_web=True, profundo=False):
-    """Material de internet. `profundo` = varias busquedas y mas texto."""
-    if not usar_web:
-        return ""
-    try:
-        import sys as _s
-        raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        tgbot = os.path.join(raiz, "tgbot")
-        if tgbot not in _s.path:
-            _s.path.insert(0, tgbot)
-        import cerebro as _cb  # type: ignore
-    except Exception:  # noqa: BLE001
-        return ""
-    consultas = _consultas_de(tema) if profundo else [(tema or "").strip()]
-    tope = 2600 if profundo else 1200
-    vistos, lineas, largo = set(), [], 0
-    candidatas = []
-    for c in consultas:
-        if not c:
-            continue
+def _material(tema, usar_web=True):
+    partes = []
+    if usar_web:
         try:
-            res = _cb.buscar_web(c) or ""
+            import sys as _s
+            _s.path.insert(0, "/workspace/voz")
+            import servidor as _S
+            res = _S._buscar_web(tema)
+            if res and "No encontre" not in res:
+                partes.append("WEB:\n" + res[:1500])
         except Exception:  # noqa: BLE001
-            res = ""
-        for ln in res.splitlines():
-            limpia = ln.strip()
-            clave = limpia[:70].lower()
-            if len(limpia) < 20 or clave in vistos:
-                continue
-            vistos.add(clave)
-            candidatas.append(limpia)
-    # FUENTES: primero las especificas/de expertos; las genericas van al fondo.
-    candidatas.sort(key=_puntaje_fuente, reverse=True)
-    elegidas = [ln for ln in candidatas if _puntaje_fuente(ln) > -2][:40]
-    if not elegidas:
-        elegidas = candidatas[:20]
-    lineas, largo = [], 0
-    for ln in elegidas:
-        if largo + len(ln) + 1 > tope:
-            continue
-        lineas.append(ln)
-        largo += len(ln) + 1
-    return "\n".join(lineas)
+            pass
+    return "\n\n".join(partes)
 
 
-def estudiar(tema=None, usar_web=True, profundo=False):
-    """El DEPARTAMENTO que corresponde SALE A APRENDER el tema y lo INCORPORA.
-
-    `profundo` = busqueda EXHAUSTIVA en internet: varias consultas, mas
-    material y una segunda vuelta con otras palabras si quedo flaco. Es lo
-    que se usa cuando Leandro manda a los goldfish a estudiar en serio.
-    """
+def estudiar(tema=None, usar_web=True, rapido=False):
+    """El DEPARTAMENTO que corresponde SALE A APRENDER el tema y lo INCORPORA."""
     import egm as _eg
     tema = (tema or "").strip()
     if not tema:
         temas = _curriculum(1)
         tema = temas[0] if temas else "cultura rioplatense"
     depto = depto_de(tema)
-    panel = profes(depto, tema)
+    panel = profes(depto)
+    material = _material(tema, usar_web)
     angulos = "\n".join(f"- {n} ({e})" for n, e in panel)
-    sistema = (
+    apunte = _eg._llm(
         "Sos el DEPARTAMENTO de " + titulo(depto) + " de una universidad. Tus "
         "profesores son:\n" + angulos + "\n\n"
         "Estudia el TEMA y escribi de 3 a 5 cosas UTILES y CONCRETAS (datos, "
@@ -461,65 +521,36 @@ def estudiar(tema=None, usar_web=True, profundo=False):
         "conocimiento. Descarta resultados que hablen de OTRA COSA (si el TEMA "
         "es viajar por Europa y el material habla de conectar el WiFi eduroam "
         "o de desarrollo web, NO sirve: ignoralo). Si el material no alcanza "
-        "para el TEMA, decilo con '- MATERIAL INSUFICIENTE' y no inventes."
-    )
-
-    def _pedir(material):
-        return _eg._llm(
-            sistema,
-            f"TEMA: {tema}\n\n{('MATERIAL (tiene prioridad):\n' + material) if material else ''}",
-            max_tokens=600)
-
-    def _lineas_de(apunte):
-        if "MATERIAL INSUFICIENTE" in (apunte or "").upper():
-            return []
-        return [ln.strip()[2:].strip() for ln in (apunte or "").splitlines()
-                if ln.strip().startswith("- ") and len(ln.strip()) > 8]
-
-    material = _material(tema, usar_web, profundo)
-    hechos = _lineas_de(_pedir(material))
-    # SEGUNDA VUELTA: si quedo flaco, se busca con otras palabras.
-    if usar_web and len(hechos) < 3:
-        extra = _material(tema + " paso a paso", True, True)
-        if extra:
-            hechos2 = _lineas_de(_pedir((material + "\n" + extra).strip()))
-            if len(hechos2) > len(hechos):
-                hechos = hechos2
+        "para el TEMA, decilo con '- MATERIAL INSUFICIENTE' y no inventes.",
+        f"TEMA: {tema}\n\n{('MATERIAL (tiene prioridad):\n' + material) if material else ''}",
+        max_tokens=600)
+    if "MATERIAL INSUFICIENTE" in (apunte or "").upper():
+        print("  [universidad] el material no alcanzaba para %r" % (tema[:60],))
+        hechos = []
+    else:
+        hechos = [ln.strip()[2:].strip() for ln in (apunte or "").splitlines()
+                  if ln.strip().startswith("- ") and len(ln.strip()) > 8]
     if not hechos:
-        print("  [universidad] sin material util para %r" % (tema[:60],))
         return {"tema": tema, "departamento": depto, "hechos": [], "incorporados": 0}
-    try:
-        crit = _eg._llm(
-            "Sos un CRITICO que controla CALIDAD de unos apuntes. Marca los FALSOS, "
-            "DUDOSOS, GENERICOS/VACIOS o IRRELEVANTES. Responde SOLO JSON: "
-            '{"malos":[1,3,...]} (indices 1-based a DESCARTAR).',
-            "\n".join(f"{i+1}. {h}" for i, h in enumerate(hechos)), max_tokens=120)
-        m = re.search(r"\{.*\}", crit or "", re.S)
-        if m:
-            malos = set(int(x) for x in (json.loads(m.group(0)).get("malos") or []))
-            hechos = [h for i, h in enumerate(hechos) if (i + 1) not in malos]
-    except Exception:  # noqa: BLE001
-        pass
+    # CRITICA EN EL MISMO PROMPT (no una segunda llamada).
+    # MEDIDO 28/11: la cadena de estudio hacia 4-5 llamadas al modelo grande
+    # (apunte + critico + reflexion + abstraccion + respuesta) sobre un proveedor
+    # saturado: tardaba 280 s. El propio prompt de arriba ya pide descartar el
+    # material de otro tema y contestar MATERIAL INSUFICIENTE, asi que la pasada
+    # extra del "CRITICO" no aportaba y costaba un minuto mas.
+    _ = re  # (se mantiene el import para el resto del modulo)
     if not hechos:
         return {"tema": tema, "departamento": depto, "hechos": [], "incorporados": 0}
     _guardar_apunte(tema, hechos, fuente=("web" if material else "modelo"), depto=depto)
-    # AL ACERVO: lo aprendido queda disponible para cualquier razonamiento.
-    try:
-        import sys as _s
-        raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        agenda = os.path.join(raiz, "agenda")
-        if agenda not in _s.path:
-            _s.path.insert(0, agenda)
-        import acervo as _ac  # type: ignore
-        for h in hechos:
-            _ac.agregar("definicion", h, fuente="universidad/" + depto)
-    except Exception:  # noqa: BLE001
-        pass
     inc = 0
-    # REFLEXION: un goldfish piensa QUE CONSEJO PRACTICO sale de lo aprendido,
-    # para poder ACONSEJAR al usuario (no solo repetir datos).
+    # REFLEXION: SALTADA si hay poco tiempo (`rapido=True`).
+    # Medido 28/11: cada llamada extra al modelo grande son ~20-70 s con el
+    # proveedor saturado, y el usuario esta esperando la voz. La reflexion se
+    # guarda para cuando corra en segundo plano (paneles).
     consejos = []
     try:
+        if rapido:
+            raise RuntimeError("reflexion salteada (modo rapido)")
         r = _eg._llm(
             "Sos un goldfish que REFLEXIONA sobre lo que acaba de aprender. Te doy "
             "un tema y unos hechos. Saca 2-3 CONSEJOS PRACTICOS y APLICABLES para "
@@ -565,47 +596,55 @@ def estudiar(tema=None, usar_web=True, profundo=False):
 
 
 def estudiar_para_responder(texto):
-    """Estudia el pedido CON LA WEB y devuelve una RESPUESTA lista para el usuario.
+    """UNA sola llamada al modelo: estudia CON LA WEB y contesta.
 
-    Pedido de Leandro: *"la universidad en cualquier pedido que sea es aprender
-    criticamente de la web los goldfish"*.
+    POR QUE UNA SOLA (medido 28/11): la version anterior llamaba a `estudiar()`
+    (que hace su propio pedido al modelo para sacar los hechos) y DESPUES hacia
+    OTRO pedido para redactar la respuesta. Sobre un modelo que tarda ~19 s por
+    llamada, eso son ~53 s de espera por voz. Aca se pide todo junto: el modelo
+    recibe el MATERIAL de la web y devuelve los hechos Y la respuesta armada.
 
-    Diferencia con `estudiar()`: aquel guarda apuntes y devuelve hechos sueltos
-    ("Fui a estudiar X y aprendi: a; b; c"). Este devuelve lo que el usuario
-    necesita LEER: una respuesta en prosa, rioplatense, con lo que sirve del
-    material y SIN volcar los titulos del buscador.
-
-    Devuelve {"tema", "hechos", "respuesta"}. `respuesta` vacia = no hubo nada
-    util (el llamador sigue con la cascada).
+    Devuelve {"tema", "hechos", "respuesta", "facultad"}. `respuesta` vacia =
+    no hubo nada util (el llamador sigue con la cascada).
     """
     import egm as _eg
     tema = _tema_de(texto) or (texto or "").strip()
     tema = " ".join(tema.split())[:200]
     if not tema:
-        return {"tema": "", "hechos": [], "respuesta": ""}
+        return {"tema": "", "hechos": [], "respuesta": "", "facultad": ""}
     depto = depto_de(tema)
-    r = estudiar(tema, usar_web=True)
-    hechos = r.get("hechos") or []
-    consejos = apuntes_para(tema, max_deptos=1, max_hechos=6) or []
-    material = "\n".join("- " + h for h in (hechos + consejos)[:10])
-    if not material.strip():
-        return {"tema": tema, "hechos": [], "respuesta": ""}
-    respuesta = _eg._llm(
-        "Sos Vera, la asistente de Leandro. Estudiaste el TEMA con material de "
-        "internet y ahora tenes que CONTESTARLE lo que pidio, en rioplatense, "
-        "en 2 o 3 frases CORTAS (esto se escucha por voz).\n"
-        "REGLAS: usa SOLO lo que dicen los DATOS; no inventes datos exactos "
-        "(precios, horarios, requisitos) que no esten ahi; si los DATOS no "
-        "alcanzan para el pedido, decilo en una frase en vez de rellenar. NO "
-        "listes titulos de paginas ni nombres de buscadores: contesta como algo "
-        "que aprendiste, no como un volcado de resultados.",
-        f"PEDIDO DEL USUARIO: {texto}\n\nTEMA ESTUDIADO: {tema}\n\n"
-        f"DATOS (lo que se aprendio de la web):\n{material}",
-        max_tokens=400)
-    respuesta = (respuesta or "").strip()
-    if not respuesta:
-        return {"tema": tema, "hechos": hechos, "respuesta": ""}
-    return {"tema": tema, "hechos": hechos, "respuesta": respuesta}
+    material = _material(tema, True)          # web (gratis, sin modelo)
+    sabido = apuntes_para(tema, max_deptos=1, max_hechos=4) or []
+    bloque = material + ("\n" + "\n".join("- " + h for h in sabido)
+                         if sabido else "")
+    sistema = (
+        "Sos Vera, la asistente de Leandro, del departamento de "
+        + titulo(depto) + ". Estudiaste el TEMA con material de internet.\n"
+        "Contesta en rioplatense, en 2-3 frases CORTAS (esto se escucha por "
+        "voz). Usa SOLO lo que dicen los DATOS: no inventes precios, horarios ni "
+        "requisitos. Si los DATOS no alcanzan, decilo en una frase en vez de "
+        "rellenar. NO listes titulos de paginas ni nombres de buscadores.\n"
+        "Despues de la respuesta, en lineas aparte, escribi 2 o 3 hechos "
+        "concretos que aprendiste, cada uno empezando con '#'."
+    )
+    salida = _eg._llm(sistema,
+                     f"PEDIDO: {texto}\n\nTEMA: {tema}\n\n"
+                     f"DATOS DE LA WEB:\n{bloque[:2200] if bloque else '(sin material)'}",
+                     max_tokens=420)
+    texto_out = (salida or "").strip()
+    if not texto_out:
+        return {"tema": tema, "hechos": [], "respuesta": "", "facultad": titulo(depto)}
+    # Se separa la respuesta (prosa) de los hechos (lineas con '#').
+    lineas = texto_out.splitlines()
+    prosa = [ln for ln in lineas if not ln.strip().startswith("#")]
+    hechos = [ln.strip().lstrip("#").strip() for ln in lineas
+              if ln.strip().startswith("#") and len(ln.strip()) > 4]
+    respuesta = " ".join(" ".join(prosa).split()).strip()
+    if hechos:
+        _guardar_apunte(tema, hechos, fuente=("web" if material else "modelo"),
+                        depto=depto)
+    return {"tema": tema, "hechos": hechos, "respuesta": respuesta,
+            "facultad": titulo(depto)}
 
 
 def estudiar_si_toca(cada_seg=1200):
@@ -630,7 +669,10 @@ def apuntes_para(texto, max_deptos=2, max_hechos=6):
     deptos = [k for k, _ in sorted(punt.items(), key=lambda x: -x[1])][:max_deptos]
     ap = _apuntes()
     if not deptos:
-        ap = [a for a in ap if a.get("departamento") in ("goldfish", "general")]
+        # SIN COINCIDENCIA: NO devolver "los ultimos apuntes" (eso metia
+        # apuntes de viaje en una consulta del dolar). Mejor devolver solo los
+        # del departamento GENERAL, y si no hay, nada.
+        ap = [a for a in ap if a.get("departamento") == "general"]
     else:
         ap = [a for a in ap if a.get("departamento") in deptos]
     hechos = []
@@ -645,34 +687,12 @@ def apuntes_para(texto, max_deptos=2, max_hechos=6):
     return hechos
 
 
-def apuntes_fuentes(texto, max_hechos=6):
-    """Hechos con su FUENTE y departamento (para prompts de goldfish/personas)."""
-    t = " " + _plano(texto or "") + " "
-    punt = {}
-    for nombre, d in DEPARTAMENTOS.items():
-        n = sum(1 for c in d["claves"] if _plano(c).strip() in t)
-        if n:
-            punt[nombre] = n
-    deptos = [k for k, _ in sorted(punt.items(), key=lambda x: -x[1])][:2]
-    lineas = []
-    for apunte in reversed(_apuntes()):
-        if deptos and apunte.get("departamento") not in deptos:
-            continue
-        for hecho in apunte.get("hechos", []):
-            fuente = apunte.get("fuente") or apunte.get("departamento") or "estudio"
-            lineas.append("- %s [fuente: %s]" % (hecho, fuente))
-            if len(lineas) >= max_hechos:
-                return lineas
-    return lineas
-
-
 def pistas(texto):
     """Texto para el prompt: lo que saben los departamentos relevantes.
 
     Esto es lo que hace que los GOLDFISH ESPONTANEOS tomen el conocimiento Y LO
     APLIQUEN (los hechos + los CONSEJOS practicos que salieron de la reflexion).
     """
-    con_fuente = apuntes_fuentes(texto)
     hechos = apuntes_para(texto)
     if not hechos:
         return ""
@@ -692,10 +712,8 @@ def pistas(texto):
                 consejos += a.get("hechos", [])
     except Exception:  # noqa: BLE001
         pass
-    bloque_fuentes = con_fuente or ["- %s" % h for h in hechos[:6]]
-    out = ("\nFUENTES DE EXPERTOS SOBRE EL TEMA (confia en estas, no en "
-           "genericas; aplicalas y usalas para ACONSEJAR si viene al caso):\n"
-           + "\n".join(bloque_fuentes[:6]))
+    out = ("\nCONOCIMIENTO DE LA UNIVERSIDAD (aplicalo y usalo para ACONSEJAR si "
+           "viene al caso):\n" + "\n".join(f"- {h}" for h in hechos[:6]))
     if consejos:
         out += "\nCONSEJOS PRACTICOS (usados para aconsejar):\n" + \
                "\n".join(f"- {c}" for c in consejos[:4])

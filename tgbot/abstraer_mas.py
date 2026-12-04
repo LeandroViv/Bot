@@ -1,4 +1,3 @@
-
 """ABSTRACTION ACUMULADA: TODO lo descubierto, sumado a CUALQUIER pedido.
 
 IDEA (del usuario): "todo esto que sume abstraccion al modelo; que se sume a todo

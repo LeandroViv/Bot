@@ -1,4 +1,3 @@
-
 """Busca en YouTube MUSIC y devuelve el ID del tema del CATALOGO.
 
 QUE SE BUSCA: el link que se le pasa a RiPlay. RiPlay es cliente de YouTube
@@ -35,7 +34,9 @@ def _norm(t):
     for a, b in (("á", "a"), ("é", "e"), ("í", "i"), ("ó", "o"), ("ú", "u"),
                  ("ü", "u"), ("ñ", "n")):
         t = t.replace(a, b)
-    return re.sub(r"[^a-z0-9 ]", " ", t).strip()
+    # Colapsar espacios MULTIPLES: "B.B. King" -> "b b  king" -> "b b king".
+    # OJO: ademas se comparan sin espacios para tolerar "bb king" vs "B.B. King"
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", t)).strip()
 
 
 def _artista_de(consulta):
@@ -50,30 +51,47 @@ def _artista_de(consulta):
 
 
 def _candidatos(consulta):
-    """IDs con su canal, de la busqueda de MUSIC (y YouTube como respaldo)."""
+    """IDs con su canal.
+
+    OJO (medido): la busqueda de MUSIC con `extract_flat` devuelve el canal en
+    **None** (y tambien con `in_playlist`). La busqueda NORMAL de YouTube
+    (`ytsearch`) SI trae `channel`/`uploader`. Por eso el canal se saca de ahi.
+    """
     try:
         import yt_dlp
     except ImportError:
         return []
     out = []
-    for url in ("https://music.youtube.com/search?q=" + consulta.replace(" ", "%20"),
-                "ytsearch10:%s audio" % consulta):
-        try:
-            with yt_dlp.YoutubeDL(PLANO) as y:
-                r = y.extract_info(url, download=False)
-        except Exception:  # noqa: BLE001
-            continue
+    # 1) YouTube normal: trae el CANAL (es lo que necesitamos para validar).
+    try:
+        with yt_dlp.YoutubeDL(PLANO) as y:
+            r = y.extract_info("ytsearch10:%s audio" % consulta, download=False)
         for e in (r.get("entries") or []):
             e = e or {}
             v = e.get("id")
             if not v or len(str(v)) != 11 or str(v).startswith("UC"):
                 continue
-            canal = str(e.get("channel") or e.get("uploader") or "")
+            out.append({"id": v,
+                        "canal": str(e.get("channel") or e.get("uploader") or ""),
+                        "titulo": str(e.get("title") or "")})
+    except Exception:  # noqa: BLE001
+        pass
+    # 2) MUSIC: aporta IDs del catalogo que la busqueda normal no muestra.
+    try:
+        with yt_dlp.YoutubeDL(PLANO) as y:
+            r = y.extract_info(
+                "https://music.youtube.com/search?q=" + consulta.replace(" ", "%20"),
+                download=False)
+        for e in (r.get("entries") or []):
+            e = e or {}
+            v = e.get("id")
+            if not v or len(str(v)) != 11 or str(v).startswith("UC"):
+                continue
             if not any(x["id"] == v for x in out):
-                out.append({"id": v, "canal": canal,
+                out.append({"id": v, "canal": "",
                             "titulo": str(e.get("title") or "")})
-        if len(out) >= 8:
-            break
+    except Exception:  # noqa: BLE001
+        pass
     return out
 
 
@@ -96,15 +114,62 @@ def _parece_catalogo(c, artista):
     return len(canal.split()) <= 3
 
 
+def _canal_real(vid):
+    """Pide la metadata completa para saber el canal (la busqueda no lo trae)."""
+    try:
+        import yt_dlp
+    except ImportError:
+        return ""
+    try:
+        with yt_dlp.YoutubeDL(COMPLETO) as y:
+            d = y.extract_info("https://www.youtube.com/watch?v=" + vid,
+                               download=False)
+        return str((d or {}).get("channel") or (d or {}).get("uploader") or "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def buscar(consulta, explicar=False):
+    """Devuelve el mejor ID: PRIMERO el del canal del ARTISTA, despues sellos."""
     artista = _artista_de(consulta)
+    exacto = ""      # canal == artista (lo mejor: catalogo puro)
+    probable = ""    # "- Topic" o canal que contiene el artista
     for c in _candidatos(consulta):
-        ok = _parece_catalogo(c, artista)
-        if explicar:
-            print("  %s %-12s canal=%-24s %s" % (
-                "SI " if ok else "no ", c["id"], c["canal"][:24],
-                c["titulo"][:26]), file=sys.stderr)
+        if not c["canal"]:
+            c["canal"] = _canal_real(c["id"])
+        canal = _norm(c["canal"])
+        # Comparacion SIN ESPACIOS: "bb king" == "b.b. king" == "B B King".
+        canal_pl = canal.replace(" ", "")
+        art_pl = (artista or "").replace(" ", "")
+        ok = _parece_catalogo(c, artista) or bool(art_pl and art_pl in canal_pl)
+        nivel = ""
         if ok:
+            if art_pl and canal_pl == art_pl:
+                nivel = "EXACTO"
+                if not exacto:
+                    exacto = c["id"]
+            elif art_pl and art_pl in canal_pl:
+                nivel = "contiene"
+                if not probable:
+                    probable = c["id"]
+            elif c["canal"].strip().lower().endswith("- topic"):
+                nivel = "topic"
+                if not probable:
+                    probable = c["id"]
+        if explicar:
+            print("  %s %-12s canal=%-22s %s" % (
+                (nivel or "no").ljust(8), c["id"], c["canal"][:22],
+                c["titulo"][:24]), file=sys.stderr)
+    # ULTIMO RECURSO (30/11): si nada matcheo el canal, devolver el PRIMER
+    # resultado razonable en vez de vacio.
+    # POR QUE: desde el celular YouTube devuelve a veces canales que no
+    # coinciden con el artista (subidas, remixes) y el filtro descartaba TODO
+    # -> "no pude encontrar el tema" aunque hubiera resultados validos.
+    # Mejor poner un tema parecido que decir que no encontro nada.
+    if exacto or probable:
+        return exacto or probable
+    for c in _candidatos(consulta):
+        if c["id"]:
             return c["id"]
     return ""
 

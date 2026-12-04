@@ -1,4 +1,3 @@
-
 // OIDO POR WEBGPU: Whisper en el NAVEGADOR con la GPU (transformers.js).
 // Por que: el reconocimiento del navegador (Web Speech) falla en Android
 // (se corta, re-pide permiso, transcribe mal). Whisper en GPU es confiable.
@@ -18,7 +17,7 @@ const OidoGPU = (() => {
   function nuevo() {
     let pipe = null, stream = null, ctx = null, src = null, nodo = null;
     let buffers = [], grabando = false, silencio = 0, hayVoz = false, onTexto = null;
-    let n = 0;
+    let mudo = false;      // true mientras VERA habla: se descarta el audio (eco)
 
     async function cargar(onProg) {
       if (pipe) return pipe;
@@ -51,6 +50,9 @@ const OidoGPU = (() => {
       nodo = ctx.createScriptProcessor(4096, 1, 1);
       nodo.onaudioprocess = (e) => {
         if (!grabando) return;
+        // ECO: mientras VERA habla, el micro la escucha a ELLA. Descarto el
+        // audio y reseteo, para no transcribir la propia voz de Vera.
+        if (mudo) { buffers = []; hayVoz = false; silencio = 0; return; }
         const d = e.inputBuffer.getChannelData(0);
         let s = 0; for (let i=0;i<d.length;i++) s += d[i]*d[i];
         const rms = Math.sqrt(s/d.length);
@@ -87,7 +89,9 @@ const OidoGPU = (() => {
       } catch(e) { if (onTexto) onTexto("", e); }
     }
 
-    return { cargar, empezar, parar, get listo(){ return !!pipe; } };
+    function callar() { mudo = true; buffers = []; hayVoz = false; silencio = 0; }
+    function seguir() { mudo = false; buffers = []; hayVoz = false; silencio = 0; }
+    return { cargar, empezar, parar, callar, seguir, get listo(){ return !!pipe; } };
   }
   return { nuevo };
 })();

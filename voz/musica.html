@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0e1014">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Vera · Música</title>
+<link rel="manifest" href="/musica_manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
   --fondo:#0e1014; --carta:#171b22; --carta2:#1e242e;
@@ -132,8 +134,21 @@ footer a{color:var(--tenue)}
 // La app NO inventa nada: pide /musica_ahora y dibuja lo que hay.
 // Se refresca sola cada 3 s (es lo que tarda el celu en reportar).
 let _ultimo = "";
+// RELOJ LOCAL (30/11): el celu reporta la posicion cada 5 s, pero entre
+// reportes el contador tiene que SEGUIR CORRIENDO. Se guarda el ultimo
+// (pos, dur) y el momento en que llego; se suma el tiempo transcurrido.
+// Sin esto el numero quedaba CONGELADO y parecia colgado.
+let _reloj = {pos: null, dur: null, t: 0, pausa: false};
 
 function $(id){ return document.getElementById(id); }
+
+function hms(seg){
+  // Segundos -> "m:ss" o "h:mm:ss".
+  seg = Math.max(0, Math.round(seg || 0));
+  const h = Math.floor(seg/3600), m = Math.floor((seg%3600)/60), s = seg%60;
+  const dd = n => (n < 10 ? "0" + n : "" + n);
+  return h ? (h + ":" + dd(m) + ":" + dd(s)) : (m + ":" + dd(s));
+}
 
 function fmt(seg){
   if(seg == null) return "";
@@ -174,9 +189,41 @@ function pintar(d){
   }
 
   $("titulo").textContent = d.titulo || "Sin nada sonando";
-  $("sub").textContent = d.titulo
-    ? (d.pausa ? "en pausa · " + fmt(d.hace_seg) : fmt(d.hace_seg))
-    : "Poné un tema con Vera y aparece acá";
+  // ESTADO + MINUTOS (29/11): "Playing · 1:23 / 4:56". La posicion la manda
+  // el celu cada 5 s preguntandole a mpv (d.pos / d.dur, en segundos).
+  if (d.titulo) {
+    const est = d.pausa ? "Pausado" : "Playing";
+    const p = d.pos, t = d.dur;
+    let linea = est;
+    if (p != null && t) {
+      linea += " · " + hms(p) + " / " + hms(t);
+    } else if (p != null) {
+      linea += " · " + hms(p);
+    } else if (!d.pausa) {
+      // SIN posicion (el celu todavia no la reporta): igual es "Playing".
+      // Antes decia "hace 325 min" y parecia COLGADO.
+      linea += " · ahora";
+    }
+    // Se guarda para el reloj local (avanza entre reportes).
+    // OJO: solo se REINICIA si el reporte es NUEVO (`pos_t` cambio). Si no,
+    // cada refresco de 3 s volvia a poner la posicion vieja y el contador
+    // saltaba para atras (se veia "colgado").
+    if (p != null && d.pos_t && d.pos_t !== _reloj.posT) {
+      _reloj = {pos: p, dur: t, t: Date.now(), pausa: !!d.pausa,
+                posT: d.pos_t};
+    } else if (p != null && !d.pos_t) {
+      _reloj = {pos: p, dur: t, t: Date.now(), pausa: !!d.pausa, posT: 0};
+    } else {
+      // Mismo reporte: solo se actualiza la pausa (puede haber cambiado).
+      _reloj.pausa = !!d.pausa;
+      if (t) _reloj.dur = t;
+    }
+    pintarReloj();
+  } else {
+    $("sub").textContent = "Poné un tema con Vera y aparece acá";
+    const barra = document.querySelector("#barraProg i");
+    if (barra) barra.style.width = "0%";
+  }
 
   // COLA: el tema que suena primero, marcado.
   const lista = $("lista");
@@ -241,20 +288,45 @@ async function actualizar(){
   }
 }
 
-// ===== CONTROLES =====
-// Pausa/silencio/siguiente van por la VOZ (es la unica puerta al celular):
-// se manda un pedido de texto y el script del celu lo ejecuta.
-async function pedir(texto){
-  try{
-    await fetch("/texto", {method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({texto: texto})});
-  }catch(e){}
-  setTimeout(actualizar, 1200);
+// Pinta el estado + el contador, calculando el avance desde el ultimo reporte.
+function pintarReloj(){
+  const r = _reloj;
+  const sub = $("sub"), barra = document.querySelector("#barraProg i");
+  if (r.pos == null) return;
+  // Si esta pausado NO avanza; si suena, se suma el tiempo desde el reporte.
+  const avance = r.pausa ? 0 : (Date.now() - r.t) / 1000;
+  let pos = r.pos + avance;
+  if (r.dur) pos = Math.min(pos, r.dur);
+  sub.textContent = (r.pausa ? "Pausado" : "Playing") + " · " + hms(pos) +
+    (r.dur ? " / " + hms(r.dur) : "");
+  if (barra && r.dur) {
+    barra.style.width = Math.min(100, 100 * pos / r.dur).toFixed(1) + "%";
+  }
 }
-$("pausa").onclick = () => pedir($("pausa").textContent === "▶" ? "segui la musica" : "pausa la musica");
+
+// El contador se mueve cada segundo, sin esperar al servidor.
+setInterval(() => { if(!document.hidden) pintarReloj(); }, 1000);
+
+// ===== CONTROLES =====
+// Van DIRECTO al endpoint de control, NO por /texto (29/11).
+// POR QUE: /texto pasa por el modelo de lenguaje, y "silencio" podia
+// contestarlo el LLM en vez de ejecutarse -> el comando fallaba.
+// /musica_control encola el comando y listo.
+async function pedir(accion){
+  const b = event && event.target ? event.target : null;
+  if(b) b.style.opacity = ".5";
+  try{
+    const r = await fetch("/musica_control?accion=" + encodeURIComponent(accion));
+    const d = await r.json();
+    if(!d.ok) console.warn("control:", d.error || d);
+  }catch(e){
+    console.warn("control:", e.message);
+  }
+  setTimeout(() => { if(b) b.style.opacity = ""; actualizar(); }, 900);
+}
+$("pausa").onclick = () => pedir($("pausa").textContent === "▶" ? "seguir" : "pausa");
 $("silencio").onclick = () => pedir("silencio");
-$("siguiente").onclick = () => pedir("siguiente tema");
+$("siguiente").onclick = () => pedir("siguiente");
 $("refrescar").onclick = actualizar;
 
 // La imagen de la portada: cuando carga bien, se muestra.

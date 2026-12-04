@@ -1,19 +1,41 @@
 __pycache__/
 *.pyc
-_otros/
-Bot/
-ollama2/
-apk/*.apk
-token.txt
-agente.key
-.env
-.env.*
-token.txt
-agenda/agente.key
-voz/simpmusic-noduck.apk
-voz/vera.apk
-apk/build/
-voz/kreate-noduck.apk
+*.bak-*
+*.log
+respuesta.wav
+radios_ia/*.mp3
 
-# corridas de MiroFish (se regeneran; pueden crecer mucho)
-tgbot/memoria/mirofish/
+# nunca versionar claves
+*.env
+.env*
+agente.key
+
+# Music Assistant: datos locales y la APK (28 MB, va por release)
+riplay_ma/data/
+apk/*.apk
+
+# estado de la conversacion del agente (rota sola; es de ESTE sandbox)
+tgbot/memoria/agente_conv.json
+
+# BINARIOS PESADOS: no van a git (6.9 GB el modelo, 360 MB la APK de escritorio).
+# Se bajan/instalan aparte: `ollama pull` y el release de RiPlay.
+ollama2/
+apk/*.AppImage
+apk/*.apk
+
+# CREDENCIALES (29/11): estaban VERSIONADAS y el repo de respaldo es PUBLICO.
+# Los archivos siguen en disco; git ya no los sigue.
+tgbot/token.txt
+tgbot/token_msg.txt
+agente.key
+riplay_ma/data/
+
+# GTFS de colectivos (209 MB el zip, 103 MB el indice): NO van a git.
+# Se bajan con `python3 tgbot/gtfs_ba.py --bajar`.
+gtfs/*.zip
+gtfs/indice.json
+
+# GTFS de Madrid (1,5 MB metro + 17,6 MB EMT): se regeneran con
+# `python3 tgbot/gtfs_ba.py --madrid`
+gtfs/madrid/*.zip
+gtfs/madrid/indice.json

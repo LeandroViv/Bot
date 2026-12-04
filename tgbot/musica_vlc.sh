@@ -1,4 +1,3 @@
-
 #!/data/data/com.termux/files/usr/bin/bash
 # ============================================================
 #  VERA MUSICA con VLC ANDROID (streaming, 2do plano)
@@ -18,7 +17,7 @@
 # USO:  bash musica_vlc.sh
 #       bash musica_vlc.sh --probar <video_id>
 # ============================================================
-VERA_URL="${VERA_URL:-https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev}"
+VERA_URL="${VERA_URL:-https://work-2-${RUNTIME_ID:-cggskukbpfpfmajs}.prod-runtime.all-hands.dev}"
 OPENHANDS_API_KEY="${OPENHANDS_API_KEY:-}"
 CADA="${CADA:-5}"
 LOG="${TMPDIR:-.}/vera_vlc.log"

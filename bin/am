@@ -1,3 +1,0 @@
-
-#!/bin/bash
-echo "   [am] $*" >> /tmp/kt8/am.log

@@ -1,4 +1,3 @@
-
 """Baja el audio de un video de YouTube usando la API de yt-dlp (no el CLI).
 
 POR QUE EN PYTHON Y NO CON EL CLI: el CLI de yt-dlp, en Termux, se QUEDA

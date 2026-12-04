@@ -1,4 +1,3 @@
-
 """GUARDIAN DE SECRETOS: antes de pushear, que los goldfish CUIDEN el repo.
 
 IDEA: el proyecto se respalda en un repo PUBLICO (LeandroViv/Bot). Un token que se

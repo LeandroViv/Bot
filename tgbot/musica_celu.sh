@@ -1,4 +1,3 @@
-
 #!/data/data/com.termux/files/usr/bin/bash
 # ============================================================
 #  VERA MUSICA — para Termux (SIN python, liviano)
@@ -11,7 +10,7 @@
 #   1. pkg install curl jq termux-api
 #   2. chmod +x musica.sh && ./musica.sh
 # ============================================================
-VERA_URL="${VERA_URL:-https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev}"
+VERA_URL="${VERA_URL:-https://work-2-${RUNTIME_ID:-cggskukbpfpfmajs}.prod-runtime.all-hands.dev}"
 OPENHANDS_API_KEY="${OPENHANDS_API_KEY:-}"
 CADA="${CADA:-5}"
 set -u

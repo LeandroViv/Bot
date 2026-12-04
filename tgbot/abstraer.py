@@ -1,4 +1,3 @@
-
 """Abstraccion jerarquica + logica formal (silogismos), que se profundiza sola.
 
 Tres piezas:
@@ -225,6 +224,7 @@ def silogizar(premisa1, premisa2):
 
 
 def _leer_silogismos():
+    return _leer(SILOGISMOS)
 
 
 def profundizar(casos=None):
@@ -322,4 +322,3 @@ def pistas_abstraccion(texto, n=4):
     if not rel:
         return ""
     return "\n\nLO QUE SE POR ABSTRACCION/LOGICA:\n" + "\n".join(f"- {x}" for x in rel[:n + 4])
-    return _leer(SILOGISMOS)

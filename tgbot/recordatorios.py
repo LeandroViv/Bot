@@ -1,4 +1,3 @@
-
 """Recordatorios y llamadas programadas: "llamame en 5 minutos con X".
 
 El bot guarda el pedido (cuando, que tema, que info junta) y un loop lo dispara
@@ -55,18 +54,20 @@ def marcar_hecho(cuando):
     _escribir(lista)
 
 
-def disparar_vencidos():
-    """Dispara los recordatorios vencidos (llama por Telegram)."""
+def disparar_vencidos(seco=False):
+    """Dispara los recordatorios vencidos (llama por Telegram).
+
+    Con `seco=True` NO llama: solo dice que habria llamado. Sirve para testear.
+    """
     import llamar as L
+    seco = seco or os.environ.get("LLAMADAS_SECO", "").strip() in ("1", "si", "true")
     n = 0
     for r in vencidos():
         try:
             texto = r.get("motivo") or r.get("tema") or "Recordatorio"
-            if r.get("info"):
-                texto += ". " + r["info"][:300]
-            L.llamar(motivo=texto)
+            L.llamar(motivo=texto, seco=seco)
             marcar_hecho(r["cuando"])
-            print(f"  recordatorio disparado: {r['tema']}", flush=True)
+            print(f"  recordatorio {'(SECO) ' if seco else ''}disparado: {r['tema']}", flush=True)
             n += 1
         except Exception as exc:  # noqa: BLE001
             print(f"  [recordatorio] fallo: {exc!r}", flush=True)

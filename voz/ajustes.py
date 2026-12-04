@@ -20,10 +20,6 @@ import json
 import os
 
 RUTA = "/workspace/voz/ajustes_voz.json"
-# PERILLAS NUEVAS (las que agregan los planteles): definiciones + valores.
-# Formato: {"perillas": {clave: {"nombre","grupo","min","max","paso","def",
-#                                 "doc","dsp"}}, ...}
-RUTA_EXTRA = "/workspace/voz/perillas_extra.json"
 
 _DEF = {
     "rate": 0, "volumen": 0, "pitch_hz": 0,
@@ -108,113 +104,21 @@ GRUPOS = {
 }
 
 
-def leer_extra():
-    """PERILLAS NUEVAS (agregadas por los planteles). Devuelve el dict crudo:
-    {"perillas": {clave: {nombre, grupo, min, max, paso, def, doc, dsp}}}."""
-    try:
-        with open(RUTA_EXTRA, encoding="utf-8") as f:
-            d = json.load(f)
-        if isinstance(d, dict) and isinstance(d.get("perillas"), dict):
-            return d
-    except (OSError, ValueError):
-        pass
-    return {"perillas": {}}
-
-
-def guardar_extra(d):
-    """Guarda las perillas nuevas (merge con las que ya habia)."""
-    base = leer_extra()
-    nuevas = (d or {}).get("perillas") if isinstance(d, dict) else None
-    if isinstance(nuevas, dict):
-        base["perillas"].update(nuevas)
-    try:
-        os.makedirs(os.path.dirname(RUTA_EXTRA), exist_ok=True)
-        tmp = RUTA_EXTRA + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(base, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, RUTA_EXTRA)
-    except OSError:
-        pass
-    return base
-
-
-def _sin_acentos(s):
-    """Normaliza para comparar nombres de grupo (minusculas, sin acentos)."""
-    import unicodedata
-    s = unicodedata.normalize("NFKD", str(s or ""))
-    s = "".join(c for c in s if not unicodedata.combining(c))
-    return s.strip().lower()
-
-
-def _extra_meta():
-    """Devuelve (defs, rangos, nombres, grupos) de las perillas NUEVAS, listos
-    para mergear con los de fabrica. Una perilla nueva sin rango valido se ignora."""
-    ext = leer_extra().get("perillas") or {}
-    defs, rangos, nombres, grupos = {}, {}, {}, {}
-    for k, p in ext.items():
-        if not isinstance(p, dict):
-            continue
-        try:
-            mn = float(p.get("min", 0.0)); mx = float(p.get("max", 1.0))
-        except (TypeError, ValueError):
-            continue
-        if mx <= mn:
-            mx = mn + 1.0
-        try:
-            st = float(p.get("paso", (mx - mn) / 100.0)) or (mx - mn) / 100.0
-        except (TypeError, ValueError):
-            st = (mx - mn) / 100.0
-        try:
-            dv = float(p.get("def", mn))
-        except (TypeError, ValueError):
-            dv = mn
-        defs[k] = dv
-        rangos[k] = (mn, mx, st)
-        nombres[k] = p.get("nombre") or k
-        g = (p.get("grupo") or "Nuevas (de los planteles)").strip()
-        gn = _sin_acentos(g)
-        # Unifico grupos equivalentes: mismo nombre sin acentos/mayusculas, o uno
-        # es PREFIJO del otro ("UX" ~ "UX Conversacional", "Emocion" ~ "Emocional").
-        canon = None
-        for x in grupos:
-            xn = _sin_acentos(x)
-            if xn == gn or xn.startswith(gn) or gn.startswith(xn):
-                canon = x
-                break
-        grupos.setdefault(canon or g, []).append(k)
-    return defs, rangos, nombres, grupos
-
-
-def _dsp(clave):
-    """La funcion de audio (o el spec) de una perilla nueva, o None."""
-    p = (leer_extra().get("perillas") or {}).get(clave)
-    return (p or {}).get("dsp") if isinstance(p, dict) else None
-
-
 def leer():
     try:
-        with open(RUTA, encoding="utf-8") as f:
-            d = json.load(f)
+        d = json.load(open(RUTA, encoding="utf-8"))
         if isinstance(d, dict):
             out = dict(_DEF)
-            out.update(_extra_meta()[0])     # defaults de las perillas nuevas
             out.update(d)
             return out
     except (OSError, ValueError):
         pass
-    out = dict(_DEF)
-    out.update(_extra_meta()[0])
-    return out
+    return dict(_DEF)
 
 
 def guardar(d):
-    # Conservo TAMBIEN las perillas nuevas (si no, `guardar` las descartaba y la
-    # GUI no podia guardarlas). El merge va contra _DEF + las extra.
-    defs_extra = _extra_meta()[0]
-    validas = set(_DEF) | set(defs_extra)
     base = dict(_DEF)
-    base.update(defs_extra)
-    base.update({k: v for k, v in (d or {}).items() if k in validas})
+    base.update({k: v for k, v in (d or {}).items() if k in _DEF})
     try:
         os.makedirs(os.path.dirname(RUTA), exist_ok=True)
         tmp = RUTA + ".tmp"
@@ -231,22 +135,6 @@ def bandas_txt(d=None):
     d = d or leer()
     bs = d.get("bandas") or []
     return ",".join(f"{int(b.get('hz',0))}:{b.get('db',0)}" for b in bs if b.get("hz"))
-
-
-def meta():
-    """RANGOS + NOMBRES + GRUPOS de fabrica + los de las perillas NUEVAS."""
-    _defs, rangos, nombres, grupos = _extra_meta()
-    r = dict(RANGOS); r.update(rangos)
-    n = dict(NOMBRES); n.update(nombres)
-    g = {k: list(v) for k, v in GRUPOS.items()}
-    for k, claves in grupos.items():
-        g.setdefault(k, []).extend(claves)
-    return r, n, g
-
-
-def nuevas():
-    """Claves de las perillas NUEVAS (las que agregaron los planteles)."""
-    return list((leer_extra().get("perillas") or {}).keys())
 
 
 def reiniciar():

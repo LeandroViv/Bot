@@ -1,4 +1,3 @@
-
 """SWARM DE GOLDFISH: varios PANELES con el MISMO plantel de goldfish.
 
 IDEA (del usuario): "panel A y panel B... que tengan goldfish con NOMBRES
@@ -58,6 +57,41 @@ def plantel(asunto, n=5):
 
 
 # ---------------- UN PANEL (equipo completo con ESE plantel) ----------------
+def _acervo(pedido):
+    """El ACERVO acumulado para que CADA plantel lo consulte al armarse.
+
+    Incluye lo que descubrieron las leyes/silogismos/reglas (`abstraer_mas`) Y
+    **lo que estudiaron los departamentos de la universidad**. FALLO REAL
+    (28/11): solo se inyectaba `abstraer_mas`; los apuntes de la facultad NO
+    llegaban nunca a los goldfish espontaneos. Leandro: *"quiero ver si se
+    activo la universidad de goldfish para que lo usen los goldfish
+    espontaneos"* -> la respuesta era NO.
+    """
+    partes = []
+    try:
+        import abstraer_mas as _am
+        _r = _am.resumen(pedido, maxn=8)
+        if _r:
+            partes.append(_r)
+    except Exception:  # noqa: BLE001
+        pass
+    # UNIVERSIDAD: lo que ya se estudio sobre este tema (por facultad).
+    try:
+        import universidad as _uni
+        # OJO: `apuntes_para()` devuelve una LISTA de hechos, no texto. Con el
+        # `+` directo tiraba TypeError y la universidad no llegaba NUNCA
+        # (medido 28/11: "universidad no disponible: TypeError").
+        _ap = _uni.apuntes_para(pedido, max_deptos=2, max_hechos=6)
+        if _ap:
+            if isinstance(_ap, (list, tuple)):
+                _ap = "\n".join("- " + str(h) for h in _ap)
+            partes.append("\n=== LO QUE YA ESTUDIO LA FACULTAD SOBRE ESTO "
+                          "(usalo; no lo contradigas) ===\n" + str(_ap))
+    except Exception as _eu:  # noqa: BLE001
+        print("  [swarm] universidad no disponible: %r" % (_eu,))
+    return "\n".join(p for p in partes if p)
+
+
 def _panel_uno(pedido, equipo, etiqueta, timeout=240):
     """Un panel = el equipo completo (mismos nombres que los demas paneles).
 
@@ -66,13 +100,16 @@ def _panel_uno(pedido, equipo, etiqueta, timeout=240):
     "consenso":"..."}.
     """
     import egm as _eg
+    # ACERVO: cada plantel CONSULTA lo ya descubierto (leyes, silogismos, reglas).
+    _ac = _acervo(pedido)
     # Cada goldfish opina desde su angulo (BATCH: en tandas, con reintentos).
     consultas = []
     for g in equipo:
         consultas.append((
             f"Sos '{g['nombre']}' ({g['persona']}). Estas en el PANEL '{etiqueta}'. "
             "Opina en 2-3 lineas, concreto y desde TU angulo. Si no tenes nada "
-            "que aportar, decí 'sin aporte'.",
+            "que aportar, decí 'sin aporte'."
+            + ("\n\nACERVO QUE YA DESCUBRIMOS (usalO si aplica):" + _ac if _ac else ""),
             f"PEDIDO: {pedido}"))
     voces = _eg._llm_batch(consultas, max_tokens=300)
     voces = [(equipo[i]["nombre"], (v or "").strip()) for i, v in enumerate(voces)]
@@ -91,47 +128,75 @@ def _panel_uno(pedido, equipo, etiqueta, timeout=240):
     return {"panel": etiqueta, "voces": voces, "consenso": consenso}
 
 
-def swarm(pedido, n_paneles=3, n_equipo=5, timeout=240, criticar=True, equipo=None, web=True):
-    """N PANELES con el MISMO plantel de goldfish, y despues se critican entre si.
+def _superar(pedido, equipo, etiqueta, base, ronda, timeout=240):
+    """Un panel que SUPERA al anterior: recibe el consenso previo y lo MEJORA.
+
+    El usuario: "que los paneles critiquen y vayan superando paneles anteriores".
+    Aca el equipo NO parte de cero: ve el consenso de la ronda anterior, lo CRITICA
+    y produce una version SUPERADORA (mas completa/concreta). Asi cada ronda mejora
+    la anterior en vez de repetirla.
+    """
+    import egm as _eg
+    _ac = _acervo(pedido)
+    consultas = []
+    for g in equipo:
+        consultas.append((
+            f"Sos '{g['nombre']}' ({g['persona']}), en el panel '{etiqueta}' "
+            f"(ronda {ronda}). Te doy la propuesta de la ronda ANTERIOR. Tu trabajo: "
+            "CRITICARLA y SUPERARLA (mejorarla, completar lo que falta, corregir lo "
+            "flojo). NO la repitas: aporta algo NUEVO y mejor. 2-3 lineas."
+            + ("\n\nACERVO QUE YA DESCUBRIMOS (usalO si aplica):" + _ac if _ac else ""),
+            f"PEDIDO: {pedido}\n\nPROPUESTA ANTERIOR (a superar):\n{base[:1200]}"))
+    voces = _eg._llm_batch(consultas, max_tokens=300)
+    voces = [(equipo[i]["nombre"], (v or "").strip()) for i, v in enumerate(voces)]
+    cuerpo = "\n".join(f"- {n}: {t[:300]}" for n, t in voces if t)
+    consenso = ""
+    try:
+        consenso = _eg._llm(
+            f"Sos el PANEL '{etiqueta}' (ronda {ronda}). Te doy la propuesta ANTERIOR "
+            "y las criticas de tu equipo. Escribi la VERSION SUPERADORA: concreta, "
+            "completa y mejor que la anterior (no la repitas). 3-4 lineas.",
+            f"PEDIDO: {pedido}\n\nANTERIOR:\n{base[:1000]}\n\nCRITICAS:\n{cuerpo}",
+            max_tokens=400)
+        consenso = (consenso or "").strip()
+    except Exception:  # noqa: BLE001
+        consenso = ""
+    return {"panel": etiqueta, "voces": voces, "consenso": consenso, "ronda": ronda}
+
+
+def swarm(pedido, n_paneles=3, n_equipo=5, timeout=240, criticar=True, equipo=None,
+          superar=True):
+    """N PANELES con el MISMO plantel de goldfish, que se CRITICAN y se SUPERAN.
 
     - `equipo`: si se pasa, se usa ESE plantel (mismos nombres) en todos los paneles.
-      Si no, se elige el plantel espontaneo UNA vez y se reusa.
+    - `superar=True` (lo pidio el usuario): los paneles van EN CADENA -> cada uno
+      recibe el consenso del anterior y produce una version SUPERADORA. Asi el
+      resultado final es mejor que cualquiera de los paneles por separado.
     - CUOTA: cada panel corre sus voces en TANDAS (`_llm_batch`) y el _llm ya rota
       proveedores -> el proceso se completa aunque haya topes.
     """
     if not pedido or len(pedido) < 4:
         return {"error": "decime que queres hacer"}
-    # ACCESO A WEB: los goldfish opinan con datos frescos, no de memoria.
-    datos_web = ""
-    if web:
-        try:
-            import cerebro as _cb
-            datos_web = _cb.buscar_web(pedido) or ""
-        except Exception:  # noqa: BLE001
-            datos_web = ""
-    consulta = pedido if not datos_web else (
-        pedido + "\n\nDATOS DE LA WEB (usar solo los que vengan al caso; "
-        "si contradicen lo que sabes, gana la web):\n" + datos_web)
-    # REGLAS LOGICAS/MATEMATICAS: se aplican a cualquier razonamiento.
-    try:
-        import sys as _sys
-        _agenda = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "agenda")
-        _agenda = os.path.abspath(_agenda)
-        if _agenda not in _sys.path:
-            _sys.path.insert(0, _agenda)
-        import reglas as _reg  # type: ignore
-        bloque_reglas = _reg.bloque(consulta)
-        if bloque_reglas:
-            consulta = consulta + "\n\n" + bloque_reglas
-    except Exception:  # noqa: BLE001
-        pass
     eq = equipo or plantel(pedido, n=n_equipo)
     etiquetas = [chr(ord("A") + i) for i in range(n_paneles)]
-    # Los paneles corren EN PARALELO (cada uno es un equipo completo).
-    with ThreadPoolExecutor(max_workers=min(n_paneles, 4)) as ex:
-        paneles = list(ex.map(lambda et: _panel_uno(consulta, eq, et, timeout), etiquetas))
+    if superar:
+        # EN CADENA: A -> B supera a A -> C supera a B...
+        paneles = []
+        base = ""
+        for i, et in enumerate(etiquetas):
+            if not base:
+                p = _panel_uno(pedido, eq, et, timeout)
+            else:
+                p = _superar(pedido, eq, et, base, i + 1, timeout)
+            paneles.append(p)
+            base = p.get("consenso") or base
+    else:
+        # EN PARALELO (comportamiento viejo).
+        with ThreadPoolExecutor(max_workers=min(n_paneles, 4)) as ex:
+            paneles = list(ex.map(lambda et: _panel_uno(pedido, eq, et, timeout), etiquetas))
     # TEXTO: el consenso de cada panel (con su etiqueta).
-    partes = [f"[PANEL {p['panel']}] {p['consenso'] or '(sin consenso)'}" for p in paneles]
+    partes = [f"[PANEL {p['panel']}{' r' + str(p['ronda']) if p.get('ronda') else ''}] "
+              f"{p['consenso'] or '(sin consenso)'}" for p in paneles]
     texto = "\n\n".join(partes)
     # CRITICA MUTUA ENTRE PANELES.
     consenso = {}
@@ -140,14 +205,17 @@ def swarm(pedido, n_paneles=3, n_equipo=5, timeout=240, criticar=True, equipo=No
             import egm as _eg
             base = []
             for i, p in enumerate(paneles):
-                otro = paneles[(i + 1) % len(paneles)]["panel"]
-                base.append(f"- PANEL {p['panel']}: critica la postura del PANEL {otro}")
+                otro = paneles[(i + 1) % len(paneles)]
+                base.append(
+                    f"- PANEL {p['panel']} dice: \"{(p.get('consenso') or '')[:200]}\" "
+                    f"-> critica CONCRETA a la postura del PANEL {otro['panel']} "
+                    f"(\"{(otro.get('consenso') or '')[:200]}\")")
             consenso = _eg.debatir_hasta_consenso(texto, base,
                                                  que="consenso de los paneles", max_rondas=3)
         except Exception as exc:  # noqa: BLE001
             consenso = {"error": repr(exc)}
     return {"equipo": eq, "paneles": paneles, "n_paneles": n_paneles,
-            "texto": texto, "consenso": consenso, "web": bool(datos_web)}
+            "texto": texto, "consenso": consenso}
 
 
 def render(r, canal="texto"):
@@ -159,11 +227,17 @@ def render(r, canal="texto"):
            f"({len(eq)} goldfish)"]
     out.append("Plantel (igual en todos los paneles): " +
                ", ".join(g["nombre"] for g in eq))
+    ult = (r.get("paneles") or [{}])[-1]
+    if ult.get("consenso"):
+        out.append(f"\n=== RESULTADO FINAL (PANEL {ult['panel']}"
+                   f"{', superador r' + str(ult['ronda']) if ult.get('ronda') else ''}) ===")
+        out.append(ult["consenso"][:900])
     for p in r.get("paneles", []):
         ok = sum(1 for _, t in p["voces"] if t and t.lower() != "sin aporte")
-        out.append(f"\n=== PANEL {p['panel']} ({ok}/{len(p['voces'])} voces) ===")
+        etq = f"ronda {p['ronda']}" if p.get("ronda") else "base"
+        out.append(f"\n=== PANEL {p['panel']} ({etq}, {ok}/{len(p['voces'])} voces) ===")
         if p.get("consenso"):
-            out.append(p["consenso"][:500])
+            out.append(p["consenso"][:400])
     c = r.get("consenso") or {}
     if c.get("criticas"):
         out.append(f"\n=== CRITICA MUTUA ENTRE PANELES (rondas={c.get('rondas')}) ===")

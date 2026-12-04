@@ -1,4 +1,3 @@
-
 """PANELES ESPONTANEOS: goldfish + arbol + web, sin que el usuario los pida.
 
 IDEA (de Leandro): "que lo de paneles goldfish con arbol con acceso web se
@@ -43,6 +42,39 @@ def _clave(texto):
     t = (texto or "").lower()
     t = re.sub(r"[^a-z0-9ñáéíóúü ]+", " ", t)
     return " ".join(t.split())[:120]
+
+
+# Marcas de que el usuario PIDE paneles explicitamente (a pedido).
+_PIDE_PANEL = (
+    "convoca paneles", "convocá paneles", "convoca un panel", "convocá un panel",
+    "usa paneles", "usá paneles", "llama a los paneles", "llamá a los paneles",
+    "que opinen los goldfish", "goldfish", "paneles goldfish",
+    "arma un panel", "armá un panel", "panel de expertos",
+    "consulta a los pichones", "arbol de pensamiento", "árbol de pensamiento",
+    "pensa con el arbol", "pensá con el árbol", "usa el arbol",
+)
+
+
+def pide_panel(texto):
+    """True si el usuario PIDIO explicitamente los paneles/arbol."""
+    t = (texto or "").lower()
+    return any(k in t for k in _PIDE_PANEL)
+
+
+def _limpiar_pedido(texto):
+    """Saca la frase que pide el panel y deja el TEMA real."""
+    t = (texto or "").strip()
+    bajo = t.lower()
+    for k in sorted(_PIDE_PANEL, key=len, reverse=True):
+        i = bajo.find(k)
+        if i >= 0:
+            t = (t[:i] + " " + t[i + len(k):]).strip(" ,.:;")
+            bajo = t.lower()
+    for pref in ("sobre ", "acerca de ", "de ", "para "):
+        if bajo.startswith(pref):
+            t = t[len(pref):]
+            break
+    return t.strip(" ,.:;") or texto
 
 
 def amerita(texto):
@@ -95,9 +127,16 @@ def _trabajar(texto, clave):
             _en_curso.pop(clave, None)
 
 
-def lanzar(texto):
-    """Arranca el pensamiento en segundo plano. False si no corresponde."""
-    if not amerita(texto):
+def lanzar(texto, forzar=False):
+    """Arranca el pensamiento en segundo plano. False si no corresponde.
+
+    `forzar=True` (o un pedido explicito de paneles) saltea el heuristico:
+    si el usuario dice "convoca paneles sobre X", se hace aunque X sea corto.
+    """
+    explicito = pide_panel(texto)
+    if explicito:
+        texto = _limpiar_pedido(texto) or texto
+    if not (forzar or explicito or amerita(texto)):
         return False
     clave = _clave(texto)
     if not clave:

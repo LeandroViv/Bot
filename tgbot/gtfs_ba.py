@@ -26,11 +26,53 @@ real esta `/colectivos/arribos` de la API de CABA (pide client_id gratis).
 """
 import json
 import os
+import re
 import zipfile
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DIR = os.path.join(BASE, "gtfs")
-INDICE = os.path.join(DIR, "indice.json")
+# El GTFS puede estar en `tgbot/gtfs/` o en la raiz del proyecto (`../gtfs/`).
+_DIRS = [os.path.join(BASE, "gtfs"),
+         os.path.join(os.path.dirname(BASE), "gtfs")]
+DIR = next((d for d in _DIRS if os.path.isdir(d)), _DIRS[0])
+
+# MULTI-CIUDAD (30/11): el modulo sirve para Buenos Aires y para Madrid. Cada
+# ciudad tiene su carpeta y su indice; se elige con GTFS_CIUDAD ("ba"|"madrid").
+CIUDADES = {
+    "ba": {
+        "dir": DIR,
+        "zips": ["colectivos-gtfs.zip"],
+        "urls": ["https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
+                 "transporte-y-obras-publicas/colectivos-gtfs/"
+                 "colectivos-gtfs.zip"],
+    },
+    "madrid": {
+        # OJO: DIR ya es `<proyecto>/gtfs` -> Madrid va en `gtfs/madrid`.
+        "dir": os.path.join(DIR, "madrid"),
+        # METRO (incluye frecuencias) + EMT (colectivos urbanos).
+        "zips": ["metro.zip", "emt.zip"],
+        "urls": [
+            "https://crtm.maps.arcgis.com/sharing/rest/content/items/"
+            "5c7f2951962540d69ffe8f640d94c246/data",
+            "https://servicios.emtmadrid.es:8443/gtfs/transitemt.zip",
+        ],
+    },
+}
+
+
+def _ciudad():
+    return os.environ.get("GTFS_CIUDAD", "ba").strip().lower()
+
+
+def _cfg():
+    return CIUDADES.get(_ciudad(), CIUDADES["ba"])
+
+
+def _ruta_indice():
+    c = _cfg()
+    return os.path.join(c["dir"], "indice.json")
+
+
+INDICE = _ruta_indice()
 ZIP = os.path.join(DIR, "colectivos-gtfs.zip")
 
 URL_COLECTIVOS = ("https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
@@ -60,9 +102,24 @@ def construir_indice(zip_path=None, salida=None):
     """
     import csv
     import io
-    zp = zip_path or ZIP
-    out = salida or INDICE
-    z = zipfile.ZipFile(zp)
+    if zip_path:
+        zips = [zip_path] if isinstance(zip_path, str) else list(zip_path)
+    else:
+        _c = _cfg()
+        zips = [os.path.join(_c["dir"], n) for n in _c["zips"]]
+        zips = [z for z in zips if os.path.isfile(z)]
+    out = salida or _ruta_indice()
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    return _construir_de_zips(zips, out)
+
+
+def _construir_de_zips(zips, out):
+    """Arma el indice leyendo UNO O VARIOS zips (Madrid = metro + EMT)."""
+    import csv
+    import io
+    if not zips:
+        return 0
+    z = zipfile.ZipFile(zips[0])
 
     # 1) PARADAS
     paradas = {}
@@ -82,20 +139,46 @@ def construir_indice(zip_path=None, salida=None):
             _n = (x.get("route_short_name") or "").strip()
             import re
             m = re.match(r"^(\d{1,3})", _n)
+            _rt = str(x.get("route_type") or "").strip()
             rutas[x["route_id"]] = {
                 "linea": m.group(1) if m else _n[:6],
                 "ramal": _n,
                 "nombre": (x.get("route_long_name") or "")[:60],
+                # 1 = subte/metro, 2 = tren, 3 = colectivo (estandar GTFS).
+                # En Madrid el metro (1,5 MB) es el PRIMER zip: sin esto todas
+                # las lineas quedaban como "bus" y Vera decia "el colectivo 5"
+                # para el metro.
+                "tipo": {"1": "subway", "2": "train",
+                         "3": "bus"}.get(_rt, "bus"),
             }
 
-    # 3) VIAJES: trip_id -> (linea, direccion)
+    # 3) VIAJES: trip_id -> (linea, direccion) y trip_id -> shape_id
     viajes = {}
+    trip_shape = {}
     with z.open("trips.txt") as f:
         for x in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
             r = rutas.get(x.get("route_id"))
             if not r:
                 continue
             viajes[x["trip_id"]] = (r["linea"], x.get("direction_id") or "0")
+            if x.get("shape_id"):
+                trip_shape[x["trip_id"]] = x["shape_id"]
+
+    # 3b) FORMA (geometria) de cada shape: es el RECORRIDO dibujable.
+    #     Se guarda solo para los shapes que usa alguna linea (todos).
+    formas = {}
+    with z.open("shapes.txt") as f:
+        for x in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
+            try:
+                formas.setdefault(x["shape_id"], []).append(
+                    (int(x["shape_pt_sequence"]), float(x["shape_pt_lat"]),
+                     float(x["shape_pt_lon"])))
+            except (KeyError, ValueError):
+                continue
+    # ordenar por secuencia y dejar solo [lat, lon] con 5 decimales
+    for k in formas:
+        formas[k].sort()
+        formas[k] = [[round(p[1], 5), round(p[2], 5)] for p in formas[k]]
 
     # 4) HORARIOS: por (linea, parada) la lista de horas de paso.
     #    Se descarta la direccion para ahorrar: al usuario le importa "a que
@@ -116,7 +199,107 @@ def construir_indice(zip_path=None, salida=None):
     for k in horarios:
         horarios[k] = sorted(set(horarios[k]))
 
+    # Que shape usar para dibujar: por linea, el primero de cada sentido.
+    forma_de_linea = {}
+    for tid, (lin, dirn) in viajes.items():
+        sh = trip_shape.get(tid)
+        if not sh or sh not in formas:
+            continue
+        forma_de_linea.setdefault(lin, {})
+        forma_de_linea[lin].setdefault(dirn, sh)
+
+    # SEGUNDO ZIP (y siguientes): se SUMAN paradas, horarios y formas.
+    # En Madrid el metro y los colectivos vienen en feeds SEPARADOS.
+    for _zp in zips[1:]:
+        try:
+            _z2 = zipfile.ZipFile(_zp)
+        except (OSError, zipfile.BadZipFile):
+            continue
+        try:
+            with _z2.open("stops.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    try:
+                        paradas[x["stop_id"]] = [float(x["stop_lat"]),
+                                                 float(x["stop_lon"]),
+                                                 (x.get("stop_name") or "")[:60]]
+                    except (KeyError, ValueError):
+                        continue
+            _r2 = {}
+            with _z2.open("routes.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    _n = (x.get("route_short_name") or "").strip()
+                    _mm = re.match(r"^(\d{1,3}[A-Za-z]?)", _n)
+                    _rt = str(x.get("route_type") or "").strip()
+                    _r2[x["route_id"]] = {
+                        "linea": _mm.group(1) if _mm else _n[:6],
+                        "ramal": _n, "nombre": (x.get("route_long_name")
+                                                or "")[:60],
+                        # 1 = subte/metro, 2 = tren, 3 = colectivo (estandar GTFS)
+                        "tipo": {"1": "subway", "2": "train",
+                                 "3": "bus"}.get(_rt, "bus")}
+            _v2, _ts2 = {}, {}
+            with _z2.open("trips.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    _rr = _r2.get(x.get("route_id"))
+                    if not _rr:
+                        continue
+                    _v2[x["trip_id"]] = _rr["linea"]
+                    if x.get("shape_id"):
+                        _ts2[x["trip_id"]] = x["shape_id"]
+            with _z2.open("shapes.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    try:
+                        formas.setdefault(x["shape_id"], []).append(
+                            (int(x["shape_pt_sequence"]),
+                             float(x["shape_pt_lat"]),
+                             float(x["shape_pt_lon"])))
+                    except (KeyError, ValueError):
+                        continue
+            with _z2.open("stop_times.txt") as f:
+                for x in csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")):
+                    _lin = _v2.get(x.get("trip_id"))
+                    if not _lin:
+                        continue
+                    _sg = _seg(x.get("departure_time") or x.get("arrival_time"))
+                    if _sg is None:
+                        continue
+                    horarios.setdefault(_lin + "|" + x["stop_id"],
+                                        []).append(_sg)
+            # BUG (30/11): `_r2` (las rutas del 2do zip) NUNCA se sumaba a
+            # `rutas`. Se usaba solo para los viajes, asi que el indice de
+            # Madrid quedaba con 13 rutas (solo metro) y 238 lineas en los
+            # horarios: las de la EMT aparecian SIN tipo y `lineas_directas`
+            # no las encontraba bien.
+            rutas.update(_r2)
+            viajes.update(_v2)
+            # Las formas de ESTE zip tambien sirven para dibujar.
+            for _tid2, _sh2 in _ts2.items():
+                _vv = _v2.get(_tid2)
+                if not _vv or not _sh2 or _sh2 not in formas:
+                    continue
+                _dir2 = "0"
+                forma_de_linea.setdefault(_vv, {})
+                forma_de_linea[_vv].setdefault(_dir2, _sh2)
+        except (KeyError, OSError):
+            continue
+
+    # OJO: en el primer zip las formas YA se ordenaron y quedaron [lat,lon]
+    # (2 elementos). Solo hay que normalizar las que agregaron los otros zips
+    # (3 elementos: seq, lat, lon).
+    for k in formas:
+        if formas[k] and len(formas[k][0]) == 3:
+            formas[k].sort()
+            formas[k] = [[round(q[1], 5), round(q[2], 5)] for q in formas[k]]
+    for k in horarios:
+        horarios[k] = sorted(set(horarios[k]))
+
     datos = {"paradas": paradas, "rutas": rutas, "horarios": horarios,
+             "formas": formas, "forma_de_linea": forma_de_linea,
              "viajes": len(viajes)}
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
@@ -124,28 +307,88 @@ def construir_indice(zip_path=None, salida=None):
     return len(paradas)
 
 
+# Cache compartido con `mapas` (mismo archivo jsonl): asi no hay dos caches.
+try:
+    from mapas import _cache_leer, _cache_guardar
+except Exception:  # noqa: BLE001
+    def _cache_leer(_k):
+        return None
+
+    def _cache_guardar(_k, _v):
+        return None
+
+
 _IND = None
 
 
-def _indice():
-    global _IND
-    if _IND is None:
+_IND_CIUDAD = [None, None]
+
+
+# Recuadros de cada ciudad: (lat_min, lat_max, lon_min, lon_max).
+# Pedido de Leandro: *"le pedí viaje de Madrid y me tiró bondis de acá"*. Con
+# esto la ciudad se deduce de las coordenadas, sin depender de una variable de
+# entorno que nadie setea.
+RECUADROS = {
+    "ba": (-35.05, -34.30, -58.90, -58.05),      # CABA + GBA cercano
+    "madrid": (39.90, 40.75, -4.10, -3.30),      # Madrid capital + corona
+}
+
+
+def ciudad_de(lat, lon):
+    """Que ciudad del GTFS corresponde a esas coordenadas ('ba'/'madrid'/None)."""
+    try:
+        _la, _lo = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    for _c, (_a1, _a2, _o1, _o2) in RECUADROS.items():
+        if _a1 <= _la <= _a2 and _o1 <= _lo <= _o2:
+            return _c
+    return None
+
+
+def _hay_datos_de(c):
+    _cfg_c = CIUDADES.get(c)
+    if not _cfg_c:
+        return False
+    return os.path.isfile(os.path.join(_cfg_c["dir"], "indice.json"))
+
+
+def _ruta_indice_de(c):
+    return os.path.join(CIUDADES[c]["dir"], "indice.json")
+
+
+# Un indice por ciudad: cambiar de ciudad NO tiene que volver a leer 123 MB.
+# (Antes habia un solo slot y pasar de BA a Madrid y volver recargaba el JSON
+# entero cada vez -> ~2 s por consulta.)
+_IND_CACHE = {}
+
+
+def _indice(ciudad=None):
+    """Carga el indice de la ciudad pedida (o la elegida por entorno)."""
+    _c = (ciudad or _ciudad()).strip().lower()
+    if _c not in CIUDADES:
+        _c = "ba"
+    if _c not in _IND_CACHE:
         try:
-            with open(INDICE, encoding="utf-8") as f:
-                _IND = json.load(f)
+            with open(_ruta_indice_de(_c), encoding="utf-8") as f:
+                _IND_CACHE[_c] = json.load(f)
         except (OSError, ValueError):
-            _IND = {"paradas": {}, "rutas": {}, "horarios": {}}
-    return _IND
+            _IND_CACHE[_c] = {"paradas": {}, "rutas": {}, "horarios": {}}
+    _IND_CIUDAD[0] = _c
+    _IND_CIUDAD[1] = _IND_CACHE[_c]
+    return _IND_CACHE[_c]
 
 
-def hay_datos():
-    return os.path.isfile(INDICE)
+def hay_datos(ciudad=None):
+    if ciudad:
+        return _hay_datos_de(ciudad)
+    return os.path.isfile(_ruta_indice())
 
 
-def _cerca(lat, lon, radio_m=400, limite=6):
+def _cerca(lat, lon, radio_m=400, limite=6, ciudad=None):
     """Paradas del indice a menos de `radio_m` (plana, alcanza)."""
     import math
-    ind = _indice()
+    ind = _indice(ciudad)
     out = []
     cl = math.cos(lat * 0.0174533)
     for sid, (la, lo, nom) in ind["paradas"].items():
@@ -158,56 +401,425 @@ def _cerca(lat, lon, radio_m=400, limite=6):
     return out[:limite]
 
 
-def horarios_en_parada(lat, lon, linea=None, radio_m=400, limite=6):
+# ZONA HORARIA POR CIUDAD (30/11): el GTFS esta en la hora LOCAL de su ciudad.
+# Madrid y Buenos Aires NO comparten hora: usar la argentina para Madrid daba
+# horarios vacios o corridos 5 horas.
+ZONAS = {
+    "ba": ("America/Argentina/Buenos_Aires", -3),
+    "madrid": ("Europe/Madrid", 1),
+}
+
+_TZ_CACHE = {}
+
+
+def _ahora_de(ciudad=None):
+    """struct_time con la hora LOCAL de la ciudad del GTFS."""
+    _c = (ciudad or _ciudad()).strip().lower()
+    _nombre, _off = ZONAS.get(_c, ZONAS["ba"])
+    if _nombre not in _TZ_CACHE:
+        try:
+            from zoneinfo import ZoneInfo
+            _TZ_CACHE[_nombre] = ZoneInfo(_nombre)
+        except Exception:  # noqa: BLE001
+            _TZ_CACHE[_nombre] = False
+    import time as _t
+    _tz = _TZ_CACHE[_nombre]
+    if _tz:
+        from datetime import datetime
+        return datetime.now(_tz).timetuple()
+    # Sin tzdata: offset fijo (Buenos Aires UTC-3, Madrid UTC+1).
+    return _t.gmtime(_t.time() + _off * 3600)
+
+
+def _ahora_ba():
+    """Compatibilidad: la hora de Buenos Aires."""
+    return _ahora_de("ba")
+
+
+def horarios_en_parada(lat, lon, linea=None, radio_m=400, limite=6,
+                       ciudad=None):
     """PROXIMOS PASES reales (programados) en las paradas cerca de un punto.
 
     Devuelve [{parada, dist_m, linea, minutos, hora}] ordenado por minutos.
     `linea` filtra por numero ("45"); si es None, todas.
     """
     import time as _t
-    try:
-        import gtfs_frec as _fr
-    except Exception:  # noqa: BLE001
-        _fr = None
-    ind = _indice()
-    if not ind.get("horarios") and not ind.get("frecuencias"):
+    ind = _indice(ciudad)
+    if not ind.get("horarios"):
         return []
-    ahora = _t.localtime()
-    # GTFS usa hora LOCAL y los segundos pueden pasar de 24 h (viajes que
-    # terminan despues de medianoche). Se compara contra la hora actual.
+    ahora = _ahora_de(ciudad)
+    # GTFS usa hora LOCAL de Buenos Aires y los segundos pueden pasar de 24 h
+    # (viajes que terminan despues de medianoche). Se compara contra la hora
+    # ACTUAL DE BUENOS AIRES, no la del contenedor: el sandbox corre en UTC y a
+    # las 03:50 UTC (00:50 en CABA) decia "pasa en 3 minutos" con el colectivo
+    # ya terminado. Leandro: *"que diga horarios los reales"*.
     seg_ahora = ahora.tm_hour * 3600 + ahora.tm_min * 60 + ahora.tm_sec
-    frecs = ind.get("frecuencias") or {}
-    # Indice parada -> [(linea, clave)] una sola vez por pedido.
-    por_parada = {}
-    for fuente in (ind["horarios"], frecs):
-        for k in fuente:
+    out = []
+    # OJO (29/11): antes se miraban solo las `limite` paradas MAS CERCANAS y
+    # con `limite=6` la parada de la linea buscada quedaba afuera (la 45 esta
+    # a 289 m, pero habia 6 paradas mas cerca). Ahora se recorren TODAS las
+    # del radio; el `limite` se aplica al final, a los resultados.
+    for dist, sid, nom in _cerca(lat, lon, radio_m, 999, ciudad):
+        for k, horas in ind["horarios"].items():
             lin, sid_k = k.split("|", 1)
+            if sid_k != sid:
+                continue
             if linea and lin != linea:
                 continue
-            por_parada.setdefault(sid_k, []).append((lin, k))
-    out = []
-    for dist, sid, nom in _cerca(lat, lon, radio_m, limite):
-        for lin, k in por_parada.get(sid, ()):
-            horas = ind["horarios"].get(k) or []
-            if _fr is not None:
-                prox = _fr.proximo(horas, frecs.get(k), seg_ahora)
-            else:
-                prox = next((h for h in horas if h >= seg_ahora), None)
-            if prox is None:
-                # sin pases hoy: el primero de manana (fijo)
-                futuro = [h for h in horas] or [a for a, _b, _h in (frecs.get(k) or [])]
-                if futuro:
-                    prox = min(futuro) + 86400
-            if prox is not None:
-                _la, _lo, _ = ind["paradas"].get(sid, (None, None, ""))
-                out.append({"parada": nom, "dist_m": int(dist),
-                            "linea": lin, "tipo": sid.split(":", 1)[0],
-                            "seg": prox - seg_ahora,
-                            "minutos": int((prox - seg_ahora) // 60),
-                            "lat": _la, "lon": _lo,
-                            "hora": "%02d:%02d" % (prox // 3600 % 24,
-                                                   (prox % 3600) // 60)})
+            # el proximo pase despues de ahora
+            for h in horas:
+                if h >= seg_ahora:
+                    out.append({"parada": nom, "dist_m": int(dist),
+                                "linea": lin, "seg": h - seg_ahora,
+                                "hora": "%02d:%02d" % (h // 3600 % 24,
+                                                       (h % 3600) // 60)})
+                    break
     out.sort(key=lambda x: x["seg"])
+    return out[:max(limite, 1) * 3]
+
+
+def parada_mas_cercana(lat, lon, linea, radio_m=900, ciudad=None, nombre=""):
+    """La parada de ESA linea mas cercana al punto. Instantaneo (sin Overpass).
+
+    Devuelve {"lat","lon","nombre","dist_m"} o None.
+    Sirve para decir DONDE subir sin depender del servidor de mapas.
+
+    `nombre`: si se pasa, se PREFIEREN las paradas cuyo nombre se parezca al
+    destino. Caso real (30/11): al aeropuerto T4 de Madrid, la parada mas
+    cercana de la linea 8 es "BARAJAS" (cercanias, 417 m) pero la buena es
+    "AEROPUERTO T-4" (2,4 km). Sin esto te bajaba en el pueblo de Barajas.
+    """
+    import math
+    ind = _indice(ciudad)
+    cl = math.cos(lat * 0.0174533)
+    mejor = None
+    _obj = _norm_est(nombre) if nombre else ""
+    _mejor_coinc = None
+    pref = linea + "|"
+    for k in ind["horarios"]:
+        if not k.startswith(pref):
+            continue
+        sid = k.split("|", 1)[1]
+        p = ind["paradas"].get(sid)
+        if not p:
+            continue
+        dy = (p[0] - lat) * 111320.0
+        dx = (p[1] - lon) * 111320.0 * cl
+        d = math.hypot(dx, dy)
+        _cand = {"lat": p[0], "lon": p[1], "nombre": p[2],
+                 "dist_m": int(d), "stop_id": sid}
+        # 1) PRIORIDAD: nombre que coincida con el destino (aunque este mas
+        #    lejos, siempre dentro de un margen).
+        if _obj:
+            _nn = _norm_est(p[2])
+            # Solo las palabras SIGNIFICATIVAS: "Aeropuerto Madrid-Barajas T4"
+            # trae "madrid" y "barajas" que NO estan en "AEROPUERTO T-4" y
+            # hacian fallar el match. Se ignoran las palabras de relleno.
+            _RELLENO = {"madrid", "barajas", "buenos", "aires", "ciudad",
+                        "autonoma", "comunidad", "espana", "argentina",
+                        "terminal", "aeropuerto", "estacion", "de", "del",
+                        "la", "las", "los", "el", "y"}
+            _pal = [w for w in _obj.split()
+                    if len(w) > 1 and w not in _RELLENO]
+            if not _pal:
+                _pal = [w for w in _obj.split() if len(w) > 1]
+            # Se compara SIN espacios: `_norm_est` convierte "T4" en "t4" y
+            # "T-4" en "t 4"; sin esto "t4" nunca encuentra "t 4".
+            _nn_sin = _nn.replace(" ", "")
+            _hits = sum(1 for w in _pal
+                        if (w in _nn) or (w.replace(" ", "") in _nn_sin))
+            # Los NUMEROS DE TERMINAL tienen que coincidir: "AEROPUERTO T4" no
+            # puede matchear "AEROPUERTO T1-T2-T3" (medido: elegia T1-T2-T3).
+            # Los numeros salen del nombre ORIGINAL: `_norm_est` convierte
+            # "T4" en "t4" y "T-4" en "t 4" (los separa), asi que despues no
+            # matchean. Se comparan los digitos tal cual vienen.
+            _nums_obj = set(re.findall(r"\d", (nombre or "")))
+            _nums_par = set(re.findall(r"\d", p[2] or ""))
+            _num_ok = (not _nums_obj) or bool(_nums_obj & _nums_par)
+            # Margen 5x: la estacion "AEROPUERTO T-4" esta a 2,4 km del punto
+            # que devuelve el geocoder, y con 3x (2,1 km) quedaba afuera.
+            if _pal and _hits == len(_pal) and _num_ok and d <= radio_m * 5:
+                if _mejor_coinc is None or d < _mejor_coinc["dist_m"]:
+                    _mejor_coinc = _cand
+                continue
+        if d <= radio_m and (mejor is None or d < mejor["dist_m"]):
+            mejor = _cand
+    if _mejor_coinc:
+        return _mejor_coinc
+    return mejor
+
+
+def lineas_que_pasan(lat, lon, radio_m=400, ciudad=None):
+    """Numeros de linea que pasan cerca de un punto (del GTFS, instantaneo)."""
+    ind = _indice(ciudad)
+    cerca = {sid for _d, sid, _n in _cerca(lat, lon, radio_m, 999, ciudad)}
+    out = set()
+    for k in ind["horarios"]:
+        lin, sid = k.split("|", 1)
+        if sid in cerca:
+            out.add(lin)
+    return sorted(out, key=lambda x: (len(x), x))
+
+
+def _dist(a, b):
+    import math
+    dy = (a[0] - b[0]) * 111320.0
+    dx = (a[1] - b[1]) * 111320.0 * math.cos(a[0] * 0.0174533)
+    return math.hypot(dx, dy)
+
+
+def recorrido(linea, origen, destino, radio_m=1200, ciudad=None,
+              nombre_destino=""):
+    """RECORRIDO de una linea desde donde subis hasta donde bajas (del GTFS).
+
+    Usa `shapes.txt` (la geometria real del recorrido) y recorta el tramo entre
+    la parada mas cercana al origen y la mas cercana al destino.
+    Es INSTANTANEO: no consulta ningun servidor.
+
+    Devuelve {"puntos", "sube", "baja", "km", "linea"} o None.
+    """
+    ind = _indice(ciudad)
+    fd = (ind.get("forma_de_linea") or {}).get(linea) or {}
+    if not fd:
+        return None
+    # La parada de subida/bajada mas cercana de ESA linea.
+    sube = parada_mas_cercana(origen["lat"], origen["lon"], linea, radio_m,
+                              ciudad)
+    baja = parada_mas_cercana(destino["lat"], destino["lon"], linea, radio_m,
+                              ciudad, nombre_destino)
+    if not sube or not baja or sube["stop_id"] == baja["stop_id"]:
+        return None
+    # Se elige el sentido cuyo shape pase mas cerca de las dos puntas.
+    mejor = None
+    for _dirn, sh in fd.items():
+        pts = (ind.get("formas") or {}).get(sh)
+        if not pts or len(pts) < 10:
+            continue
+        _d = (_dist_min(pts, sube) + _dist_min(pts, baja))
+        if mejor is None or _d < mejor[0]:
+            mejor = (_d, pts)
+    if not mejor:
+        return None
+    pts = mejor[1]
+    # Recortar entre las dos paradas.
+    i_s = _idx_min(pts, sube)
+    i_b = _idx_min(pts, baja)
+    if i_s == i_b:
+        return None
+    a, b = (i_s, i_b) if i_s < i_b else (i_b, i_s)
+    trozo = pts[a:b + 1]
+    if i_s > i_b:
+        trozo = list(reversed(trozo))
+    # Recorte por tamano (no mandar 3000 puntos al navegador).
+    if len(trozo) > 400:
+        paso = len(trozo) / 400.0
+        trozo = [trozo[int(i * paso)] for i in range(399)] + [trozo[-1]]
+    km = sum(_dist(trozo[i], trozo[i + 1])
+             for i in range(len(trozo) - 1)) / 1000.0
+    return {"puntos": trozo, "linea": linea, "km": round(km, 1),
+            "sube": {"lat": sube["lat"], "lon": sube["lon"],
+                     "dist_m": sube["dist_m"], "nombre": sube["nombre"],
+                     "donde": sube["nombre"]},
+            "baja": {"lat": baja["lat"], "lon": baja["lon"],
+                     "dist_m": baja["dist_m"], "nombre": baja["nombre"],
+                     "donde": baja["nombre"]}}
+
+
+def _idx_min(pts, p):
+    return min(range(len(pts)),
+               key=lambda i: _dist(pts[i], (p["lat"], p["lon"])))
+
+
+def _dist_min(pts, p):
+    return _dist(pts[_idx_min(pts, p)], (p["lat"], p["lon"]))
+
+
+def lineas_directas(origen, destino, radio_m=700, limite=6, ciudad=None):
+    """LINEAS que te llevan de origen a destino SIN transbordo (del GTFS).
+
+    Reemplaza la version de Overpass (29/11): el GTFS ya tiene las paradas de
+    cada linea, asi que es INSTANTANEO y no depende de un servidor que se cae.
+    """
+    ind = _indice(ciudad)
+    if not ind.get("horarios"):
+        return []
+    _ck = "gtfsdir:%s:%.3f,%.3f->%.3f,%.3f" % (
+        (ciudad or _ciudad()), round(origen["lat"], 3), round(origen["lon"], 3),
+        round(destino["lat"], 3), round(destino["lon"], 3))
+    _c = _cache_leer(_ck) if "_cache_leer" in globals() else None
+    if _c is not None:
+        return _c
+    # Paradas del origen y del destino (una sola pasada sobre el indice).
+    o_sids = {sid for _d, sid, _n in _cerca(origen["lat"], origen["lon"],
+                                            radio_m, 999, ciudad)}
+    d_sids = {sid for _d, sid, _n in _cerca(destino["lat"], destino["lon"],
+                                            radio_m, 999, ciudad)}
+    if not o_sids or not d_sids:
+        return []
+    # Una linea sirve si tiene parada en el origen Y en el destino.
+    por_linea = {}
+    for k in ind["horarios"]:
+        lin, sid = k.split("|", 1)
+        if sid in o_sids:
+            por_linea.setdefault(lin, set()).add("o")
+        if sid in d_sids:
+            por_linea.setdefault(lin, set()).add("d")
+    out = []
+    _rutas = ind.get("rutas") or {}
+    for lin, lados in por_linea.items():
+        if lados != {"o", "d"}:
+            continue
+        # TIPO real (30/11): en Madrid el metro y la EMT comparten el indice.
+        # Se deduce de la ruta: la clave interna empieza con "4__" (metro) o
+        # "3__" (bus EMT). En Buenos Aires todo es bus.
+        _tipo = "bus"
+        for _r in _rutas.values():
+            if (_r.get("linea") or "") != lin:
+                continue
+            _t = _r.get("tipo") or "bus"
+            # Si hay una subway y una bus con el mismo numero, gana el metro.
+            if _t in ("subway", "train"):
+                _tipo = _t
+                break
+            _tipo = _t
+        out.append({"linea": lin, "tipo": _tipo, "nombre": "Linea " + lin,
+                    "ramal": ""})
+    out.sort(key=lambda x: (len(x["linea"]), x["linea"]))
+    out = out[:limite]
+    _cache_guardar(_ck, out)
+    return out
+
+
+def _nombres_de_linea(ind, linea, radio_m=None):
+    """{stop_id: nombre} de una linea (del indice ya cargado)."""
+    out = {}
+    pref = linea + "|"
+    for k in ind["horarios"]:
+        if not k.startswith(pref):
+            continue
+        sid = k.split("|", 1)[1]
+        p = ind["paradas"].get(sid)
+        if p:
+            out[sid] = p[2]
+    return out
+
+
+def _norm_est(x):
+    return _sinac((x or "")).replace("-", " ").replace(".", " ").strip()
+
+
+def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
+                          ciudad=None, max_espera_s=3 * 3600):
+    """Viajes de DOS tramos (con trasbordo) cuando no hay linea directa.
+
+    Pedido de Leandro: *"si es subte que me muestre dónde combinar líneas si
+    requiere"*. Ejemplo real: Sol -> Aeropuerto T4 (no hay directa; hay que
+    hacer linea 10 + linea 8 en Nuevos Ministerios).
+
+    Devuelve [{linea1, linea2, transbordo, espera2_min, min_total, tipo1,
+    tipo2}] ordenado por duracion. Todo del GTFS local, instantaneo.
+    """
+    import time as _t
+    ind = _indice(ciudad)
+    if not ind.get("horarios"):
+        return []
+    _ck = "transb:%s:%.3f,%.3f->%.3f,%.3f" % (
+        (ciudad or _ciudad()), round(origen["lat"], 3), round(origen["lon"], 3),
+        round(destino["lat"], 3), round(destino["lon"], 3))
+    _c = _cache_leer(_ck)
+    if _c is not None:
+        return _c
+    o_sids = {sid for _d, sid, _n in _cerca(origen["lat"], origen["lon"],
+                                            radio_m, 999, ciudad)}
+    d_sids = {sid for _d, sid, _n in _cerca(destino["lat"], destino["lon"],
+                                            radio_m, 999, ciudad)}
+    if not o_sids or not d_sids:
+        return []
+    # Lineas que pasan por el origen y lineas que pasan por el destino.
+    lin_o, lin_d = {}, {}
+    for k in ind["horarios"]:
+        lin, sid = k.split("|", 1)
+        if sid in o_sids:
+            lin_o.setdefault(lin, sid)
+        if sid in d_sids:
+            lin_d.setdefault(lin, sid)
+    # Una misma linea en las dos puntas ya la resuelve `lineas_directas`.
+    comunes = set(lin_o) & set(lin_d)
+    lin_o = {k: v for k, v in lin_o.items() if k not in comunes}
+    lin_d = {k: v for k, v in lin_d.items() if k not in comunes}
+    if not lin_o or not lin_d:
+        return []
+    _rutas = ind.get("rutas") or {}
+
+    def _tipo_de(lin):
+        for _r in _rutas.values():
+            if (_r.get("linea") or "") == lin:
+                return _r.get("tipo") or "bus"
+        return "bus"
+
+    # Paradas por NOMBRE de cada linea candidata (una vez por linea).
+    _cache_par = {}
+    def _par(lin):
+        if lin not in _cache_par:
+            _cache_par[lin] = _nombres_de_linea(ind, lin)
+        return _cache_par[lin]
+
+    ahora = _ahora_de(ciudad)
+    seg_ahora = ahora.tm_hour * 3600 + ahora.tm_min * 60 + ahora.tm_sec
+    out = []
+    # Se prueban los pares (linea que tomo, linea que me deja).
+    for l1, s1 in lin_o.items():
+        p1 = _par(l1)
+        for l2, s2 in lin_d.items():
+            if l1 == l2:
+                continue
+            p2 = _par(l2)
+            # Estaciones compartidas por NOMBRE (asi se llama el transbordo).
+            nombres2 = {}
+            for _sid2, _nom2 in p2.items():
+                nombres2.setdefault(_norm_est(_nom2), _sid2)
+            _inter = [(sid1, nombres2[_norm_est(nom1)])
+                      for sid1, nom1 in p1.items()
+                      if _norm_est(nom1) in nombres2]
+            if not _inter:
+                continue
+            # La estacion de transbordo mas cercana al destino (menos tramo).
+            _mejor = None
+            for sid1, sid2 in _inter:
+                _pp = ind["paradas"].get(sid1)
+                if not _pp:
+                    continue
+                _dd = _dist((_pp[0], _pp[1]), (destino["lat"], destino["lon"]))
+                if _mejor is None or _dd < _mejor[0]:
+                    _mejor = (_dd, sid1, sid2, _pp)
+            if not _mejor:
+                continue
+            _dd, sid1, sid2, _pp = _mejor
+            # Horario del 2do tramo en la estacion de transbordo.
+            _hs2 = ind["horarios"].get(l2 + "|" + sid2) or []
+            _espera2 = None
+            for h in _hs2:
+                if h >= seg_ahora:
+                    _espera2 = h - seg_ahora
+                    break
+            if _espera2 is not None and _espera2 > max_espera_s:
+                continue
+            # Minutos: se estiman con la distancia (18 km/h) + caminata.
+            _m1 = int(round(_dist((ind["paradas"][s1][0], ind["paradas"][s1][1]),
+                                  (_pp[0], _pp[1])) / 1000.0 / 18.0 * 60))
+            _m2 = int(round(_dd / 1000.0 / 18.0 * 60))
+            _tot = _m1 + _m2 + ((_espera2 or 0) // 60) + 5  # 5 min de enlace
+            out.append({
+                "linea1": l1, "linea2": l2,
+                "tipo1": _tipo_de(l1), "tipo2": _tipo_de(l2),
+                "transbordo": _pp[2],
+                "transbordo_lat": _pp[0], "transbordo_lon": _pp[1],
+                "espera2_min": (None if _espera2 is None else _espera2 // 60),
+                "min_total": _tot,
+            })
+    out.sort(key=lambda x: x["min_total"])
+    out = out[:limite]
+    _cache_guardar(_ck, out)
     return out
 
 
@@ -232,102 +844,35 @@ def decir_horarios(lat, lon, linea=None, radio_m=400, limite=5):
     return "Proximos: " + "; ".join(partes) + "."
 
 
+def bajar_y_construir():
+    """Baja el GTFS oficial de la ciudad elegida y arma el indice.
+
+    Buenos Aires: 209 MB + ~90 s. Madrid: metro 1,5 MB + EMT 17,6 MB.
+    """
+    import urllib.request
+    c = _cfg()
+    os.makedirs(c["dir"], exist_ok=True)
+    for url, nom in zip(c["urls"], c["zips"]):
+        dest = os.path.join(c["dir"], nom)
+        if os.path.isfile(dest) and os.path.getsize(dest) > 10000:
+            print("%s ya esta (%d MB)" % (nom, os.path.getsize(dest) // 1000000))
+            continue
+        print("bajando %s..." % nom)
+        urllib.request.urlretrieve(url, dest)
+    print("armando indice de %s..." % _ciudad())
+    n = construir_indice()
+    print("indice: %d paradas" % n)
+    return n
+
+
 if __name__ == "__main__":
     import sys
-    if len(sys.argv) > 1 and sys.argv[1] == "--construir":
+    if len(sys.argv) > 1 and sys.argv[1] == "--bajar":
+        bajar_y_construir()
+    elif len(sys.argv) > 1 and sys.argv[1] == "--construir":
         n = construir_indice()
         print("indice listo: %d paradas" % n)
     elif len(sys.argv) > 1 and sys.argv[1] == "--probar":
         lat, lon = float(sys.argv[2]), float(sys.argv[3])
         print(decir_horarios(lat, lon, sys.argv[4] if len(sys.argv) > 4
                              else None))
-
-
-def descargar(url=None, destino=None):
-    """Baja el zip del GTFS (sin credenciales) al directorio del modulo."""
-    import urllib.request
-    url = url or URL_COLECTIVOS
-    destino = destino or ZIP
-    os.makedirs(os.path.dirname(destino), exist_ok=True)
-    urllib.request.urlretrieve(url, destino)
-    return destino
-
-
-def construir_indice_varios(zips):
-    """Fusiona varios GTFS (colectivos + subte + trenes) en UN indice.
-
-    Los stop_id se prefijan con el nombre del zip para que no se pisen.
-    """
-    import csv
-    import io
-    total = 0
-    paradas, rutas, viajes, horarios = {}, {}, {}, {}
-    trayectos = {}
-    for nombre, zip_path in zips:
-        try:
-            z = zipfile.ZipFile(zip_path)
-        except Exception:  # noqa: BLE001
-            continue
-        pref = nombre + ":"
-        try:
-            nombres = set(z.namelist())
-        except Exception:  # noqa: BLE001
-            continue
-        if "stops.txt" not in nombres:
-            continue
-        with z.open("stops.txt") as fh:
-            for x in csv.DictReader(io.TextIOWrapper(fh, encoding="utf-8-sig")):
-                try:
-                    paradas[pref + x["stop_id"]] = [float(x["stop_lat"]),
-                                                    float(x["stop_lon"]),
-                                                    (x.get("stop_name") or "")[:60]]
-                except (KeyError, ValueError):
-                    continue
-        rutas_z = {}
-        with z.open("routes.txt") as fh:
-            for x in csv.DictReader(io.TextIOWrapper(fh, encoding="utf-8-sig")):
-                n = (x.get("route_short_name") or "").strip() or (x.get("route_id") or "")[:6]
-                import re as _re
-                m = _re.match(r"^(\d{1,3})", n)
-                n = m.group(1) if m else n[:8]
-                rutas_z[x["route_id"]] = n
-                rutas[pref + x["route_id"]] = {"linea": n, "ramal": n,
-                                               "nombre": (x.get("route_long_name") or "")[:60]}
-        with z.open("trips.txt") as fh:
-            for x in csv.DictReader(io.TextIOWrapper(fh, encoding="utf-8-sig")):
-                r = rutas_z.get(x.get("route_id"))
-                if r:
-                    viajes[pref + x["trip_id"]] = (r, x.get("direction_id") or "0")
-        # orden de paradas por viaje (para dibujar la linea en el mapa)
-        por_viaje = {}
-        with z.open("stop_times.txt") as fh:
-            for x in csv.DictReader(io.TextIOWrapper(fh, encoding="utf-8-sig")):
-                v = viajes.get(pref + x.get("trip_id"))
-                if not v:
-                    continue
-                seg = _seg(x.get("departure_time") or x.get("arrival_time"))
-                if seg is None:
-                    continue
-                k = v[0] + "|" + pref + x["stop_id"]
-                horarios.setdefault(k, []).append(seg)
-                try:
-                    seq = int(x.get("stop_sequence") or 0)
-                except ValueError:
-                    seq = 0
-                por_viaje.setdefault((v[0], x.get("trip_id")), []).append(
-                    (seq, pref + x["stop_id"]))
-        # el viaje mas largo de cada linea define el trayecto
-        for (lin, _t), pares in por_viaje.items():
-            pares.sort()
-            ids = [sid for _s, sid in pares]
-            if len(ids) > len(trayectos.get(lin, [])):
-                trayectos[lin] = ids
-        total += 1
-    for k in horarios:
-        horarios[k] = sorted(set(horarios[k]))
-    os.makedirs(os.path.dirname(INDICE), exist_ok=True)
-    with open(INDICE, "w", encoding="utf-8") as f:
-        json.dump({"paradas": paradas, "rutas": rutas, "horarios": horarios,
-                   "trayectos": trayectos, "viajes": len(viajes)},
-                  f, ensure_ascii=False, separators=(",", ":"))
-    return len(paradas)

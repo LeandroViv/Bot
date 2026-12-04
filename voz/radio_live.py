@@ -24,7 +24,10 @@ _UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
 
 # Emisoras verificadas (una por genero). Se puede pedir por clave o por URL.
 RADIOS = {
-    "blues": "https://stream.laut.fm/blues",
+    # laut.fm/blues NO es blues: medido, sonaba Bow Wow Wow "I Want Candy"
+    # (Indie Rock/Pop). 181.FM True Blues declara icy-genre: Blues.
+    "blues": "https://listen.181fm.com/181-blues_128k.mp3",
+    "bluesfm": "https://strm112.1.fm/blues_mobile_mp3",
     "bluesrock": "https://stream.laut.fm/bluesrock",
     "jazz": "https://icecast.radiofrance.fr/fipjazz-midfi.mp3",
     "clasica": "https://icecast.radiofrance.fr/francemusique-midfi.mp3",
@@ -48,7 +51,8 @@ RADIOS = {
 }
 
 _TITULOS = {
-    "blues": "Blues", "bluesrock": "Blues Rock", "jazz": "FIP Jazz",
+    "blues": "181.FM True Blues", "bluesfm": "1.FM Blues",
+    "bluesrock": "Blues Rock", "jazz": "FIP Jazz",
     "clasica": "France Musique", "rock": "FIP Rock", "reggae": "FIP Reggae",
     "pop": "FIP Pop", "electro": "FIP Electro", "hiphop": "FIP Hip Hop",
     "world": "FIP World", "metal": "FIP Metal", "groove": "SomaFM Groove Salad",
@@ -152,31 +156,54 @@ def precalentar():
     silencio()
 
 
+def _alinear_a_frame(datos):
+    """Recorta hasta el primer byte de sincronizacion de frame MP3 (0xFFEx).
+
+    El buffer guarda trozos de 1024 bytes leidos del Icecast, que NO estan
+    alineados a frames. Si el cliente arranca a mitad de frame, el decoder
+    tira "Invalid data".
+    """
+    for i in range(len(datos) - 1):
+        if datos[i] == 0xFF and (datos[i + 1] & 0xE0) == 0xE0:
+            return datos[i:]
+    return datos
+
+
 def stream():
-    """Genera los bytes para UN cliente: sigue la emisora activa sin cortar."""
+    """Bytes para UN cliente: sigue la emisora activa sin cortar."""
     with _lock:
         url = _estado["url"]
         gen = _estado["gen"]
-    if url is None:
-        # silencio: mando frames validos para que VLC no corte
-        while True:
-            with _lock:
-                if _estado["url"] is not None:
-                    url = _estado["url"]
-                    gen = _estado["gen"]
-                    break
-            yield _FRAME
-            time.sleep(0.025)
+
+    # ESPERAR audio real antes de mandar NADA. Un frame de silencio suelto al
+    # principio rompe el decoder (medido: 1.1 MB que no decodifican).
+    while url is None:
+        with _lock:
+            if _estado["url"] is not None:
+                url = _estado["url"]
+                gen = _estado["gen"]
+                break
+        time.sleep(0.2)
+        yield b""          # nada: el cliente espera
+
     buf = _buffers.setdefault(url, deque(maxlen=200))
-    # BURST: mando lo que ya hay en el buffer (arranque instantaneo)
-    for t in list(buf):
-        yield t
+    # espero a tener algo en el buffer
+    espera = 0
+    while not buf and espera < 150:
+        time.sleep(0.1)
+        espera += 1
+
+    # BURST alineado al primer frame: arranque instantaneo sin romper el decode
+    if buf:
+        crudo = b"".join(buf)
+        buf.clear()
+        yield _alinear_a_frame(crudo)
+
     while True:
         with _lock:
             if _estado["gen"] != gen:
-                return                      # cambiaron de emisora: reconectar
+                return                      # cambiaron de emisora
         if buf:
             yield buf.popleft()
         else:
-            yield _FRAME
             time.sleep(0.02)

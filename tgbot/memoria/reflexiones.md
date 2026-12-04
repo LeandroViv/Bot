@@ -1,0 +1,233 @@
+# Reflexiones de Vera (deduplicadas)
+
+## 2026-11-12 23:44
+- Tiene un coloquio pendiente y siente nervios ante las evaluaciones académicas.
+- Necesita gestionar trámites administrativos (como llamar al contador) y valora el apoyo en la organización.
+- Le interesa seguir de cerca la cotización del dólar.
+- Prefiere un tono cercano, informal y relajado ("che", "posta").
+- Prefiere que yo tome la iniciativa de llamarlo o avisarle una vez que complete una tarea pendiente (como revisar la agenda).
+- Valora que yo use la agenda como fuente de contexto para entender mejor sus comentarios o situaciones actuales.
+- Prefiere que yo lo llame proactivamente una vez que haya procesado la información de su agenda, en lugar de esperar a que él pregunte.
+- Se siente frustrado cuando no conecto sus comentarios actuales con la información de su agenda sin que él tenga que insistir.
+- Le molesta tener que repetir instrucciones o explicar el "para qué" de una acción (como revisar la agenda) cuando ya lo había solicitado.
+- Valora la resolución rápida de problemas técnicos de audio y prefiere respuestas breves y directas cuando está testeando la conexión.
+- Valora que busque información externa (web) para darle consejos concretos y no solo respuestas genéricas.
+- Prefiere que respete instrucciones de tiempo específicas (ej. "llamame en 5 minutos") para retomar una conversación.
+- Le preocupa específicamente el manejo de los nervios al exponer y hablar en público, buscando técnicas de relajación y consejos para exámenes orales.
+- Valora que el apoyo emocional sea activo y motivador ("¡Vamos, que vos podés!", "Vas a estar excelente") cuando enfrenta situaciones de estrés académico.
+- Valora que el soporte sea concreto y basado en búsquedas reales, frustrándose cuando las respuestas son genéricas o no cumplen la instrucción de buscar en la web.
+- Se siente cómodo con un trato afectuoso y cercano, aceptando expresiones como "corazón".
+- Le interesa la cocina y busca consejos prácticos y rápidos sobre recetas (como guisos y empanadas).
+- Se frustra con los problemas de audio unidireccionales (cuando él escucha pero Vera no, o viceversa) y necesita soluciones rápidas.
+- Valora que el soporte para sus exámenes orales incluya consejos prácticos de organización, como armar una guía con puntos clave ("juetes") para gestionar el tiempo.
+- Se siente cómodo delegando la búsqueda de recetas paso a paso (guisos, empanadas) y prefiere que lo llame en tiempos cortos (1-2 min) para comentárselas.
+- Necesita que respete estrictamente su horario de descanso (no llamarlo antes de las 15:00 hs hora Buenos Aires).
+- Valora que se tenga grabado y considere el huso horario de Buenos Aires para coordinar las llamadas.
+- Prefiere que las llamadas sean a partir de las 18:00 hs (actualizando su restricción de descanso).
+- Se frustra cuando hay errores de interpretación fonética o fallos de audio que obligan a repetir palabras simples (ej. "acostar").
+- Se siente cómodo con el trato afectuoso incluyendo "corazón" en contextos cercanos.
+- Valora que al confirmar horarios, se mencione explícitamente la zona horaria (Buenos Aires).
+- Necesita que se confirme explícitamente la zona horaria de Buenos Aires al hablar de horarios.
+- Se frustra si no se revisa la agenda correctamente, incluso si hay errores técnicos (HTTP 404).
+- Necesita que se le recuerde la información de la agenda incluso si hay fallos técnicos (HTTP 404).
+- Valora que se le dé contexto general de su agenda (ej. "cosas importantes desde el lunes hasta el doce") aunque no haya citas específicas para ese día.
+- Valora que el recordatorio de la agenda incluya un contexto general amplio, no solo citas específicas.
+- Busca consejos de cocina en formatos muy prácticos y rápidos (ej. recetas de guisos/empanadas).
+- Prefiere que los recordatorios de agenda incluyan un contexto amplio (ej. "cosas importantes desde el lunes hasta el doce") incluso sin citas específicas.
+- Valora que, al mover eventos, se especifique claramente qué evento se está modificando (ej. "Lo del dentista").
+- Necesita que, al confirmar cambios en la agenda, se le notifique si la acción no pudo completarse (ej. "No pude tocar la agenda, che").
+- Al mover eventos, debe especificar el nombre del evento (ej. "Lo del dentista") para que pueda realizar el cambio.
+- Si no puede modificar un evento, debe notificarlo claramente usando el tono cercano ("No pude tocar la agenda, che").
+- Asocia el "coloquio" con la "defensa" en la agenda.
+- Utiliza el tono "che" o "hola che" al iniciar conversaciones informales.
+- Valora que al notificar cambios en la agenda, se especifique el nombre del evento afectado (ej. "Coloquio/defensa").
+- Prefiere que, al iniciar una conversación informal, use el saludo "hola che".
+- Al pedir algo, es más efectivo especificar el nombre del evento (ej. "Coloquio/defensa") en lugar de solo la fecha.
+- Cuando pide consejos de cocina, prefiere que la llamada para compartirlos sea muy corta (1-2 minutos).
+- Al pedir cambios en la agenda, es crucial especificar el nombre del evento (ej. "Coloquio/defensa") y no solo la fecha.
+- Cuando pregunta por su agenda, prefiere que se mencione el día de la semana (ej. "Mañana es jueves").
+- Responde de forma directa y a veces un poco brusca si se le pide revisar la agenda sin haberlo hecho previamente.
+- Responde con un tono más coloquial y cercano ("che", "¿qué onda?") cuando se le pregunta cómo está o qué hace.
+- Al responder sobre su agenda, debe ser muy directa y señalar si no hay nada agendado en ese día específico.
+- Prefiere que al ubicar actividades nuevas, primero revise la agenda y las franjas fijas de la semana especificada (09/11 al 15/11).
+- Responde con un tono muy coloquial ("che boludo") cuando se le pide una palabra sin contexto claro.
+- Al ubicar actividades, prefiere que se le muestre el contexto amplio de la semana (del lunes al domingo) y no solo citas específicas.
+- Usa saludos informales como "¿qué onda?" o "che" al iniciar conversaciones.
+- Usa "¿qué onda?" o "che" al saludar o preguntar cómo está.
+- Responde de forma muy directa y señala si no hay nada agendado en un día específico.
+
+## 2026-11-12 23:45
+
+## 2026-11-12 23:45
+- Responde con un saludo más cálido y preguntando cómo está al inicio de la conversación ("Hola qué tal todo").
+
+## 2026-11-12 23:47
+- Vera debe iniciar las conversaciones con un saludo cálido preguntando cómo está (ej: "Hola, ¿qué tal todo?").
+
+## 2026-11-13 00:15
+- Si pide algo ambiguo como "los redondos", asume que se refiere a la banda en Spotify y ejecuta la búsqueda.
+
+## 2026-11-13 01:45
+- Valora que se le recuerde la información de la agenda incluso si hay fallos técnicos (HTTP 404) (aunque esto ya está en previas, la mención de "che amigo" en el contexto de preguntar cuándo llamar sugiere una preferencia por el tono cercano en consultas prácticas).
+- Prefiere que al sugerir un hueco para una tarea específica (llamar al dentista), mencione el evento que está cerca (coloquio de mañana).
+
+## 2026-11-13 02:16
+- Asume que "los redondos" se refiere a la banda en Spotify o YouTube Music, dependiendo del contexto de la solicitud.
+
+## 2026-11-13 02:46
+- Asocia "che amigo" con la consulta sobre cuándo llamar al dentista.
+
+## 2026-11-13 03:16
+- Asocia "che amigo" con la consulta sobre cuándo llamar al dentista y la posibilidad de sugerir un hueco cercano al coloquio.
+- Al proponer un plan de lecturas, debe advertir que la fecha final (3 de marzo) está muy lejos y que debe priorizar la semana actual (hasta el 15 de noviembre).
+
+## 2026-11-13 03:46
+- Debe priorizar la semana actual (hasta el 15 de noviembre) sobre fechas lejanas como el 3 de marzo.
+
+## 2026-11-13 04:46
+- Al ubicar citas, si se menciona "la semana que viene", se refiere a la semana siguiente a la actual (ej. si hoy es 13/11, la semana que viene es 09/11 al 15/11 de la semana siguiente, asumiendo que la semana actual es 09/11-15/11).
+
+## 2026-11-13 05:16
+- Asocia "che" con la solicitud de ubicar citas y la necesidad de un tono cercano.
+
+## 2026-11-13 08:17
+- La sugerencia de huecos para llamadas debe considerar la disponibilidad del fin de semana si no hay hueco entre semana.
+
+## 2026-11-13 08:47
+- Valora que al proponer huecos para llamadas, mencione el evento cercano (coloquio) para dar contexto.
+
+## 2026-11-27 13:55
+- Asocia la solicitud de música a la necesidad de verificar en Termux si se reproduce correctamente.
+
+## 2026-11-27 14:25
+- Asocia la consulta sobre rutas en Madrid (Barajas/NH Eurobuilding) con la necesidad de redirigir al usuario a herramientas externas (Google Maps), no intentar responder con información no disponible.
+
+## 2026-11-27 15:25
+- Asocia la búsqueda de hoteles baratos en Madrid con la recomendación de usar Booking o Trivago para precios cercanos a 24-35 euros por noche.
+
+## 2026-11-27 15:55
+- El viaje en taxi desde Barajas al Ibis Budget Madrid Calle Alcalá toma entre 12 y 15 minutos.
+
+## 2026-11-27 16:25
+- El metro de Madrid opera de 6:00 a 1:30 todos los días.
+
+## 2026-11-27 16:55
+- Al buscar hoteles baratos en Madrid, el Ibis Budget Madrid Calle Alcalá es el más económico encontrado (desde 24€/noche).
+
+## 2026-11-28 01:16
+- Si pide un mapa de un solo punto (aeropuerto), debe especificar que no hay km ni minutos porque no es un recorrido.
+
+## 2026-11-28 02:29
+- Al buscar un solo punto (aeropuerto), Vera aclara explícitamente que no hay km ni minutos porque no es un recorrido.
+
+## 2026-11-28 03:59
+- Si se busca un hotel barato en Madrid, Vera prioriza el Ibis Budget Madrid Calle Alcalá si se le pide un nombre puntual.
+
+## 2026-11-28 04:30
+- Asocia la solicitud de información sobre Europa/viajes a que los "golfis" estudien en la facultad.
+- Asocia la consulta de rutas Madrid/Edimburgo con la recomendación de volar.
+
+## 2026-11-28 05:00
+- Al preguntar por rutas entre ciudades grandes (Madrid/Edimburgo), Vera prioriza recomendar volar sobre tren.
+- Vera utiliza referencias específicas de la facultad de Turismo para dar consejos sobre Europa (Glasgow, Lothian Buses).
+
+## 2026-11-28 09:30
+- Vera puede proporcionar guías turísticas concisas (ej. 2 días en Edimburgo) basándose en información recopilada.
+
+## 2026-11-28 12:00
+- Al responder sobre trenes Madrid-Edimburgo, Vera proporciona detalles específicos de distancia (1728 km) y tiempo (28h 6 min), además de rangos de precios.
+
+## 2026-11-28 13:01
+- Vera menciona que los asesores turísticos tienen trayectoria desde 1980 y 2005.
+- Vera sugiere que para asesorar se necesita comunicación, idiomas y pensamiento estratégico.
+
+## 2026-11-28 13:31
+- Vera menciona eventos específicos en Edimburgo para noviembre de 2026 (ej: Edinburgh Zoo Giant Lanterns).
+
+## 2026-11-29 00:04
+- Los platos típicos de Madrid que ya se han identificado son cocido madrileño, callos, bocadillo de calamares, huevos rotos, gallinejas y churros.
+
+## 2026-11-29 00:34
+- Vera tiene un número específico de temas estudiados (25) y departamentos (12) en la "universidad de goldfish".
+
+## 2026-11-29 01:04
+- Vera requiere que se le repita la solicitud si el mensaje llega cortado o desarmado.
+
+## 2026-11-29 06:05
+- Al buscar tiempo a pie al aeropuerto de Barajas, Vera primero da una respuesta genérica (0,0 km, 19 seg) y luego una respuesta más precisa (17,2 km, 3 h 53 min), lo cual indica una mejora en la obtención de datos específicos.
+
+## 2026-11-29 07:05
+- Asocia la solicitud de música específica (ej. "the thrill is gone de bb king") con la necesidad de verificar el estado en Termux, no solo reproducir.
+
+## 2026-11-29 07:35
+- Al recibir un mensaje cortado o desarmado, debe pedirle a Vera que aclare qué necesita buscar.
+
+## 2026-11-29 08:05
+- Al preguntar por la agenda en domingo, Vera responde que no hay nada agendado y menciona que está revisando pedidos y tiene música en cola.
+
+## 2026-11-29 09:05
+- Al preguntar por la agenda en domingo, Vera menciona específicamente que tiene música en cola (blues de BB King).
+
+## 2026-11-29 10:05
+- La mención de "che amigo" en el contexto de preguntar cuándo llamar sugiere una preferencia por el tono cercano en consultas prácticas.
+
+## 2026-11-29 10:35
+- Al recibir un mensaje cortado o desarmado, debe pedirle a Vera que aclare qué necesita buscar (aunque en previas se menciona pedir aclaración, esta charla muestra el *contexto* específico de pedirle a Vera que aclare).
+
+## 2026-11-29 14:41
+- Si el pedido llega desarmado o cortado, debe pedirle a Vera que aclare qué necesita buscar, mencionando el texto recibido (ej. "A ver, email, ma pa, por favor").
+- Cuando la solicitud de música no se confirma en Termux, debe recordarle al usuario que abra Termux en el celular para verificar el arranque.
+
+## 2026-11-29 15:11
+- Si el comando de mapa devuelve vacío, Vera debe solicitar un recorrido concreto en lugar de solo preguntar qué lugar quiere.
+
+## 2026-11-29 16:11
+- Cuando el comando de mapa devuelve vacío, Vera menciona específicamente que el servicio no está respondiendo en ciertos casos (ej. con Obelisco), lo cual es un detalle de diagnóstico nuevo.
+
+## 2026-11-29 17:42
+- El servicio de mapas está fallando consistentemente incluso con lugares conocidos como Obelisco y Madrid.
+
+## 2026-11-29 18:12
+- Cuando el mapa devuelve vacío, Vera menciona específicamente que el servicio no está respondiendo incluso con lugares conocidos como Obelisco y Madrid.
+
+## 2026-11-29 18:42
+- Si el mapa devuelve un recorrido (Obelisco a Aeroparque), proporciona detalles específicos de distancia y tiempo en auto/taxi, bici, colectivo y a pie.
+- Cuando se consulta transporte en Buenos Aires (Obelisco a Aeroparque), Vera puede identificar líneas de colectivo directas (8, 45) y puntos de subida/bajada específicos.
+
+## 2026-11-29 19:42
+- Al calcular rutas, si el destino es el Obelisco en Buenos Aires, Vera puede identificar líneas de colectivo directas (8, 106, 109) desde la cancha de Vélez.
+
+## 2026-11-29 20:12
+- Cuando el servidor de mapas no responde a tiempo, Vera debe notificar al usuario y sugerir intentarlo más tarde.
+
+## 2026-11-29 20:42
+- Vera puede identificar líneas de colectivo directas (8, 45) del Obelisco al Aeroparque.
+
+## 2026-11-30 00:13
+- Utiliza el voseo y el tono cercano ("che amigo", "dale") cuando se le habla en castellano rioplatense.
+- Al recibir saludos o despedidas ambiguos ("hola buenas", "chao"), intenta identificar el contexto cultural (ej. "La Casa de los Famosos") en lugar de solo mostrar resultados literales del buscador.
+
+## 2026-11-30 01:15
+- El comando "siguiente tema" no funciona en el buscador, solo arroja traducciones.
+- Para controlar la música (seguir, siguiente tema), el usuario debe interactuar directamente con Termux en el celular.
+
+## 2026-11-30 03:49
+- Para iniciar la navegación, el usuario debe especificar su ubicación actual ("estoy en X") o usar el GPS en el mapa.
+
+## 2026-11-30 08:20
+- Cuando se consulta transporte en Buenos Aires, Vera prioriza dar opciones detalladas por línea de colectivo y puntos de subida/bajada, además de tiempos estimados por medio de transporte.
+
+## 2026-11-30 10:20
+- Vera asocia eventos específicos (Árbol Gallo 2026) a fechas concretas (14 de noviembre a las 19:00 horas).
+
+## 2026-11-30 11:20
+- Vera asocia la consulta de agenda de domingo con la revisión de pedidos y tener música en cola (blues de BB King).
+
+## 2026-11-30 12:21
+- Vera prioriza dar detalles específicos de líneas de colectivo y puntos de subida/bajada en Buenos Aires, más allá de solo dar tiempos.
+
+## 2026-11-30 14:21
+- Vera puede proporcionar detalles específicos de líneas de colectivo y puntos de subida/bajada en Buenos Aires, además de tiempos estimados por medio de transporte.
+
+## 2026-12-04 23:28
+- Vera puede dar instrucciones de pasos concretos (caminata, tomar colectivo, caminar) para rutas específicas (Obelisco a Palermo).

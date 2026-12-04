@@ -1,0 +1,9 @@
+{"t": 1794529669.0598757, "consulta": "los redondos", "servicio": "spotify", "comando": "termux-open-url \"https://open.spotify.com/search/los%20redondos\"", "estado": "hecho"}
+{"t": 1794529897.0766513, "consulta": "los redondos", "servicio": "spotify", "comando": "termux-open-url \"https://open.spotify.com/search/los%20redondos\"", "estado": "hecho"}
+{"t": 1794535180.9169164, "consulta": "Si, poneme algo de eso de exterior, no, a ver, quiero ver si lo escucho", "servicio": "spotify", "comando": "termux-open-url \"https://open.spotify.com/search/Si%2C%20poneme%20algo%20de%20eso%20de%20exterior%2C%20no%2C%20a%20ver%2C%20quiero%20ver%20si%20lo%20escucho\"", "estado": "hecho"}
+{"t": 1794535715.3156528, "consulta": "sodastereo, por favor", "servicio": "spotify", "comando": "am start -a android.intent.action.VIEW -d \"spotify:search:sodastereo%2C%20por%20favor\"", "estado": "hecho"}
+{"t": 1794535886.3480465, "consulta": "los redondos", "servicio": "youtube_music", "comando": "am start -a android.intent.action.VIEW -d \"https://music.youtube.com/search?q=los%20redondos\"", "estado": "hecho"}
+{"t": 1794536056.9065437, "consulta": "Si, poneme", "servicio": "youtube_music", "comando": "am start -a android.intent.action.VIEW -d \"https://music.youtube.com/search?q=Si%2C%20poneme\"", "estado": "hecho"}
+{"t": 1794536355.999741, "consulta": "los redondos", "servicio": "youtube-app", "comando": "am start -a android.intent.action.VIEW -d \"vnd.youtube:f5U34t9KMjE\"", "estado": "hecho"}
+{"t": 1794536821.313872, "consulta": "musica", "servicio": "youtube", "comando": "am start -a android.intent.action.VIEW -d \"https://www.youtube.com/results?search_query=musica\"", "estado": "hecho"}
+{"t": 1794536862.092881, "consulta": "Rolling Stones", "servicio": "youtube_music", "comando": "am start -a android.intent.action.VIEW -d \"https://music.youtube.com/search?q=Rolling%20Stones\"", "estado": "hecho"}

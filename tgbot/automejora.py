@@ -1,4 +1,3 @@
-
 """AUTO-MEJORA: los goldfish LEEN LOS LOGS, ven los errores que se repiten y
 proponen (con jcode) el fix. El bot se arregla solo.
 

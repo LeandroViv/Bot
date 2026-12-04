@@ -1,0 +1,48 @@
+# Despertar el sandbox de Vera desde GitHub Actions (SIN gastar cuota).
+#
+# Por que GitHub Actions y no cron-job.org: el token de OpenHands da acceso TOTAL
+# a la cuenta. En Actions va como Secret (queda en tu repo); en cron-job.org
+# quedaria en un tercero. El ping simple si puede ir en cron-job.org.
+#
+# Configuracion (una vez):
+#   Repo -> Settings -> Secrets and variables -> Actions -> New repository secret
+#     Nombre: OPENHANDS_API_KEY   Valor: (la key)
+#   Variables -> New repository variable
+#     Nombre: SANDBOX_ID   Valor: 48TdJIi3TKxeH7PnRlvuAl
+#
+# OJO: SANDBOX_ID y las URLs cambian si el sandbox se recicla -> actualizar aca.
+
+name: Despertar sandbox Vera
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # cada 15 min (GitHub puede atrasarlo si hay carga)
+  workflow_dispatch:          # boton para probarlo a mano
+
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Despertar el sandbox si esta pausado
+        env:
+          KEY: ${{ secrets.OPENHANDS_API_KEY }}
+          SB: ${{ vars.SANDBOX_ID }}
+        run: |
+          set -eu
+          echo "Sandbox: $SB"
+          estado=$(curl -s -H "Authorization: Bearer $KEY" \
+            "https://app.all-hands.dev/api/v1/sandboxes/search?limit=100" \
+            | python3 -c "import json,sys; d=json.load(sys.stdin)['items']; \
+              print(next((s['status'] for s in d if s['id']=='$SB'), 'NO_EXISTE'))")
+          echo "Estado: $estado"
+          if [ "$estado" = "NO_EXISTE" ]; then
+            echo "::error::El sandbox $SB ya no existe (se reciclo). Actualiza SANDBOX_ID."
+            exit 1
+          fi
+          if [ "$estado" != "RUNNING" ]; then
+            echo "Pausado -> despertando (no gasta cuota)"
+            curl -s -X POST -H "Authorization: Bearer $KEY" \
+              "https://app.all-hands.dev/api/v1/sandboxes/$SB/resume"
+          else
+            echo "Ya esta RUNNING, no hago nada"
+          fi

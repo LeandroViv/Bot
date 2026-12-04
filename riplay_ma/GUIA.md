@@ -1,76 +1,118 @@
-# Server de musica + bridge de RiPlay
+# RiPlay + Music Assistant
 
-Dos formas de usarlo, segun donde quieras que suene.
+La idea es **RiPlay como fuente**: RiPlay tiene la musica y su servidor de
+streaming la entrega; Music Assistant la reproduce y la manda a los parlantes.
 
-## A) En tu compu (recomendado)
-
-`bash instalar.sh` levanta Music Assistant en <http://localhost:8095>, con:
-
-- el provider de RiPlay (con el `setup_flow.py` que le falta al 0.2.0),
-- **`potoken`**: el generador de tokens de YouTube en `:4416`,
-- **`./musica`** montada como `/media`: la biblioteca del server.
-
-El celu y la compu tienen que estar en la misma red. Ahi el bridge de RiPlay
-funciona de verdad: MA le pide el audio al celu y lo manda al parlante que
-elijas.
-
-## B) En el sandbox (para probar desde cualquier lado)
-
-```sh
-sudo docker compose up -d
-/tmp/cloudflared tunnel --url http://127.0.0.1:8095
+```
+┌──────────────┐   /api/v1 (Bearer)   ┌──────────────────┐
+│ Music        │ ───────────────────► │ RiPlay           │
+│ Assistant    │ ◄─────────────────── │  (relay :8765)   │
+└──────┬───────┘   streamUrl          └──────────────────┘
+       │  HTTP GET (audio, Range)
+       ▼
+ /relay/<token>/s/<id>  <- el audio sale DE RIPLAY
 ```
 
-Te da una URL `https://<algo>.trycloudflare.com`. Sirve para abrir la UI desde
-el celu. **Ojo**: en el sandbox MA NO puede hablar con el bridge del celu (el
-celu esta detras de tu red, el sandbox en un datacenter). Ahi solo suena lo que
-este en `./musica`.
+## Que descargar (y cual va donde)
 
-## Como suena, en concreto
+| Archivo | Donde va | Trae el bridge? |
+|---|---|---|
+| `/riplay-foss.apk` | **celu** (Android) | si, pero **solo desde v0.8.8-rc.2** |
+| `/riplay-desktop.AppImage` | **compu** (Linux) | si |
 
-### Lo que ya tenes en el celu (Music Vault / On device)
+Se bajan del server de Vera:
 
-1. RiPlay -> Ajustes -> servidor de streaming ON + **Music Assistant library
-   bridge** ON. Anotá IP, puerto (`8765`) y token.
-2. MA -> Marketplace -> Music sources -> **RiPlay** -> Add -> cargá los tres.
-3. Play. MA pide `/api/v1/tracks/<id>`, el bridge devuelve
-   `/relay/<token>/s/<id>` y MA baja el audio del celu con Range (seek).
+```
+https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/riplay-foss.apk
+https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/riplay-desktop.AppImage
+```
 
-### Temas de YouTube sin Premium
+La **0.8.7 no trae el bridge** (entro el 24/11). La version "full" de Android
+tampoco: tiene que ser la **foss**.
 
-`ytmusic` **no se puede**: `handle_async_init` exige Premium (`_user_has_ytm_premium`
-pide el formato 141, AAC 256k, que sólo devuelve una cuenta paga). La doc dice
-"Free accounts are NOT supported" y no hay flag para saltearlo.
+## Prender el bridge
 
-La vuelta es **descargar en el celu** y que el server lo tenga:
+**En Android**: RiPlay -> Ajustes -> servidor de streaming ON + **Music
+Assistant library bridge** ON. Ahi estan IP, puerto (`8765`) y token.
+
+**En Linux**: se puede sin tocar la UI, en `~/.riplay/relay.properties`:
+
+```properties
+relay.enabled=true
+ma.enabled=true
+token=el-que-quieras
+```
+
+Despues:
 
 ```sh
-# en Termux, modo que NO abre reproductor (no pelea el audio focus)
+chmod +x riplay-desktop.AppImage && ./riplay-desktop.AppImage
+# o sin entorno grafico:
+sudo apt-get install xvfb && Xvfb :99 -screen 0 1280x800x24 &
+DISPLAY=:99 ./riplay-desktop.AppImage --appimage-extract-and-run
+```
+
+Los errores de `dbus` en el log son ruido: arranca igual.
+
+## Agregar el provider en Music Assistant
+
+Marketplace -> Music sources -> **RiPlay** -> Add: host, puerto `8765`, token.
+
+## Que temas se pueden transmitir
+
+El bridge expone como `servable=true` los temas que RiPlay **tiene**:
+- Music Vault (descargados dentro de RiPlay),
+- on device (`local:<ruta>`),
+- URLs http directas (WebDAV).
+
+Los que son **solo de YouTube** van con `servable=false`: YouTube exige que el
+audio quede dentro de su WebView. Para esos, `ytmusic` **no sirve sin Premium**
+(ver abajo); la vuelta es descargarlos primero.
+
+## YouTube sin Premium: descargar
+
+`ytmusic` exige cuenta paga: `handle_async_init` hace
+`raise LoginFailed` si `_user_has_ytm_premium()` da False, y eso pide el
+formato 141 (AAC 256k), que solo devuelve Premium. La doc dice "Free accounts
+are NOT supported". No hay flag.
+
+En el celu:
+
+```sh
 REPRODUCTOR=descarga bash termux_musica2.sh
 ```
 
-Eso baja el tema a `/sdcard/Music` y lo indexa en MediaStore. RiPlay lo ve como
-`local:<id>` y **eso sí es `servable=true`** para el bridge. A partir de ahí lo
-reproduce Music Assistant, y podés sumarlo a una playlist o mandarlo a varios
-parlantes.
+Baja a `/sdcard/Music`, lo indexa en MediaStore y **no abre reproductor** (no
+pelea el audio focus). RiPlay lo ve como `local:<id>` y **eso si es
+`servable=true`**. Desde ahi lo reproduce Music Assistant.
 
-## Verificado
+## Verificado de punta a punta (con RiPlay real, no simulado)
 
-- `/ping` y `/health` del bridge, con el contrato camelCase exacto.
-- Librería importada (artista, album, temas, playlist).
-- **Audio real en el server**: el log muestra
-  `Start Streaming queue track` -> `Detected input stream info: codec=s16le 44100`
-  -> `End of media stream`, y el archivo medido con ffmpeg da
-  `rms=1986 peak=2813 ceros=0.25%` (no es silencio).
-- `potoken` responde en `:4416`.
+Levante el AppImage de RiPlay en el sandbox y medi cada eslabon:
+
+1. `/api/v1/ping` -> `{"ok":true,"app":"RiPlay","bridgeVersion":"0.1.0"}`
+2. `/api/v1/health` -> `trackCount: 1` (sin token: **401**)
+3. `/api/v1/library/tracks` -> el tema con **`"servable": true`**
+4. `/api/v1/tracks/<id>` -> `streamUrl` `/relay/<token>/s/<sha20>`, `relay`
+5. Ese stream: **HTTP 200**, 481577 B, `audio/mpeg`; con
+   `Range: bytes=100000-200000` -> **206 + Content-Range**; ffprobe:
+   `mp3, 20.000000 s, 192630 bps`
+6. MA sincronizo el tema como `riplay--...://track/local_song_1`
+7. Al reproducir, el log de **RiPlay** muestra
+   `GET /s/010ba58b... da 172.18.0.2 -> 206 range=bytes=0-4095 mime=audio/mpeg`
+   y el de **MA** `Start Streaming queue track: riplay--...` con loudness
+   **-22.0 LUFS**. O sea: **Music Assistant bajo el audio DEL RIPLAY.**
 
 ## Trampas que ya me costaron tiempo
 
-- El Chromium del sandbox **no decodifica audio**: el player queda en `playing`
-  con `elapsed_time` congelado. Verificar siempre con ffmpeg.
-- Los únicos puertos expuestos del sandbox son 12000 y 12001 (Vera y agenda).
-  Para MA hace falta el túnel; la URL cambia en cada arranque.
-- Poner `onboard_done` a mano en `settings.json` no sirve: es el comando oculto
-  `config/onboard_complete`.
-- El `riplay` 0.2.0 del catálogo no trae `setup_flow.py`: sin eso el botón Add
-  falla con `Configuration is invalid: bridge_host is required`.
+- `servableTrackCount` del `/health` viene **siempre en 0** (el propio codigo
+  dice "conteggio pesante"). No significa que los temas no sean servibles;
+  mira `servable` en cada track.
+- En la base de RiPlay (`~/.local/share/RiPlay/data.db`), `musicVaultState` es
+  TEXT con el **nombre** del enum (`'NONE'`). Con `0` explota:
+  `No enum constant MusicVaultState.0`.
+- El Chromium del sandbox **no decodifica audio**: el player del navegador
+  queda en `playing` con el tiempo congelado. Verificar siempre con ffmpeg.
+- El `riplay` 0.2.0 del catalogo no trae `setup_flow.py`: sin el, el boton Add
+  falla con `Configuration is invalid: bridge_host is required`. Por eso va en
+  `./provider` con el archivo escrito (modo dev).

@@ -1,4 +1,3 @@
-
 #!/bin/bash
 # GUARDIA RAPIDO: deja el stack arriba y vuelve enseguida (no bloquea).
 #

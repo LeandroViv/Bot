@@ -101,7 +101,6 @@
   <button onclick="guardar()">💾 Guardar</button>
   <button onclick="probar()">🔊 Probar voz</button>
   <button onclick="imitar()">🧠 Abstraer mi voz</button>
-  <button class="sec" onclick="revisarPerillas()">🐠 Que los planteles revisen y agreguen perillas</button>
   <button class="sec" onclick="reiniciar()">↺ Reiniciar</button>
   <span id="estado" class="hint"></span>
 </div>
@@ -136,7 +135,10 @@ async function cargar(){
   const _narm=parseInt((document.getElementById("narm")||{}).value||"24");
   const _npts=parseInt((document.getElementById("npts")||{}).value||"120");
   if(!PITCH.length) PITCH=new Array(parseInt((document.getElementById("ntram")||{}).value||"12")).fill(1);
-  pintarPitch(); armInit(_narm,_npts);
+  pintarPitch(); armInit(_narm,_npts); dibInit(_narm,_npts);
+  const _fm=document.getElementById('f0modo'); if(_fm) _fm.value=AJ.f0_modo||'auto';
+  const _fh=document.getElementById('f0hz'); if(_fh) _fh.value=AJ.f0_hz||150;
+  const _do=document.getElementById('dibon'); if(_do) _do.checked=!!AJ.arm_dibujos_on;
 }
 function pintarBandas(){
   const c=document.getElementById("bandas"); c.innerHTML="";
@@ -159,7 +161,25 @@ async function guardar(){
   document.getElementById("estado").textContent = d.ok ? "Guardado ✔" : ("Error: "+JSON.stringify(d));
 }
 async function reiniciar(){
-  AJ=JSON.parse(JSON.stringify(DEF)); await guardar(); await let ESP=[], BARRAS=[], ONDA=[], OSC=[], arrastrando=false, idxDrag=-1, arrastrandoOsc=false, idxDragOsc=-1;
+  AJ=JSON.parse(JSON.stringify(DEF)); await guardar(); await cargar();
+  document.getElementById("estado").textContent="Reiniciado ↺";
+}
+async function probar(){
+  document.getElementById("estado").textContent="Sintetizando…";
+  const txt=document.getElementById("texto").value||"Hola che";
+  // Mando las perillas ACTUALES (aunque no hayas guardado): el server las aplica
+  // SOLO para esta prueba. Antes probaba con lo ultimo guardado -> "no cambiaba".
+  const r=await fetch("/probar_voz",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({texto:txt, ajustes:AJ})});
+  if(!r.ok){ document.getElementById("estado").textContent="No pude sintetizar"; return; }
+  const buf=await r.arrayBuffer();
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const ab=await ctx.decodeAudioData(buf);
+  const s=ctx.createBufferSource(); s.buffer=ab; s.connect(ctx.destination); s.start(0);
+  document.getElementById("estado").textContent="Sonando 🔊";
+  cargarEspectro();
+}
+let ESP=[], BARRAS=[], ONDA=[], OSC=[], arrastrando=false, idxDrag=-1, arrastrandoOsc=false, idxDragOsc=-1;
 function centros(n){ const f0=80, f1=8000, out=[]; for(let i=0;i<n;i++){ out.push(f0*Math.pow(f1/f0, i/(n-1))); } return out; }
 function pintarOnda(){
   const cv=document.getElementById("onda"); if(!cv) return;
@@ -246,6 +266,130 @@ async function cargarEspectro(){
   }catch(e){ ESP=new Array(narm).fill(0); BARRAS=[]; ONDA=[]; if(!AJ.osc||!AJ.osc.length) OSC=new Array(npts).fill(1); }
   pintarOnda(); pintarOsc();
 }
+// --- PITCH POR TRAMO ---
+let PITCH=[], arrPitch=false, idxPitch=-1;
+function pintarPitch(){
+  const cv=document.getElementById("pitch"); if(!cv) return;
+  const ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const mid=H/2;
+  ctx.strokeStyle="#243b55"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+  const n=PITCH.length||12;
+  ctx.strokeStyle="#fb923c"; ctx.lineWidth=2.5; ctx.beginPath();
+  PITCH.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-8);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+  PITCH.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-8);
+    ctx.fillStyle=(i===idxPitch)?"#fff":"#fdba74"; ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill(); });
+}
+function pitchReset(){ PITCH=PITCH.map(()=>1); AJ.pitch_tramo=[]; pintarPitch(); }
+function pitchEdit(ev){
+  if(!arrPitch||!PITCH.length) return;
+  const cv=document.getElementById("pitch"), p=ondaXY("pitch",ev);
+  const n=PITCH.length, i=Math.max(0,Math.min(n-1,Math.floor(p.x/(cv.width/n))));
+  const mid=cv.height/2;
+  PITCH[i]=Math.round(Math.max(0.5,Math.min(2, 1-(p.y-mid)/(mid-8)))*100)/100;
+  idxPitch=i; pintarPitch(); AJ.pitch_tramo=PITCH.slice(); AJ.pitch_tramo_on=1;
+}
+// --- ONDA POR ARMONICO ---
+let ARM=[], arrArm=-1, idxArm=-1;
+function pintarArm(){
+  const div=document.getElementById("armdiv"); if(!div) return;
+  ARM.forEach((env,hi)=>{
+    let cv=document.getElementById("armc_"+hi);
+    if(!cv){ cv=document.createElement("canvas"); cv.id="armc_"+hi; cv.width=900; cv.height=90;
+      cv.style="width:100%;background:#0b1220;border-radius:8px;margin-bottom:6px";
+      const lbl=document.createElement("div"); lbl.className="hint";
+      lbl.textContent=(hi===0)?"Fundamental":"Armonico "+(hi+1);
+      div.appendChild(lbl); div.appendChild(cv);
+      const down=(e)=>{ arrArm=hi; armEdit(hi,e); e.preventDefault(); };
+      const move=(e)=>{ if(arrArm===hi) armEdit(hi,e); };
+      const up=()=>{ arrArm=-1; };
+      cv.addEventListener("mousedown",down); cv.addEventListener("mousemove",move);
+      window.addEventListener("mouseup",up);
+      cv.addEventListener("touchstart",down,{passive:false}); cv.addEventListener("touchmove",move,{passive:false});
+      window.addEventListener("touchend",up);
+    }
+    const ctx=cv.getContext("2d"), W=cv.width, H=cv.height, mid=H/2;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle="#243b55"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+    const n=env.length||40;
+    const col=(hi===0)?"#38bdf8":"#34d399";
+    ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath();
+    env.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-6);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+  });
+}
+function armEdit(hi,ev){
+  const cv=document.getElementById("armc_"+hi); if(!cv) return;
+  const env=ARM[hi], p=ondaXY("armc_"+hi,ev);
+  const n=env.length, i=Math.max(0,Math.min(n-1,Math.floor(p.x/(cv.width/n))));
+  const mid=cv.height/2;
+  env[i]=Math.round(Math.max(0,Math.min(2, 1-(p.y-mid)/(mid-6)))*100)/100;
+  idxArm=i; AJ.arm_ondas=ARM.map(e=>e.slice()); AJ.arm_ondas_on=1; pintarArm();
+}
+function armReset(){ ARM=ARM.map(()=>new Array(ARM[0]?ARM[0].length:40).fill(1)); AJ.arm_ondas=[]; pintarArm(); }
+function armInit(narm,npts){
+  const div=document.getElementById("armdiv"); if(div) div.innerHTML="";
+  ARM=[]; for(let i=0;i<narm;i++) ARM.push(new Array(npts).fill(1));
+  pintarArm();
+}
+// --- DIBUJO DE ONDA (un ciclo por armonico) ---
+let DIB=[], arrDib=-1, idxDib=-1;
+function dibInit(narm, npts){
+  const div=document.getElementById("dibdiv"); if(div) div.innerHTML="";
+  const w=Math.min(60, Math.max(24, npts));
+  const nt=Math.max(1, parseInt((document.getElementById("dibntram")||{}).value||"1"));
+  // DIB[h] = lista de TRAMOS; cada tramo es una forma (array de w muestras).
+  DIB=[]; for(let i=0;i<narm;i++){ const tr=[]; for(let k=0;k<nt;k++) tr.push(new Array(w).fill(0)); DIB.push(tr); }
+  pintarDib();
+}
+function pintarDib(){
+  const div=document.getElementById("dibdiv"); if(!div) return;
+  DIB.forEach((tramos,hi)=>{
+    tramos.forEach((f,ti)=>{
+      const id="dibc_"+hi+"_"+ti;
+      let cv=document.getElementById(id);
+      if(!cv){ cv=document.createElement("canvas"); cv.id=id; cv.width=900; cv.height=70;
+        cv.style="width:100%;background:#0b1220;border-radius:8px;margin-bottom:4px";
+        const lbl=document.createElement("div"); lbl.className="hint";
+        lbl.textContent=((hi===0)?"Fundamental":"Armonico "+(hi+1))+(tramos.length>1?(" — tramo "+(ti+1)):"")+" (1 ciclo)";
+        div.appendChild(lbl); div.appendChild(cv);
+        const down=(e)=>{ arrDib=hi+"_"+ti; dibEdit(hi,ti,e); e.preventDefault(); };
+        const move=(e)=>{ if(arrDib===hi+"_"+ti) dibEdit(hi,ti,e); };
+        const up=()=>{ arrDib=-1; };
+        cv.addEventListener("mousedown",down); cv.addEventListener("mousemove",move);
+        window.addEventListener("mouseup",up);
+        cv.addEventListener("touchstart",down,{passive:false}); cv.addEventListener("touchmove",move,{passive:false});
+        window.addEventListener("touchend",up);
+      }
+      const ctx=cv.getContext("2d"), W=cv.width, H=cv.height, mid=H/2;
+      ctx.clearRect(0,0,W,H);
+      ctx.strokeStyle="#243b55"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+      const n=f.length||40; const col=(hi===0)?"#f472b6":"#fb923c";
+      ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath();
+      f.forEach((v,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(v||0)*(mid-5);
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+      ctx.stroke();
+    });
+  });
+}
+function dibEdit(hi,ti,ev){
+  const cv=document.getElementById("dibc_"+hi+"_"+ti); if(!cv) return;
+  const f=DIB[hi][ti], p=ondaXY("dibc_"+hi+"_"+ti,ev);
+  const n=f.length, i=Math.max(0,Math.min(n-1,Math.floor(p.x/(cv.width/n))));
+  const mid=cv.height/2;
+  f[i]=Math.round(Math.max(-1,Math.min(1, -(p.y-mid)/(mid-5)))*100)/100;
+  idxDib=i;
+  // si hay 1 tramo -> forma simple; si hay varios -> lista de tramos.
+  AJ.arm_dibujos=DIB.map(tramos => tramos.length===1 ? tramos[0].slice() : tramos.map(x=>x.slice()));
+  AJ.arm_dibujos_on=1;
+  const cb=document.getElementById("dibon"); if(cb) cb.checked=true;
+  pintarDib();
+}
+function dibReset(){ DIB=DIB.map(tramos=>tramos.map(f=>new Array(f.length).fill(0))); AJ.arm_dibujos=[]; AJ.arm_dibujos_on=0;
+  const cb=document.getElementById("dibon"); if(cb) cb.checked=false; pintarDib(); }
 document.addEventListener("DOMContentLoaded",()=>{
   const bindOnda=(id,setDrag,editFn)=>{
     const cv=document.getElementById(id); if(!cv) return;
@@ -260,42 +404,17 @@ document.addEventListener("DOMContentLoaded",()=>{
   bindOnda("onda",(v)=>arrastrando=v, ondaEdit);
   bindOnda("osc",(v)=>arrastrandoOsc=v, oscEdit);
   bindOnda("pitch",(v)=>arrPitch=v, pitchEdit);
-  const na=document.getElementById("narm"); if(na) na.onchange=()=>{ cargarEspectro(); armInit(parseInt(na.value||"24"), parseInt((document.getElementById("npts")||{}).value||"120")); };
+  const na=document.getElementById("narm"); if(na) na.onchange=()=>{ const nn=parseInt(na.value||"24"), pp=parseInt((document.getElementById("npts")||{}).value||"120"); cargarEspectro(); armInit(nn,pp); dibInit(nn,pp); };
+  const fm=document.getElementById("f0modo"); if(fm) fm.onchange=()=>{ AJ.f0_modo=fm.value; };
+  const fh=document.getElementById("f0hz"); if(fh) fh.oninput=()=>{ AJ.f0_hz=parseFloat(fh.value||"150"); };
+  const do_=document.getElementById("dibon"); if(do_) do_.onchange=()=>{ AJ.arm_dibujos_on=do_.checked?1:0; };
+  const dt=document.getElementById("dibntram"); if(dt) dt.onchange=()=>{ dibInit(parseInt((document.getElementById("narm")||{}).value||"24"), parseInt((document.getElementById("npts")||{}).value||"120")); };
+  const xf=document.getElementById("xfadems"); if(xf) xf.oninput=()=>{ AJ.xfade_ms=parseFloat(xf.value||"40"); };
   const np=document.getElementById("npts");
   if(np) np.onchange=()=>{ OSC=new Array(parseInt(np.value||"120")).fill(1); AJ.osc=[]; cargarEspectro(); };
   const nt=document.getElementById("ntram");
   if(nt) nt.onchange=()=>{ PITCH=new Array(parseInt(nt.value||"12")).fill(1); AJ.pitch_tramo=[]; pintarPitch(); };
 });
-async function imitar(){
-  document.getElementById("estado").textContent="El goldfish esta abstrayendo tu voz…";
-  const r=await fetch("/imitar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
-  const d=await r.json();
-  if(d.error){ document.getElementById("estado").textContent="Error: "+d.error; return; }
-  // aplico la receta a los sliders y la guardo.
-  if(d.receta){ Object.entries(d.receta).forEach(([k,v])=>{ if(k in AJ){ AJ[k]=v;
-    const s=document.getElementById("s_"+k); if(s){ s.value=v; }
-    const l=document.getElementById("v_"+k); if(l){ l.textContent=v; } } }); }
-  await guardar();
-  document.getElementById("estado").textContent = (d.reglas&&d.reglas.length)
-    ? ("Listo 🧠 " + d.reglas.slice(0,2).join(" · ")) : "No habia datos suficientes.";
-}
-cargar();
-  document.getElementById("estado").textContent="Reiniciado ↺";
-}
-async function probar(){
-  document.getElementById("estado").textContent="Sintetizando…";
-  const txt=document.getElementById("texto").value||"Hola che";
-  // Mando las perillas ACTUALES (aunque no hayas guardado): el server las aplica
-  // SOLO para esta prueba. Antes probaba con lo ultimo guardado -> "no cambiaba".
-  const r=await fetch("/probar_voz",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({texto:txt, ajustes:AJ})});
-  if(!r.ok){ document.getElementById("estado").textContent="No pude sintetizar"; return; }
-  const buf=await r.arrayBuffer();
-  const ctx=new (window.AudioContext||window.webkitAudioContext)();
-  const ab=await ctx.decodeAudioData(buf);
-  const s=ctx.createBufferSource(); s.buffer=ab; s.connect(ctx.destination); s.start(0);
-  document.getElementById("estado").textContent="Sonando 🔊";
-}
 async function imitar(){
   document.getElementById("estado").textContent="El goldfish esta abstrayendo tu voz…";
   const r=await fetch("/imitar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
@@ -322,25 +441,6 @@ async function toggleImitar(){
   pintarImitar(); await guardar();
   document.getElementById("estado").textContent = AJ.imitador
     ? "Voz imitada ACTIVADA (usa tu cadencia)" : "Voz imitada DESACTIVADA (voz normal)";
-}
-// Los PLANTELES revisan las perillas y AGREGAN las que falten (jcode escribe y
-// verifica la DSP). Al terminar, recargo la GUI: las nuevas aparecen solas.
-async function revisarPerillas(){
-  const e=document.getElementById("estado");
-  e.textContent="🐠 Los planteles están revisando y agregando perillas (puede tardar)…";
-  try{
-    const r=await fetch("/perillas_swarm",{method:"POST",
-      headers:{"Content-Type":"application/json"},body:"{}"});
-    const d=await r.json();
-    const ag=(d.agregadas||[]);
-    if(ag.length){
-      e.textContent="✅ Agregaron "+ag.length+": "+ag.map(a=>a.nombre||a.clave).join(", ");
-      await cargar();          // recargo -> las nuevas aparecen en la GUI
-    }else{
-      e.textContent="Los planteles no agregaron perillas nuevas"+
-        ((d.rechazadas||[]).length?(" (rechazadas: "+(d.rechazadas||[]).map(x=>x.clave).join(", ")+")"):"");
-    }
-  }catch(err){ e.textContent="No pude revisar: "+err.message; }
 }
 cargar();
 </script>

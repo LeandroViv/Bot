@@ -1,4 +1,3 @@
-
 """Genera los DOS tonos de Vera. Limite de Telegram: <= 5s y <= 300 KB.
 
 1) ringtone.*  -> RING DE LLAMADA. Lo usa la Mini App cuando entra una llamada.

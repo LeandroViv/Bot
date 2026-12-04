@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """GUARDIAN EXTERNO de Vera: revive el stack SIN crear sandboxes.
 
@@ -27,6 +26,7 @@ Que hace en cada vuelta:
   6. DESTRUYE los sandboxes sobrantes (pausados, MISSING, o de otra rama).
   7. verifica /salud desde AFUERA y deja constancia.
 """
+import base64
 import json
 import os
 import sys
@@ -34,7 +34,7 @@ import time
 import urllib.error
 import urllib.request
 
-PROYECTO = os.environ.get("VERA_PROYECTO") or "/workspace/project/210c4e3e4acb4bc0a2e7a3818404dcd2"
+PROYECTO = "/workspace/project/46f8fa06c9da45968718351458471c11"
 MAX_ESPERA = 150  # segundos esperando que el sandbox pase a RUNNING
 LOG = []
 
@@ -96,10 +96,14 @@ def elegir_sandbox(base, auth, items):
     # Respaldo: el mas nuevo con la imagen del agent-server y el nombre del
     # proyecto entre sus URLs (las URLs llevan el runtime id, no el proyecto,
     # asi que se compara por `started_by` + imagen).
-    # OJO: NO elegir "el mas nuevo". Si arranca otra conversacion (sandbox
-    # nuevo), el guardian se creeria dueno de ESE y podria tocar el del proyecto.
-    # Sin SANDBOX_ID ni conversacion, no se hace nada.
-    candidatos = []
+    candidatos = [
+        x for x in items
+        if "agent-server" in (x.get("sandbox_spec_id") or "")
+        and x.get("status") in ("RUNNING", "PAUSED", "STARTING")
+    ]
+    if candidatos:
+        candidatos.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+        return candidatos[0], "el agent-server mas nuevo"
     return None, "no hay ningun sandbox de Vera"
 
 
@@ -141,10 +145,17 @@ def main():
         log(f"sin agent-server ({bool(agent)}) o sin session key ({bool(sk)})")
         return "sin agent-server"
 
+    # El script se manda INLINE (base64) y no se lee del sandbox: asi el
+    # guardian funciona aunque el checkout de adentro falte o este viejo, y
+    # `guardia_rapida.sh` queda como unica fuente de verdad.
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(aqui, "guardia_rapida.sh"), "rb") as fh:
+        b64 = base64.b64encode(fh.read()).decode()
     cmd = (
         f"cd {PROYECTO} 2>/dev/null || exit 9; "
         f"umask 077; printf '%s' '{sk}' > agenda/agente.key; "
-        "bash guardia_rapida.sh"
+        f"echo {b64} | base64 -d > /tmp/guardia_rapida.sh; "
+        "bash /tmp/guardia_rapida.sh"
     )
     code, data = http_json(
         agent + "/api/bash/execute_bash_command",
@@ -158,11 +169,7 @@ def main():
 
     # DESTRUIR SOBRANTES: cualquier sandbox que no sea el de Vera y este
     # PAUSED o MISSING. Los RUNNING de otras conversaciones no se tocan.
-    # NUNCA BORRAR POR DEFECTO. Esta era la bomba: el guardian "limpiaba"
-    # sandboxes PAUSED/MISSING y con ellos se iba el /workspace (el volumen del
-    # proyecto). Un sandbox pausado NO es basura: es el trabajo del usuario.
-    # Para borrar algo hay que pedirlo explicitamente y con MATAR_SOBRANTES=1.
-    matar = os.environ.get("MATAR_SOBRANTES", "0") == "1"
+    matar = os.environ.get("MATAR_SOBRANTES", "1") == "1"
     for x in items:
         if not matar or x.get("id") == sid:
             continue
@@ -172,20 +179,30 @@ def main():
             )
             log(f"sobrante {x.get('id')} ({x.get('status')}) -> DELETE {code}")
 
+    # VERIFICACION: `arrancar.sh` se lanzo desprendido, asi que aca todavia
+    # puede estar arrancando (medido: /salud pasa a 200 a los ~50 s). Se
+    # reintenta en vez de declarar fallo al toque.
     voz = url_de(sb, "WORKER_2")
     agenda = url_de(sb, "WORKER_1")
-    res = {}
-    for nombre, u in (("voz", voz), ("agenda", agenda)):
-        if not u:
-            res[nombre] = "sin url"
-            continue
-        try:
-            with urllib.request.urlopen(u + "/salud", timeout=20) as resp:
-                res[nombre] = resp.status
-        except urllib.error.HTTPError as exc:
-            res[nombre] = exc.code
-        except Exception as exc:  # noqa: BLE001
-            res[nombre] = repr(exc)[:60]
+    espera = int(os.environ.get("VERIFICAR_SEG", "180"))
+    limite = time.time() + espera
+    res = {"voz": "sin url", "agenda": "sin url"}
+    while True:
+        for nombre, u in (("voz", voz), ("agenda", agenda)):
+            if not u:
+                continue
+            try:
+                with urllib.request.urlopen(u + "/salud", timeout=20) as resp:
+                    res[nombre] = resp.status
+            except urllib.error.HTTPError as exc:
+                res[nombre] = exc.code
+            except Exception as exc:  # noqa: BLE001
+                res[nombre] = repr(exc)[:60]
+        if res.get("voz") == 200 and res.get("agenda") == 200:
+            break
+        if time.time() >= limite:
+            break
+        time.sleep(10)
     log(f"FINAL: voz {res.get('voz')} | agenda {res.get('agenda')}")
     return f"voz={res.get('voz')} agenda={res.get('agenda')}"
 

@@ -1,4 +1,3 @@
-
 """El bot DECIDE si te llama, RAZONANDO (no al azar).
 
 Usa cerebro.razonar_llamada(): mira la hora, la agenda, el diario de charlas,

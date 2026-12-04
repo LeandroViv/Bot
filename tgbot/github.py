@@ -1,4 +1,3 @@
-
 """GITHUB PARA LOS GOLDFISH: que puedan LEER y BUSCAR en tus repos.
 
 IDEA (del usuario): "dale acceso a github a los goldfish".
@@ -84,7 +83,12 @@ def repos(n=10):
 
 
 def buscar_codigo(consulta, repo=None, n=5):
-    """BUSCA CODIGO en tus repos. Devuelve [{repo,archivo,url,trozo}]."""
+    """BUSCA CODIGO en tus repos. Devuelve [{repo,archivo,url}].
+
+    OJO: la busqueda de codigo de GitHub da 403/422 con tokens OAuth -> si falla,
+    CAE al FALLBACK: clona el repo (shallow) y busca con grep LOCAL. Asi siempre
+    funciona, sin depender de ese endpoint restringido.
+    """
     q = consulta
     if repo:
         q += f" repo:{repo}"
@@ -93,13 +97,41 @@ def buscar_codigo(consulta, repo=None, n=5):
         if u:
             q += f" user:{u}"
     d = _get("/search/code", {"q": q, "per_page": n})
-    if not isinstance(d, dict) or "items" not in d:
-        return []
+    items = d.get("items") if isinstance(d, dict) else None
+    # OJO: si viene VACIO (o sin 'items'), tambien caigo al fallback local. La
+    # busqueda de codigo de GitHub devuelve [] con tokens OAuth aunque haya
+    # resultados -> por eso no alcanza con chequear el error.
+    if items:
+        return [{"repo": (it.get("repository") or {}).get("full_name", ""),
+                 "archivo": it.get("path", ""),
+                 "url": it.get("html_url", "")} for it in items[:n]]
+    # FALLBACK: clono + grep local.
+    return _buscar_local(consulta, repo, n)
+
+
+def _buscar_local(consulta, repo=None, n=5):
+    """Busca en el repo clonado (grep). Si no hay repo, prueba con los tuyos."""
+    candidatos = [repo] if repo else [r["full_name"] for r in repos(6)]
     out = []
-    for it in d["items"][:n]:
-        out.append({"repo": (it.get("repository") or {}).get("full_name", ""),
-                    "archivo": it.get("path", ""),
-                    "url": it.get("html_url", "")})
+    for r in candidatos[:3]:
+        if not r:
+            continue
+        dest = "/tmp/gh_" + r.replace("/", "_")
+        ruta = clonar(r, dest)
+        if not ruta:
+            continue
+        try:
+            g = subprocess.run(["grep", "-rIl", "--exclude-dir=.git", "-i",
+                                consulta, ruta],
+                               capture_output=True, text=True, timeout=40)
+            for ln in (g.stdout or "").splitlines()[:n]:
+                out.append({"repo": r, "archivo": ln.replace(ruta + "/", ""),
+                            "url": f"https://github.com/{r}/blob/HEAD/"
+                                   + ln.replace(ruta + "/", "")})
+                if len(out) >= n:
+                    return out
+        except Exception:  # noqa: BLE001
+            continue
     return out
 
 

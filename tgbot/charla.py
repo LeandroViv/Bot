@@ -82,4 +82,3 @@ def _respuesta_local(texto, historial=None, canal="telegram"):
     return None
 
 
-import urllib.parse  # noqa: E402  (usado en saludar)

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charla por voz (Pipecat)</title>
+<style>
+ body{font-family:system-ui;background:#111;color:#eee;margin:0;padding:20px;
+      display:flex;flex-direction:column;align-items:center;min-height:100vh}
+ h1{font-size:18px;font-weight:500;margin:10px 0}
+ #estado{font-size:14px;color:#8f8;margin:8px 0;min-height:20px}
+ button{font-size:20px;padding:18px 40px;border-radius:50px;border:0;
+        background:#cfb755;color:#111;font-weight:600;cursor:pointer;margin-top:20px}
+ button.activo{background:#e76a5e}
+ #dicho{font-size:14px;color:#aaa;margin-top:18px;max-width:90%;text-align:center}
+ #resp{font-size:16px;color:#eee;margin-top:10px;max-width:90%;text-align:center}
+</style></head><body>
+<h1>Charla por voz — Pipecat (WebSocket, sin tope)</h1>
+<div id="estado">tocá para hablar</div>
+<button id="btn">Hablar</button>
+<div id="dicho"></div>
+<div id="resp"></div>
+<script>
+// El navegador manda PCM 16k mono pelado y recibe PCM 24k mono pelado.
+// Pipecat detecta el fin del turno con su VAD: no hay que apretar nada entre turnos.
+const btn = document.getElementById('btn');
+const est = document.getElementById('estado');
+const dicho = document.getElementById('dicho');
+const resp = document.getElementById('resp');
+// Pipecat escucha en el OTRO puerto expuesto (work-1 = 12000).
+// La pagina se sirve desde la agenda (work-2 = 12001).
+const HOST = 'work-1-' + location.host.split('work-2-')[1];
+let ws=null, ctx=null, mic=null, proc=null, activo=false, grabando=false;
+let fuente=null, cola=[], sonando=false;
+
+function setEstado(t){ est.textContent=t; }
+
+async function arrancar(){
+  if(!ctx){
+    ctx = new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});
+    mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,
+          noiseSuppression:true, autoGainControl:true}});
+    fuente = ctx.createMediaStreamSource(mic);
+    proc = ctx.createScriptProcessor(1024,1,1);
+  proc.onaudioprocess = e => {
+    if(!grabando || !ws || ws.readyState!==1) return;
+    const f = e.inputBuffer.getChannelData(0);
+    const pcm = new Int16Array(f.length);
+    for(let i=0;i<f.length;i++){
+      let s=Math.max(-1,Math.min(1,f[i]));
+      pcm[i] = s<0 ? s*0x8000 : s*0x7fff;
+    }
+    ws.send(pcm.buffer);
+  };
+    fuente.connect(proc); proc.connect(ctx.destination);
+  }
+  const proto = location.protocol==='https:' ? 'wss' : 'ws';
+  if(ws){ try{ ws.close(); }catch(e){} }
+  ws = new WebSocket(proto+'://'+HOST+'/');
+  ws.binaryType='arraybuffer';
+  ws.onopen = () => { grabando=true; setEstado('escuchando…'); };
+  ws.onmessage = ev => {
+    if(typeof ev.data === 'string'){ resp.textContent = ev.data.slice(0,200); return; }
+    encolarAudio(ev.data);
+  };
+  ws.onclose = () => {
+    if(!activo) return;
+    // El server puede estar levantandose (o el sandbox se reciclo): reintento.
+    setEstado('reconectando…');
+    setTimeout(() => { if(activo) arrancar(); }, 2000);
+  };
+  ws.onerror = () => { setEstado('no conecta — ¿está arriba el bot?'); };
+}
+
+function encolarAudio(buf){
+  // PCM 24k mono int16 -> AudioBuffer para reproducir
+  const sr = 24000;
+  const muestras = new Int16Array(buf);
+  const ab = ctx.createBuffer(1, muestras.length, sr);
+  const ch = ab.getChannelData(0);
+  for(let i=0;i<muestras.length;i++) ch[i]=muestras[i]/32768;
+  cola.push(ab);
+  if(!sonando) reproducir();
+}
+function reproducir(){
+  if(!cola.length){ sonando=false; setEstado('escuchando…'); return; }
+  sonando=true; setEstado('hablando…');
+  const s = ctx.createBufferSource(); s.buffer=cola.shift();
+  s.connect(ctx.destination); s.onended=reproducir; s.start();
+}
+
+btn.onclick = async () => {
+  if(!activo){
+    try{ await arrancar(); }catch(e){ setEstado('no pude usar el micro'); return; }
+    activo=true; btn.textContent='Cortar'; btn.classList.add('activo');
+  } else {
+    activo=false; btn.textContent='Hablar'; btn.classList.remove('activo');
+    grabando=false;
+    if(ws) ws.close(); if(mic) mic.getTracks().forEach(t=>t.stop());
+    if(ctx) ctx.close(); setEstado('listo');
+  }
+};
+</script></body></html>

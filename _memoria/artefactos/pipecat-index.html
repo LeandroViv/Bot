@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Pipecat · charla en streaming</title>
+<style>
+ :root{
+  --bg:#0b0d12; --card:#141821; --card2:#1b2029; --line:#252b36;
+  --fg:#eef1f6; --dim:#8b93a1; --ok:#5ddc7a; --warn:#f0c04a; --err:#ef6a5e;
+  --acc:#f6b73c; --acc2:#e8a52c;
+ }
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px;gap:12px}
+ .top{width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+ .marca{display:flex;align-items:center;gap:10px}
+ .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(180deg,var(--acc),var(--acc2));
+       display:grid;place-items:center;color:#241a05;font-weight:800;font-size:17px}
+ .marca h1{font-size:16px;margin:0;font-weight:650}
+ .marca p{font-size:11.5px;margin:2px 0 0;color:var(--dim)}
+ .pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+ .pill{font-size:10.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);
+       background:var(--card);color:var(--dim);display:flex;align-items:center;gap:5px;white-space:nowrap}
+ .pill .dot{width:6px;height:6px;border-radius:50%;background:var(--dim)}
+ .pill.ok{color:var(--ok);border-color:rgba(93,220,122,.35)} .pill.ok .dot{background:var(--ok)}
+ .pill.warn{color:var(--warn);border-color:rgba(240,192,74,.35)} .pill.warn .dot{background:var(--warn)}
+ .pill.err{color:var(--err);border-color:rgba(239,106,94,.35)} .pill.err .dot{background:var(--err)}
+
+ .card{width:100%;max-width:620px;background:var(--card);border:1px solid var(--line);
+       border-radius:18px;padding:16px}
+ .stage{display:flex;flex-direction:column;align-items:center;gap:8px}
+ .avatar-wrap{position:relative;width:104px;height:104px;display:grid;place-items:center;margin:2px 0}
+ .ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(246,183,60,.35);opacity:0}
+ .hablando .ring{animation:pulso 1.6s ease-out infinite}
+ .hablando .ring.r2{animation-delay:.8s}
+ @keyframes pulso{0%{transform:scale(.72);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+ .avatar{width:82px;height:82px;border-radius:50%;background:linear-gradient(180deg,#2a3140,#1c212b);
+         border:1px solid var(--line);display:grid;place-items:center;font-size:30px;font-weight:700;
+         color:var(--acc);transition:box-shadow .2s}
+ .escuchando .avatar{box-shadow:0 0 0 3px rgba(93,220,122,.35)}
+ .pensando .avatar{box-shadow:0 0 0 3px rgba(240,192,74,.35)}
+ .hablando .avatar{box-shadow:0 0 0 3px rgba(246,183,60,.45)}
+ .nombre{font-size:17px;font-weight:650;margin:2px 0 0}
+ .sub{font-size:12px;color:var(--dim);margin:0}
+ .estado{font-size:13.5px;color:var(--ok);min-height:20px;display:flex;align-items:center;gap:7px;margin-top:2px}
+ .estado .dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:latido 1.2s infinite}
+ .estado.err{color:var(--err)} .estado.warn{color:var(--warn)} .estado.dim{color:var(--dim)}
+ @keyframes latido{0%,100%{opacity:.35}50%{opacity:1}}
+ .onda{display:flex;gap:4px;align-items:flex-end;height:26px;margin:2px 0}
+ .onda i{width:4px;height:6px;background:var(--line);border-radius:2px;transition:background .15s}
+ .hablando .onda i,.escuchando .onda i{background:var(--acc)}
+ .hablando .onda i:nth-child(odd){animation:barra .5s ease-in-out infinite alternate}
+ .escuchando .onda i:nth-child(even){animation:barra .5s ease-in-out infinite alternate}
+ @keyframes barra{from{height:6px}to{height:24px}}
+ .timer{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+
+ .acciones{display:flex;gap:10px;justify-content:center;margin-top:6px}
+ .btn{width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--card2);
+      color:var(--fg);display:grid;place-items:center;cursor:pointer}
+ .btn:disabled{opacity:.35;cursor:default}
+ .btn svg{width:22px;height:22px}
+ .btn.principal{width:66px;height:66px;background:linear-gradient(180deg,var(--acc),var(--acc2));
+                color:#241a05;border:0}
+ .btn.principal svg{width:27px;height:27px}
+ .btn.rojo{background:rgba(239,106,94,.15);border-color:rgba(239,106,94,.45);color:var(--err)}
+ .btn.off{background:rgba(239,106,94,.12);border-color:rgba(239,106,94,.4);color:var(--err)}
+
+ .medidas{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+ .celda{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;text-align:center}
+ .celda .k{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px}
+ .celda .v{font-size:15px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
+
+ .chat{width:100%;max-width:620px;background:var(--card);border:1px solid var(--line);border-radius:18px;
+       padding:12px;max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:9px}
+ .chat:empty::after{content:"La charla aparece acá.";color:var(--dim);font-size:12.5px}
+ .lin{max-width:88%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+ .lin.ag{background:var(--card2);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:5px}
+ .lin.yo{background:rgba(246,183,60,.13);border:1px solid rgba(246,183,60,.28);align-self:flex-end;
+         border-bottom-right-radius:5px}
+ .lin .quien{display:block;font-size:10px;color:var(--dim);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+
+ .escribir{width:100%;max-width:620px;display:flex;gap:8px}
+ .escribir input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--fg);background:var(--card);
+   border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none}
+ .escribir input:focus{border-color:rgba(246,183,60,.5)}
+ .escribir button{font:inherit;font-size:13.5px;font-weight:650;padding:0 18px;border-radius:12px;border:0;
+   background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;cursor:pointer}
+ .nota{font-size:11px;color:var(--dim);text-align:center;max-width:620px;line-height:1.55}
+ #log{width:100%;max-width:620px;font-size:10.5px;color:#5a6472;white-space:pre-wrap;
+      font-family:ui-monospace,Menlo,monospace;max-height:80px;overflow:auto}
+</style></head><body>
+
+<div class="top">
+  <div class="marca">
+    <div class="logo">V</div>
+    <div>
+      <h1>Pipecat · charla en streaming</h1>
+      <p>Hablás, te escucha, contesta con voz — y la podés interrumpir</p>
+    </div>
+  </div>
+  <div class="pills">
+    <span class="pill" id="pOido"><span class="dot"></span><span id="pOidoT">oído…</span></span>
+    <span class="pill" id="pVoz"><span class="dot"></span><span id="pVozT">voz…</span></span>
+  </div>
+</div>
+
+<div class="card stage" id="stage">
+  <div class="avatar-wrap">
+    <div class="ring"></div><div class="ring r2"></div>
+    <div class="avatar" id="avatar">V</div>
+  </div>
+  <p class="nombre">Vera</p>
+  <p class="sub">Asistente de voz · Piper</p>
+  <div class="estado dim" id="estado"><span class="dot"></span><span id="estadoT">tocá Hablar para empezar</span></div>
+  <div class="onda"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="timer" id="timer">00:00</div>
+  <div class="acciones">
+    <button class="btn" id="mic" title="Silenciar micrófono" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/><path d="M8 22h8"/></svg>
+    </button>
+    <button class="btn principal" id="principal" title="Hablar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+    </button>
+    <button class="btn" id="cortar" title="Cortar la voz del agente" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M22 9l-5 6M17 9l5 6"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="medidas">
+  <div class="celda"><div class="k">Oído</div><div class="v" id="mOido">—</div></div>
+  <div class="celda"><div class="k">Cerebro</div><div class="v" id="mCerebro">—</div></div>
+  <div class="celda"><div class="k">Voz</div><div class="v" id="mVoz">—</div></div>
+  <div class="celda"><div class="k">Total</div><div class="v" id="mTotal">—</div></div>
+</div>
+
+<div class="chat" id="chat"></div>
+
+<div class="escribir">
+  <input id="texto" placeholder="o escribí lo que querés decirle…" autocomplete="off">
+  <button id="enviar">Enviar</button>
+</div>
+
+<div class="nota">
+  El <b>oído</b> usa el reconocimiento del navegador (instantáneo y gratis; es lo que
+  permite el <b>barge-in</b>). La <b>voz</b> la genera Piper en el servidor. El cerebro
+  es un modelo gratis.
+</div>
+<div class="fila" style="display:flex;gap:8px;justify-content:center;font-size:12px;color:#8b93a1"><label>voz <select id="vozsel" style="background:#161a21;color:#eef1f6;border:1px solid #2a3140;border-radius:8px;padding:6px 8px"><option value="navegador">navegador (instantanea)</option></select></label></div>
+<div id="log"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const log=m=>{ $('log').textContent += m+"\n"; $('log').scrollTop=1e6; };
+const ahora=()=>performance.now();
+let activo=false, mudo=false, hablando=false, pensando=false;
+let rec=null, timer=null, audio=null;
+let med={oido:0,cerebro:0,voz:0};
+let historial=[];
+
+function pintar(cl, txt, tipo=""){
+  $('stage').className="card stage "+(cl||"");
+  $('estado').className="estado "+(tipo||"dim");
+  $('estadoT').textContent=txt;
+}
+function pill(el, txtEl, txt, tipo){ el.className="pill"+(tipo?" "+tipo:""); txtEl.textContent=txt; }
+function chat(quien, txt){
+  const d=document.createElement('div');
+  d.className="lin "+(quien==="yo"?"yo":"ag");
+  const q=document.createElement('span'); q.className="quien"; q.textContent=quien==="yo"?"Vos":"Vera";
+  d.appendChild(q); d.appendChild(document.createTextNode(txt));
+  $('chat').appendChild(d); $('chat').scrollTop=1e6;
+}
+
+// ---------------- VOZ ----------------
+// Por defecto usa la voz del NAVEGADOR (instantanea, sin viaje al servidor).
+// El selector permite cambiar a Piper (mejor calidad, mas lento).
+let voces=[], vozEs=null, motorVoz="navegador";
+
+function cargarVoces(){
+  voces=window.speechSynthesis? (speechSynthesis.getVoices()||[]) : [];
+  vozEs = voces.find(v=>/^es[-_]AR/i.test(v.lang)) ||
+          voces.find(v=>/^es[-_]MX/i.test(v.lang)) ||
+          voces.find(v=>/^es/i.test(v.lang)) || null;
+  const sel=$('vozsel');
+  if(sel && vozEs){
+    // llena el selector con las voces en espanol disponibles
+    sel.innerHTML='<option value="navegador">navegador (instantanea)</option>'+
+      voces.filter(v=>/^es/i.test(v.lang)).map(v=>`<option value="${v.name}">${v.name}</option>`).join('')+
+      '<option value="piper">Piper (mejor voz)</option>';
+  }
+}
+if(window.speechSynthesis){ cargarVoces(); speechSynthesis.onvoiceschanged=cargarVoces; }
+
+function decir(txt){
+  return new Promise(async res=>{
+    const t=ahora();
+    const sel=$('vozsel');
+    const eleccion = sel? sel.value : 'navegador';
+    if(eleccion==='piper'){ return decirPiper(txt, t, res); }
+    // voz del navegador
+    if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
+    let terminado=false;
+    const terminar=()=>{ if(terminado) return; terminado=true; hablando=false; med.voz=(ahora()-t)/1000; medir(); res(); };
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(txt);
+      const elegida = (eleccion && eleccion!=='navegador') ? voces.find(v=>v.name===eleccion) : vozEs;
+      if(elegida) u.voice=elegida;
+      u.lang = elegida? elegida.lang : 'es-AR';
+      u.rate=1.05; u.pitch=1.0;
+      u.onstart=()=>{ hablando=true; pintar("hablando","hablando…"); };
+      u.onend=terminar;
+      u.onerror=terminar;
+      // Chrome a veces no dispara onend: red de seguridad por tiempo.
+      const estimado = Math.min(60000, 2500 + txt.length * 90);
+      setTimeout(terminar, estimado);
+      setTimeout(()=>{ try{ speechSynthesis.resume(); }catch(e){} speechSynthesis.speak(u); }, 60);
+    }catch(e){ log('voz navegador fallo: '+e.message); terminar(); }
+  });
+}
+
+function decirPiper(txt, t, res){
+  fetch("/decir",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({texto:txt})})
+    .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.blob(); })
+    .then(blob=>{
+      const url=URL.createObjectURL(blob);
+      audio=new Audio(url);
+      audio.onplay=()=>{ hablando=true; pintar("hablando","hablando…"); };
+      audio.onended=()=>{ hablando=false; med.voz=(ahora()-t)/1000; medir(); URL.revokeObjectURL(url); res(); };
+      audio.onerror=()=>{ hablando=false; res(); };
+      return audio.play();
+    })
+    .catch(e=>{ log('voz piper fallo: '+e.message); hablando=false; res(); });
+}
+
+function callar(){
+  if(window.speechSynthesis){ try{ speechSynthesis.cancel(); }catch(e){} }
+  if(audio){ try{audio.pause();}catch(e){} audio=null; }
+  hablando=false;
+}
+
+// ---------------- OIDO (navegador, CONTINUO) ----------------
+// Usa el reconocimiento del navegador en modo CONTINUO: no corta frases, y es
+// mas preciso que mandar el audio. Es instantaneo y no depende del servidor.
+// El oido de OVH queda como respaldo por si el navegador no lo soporta.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let activoRec=false, silencioTimer=null, dichoAcum="";
+let streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
+let hayVoz=false, silencioDesde=0, usandoOVH=false;
+
+async function arrancarMicro(){
+  if(!SR){ await arrancarMicroOVH(); return; }
+  armarRec();
+  try{ rec.start(); activoRec=true; }catch(e){ log("no pude arrancar el oido: "+e.message); }
+}
+
+function armarRec(){
+  if(rec) return;
+  const r=new SR();
+  r.lang="es-AR";
+  r.continuous=true;          // NO corta al primer silencio
+  r.interimResults=true;
+  let parcial="";
+  r.onstart=()=>{ pill($('pOido'),$('pOidoT'),"oído navegador","ok"); };
+  r.onresult=(ev)=>{
+    let interino="";
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const res=ev.results[i];
+      if(res.isFinal) dichoAcum += res[0].transcript + " ";
+      else interino += res[0].transcript;
+    }
+    // BARGE-IN: si Vera habla y vos empezas, la corto.
+    if((interino.trim().length>=2 || dichoAcum.trim().length>0) && hablando){
+      callar(); log("barge-in: te escuché, corté a Vera");
+    }
+    // Reinicio el temporizador de silencio: cuando deja de llegar texto, mando.
+    if(silencioTimer) clearTimeout(silencioTimer);
+    silencioTimer = setTimeout(cerrarTurno, 1400);
+  };
+  r.onerror=(e)=>{
+    if(e.error==="no-speech"||e.error==="aborted") return;
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+      pill($('pOido'),$('pOidoT'),"micro bloqueado","err");
+      pintar("","dale permiso al micrófono","err");
+      return;
+    }
+    log("oido error: "+e.error);
+  };
+  r.onend=()=>{
+    activoRec=false;
+    // El navegador corta solo cada tanto: lo rearmo mientras siga la llamada.
+    if(activo && !pensando){ setTimeout(()=>{ try{ rec.start(); activoRec=true; }catch(e){} }, 250); }
+  };
+  rec=r;
+}
+
+function cerrarTurno(){
+  const txt=(dichoAcum||"").trim();
+  dichoAcum="";
+  if(txt && !pensando) turno(txt);
+  else if(activo && !activoRec){ try{ rec.start(); activoRec=true; }catch(e){} }
+}
+
+function pararOido(){
+  if(silencioTimer){ clearTimeout(silencioTimer); silencioTimer=null; }
+  dichoAcum="";
+  if(rec && activoRec){ try{ rec.stop(); }catch(e){} activoRec=false; }
+}
+
+// --- respaldo: OVH por MediaRecorder (si el navegador no tiene SR) ---
+async function arrancarMicroOVH(){
+  usandoOVH=true;
+  streamMicro=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  audioCtx=new AudioContext();
+  const fuente=audioCtx.createMediaStreamSource(streamMicro);
+  analizador=audioCtx.createAnalyser(); analizador.fftSize=1024;
+  fuente.connect(analizador);
+  const datos=new Uint8Array(analizador.fftSize);
+  const mirar=()=>{
+    if(!activo){ requestAnimationFrame(mirar); return; }
+    analizador.getByteTimeDomainData(datos);
+    let suma=0; for(let k=0;k<datos.length;k++){ const v=(datos[k]-128)/128; suma+=v*v; }
+    const rms=Math.sqrt(suma/datos.length);
+    const ahoraMs=performance.now();
+    const umbral = hablando ? 0.16 : 0.045;
+    if(rms>umbral){
+      if(!hayVoz){ hayVoz=true; silencioDesde=0; }
+      if(hablando){ callar(); log("barge-in"); }
+    }else if(hayVoz){
+      if(!silencioDesde) silencioDesde=ahoraMs;
+      if(ahoraMs-silencioDesde>1100){ hayVoz=false; silencioDesde=0; cortarGrabacion(); }
+    }
+    requestAnimationFrame(mirar);
+  };
+  mirar();
+  empezarGrabacion();
+}
+
+function empezarGrabacion(){
+  if(!activo || !streamMicro || mudo) return;
+  if(medRec && medRec.state==="recording") return;
+  trozos=[];
+  try{ medRec=new MediaRecorder(streamMicro,{mimeType:"audio/webm;codecs=opus",audioBitsPerSecond:128000}); }
+  catch(e){ medRec=new MediaRecorder(streamMicro); }
+  medRec.ondataavailable=e=>{ if(e.data.size) trozos.push(e.data); };
+  medRec.onstop=()=>{ procesarTurno(); };
+  try{ medRec.start(); }catch(e){ log("no pude grabar: "+e.message); }
+}
+
+function cortarGrabacion(){
+  if(medRec && medRec.state==="recording"){ try{ medRec.stop(); }catch(e){} }
+}
+
+function blobAWav16k(blob){
+  return new Promise(async res=>{
+    try{
+      const ab=await blob.arrayBuffer();
+      const ctx=new AudioContext();
+      const dec=await ctx.decodeAudioData(ab);
+      const sr=16000, n=Math.max(1,Math.floor(dec.duration*sr));
+      const off=new OfflineAudioContext(1,n,sr);
+      const src=off.createBufferSource(); src.buffer=dec; src.connect(off.destination); src.start();
+      const r=await off.startRendering();
+      const d=r.getChannelData(0);
+      let pico=0; for(let i=0;i<d.length;i++){ const a=Math.abs(d[i]); if(a>pico) pico=a; }
+      if(pico>0.001 && pico<0.9){ const g=0.9/pico; for(let i=0;i<d.length;i++) d[i]*=g; }
+      const buf=new ArrayBuffer(44+d.length*2), v=new DataView(buf);
+      const esc=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+      esc(0,'RIFF'); v.setUint32(4,36+d.length*2,true); esc(8,'WAVE'); esc(12,'fmt ');
+      v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+      v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+      esc(36,'data'); v.setUint32(40,d.length*2,true);
+      for(let i=0;i<d.length;i++) v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true);
+      res(buf);
+    }catch(e){ log("no pude convertir el audio: "+e.message); res(null); }
+  });
+}
+
+async function procesarTurno(){
+  const blob=new Blob(trozos,{type:'audio/webm'}); trozos=[];
+  if(blob.size<2500){ empezarGrabacion(); return; }
+  const t=ahora();
+  const wav=await blobAWav16k(blob);
+  if(wav && usandoOVH){
+    try{
+      const ctl=new AbortController();
+      const to=setTimeout(()=>ctl.abort(), 15000);
+      const r=await fetch('/oido',{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav,signal:ctl.signal});
+      clearTimeout(to);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      const d=await r.json();
+      med.oido=(ahora()-t)/1000;
+      const txt=(d.texto||'').trim();
+      if(txt && !pensando) turno(txt);
+      else empezarGrabacion();
+      return;
+    }catch(e){ log("oido OVH fallo: "+e.message); }
+  }
+  empezarGrabacion();
+}
+
+// ---------------- TURNO ----------------
+async function turno(texto){
+  if(pensando) return;
+  pensando=true;
+  pararOido();
+  chat("yo", texto);
+  historial.push({role:"user",content:texto});
+  pintar("pensando","pensando…","warn");
+
+  try{
+    const a=ahora();
+    let resp="";
+    try{
+      const r=await fetch("/texto",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({texto, historial:historial.slice(-8,-1)})});
+      const d=await r.json();
+      resp=(d.respuesta||"").trim();
+    }catch(e){ log("cerebro fallo: "+e.message); }
+    med.cerebro=(ahora()-a)/1000;
+
+    if(!resp){ pintar("","no pude pensar, che","err"); return; }
+    chat("ag", resp);
+    historial.push({role:"assistant",content:resp});
+    medir();
+
+    await decir(resp);
+  } finally {
+    // Pase lo que pase, se libera el turno y se vuelve a escuchar.
+    pensando=false;
+    if(activo){
+      pintar("escuchando","te escucho…","");
+      // Respiro: que el eco de Vera se apague antes de volver a escuchar.
+      setTimeout(()=>{ if(activo && !pensando && SR){ try{ rec.start(); activoRec=true; }catch(e){} } }, 400);
+    }
+  }
+}
+
+function medir(){
+  $('mOido').textContent = med.oido? med.oido.toFixed(2)+"s":"—";
+  $('mCerebro').textContent = med.cerebro? med.cerebro.toFixed(2)+"s":"—";
+  $('mVoz').textContent = med.voz? med.voz.toFixed(2)+"s":"—";
+  const t=med.oido+med.cerebro+med.voz;
+  $('mTotal').textContent = t? t.toFixed(2)+"s":"—";
+}
+
+// ---------------- BOTONES ----------------
+$('principal').onclick=async()=>{
+  if(!activo){
+    activo=true;
+    try{
+      await arrancarMicro();
+    }catch(e){
+      log("no pude abrir el micro: "+e.message);
+      pintar("","no pude usar el micrófono","err"); activo=false; return;
+    }
+    $('principal').classList.add('rojo'); $('mic').disabled=false; $('cortar').disabled=false;
+    pintar("escuchando","te escucho…");
+    $('timer').textContent="00:00";
+    const ini=Date.now();
+    timer=setInterval(()=>{
+      const s=Math.floor((Date.now()-ini)/1000);
+      $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0');
+    },500);
+    if(!historial.length){
+      pintar("hablando","hola…");
+      await decir("Hola, ¿en qué te puedo dar una mano?");
+      if(activo){ pintar("escuchando","te escucho…"); }
+    }
+  }else{
+    activo=false; callar();
+    pararOido();
+    clearInterval(timer);
+    $('principal').classList.remove('rojo'); $('mic').disabled=true; $('cortar').disabled=true;
+    pintar("","llamada cortada","dim");
+    pill($('pOido'),$('pOidoT'),"oído listo","");
+  }
+};
+$('mic').onclick=()=>{
+  mudo=!mudo;
+  if(mudo){ pararOido(); }
+  else if(SR){ try{ rec.start(); activoRec=true; }catch(e){} }
+  $('mic').classList.toggle('off',mudo);
+  pintar($('stage').className.includes('hablando')?"hablando":"escuchando",
+         mudo?"micrófono en silencio":"te escucho…", mudo?"warn":"");
+};
+$('cortar').onclick=()=>{ callar(); log("cortaste la voz de Vera"); };
+$('enviar').onclick=()=>{ const t=$('texto').value.trim(); if(!t) return; $('texto').value=""; turno(t); };
+$('texto').addEventListener('keydown',e=>{ if(e.key==="Enter") $('enviar').click(); });
+
+// ---------------- arranque ----------------
+pintar("","tocá Hablar para empezar","dim");
+if(SR) pill($('pOido'),$('pOidoT'),"oído listo","ok");
+else pill($('pOido'),$('pOidoT'),"sin oído (usá el teclado)","err");
+fetch("/salud").then(r=>r.json()).then(d=>{
+  if(d.voz) pill($('pVoz'),$('pVozT'),"voz Piper","ok");
+  else pill($('pVoz'),$('pVozT'),"sin voz","err");
+  if(!d.cerebro) pill($('pVoz'),$('pVozT'),"cerebro sin clave","err");
+}).catch(()=>{});
+</script></body></html>

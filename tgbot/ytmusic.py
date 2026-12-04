@@ -1,136 +1,92 @@
-"""YOUTUBE MUSIC: buscar el catálogo y devolver el video a reproducir.
+"""ytmusic: el SERVIDOR solo BUSCA; el CELU reproduce con el <iframe>.
 
-Reparto: el SERVIDOR solo BUSCA (metadatos: id, título, canal, duración). El
-que reproduce es el CELU con mpv/yt-dlp, porque la URL de audio de YouTube va
-firmada con la IP del que la pide (desde el sandbox da 403).
+Por que este reparto (y no yt-dlp + VLC):
+  - YouTube firma la URL de audio CON LA IP de quien la pide. Pedirla en el
+    sandbox y sonar en el celu da 403 (probado con 5 clientes de yt-dlp).
+  - El <iframe> de YouTube usa la IP DEL CELU -> no da 403 y suena ENTERO.
+  - No hace falta Termux, ni VLC, ni RiPlay.
 
-Por eso acá se devuelve el `video_id`: el celu arma
-`https://music.youtube.com/watch?v=<id>` y yt-dlp resuelve con SU IP.
+Aca solo se buscan METADATOS (titulo + id): `--flat-playlist` no baja audio,
+asi que la IP del sandbox no importa.
+
+Busca en YouTube MUSIC primero, youtube.com de respaldo. Filtra lo que no es
+un tema: <45 s (shorts) y >1 h (directos/mixes).
 """
-import re
+import json
 
-CACHE = {}
-MAX_CACHE = 200
-
-
-def _limpio(txt):
-    return re.sub(r"\s+", " ", (txt or "")).strip()
+MIN_SEG = 45
+MAX_SEG = 3600
 
 
-def _extraer(consulta, n, musica=True):
+def _ydl():
+    import yt_dlp
+    return yt_dlp.YoutubeDL({
+        "quiet": True,
+        "extract_flat": True,      # SOLO metadatos: no baja nada
+        "no_warnings": True,
+        "noplaylist": True,
+    })
+
+
+def _es_video_id(v):
+    """Id de video = 11 chars. Los canales empiezan con 'UC' y tienen 24."""
+    return bool(v) and len(v) == 11 and not v.startswith("UC")
+
+
+def _limpiar(consulta):
+    """Saca verbos y relleno del pedido: 'poneme X de Y' -> 'X de Y'."""
+    t = (consulta or "").strip()
+    for pre in ("poneme ", "poneme el ", "poneme la ", "pon ", "tocame ",
+                "reproducime ", "quiero escuchar ", "poneme un ", "poneme una "):
+        if t.lower().startswith(pre):
+            t = t[len(pre):]
+            break
+    return t.strip() or consulta
+
+
+def _buscar_en(fuente, consulta):
+    """Devuelve (id, titulo, dur) del primer VIDEO valido, o None."""
+    q = consulta.replace(" ", "+")
+    url = fuente.format(q=q)
     try:
-        import yt_dlp
-    except ImportError:
-        return []
-    base = ("https://music.youtube.com/search?q=%s" if musica
-            else "https://www.youtube.com/results?search_query=%s")
-    url = base % __import__("urllib.parse").parse.quote(consulta)
-    opciones = {"quiet": True, "no_warnings": True, "extract_flat": True,
-                "skip_download": True, "playlistend": n}
-    try:
-        with yt_dlp.YoutubeDL(opciones) as ydl:
-            info = ydl.extract_info(url, download=False)
+        with _ydl() as y:
+            r = y.extract_info(url, download=False)
     except Exception:  # noqa: BLE001
-        return []
-    salida = []
-    for e in (info or {}).get("entries") or []:
-        if not e or not e.get("id"):
+        return None
+    for e in (r.get("entries") or []):
+        v = e.get("id")
+        if not _es_video_id(v):
             continue
         dur = e.get("duration")
-        salida.append({"id": e["id"], "titulo": _limpio(e.get("title")),
-                       "canal": _limpio(e.get("channel") or e.get("uploader")),
-                       "dur": int(dur) if dur else None,
-                       "url": "https://music.youtube.com/watch?v=" + e["id"]})
-    return salida
+        if dur is not None:
+            try:
+                dur = float(dur)
+            except (TypeError, ValueError):
+                dur = None
+            if dur and (dur < MIN_SEG or dur > MAX_SEG):
+                continue
+        return {"id": v, "titulo": e.get("title") or consulta,
+                "dur": int(dur) if dur else None}
+    return None
 
 
-def _deezer(consulta, n=5):
-    """Deezer: previews de 30 s, sin clave y sin bloqueo por IP."""
-    import json as _json
-    import urllib.parse
-    import urllib.request
-    url = ("https://api.deezer.com/search?limit=%d&q=%s"
-           % (n, urllib.parse.quote(consulta)))
-    try:
-        with urllib.request.urlopen(url, timeout=12) as resp:
-            d = _json.load(resp)
-    except Exception:  # noqa: BLE001
-        return []
-    salida = []
-    for x in d.get("data") or []:
-        if not x.get("preview"):
-            continue
-        salida.append({"id": "dz:" + str(x.get("id")),
-                       "titulo": "%s - %s" % ((x.get("artist") or {}).get("name", ""),
-                                              x.get("title", "")),
-                       "canal": (x.get("artist") or {}).get("name", ""),
-                       "dur": x.get("duration") or 30,
-                       "url": x.get("preview"),
-                       "preview": x.get("preview"),
-                       "cover": (x.get("album") or {}).get("cover_medium") or "",
-                       "fuente": "deezer"})
-    return salida
-
-
-def buscar(consulta, n=5):
-    """Busca en YouTube Music y, si no hay, en YouTube. Devuelve lista."""
-    consulta = _limpio(consulta)
-    if not consulta:
-        return []
-    if consulta in CACHE:
-        return CACHE[consulta]
-    resultados = _extraer(consulta, n, musica=True)
-    if not resultados:
-        resultados = _extraer(consulta, n, musica=False)
-    if not resultados:
-        # YouTube bloquea la IP del servidor: Deezer funciona siempre.
-        resultados = _deezer(consulta, n)
-    if len(CACHE) > MAX_CACHE:
-        CACHE.clear()
-    CACHE[consulta] = resultados
-    return resultados
-
-
-def mejor(consulta, min_seg=45, max_seg=3600):
-    """El primer VIDEO razonable (descarta canales, playlists y mixes).
-
-    TRAMPA: la busqueda de music.youtube devuelve tambien canales y playlists.
-    Los canales tienen id que empieza con "UC" y titulo vacio en modo flat.
-    """
-    palabras = [p for p in _limpio(consulta).lower().split() if len(p) > 2]
-    candidatos = []
-    for r in buscar(consulta):
-        vid = r.get("id") or ""
-        if vid.startswith("dz:"):
-            return r          # preview de Deezer: vale igual para la web
-        if not vid or vid.startswith("UC") or vid.startswith("PL"):
-            continue
-        if not (r.get("titulo") or "").strip():
-            continue
-        dur = r.get("dur")
-        if dur and (dur < min_seg or dur > max_seg):
-            continue
-        # Preferencia: que el titulo tenga alguna palabra del pedido.
-        puntos = sum(1 for p in palabras if p in (r.get("titulo") or "").lower())
-        candidatos.append((puntos, r))
-    if not candidatos:
-        return None
-    candidatos.sort(key=lambda x: -x[0])
-    return candidatos[0][1]
-
-
-def decir(consulta):
-    """Texto corto para la voz: 'Te pongo X de Y'."""
-    r = mejor(consulta)
+def buscar(consulta):
+    """Busca el tema. Music primero, youtube de respaldo. Devuelve dict o None."""
+    c = _limpiar(consulta)
+    r = _buscar_en("https://music.youtube.com/search?q={q}", c)
     if not r:
-        return ""
-    if r.get("canal"):
-        return "Te pongo %s, de %s." % (r["titulo"], r["canal"])
-    return "Te pongo %s." % r["titulo"]
+        r = _buscar_en("https://www.youtube.com/results?search_query={q}", c)
+    if r:
+        r["consulta"] = c
+    return r
+
+
+def url_watch(video_id):
+    return "https://music.youtube.com/watch?v=%s" % video_id
 
 
 if __name__ == "__main__":
     import sys
-    consulta = " ".join(sys.argv[1:]) or "divididos alas"
-    for r in buscar(consulta, 3):
-        print(r)
+    q = " ".join(sys.argv[1:]) or "thrill is gone bb king"
+    r = buscar(q)
+    print(json.dumps(r, ensure_ascii=False, indent=2))

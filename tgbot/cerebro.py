@@ -1,4 +1,3 @@
-
 """El cerebro de Vera: memoria + razonamiento encadenado.
 
 Tres piezas:
@@ -21,19 +20,29 @@ RAZONAMIENTOS = os.path.join(BASE, "razonamientos.jsonl")
 ULTIMO_LLAMADO = "/workspace/tgbot/ultima_llamada.txt"
 
 NV_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
-NV_MODELO = "google/gemma-4-31b-it"
+NV_MODELO = "nvidia/nemotron-3.5-bolt-e4b"
 
 
 def _key():
     k = os.environ.get("NVIDIA_API_KEY", "").strip()
     if k:
         return k
-    try:
-        for ln in open("/workspace/.env.voz"):
-            if ln.startswith("NVIDIA_API_KEY="):
-                return ln.split("=", 1)[1].strip().strip('"')
-    except OSError:
-        pass
+    # OJO: el archivo puede traer "export NVIDIA_API_KEY=..." (asi esta escrito
+    # ~/.config/vera/nvidia.env). Buscar solo "NVIDIA_API_KEY=" al principio de
+    # la linea no lo encontraba -> key vacia -> 401 en cada pedido al cerebro.
+    for ruta in ("/workspace/.env.voz", os.path.expanduser(
+            "~/.config/vera/nvidia.env")):
+        try:
+            for ln in open(ruta, encoding="utf-8"):
+                ln = ln.strip()
+                if ln.startswith("export "):
+                    ln = ln[7:].lstrip()
+                if ln.startswith("NVIDIA_API_KEY="):
+                    v = ln.split("=", 1)[1].strip().strip('"').strip("'")
+                    if v:
+                        return v
+        except OSError:
+            continue
     return ""
 
 
@@ -201,117 +210,114 @@ def reflexionar():
 
 
 # ---------------- BUSQUEDA WEB (para razonar) ----------------
-_RUIDO = {"como", "como", "cuanto", "cuanta", "cuando", "donde", "que",
-          "cual", "cuales", "puedo", "puede", "podria", "hago", "hacer",
-          "saco", "sacar", "consigo", "conseguir", "che", "por", "favor",
-          "me", "mi", "vos", "quiero", "necesito"}
+_WEB_CACHE = os.path.join(BASE, "web_cache.jsonl")
+_web_lock = __import__("threading").Lock()
 
 
-def _limpia_consulta(consulta):
-    """Saca las palabras de relleno para que el buscador encuentre mas."""
-    import re as _re
-    plano = _re.sub(r"[¿?¡!.,;:()]", " ", (consulta or "").lower())
-    palabras = [p for p in plano.split() if p not in _RUIDO]
-    return " ".join(palabras).strip()
+def _web_cache_get(clave, max_edad=6 * 3600):
+    """Devuelve el texto cacheado o None si no esta/vencio."""
+    import time as _t
+    try:
+        with _web_lock:
+            for l in open(_WEB_CACHE, encoding="utf-8"):
+                if not l.strip():
+                    continue
+                d = json.loads(l)
+                if d.get("k") == clave:
+                    if (_t.time() - float(d.get("t", 0))) <= max_edad:
+                        return d.get("v")
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _web_cache_put(clave, valor):
+    import time as _t
+    try:
+        with _web_lock:
+            os.makedirs(BASE, exist_ok=True)
+            # poda: si crece mucho, se rota
+            try:
+                if os.path.getsize(_WEB_CACHE) > 400_000:
+                    lineas = open(_WEB_CACHE, encoding="utf-8").read().splitlines()[-200:]
+                    open(_WEB_CACHE, "w", encoding="utf-8").write(
+                        "\n".join(lineas) + "\n")
+            except OSError:
+                pass
+            with open(_WEB_CACHE, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"k": clave, "v": valor, "t": _t.time()},
+                                   ensure_ascii=False) + "\n")
+    except OSError:
+        pass
 
 
 def buscar_web(consulta):
-    """Busca en internet (gratis). Devuelve un resumen o ''.
+    """Busca en internet (ddgs, gratis). Devuelve un resumen o ''.
 
-    Tres caminos, del mas lindo al mas resistente:
-      1) ddgs (Si el paquete esta instalado).
-      2) DuckDuckGo HTML (sin paquete, con urllib).
-      3) Wikipedia (resumen) para temas enciclopedicos.
+    OJO: el backend "auto" de ddgs empezo a devolver "No results found." para
+    TODO (medido). Los que andan son lite/bing/google, asi que se prueban en
+    orden hasta que uno responda. Sin esto, el arbol pensaba sin datos actuales
+    y el panel inventaba.
     """
-    consulta = (consulta or "").strip()
-    if not consulta:
+    try:
+        from ddgs import DDGS
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [web] falta ddgs: {exc!r}")
         return ""
-    # 1) ddgs (con un reintento: a veces devuelve vacio por rate limit)
-    vistos = set()
-
-    def _sumar(res, cupo=8):
-        lineas = []
-        for r in res:
-            t = (r.get("title") or "").strip()
-            b = (r.get("body") or "").strip()
-            if not t and not b:
-                continue
-            clave = (t or b)[:60].lower()
-            if clave in vistos:
-                continue
-            vistos.add(clave)
-            lineas.append("- %s: %s" % (t, b[:300]))
-            if len(lineas) >= cupo:
-                break
-        return lineas
-
-    lineas = []
-    for intento in range(2):
+    # BATCH/CACHE: la misma busqueda no se repite (ddgs tiene tope y empieza a
+    # devolver vacio). Se cachea 6 h: suficiente para una charla, corto para que
+    # no quede info vieja de precios/noticias.
+    _ck = "web:" + (consulta or "").strip().lower()[:150]
+    try:
+        import time as _t
+        _c = _web_cache_get(_ck, max_edad=6 * 3600)
+        if _c is not None:
+            print("  [web] cache")
+            return _c
+    except Exception:  # noqa: BLE001
+        pass
+    # RESILIENCIA: cada backend se reintenta (los topes de ddgs son por backend
+    # y duran segundos). Antes, un 429 en el primero hacia que se probara el
+    # siguiente SIN reintentar el que andaba bien.
+    for backend in ("lite", "bing", "google", "auto"):
         try:
-            from ddgs import DDGS
-            lineas = _sumar(list(DDGS().text(consulta, max_results=10)))
-            if lineas:
-                break
+            import reintentar as _re
+            _ok, _r = _re.con_reintentos(
+                lambda b=backend: list(DDGS().text(consulta, max_results=4,
+                                                   backend=b)),
+                intentos=2)
+            res = _r if _ok else []
         except Exception:  # noqa: BLE001
-            pass
-        time.sleep(1)
-    # Si vino flaco, se prueba con la consulta LIMPIA (sin "como", "puedo"...).
-    # "como pago con tarjeta en europa" -> "pago tarjeta europa"
-    if len(lineas) < 3:
-        limpia = _limpia_consulta(consulta)
-        if limpia and limpia != consulta.lower():
+            continue
+        if res:
+            # FILTRO DE BASURA: el buscador devuelve definiciones de diccionario
+            # ("A hotel is an establishment that provides paid lodging...")
+            # cuando la consulta es corta. Eso NO es un dato util y el modelo lo
+            # repetia tal cual (fallo real). Se descartan las entradas que son
+            # definiciones enciclopedicas.
+            _basura = ("is an establishment", "is a commercial", "refers to",
+                       "se refiere a", "es un establecimiento", "es una",
+                       "definition of", "definicion de", "definición de",
+                       "wikipedia", "wikcionario", "dictionary")
+            _utiles = []
+            for r in res:
+                _cuerpo = (str(r.get('title','')) + " " + str(r.get('body',''))).lower()
+                if any(b in _cuerpo for b in _basura):
+                    continue
+                _utiles.append(r)
+            if not _utiles:
+                print(f"  [web] {backend}: solo definiciones, descarto")
+                continue
+            res = _utiles
+            print(f"  [web] {len(res)} resultados (backend={backend})")
+            _txt = "\n".join(f"- {r.get('title','')}: {r.get('body','')[:180]}"
+                              for r in res)
             try:
-                from ddgs import DDGS
-                lineas += _sumar(list(DDGS().text(limpia, max_results=10)))
+                _web_cache_put(_ck, _txt)
             except Exception:  # noqa: BLE001
                 pass
-    if lineas:
-        return "\n".join(lineas)
-    # 2) DuckDuckGo HTML
-    try:
-        import html
-        import re as _re
-        import urllib.parse
-        import urllib.request
-        datos = urllib.parse.urlencode({"q": consulta}).encode()
-        req = urllib.request.Request(
-            "https://html.duckduckgo.com/html/", data=datos,
-            headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Vera/1.0"})
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            texto = resp.read().decode("utf-8", "replace")
-        trozos = _re.findall(r'result__snippet[^>]*>(.*?)</a>', texto, _re.S)[:8]
-        limpio = []
-        for t in trozos:
-            t = html.unescape(_re.sub(r"<[^>]+>", "", t)).strip()
-            if t:
-                limpio.append("- " + t[:300])
-        if limpio:
-            return "\n".join(limpio)
-    except Exception:  # noqa: BLE001
-        pass
-    # 3) Wikipedia: primero BUSCA el articulo y despues pide el resumen
-    try:
-        import json as _json
-        import urllib.parse
-        import urllib.request
-        url = ("https://es.wikipedia.org/w/api.php?action=query&list=search"
-               "&format=json&srlimit=3&srsearch=" + urllib.parse.quote(consulta))
-        req = urllib.request.Request(url, headers={"User-Agent": "Vera/1.0"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            d = _json.load(resp)
-        titulos = [x.get("title") for x in
-                   ((d.get("query") or {}).get("search") or []) if x.get("title")]
-        for titulo in titulos[:2]:
-            url2 = ("https://es.wikipedia.org/api/rest_v1/page/summary/"
-                    + urllib.parse.quote(titulo.replace(" ", "_")))
-            req2 = urllib.request.Request(url2, headers={"User-Agent": "Vera/1.0"})
-            with urllib.request.urlopen(req2, timeout=12) as resp2:
-                d2 = _json.load(resp2)
-            extracto = (d2.get("extract") or "").strip()
-            if extracto:
-                return "- Wikipedia (%s): %s" % (titulo, extracto[:600])
-    except Exception:  # noqa: BLE001
-        pass
+            return _txt
+    print("  [web] ningun backend devolvio resultados")
     return ""
 
 
@@ -353,12 +359,21 @@ def razonar_llamada():
     refl = leer_reflexiones() or "(sin reflexiones todavia)"
 
     # PASO 1: observar (que se esta cociendo)
+    # Encadeno: traigo los ultimos razonamientos para no repetir y mejorar.
+    ult = ultimos_razonamientos(3)
+    previos = ""
+    if ult:
+        previos = "\n".join("- " + (u.get("motivo") or "") for u in ult if u.get("motivo"))
     p1 = _llm(
-        "Sos Vera. Pensas en voz alta, en criollo, corto. Te doy la hora, tus "
-        "reflexiones sobre Leandro y lo ultimo que charlaron. Decime QUE TEMAS "
-        "QUEDARON ABIERTOS o que podria necesitar (2 lineas max).",
-        f"Contexto: {ctx}\n\nReflexiones:\n{refl}\n\nUltimas charlas:\n{diario}",
-        max_tokens=160)
+        "Sos Vera. Pensas en voz alta, en criollo, corto. Te doy la hora, TUS "
+        "REFLEXIONES sobre Leandro (lo que aprendiste), lo que ya razonaste antes "
+        "y lo ultimo que charlaron. Decime QUE TEMAS QUEDARON ABIERTOS o que "
+        "podria necesitar. Apoyate en tus reflexiones, no repitas lo de antes "
+        "(2 lineas max).",
+        f"Contexto: {ctx}\n\nMis reflexiones:\n{refl}\n\n"
+        f"Lo que ya pense antes:\n{previos or '(nada)'}\n\n"
+        f"Ultimas charlas:\n{diario}",
+        max_tokens=180)
     cadena.append(f"OBSERVAR: {p1 or '(nada)'}")
 
     # PASO 2: ¿hace falta buscar en la web?
@@ -378,11 +393,12 @@ def razonar_llamada():
 
     # PASO 3: encadenar el razonamiento y DECIDIR
     p3 = _llm(
-        "Sos Vera. Decidi si conviene LLAMAR a Leandro por voz AHORA. No lo "
-        "llames de madrugada (23-8) salvo algo urgente. No lo llames si "
-        "llamaste hace menos de 60 min. Si hay un tema abierto o un evento "
-        "cercano, SI conviene. Podes usar lo que te dio la web. Piensa un paso "
-        "y responde al final SOLO un JSON: "
+        "Sos Vera. Estas por decidir si LLAMAR a Leandro por voz ahora. "
+        "Pensa como una persona con criterio: mira la hora que es para el, si "
+        "es un momento donde no jode, hace cuanto que no lo llamas, y si de "
+        "verdad tenes algo que valga la pena decirle. Lo que aprendiste de el "
+        "te ayuda a juzgar (esta en tus reflexiones). Ante la duda, mejor no "
+        "molestar. Piensa un paso y responde al final SOLO un JSON: "
         "{\"llamar\": true/false, \"motivo\": \"...\"}",
         f"Contexto: {ctx}\nObservacion: {p1 or ''}\nDatos de web: {web or '(ninguno)'}",
         max_tokens=300, temperatura=0.4)

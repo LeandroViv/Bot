@@ -1,4 +1,3 @@
-
 """LLAMADA ESPONTANEA: Vera te llama ella sola cuando encuentra algo.
 
 IDEA (de Leandro): "que pueda llamarme espontaneamente por telefono tipo che
@@ -182,14 +181,18 @@ def intentar_llamada(seco=False):
         falta = int((ANTI_SPAM_SEG - (time.time() - ultima)) / 60)
         return {"ok": False, "motivo": f"anti-spam: faltan {falta} min"}
 
-    # PRESENCIA: no llamar al vacio.
-    try:
-        import presencia as _pre
-        _e = _pre.estado()
-        if not (_e.get("esta") and not _e.get("nunca")):
-            return {"ok": False, "motivo": "el celu no da senales"}
-    except Exception:  # noqa: BLE001
-        pass
+    # PRESENCIA: OPCIONAL. La llamada sale por TELEGRAM (ring + boton), asi que
+    # NO hace falta Termux ni que el celu este latiendo: Telegram le llega
+    # igual. Solo se exige si ESPONTANEA_EXIGIR_CELU=1 (para no llamar cuando
+    # sabes que esta apagado).
+    if os.environ.get("ESPONTANEA_EXIGIR_CELU") == "1":
+        try:
+            import presencia as _pre
+            _e = _pre.estado()
+            if not (_e.get("esta") and not _e.get("nunca")):
+                return {"ok": False, "motivo": "el celu no da senales"}
+        except Exception:  # noqa: BLE001
+            pass
 
     material = buscar_algo_interesante(lugar)
     if not material:
@@ -204,7 +207,7 @@ def intentar_llamada(seco=False):
 
     try:
         import llamar as _ll
-        hecho = _ll.llamar(motivo=motivo, exigir_celu=True)
+        hecho = _ll.llamar(motivo=motivo)
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "motivo": f"no pude llamar: {exc!r}"}
     if hecho:

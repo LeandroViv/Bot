@@ -1,4 +1,3 @@
-
 """El bot TE LLAMA: manda el RING + el boton Atender.
 
 Uso:  python3 /workspace/tgbot/llamar.py [chat_id]
@@ -11,32 +10,11 @@ sys.path.insert(0, "/workspace/tgbot")
 import bots as B
 
 TOKEN = os.environ.get("TELEGRAM_TOKEN", "")  # sin default: el token no va en el codigo
-def _miniapp():
-    """La URL de la PWA: entorno -> .env.voz -> la del sandbox actual.
-
-    Antes tenia un default HARDCODEADO de un sandbox muerto (aswrhciktrzuaris),
-    asi que la llamada abria una pagina que no existia.
-    """
-    url = os.environ.get("MINIAPP_URL", "").strip()
-    if url:
-        return url
-    for ruta in (os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env.voz"),
-                 "/workspace/.env.voz"):
-        try:
-            for ln in open(ruta, encoding="utf-8"):
-                ln = ln.strip()
-                if ln.startswith("export "):
-                    ln = ln[7:]
-                if ln.startswith("MINIAPP_URL="):
-                    v = ln.split("=", 1)[1].strip().strip("'\"")
-                    if v:
-                        return v
-        except OSError:
-            continue
-    return "https://work-2-hnpniskyspmekcyb.prod-runtime.all-hands.dev/"
-
-
-MINIAPP = _miniapp()
+_RID = os.environ.get("RUNTIME_ID", "").strip()
+MINIAPP = os.environ.get(
+    "MINIAPP_URL",
+    ("https://work-2-%s.prod-runtime.all-hands.dev/" % _RID) if _RID
+    else "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/")
 CHAT_FILE = "/workspace/tgbot/chat_id.txt"
 RINGTONE = "/workspace/voz/ringtone.mp3"
 
@@ -50,17 +28,13 @@ def _chat_id():
 
 
 def _teclado(motivo=None):
-    # OJO: la PWA saluda con `ring=1` (no `saluda=1`). Con el parametro
-    # equivocado el boton abria la app pero NO te saludaba.
-    base = MINIAPP if MINIAPP.endswith("/") else MINIAPP + "/"
-    sep = "&" if "?" in base else "?"
-    url = f"{base}{sep}ring=1"
+    sep = "&" if "?" in MINIAPP else "?"
+    url = f"{MINIAPP}{sep}saluda=1"
     if motivo:
         url += "&motivo=" + urllib.parse.quote(motivo[:200])
-    # `url` (no `web_app`): abre la PWA en el navegador y el permiso de
-    # microfono queda recordado. El webview de Telegram lo re-pide cada turno.
+    # `url` (NO `web_app`): abre en CHROME (recuerda el permiso de microfono).
     return {"inline_keyboard": [[
-        {"text": "\U0001F4DE Atender llamada de Vera (abre la PWA)",
+        {"text": "\U0001F4DE Atender llamada de Vera",
          "url": url}]]}
 
 
@@ -87,14 +61,46 @@ def _post(metodo, campos, archivos=None):
         return json.loads(r.read().decode())
 
 
-def llamar(chat=None, motivo=None, seco=False):
+def _celu_esta(segundos=None):
+    """True si el CELU dio senales de vida hace poco (latido). Ver presencia.py."""
+    try:
+        sys.path.insert(0, "/workspace/tgbot")
+        import presencia as _pre
+        return _pre.esta(segundos)
+    except Exception:  # noqa: BLE001
+        return True     # si no puedo saberlo, no bloqueo la llamada
+
+
+def llamar(chat=None, motivo=None, seco=False, exigir_celu=False):
     """Manda la llamada. Con `seco=True` NO manda nada: solo reporta.
 
     Ademas de la llamada (ring + boton), manda un AVISO de texto por el bot de
     MENSAJES (si esta configurado). Asi los DOS bots te escriben: el de llamada
     con el ring, el de mensajes con el texto.
+
+    PRESENCIA: si `exigir_celu` (o el entorno LLAMAR_EXIGIR_CELU=1) y el celu NO
+    dio senales (latido viejo), NO se llama al vacio: se manda SOLO el aviso de
+    texto y se devuelve False. Sirve para no llamarte cuando el celu esta apagado
+    o te lo olvidaste (ej: en el Uber).
     """
     chat = chat or _chat_id()
+    import os as _os
+    if exigir_celu or _os.environ.get("LLAMAR_EXIGIR_CELU") == "1":
+        if not _celu_esta():
+            try:
+                import presencia as _pre
+                _e = _pre.estado()
+                _edad = _e.get("edad_seg")
+                _cuando = (f"hace {_edad//60} min" if _edad else "nunca")
+                aviso = (f"\U0001F4F5 No te llamo porque tu celu no da senales "
+                         f"(ultimo latido: {_cuando})." +
+                         (f"\n\n{motivo}" if motivo else ""))
+                if B.hay_bot_mensaje():
+                    B.escribir(aviso)
+                print(f"[presencia] celu ausente ({_cuando}): mando solo el texto")
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [presencia] {exc!r}")
+            return False
     if motivo:
         texto = (f"\U0001F4DE *Vera te está llamando…*\n\n_{motivo}_\n\n"
                  "Tocá *Atender* y te saluda por voz.")
@@ -103,14 +109,20 @@ def llamar(chat=None, motivo=None, seco=False):
     if seco:
         print(f"[SECO] llamaria a {chat} con motivo: {str(motivo or texto)[:100]}")
         return True
-    # OJO: el bot de MENSAJES es SOLO para mensajes (pedido de Leandro). La
-    # llamada sale unicamente por el bot de llamada (@lv_vibebot).
+    # Aviso de TEXTO por el bot de MENSAJES (asi los dos bots te escriben).
+    if B.hay_bot_mensaje():
+        try:
+            aviso = (f"\U0001F4DE Vera te llama: {motivo}" if motivo
+                     else "\U0001F4DE Vera te está llamando.")
+            B.escribir(aviso)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [aviso mensaje] fallo: {exc!r}")
     # 1) el RING (audio) con el boton Atender
     if os.path.isfile(RINGTONE):
         d = _post("sendAudio", {
             "chat_id": chat, "title": "Ring de Vera", "performer": "Vera",
             "duration": "4", "caption": texto, "parse_mode": "Markdown",
-            "reply_markup": json.dumps(_teclado())},
+            "reply_markup": json.dumps(_teclado(motivo))},
             {"audio": ("ringtone.mp3", open(RINGTONE, "rb").read())})
     else:
         # 2) sin archivo: mensaje con el boton
@@ -118,6 +130,15 @@ def llamar(chat=None, motivo=None, seco=False):
             "chat_id": chat, "text": texto, "parse_mode": "Markdown",
             "reply_markup": json.dumps(_teclado(motivo))})
     print("llamada enviada:", d.get("ok"), "->", chat)
+    # Registro la llamada en el DIARIO COMPARTIDO: asi el cerebro sabe que te
+    # llamo (y con que motivo) aunque la charla siga en la Mini App.
+    try:
+        import sys as _sys
+        _sys.path.insert(0, "/workspace/tgbot")
+        import cerebro as _C
+        _C.registrar_turno("[llamada de Vera]", motivo or "Vera te llamo", canal="llamada")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [diario llamada] {exc!r}")
     return d.get("ok")
 
 

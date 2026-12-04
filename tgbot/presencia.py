@@ -1,4 +1,3 @@
-
 """PRESENCIA DEL CELU: avisa si el telefono esta disponible para una llamada.
 
 POR QUE: Telegram (Bot API) NO dice si el usuario esta "en linea" ni si el celu
@@ -13,7 +12,8 @@ import json
 import os
 import time
 
-BASE = "/workspace/tgbot/memoria"
+BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                    "memoria")
 ARCHIVO = os.path.join(BASE, "presencia.json")
 FRESCO_SEG = int(os.environ.get("PRESENCIA_FRESCO_SEG", "180"))  # 3 min = "esta"
 

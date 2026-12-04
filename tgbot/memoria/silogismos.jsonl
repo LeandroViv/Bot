@@ -1,0 +1,8 @@
+{"t": 1794526521.6112564, "mayor": "algo es manzana", "menor": "algo cumple la condicion", "conclusion": "es fruta", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1794526521.6115737, "mayor": "algo es fruta", "menor": "algo cumple la condicion", "conclusion": "puede comer", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1794527136.6690893, "mayor": "todo A es B", "menor": "algo cumple la condicion", "conclusion": "todo C que es A es B", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1794527136.6695092, "mayor": "todo A es B Y todo C es A", "menor": "algo cumple la condicion", "conclusion": "todo C es B", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1794528942.4068115, "mayor": "A es B Y C es B", "menor": "algo cumple la condicion", "conclusion": "A es C", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1794530748.1634948, "mayor": "todo A es B Y todo C es B", "menor": "algo cumple la condicion", "conclusion": "no se puede concluir que todo A es C", "forma": "Ilícita", "fuente": "reflexion"}
+{"t": 1795691051.7565286, "mayor": "algo es pera", "menor": "algo cumple la condicion", "conclusion": "es fruta", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1795800330.4880672, "mayor": "algo es banana", "menor": "algo cumple la condicion", "conclusion": "es fruta", "forma": "Barbara", "fuente": "reflexion"}

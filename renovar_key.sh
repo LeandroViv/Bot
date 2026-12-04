@@ -1,4 +1,3 @@
-
 #!/bin/bash
 # RENUEVA LA KEY DEL AGENTE sin intervencion.
 #

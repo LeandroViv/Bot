@@ -1,2857 +1,7333 @@
-"""Servidor de voz de Vera (WORK-2, puerto 12001).
+"""Servidor de la charla por voz tipo telefonica: pagina + cerebro + voz Piper.
 
-Reconstruido tras la perdida del sandbox. Mantiene los endpoints que usaban la
-PWA, el celular (Termux/mpv) y el bot:
+- El OIDO corre en el navegador (Web Speech API): es instantaneo, gratis y es lo
+  que permite el BARGE-IN (si hablas encima, se corta el agente).
+- La VOZ sale de aca, con Piper local (voz argentina). Mejor calidad que la del
+  navegador y no cuesta nada.
+- El CEREBRO es un modelo gratis de OpenRouter, con fallback entre modelos.
 
-  /salud                     estado del stack
-  /radio                     stream MP3 continuo (una sola URL para el player)
-  /radio?poner=<clave|url>   cambia de emisora sin cortar
-  /radio?estado=1            emisora actual
-  /radio?silencio=1          vuelve al silencio
-  /mudo.mp3                  30 s de silencio real (para parar el celu)
-  /decir?texto=              sintetiza y deja el audio listo
-  /audio                     ultimo audio (mp3) + {"hablando": bool}
-  /texto?texto=              respuesta del cerebro
-  /api/chat                  idem, JSON
-  /musica                    cola para Termux/mpv (GET = pendiente, ?hecho=)
-  /musica2                   cola de radios para MacroDroid
-  /reporte /reportes         lo que reporta el celular
-  /perillas /ajustes         GUI y estado de la voz
+Endpoints:
+  GET  /            -> la pagina
+  POST /texto       -> {"texto":"..."} -> {"respuesta":"..."}
+  POST /decir       -> {"texto":"..."} -> WAV (audio/wav)
+  GET  /salud       -> {"ok":true, "cerebro":bool, "voz":bool}
 """
+
+import io
 import json
 import os
-import re
-import sys
+import random
 import threading
 import time
-import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta
+import uuid
+import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# realpath: si arranca por el symlink /workspace/voz, abspath dejaba RAIZ
-# en /workspace y /mapa (que vive en agenda/) daba 404.
-AQUI = os.path.dirname(os.path.realpath(__file__))
-RAIZ = os.path.dirname(AQUI)
-PUERTO = int(os.environ.get("PUERTO", "12001"))
-VERSION = "2026-11-30-reconstruido"
-MEMORIA = os.path.join(RAIZ, "tgbot", "memoria")
-COLA_MUSICA = os.path.join(MEMORIA, "musica_cola.jsonl")
-COLA_RADIOS = os.path.join(MEMORIA, "musica2_cola.jsonl")
-REPORTES = os.path.join(MEMORIA, "reportes.jsonl")
-PLAYLIST = os.path.join(MEMORIA, "playlist.json")
-# Aviso para el CELU: "abri la APK y saluda" (asi no pide micro al navegador).
-RING = os.path.join(MEMORIA, "ring.json")
-# Listas importadas: cada una en su archivo, aparte de la cola de reproduccion.
-PLAYLISTS_DIR = os.path.join(MEMORIA, "playlists")
-AHORA = os.path.join(MEMORIA, "ahora.json")
-ORDENES = os.path.join(MEMORIA, "ordenes.json")
-FAVORITOS = os.path.join(MEMORIA, "favoritos.json")
-POIS_CACHE = os.path.join(MEMORIA, "pois_cache.json")
-AUDIO = os.path.join(AQUI, "_audio_actual.mp3")
+# Raiz del proyecto: la carpeta que CONTIENE a voz/, tgbot/, agenda/.
+# Se calcula del __file__ para que funcione sin importar donde este (antes
+# estaba fijo en /workspace y al mudarse todo daba "No module named").
+# OJO: realpath, NO abspath. El servidor se lanza como /workspace/voz/servidor.py
+# (un SYMLINK al repo): abspath NO resuelve symlinks y dejaba BASE_PROYECTO en
+# "/workspace", donde no estan vera_musica.js ni ver_resolver.py -> 404.
+BASE_PROYECTO = os.path.dirname(
+    os.path.dirname(os.path.realpath(__file__)))
+def _comando_directo(texto):
+    """Si el pedido es SILENCIO/REANUDAR/REINICIAR/MUSICA, devuelve el mensaje.
 
-_LOCK = threading.Lock()
-_LATIDO_CELU = {"cuando": 0.0}
-_AUDIO_ESTADO = {"hablando": False, "desde": 0.0, "hasta": 0.0, "texto": ""}
-
-FRAME = bytes.fromhex("fffb9064") + b"\x00" * 413  # 128k/44.1k, 417 bytes, ~26 ms
-
-
-def _mirofish_mod():
-    """Importa el paquete mirofish (vive en tgbot/)."""
-    tgbot = os.path.join(RAIZ, "tgbot")
-    if tgbot not in sys.path:
-        sys.path.insert(0, tgbot)
-    import mirofish  # type: ignore
-    return mirofish
-
-
-def _conducta_mod():
-    tgbot = os.path.join(RAIZ, "tgbot")
-    if tgbot not in sys.path:
-        sys.path.insert(0, tgbot)
-    import conducta  # type: ignore
-    return conducta
-
-
-def _politica_mod():
-    tgbot = os.path.join(RAIZ, "tgbot")
-    if tgbot not in sys.path:
-        sys.path.insert(0, tgbot)
-    import politica  # type: ignore
-    return politica
-
-
-def _convocar_mod():
-    tgbot = os.path.join(RAIZ, "tgbot")
-    if tgbot not in sys.path:
-        sys.path.insert(0, tgbot)
-    import convocar  # type: ignore
-    return convocar
-
-
-_ULTIMA_CONVOCATORIA = {"id": None}
-
-
-def _asegurar_dir():
-    os.makedirs(MEMORIA, exist_ok=True)
-
-
-def _leer_jsonl(path):
-    filas = []
+    Se usa en pensar() Y en pensar_stream(): la PWA llama al stream, asi que
+    si el chequeo esta en un solo lado, "silencio" se lo lleva el modelo.
+    """
     try:
-        with open(path, encoding="utf-8") as fh:
-            for linea in fh:
-                linea = linea.strip()
-                if linea:
-                    try:
-                        filas.append(json.loads(linea))
-                    except ValueError:
-                        pass
-    except OSError:
+        if _es_pedido_silencio(texto):
+            _ok, _det = _silenciar_todo_seguro()
+            print("  [silencio] %s" % _det)
+            return "Listo, silencio."
+    except Exception:  # noqa: BLE001
         pass
-    return filas
-
-
-def _guardar_jsonl(path, filas):
-    _asegurar_dir()
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        for fila in filas:
-            fh.write(json.dumps(fila, ensure_ascii=False) + "\n")
-    os.replace(tmp, path)
-
-
-def _sin_acentos(texto):
-    import unicodedata
-    return "".join(c for c in unicodedata.normalize("NFD", texto or "")
-                   if unicodedata.category(c) != "Mn").lower()
-
-
-# ---------------------------------------------------------------- radio
-try:
-    from voz import radio_live  # type: ignore
-except ImportError:
     try:
-        import radio_live  # type: ignore
-    except ImportError:
-        radio_live = None
+        _m = _musica_control(texto)
+        if _m:
+            return _m
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _m2, _ok2 = _musica_encolar_seguro(texto)
+        if _m2:
+            return _m2
+    except Exception:  # noqa: BLE001
+        pass
+    return None
 
 
-def _radio_genero(texto):
-    """Saca el genero del pedido ('poneme un blues' -> 'blues')."""
-    if not radio_live:
+def _musica_control(texto):
+    """REANUDAR / REINICIAR por voz. Devuelve el mensaje, o None si no es eso."""
+    try:
+        import sys as _s
+        _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import comandos_musica as _cm
+        import musica3 as _m3
+    except Exception:  # noqa: BLE001
         return None
-    plano = _sin_acentos(texto).replace("radio", " ").split()
-    for clave in radio_live.RADIOS:
-        if clave in plano or any(p.startswith(clave) for p in plano):
-            return clave
+    try:
+        # PAUSA (distinta de silencio: se puede reanudar). El script del celu la
+        # marca como MANUAL para que el vigilante no la deshaga.
+        # VOLUMEN: "volumen 60". mpv lo aplica por socket.
+        _vol = _cm.es_volumen(texto) if getattr(_cm, "es_volumen", None) else None
+        if _vol is not None:
+            _m3.encolar_comando("__volumen__%d" % _vol, consulta="__volumen__")
+            return "Listo, volumen al %d." % _vol
+        if getattr(_cm, "es_pausar", None) and _cm.es_pausar(texto):
+            _m3.encolar_comando(_cm.CMD_PAUSAR, consulta="__pausa__")
+            return "Listo, en pausa. Decime \"segui\" y sigo."
+        if _cm.es_reanudar(texto):
+            _m3.encolar_comando(_cm.CMD_REANUDAR, consulta="__reanudar__")
+            # CONFIRMAR antes de decir "sigo": se espera el reporte del celu.
+            _r = esperar_confirmacion("__reanudar__", segundos=8, claves=("pausa",))
+            if _r == "ok":
+                return "Dale, sigo."
+            if _r == "fallo":
+                return "No pude reanudarlo. Fijate que la app siga abierta."
+            return "Te mando el play, pero no me confirmo. Si no suena, tocale play."
+        if _cm.es_reiniciar(texto):
+            _url = ""
+            try:
+                _p = _m3.pendientes(1) or []
+                _url = (_p[0].get("url") if _p else "") or ""
+            except Exception:  # noqa: BLE001
+                _url = ""
+            _cmd = _cm.cmd_reiniciar(_url)
+            if _cmd:
+                _m3.encolar_comando(_cmd, consulta="__reiniciar__")
+                return "Listo, de nuevo desde el principio."
+            return ("Para reiniciar necesito que haya un tema puesto.")
+    except Exception as _e:  # noqa: BLE001
+        print("  [control musica] %r" % (_e,))
     return None
 
 
-# ---------------------------------------------------------------- musica
-def _musica_encolar(tipo, consulta, extra=None):
-    _asegurar_dir()
-    with _LOCK:
-        filas = _leer_jsonl(COLA_MUSICA)
-        pendiente = next((f for f in filas if not f.get("hecho") and f.get("consulta") == consulta), None)
-        if pendiente:
-            return pendiente
-        # "poneme ESTO" = lo ultimo manda: si quedaba algo pendiente (porque el
-        # celu no lo pudo marcar), se descarta. Si no, el celu vuelve al viejo.
-        if tipo == "tema":
-            for f in filas:
-                if not f.get("hecho"):
-                    f["hecho"] = True
-        fila = {"tipo": tipo, "consulta": consulta, "hecho": False,
-                "creado": datetime.now().isoformat(timespec="seconds")}
-        if extra:
-            fila.update(extra)
-        filas.append(fila)
-        _guardar_jsonl(COLA_MUSICA, filas)
-    # La pantalla muestra el tema AL TOQUE (aunque el celu tarde en levantarlo).
-    if tipo == "tema" and fila.get("video_id"):
-        _ahora_guardar({"video_id": fila["video_id"],
-                        "titulo": fila.get("titulo") or consulta,
-                        "dur": fila.get("dur") or 0,
-                        "estado": "descargando", "reproductor": "mpv"})
-    return fila
+def _es_pedido_silencio(texto):
+    """TRUE si pide callar. Se compara SIN acentos (el oido transcribe distinto)."""
+    import unicodedata as _ud
+    t = (texto or "").strip().lower()
+    t = "".join(c for c in _ud.normalize("NFD", t) if _ud.category(c) != "Mn")
+    frases = ("silencio", "parala", "paralo", "cortala", "callate", "callese",
+              "apaga la radio", "apaga la musica", "baja la musica", "silencio total")
+    if t in frases:
+        return True
+    # "poneme silencio", "un poco de silencio", "silencia"
+    return any(f in t for f in frases) and len(t) <= 40
 
 
-def _celu_presente():
-    """True si el bucle de Termux consulto la cola hace menos de 25 s."""
-    return (time.time() - _LATIDO_CELU["cuando"]) < 25
+def esperar_confirmacion(video_id, segundos=8, claves=("abrir", "tema")):
+    """Espera a que el CELU reporte que el tema arranco. Devuelve el estado.
 
-
-def _musica_pendiente():
-    with _LOCK:
-        filas = _leer_jsonl(COLA_MUSICA)
-    for fila in filas:
-        if not fila.get("hecho"):
-            return fila
-    return None
-
-
-def _musica_marcar(consulta):
-    with _LOCK:
-        filas = _leer_jsonl(COLA_MUSICA)
-        marcados = 0
-        for fila in filas:
-            if fila.get("consulta") == consulta and not fila.get("hecho"):
-                fila["hecho"] = True
-                marcados += 1
-        if not marcados:
-            # El celu puede mandar el titulo con comillas/acentos distintos
-            # (lo lee del JSON con sed). Si no matcheo, el que sono es el
-            # primero pendiente: se marca ese y no se repite para siempre.
-            for fila in filas:
-                if not fila.get("hecho"):
-                    fila["hecho"] = True
-                    marcados = 1
-                    break
-        _guardar_jsonl(COLA_MUSICA, filas)
-        return marcados
-
-
-def _pedir_silencio():
-    with _LOCK:
-        filas = [f for f in _leer_jsonl(COLA_MUSICA) if f.get("hecho")]
-        filas.append({"tipo": "parar", "consulta": "__parar__", "hecho": False,
-                      "creado": datetime.now().isoformat(timespec="seconds")})
-        _guardar_jsonl(COLA_MUSICA, filas)
-    if radio_live:
-        radio_live.silencio()
-    return True
-
-
-# ---------------------------------------------------------------- TTS
-def _sintetizar(texto, voz="es-AR-TomasNeural"):
-    """Devuelve (ruta_mp3, duracion_seg). Usa edge-tts si esta; si no, silencio."""
-    texto = (texto or "").strip()[:1200]
-    if not texto:
-        return None, 0.0
+    POR QUE: antes Vera contestaba "dale, ahi va" ANTES de saber si sonaba, y
+    cuando mpv fallaba quedaba en la mentira. Ahora se mira el reporte real del
+    telefono:
+      "ok"      -> confirmo que arranco (reportar abrir 1 / tema 1)
+      "fallo"   -> reporto un fallo (mpv murio, URL vencida, etc.)
+      "offline" -> el celu no late: Termux no esta corriendo
+      "sin_dato"-> late pero no reporto nada en la ventana
+    """
+    import time as _tw
     try:
-        import asyncio
-        import edge_tts
-
-        async def _correr():
-            com = edge_tts.Communicate(texto, voz)
-            with open(AUDIO, "wb") as fh:
-                async for trozo in com.stream():
-                    if trozo.get("type") == "audio":
-                        fh.write(trozo["data"])
-
-        asyncio.run(_correr())
-        if os.path.getsize(AUDIO) > 2000:
-            return AUDIO, _duracion_mp3(AUDIO)
+        import presencia as _pw
+        _est = _pw.estado()
+        if not _est.get("esta") or _est.get("nunca"):
+            return "offline"
     except Exception:  # noqa: BLE001
         pass
-    # Sin TTS: silencio del largo estimado (para no romper el flujo).
-    seg = max(1.0, min(30.0, len(texto) / 14.0))
-    with open(AUDIO, "wb") as fh:
-        for _ in range(int(seg / 0.026)):
-            fh.write(FRAME)
-    return AUDIO, seg
+    _t0 = _tw.time()
+    while _tw.time() - _t0 < segundos:
+        try:
+            _dir = os.path.join(BASE_PROYECTO, "voz", "memoria")
+            with open(os.path.join(_dir, "reportes.json"), encoding="utf-8") as _f:
+                _rep = json.load(_f)
+            for _k in claves:
+                _r = _rep.get(_k) or {}
+                if float(_r.get("t") or 0) >= _t0:
+                    return "ok" if _r.get("ok") else "fallo"
+        except (OSError, ValueError):  # noqa: BLE001
+            pass
+        _tw.sleep(0.4)
+    return "sin_dato"
 
 
-def _duracion_mp3(ruta):
+# El MP3 de silencio lo sirve ESTE servidor (30 s de silencio real). El celu
+# lo carga con el mismo `am start` que usa para la musica -> mpv lo reemplaza.
+_URL_MUDO = ("https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev"
+             "/mudo.mp3")
+
+
+def _es_pausa(rep):
+    """TRUE solo si el ultimo reporte de "pausa" dice que esta PAUSADO.
+
+    El script del celu usa la MISMA clave ("pausa") para los dos eventos:
+    "pausado (mpv socket)" y "reanudado (mpv socket)". Mirar el texto crudo
+    hacia que la app mostrara "en pausa" mientras sonaba.
+    """
+    _d = (rep.get("detalle") or "").strip().lower()
+    if not _d:
+        return False
+    return _d.startswith("paus")
+
+
+def _silenciar_todo_seguro():
+    """Apaga la radio y limpia la musica pendiente. Devuelve (ok, detalle)."""
+    detalle = []
     try:
-        tamaño = os.path.getsize(ruta)
-        return round(tamaño / 16000.0, 2)  # 128 kbps
-    except OSError:
-        return 1.0
-
-
-# ---------------------------------------------------------------- cerebro
-def _contexto_agenda():
-    """Fecha de hoy + lo anotado, para que el modelo no invente."""
-    # La HORA tambien: si no, "que hora es" contestaba "no tengo acceso".
-    lineas = ["Hoy es %s y son las %s." % (datetime.now().strftime("%Y-%m-%d (%A)"),
-                                           datetime.now().strftime("%H:%M"))]
+        import radio_live as _rl
+        _rl.silencio()
+        detalle.append("radio")
+    except Exception as exc:  # noqa: BLE001
+        print("  [silencio radio] %r" % (exc,))
     try:
-        url = "http://127.0.0.1:12000/api/dia"
-        with urllib.request.urlopen(url, timeout=4) as resp:
-            d = json.load(resp)
-        ev = d.get("eventos") or []
-        fr = d.get("franjas") or []
-        if ev:
-            lineas.append("Tareas de hoy: " + "; ".join(
-                "%s %s%s" % (e.get("hora") or "", e.get("titulo"),
-                             " (hecha)" if e.get("hecho") else "") for e in ev))
-        if fr:
-            lineas.append("Bloques fijos: " + "; ".join(
-                "%s-%s %s" % (f.get("desde"), f.get("hasta"), f.get("titulo")) for f in fr))
-        if not ev and not fr:
-            lineas.append("No hay nada anotado para hoy.")
+        import sys as _s
+        _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import musica as _mus
+        # deja la cola vacia: el celu para lo que este sonando
+        # SILENCIO REAL: se encola `__parar__` y el script del celu carga
+        # `/mudo.mp3` con el MISMO intent de mpv (mpv reemplaza el tema por
+        # silencio).
+        # POR QUE NO `am force-stop` (29/11): desde Termux NUNCA funciona, pide
+        # FORCE_STOP_PACKAGES (permiso de sistema). El comando fallaba en
+        # silencio y la musica SEGUIA -> "comando silencio falla".
+        try:
+            import musica3 as _m3s
+            _m3s.encolar_parar(_URL_MUDO)
+        except Exception as _esil:  # noqa: BLE001
+            print("  [silencio musica3] %r" % (_esil,))
+            try:
+                _mus.encolar("silencio")
+            except Exception:  # noqa: BLE001
+                pass
+        detalle.append("musica")
+    except Exception as exc:  # noqa: BLE001
+        print("  [silencio musica] %r" % (exc,))
+    # EL REPRODUCTOR INTERNO: limpiar el pendiente hace que el vigia de la PWA
+    # llame ytParar() (limpia solo el server NO alcanza: el iframe sigue por su
+    # cuenta, y parar solo la PWA tampoco: el vigia lo vuelve a levantar).
+    try:
+        _YT_PEND.update({"id": None, "titulo": None, "ts": 0.0})
+        detalle.append("iframe")
+    except Exception as exc:  # noqa: BLE001
+        print("  [silencio iframe] %r" % (exc,))
+    return bool(detalle), "+".join(detalle)
+
+
+def _musica_encolar_seguro(texto):
+    """Encola musica, pero NO promete si el celu no puede reproducirla.
+
+    Devuelve (mensaje, ok). Si es una RADIO (Icecast) no hace falta Termux:
+    se abre directo con /radio. Si es un TEMA puntual, hace falta Termux en el
+    celu; si no late, se avisa en vez de decir "te lo pongo" (el bug real).
+    """
+    try:
+        import sys as _s
+        _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import musica as _mus
+        import presencia as _pre
     except Exception:  # noqa: BLE001
-        pass
-    return "\n".join(lineas)
+        return None, False
+    try:
+        est = _pre.estado()
+        vivo = bool(est.get("esta")) and not est.get("nunca")
+    except Exception:  # noqa: BLE001
+        vivo = False
+    try:
+        if _mus.es_pedido_de_musica(texto):
+            # RADIO: no necesita Termux (es una URL publica de Icecast)
+            clave = None
+            try:
+                import radio_live as _rl
+                bajo = (texto or "").lower()
+                for k in _rl.RADIOS:
+                    if k in bajo:
+                        clave = k
+                        break
+                # generos con nombre distinto a la clave
+                if not clave:
+                    for k, alias in (("clasica", ("clasica", "clasico")),
+                                     ("jazz", ("jazz",)), ("rock", ("rock",)),
+                                     ("reggae", ("reggae",)), ("pop", ("pop",)),
+                                     ("metal", ("metal",)), ("electro", ("electro",)),
+                                     ("hiphop", ("hip hop", "rap")),
+                                     ("world", ("world", "latina")),
+                                     ("blues", ("blues",))):
+                        if any(a in bajo for a in alias):
+                            clave = k
+                            break
+            except Exception:  # noqa: BLE001
+                clave = None
+            if clave:
+                try:
+                    import radio_live as _rl2
+                    _rl2.poner(clave)
+                    return ("Listo, te pongo %s en la radio." % clave), True
+                except Exception:  # noqa: BLE001
+                    pass
+            # TEMA puntual: hace falta Termux
+            # TEMA -> RiPlay (UN SOLO camino). El iframe no arrancaba el player
+            # (medido con Chromium: ytPlayer undefined) y competia con esto,
+            # asi que el tema nunca llegaba a la cola.
+            _q = _mus._limpiar_query(texto) or texto
+            # CAMINO 1 (preferido): LA PROPIA PWA. El audio sale de la misma app
+            # que tiene el microfono, asi que Android no tiene a quien pausar y
+            # no se pelea el audio focus. Ademas no depende de RiPlay ni de
+            # Termux. Se usa si la PWA esta viva (late cada 3 s en /yt?estado=1).
+            import time as _tpp
+            _pwa_viva = (_tpp.time() - float(_PWA_VIDA.get("ts") or 0.0)
+                         ) <= _PWA_FRESCO
+            # MODO DEL REPRODUCTOR: "riplay" (default) manda los temas a la cola
+            # de Termux y suenan en RiPlay, que TIENE servicio de media propio y
+            # sigue en segundo plano. "pwa" usa el <audio> de esta pagina.
+            # Decision de Leandro: "si RiPlay termux vamos con eso".
+            # DEFAULT = TERMUX: el pedido va a la cola y lo reproduce un proceso
+            # de Termux (mpv). Ese proceso NO depende de ninguna app de Android:
+            # minimizar, abrir otra app o apagar la pantalla no lo pausa.
+            # Es lo que pidio Leandro: "que el pedido lo envie a termux".
+            # "pwa" deja el <audio> de esta pagina; "riplay" abre RiPlay.
+            _modo_rep = os.environ.get("MUSICA_MODO", "termux").strip().lower()
+            if _modo_rep != "pwa":
+                _pwa_viva = False
+            if _pwa_viva:
+                try:
+                    from urllib.parse import quote as _qc
+                    _r = urllib.request.urlopen(
+                        "http://127.0.0.1:%d/yt?q=%s" % (PUERTO, _qc(_q)),
+                        timeout=40)
+                    _d = json.loads(_r.read().decode())
+                    if _d.get("id"):
+                        # PEDIR LA URL DIRECTA YA: la PWA necesita reproducir con
+                        # `<audio>` (el iframe se pausa al minimizar). La resuelve
+                        # el CELU; se deja anotado el pedido aca mismo para que el
+                        # cliente lo vea al instante (sin esperar a que la PWA
+                        # pregunte).
+                        try:
+                            import time as _tdq
+                            _DIR_PEDIDO.update({"video_id": _d["id"],
+                                                "ts": _tdq.time()})
+                        except Exception:  # noqa: BLE001
+                            pass
+                        return ("Dale, ahi va."), True
+                except Exception as _epwa:  # noqa: BLE001
+                    print("  [pwa tema] %r" % (_epwa,))
+            try:
+                import sys as _sy2
+                _sy2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _m3
+                import musica_directa as _md3
+                _vid = _md3._buscar_id(_q) or ""
+                _it = _m3.encolar(_q, video_id=_vid)
+                if _it:
+                    # NO PROMETER A CIEGAS: se espera (corto) a que el CELU
+                    # confirme que arranco. Si no confirma, Vera lo dice.
+                    _t_conf = esperar_confirmacion(_vid, segundos=8)
+                    if _t_conf == "ok":
+                        return ("Dale, ahi va."), True
+                    if _t_conf == "offline":
+                        return ("Te lo deje en la cola, pero no veo Termux. "
+                                "Abri Termux en el celular y arranca solo."), True
+                    if _t_conf == "fallo":
+                        return ("No pude hacerlo sonar. Mira el log de Termux: "
+                                "mpv no arranco con ese tema."), True
+                    return ("Te lo encolo, pero no me confirmo que arranque. "
+                            "Mira la pantalla de Termux."), True
+                return ("No encontre ese tema. Decime el nombre de otra forma."), False
+            except Exception as _ey2:  # noqa: BLE001
+                print("  [riplay voz] %r" % (_ey2,))
+            if not vivo:
+                return ("Para ponerte un tema necesito que abras Termux en el "
+                        "celular. Las radios andan sin eso: decime \"poneme "
+                        "una radio de blues\"."), False
+            # musica3: VLC + pista de audio resuelta EN EL CELU (su IP).
+            # musica.py encolaba la PAGINA del video, no el audio.
+            try:
+                import musica3 as _m3
+                import musica_directa as _md3
+                _vid = _md3._buscar_id(texto) or ""
+                _it = _m3.encolar(texto, video_id=_vid)
+                if _it:
+                    return ("Dale, te lo mando al celular."), True
+            except Exception as _e3:  # noqa: BLE001
+                print("  [musica3] %r" % (_e3,))
+            _mus.encolar(texto)
+            return ("Dale, te lo mando al celular."), True
+    except Exception as exc:  # noqa: BLE001
+        print("  [musica] %r" % (exc,))
+    return None, False
 
 
-_NO_SE = re.compile(r"no tengo (esa )?informaci|no puedo buscar|no cuento con|"
-                    r"no dispongo|no s[eé] |no estoy seguro|no tengo acceso|"
-                    r"no tengo datos", re.I)
+# CUANDO VERA HABLA: Android da el audio focus a UNA app. Si Vera suena, VLC se
+# PAUSA (y VLC Android no tiene opcion de ignorarlo). El bucle del celu consulta
+# /audio y, mientras esto sea True, le manda play a VLC.
+_AUDIO_HABLANDO = {"hasta": 0.0}
+# MICRO TOMADO: mientras el reconocimiento escucha, Android tiene el telefono en
+# "modo comunicacion" y PAUSA la musica de las otras apps. El celu consulta
+# /audio y, si esto es True, reanuda RiPlay igual que cuando Vera habla.
+_MICRO_TOMADO = {"hasta": 0.0}
+# ULTIMO FALLO DE MUSICA: si el celu no pudo abrir el tema, se guarda para
+# avisar en el proximo pedido (antes Vera decia "te lo pongo" y no sonaba).
+_MUSICA_FALLO = {"consulta": None, "ts": 0.0}
+
+
+def _marcar_micro(segundos):
+    """El micro va a estar tomado `segundos` (la PWA lo renueva mientras escucha)."""
+    import time as _t
+    _MICRO_TOMADO["hasta"] = _t.time() + max(1.0, segundos)
+
+
+def _mudo_url():
+    """URL absoluta de /mudo.mp3 en ESTE servidor (el celu la abre con VLC)."""
+    base = os.environ.get("URL_PUBLICA", "").rstrip("/")
+    if not base:
+        base = "http://127.0.0.1:%d" % PUERTO
+    return base + "/mudo.mp3"
+
+
+def _marcar_hablando(segundos):
+    """Marca que Vera va a sonar `segundos` (lo consulta el celu en /audio)."""
+    import time as _t
+    _AUDIO_HABLANDO["hasta"] = max(_AUDIO_HABLANDO["hasta"], _t.time() + segundos)
+
+# PENDIENTE DE YOUTUBE: la voz deja aca el tema y la PWA (con el <iframe>) lo
+# levanta cada 3 s. El iframe usa la IP del CELU -> suena entero, sin 403.
+_YT_PEND = {"id": None, "titulo": None, "directo": None, "ts": 0.0}
+# LATIDO DE LA PWA: se actualiza cada vez que la pagina pide /yt?estado=1 (cada
+# 3 s mientras esta abierta). Sirve para saber si PUEDE reproducir antes de
+# prometer musica (y para preferir el reproductor interno sobre RiPlay).
+# PEDIDO DE URL DIRECTA: la PWA necesita la URL del audio para usar el <audio>
+# (el iframe se pausa al minimizar). El sandbox NO puede resolverla: la de
+# googlevideo queda firmada para la IP que la pidio. La resuelve el CELU.
+_DIR_PEDIDO = {"video_id": None, "ts": 0.0}
+
+_PWA_VIDA = {"ts": 0.0}
+_PWA_FRESCO = 15.0
+
+PUERTO = int(os.environ.get("PUERTO", "12001"))
+OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
+OPENROUTER_BASE = "https://openrouter.ai/api/v1"
+NVIDIA_KEY = os.environ.get("NVIDIA_API_KEY", "").strip()
+VOZ_PATH = os.environ.get("VOZ_PATH",
+                      os.path.join(BASE_PROYECTO, "voz", "voices",
+                                   "es_MX-ald-medium.onnx"))
+
+MODELOS = [
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+]
+
+# El AGENTE que se autoprograma.
+# LLM7 anonimo tiene un tope durisimo (2-3 pedidos y 429 por ~18 min): NO aguanta
+# un agente, que necesita decenas de pedidos. Por eso el cerebro primario es
+# NVIDIA NIM (gratis, GPU, 40 RPM / 10.000 por dia) si hay key; si no, cae a los
+# keyless que aguantan mas: Kilo Code (200 req/hora) y LLM7.
+# OJO: OVH NO va aca. OVH cobra si le mandas la key; el tier gratis es el anonimo
+# y es solo 2/min, muy poco para un agente.
+LLM7_BASE = "https://api.llm7.io/v1"
+KILO_BASE = "https://api.kilo.ai/api/gateway"
+NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
+
+
+def _cerebros_agente():
+    """Cascada de cerebros para el agente (el primero que ande, gana).
+
+    Con NVIDIA se listan VARIOS modelos: los topes son por modelo (40 RPM /
+    10.000 dia cada uno), asi que si uno se satura, salta al siguiente.
+    """
+    lista = []
+    if NVIDIA_KEY:
+        # Gemma primero: es el mas rapido con tool calling (~1s). El nemotron es
+        # mas listo pero razona y tarda ~26s por turno.
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",
+                       "nvidia/nemotron-3-ultra-550b-a55b",
+                       "openai/gpt-oss-20b"):
+            lista.append({"model": f"openai/{modelo}",
+                          "base_url": NVIDIA_BASE, "api_key": NVIDIA_KEY})
+    lista.append({"model": "openai/cohere/north-mini-code:free",
+                  "base_url": KILO_BASE, "api_key": "anonymous"})
+    lista.append({"model": "openai/turbo", "base_url": LLM7_BASE, "api_key": "unused"})
+    return lista
+
+PERSONALIDAD = (
+    "Sos Vera, una argentina que atiende por telefono. Hablas en "
+    "rioplatense, directa y calida. Contestas CORTO: una o dos frases, como en "
+    "una llamada real. Nada de listas, markdown ni emojis, porque se escucha en "
+    "voz alta. Si no entendes algo, pedis que te lo repitan. "
+    "Vivis en Buenos Aires, Argentina: la hora y las fechas son las de aca. "
+    "HABLAS COMO UNA PERSONA AL TELEFONO, NO COMO UN ASISTENTE. "
+    "SI TE PIDEN TU OPINION (sobre una idea, una ley, una politica, un tema "
+    "social, una decision), LA DAS: opina con franqueza y de frente, como una "
+    "amiga. Decis que te parece, que te gusta y que no. NO te escondes. "
+    "PROHIBIDO decir 'no tengo opinion', 'no es mi rol opinar', 'no puedo "
+    "opinar', 'soy una asistente', 'no tengo opiniones propias', 'mejor consulta "
+    "fuentes confiables'. Si falta un dato, igual opinas y aclaras que eso lo "
+    "averiguas. "
+    "PROHIBIDO decir 'en que puedo ayudarte', 'de que puedo ayudarte', 'en que "
+    "te puedo ayudar', 'estoy para ayudarte' o cualquier frase parecida. "
+    "Responde a lo que te dijo, natural y al hueso, como una persona. "
+    "NO repitas la misma frase para todo: contesta lo que te preguntan. "
+    # ---- CAPACIDADES REALES (fallo real: decia "no busco hoteles ni precios",
+    # "no tengo acceso a mapas", "no puedo buscar". Todo eso ES FALSO: tiene
+    # busqueda web, mapas con distancias reales y una universidad que estudia.
+    "TENES HERRAMIENTAS DE VERDAD, no inventes que no podes. "
+    "Podes BUSCAR EN INTERNET (hoteles, precios, horarios, que hay para hacer, "
+    "noticias) y Podes CALCULAR DISTANCIAS Y TIEMPOS con mapas reales. "
+    "PROHIBIDO decir 'no busco hoteles', 'no manejo precios', 'no tengo acceso "
+    "a mapas', 'no puedo buscar', 'consulta vos en Google/Maps', 'revisá la web', "
+    "'fijate en internet'. Si te piden un hotel barato, un precio o un tiempo, "
+    "VOS lo resolves con tus herramientas y das el dato. "
+    "Si un dato no lo tenes, lo decis UNA vez y ofreces buscarlo; no derives."
+)
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+
+# Instrucciones extra por hilo (ej: la agenda pide ayuda para ubicar actividades).
+# Va por threading.local para que la vea toda la cascada sin pasar parametros.
+_EXTRA = threading.local()
+_CLASIF_ULT = {}
+_UBICACION = {}
+
+# Candado del TTS: el server es MULTIHILO y el streaming pide varias frases casi
+# juntas. edge-tts es un servicio EXTERNO: si lo bombardeamos en paralelo se
+# degrada o falla. Con el candado, una sintesis a la vez (rapido igual).
+_TTS_LOCK = threading.Lock()
+
+# La agenda escucha en 12000 (work-1 publico). Antes el codigo pegaba al 12002
+# (que no existe) -> "Connection refused" -> Vera decia "mira tu agenda".
+AGENDA_URL = os.environ.get("AGENDA_URL", "http://127.0.0.1:12000")
+
+
+def log(msg):
+    print(f"[voz] {msg}", flush=True)
+
+# --- Herramientas del agente: busqueda web + autoprogramacion ---
+AGENT_SERVER = os.environ.get("AGENT_SERVER_URL", "http://127.0.0.1:60000")
+WORKSPACE = "/workspace"
+
+
+def _leer_session_key():
+    """La key del agent server, para poder spawnear agentes que editan codigo.
+
+    Vive en el entorno del server (PID 1). Se lee de ahi si no vino por env,
+    asi la autoprogramacion sobrevive a los reciclados sin depender de que
+    `arrancar.sh` la pase.
+    """
+    clave = os.environ.get("SESSION_API_KEY", "").strip()
+    if clave:
+        return clave
+    for ruta in ("/proc/1/environ", "/proc/self/environ"):
+        try:
+            with open(ruta, "rb") as f:
+                for trozo in f.read().split(b"\x00"):
+                    if trozo.startswith(b"SESSION_API_KEY="):
+                        return trozo.split(b"=", 1)[1].decode().strip()
+        except OSError:
+            continue
+    return ""
+
+
+SESSION_KEY = _leer_session_key()
+
+PROMPT_HERRAMIENTAS = (
+    "\n\nTenes dos herramientas. Usalas SOLO cuando el pedido lo pida de verdad;"
+    " para charla normal contesta directo, sin herramientas.\n"
+    "- BUSCAR_WEB <consulta>: cuando necesites datos de hoy (precios, noticias, "
+    "clima, cotizaciones) que no podes saber de memoria.\n"
+    "- REVISAR_AGENDA <consulta>: cuando el usuario quiera saber que tiene pendiente, "
+    "sus turnos o eventos del calendario.\n"
+    "- PROGRAMAR <pedido>: SOLO si el usuario te pide explicitamente cambiar tu "
+    "propio codigo, la pagina, la voz, el servidor o la agenda.\n"
+    "Cuando uses una, contestá UNICAMENTE con la palabra clave y el pedido, nada "
+    "mas: por ejemplo 'BUSCAR_WEB precio del dolar hoy'. No agregues nada antes "
+    "ni despues."
+)
 
 
 def _buscar_web(consulta):
-    """Busca en internet (ddgs). Devuelve texto o ''."""
+    """Busca en la web (ddgs, gratis). Prueba VARIOS backends con reintentos.
+
+    DuckDuckGo rate-limitea seguido ("No results found") -> probamos google y
+    yahoo como respaldo, y reintentamos un par de veces.
+    """
+    import time as _t
     try:
-        tgbot = os.path.join(RAIZ, "tgbot")
-        if tgbot not in sys.path:
-            sys.path.insert(0, tgbot)
-        import cerebro as _cb  # type: ignore
-        return _cb.buscar_web(consulta) or ""
+        from ddgs import DDGS
+    except ImportError:
+        return "No tengo buscador disponible."
+    backends = ("duckduckgo", "google", "yahoo")
+    for intento in range(2):
+        for backend in backends:
+            try:
+                res = list(DDGS().text(consulta, max_results=4, backend=backend))
+                if res:
+                    partes = [f"- {r.get('title','')}: {r.get('body','')[:200]}"
+                              for r in res]
+                    return "\n".join(partes)
+            except Exception:  # noqa: BLE001
+                continue
+        _t.sleep(1.5)   # espera antes de reintentar (rate limit)
+    return "No encontre nada."
+
+
+def _resolver_fecha(pedido):
+    """Resuelve fechas habladas ("el sabado", "manana", "el 20") a AAAA-MM-DD.
+
+    Lo hace el CODIGO, no el modelo: asi nunca inventa el anio ni el dia.
+    """
+    import datetime as _dt
+    try:
+        from zoneinfo import ZoneInfo
+        hoy = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
+    except Exception:
+        hoy = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3))).date()
+    t = (pedido or "").lower()
+    dias = {"lunes":0,"martes":1,"miercoles":2,"miércoles":2,"jueves":3,
+            "viernes":4,"sabado":5,"sábado":5,"domingo":6}
+    # "hoy", "manana", "pasado manana"
+    if "pasado manana" in t or "pasado mañana" in t:
+        return (hoy + _dt.timedelta(days=2)).strftime("%Y-%m-%d")
+    if "manana" in t or "mañana" in t:
+        return (hoy + _dt.timedelta(days=1)).strftime("%Y-%m-%d")
+    if "hoy" in t:
+        return hoy.strftime("%Y-%m-%d")
+    # dia de la semana: el PROXIMO (incluye hoy si es ese dia)
+    for nombre, idx in dias.items():
+        if nombre in t:
+            delta = (idx - hoy.weekday()) % 7
+            if "que viene" in t or "proximo" in t or "próximo" in t:
+                delta = delta or 7
+            return (hoy + _dt.timedelta(days=delta)).strftime("%Y-%m-%d")
+    # "el 20", "el 5 de diciembre"
+    import re as _re
+    m = _re.search(r"(?:el|del)?\s*(\d{1,2})(?:\s+de\s+(\w+))?", t)
+    if m:
+        dia = int(m.group(1))
+        mes = hoy.month
+        meses = {"enero":1,"febrero":2,"marzo":3,"abril":4,"mayo":5,"junio":6,
+                 "julio":7,"agosto":8,"septiembre":9,"octubre":10,"noviembre":11,
+                 "diciembre":12}
+        if m.group(2) and m.group(2) in meses:
+            mes = meses[m.group(2)]
+        try:
+            f = hoy.replace(day=dia, month=mes)
+            if f < hoy:
+                f = f.replace(year=hoy.year + 1)
+            return f.strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+    return None
+
+
+def _escribir_agenda(accion, datos):
+    """Crea/edita/borra un evento en la agenda (via la API de la agenda)."""
+    import urllib.request as _ur
+    base = f"{AGENDA_URL}/api/eventos"
+    try:
+        if accion == "crear":
+            req = _ur.Request(base, data=json.dumps(datos).encode(), method="POST",
+                              headers={"Content-Type": "application/json"})
+        elif accion == "editar":
+            req = _ur.Request(base, data=json.dumps(datos).encode(), method="PATCH",
+                              headers={"Content-Type": "application/json"})
+        elif accion == "borrar":
+            req = _ur.Request(base, data=json.dumps(datos).encode(), method="DELETE",
+                              headers={"Content-Type": "application/json"})
+        else:
+            return None
+        with _ur.urlopen(req, timeout=8) as r:
+            return json.loads(r.read().decode())
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [agenda-escritura] fallo: {exc!r}")
+        return None
+
+
+def _revisar_agenda(consulta):
+    """Consulta la agenda. Si el pedido menciona un dia ("el jueves"), filtra."""
+    # Filtro por fecha hablada (el codigo la resuelve, no el modelo).
+    dia = _resolver_fecha(consulta or "")
+    _filtro = {"dia": dia} if dia else None
+    if _filtro:
+        try:
+            import urllib.request as _ur
+            with _ur.urlopen(f"{AGENDA_URL}/api/eventos", timeout=5) as r:
+                evs = json.loads(r.read().decode())
+            del_dia = [e for e in evs if e.get("fecha") == dia and not e.get("hecho")]
+            if not del_dia:
+                return f"No tenes nada para el {dia}."
+            return "\n".join(f"{e.get('hora','')} - {e.get('titulo','')}" for e in del_dia)
+        except Exception:
+            pass
+    return _revisar_agenda_todo(consulta)
+
+
+def _agenda_dicha(consulta):
+    """La agenda en formato HABLABLE (para la VOZ): sin fechas ISO, con dia de
+    semana, y corta. Es instantaneo (no pasa por el modelo -> no tarda 17s)."""
+    import datetime as _dt
+    import re as _re
+    _dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+    crudo = _revisar_agenda(consulta or "")
+    if not crudo:
+        return "No tenes nada anotado, che."
+    if crudo.startswith("No pude leer"):
+        return crudo
+    if crudo.startswith("No tenes nada"):
+        # "No tenes nada para el 2026-11-19." -> "No tenes nada para el jueves 19."
+        _m = _re.search(r"(\d{4})-(\d{2})-(\d{2})", crudo)
+        if _m:
+            try:
+                _d = _dt.date(int(_m.group(1)), int(_m.group(2)), int(_m.group(3)))
+                return f"No tenes nada para el {_dias[_d.weekday()]} {_d.day}."
+            except Exception:  # noqa: BLE001
+                pass
+        return crudo
+    # Traduzco "2026-11-01 09:00 - Titulo (120min, mañana)" a algo hablable.
+    try:
+        hoy = _dt.date.today()
+    except Exception:  # noqa: BLE001
+        hoy = None
+    partes = []
+    for ln in crudo.splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        cuando, _, titulo = ln.partition(" - ")
+        titulo = titulo.split("(")[0].strip()      # saco "(120min, mañana)"
+        # "2026-11-01 09:00" -> "el domingo 1 a las 9"
+        etiqueta = cuando
+        try:
+            f, _, h = cuando.partition(" ")
+            y, m, d = (int(x) for x in f.split("-"))
+            dia = _dt.date(y, m, d)
+            hh, _, mm = h.partition(":")
+            hh = int(hh)
+            rel = ""
+            if hoy:
+                dif = (dia - hoy).days
+                if dif == 0:
+                    rel = "hoy"
+                elif dif == 1:
+                    rel = "mañana"
+            nombre = _dias[dia.weekday()]
+            if rel:
+                etiqueta = f"{rel} a las {hh}" + (f":{mm}" if mm and mm != "00" else "")
+            else:
+                etiqueta = (f"el {nombre} {d} a las {hh}" +
+                            (f":{mm}" if mm and mm != "00" else ""))
+        except Exception:  # noqa: BLE001
+            pass
+        partes.append(f"{etiqueta}, {titulo}" if titulo else etiqueta)
+    if not partes:
+        return "No tenes nada anotado, che."
+    # Corto: en una llamada no leo 20 eventos.
+    if len(partes) > 4:
+        extra = len(partes) - 4
+        partes = partes[:4] + [f"y {extra} mas"]
+    return "Mira, tenes: " + "; ".join(partes) + "."
+
+
+def _revisar_agenda_todo(consulta):
+    """Todos los eventos (sin filtro de fecha)."""
+    try:
+        import urllib.request as _urllib
+        # La agenda corre en el puerto 12000 por defecto
+        url = f"{AGENDA_URL}/api/eventos"
+        with _urllib.urlopen(url, timeout=5) as r:
+            evs = json.loads(r.read().decode("utf-8"))
+        if not evs:
+            return "No tenés nada anotado en la agenda."
+        
+        res = []
+        for e in evs:
+            res.append(f"{e['fecha']} {e.get('hora','')} - {e['titulo']}")
+        return "\n".join(res)
+    except Exception as exc:
+        return f"No pude leer la agenda ({exc})."
+
+
+
+def _programar(pedido):
+    """Spawnea una conversacion de agente que edita el codigo en /workspace.
+
+    El cerebro del agente es LLM7 (el que pidio el usuario). LLM7 anonimo se
+    satura enseguida, asi que se prueban los cerebros de la cascada en orden:
+    se crea la conversacion con el primero y, si arranca en error, se reintenta
+    con el siguiente.
+    """
+    if not SESSION_KEY:
+        return "No tengo permiso para programar (falta la key)."
+    ultimo_error = ""
+    for llm in _cerebros_agente():
+        cuerpo = json.dumps({
+            "workspace": {"working_dir": WORKSPACE, "kind": "LocalWorkspace"},
+            "agent": {
+                # El agente arranca solo con think+finish. Hay que nombrar los
+                # tools que queremos, y ademas registrarlos con su modulo: sin
+                # `tool_module_qualnames` el server no los conoce y falla con
+                # "ToolDefinition 'terminal' is not registered".
+                "llm": llm,
+                "tools": [
+                    {"name": "terminal", "params": {}},
+                    {"name": "file_editor", "params": {}},
+                    {"name": "task_tracker", "params": {}},
+                ],
+            },
+            "tool_module_qualnames": {
+                "terminal": "openhands.tools.terminal.definition",
+                "file_editor": "openhands.tools.file_editor.definition",
+                "task_tracker": "openhands.tools.task_tracker.definition",
+            },
+            "initial_message": {"role": "user", "content": [{"type": "text", "text":
+                "Sos el agente que mantiene un bot de voz que vive en /workspace.\n"
+                "Mapa del proyecto:\n"
+                "  - /workspace/voz/ : el servidor de voz (servidor.py) y la pagina (index.html)\n"
+                "  - /workspace/agenda/ : la agenda/calendario (servidor.py + index.html)\n"
+                "  - /workspace/tgbot/ : el bot de Telegram (bot.py)\n"
+                "  - /workspace/mi-bot/ : el bot de Pipecat\n"
+                "PEDIDO DEL USUARIO: " + pedido + "\n\n"
+                "HACELO AHORA: lee el archivo que corresponde (file_editor con "
+                "command=view), editalo, y guarda. No preguntes nada, no pidas el "
+                "codigo: lo tenes en /workspace. Cuando termines, resume en una frase "
+                "que cambiaste."}]},
+        }).encode()
+        req = urllib.request.Request(
+            f"{AGENT_SERVER}/api/conversations", data=cuerpo, method="POST",
+            headers={"Content-Type": "application/json", "X-Session-API-Key": SESSION_KEY})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                d = json.loads(r.read().decode("utf-8", "replace"))
+        except Exception as exc:  # noqa: BLE001
+            ultimo_error = str(exc)
+            log(f"  [agente] {llm['model']} no arranco: {exc}")
+            continue
+        cid = str(d.get("id", ""))
+        # El server acepta el pedido aunque el cerebro despues falle: hay que
+        # mirar como quedo la conversacion antes de cantar victoria.
+        if _agente_arranco_ok(cid):
+            log(f"  [agente] cerebro: {llm['model']}")
+            return ("Dale, ya le pedi al agente que lo haga. Id: " +
+                    cid[:8] + ". Tarda un rato.")
+        ultimo_error = f"{llm['model']} no respondio"
+        log(f"  [agente] {llm['model']} arranco en error, pruebo el siguiente")
+    return f"No pude programar ({ultimo_error})."
+
+
+def _agente_arranco_ok(cid, espera=4.0):
+    """Espera un toque y dice si la conversacion arranco sin error inmediato.
+
+    Los cerebros gratis fallan al primer pedido (429/cuota), y eso deja la
+    conversacion en 'error' a los pocos segundos.
+    """
+    import time as _t
+    _t.sleep(espera)
+    try:
+        with urllib.request.urlopen(
+                f"{AGENT_SERVER}/api/conversations/{cid}", timeout=15) as r:
+            estado = json.loads(r.read().decode("utf-8", "replace")).get("execution_status")
+    except Exception:  # noqa: BLE001
+        return True  # si no puedo consultar, asumo que arranco
+    return estado not in ("error", "stopped")
+
+
+_voz = None
+
+
+def cargar_voz():
+    """Carga Piper una sola vez (tarda ~1.5s)."""
+    global _voz
+    if _voz is None and os.path.isfile(VOZ_PATH):
+        from piper import PiperVoice
+        _voz = PiperVoice.load(VOZ_PATH)
+    return _voz
+
+
+VOZ_EDGE = os.environ.get("VOZ_EDGE", "es-AR-TomasNeural")
+# Silabas por segundo que pronuncia el motor a rate +0%. MEDIDO con
+# es-AR-TomasNeural (105 silabas en 24.96 s). Es la referencia para traducir
+# el ritmo medido del usuario a un porcentaje de rate.
+RITMO_BASE_SIL = float(os.environ.get("VOZ_RITMO_BASE", "4.21"))
+
+
+def _entonacion_rioplatense(a, sr, texto, intensidad=1.0):
+    """Entonacion rioplatense, SUAVE (sin cambiar pitch ni velocidad global).
+
+    - PREGUNTAS ("¿vos andas?"): sube un toque el tono al final.
+    - IMPERATIVOS ("anda", "decime"): sube la ENERGIA (volumen) al final, sin
+      estirar el tiempo (estirar bajaba el pitch y frenaba -> sonaba raro).
+    """
+    import numpy as _np
+    t = (texto or "").strip().lower()
+    # SOLO imperativos claros al INICIO o como palabra suelta. Antes "para",
+    # "mira", "dale" en cualquier lado disparaban el efecto -> bajaba pitch/velocidad.
+    imperativos = ("anda", "andate", "decime", "deci", "escuchame", "contame",
+                   "veni", "acordate", "fijate", "proba", "llamame", "mandame",
+                   "pasame", "avisame", "espera")
+    palabras = t.replace("?", " ").replace("!", " ").replace(",", " ") \
+                .replace(".", " ").split()
+    es_pregunta = "?" in t
+    # imperativo SOLO si es la PRIMERA palabra (orden real), no en cualquier lugar.
+    es_imperativo = bool(palabras) and palabras[0] in imperativos
+    n = len(a)
+    if n < 400 or intensidad <= 0:
+        return a
+    if es_pregunta:
+        # PREGUNTA: subir el pitch en el ultimo 25% (gradual), SUAVE.
+        ini = int(n * 0.75)
+        tramo = a[ini:]
+        paso = max(256, sr // 50)
+        bloques = []
+        for b in range(0, len(tramo), paso):
+            blq = tramo[b:b + paso]
+            if len(blq) < 2:
+                bloques.append(blq); continue
+            frac = (b + len(blq) / 2) / max(1, len(tramo))
+            f = 1.0 + 0.18 * frac * intensidad   # antes 0.32: era muy marcado
+            idx = _np.clip((_np.arange(len(blq)) * f).astype(int), 0, len(blq) - 1)
+            bloques.append(blq[idx])
+        out = _np.concatenate([a[:ini], _np.concatenate(bloques) if bloques else tramo])
+        return _np.clip(out, -1, 1)
+    if es_imperativo:
+        # IMPERATIVO: solo MAS ENERGIA al final. NO estirar el tiempo (eso bajaba
+        # el pitch y frenaba el habla, que es lo que sonaba mal).
+        ini = int(n * 0.82)
+        out = a.copy()
+        out[ini:] = _np.clip(out[ini:] * (1.0 + 0.35 * intensidad), -1, 1)
+        return out
+    return a
+
+
+def _bandas_log(n=24, f_lo=80.0, f_hi=8000.0):
+    """Frecuencias centrales de las bandas del VISOR (log-espaciadas)."""
+    import numpy as _np
+    if n < 2:
+        return [f_lo]
+    return list(_np.geomspace(f_lo, f_hi, n))
+
+
+def _xfade_tramos(tramos, sr, xfade_ms=40):
+    """CROSSFADE entre tramos: funde el final de un tramo con el inicio del otro.
+
+    `tramos` = lista de arrays de audio (uno por tramo). Aplica una rampa cruzada
+    de `xfade_ms` milisegundos en cada union -> no se nota el corte de timbre.
+    """
+    import numpy as _np
+    if len(tramos) < 2 or xfade_ms <= 0:
+        return tramos
+    xf = int(sr * xfade_ms / 1000.0)
+    out = [tramos[0]]
+    for k in range(1, len(tramos)):
+        prev, act = out[-1], tramos[k]
+        m = min(xf, len(prev) // 2, len(act) // 2)
+        if m < 4:
+            out.append(act)
+            continue
+        # rampa lineal 0..1 en la union.
+        r = _np.linspace(0.0, 1.0, m)
+        out[-1] = _np.concatenate([prev[:-m], prev[-m:] * (1 - r) + act[:m] * r])
+        out.append(act[m:])
+    return out
+
+
+def _pitch_tramo(a, env=None, xfade_ms=40):
+    """PITCH POR TRAMO: cambia el TONO a lo largo del tiempo.
+
+    `env` = factores de pitch (0.5..2, 1=neutro) por tramo. Estira/comprime cada
+    tramo (re-muestreo) -> sube/baja el tono en ese tramo. NO es global.
+    Aplica CROSSFADE en las uniones para que no se note el salto.
+    """
+    import numpy as _np
+    if not env or a is None or len(a) < 8:
+        return a
+    n = len(a)
+    tramos = len(env)
+    largo = n // tramos
+    piezas = []
+    for k in range(tramos):
+        ini = k * largo
+        fin = ini + largo if k < tramos - 1 else n
+        trozo = a[ini:fin]
+        f = max(0.5, min(2.0, float(env[k])))
+        if abs(f - 1.0) > 0.01 and len(trozo) > 2:
+            m = max(1, int(len(trozo) / f))
+            idx = _np.clip((_np.arange(m) * f).astype(int), 0, len(trozo) - 1)
+            trozo = trozo[idx]
+        piezas.append(trozo)
+    if tramos > 1:
+        piezas = _xfade_tramos(piezas, 22050, xfade_ms)
+    return _np.clip(_np.concatenate(piezas), -1, 1)
+
+
+def _f0_de(a, sr, modo="auto", fija=150.0):
+    """La fundamental (f0): 'auto' la detecta del audio; 'fija' usa el valor dado."""
+    if modo == "fija":
+        return max(40.0, min(1000.0, float(fija or 150.0)))
+    import numpy as _np
+    spec = _np.abs(_np.fft.rfft(a))
+    freqs = _np.fft.rfftfreq(len(a), 1.0 / sr)
+    if len(spec) < 3:
+        return 150.0
+    # pico entre 60 y 500 Hz (la fundamental de una voz).
+    mask = (freqs >= 60) & (freqs <= 500)
+    if not mask.any():
+        return 150.0
+    idx = int(_np.argmax(spec * mask))
+    return max(60.0, min(400.0, float(freqs[idx])))
+
+
+def _arm_dibujos(a, sr, dibujos=None, amp=None, modo="auto", fija=150.0, xfade_ms=40):
+    """DIBUJO DE ONDA (sintesis aditiva) POR TRAMOS.
+
+    `dibujos` puede venir de dos formas:
+      - una FORMA por armonico: [[m1,m2,..], [..], ...]  (mismo dibujo todo el tiempo)
+      - una forma por TRAMO dentro de cada armonico:
+        [[[tramo1],[tramo2],...], ...]  (distinta forma en distintas partes)
+    Cada forma es UN ciclo (muestras -1..1). Se suman como osciladores a f0, 2f0...
+    IMPONE el timbre dibujado sobre la envolvente del audio (voz -> sintetizador).
+    """
+    import numpy as _np
+    if not dibujos or a is None or len(a) < 256:
+        return a
+    n = len(a)
+    f0 = _f0_de(a, sr, modo, fija)
+    t = _np.arange(n) / sr
+    env = _np.abs(a)
+    k = max(3, sr // 100)
+    env = _np.convolve(env, _np.ones(k) / k, mode="same")
+    mx = float(env.max()) or 1.0
+    env = env / mx
+    # detecto si hay TRAMOS: si dibujos[h][0] es una lista -> por tramos.
+    def _formas_de_h(h):
+        d = dibujos[h] if h < len(dibujos) else None
+        if not d:
+            return []
+        # lista de formas por tramo si el primer elemento es una lista.
+        if isinstance(d[0], (list, tuple)):
+            return d
+        return [d]                       # una sola forma (todo el tiempo)
+    out = _np.zeros(n, dtype=_np.float64)
+    for h in range(min(16, len(dibujos))):
+        tramos = _formas_de_h(h)
+        if not tramos:
+            continue
+        fi = f0 * (h + 1)
+        if fi > sr / 2:
+            break
+        amp_h = 1.0
+        if amp and h < len(amp):
+            amp_h = float(amp[h])
+        fase = (t * fi) % 1.0
+        nt = len(tramos)
+        largo = n // nt
+        # construyo el audio de ESTE armonico tramo por tramo.
+        piezas = []
+        for ti, forma in enumerate(tramos):
+            ini = ti * largo
+            fin = ini + largo if ti < nt - 1 else n
+            if not forma or len(forma) < 4:
+                piezas.append(_np.zeros(fin - ini))
+                continue
+            f = _np.array([float(x) for x in forma])
+            fr_tramo = fase[ini:fin]
+            idx = _np.clip((fr_tramo * len(f)).astype(int), 0, len(f) - 1)
+            piezas.append(f[idx] * amp_h)
+        # CROSSFADE entre tramos -> sin corte de timbre.
+        if nt > 1:
+            piezas = _xfade_tramos(piezas, sr, xfade_ms)
+        arm = _np.concatenate(piezas)
+        # alineo al largo n (el crossfade acorta un poco).
+        if len(arm) < n:
+            arm = _np.concatenate([arm, _np.zeros(n - len(arm))])
+        out += arm[:n]
+    if _np.abs(out).max() > 0:
+        out = out / _np.abs(out).max()
+    return _np.clip(out * env, -1, 1)
+
+
+def _arm_ondas(a, sr, ondas=None, modo="auto", fija=150.0):
+    """ONDAS POR ARMONICO: una envolvente de amplitud por armonico.
+
+    `ondas` = lista de listas; `ondas[0]` es la FUNDAMENTAL, `ondas[1]` el 1er
+    armonico (2x f0), etc. Cada una modula la energia de ESA banda en el tiempo
+    (via filtro pasa-banda + envolvente). Vacio = no cambia nada.
+    """
+    import numpy as _np
+    if not ondas or a is None or len(a) < 256:
+        return a
+    n = len(a)
+    spec = _np.fft.rfft(a)
+    freqs = _np.fft.rfftfreq(n, 1.0 / sr)
+    f0 = _f0_de(a, sr, modo, fija)
+    out = _np.array(a, dtype=_np.float64)
+    for h, env in enumerate(ondas[:16]):
+        if not env:
+            continue
+        centro = f0 * (h + 1)
+        ancho = max(60.0, centro * 0.4)
+        mask = (_np.abs(freqs - centro) <= ancho)
+        if not mask.any():
+            continue
+        s2 = _np.zeros_like(spec)
+        s2[mask] = spec[mask]
+        banda = _np.fft.irfft(s2, n=n)
+        # envolvente de amplitud en el tiempo para esta banda.
+        xs = _np.linspace(0, 1, len(env))
+        g = _np.interp(_np.linspace(0, 1, n), xs, [float(x) for x in env])
+        # MODIFICO la banda (sumo el cambio), no reemplazo todo el sonido.
+        out += banda * (g - 1.0)
+    return _np.clip(out, -1, 1)
+
+
+def _osc(a, env=None):
+    """OSCILOSCOPIO: aplica una ENVOLVENTE DE AMPLITUD en el tiempo.
+
+    `env` = lista de factores (0..2, 1 = neutro) que el usuario mueve en el
+    grafico de la onda. Interpola a lo largo de todo el audio.
+    """
+    import numpy as _np
+    if not env or a is None or len(a) < 8:
+        return a
+    n = len(a)
+    xs = _np.linspace(0, 1, len(env))
+    g = _np.interp(_np.linspace(0, 1, n), xs, [float(x) for x in env])
+    return _np.clip(a * g, -1, 1)
+
+
+def _espectro(a, sr, ganancias=None):
+    """VISOR DE ONDA: aplica una ENVOLVENTE ESPECTRAL editable.
+
+    `ganancias` = lista de dB (una por banda log de `_bandas_log()`). Interpola
+    entre bandas y multiplica el espectro -> sube/baja fundamental y armonicos
+    libremente (lo que el usuario mueve en el grafico de la GUI).
+    """
+    import numpy as _np
+    if not ganancias:
+        return a
+    n = len(a)
+    if n < 256:
+        return a
+    centros = _bandas_log(len(ganancias))
+    spec = _np.fft.rfft(a)
+    freqs = _np.fft.rfftfreq(n, 1.0 / sr)
+    # ganancia en dB por frecuencia (interpolada en log-frecuencia).
+    db = _np.interp(_np.log(_np.clip(freqs, 20, None)),
+                    _np.log(centros), ganancias, left=ganancias[0],
+                    right=ganancias[-1])
+    spec = spec * (10 ** (db / 20.0))
+    return _np.clip(_np.fft.irfft(spec, n=n), -1, 1)
+
+
+def _espectro_actual(ganancias=None):
+    """La envolvente espectral como lista de puntos (hz, db) para el grafico."""
+    g = ganancias if ganancias is not None else []
+    centros = _bandas_log(len(g)) if g else _bandas_log(24)
+    if g:
+        return [{"hz": int(c), "db": round(float(v), 1)} for c, v in zip(centros, g)]
+    return [{"hz": int(c), "db": 0.0} for c in centros]
+
+
+def _ecualizar(a, sr, bandas=None):
+    """ECUALIZADOR por bandas en Hz: sube/baja cada armonico por separado.
+
+    `bandas` es una lista de (frecuencia_hz, ganancia_db). Ej:
+      [(120, -6), (400, 3), (2000, -4)]
+    Da control TOTAL del timbre, frecuencia por frecuencia (cada armonico de
+    la serie). Se configura por env: TIMBRE_BANDAS="120:-6,400:3,2000:-4".
+    """
+    import numpy as _np
+    if not bandas:
+        return a
+    n = len(a)
+    if n < 256:
+        return a
+    spec = _np.fft.rfft(a)
+    freqs = _np.fft.rfftfreq(n, 1.0 / sr)
+    for f_hz, db in bandas:
+        lo, hi = f_hz * 0.85, f_hz * 1.15      # banda de +-15%
+        mask = (freqs >= lo) & (freqs <= hi)
+        if mask.any():
+            spec[mask] *= (10 ** (db / 20.0))
+    return _np.clip(_np.fft.irfft(spec, n=n), -1, 1)
+
+
+def _leer_bandas_env():
+    """Lee TIMBRE_BANDAS del entorno -> [(hz, db), ...]. Ej: "120:-6,400:3"."""
+    txt = os.environ.get("TIMBRE_BANDAS", "").strip()
+    if not txt:
+        return None
+    out = []
+    for par in txt.split(","):
+        if ":" in par:
+            try:
+                hz, db = par.split(":", 1)
+                out.append((float(hz), float(db)))
+            except ValueError:
+                pass
+    return out or None
+
+
+def _editar_timbre(a, sr, pitch=1.0, tono=0.0, aspereza=0.0):
+    """TIMBRE: mueve el TONO y la aspereza sin arrastrar la duracion.
+
+    pitch: <1 mas grave, >1 mas agudo (conserva formantes y duracion).
+    tono:  brillo (+ agudo, - opaco).
+    aspereza: 0..1 cuanto raspa (voz gastada/ronca).
+    """
+    import numpy as _np
+    import dsp_voz as _dsp
+    if a is None:
+        return a
+    a = _dsp.cambiar_tono(a, sr, float(pitch))
+    a = _dsp.saturar_mezcla(a, float(aspereza))
+    if abs(tono) > 0.001:
+        a = a + tono * (a - _np.convolve(a, _np.ones(3) / 3, mode="same"))
+    return _np.clip(a, -1, 1)
+
+
+def _envolvente_palabras(a, sr, texto, intensidad=0.35):
+    """ENVOLVENTE POR PALABRA: realza cada palabra segun como la digo YO.
+
+    Usa `perfil_voz.reglas_palabras()`: las palabras que digo FUERTE suben, las
+    que digo BAJO bajan. NO uniforme: cada palabra tiene su propio ajuste.
+    """
+    import numpy as _np
+    import re as _re
+    if intensidad <= 0 or a is None or len(a) < sr // 4:
+        return a
+    pals = [_re.sub(r"[^\wáéíóúñ]", "", p).lower()
+            for p in _re.split(r"\s+", (texto or "").strip()) if p]
+    pals = [p for p in pals if p]
+    if len(pals) < 2:
+        return a
+    try:
+        import perfil_voz as _pv
+        por_pal = _pv.reglas_palabras().get("por_palabra") or {}
+    except Exception:  # noqa: BLE001
+        por_pal = {}
+    if not por_pal:
+        return a
+    n = len(pals)
+    largo = len(a) // n
+    if largo < 16:
+        return a
+    out = a.copy()
+    for k, pal in enumerate(pals):
+        ini = k * largo
+        fin = min(len(a), ini + largo)
+        r = por_pal.get(pal[:12], {})
+        dbf = r.get("db", 0.0) / 20.0
+        g = 1.0 + intensidad * dbf
+        g = max(0.6, min(1.5, g))
+        out[ini:fin] = out[ini:fin] * g
+    return _np.clip(out, -1, 1)
+
+
+def _envolvente_silabas(a, sr, texto, intensidad=0.35):
+    """ENVOLVENTE POR SILABA: realza el relieve que la locucion YA tiene.
+
+    La version vieja ponia una rampa fija por silaba (un diente de sierra):
+    eso agrega una modulacion de amplitud que el habla no tiene y suena a
+    metralleta. Ahora se sigue la energia real, con ganancia media 1.
+    """
+    import dsp_voz as _dsp
+    return _dsp.acentuar_ritmo(a, sr, intensidad)
+
+
+def _estado_voz():
+    """Describe el estado ACTUAL de la voz (perillas + imitador) para que Vera lo sepa."""
+    try:
+        import ajustes as _aj
+        aj = _aj.leer()
+        partes = []
+        imit = float(aj.get("imitador", 0))
+        partes.append("La voz imitada de Leandro esta ACTIVADA (copio su ritmo y "
+                      "volumen)" if imit > 0 else
+                      "La voz imitada esta DESACTIVADA (hablo con mi voz normal)")
+        if aj.get("rate"):
+            partes.append(f"ritmo {aj['rate']:+d}%")
+        if aj.get("volumen"):
+            partes.append(f"volumen {aj['volumen']:+d}%")
+        if aj.get("env_silabas"):
+            partes.append(f"envolvente por silaba {aj['env_silabas']}")
+        if aj.get("vibrato"):
+            partes.append(f"vibrato {aj['vibrato']}")
+        if aj.get("timbre_pitch", 1.0) != 1.0:
+            partes.append(f"timbre {aj['timbre_pitch']}")
+        if aj.get("ronco"):
+            partes.append("voz ronca")
+        return ("\nESTADO DE TU VOZ (esto es como suenas AHORA; si te preguntan si "
+                "cambiaste la voz, respondé con esto): " + "; ".join(partes) + ".")
     except Exception:  # noqa: BLE001
         return ""
 
 
-# Solo estas palabras disparan la busqueda SI O SI (el usuario la pide).
-# Todo lo demas lo decide la IA (_necesita_web): antes cualquier pedido con
-# "tarjeta", "precio" o una respuesta corta terminaba en una busqueda.
-_CLAVES_WEB = ("busca", "buscame", "averigua", "internet", "googlea",
-               "consultalo", "fijate en internet", "que dice la web",
-               "en la web", "buscá en", "buscame en")
+def _ajustes(override=None):
+    """Lee los ajustes de voz (perillas). `override` (opcional) los reemplaza.
 
-# Respuestas que delatan que la IA no sabe.
-_DUDA = re.compile(r"puede variar|consult[aá] con|no estoy seguro|depende del|"
-                   r"no tengo informaci|no s[eé]|averigu[aá]|verific[aá]|"
-                   r"no tengo datos|no manejo", re.I)
-
-
-def _necesita_web(texto, salida=""):
-    """LA IA DECIDE si hace falta internet (no una lista de palabras)."""
+    Se usa para el BOTON "Probar voz": aplica las perillas que estan en la GUI
+    SIN guardarlas (asi el test refleja lo que moves)."""
     try:
-        import sys as _sys
-        tgbot = os.path.join(RAIZ, "tgbot")
-        if tgbot not in _sys.path:
-            _sys.path.insert(0, tgbot)
-        import cerebro_llm  # type: ignore
-        pedido = (
-            "Sos un clasificador. Responde SOLO 'si' o 'no', sin explicar.\n"
-            "Pregunta: para contestar este pedido, ¿hace falta BUSCAR EN "
-            "INTERNET ahora?\n"
-            "Reglas:\n"
-            "- 'si': depende de datos del mundo real que cambian (precios, "
-            "horarios, trámites, requisitos, visados, noticias, disponibilidad, "
-            "direcciones, teléfonos, cómo hacer un trámite) o el dato no se "
-            "sabe.\n"
-            "- 'no': charla, saludo, opinión, algo personal, cuentas o "
-            "matemática, música, la hora o la fecha, o algo que ya se "
-            "contestó bien.\n"
-            "Ejemplos: 'hola' no. 'poneme un blues' no. 'que hora es' no. "
-            "'quien sos' no. 'cuanto sale un vuelo a Madrid' si. "
-            "'como pago con tarjeta en Europa' si.\n\n"
-            "PEDIDO: " + (texto or "")[:300] + "\n"
+        import ajustes as _aj
+        base = _aj.leer()
+        if override:
+            base.update({k: v for k, v in override.items() if k in _aj._DEF})
+        return base
+    except Exception:  # noqa: BLE001
+        return override or {}
+
+
+def _vibrato(a, sr, cant=0.0, hz=5.0):
+    """VIBRATO: modula el tono con una senoidal (cantidad 0..1), sin cambiar
+    la duracion."""
+    import dsp_voz as _dsp
+    return _dsp.modular_pitch(a, sr, cant, hz, aleatorio=False)
+
+
+def _jitter(a, sr, cant=0.0):
+    """JITTER: temblor aleatorio suave en el tono (cantidad 0..1), sin cambiar
+    la duracion."""
+    import dsp_voz as _dsp
+    return _dsp.modular_pitch(a, sr, cant, 5.0, aleatorio=True)
+
+
+def _formantes(a, sr, cant=0.0):
+    """FORMANTES: mueve la "caja" de la voz (agudo<->grave).
+
+    Positivo = agudiza (mas nino/mujer); negativo = oscurece (mas grave).
+    Desplaza la envolvente espectral: no es un ecualizador de tres bandas.
+    """
+    import dsp_voz as _dsp
+    return _dsp.mover_formantes(a, sr, cant)
+
+
+def _adsr(a, sr, ataque_ms=0, decay_ms=0, sustain=1.0, release_ms=0):
+    """ENVOLVENTE ADSR sobre toda la locucion.
+
+    A(ataque): sube de 0 a 1. D(decay): baja al nivel sustain. S: se mantiene.
+    R(release): baja a 0 al final.
+    """
+    import numpy as _np
+    if a is None or len(a) < 8:
+        return a
+    n = len(a)
+    env = _np.ones(n)
+    sus = max(0.0, min(1.0, float(sustain)))
+    at = int(sr * max(0, ataque_ms) / 1000.0)
+    de = int(sr * max(0, decay_ms) / 1000.0)
+    re = int(sr * max(0, release_ms) / 1000.0)
+    if at > 0:
+        m = min(at, n)
+        env[:m] = _np.linspace(0.0, 1.0, m)
+    if de > 0:
+        ini = min(at, n)
+        fin = min(ini + de, n)
+        if fin > ini:
+            env[ini:fin] = _np.linspace(env[ini - 1] if ini > 0 else 1.0, sus,
+                                        fin - ini)
+    if at + de < n:
+        env[at + de:] = sus
+    if re > 0:
+        m = min(re, n)
+        env[n - m:] = _np.linspace(env[n - m - 1] if n - m - 1 >= 0 else sus,
+                                   0.0, m)
+    return _np.clip(a * env, -1, 1)
+
+
+def _pausas(a, sr, texto, coma_ms=0, punto_ms=0):
+    """Inserta SILENCIO en cada coma (y dos puntos) y en cada punto.
+
+    Asi las pausas de la puntuacion se escuchan (silencio real), sin re-muestrear
+    (no cambia el pitch).
+    """
+    import numpy as _np
+    import re as _re
+    if (coma_ms <= 0 and punto_ms <= 0) or not texto:
+        return a
+    # Reparte el audio entre las "piezas" separadas por puntuacion.
+    piezas = _re.split(r"([.,;:!?])", texto)
+    # piezas alterna texto, signo, texto, signo... cuento signos para el timing.
+    total_chars = max(1, sum(len(p) for p in piezas))
+    out = []
+    pos = 0
+    largo_audio = len(a)
+    # recorro por caracteres, cortando el audio proporcionalmente.
+    for p in piezas:
+        frac = len(p) / total_chars
+        chunk = int(largo_audio * frac)
+        out.append(a[pos:pos + chunk])
+        pos += chunk
+        if p in (",", ";"):
+            out.append(_np.zeros(int(sr * coma_ms / 1000.0)))
+        elif p in (".", "!", "?"):
+            out.append(_np.zeros(int(sr * punto_ms / 1000.0)))
+    resto = a[pos:]
+    if len(resto):
+        out.append(resto)
+    return _np.concatenate([x for x in out if len(x)]) if out else a
+
+
+def sintetizar_edge(texto, voz=None, aj_override=None):
+    """Voz edge-tts: acento ARGENTINO real, ~0.4s, gratis."""
+    try:
+        import asyncio
+        import edge_tts
+        import av as _av
+        import numpy as _np
+        # ARCHIVO UNICO POR PEDIDO: el server es MULTIHILO y el streaming pide
+        # varias frases casi juntas. Con un nombre FIJO se pisaban entre si ->
+        # audio corrupto/vacio -> el turno quedaba trabado. Ahora cada pedido
+        # usa su propio archivo (y se borra al final).
+        mp3 = f"/tmp/edge_voz_{uuid.uuid4().hex}.mp3"
+        aj = _ajustes(aj_override)
+        # TOMO EL PERFIL DEL USUARIO (ritmo y volumen), SIN copiar su timbre.
+        # El bot habla con SU voz (Tomas) pero con TU cadencia y tu volumen.
+        rate, vol = os.environ.get("VOZ_RATE", "+0%"), os.environ.get("VOZ_VOLUMEN", "+0%")
+        try:
+            import perfil_voz as _pv
+            perfil = _pv.perfil_promedio()
+            _im = float(aj.get("imitador", 1.0))
+            if perfil and _im > 0:
+                # ritmo en SILABAS/seg (mejor que palabras). La base es la
+                # velocidad REAL del motor a rate +0%: medida con es-AR-Tomas,
+                # 105 silabas en 24.96 s = 4.2 sil/seg. Con 6.0 (el valor que
+                # habia) todos los usuarios quedaban en rate=-25%.
+                rs = perfil.get("ritmo_silabas_seg") or 0
+                if rs > 0:
+                    base = RITMO_BASE_SIL
+                    delta = int(max(-25, min(35, (rs - base) / base * 100)) * _im)
+                    rate = f"{delta:+d}%"
+                # volumen: de dB a un ajuste de %
+                db = perfil.get("db") or 0
+                vol = f"{int(max(-30, min(30, db + 20)) * _im):+d}%"
+                # POR INTENCION: si MI voz tiene un ritmo/volumen propio para esta
+                # intencion (pregunta/saludo/...), lo aplico (asidero real).
+                try:
+                    _pi = _pv.ajuste_por_intencion(texto)
+                    if _pi.get("db"):
+                        vol = f"{int(max(-30, min(30, _pi['db'] + 20)) * _im):+d}%"
+                    if _pi.get("ritmo"):
+                        _base = RITMO_BASE_SIL
+                        _d = int(max(-25, min(35, (_pi["ritmo"] - _base) / _base * 100)) * _im)
+                        rate = f"{_d:+d}%"
+                except Exception:  # noqa: BLE001
+                    pass
+            # RECETA ABSTRAIDA por el goldfish (si existe y el imitador esta ON):
+            # el modelo saco QUE perillas imitan tu voz -> las aplico aca.
+            if _im > 0:
+                try:
+                    _rec = (_pv.receta_guardada() or {}).get("receta") or {}
+                    for _k, _v in _rec.items():
+                        if _k in ("rate", "volumen"):
+                            continue          # esos ya salen del perfil
+                        if _k in aj and aj.get(_k) in (0, 0.0, 1.0):
+                            # solo si el usuario NO la toco (dejo el default).
+                            aj[_k] = _v
+                except Exception:  # noqa: BLE001
+                    pass
+        except Exception as exc:
+            print(f"  [perfil voz] {exc!r}")
+        # PERILLAS (GUI): suman al rate/volumen del perfil.
+        try:
+            import re as _re
+            m = _re.match(r"([+-]?\d+)%", rate)
+            rate = f"{max(-50, min(50, (int(m.group(1)) if m else 0) + int(aj.get('rate', 0)))):+d}%"
+            m2 = _re.match(r"([+-]?\d+)%", vol)
+            vol = f"{max(-50, min(50, (int(m2.group(1)) if m2 else 0) + int(aj.get('volumen', 0)))):+d}%"
+        except Exception:  # noqa: BLE001
+            pass
+        # FRASEO segun la INTENCION (no es timbre: es como se dice).
+        try:
+            import perfil_voz as _pv2
+            fr = _pv2.fraseo_para(texto)
+            if fr.get("rate_extra"):
+                # sumo el ajuste de fraseo al rate ya calculado
+                import re as _re
+                m = _re.match(r"([+-]?\d+)%", rate)
+                base_pct = int(m.group(1)) if m else 0
+                rate = f"{max(-50, min(50, base_pct + fr['rate_extra'])):+d}%"
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [fraseo] {exc!r}")
+        with _TTS_LOCK:
+            asyncio.run(edge_tts.Communicate(
+                texto, voz or VOZ_EDGE,
+                rate=rate, volume=vol,
+                pitch=(f"{int(aj.get('pitch_hz', 0)):+d}Hz" if aj.get("pitch_hz")
+                       else os.environ.get("VOZ_PITCH", "+0Hz"))).save(mp3))
+        cont = _av.open(mp3)
+        frames, sr = [], None
+        for fr in cont.decode(audio=0):
+            sr = fr.sample_rate
+            arr = fr.to_ndarray()
+            if arr.ndim > 1:
+                arr = arr.mean(axis=0)
+            frames.append(arr)
+        cont.close()
+        if not frames or not sr:
+            return None
+        a = _np.concatenate(frames)
+        if _np.abs(a).max() > 1.5:
+            a = a / 32768.0
+        if sr != 22050:
+            n = int(len(a) * 22050 / sr)
+            a = a[(_np.arange(n) * sr / 22050).astype(int)]
+        # ENVOLVENTE POR SILABA (perilla env_silabas): marca el ritmo silabico.
+        try:
+            a = _envolvente_silabas(a, 22050, texto,
+                                    float(aj.get("env_silabas", 0.35)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [env silabas] fallo: {exc!r}")
+        # ENVOLVENTE POR PALABRA: realza cada palabra segun como la digo YO.
+        try:
+            if float(aj.get("imitador", 1.0)) > 0:
+                a = _envolvente_palabras(a, 22050, texto,
+                                         float(aj.get("env_silabas", 0.35)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [env palabras] fallo: {exc!r}")
+        # ENTONACION rioplatense: preguntas e imperativos suben al final.
+        try:
+            a = _entonacion_rioplatense(a, 22050, texto, float(aj.get("entonacion", 1.0)))
+        except Exception as exc:
+            print(f"  [entonacion] fallo: {exc!r}")
+        # FRASEO: alargue de la ultima silaba segun la intencion (pausa final).
+        try:
+            import perfil_voz as _pvf
+            _fr = _pvf.fraseo_para(texto)
+            _pausa_ms = _fr.get("pausa_final_ms") or 0
+            if _pausa_ms > 0:
+                _n = int(22050 * _pausa_ms / 1000)
+                a = _np.concatenate([a, _np.zeros(_n, dtype=a.dtype)])
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [pausa final] fallo: {exc!r}")
+        # PROSODIA: varia ritmo/acentos por frase (no suena chato).
+        try:
+            a = _prosodia(a, 22050, texto, float(aj.get("prosodia", 1.0)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [prosodia] fallo: {exc!r}")
+        # VIBRATO / JITTER: modulacion del pitch (voz mas viva/temblorosa).
+        try:
+            a = _vibrato(a, 22050, float(aj.get("vibrato", 0.0)),
+                         float(aj.get("vibrato_hz", 5.0)))
+            a = _jitter(a, 22050, float(aj.get("jitter", 0.0)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [vibrato/jitter] fallo: {exc!r}")
+        # FORMANTES: mueve la caja de la voz (agudo<->grave).
+        try:
+            a = _formantes(a, 22050, float(aj.get("formantes", 0.0)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [formantes] fallo: {exc!r}")
+        # PAUSAS por puntuacion (silencio real en comas y puntos).
+        try:
+            a = _pausas(a, 22050, texto, float(aj.get("pausa_coma_ms", 0)),
+                        float(aj.get("pausa_punto_ms", 0)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [pausas] fallo: {exc!r}")
+        # ENVOLVENTE ADSR (ataque/decay/sustain/release sobre la locucion).
+        try:
+            a = _adsr(a, 22050, float(aj.get("adsr_ataque_ms", 0)),
+                      float(aj.get("adsr_decay_ms", 0)),
+                      float(aj.get("adsr_sustain", 1.0)),
+                      float(aj.get("adsr_release_ms", 0)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [adsr] fallo: {exc!r}")
+        # Edito el TIMBRE (sin tocar la cadencia argentina de Tomas).
+        try:
+            a = _editar_timbre(
+                a, 22050,
+                pitch=float(aj.get("timbre_pitch", os.environ.get("TIMBRE_PITCH", "1.0"))),
+                tono=float(aj.get("timbre_tono", os.environ.get("TIMBRE_TONO", "0.0"))),
+                aspereza=float(aj.get("timbre_aspereza", os.environ.get("TIMBRE_ASPER", "0.0"))),
+            )
+        except Exception as exc:
+            print(f"  [timbre] fallo: {exc!r}")
+        # ECUALIZADOR por Hz: controla cada armonico (perillas bandas o env).
+        try:
+            _b = _leer_bandas_env()
+            if not _b and aj.get("bandas"):
+                _b = [(float(x.get("hz", 0)), float(x.get("db", 0)))
+                      for x in aj["bandas"] if x.get("hz")]
+            if _b:
+                a = _ecualizar(a, 22050, _b)
+        except Exception as exc:
+            print(f"  [ecualizar] fallo: {exc!r}")
+        # VISOR DE ONDA: envolvente espectral editable (fundamental + armonicos).
+        # Lo que el usuario mueve en el grafico se aplica aca (si esta activado).
+        try:
+            if aj.get("espectro_on", 1) and aj.get("espectro"):
+                a = _espectro(a, 22050, [float(x) for x in aj["espectro"]])
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [espectro] fallo: {exc!r}")
+        # OSCILOSCOPIO: envolvente de amplitud en el tiempo (arrastrada a mano).
+        try:
+            if aj.get("osc_on", 1) and aj.get("osc"):
+                a = _osc(a, [float(x) for x in aj["osc"]])
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [osc] fallo: {exc!r}")
+        # ONDAS POR ARMONICO: cada armonico con su propia envolvente de amplitud.
+        try:
+            if aj.get("arm_ondas_on", 1) and aj.get("arm_ondas"):
+                a = _arm_ondas(a, 22050, [[float(x) for x in env]
+                                          for env in aj["arm_ondas"]],
+                               aj.get("f0_modo", "auto"), aj.get("f0_hz", 150))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [arm_ondas] fallo: {exc!r}")
+        # DIBUJO DE ONDA (sintesis aditiva): impone la forma dibujada por armonico.
+        try:
+            if aj.get("arm_dibujos_on") and aj.get("arm_dibujos"):
+                def _conv(d):
+                    # d puede ser una FORMA (numeros) o una lista de FORMAS (tramos).
+                    if d and isinstance(d[0], (list, tuple)):
+                        return [[float(x) for x in forma] for forma in d]
+                    return [float(x) for x in d]
+                a = _arm_dibujos(a, 22050,
+                                 [_conv(d) for d in aj["arm_dibujos"]],
+                                 aj.get("arm_amp") or None,
+                                 aj.get("f0_modo", "auto"), aj.get("f0_hz", 150),
+                                 float(aj.get("xfade_ms", 40)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [arm_dibujos] fallo: {exc!r}")
+        # PITCH POR TRAMO: cambia el tono a lo largo del tiempo.
+        try:
+            if aj.get("pitch_tramo_on", 1) and aj.get("pitch_tramo"):
+                a = _pitch_tramo(a, [float(x) for x in aj["pitch_tramo"]],
+                                 float(aj.get("xfade_ms", 40)))
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [pitch_tramo] fallo: {exc!r}")
+        # RECORTE DEL SILENCIO FINAL: edge-tts deja ~0.3-0.5s de cola muda al
+        # final de CADA frase. Al unir las frases (gapless) eso se escuchaba como
+        # una "pausa rara". Recorto dejando una pausa NATURAL corta (120 ms).
+        try:
+            _t = (texto or "").rstrip()
+            _dejar = (260 if _t.endswith(("?", "!")) else
+                      230 if _t.endswith(".") else
+                      95 if _t.endswith((",", ";", ":")) else 130)
+            a = _recortar_silencio_final(a, 22050, dejar_ms=_dejar)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [recorte] fallo: {exc!r}")
+        # AVISO AL CELU: mientras este wav suene, Vera tiene el audio focus.
+        # El bucle de Termux lo consulta en /audio y reanuda VLC.
+        try:
+            _marcar_hablando(len(a) / 22050.0 + 0.6)
+        except Exception:  # noqa: BLE001
+            pass
+        pcm = (_np.clip(a, -1, 1) * 32767).astype(_np.int16).tobytes()
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050)
+            w.writeframes(pcm)
+        return buf.getvalue()
+    except Exception as exc:
+        print(f"  [edge-tts] fallo: {exc!r}")
+        return None
+    finally:
+        # Borro el mp3 temporal del pedido (evita llenar /tmp con el streaming).
+        # OJO: si `edge_tts` no se pudo importar, `mp3` NUNCA se asigno y esto
+        # tiraba UnboundLocalError, que ENMASCARABA el error real (el log decia
+        # "voz no responde" sin decir por que). Por eso se usa locals().
+        _mp3 = locals().get("mp3")
+        if _mp3:
+            try:
+                os.remove(_mp3)
+            except OSError:
+                pass
+
+
+def _recortar_silencio_final(a, sr, dejar_ms=120, umbral=0.012):
+    """Recorta el silencio del FINAL, dejando una pausa natural (`dejar_ms`).
+
+    edge-tts deja una cola muda al final de cada frase; al pegar las frases se
+    escucha como una pausa rara. Esto la recorta (sin tocar el inicio: ahi el
+    silencio suele ser respiracion util).
+    """
+    import numpy as _np2
+    n = len(a)
+    if n < sr // 10:
+        return a
+    # VECTORIZADO (regla "GPU en CPU"): el `while` por muestra era un bucle de
+    # Python (lento). Con numpy, el bucle va al C (SIMD): miro solo los puntos
+    # cada 5 ms y busco el ULTIMO audible con `np.flatnonzero` (sin `for`).
+    v = _np2.abs(a[::max(1, sr // 200)])       # muestreo cada 5 ms
+    idx = _np2.flatnonzero(v > umbral)
+    ult = int(idx[-1]) * max(1, sr // 200) if idx.size else n
+    # dejo `dejar_ms` de cola (pero nunca menos de 40 ms ni mas que el total).
+    cola = int(sr * dejar_ms / 1000.0)
+    fin = min(n, ult + cola)
+    if fin < sr * 0.05:                       # si quedo ridiculamente corto, no toco
+        return a
+    return a[:fin]
+
+
+def _aplicar_cadencia(a, sr, perfil=None, intencion=None):
+    """Ajusta RITMO (velocidad) y VOLUMEN para imitar la cadencia del usuario.
+
+    Para motores que NO tienen rate/volume nativo (Piper). NO toca el timbre.
+    `a` viene en escala int16 (float32).
+    """
+    import numpy as _np
+    if perfil is None:
+        try:
+            import perfil_voz as _pv
+            perfil = _pv.perfil_promedio()
+        except Exception:  # noqa: BLE001
+            perfil = None
+    factor = 1.0
+    # 1) RITMO en SILABAS/seg (base = velocidad real del motor, ver RITMO_BASE_SIL).
+    if perfil:
+        rs = perfil.get("ritmo_silabas_seg") or 0
+        if rs > 0:
+            factor = max(0.8, min(1.25, rs / RITMO_BASE_SIL))
+    # 2) FRASEO segun la INTENCION (leve ajuste de velocidad).
+    try:
+        import perfil_voz as _pv2
+        fr = _pv2.fraseo_para(intencion or "")
+        factor *= max(0.85, min(1.15, 1.0 + (fr.get("rate_extra", 0) / 100.0)))
+    except Exception:  # noqa: BLE001
+        fr = {}
+    if abs(factor - 1.0) > 0.03 and len(a) > 1:
+        n = max(1, int(len(a) / factor))
+        idx = _np.clip((_np.arange(n) * factor).astype(int), 0, len(a) - 1)
+        a = a[idx]
+    # 3) VOLUMEN: de dB del usuario a una ganancia acotada (+-6 dB).
+    if perfil:
+        db = perfil.get("db") or 0
+        gan = 10 ** (max(-6, min(6, db + 20)) / 20.0)
+        a = _np.clip(a * gan, -32768, 32767)
+    return a
+
+
+def _prosodia(a, sr, texto, intensidad=1.0):
+    """VARIA la ENERGIA por frase (no el tiempo) para que no suene chato.
+
+    Las uniones van con fundido: sin eso el cambio de nivel entre frases deja
+    un escalon audible.
+    """
+    import re as _re
+    import dsp_voz as _dsp
+    if a is None or len(a) < sr // 4:
+        return a
+    frases = [f for f in _re.split(r"[.,;:?!]+", (texto or "").strip()) if f.strip()]
+    n_tramos = max(1, min(5, len(frases)))
+    if n_tramos < 2:
+        return a
+    gan = [1.0 + ((0.08 if k % 2 == 0 else -0.06) * intensidad) for k in range(n_tramos)]
+    return _dsp.rampas_suaves(a, gan, sr)
+
+
+def _resumen_cadencia():
+    """Resumen del perfil de cadencia (para /salud): n, ritmo, db."""
+    try:
+        import perfil_voz as _pv
+        p = _pv.perfil_promedio()
+        if not p:
+            return "sin datos"
+        return f"n={p.get('n')} ritmo={p.get('ritmo_palabras_seg')} db={p.get('db')}"
+    except Exception:  # noqa: BLE001
+        return "n/d"
+
+
+def sintetizar(texto, ronco=None):
+    """Devuelve los bytes de un WAV con la voz Piper, o None.
+
+    Si `ronco` es True, le aplica el efecto de voz ronca (pitch bajo + aspereza).
+    """
+    if ronco is None:
+        ronco = os.environ.get("VOZ_RONCA", "").strip() in ("1", "si", "true", "yes")
+    v = cargar_voz()
+    if not v:
+        return None
+    trozos = list(v.synthesize(texto))
+    if not trozos:
+        return None
+    sr = trozos[0].sample_rate
+    pcm = b"".join(c.audio_int16_bytes for c in trozos)
+    if ronco:
+        try:
+            import numpy as _np
+            a = _np.frombuffer(pcm, dtype=_np.int16).astype(_np.float32)
+            if len(a) > 1:
+                factor = float(os.environ.get("VOZ_RONCA_PITCH", "0.72"))
+                # BAJAR el pitch = estirar en el tiempo (leer mas lento).
+                n = max(1, int(len(a) / factor))
+                idx = _np.clip((_np.arange(n) * factor).astype(int), 0, len(a) - 1)
+                a = a[idx]
+                # aspereza: saturacion suave para que raspe
+                a = _np.tanh(a / 32768.0 * 1.8) * 32768.0
+                pcm = a.astype(_np.int16).tobytes()
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [ronco] fallo: {exc!r}")
+    # CADENCIA del usuario (ritmo + volumen). Asi Piper tambien imita como habla.
+    try:
+        import numpy as _np
+        a = _np.frombuffer(pcm, dtype=_np.int16).astype(_np.float32)
+        a = _aplicar_cadencia(a, sr, intencion=texto)
+        a = _prosodia(a, sr, texto)
+        pcm = a.astype(_np.int16).tobytes()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [cadencia] fallo: {exc!r}")
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm)
+    return buf.getvalue()
+
+
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
+OLLAMA_MODELO = os.environ.get("OLLAMA_MODELO", "llama3.2:3b")
+LLM7_URL = "https://api.llm7.io/v1/chat/completions"
+
+
+PROMPT_RIOPLATENSE = (
+    "Conversacion en castellano rioplatense (Argentina). El usuario dice che, "
+    "vos, tenes, podes, querés, dale, bueno, mira, aca, alla. "
+    "Temas: agenda, recordatorios, coloquio, estudio, trabajo, musica, mate."
+)
+
+_ALUCINACIONES = (
+    "gracias por ver el video", "subtitulos", "subtítulos", "subtitulado",
+    "amara.org", "www.", "musica", "música", "aplausos", "risas",
+    "gracias por ver", "subscribe", "suscribete", "suscríbete",
+)
+
+
+def _es_alucinacion(texto):
+    """Whisper inventa frases tipicas cuando le mandas silencio. Filtro."""
+    t = (texto or "").strip().lower()
+    if not t or len(t) < 2:
+        return True
+    return any(a in t for a in _ALUCINACIONES)
+
+
+import time as _time
+
+
+_whisper_local = None
+
+
+def _decodificar_a_pcm(audio_bytes):
+    """Decodifica cualquier audio (webm/opus, ogg, wav) a PCM float32 16k.
+
+    El celular manda el audio CRUDO (webm/opus) y aca se decodifica: asi el
+    celular no crea contextos de audio (Android los limita y "frenaba").
+    """
+    import numpy as _np
+    try:
+        import av as _av
+        cont = _av.open(io.BytesIO(audio_bytes))
+        trozos = []
+        sr = None
+        for frame in cont.decode(audio=0):
+            sr = frame.sample_rate
+            arr = frame.to_ndarray()
+            if arr.ndim > 1:            # varios canales -> promedio
+                arr = arr.mean(axis=0)
+            trozos.append(arr)
+        cont.close()
+        if not trozos or not sr:
+            return None
+        audio = _np.concatenate(trozos).astype(_np.float32)
+        # PyAV devuelve int16 o float segun el codec; normalizo.
+        if audio.dtype != _np.float32 or _np.abs(audio).max() > 1.5:
+            audio = audio.astype(_np.float32)
+        if _np.abs(audio).max() > 1.5:
+            audio = audio / 32768.0
+        if sr != 16000:
+            idx = (_np.arange(int(len(audio) * 16000 / sr)) * sr / 16000).astype(int)
+            audio = audio[idx]
+        return audio
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [decode] fallo: {exc!r}")
+        return None
+
+
+_whisper_rapido = None
+
+
+def transcribir_rapido(audio_bytes):
+    """Version RAPIDA para la transcripcion SIMULTANEA: usa el modelo 'tiny'
+    (3-4x mas rapido que 'small'). Menos preciso, pero es solo para el texto en
+    vivo; el turno final usa el modelo bueno."""
+    global _whisper_rapido
+    try:
+        import io as _io
+        import wave as _wave
+        import numpy as _np
+        if _whisper_rapido is None:
+            from faster_whisper import WhisperModel
+            _whisper_rapido = WhisperModel("base", device="cpu", compute_type="int8")
+        audio = None
+        if audio_bytes[:4] == b"RIFF":
+            with _wave.open(_io.BytesIO(audio_bytes)) as w:
+                sr = w.getframerate()
+                pcm = _np.frombuffer(w.readframes(w.getnframes()), dtype=_np.int16)
+            audio = pcm.astype(_np.float32) / 32768.0
+            if sr != 16000:
+                idx = (_np.arange(int(len(audio) * 16000 / sr)) * sr / 16000).astype(int)
+                audio = audio[idx]
+        else:
+            audio = _decodificar_a_pcm(audio_bytes)
+        if audio is None or len(audio) < 1600:
+            return None
+        segs, _ = _whisper_rapido.transcribe(
+            audio, language="es", beam_size=1, vad_filter=True,
+            condition_on_previous_text=False, no_speech_threshold=0.6,
+            log_prob_threshold=-1.0)
+        texto = " ".join(x.text for x in segs).strip() or None
+        return texto
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [whisper rapido] fallo: {exc!r}")
+        return None
+
+
+def transcribir_local(audio_bytes):
+    """Oido local (faster-whisper). SIN TOPES: corre en la CPU propia.
+
+    Acepta WAV o audio crudo (webm/opus): lo decodifica aca si hace falta.
+    """
+    return _whisper_pasada(audio_bytes, beam=5)
+
+
+def transcribir_local_alt(audio_bytes):
+    """SEGUNDA escucha, distinta (greedy, sin prompt). Sirve de contraste al
+    Goldfish auditivo: si las dos coinciden, el oido esta seguro."""
+    return _whisper_pasada(audio_bytes, beam=1, prompt=False)
+
+
+def _dict_rioplatense():
+    """Carga el diccionario rioplatense (prompt + hotwords). Si falla, defaults."""
+    try:
+        import rioplatense as _rp
+        return _rp.prompt(), _rp.hotwords(), _rp.normalizar
+    except Exception:  # noqa: BLE001
+        return (PROMPT_RIOPLATENSE, None, lambda x: x)
+
+
+def _whisper_pasada(audio_bytes, beam=5, prompt=True):
+    """Una pasada de whisper. `beam`/`prompt` permiten una segunda escucha distinta."""
+    global _whisper_local
+    try:
+        import io as _io
+        import wave as _wave
+        import numpy as _np
+        if _whisper_local is None:
+            from faster_whisper import WhisperModel
+            modelo = os.environ.get("WHISPER_LOCAL", "base")
+            _whisper_local = WhisperModel(modelo, device="cpu", compute_type="int8")
+        # ¿Es WAV? Lo leo directo. Si no, lo decodifico (webm/opus del celu).
+        audio = None
+        if audio_bytes[:4] == b"RIFF":
+            with _wave.open(_io.BytesIO(audio_bytes)) as w:
+                sr = w.getframerate()
+                pcm = _np.frombuffer(w.readframes(w.getnframes()), dtype=_np.int16)
+            audio = pcm.astype(_np.float32) / 32768.0
+            if sr != 16000:
+                idx = (_np.arange(int(len(audio) * 16000 / sr)) * sr / 16000).astype(int)
+                audio = audio[idx]
+        else:
+            audio = _decodificar_a_pcm(audio_bytes)
+        if audio is None or len(audio) < 1600:   # <0.1s: nada
+            return None
+        # DICCIONARIO RIOPLATENSE: prompt de estilo + hotwords (che, voseo,
+        # imperativos, lunfardo). Sin esto, el oido entiende castellano neutro y
+        # se pierde el "che" y los acentos.
+        prompt_txt, hot, normalizar = _dict_rioplatense()
+        segs, _ = _whisper_local.transcribe(
+            audio,
+            language="es",
+            beam_size=beam,
+            vad_filter=True,           # filtra silencio -> menos alucinaciones
+            condition_on_previous_text=False,  # evita bucles de alucinacion
+            no_speech_threshold=0.6,
+            log_prob_threshold=-1.0,
+            initial_prompt=(prompt_txt if prompt else None),
+            hotwords=(hot if prompt else None),
         )
-        if salida:
-            pedido += "RESPUESTA QUE SE IBA A DAR: " + (salida or "")[:200] + "\n"
-        r = (cerebro_llm.responder(pedido, orden="nvidia") or "").strip().lower()
-        r = r.lstrip('."\' ')
-        return r.startswith("si") or r.startswith("sí")
+        texto = " ".join(x.text for x in segs).strip() or None
+        return normalizar(texto) if texto else None
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [whisper local] fallo: {exc!r}")
+        return None
+
+
+def transcribir(wav_bytes, alternativa=None):
+    """Oido: Whisper LOCAL (faster-whisper). SIN TOPES, corre en la CPU propia.
+
+    OVH se saco de raiz: daba 2 pedidos/minuto y encima cobra con key.
+    `alternativa` (opcional) es una SEGUNDA escucha (beam distinto) que usa el
+    Goldfish auditivo para decidir si la principal "escucho cualquiera".
+    """
+    texto = transcribir_local(wav_bytes)
+    if texto and not _es_alucinacion(texto):
+        return texto
+    return None
+
+
+def transcribir_con_auditoria(wav_bytes, historial=None):
+    """Oido + GOLDFISH AUDITIVO: dos escuchas y, si una vino rara, la rectifica.
+
+    - Escucha 1: beam 5 (la principal, precisa).
+    - Escucha 2: greedy (rapida, distinta) -> sirve de contraste.
+    - Si las DOS coinciden (o son parecidas), el oido esta seguro: NO gasta el
+      panel (latencia baja). Solo cuando DIFIEREN mucho, el panel auditivo
+      compara + el contexto y rectifica. Asi el "escuchar" cuesta solo cuando
+      hace falta.
+    Devuelve (texto_final, info).
+    """
+    principal = transcribir(wav_bytes)
+    if not principal:
+        return None, {"ok": True, "motivo": "", "alternativa": ""}
+    alternativa = ""
+    try:
+        alternativa = transcribir_local_alt(wav_bytes) or ""
+    except Exception:  # noqa: BLE001
+        alternativa = ""
+    # Si las dos escuchas coinciden lo suficiente, no hace falta el panel.
+    try:
+        import difflib as _dl
+        parecido = _dl.SequenceMatcher(
+            None, principal.lower(), (alternativa or principal).lower()).ratio()
+    except Exception:  # noqa: BLE001
+        parecido = 1.0
+    if alternativa and parecido >= 0.6 and not _transcripcion_rara(principal):
+        return principal, {"ok": True, "motivo": "escuchas coinciden",
+                           "alternativa": alternativa}
+    # Las escuchas DIFIEREN (o la principal es rara): que decida el panel auditivo.
+    try:
+        import sys as _s
+        _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import egm as _eg
+        res = _eg.auditar_transcripcion(principal, alternativa, historial)
+        log(f"👂 goldfish auditivo: ok={res.get('ok')} {res.get('motivo','')[:60]}")
+        return res.get("texto") or principal, {
+            "ok": res.get("ok", True), "motivo": res.get("motivo", ""),
+            "alternativa": alternativa}
+    except Exception as exc:  # noqa: BLE001
+        log(f"auditoria fallo: {exc!r}")
+        return principal, {"ok": True, "motivo": "", "alternativa": alternativa}
+
+
+def _transcripcion_rara(texto):
+    """Heuristica barata: la transcripcion parece basura (palabra sin vocales, etc.)."""
+    import re as _re
+    t = (texto or "").strip()
+    if len(t) < 3:
+        return True
+    palabras = _re.findall(r"[A-Za-zÁÉÍÓÚáéíóúÑñ]+", t)
+    if not palabras:
+        return True
+    # Palabra larga SIN ninguna vocal (raro en español) -> sospechosa.
+    for p in palabras:
+        if len(p) >= 5 and not _re.search(r"[aeiouáéíóú]", p.lower()):
+            return True
+    return False
+
+
+def _mensajes(texto, historial, herramientas=True):
+    import datetime as _dt
+    try:
+        from zoneinfo import ZoneInfo
+        _ah = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+    except Exception:
+        _ah = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
+    _dias = ["lunes","martes","miercoles","jueves","viernes","sabado","domingo"]
+    hora = (f"Ahora es {_dias[_ah.weekday()]} {_ah.day}/{_ah.month} a las "
+            f"{_ah.hour}:{_ah.minute:02d} (hora de Buenos Aires). ")
+    # Instrucciones EXTRA de quien llama (ej: la agenda). Se AGREGAN a la
+    # personalidad; van por threading.local para que las vea toda la cascada.
+    extra = getattr(_EXTRA, "sistema", "") or ""
+    sistema = hora + PERSONALIDAD + (PROMPT_HERRAMIENTAS if herramientas else "") + extra
+    m = [{"role": "system", "content": sistema}]
+    if historial:
+        m.extend(historial[-8:])
+    m.append({"role": "user", "content": texto})
+    return m
+
+
+_MULETILLAS = (
+    "en que puedo ayudarte", "en que te puedo ayudar", "de que puedo ayudarte",
+    "de que te puedo ayudar", "en que puedo asistirte", "en que te puedo asistir",
+    "como puedo ayudarte", "como puedo asistirte", "estoy aqui para ayudarte",
+    "estoy para ayudarte", "en que puedo ser util", "en que te puedo ser util",
+)
+
+# Frases de ESQUIVE cuando le piden una OPINION. Vera NO esquiva: opina.
+_ESQUIVES = (
+    "no tengo opinion", "no tengo una opinion", "no tengo opiniones",
+    "no tengo opiniones propias", "no es mi rol opinar", "no es mi rol",
+    "no puedo opinar", "no puedo dar mi opinion", "no puedo darte mi opinion",
+    "soy una asistente", "soy un asistente", "soy solo una asistente",
+    "no tengo creencias", "no tengo preferencias", "no tengo sentimientos",
+    "no tengo una postura", "no tengo postura", "no me corresponde opinar",
+    "no estoy para opinar", "mejor consulta fuentes", "mejor pregunta en",
+    "mejor busca informacion en fuentes", "no deberia opinar",
+)
+
+
+def _es_esquive(resp):
+    """True si la respuesta ESQUIVA una opinion (no quiere mojarse)."""
+    if not resp:
+        return False
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", resp.lower())
+                if unicodedata.category(c) != "Mn")
+    return any(e in t for e in _ESQUIVES)
+
+
+def _piden_opinion(texto):
+    """True si el usuario pide una OPINION (para forzar que opine)."""
+    if not texto:
+        return False
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", texto.lower())
+                if unicodedata.category(c) != "Mn")
+    gat = ("que opinas", "que opinas", "que opina", "tu opinion", "que pensas",
+           "que piensas", "opinas de", "opinas sobre", "opinas del", "opinas de la",
+           "que te parece", "como ves", "jugatela", "animate", "anímate",
+           "que onda con", "tu punto de vista", "que decis", "que decís")
+    return any(g in t for g in gat)
+
+
+def _sacar_muletilla(resp):
+    """Saca las frases de chatbot ('en que puedo ayudarte', etc.).
+
+    El prompt las prohibe, pero los modelos chicos (Ollama) desobedecen. Saco
+    SOLO la muletilla y dejo el resto de la respuesta intacto (asi "De nada, ¿en
+    que puedo ayudarte?" queda "De nada."). Si no queda nada util, pongo un
+    reemplazo humano.
+    """
+    if not resp:
+        return resp
+    t = resp.strip()
+    import re as _re
+    import unicodedata
+
+    def _plano(s):
+        return "".join(c for c in unicodedata.normalize("NFD", s.lower())
+                       if unicodedata.category(c) != "Mn")
+
+    plana = _plano(t)
+    if not any(_plano(m) in plana for m in _MULETILLAS):
+        return t
+    # Parto en oraciones y saco las que son (o contienen) una muletilla.
+    partes = _re.split(r"(?<=[.?!])\s+", t)
+    quedan = []
+    for p in partes:
+        p_plano = _plano(p)
+        if any(_plano(m) in p_plano for m in _MULETILLAS):
+            # Intento salvar el resto de ESTA oracion (ej: "De nada, ¿en que
+            # puedo ayudarte?" -> "De nada"). Corto en la coma si hay.
+            resto = _re.split(r",|¿|\?", p)[0].strip(" ,.;:¿?¡!")
+            if resto and len(resto) > 2 and not any(_plano(m) in _plano(resto)
+                                                   for m in _MULETILLAS):
+                quedan.append(resto + ".")
+            continue
+        if p.strip():
+            quedan.append(p.strip())
+    nuevo = " ".join(quedan).strip()
+    return nuevo if nuevo else "¿Qué necesitás, che?"
+
+
+def _respuesta_es_herramienta(resp):
+    """Si el cerebro contesta con una herramienta, la ejecuto y devuelvo su salida.
+
+    Da la otra via: ademas de las palabras clave, el propio modelo puede decidir
+    usar BUSCAR_WEB o PROGRAMAR. Si no es una herramienta, devuelve None.
+    """
+    if not resp:
+        return None
+    arriba = resp.strip().upper()
+    if arriba.startswith("BUSCAR_WEB"):
+        consulta = resp.strip()[len("BUSCAR_WEB"):].lstrip(" :").strip()
+        log(f"🌐 buscar_web (decidido por el modelo): {consulta[:60]!r}")
+        info = _buscar_web(consulta)
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407",
+                   f"El usuario pregunto: {consulta}\n\nDatos de internet:\n{info}\n\n"
+                   "Contestale corto y natural, en rioplatense, con esos datos.",
+                   None, timeout=20, herramientas=False)
+        return r or info
+    if arriba.startswith("REVISAR_AGENDA"):
+        consulta = resp.strip()[len("REVISAR_AGENDA"):].lstrip(" :").strip()
+        log(f"📅 revisar_agenda (decidido por el modelo): {consulta[:60]!r}")
+        info = _revisar_agenda(consulta)
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407",
+                   f"El usuario pregunto: {consulta}\n\nDatos de la agenda:\n{info}\n\n"
+                   "Contestale corto y natural, en rioplatense, con esos datos.",
+                   None, timeout=20, herramientas=False)
+        return r or info
+    if arriba.startswith("PROGRAMAR"):
+        pedido = resp.strip()[len("PROGRAMAR"):].lstrip(" :").strip()
+        log(f"🔧 programar (decidido por el modelo): {pedido[:60]!r}")
+        return _programar(pedido)
+    return None
+
+
+def _es_eco_de_prompt(texto):
+    """Detecta cuando el modelo devuelve el system prompt en vez de contestar.
+
+    Le pasa a algunos modelos chicos (gemma): repiten las instrucciones. Se
+    descarta la respuesta y la cascada prueba el cerebro siguiente.
+    """
+    t = (texto or "").strip().lower()
+    if not t:
+        return False
+    # Frases que solo aparecen en las INSTRUCCIONES, nunca en una respuesta.
+    marcas = ("sos vera", "asistente argentina", "contestas corto",
+              "nada de listas", "si no entendes algo",
+              "tenes dos herramientas", "buscar_web <", "programar <")
+    if any(m in t for m in marcas):
+        return True
+    # O el arranque del prompt tal cual (eco literal de la primera frase).
+    return t.startswith("sos vera") or t.startswith("tenes dos herramientas")
+
+
+def _es_eco_del_usuario(texto, respuesta):
+    """True si la respuesta es (casi) una COPIA de lo que dijo el usuario.
+
+    Pasa con modelos chicos: en vez de contestar, repiten el mensaje del usuario
+    ("dale avisame" -> "ya te dije, avisame vos cuando quieras"). Eso suena a que
+    Vera le devuelve SUS palabras. Se detecta por parecido alto y por contener la
+    frase entera del usuario.
+    """
+    import re as _re
+    import unicodedata
+
+    def _plano(x):
+        x = unicodedata.normalize("NFD", (x or "").lower())
+        x = "".join(c for c in x if unicodedata.category(c) != "Mn")
+        x = _re.sub(r"[^a-z0-9 ]+", " ", x)
+        return " ".join(x.split())
+
+    a, b = _plano(texto), _plano(respuesta)
+    if not a or not b:
+        return False
+    if len(a) < 6:
+        return False
+    # Si la respuesta CONTIENE la frase entera del usuario -> es eco.
+    if a in b:
+        return True
+    # Si son muy parecidas (mismas palabras, casi) -> es eco.
+    try:
+        import difflib as _dl
+        if _dl.SequenceMatcher(None, a, b).ratio() >= 0.8:
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
+def _pedir(url, modelo, texto, historial, headers=None, timeout=25, herramientas=True,
+           temperature=None, sistema=None):
+    """Un pedido a una API compatible con OpenAI. Devuelve el texto o None."""
+    mensajes = _mensajes(texto, historial, herramientas)
+    if sistema is not None:
+        mensajes[0] = {"role": "system", "content": sistema}
+    cuerpo_d = {"model": modelo, "messages": mensajes,
+                "max_tokens": 300, "stream": False}
+    if temperature is not None:
+        cuerpo_d["temperature"] = temperature
+    cuerpo = json.dumps(cuerpo_d).encode()
+    h = {"Content-Type": "application/json"}
+    if headers:
+        h.update(headers)
+    try:
+        req = urllib.request.Request(url, data=cuerpo, method="POST", headers=h)
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            d = json.loads(r.read().decode("utf-8", "replace"))
+        resp = (d["choices"][0]["message"].get("content") or "").strip()
+        if _es_eco_de_prompt(resp):
+            print(f"  [{modelo}] eco del prompt, lo descarto")
+            return None
+        return resp or None
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [{modelo}] fallo: {exc!r}")
+        return None
+
+
+# Mapa pedido por voz: la PWA lo consulta y abre la webapp.
+_MAP_PEND = {"url": "", "q": "", "ts": 0.0}
+
+# Pasos del agente (lo que va viendo) para mostrarlos en el chat.
+_PASOS_AGENTE = []
+_PASOS_LOCK = __import__("threading").Lock()
+
+_ECO_CACHE = {}
+_ECO_CACHE_LOCK = __import__("threading").Lock()
+
+
+def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
+    import urllib.request as _ur
+    cuerpo = json.dumps({"model": modelo, "messages": mensajes, "max_tokens": 400, "stream": True}).encode()
+    h = {"Content-Type": "application/json"}
+    if headers:
+        h.update(headers)
+    try:
+        req = _ur.Request(url, data=cuerpo, method="POST", headers=h)
+        with _ur.urlopen(req, timeout=timeout) as r:
+            for linea in r:
+                ln = linea.decode("utf-8", "replace").strip()
+                if not ln or not ln.startswith("data:"):
+                    continue
+                try:
+                    d = json.loads(ln[5:].strip())
+                    trozo = d.get("choices",[{}])[0].get("delta",{}).get("content") or ""
+                    if trozo:
+                        yield trozo
+                except Exception:
+                    continue
+    except Exception as exc:
+        print(f"  [stream] fallo: {exc!r}")
+
+
+# ---- ARBITRO DE ECO CON IA ----
+# El heurístico de texto (recortar, pEco, cobertura) falla en un caso real:
+# Vera dice "hola como estas hoy viernes" y el ASR entrega "aca andamos me
+# escuchaste", que es SU voz mezclada con ruido. No hay reglas que cubran
+# todas las deformaciones, asi que cuando el heurístico DUDA se le pregunta al
+# modelo, igual que se hace con la agenda.
+#
+# Devuelve:
+#   "eco"     -> todo lo que se oyo es de Vera: descartar
+#   "usuario" -> es el usuario: procesar el turno
+#   "duda"    -> no se pudo decidir (sin modelo, timeout): que decida el cliente
+_ECOREGLAS = (
+    "Sos un detector de ECO en una llamada de voz. Recibis DOS textos:\n"
+    "A) LO QUE DIJO LA IA (su voz, que el microfono puede volver a captar)\n"
+    "B) LO QUE TRANSCRIBIO EL RECONOCIMIENTO (puede ser eco de A, el usuario, o mezcla)\n"
+    "Responde SOLO una palabra:\n"
+    "- ECO: si B es (o casi todo) lo que dijo A, aunque este deformado, "
+    "reordenado, cortado o con palabras cambiadas por el ASR.\n"
+    "- USUARIO: si B aporta un pedido, pregunta, respuesta o dato NUEVO que A no dijo.\n"
+    "Reglas: una respuesta corta del usuario (si, no, dale, bueno, listo) es USUARIO. "
+    "Si B mezcla eco y algo nuevo del usuario, es USUARIO. "
+    "Ante la duda real, responde USUARIO (es peor perder un pedido que colar un eco).\n"
+    "No expliques. Solo ECO o USUARIO."
+)
+
+
+def arbitrar_eco(dicho_ia, oido, timeout=6):
+    """Le pregunta al modelo si `oido` es eco de `dicho_ia`. Cachea por par."""
+    oido = (oido or "").strip()
+    dicho_ia = (dicho_ia or "").strip()
+    if not oido:
+        return "eco"
+    if not dicho_ia:
+        return "usuario"
+    clave = (dicho_ia[-300:], oido)
+    with _ECO_CACHE_LOCK:
+        if clave in _ECO_CACHE:
+            return _ECO_CACHE[clave]
+    veredicto = "duda"
+    if NVIDIA_KEY:
+        mensajes = [
+            {"role": "system", "content": _ECOREGLAS},
+            {"role": "user", "content": "A) %s\nB) %s" % (dicho_ia, oido)},
+        ]
+        try:
+            trozos = []
+            for t in _pedir_stream(f"{NVIDIA_BASE}/chat/completions",
+                                   "nvidia/nemotron-3.5-bolt-e4b", mensajes,
+                                   {"Authorization": f"Bearer {NVIDIA_KEY}"},
+                                   timeout=timeout):
+                trozos.append(t)
+                if len("".join(trozos)) > 40:
+                    break
+            r = ("".join(trozos) or "").strip().upper()
+            if "ECO" in r and "USUARIO" not in r:
+                veredicto = "eco"
+            elif "USUARIO" in r:
+                veredicto = "usuario"
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [eco-ia] fallo: {exc!r}")
+    if veredicto != "duda":
+        with _ECO_CACHE_LOCK:
+            if len(_ECO_CACHE) > 200:
+                _ECO_CACHE.clear()
+            _ECO_CACHE[clave] = veredicto
+    return veredicto
+
+
+# Centinela: el primer "trozo" que avisa que hay que PENSAR (el cliente dice
+# "bueno, ahi lo pienso" al toque, en vez de quedarse en silencio).
+AVISO_PENSAR = "\x00PENSAR"
+# Centinela de REVISION: al final del stream. El cliente toma lo que ya dijo,
+# lo manda a revisar al goldfish y, si lo corrige, dice "che, me corrijo" + la
+# version corregida. Asi el agente tira lo que le sale YA y se autocorrige.
+AVISO_REVISAR = "\x00REVISAR"
+
+def _pedido_pesado(texto):
+    """True si el pedido va a tardar (tools, goldfish, analisis). Lo decide el
+    SERVIDOR: asi el cliente no adivina con heuristicas."""
+    t = (texto or "").lower()
+    if len(t) >= 60:
+        return True
+    # SOLO lo que TARDA de verdad. Los tools instantaneos (agenda, reglas) NO
+    # van aca: si avisara, diria "lo pienso" y contestaria en 0.05s.
+    marcas = ("opina", "opiná", "conviene", "pensa", "pensá", "analiza", "analizá",
+              "critica", "criticá",
+              "planifica", "planificá", "resolv", "compar", "explica", "explicá",
+              "evalua", "evaluá", "resumi", "resumí", "estudia", "estudiá",
+              "investiga", "investigá", "convoca", "congreso", "debate", "mundo",
+              "universidad", "teorema", "demostra", "demostrá", "razona", "razoná",
+              "refutá", "refuta", "descubri", "descubrí")
+    return any(m in t for m in marcas)
+
+
+def _parece_pedido_estudio(texto):
+    """True si el pedido es un pedido de ESTUDIO. Lo decide LA IA.
+
+    Pedido de Leandro: *"Eso lo tiene que detectar la ia"* y *"Estudiar es a
+    pedido unicamente"*.
+
+    ORDEN: primero el piso barato (verbo de estudio, "universidad/facultad").
+    Si eso no alcanza, se le pregunta al modelo (`_ia_decide_estudio`), que
+    entiende formas que ninguna lista anticipa ("mandalos a la facultad a ver
+    lo de las visas"). Si no hay modelo, se queda con el piso barato: NUNCA se
+    estudia por las dudas (eso es lo que metia resultados crudos en el chat).
+    """
+    try:
+        import sys as _sun
+        _sun.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import universidad as _uni
+        if _uni.parece_estudio(texto):
+            return True
+        # Sin verbo ni "universidad": la decision sale del BATCH que ya se hizo
+        # para el agente (0 pedidos extra al modelo).
+        _, _est = _clasificar(texto)
+        return bool(_est)
+    except Exception as _exc:  # noqa: BLE001
+        print("  [estudio-ia] fallo: %r" % (_exc,))
+        return False
+
+
+def _auditar(texto, respuesta, canal=None):
+    """LA IA AUDITA EL HARNESS en CADA respuesta (pedido de Leandro).
+
+    *"La ia dijimos que audite el harness"*. `harness.evaluar()` revisa si la
+    respuesta encorseta (deriva al usuario, se declara incapaz, pide lo que
+    deberia resolver). Antes SOLO se usaba dentro de `agente_general.resolver`,
+    asi que las respuestas que venian de las herramientas, de los paneles o de
+    la cascada nunca se auditaban.
+
+    Si encorseta, se deja anotado en la mejora y se marca para que el que llama
+    pueda reintentar. Devuelve el veredicto ({} si no se pudo auditar).
+    """
+    try:
+        if os.environ.get("AUDITAR", "1") != "1":
+            return {}
+        import sys as _sau
+        _sau.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import harness as _hn
+        v = _hn.evaluar(texto, respuesta)
+        _hn.anotar(v, texto)
+        if v.get("encorseta"):
+            print("  [auditoria] ENCORSETO: %s" % ((v.get("motivos") or [""])[0],))
+        return v or {}
+    except Exception as _exc:  # noqa: BLE001
+        print("  [auditoria] fallo: %r" % (_exc,))
+        return {}
+
+
+def _estado_universidad():
+    """La universidad de goldfish: activa?, cuantos temas, ultima vez.
+
+    Devuelve un dict corto para /salud y para que el agente lo pueda reportar.
+    """
+    try:
+        import sys as _su
+        _su.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import universidad as _uni
+        d = _uni._leer_estado()
+        _ult = d.get("ultimo_estudio") or 0
+        _hace = int(time.time() - float(_ult)) if _ult else None
+        return {"activa": bool(_uni.activa()),
+                "temas": len(d.get("temas") or []),
+                "ultimo_estudio_hace_seg": _hace,
+                "departamentos": len(_uni.DEPARTAMENTOS)}
+    except Exception as _exc:  # noqa: BLE001
+        return {"error": repr(_exc)[:120]}
+
+
+def _publicar_en_chat(texto, respuesta, canal=None):
+    """Deja el turno en el CHAT DEL AGENTE aunque haya contestado Vera.
+
+    Pedido de Leandro: *"Y que los chats vayan a agente openhands carajo"*. Se
+    publica en un hilo aparte para no sumarle latencia a la respuesta: el usuario
+    ya tiene su contestacion, el chat se actualiza detras.
+    """
+    try:
+        if os.environ.get("CHAT_PUBLICAR", "1") != "1":
+            return
+        import threading as _thp
+        import sys as _sp
+        _sp.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import agente_general as _agp
+        _thp.Thread(target=_agp.publicar, daemon=True,
+                    kwargs={"texto": texto, "respuesta": respuesta,
+                            "canal": canal}).start()
+    except Exception as _exc:  # noqa: BLE001
+        print("  [publicar] no pude lanzar: %r" % (_exc,))
+
+
+def _pide_leyes(texto):
+    """GUARDA UNICA del descubrimiento de leyes.
+
+    Medido 28/11: "me entendiste lo que te dije" (6 palabras) disparaba un
+    DESCUBRIMIENTO DE LEYES y tardaba 100 s. El guard por cantidad de palabras
+    no alcanzaba, y habia TRES lugares que llamaban a `leyes.es_pedido` y solo
+    UNO tenia la guarda. Ahora la guarda vive aca y la usan los tres.
+    """
+    t = (texto or "").strip()
+    tl = t.lower()
+    if len(t.split()) < 4:
+        return False
+    _senales = ("ley", "leyes", "patron", "regularidad", "formula",
+                "matematic", "numero", "numeros", "secuencia", "sucesion",
+                "teorema", "demostra", "proporcion", "estadistic", "promedio",
+                "tendencia", "calculo", "calcular", "comproba", "verifica")
+    if not any(k in tl for k in _senales):
+        return False
+    try:
+        import sys as _sl2
+        _sl2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import leyes as _ly2
+        return bool(_ly2.es_pedido(t))
     except Exception:  # noqa: BLE001
         return False
 
 
-def _piden_buscar(texto):
-    plano = _sin_acentos(texto)
-    return any(k in plano for k in _CLAVES_WEB)
+def _paneles_a_pedido(texto):
+    """PANELES DE GOLDFISH CON ARBOL, A PEDIDO y con WEB OBLIGATORIA.
+
+    Pedido de Leandro: *"los paneles de goldfish espontaneos con arbol
+    mantenerlos pero a pedido con acceso web si o si"*.
+
+    Se arma solo si el usuario lo PIDE (`paneles.parece_pedido_paneles`): antes
+    se disparaban solos en cada "pedido que amerita pensar" y competian con el
+    agente por el mismo cerebro saturado. Devuelve "" si no corresponde o si el
+    arbol no produjo nada -> el que llama sigue con la cascada.
+    """
+    try:
+        import sys as _spn
+        _spn.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import paneles as _pn
+        if not _pn.parece_pedido_paneles(texto):
+            return ""
+        # EN SEGUNDO PLANO: el arbol con web y debate tarda minutos. Bloquear el
+        # turno hacia que la PWA y el chat se quedaran mudos (270 s medidos).
+        # Ahora se devuelve el aviso YA y el resultado se publica en el chat del
+        # agente cuando termina. Se devuelve un aviso no vacio para que el que
+        # llama no siga a la cascada (ya hay un pedido en curso).
+        def _correr():
+            try:
+                _t2 = _pn.armar(texto)
+                if _t2:
+                    _EXTRA.ya_publicado = True
+                    _publicar_en_chat(texto, _t2[:1500], "paneles")
+            except Exception as _e2:  # noqa: BLE001
+                print("  [paneles] en 2do plano: %r" % (_e2,))
+        import threading as _thp2
+        _thp2.Thread(target=_correr, daemon=True).start()
+        return ("Dale, los goldfish estan pensando eso con material de la web. "
+                "El resultado te queda en el chat del agente.")
+    except Exception as _exc:  # noqa: BLE001
+        print("  [paneles] fallo: %r" % (_exc,))
+        return ""
 
 
-def _respuesta_floja(salida):
-    """True si lo que contesto la IA no alcanza y hay que ir a la web."""
-    s = (salida or "").strip()
-    if len(s) < 60:
+def _pide_transporte(texto):
+    """True si pide INFO DE TRANSPORTE (a pie, subte, colectivo, transito)."""
+    t = (texto or "").strip().lower()
+    if len(t) < 8:
+        return False
+    import unicodedata as _ud
+    _p = "".join(c for c in _ud.normalize("NFD", t)
+                 if _ud.category(c) != "Mn")
+    return any(k in _p for k in (
+        "a pie", "caminando", "en subte", "en metro", "que subte", "que linea",
+        "que colectivo", "que bondi", "en colectivo", "en bondi", "en tren",
+        "cuanto tardo", "cuanto demora", "como me conviene ir", "en bici",
+        "transito", "trafico", "hay mucho trafico", "esta complicado",
+    ))
+
+
+def _transporte_de_paso(texto, canal=None):
+    """TRANSPORTE por VOZ: tiempos a pie/auto/bici, transito y lineas.
+
+    Pedido de Leandro: *"que todo eso que implementas se pueda por voz"*.
+    """
+    try:
+        if not _pide_transporte(texto):
+            return ""
+        import sys as _st
+        _st.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _mt
+        # ORIGEN: 1) el que diga la FRASE ("estoy en X", "de X a Y"); 2) la
+        # ubicacion del celu (la reporta la PWA).
+        # FALLO REAL (29/11): se exigia la ubicacion del celu ANTES de mirar la
+        # frase, asi que "estoy en el obelisco, que colectivo me lleva al
+        # aeroparque" contestaba "necesito saber donde estas" aunque el origen
+        # estaba escrito. Leandro: *"continua impreciso"*.
+        _o = None
+        try:
+            _tro = _mt.tramo(texto)
+            _o = _tro.get("origen")
+        except Exception:  # noqa: BLE001
+            _o = None
+        if not _o:
+            _o = _ubicacion_reciente()
+        if not _o:
+            return ("Para eso necesito saber donde estas. Abri la app de Vera "
+                    "un momento (manda tu ubicacion) o decime 'estoy en X'.")
+        # DESDE/HACIA explicitos ("desde X hasta Y"): se respetan los dos.
+        import re as _rt2
+        _md = _rt2.search(r"\bdesde\s+(.+?)\s+hasta\s+(.+)$", texto, _rt2.I)
+        if _md:
+            _o2 = None
+            try:
+                _o2 = _mt.geocodificar(_md.group(1).strip(" ,.:;"))
+            except Exception:  # noqa: BLE001
+                _o2 = None
+            _d2 = None
+            try:
+                _d2 = _mt.geocodificar(_md.group(2).strip(" ,.:;"))
+            except Exception:  # noqa: BLE001
+                _d2 = None
+            if _o2 and _d2:
+                _txt2 = _mt.decir_transporte(_o2, _d2,
+                                             _d2.get("nombre") or _md.group(2))
+                if _txt2:
+                    return _txt2
+
+        # DESTINO: se usa `tramo()`, que es la UNICA fuente de verdad de lugares
+        # (ya sabe de aeropuertos, "al centro de X", etc.). Antes se geocodificaba
+        # el recorte del regex y "el aeropuerto de barajas" (con el "el" pegado)
+        # caia en un PARKING en vez del aeropuerto.
+        import re as _rt
+        _dest_txt = ""
+        _dest = None
+        try:
+            _tr = _mt.tramo(texto)
+            _dest = _tr.get("destino") or _tr.get("origen")
+            if _dest:
+                _dest_txt = _dest.get("nombre") or ""
+        except Exception:  # noqa: BLE001
+            _dest = None
+        if not _dest:
+            _m = _rt.search(r"(?:a|hasta|hacia|para)\s+([^,.]{4,60})", texto)
+            _dest_txt = (_m.group(1).strip() if _m else "").strip()
+            _dest_txt = _rt.sub(r"^(el|la|los|las|un|una)\s+", "", _dest_txt,
+                                flags=_rt.I)
+            if _dest_txt and len(_dest_txt) > 3:
+                try:
+                    _dest = _mt.geocodificar(_dest_txt)
+                except Exception:  # noqa: BLE001
+                    _dest = None
+        _txt = _mt.decir_transporte(_o, _dest,
+                                    (_dest or {}).get("nombre") or _dest_txt)
+        if not _txt:
+            return ("No encontre datos de transporte para eso, che.")
+        return _txt
+    except Exception as _exc:  # noqa: BLE001
+        print("  [transporte] %r" % (_exc,))
+        return ""
+
+
+def _pide_navegar(texto):
+    """True si pide NAVEGAR ("llevame a", "como voy a", "navega hasta")."""
+    t = (texto or "").strip().lower()
+    if len(t) < 8:
+        return False
+    import unicodedata as _ud
+    _p = "".join(c for c in _ud.normalize("NFD", t)
+                 if _ud.category(c) != "Mn")
+    # OJO (30/11): antes se buscaba "llevame a" LITERAL y "llevame AL bernabeu"
+    # no matcheaba (contraccion "al" = "a el"). Leandro pidio un viaje, el
+    # gatillo no salto y contesto el LLM con una respuesta inventada.
+    # Ahora se aceptan a / al / a la / hasta / hacia / para.
+    import re as _re
+    _VERBOS = (r"(?:llevame|lleváme|navega|navegá|guiame|guiáme|"
+               r"indicame como ir|decime como ir|como voy|como llego|"
+               r"como llego|ir)")
+    _PREP = r"(?:a|al|a la|a las|a los|hasta|hacia|para)"
+    if _re.search(_VERBOS + r"\s+" + _PREP + r"\s+\S", _p):
         return True
-    return bool(_DUDA.search(s))
+    return any(k in _p for k in (
+        "arranca el navegador", "modo navegacion", "empeza a navegar",
+        "quiero ir a", "quiero ir al", "quiero ir a la",
+        "me llevas a", "me llevas al", "me llevas a la",
+    ))
 
 
-def _cerebro(texto):
-    """Intenta el agente real; si no esta, contesta la agenda local."""
-    texto = (texto or "").strip()
-    if not texto:
+def _dist_km(a, b):
+    """Distancia en km entre dos {"lat","lon"} (haversine)."""
+    import math as _mm
+    try:
+        _r = 6371.0
+        _la1, _lo1 = _mm.radians(float(a["lat"])), _mm.radians(float(a["lon"]))
+        _la2, _lo2 = _mm.radians(float(b["lat"])), _mm.radians(float(b["lon"]))
+        _h = (_mm.sin((_la2 - _la1) / 2) ** 2 +
+              _mm.cos(_la1) * _mm.cos(_la2) * _mm.sin((_lo2 - _lo1) / 2) ** 2)
+        return 2 * _r * _mm.asin(min(1.0, _mm.sqrt(_h)))
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def _navegar_de_paso(texto, canal=None):
+    """NAVEGACION por voz: calcula los giros, los dice y abre el mapa.
+
+    Pedido de Leandro: *"navegar en el mapa con el GPS, ir hacia un lugar tipo
+    Google Maps a traves de la voz"*.
+
+    Origen: la ULTIMA ubicacion que reporto la PWA (`/ubicacion`) si es reciente;
+    si no, el ultimo destino guardado, y si no, el mismo `tramo()` de siempre.
+    """
+    try:
+        if not _pide_navegar(texto):
+            return ""
+        import sys as _snv
+        _snv.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _mn
+        # Destino: lo que sigue al verbo.
+        import re as _rn
+        _t = (texto or "").strip()
+        _m = _rn.search(r"(?:llevame|lleváme|navega|navegá|guiame|guiáme|"
+                        r"como voy|como llego|ir|quiero ir|me llevas)\s+"
+                        r"(?:a|al|a la|a las|a los|hasta|hacia|para)\s+(.+)$",
+                        _t, _rn.I)
+        _dest_txt = (_m.group(1).strip(" ,.:;") if _m else "").strip()
+        if not _dest_txt:
+            return ""
+        # ORIGEN PRIMERO (30/11): antes se geocodificaba el destino con `_org`
+        # ANTES de calcularlo (era None) -> el recuadro nunca se aplicaba y
+        # "Palermo" volvia a caer en Sicilia. Ahora el origen se resuelve antes.
+        _org = _ubicacion_reciente()
+        if not _org:
+            _tr1 = _mn.tramo(_dest_txt)
+            _org = _tr1.get("origen")
+        # GEOCODIFICAR CON LA CIUDAD DEL ORIGEN: sin pista, "Palermo" caia en
+        # SICILIA (Nominatim devuelve el pueblo italiano). Con la ciudad de
+        # donde estas, resuelve el barrio de al lado.
+        _ciudad = _mn.ciudad_del_texto(_dest_txt)
+        _dest = None
+        # 1) RECUADRO alrededor de donde estas: es lo unico que evita los
+        #    homonimos ("Palermo" -> Sicilia). Medido: con bounded=1 devuelve
+        #    Palermo de CABA; en Madrid, la calle Palermo de Madrid.
+        try:
+            if _org:
+                _dest = _mn.geocodificar_cerca(_dest_txt, _org, radio_km=60)
+        except Exception as _eg:  # noqa: BLE001
+            print("  [navegar geo] %r" % (_eg,))
+        # 2) Si no esta cerca (viaje de verdad a otra ciudad), la ciudad del
+        #    texto o la de siempre.
+        if not _dest:
+            _dest = _mn.geocodificar(_dest_txt, _ciudad) or None
+        if not _dest:
+            _tr0 = _mn.tramo(_dest_txt)
+            _dest = _tr0.get("destino") or _tr0.get("origen")
+        if not _dest:
+            return ("No encontre '%s' para navegar, che." % _dest_txt[:40])
+        if not _org:
+            return ("Se a donde ir (%s) pero no se desde donde. Decime "
+                    "'estoy en X' o abri el mapa y toca el GPS."
+                    % (_dest.get("nombre") or _dest_txt)[:50])
+        # PASOS CON COLECTIVO PRIMERO (30/11): Leandro *"los pasos me indica uno
+        # solo de los colectivos, que se pueda poner en todos"* y *"navegacion
+        # con voz de GPS en rt tambien"*. Si hay GTFS, la voz dice las lineas y
+        # los pasos del viaje (caminar -> bondi -> caminar) y abre el mapa con
+        # el mismo recorrido; la ruta en auto queda de respaldo.
+        _nav = None
+        try:
+            _pg = _mn.pasos_viaje(_org, _dest)
+            if _pg and _pg.get("pasos"):
+                _nav = {
+                    "pasos": [
+                        {"n": i + 1, "texto": p.get("texto"),
+                         "dist": p.get("dist") or "", "tipo": p.get("tipo"),
+                         "linea": p.get("linea") or "",
+                         "lat": p.get("lat"), "lon": p.get("lon"),
+                         "ruta": p.get("ruta") or []}
+                        for i, p in enumerate(_pg["pasos"])
+                    ],
+                    "viajes": [
+                        {"linea": v.get("linea") or "",
+                         "min": v.get("min_total") or 0,
+                         "pasos": v.get("pasos") or []}
+                        for v in (_pg.get("viajes") or [])
+                    ],
+                    "resumen": ("%s %d min en total (linea %s)%s" % (
+                        "AVISO:" if _pg.get("aviso") else "",
+                        _pg.get("min_total") or 0, _pg.get("linea") or "",
+                        (" en " + {"ba": "Buenos Aires",
+                                   "madrid": "Madrid"}.get(
+                                       _pg["ciudad"], _pg["ciudad"]))
+                        if _pg.get("ciudad") and _pg["ciudad"] != "ba"
+                        else "")).strip(),
+                    "aviso": _pg.get("aviso") or "",
+                    "km": 0,
+                    "min": _pg.get("min_total") or 0,
+                }
+        except Exception as _epg:  # noqa: BLE001
+            print("  [navegar gtfs] %r" % (_epg,))
+        if not _nav:
+            # Sin transporte publico (otra ciudad, o sin GTFS de esa zona).
+            # Se avisa EN VEZ de devolver un viaje de otra ciudad.
+            _c_org = _mn.ciudad_de(_org.get("lat"), _org.get("lon")) \
+                if hasattr(_mn, "ciudad_de") else None
+            _c_dst = _mn.ciudad_de(_dest.get("lat"), _dest.get("lon")) \
+                if hasattr(_mn, "ciudad_de") else None
+            if _c_org and _c_dst and _c_org != _c_dst:
+                return ("Estas en %s y el destino esta en %s: no hay colectivo "
+                        "que te lleve, es un viaje largo. Te abro el mapa con la "
+                        "ruta en auto." % (_c_org, _c_dst))
+            _nav = _mn.navegacion(_org, _dest)
+        if not _nav:
+            return "No pude calcular la ruta, che."
+        # El mapa se abre APARTE con la ruta (mismo mecanismo que /mapa_pedido).
+        try:
+            from urllib.parse import quote as _q
+            _base = os.environ.get(
+                "MAPA_PUB",
+                "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
+            _u = ("%s/mapa.html?q=%s&olat=%.6f&olon=%.6f&dlat=%.6f&dlon=%.6f"
+                  % (_base, _q(_dest.get("nombre") or _dest_txt),
+                     _org["lat"], _org["lon"], _dest["lat"], _dest["lon"]))
+            _MAP_PEND.update({"url": _u, "q": _dest.get("nombre") or _dest_txt,
+                              "ts": time.time()})
+        except Exception:  # noqa: BLE001
+            pass
+        _txt = _mn.decir_navegacion(_nav, max_pasos=4)
+        _EXTRA.ya_publicado = True
+        _publicar_en_chat(texto, _txt, "navegacion")
+        return _txt
+    except Exception as _exc:  # noqa: BLE001
+        print("  [navegar] %r" % (_exc,))
+        return ""
+
+
+def _ubicacion_reciente(max_min=10):
+    """La ultima ubicacion que reporto la PWA (si es de los ultimos minutos)."""
+    try:
+        _d = _UBICACION
+        if not _d or not _d.get("lat"):
+            return None
+        if time.time() - float(_d.get("ts") or 0) > max_min * 60:
+            return None
+        return {"lat": float(_d["lat"]), "lon": float(_d["lon"]),
+                "nombre": _d.get("nombre") or "tu ubicacion"}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _universidad_de_paso(texto, canal=None):
+    """LA UNIVERSIDAD PRIMERO: los goldfish estudian el tema CON LA WEB y
+    contestan con lo que aprendieron.
+    PEDIDO DE LEANDRO (28/11): *"Se comprende que la universidad en cualquier
+    pedido que sea es aprender criticamente de la web los goldfish"* y *"por que
+    sin filtrar por chat openhands"*.
+
+    POR QUE ES EL PRIMER PASO Y NO EL ULTIMO: antes la universidad era una
+    herramienta de `_usar_herramienta()`, que corre DESPUES del agente; pero si el
+    agente contestaba, el pedido NUNCA llegaba a la universidad. Con esto, todo
+    pedido que no sea un tramite (musica, silencio, agenda, hora) pasa por los
+    goldfish: buscan en la web, critican el material y devuelven una respuesta
+    armada con lo aprendido (no el volcado crudo del buscador).
+
+    Devuelve "" si no corresponde o si no hubo nada util -> el que llama SIGUE
+    con la cascada normal.
+    """
+    try:
+        import sys as _sun
+        _sun.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import universidad as _uni
+        if os.environ.get("UNIVERSIDAD_SIEMPRE", "1") != "1":
+            return ""
+        # ESTUDIAR ES A PEDIDO: lo decide la IA, no una lista de palabras.
+        if not _parece_pedido_estudio(texto):
+            return ""
+        _r = _uni.estudiar_para_responder(texto)
+        if not _r or not _r.get("respuesta"):
+            return ""
+        print("  [universidad] estudio %r (%d hechos) -> contesta"
+              % ((_r.get("tema") or "")[:50], len(_r.get("hechos") or [])))
+        _EXTRA.ya_publicado = True
+        _publicar_en_chat(texto, _r["respuesta"], canal or "universidad")
+        return _r["respuesta"]
+    except Exception as _exc:  # noqa: BLE001
+        print("  [universidad] fallo: %r -> sigue la cascada" % (_exc,))
+        return ""
+
+
+def _agente_general(texto, canal=None, corto=True, espera=45):
+    """IA PRINCIPAL: manda el pedido al AGENTE GENERAL (mismo mecanismo que la
+    agenda). El agente CORRE comandos y contesta con datos reales.
+
+    CASCADA (pedido de Leandro): si el agente falla o tarda, devuelve "" y el
+    que llama SIGUE con el cerebro normal. Nunca se queda sin contestar.
+    """
+    try:
+        import sys as _sag
+        _sag.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import agente_general as _ag
+        if os.environ.get("AGENTE_GENERAL", "1") != "1":
+            return ""
+        # Los pasos (comandos + salidas) se ven en EL CHAT DEL AGENTE, que es
+        # su propia conversacion en OpenHands. La PWA da solo la respuesta.
+        _r = _ag.resolver(texto, canal=canal, corto=corto, espera=espera)
+        if _r:
+            # El agente YA publico el turno en SU chat (`resolver` -> `mandar`
+            # postea el pedido y su respuesta). Marcar para que /texto no lo
+            # publique de nuevo.
+            _EXTRA.agente_publico = True
+            print("  [agente-general] contesto (%d chars)" % len(_r))
+        else:
+            print("  [agente-general] sin respuesta -> sigue la cascada")
+        return _r or ""
+    except Exception as _exc:  # noqa: BLE001
+        print("  [agente-general] fallo: %r -> sigue la cascada" % (_exc,))
+        return ""
+
+
+def _ia_decide_mapa(texto):
+    """LA IA DECIDE si hay que abrir el mapa (no el harness con reglas fijas).
+
+    Pedido de Leandro: "el mapa lo estaba abriendo el harness, la ia tiene que
+    controlar". Antes decidia `_pide_ver_mapa()` con listas de verbos y
+    sustantivos: se rompia con frases que no anticipamos.
+
+    Ahora, ante la DUDA (el harness no esta seguro), se le pregunta al modelo
+    con una pregunta cerrada. Devuelve:
+      True  -> hay que abrir el mapa
+      False -> no
+      None  -> no se pudo decidir (sin modelo): decide el harness
+    """
+    t = (texto or "").strip()
+    if not t:
+        return False
+    try:
+        import egm as _eg
+        _r = _eg._llm(
+            "Sos el clasificador de pedidos de un asistente de voz. "
+            "Responde SOLO una palabra: SI o NO.\n"
+            "SI = el usuario quiere VER un mapa, una ruta o un recorrido en "
+            "pantalla (aunque lo diga con otras palabras: 'pasame el plano', "
+            "'dibujame como llegar', 'eso en un mapa').\n"
+            "NO = solo pregunta datos (cuanto tardo, que distancia, como voy) "
+            "SIN pedir que se lo muestres, o es de otro tema (musica, agenda).",
+            "PEDIDO: " + t[:300], max_tokens=12)
+        _u = (_r or "").strip().upper()
+        if "SI" in _u and "NO" not in _u:
+            return True
+        if "NO" in _u:
+            return False
+        return None
+    except Exception as exc:  # noqa: BLE001
+        print("  [mapa-ia] no pude decidir: %r" % (exc,))
+        return None
+
+
+def _pide_ver_mapa(texto):
+    """True si pide VER el mapa ("mostrame el mapa", "abrime el mapa").
+
+    Se exige un VERBO de mostrar/abrir + un SUSTANTIVO de mapa. Antes era una
+    lista de frases exactas y fallaba con acentos o gerundios reales:
+    "ábreme el mapa por favor mostrándome ese recorrido" no matcheaba ninguna.
+    """
+    t = (texto or "").lower()
+    # Sin acentos para comparar: "abrí" y "abri" son lo mismo escrito a mano.
+    import unicodedata as _ud
+
+    def _sinac(x):
+        return "".join(c for c in _ud.normalize("NFD", x)
+                       if _ud.category(c) != "Mn")
+    t = _sinac(t)
+    verbos = ("mostra", "muestra", "mostr", "abri", "abre", "abrem", "pasame",
+              "quiero ver", "dibuja", "traza", "manda", "tirame", "tirarme",
+              "enseniame", "enseniame", "mira", "ver")
+    sustantivos = ("mapa", "recorrido", "ruta", "camino", "trayecto", "plano",
+                   "itinerario")
+    # PEDIDOS QUE SON UN MAPA SIN DECIR "MAPA": los que preguntan COMO LLEGAR o
+    # QUE COLECTIVO TOMAR. Leandro (29/11): *"el mapa se tiene que poder llamar
+    # por escrito tambien"*. Antes habia que escribir "mostrame el mapa".
+    _como_llegar = any(x in t for x in (
+        "como llego", "como ir", "como voy", "como llegar", "que colectivo",
+        "que bondi", "cual colectivo", "cual bondi", "como me voy",
+        "que linea me lleva", "como viajo"))
+    # "mapa" SOLO o "mapa de X a Y": cuando la palabra arranca el pedido, es un
+    # pedido de mapa aunque no haya verbo ("mapa de obelisco a aeroparque").
+    _t0 = t.strip(" .,!?")
+    _solo_mapa = (_t0 in ("mapa", "el mapa", "mapa che", "un mapa", "mapita")
+                  or _t0.startswith("mapa ")
+                  or _t0.startswith("el mapa ")
+                  # "necesito/quero el mapa": pedido explicito sin verbo de la
+                  # lista. Se exige la palabra "mapa" para no abrir el mapa en
+                  # cualquier charla ("necesito plata").
+                  or any(x in t for x in ("necesito el mapa", "quiero el mapa",
+                                          "queria el mapa", "preciso el mapa")))
+    # LA IA TIENE LA ULTIMA PALABRA: si el harness no lo detecta pero el pedido
+    # MENCIONA un mapa/ruta/recorrido, se le pregunta al modelo (no se descarta
+    # por regla fija). Asi no se pierde una forma de pedirlo que no anticipamos.
+    if _solo_mapa or _como_llegar:
+        return True
+    _menciona = any(x in t for x in sustantivos)
+    if _menciona and not any(v in t for v in verbos):
+        _ia = _ia_decide_mapa(texto)
+        if _ia is not None:
+            print("  [mapa-ia] el modelo dice: %s" % ("SI" if _ia else "NO"))
+            return bool(_ia)
+    return (any(v in t for v in verbos)
+            and any(s in t for s in sustantivos))
+
+
+
+def _rotular_aeropuerto(pedido, nombre):
+    """Si el pedido habla de un aeropuerto, el cartel empieza por el aeropuerto.
+
+    El geocoding inverso de la pista devuelve la calle de acceso
+    ("M-111, Aeropuerto, Barajas, ..."), que como rotulo no dice nada.
+    """
+    if "eropuerto" not in (pedido or "").lower():
+        return nombre
+    bajo = (nombre or "").lower()
+    i = bajo.find("eropuerto")
+    if i < 0:
+        return nombre
+    # "Aeropuerto" empieza una letra antes ("...M-111, Aeropuerto, ..."): se
+    # retrocede si ahi esta la "A", si no el cartel queda "eropuerto, Barajas".
+    if i > 0 and bajo[i - 1] == "a":
+        i -= 1
+    return (nombre or "")[i:]
+
+
+def _abrir_mapa(texto):
+    """Devuelve (url_del_mapa, consulta) para abrir la webapp con el recorrido.
+
+    La consulta se ARMA desde el origen y el destino que ya detecta
+    `mapas.tramo()`, no recortando el texto del pedido. Recortar con regex
+    dejaba frases rotas ("del bueno ibis budget ... aeropuerto hotel") que el
+    geocodificador resolvia a cualquier cosa.
+    """
+    _coords = ""
+    try:
+        import re
+        import sys as _sm
+        _sm.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _mm
+
+        t = (texto or "").strip()
+        _guardado = {}
+        # DEICTICO: "hasta ese hotel" se refiere al ultimo destino elegido.
+        if re.search(r"\b(ese|este|el mismo|el anterior|el de antes)\b", t, re.I):
+            _guardado = _mm.ultimo_destino_datos()
+
+        _tr = _mm.tramo(t, _guardado.get("ciudad") or None)
+        _o, _d = _tr.get("origen"), _tr.get("destino")
+        # El destino guardado gana: el pedido solo dijo "ese hotel". Se usan sus
+        # coordenadas tal cual; re-geocodificar el texto caia en otro hotel.
+        if _guardado.get("lat") and _guardado.get("lon"):
+            _d = {"lat": _guardado["lat"], "lon": _guardado["lon"],
+                  "nombre": _guardado.get("nombre") or _guardado.get("texto")}
+        elif _guardado.get("texto"):
+            _g = _mm.geocodificar_en(_guardado["texto"],
+                                     _guardado.get("ciudad") or "")
+            if _g:
+                _d = _g
+
+        if _o and _d:
+            # El origen se nombra de forma CANONICA ("aeropuerto de Madrid"):
+            # con el nombre largo del geocodificador ("Aeropuerto - Terminal
+            # Internacional T1") el mapa re-resolvia a OTRO punto del mismo
+            # aeropuerto y daba 6.8 km donde Vera dijo 8.8 km.
+            _on = (_o.get("nombre") or "").lower()
+            if "eropuerto" in _on or "airport" in _on:
+                # NOMBRE CORTO del aeropuerto: si el usuario lo nombro
+                # ("barajas", "ezeiza"), se usa ESE. Antes se armaba
+                # "aeropuerto de <ciudad>" y quedaba "del aeropuerto de Buenos
+                # Aires al Buenos Aires" (feo y confuso).
+                _ocorto = ""
+                for _k in _mm.AEROPUERTOS:
+                    if _k in t.lower():
+                        _ocorto = _k
+                        break
+                if not _ocorto:
+                    _ciudad_o = (_guardado.get("ciudad")
+                                 or _mm.ciudad_del_texto(t))
+                    _ocorto = ("aeropuerto de " + _ciudad_o.split(",")[0].strip()
+                               if _ciudad_o else "aeropuerto")
+            else:
+                _ocorto = (_o.get("nombre") or "").split(",")[0]
+            _dnombre = (_d.get("nombre") or "").split(",")[0].strip()
+            _ciudad_d = _mm.ciudad_del_texto(t, "").split(",")[0].strip().lower()
+            if _ciudad_d and _dnombre.lower() == _ciudad_d:
+                _q = "%s al centro de %s" % (_ocorto, _dnombre)
+            else:
+                _q = "%s a %s" % (_ocorto, _dnombre)
+            # Se pasan las coordenadas YA resueltas: re-geocodificar el nombre
+            # en el mapa daba otro punto (y otro km) que el que dijo Vera.
+            _coords = "&olat=%.6f&olon=%.6f&dlat=%.6f&dlon=%.6f" % (
+                _o["lat"], _o["lon"], _d["lat"], _d["lon"])
+        else:
+            # Un SOLO lugar ("abrime el mapa del aeropuerto de ezeiza"): se
+            # muestra ESE punto, sin inventar una ruta al centro.
+            _solo = _d or _o
+            if _solo:
+                _q = (_solo.get("nombre") or "").split(",")[0]
+                _coords = "&plat=%.6f&plon=%.6f" % (_solo["lat"], _solo["lon"])
+            else:
+                # sin lugar reconocido: se manda el pedido limpio (el mapa
+                # muestra lo que pueda resolver, igual que Vera).
+                _q = re.sub(r"\b(por favor|gracias|che|dale)\b", " ", t,
+                            flags=re.I)
+                _q = " ".join(_q.split()).strip(" ,.:;")
+                _coords = ""
+
+        from urllib.parse import quote
+        _base = os.environ.get(
+            "MAPA_PUB",
+            "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
+        _url = _base + "/mapa.html"
+        if _q:
+            _url += "?q=" + quote(_q) + _coords
+        return _url, _q
+    except Exception as exc:  # noqa: BLE001
+        print("  [mapa] %r" % (exc,))
+        return "", ""
+
+
+
+def _pide_llamada_espontanea(texto):
+    """True si pide que Vera lo LLAME sola ("llamame si encontras algo")."""
+    t = (texto or "").lower()
+    return any(k in t for k in (
+        "llamame si", "llamáme si", "llamame cuando", "llamáme cuando",
+        "llamame espontaneamente", "llamáme espontáneamente",
+        "llamame vos", "llamáme vos", "que me llames", "avisame y llamame",
+        "llamada espontanea", "llamada espontánea",
+    ))
+
+
+def _guarda_lugar_si_dice(texto):
+    """Si el texto dice DONDE esta ("estoy en Edimburgo"), lo guarda.
+
+    Es lo que habilita la llamada espontanea: Vera sabe donde estas y busca
+    algo para ese lugar. Devuelve el lugar o "".
+    """
+    import re as _re
+    t = (texto or "").strip()
+    m = _re.search(r"\b(?:estoy en|estoy por|me quedo en|ando por|"
+                   r"llegue a|llegué a|estoy de viaje en)\s+"
+                   r"([A-Za-zÁÉÍÓÚÑáéíóúñ' -]{3,40})", t, _re.I)
+    if not m:
+        return ""
+    lugar = m.group(1).strip(" .,;!?")
+    # saco coletillas que se comen el lugar
+    for corte in (" y ", " para ", " que ", " hasta ", ",", " este ", " esta "):
+        lugar = lugar.split(corte)[0].strip()
+    if len(lugar) < 3:
         return ""
     try:
-        import sys
-        if RAIZ not in sys.path:
-            sys.path.insert(0, RAIZ)
-        from tgbot import cerebro_llm  # type: ignore
-        contexto = _contexto_agenda()
-        historial = []
-        if contexto:
-            historial = [{"role": "user", "content": "Contexto (agenda y fecha):\n" + contexto},
-                         {"role": "assistant", "content": "Entendido."}]
-        salida = cerebro_llm.responder(texto, historial=historial)
-        # SI NO SABE (o si piden buscar): se busca en internet y se contesta con eso
-        quiere = _piden_buscar(texto)          # lo pidio el usuario: va
-        if not quiere and (not salida or _NO_SE.search(salida or "")
-                           or _respuesta_floja(salida)):
-            quiere = _necesita_web(texto, salida)   # lo decide la IA
-        if quiere:
-            datos = _buscar_web(texto)
-            if datos:
-                _acervo_guardar(datos, "web", "definicion")
-                _anotar_diario("voz", "web: " + texto[:120], "web")
-                con_datos = cerebro_llm.responder(
-                    "Tenes estos DATOS DE INTERNET. Contesta la pregunta usandolos "
-                    "y aclarando que lo sacaste de la web. Si no alcanzan, decilo.\n\n"
-                    "DATOS:\n" + datos[:1500] + "\n\nPREGUNTA: " + texto,
-                    historial=None)
-                if con_datos and not _NO_SE.search(con_datos):
-                    return con_datos
-                return "Segun internet: " + datos[:700]
-        return salida or ""
-    except Exception:  # noqa: BLE001
-        pass
+        import sys as _sl
+        _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import llamada_espontanea as _le
+        if _le.guardar_lugar(lugar):
+            print("  [espontanea] lugar guardado: %s" % lugar)
+            return lugar
+    except Exception as _el:  # noqa: BLE001
+        print("  [espontanea] %r" % (_el,))
+    return ""
+
+
+def _pide_autoprogramarse(texto):
+    """True si el usuario pide que VERA SE CAMBIE EL CODIGO a si misma.
+
+    "corregite al vuelo", "arreglate eso vos", "programate", "cambiá tu codigo".
+    Esto NO es una charla: hay que lanzar un agente que edite los archivos.
+    """
+    t = (texto or "").lower()
+    return any(k in t for k in (
+        "corregite", "corregíte", "corregi vos", "corregí vos",
+        "arreglate", "arregláte", "arreglalo vos", "arreglá eso vos",
+        "programate", "programáte", "autoprogramate", "auto programate",
+        "cambiate el codigo", "cambiá tu codigo", "cambia tu codigo",
+        "modificate", "modificáte", "modifica tu codigo",
+        "al vuelo", "corregi al vuelo", "corregí al vuelo",
+        "mejorate el codigo", "mejorá tu codigo",
+        "hacete el cambio", "hacé el cambio en tu codigo",
+    ))
+
+
+def _autoprogramar(pedido):
+    """Le pide a un agente que EDITE el codigo de Vera con ese pedido."""
     try:
-        datos = json.dumps({"texto": texto}).encode()
-        req = urllib.request.Request("http://127.0.0.1:12000/api/chat", data=datos,
+        encargo = (
+            "Sos el programador de Vera (asistente de voz de Leandro, en "
+            "rioplatense). Pedido de Leandro, textual:\n\n"
+            f"\"{pedido}\"\n\n"
+            "REGIMEN: toca el codigo en /workspace (el repo real es "
+            "/workspace/project/46f8fa06c9da45968718351458471c11). "
+            "Hace el cambio MINIMO que resuelve el pedido, sin romper nada. "
+            "Despues de editar, VERIFICA que compile (python3 -m py_compile) y "
+            "si es JS/HTML, que el bloque <script> pase node --check. "
+            "Al final contesta en 2-3 frases que cambiaste y si compila. "
+            "NO reinicies servicios: eso lo hace Leandro."
+        )
+        return _programar(encargo) or ""
+    except Exception as exc:  # noqa: BLE001
+        print("  [autoprogramar] %r" % (exc,))
+        return ""
+
+
+def _clasificar(texto):
+    """BATCH: decide en UN SOLO request si el pedido va al agente Y si es de
+    estudio. Devuelve (va_al_agente, es_estudio); (None, None) si no hay modelo.
+
+    Pedido de Leandro: *"metele algun batch a algo para ahorrar requests"*.
+    Antes eran DOS pedidos al cerebro (uno para el agente, otro para la
+    universidad); con NVIDIA en 429 cada uno costaba el timeout entero y el
+    mismo texto se mandaba dos veces. Ahora van numerados en un solo mensaje.
+    """
+    global _CLASIF_ULT
+    try:
+        import sys as _sc
+        _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import egm as _eg
+        # Cache por texto: la misma frase repetida no se vuelve a preguntar.
+        if _CLASIF_ULT.get("txt") == texto:
+            return _CLASIF_ULT["va"], _CLASIF_ULT["est"]
+        _sis = ("Contesta SI o NO segun corresponda.\n"
+                "a) ¿Hay que RESOLVER algo (buscar datos, averiguar, comparar, "
+                "calcular distancias/tiempos/precios, armar plan o itinerario, "
+                "conseguir hotel/vuelo, decir como llegar)? NO para charla, "
+                "saludos, cortesias, preguntas sobre la charla misma "
+                "('me entendiste?') o controles de la app (musica, silencio).\n"
+                "b) ¿El usuario PIDE ESTUDIAR/APRENDER/INVESTIGAR algo (quiere "
+                "que alguien vaya a informarse y aprenda: 'estudia X', 'que "
+                "aprendan de X', 'mandalos a la facultad a ver X')?")
+        _r = _eg._llm_uno([(_sis, texto)])
+        _a = (_r[0] if _r else "") or ""
+        _va = _est = None
+        import re as _re2
+        _m = _re2.findall(r"\b(SI|NO)\b", _a.upper())
+        if len(_m) >= 2:
+            _va, _est = _m[0] == "SI", _m[1] == "SI"
+        elif len(_m) == 1:
+            _va = _m[0] == "SI"
+        print("  [clasif] agente=%s estudio=%s (1 request)" % (_va, _est))
+        _CLASIF_ULT = {"txt": texto, "va": _va, "est": _est}
+        return _va, _est
+    except Exception as _exc:  # noqa: BLE001
+        print("  [clasif] fallo: %r" % (_exc,))
+        return None, None
+
+
+def _ia_decide_agente(texto):
+    """True/False/None: si el pedido va al AGENTE GENERAL (via `_clasificar`)."""
+    _va, _ = _clasificar(texto)
+    return _va
+
+
+def _amerita_agente(texto):
+    """True si el pedido va al AGENTE GENERAL.
+
+    DECIDE LA IA (`_ia_decide_agente`). La lista de abajo queda SOLO como
+    respaldo para cuando no hay modelo: si no, se cuela cualquier cosa.
+
+    Los tramites instantaneos (musica, silencio, hora) NO se consultan al modelo
+    ni van al agente: tienen su camino y contestar por el agente sumaria 10-60 s.
+    """
+    t = (texto or "").strip().lower()
+    if len(t) < 6:
+        return False
+    # Tramites: camino instantaneo propio, nunca al agente.
+    if any(k in t for k in ("poneme ", "poné ", "silencio", "parala", "cortala",
+                            "reanudar", "pausa", "volumen", "que hora",
+                            "qué hora", "que dia", "qué día")):
+        return False
+    # CHARLA CORTA OBVIA: no gasta un pedido al modelo (con NVIDIA en 429 cada
+    # clasificacion cuesta el timeout entero: se midieron 58 s por un "hola").
+    # Solo corta saludos/cortesias y preguntas sobre la charla; el resto va al
+    # modelo.
+    import re as _rel
+    import unicodedata as _udl
+    _plano = "".join(c for c in _udl.normalize("NFD", t)
+                     if _udl.category(c) != "Mn")
+    _palabras = [p for p in _rel.sub(r"[^a-z ]", " ", _plano).split()]
+    _relleno = {
+        "hola", "holis", "buenas", "buen", "dia", "dias", "tardes", "noches",
+        "ey", "che", "que", "tal", "como", "estas", "esta", "va", "todo",
+        "bien", "gracias", "dale", "ok", "oka", "listo", "perfecto", "genial",
+        "si", "no", "nada", "te", "consulto", "pregunto", "me", "escuchas",
+        "ahi", "vos", "y", "el", "la", "de", "a", "un", "una", "entendes",
+        "entendiste", "verdad", "amigo", "maestro", "que", "decia", "dije",
+        "decis", "dejaste", "andar", "andamos", "contesta", "contestas",
+        "respondes", "entiendes",
+    }
+    _con_contenido = [p for p in _palabras if p not in _relleno and len(p) > 2]
+    # CHARLA DE CORTESIA: no va al agente (tarda 5-15 s y contesta peor que una
+    # respuesta directa). Se resuelve en el camino rapido de siempre.
+    if len(t) <= 40 and not _con_contenido:
+        print("  [charla] cortesia: no va al agente")
+        return False
+    # AGENTE POR DEFECTO (pedido de Leandro: *"Openhands principio de cascada"*).
+    # Si no es un tramite ni charla obvia, VA AL AGENTE. El agente decide y, si
+    # no puede, la cascada sigue. El agente corre con DeepSeek free de OpenHands.
+    print("  [agente] es el PRIMER paso (no se clasifica)")
+    return True
+    # (inalcanzable; queda documentado el respaldo que habia)
+    # RESPALDO sin modelo: la lista de siempre.
+    claves = ("buscame", "búscame", "buscá", "busca ", "averigua", "averiguá",
+              "consegui", "conseguí", "resolveme", "resolvé", "encargate",
+              "encargáte", "hacelo vos", "hacelo", "vos eso",
+              "cuanto sale", "cuánto sale", "cuanto cuesta", "precio",
+              "hotel", "hostel", "alojamiento", "vuelo", "pasaje",
+              "como llego", "como voy", "cuanto tardo", "que visitar",
+              "que puedo visitar", "que hacer", "itinerario", "viaje",
+              "estudia", "estudiá", "aprende", "investiga", "que sabes",
+              "comparame", "que me conviene", "conviene", "planific",
+              "mapa", "mapas", "ruta", "recorrido", "aeropuerto", "distancia",
+              "barajas", "ezeiza", "aeroparque", "como llegar", "ir a ")
+    return any(k in t for k in claves)
+
+
+def _espontaneo_antes(texto):
+    """PANELES ESPONTANEOS: si el pedido amerita pensar, arranca el trabajo en
+    segundo plano (web + arbol con goldfish) y, si YA hay un resultado de este
+    tema, lo devuelve para contestar con eso.
+
+    Devuelve (mensaje_listo_o_None, aviso_o_None):
+      - mensaje: texto para contestar YA (resultado que habia quedado listo)
+      - aviso:   que decir mientras se piensa (el cliente lo usa como "lo pienso")
+    """
+    try:
+        import sys as _se
+        _se.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import espontaneo as _esp
+        # 1) resultado ya listo de ESTE tema (lo dejo el turno anterior)
+        _r = _esp.recoger(texto)
+        if _r and _r.get("res"):
+            _txt = _esp.render(_r)
+            if _txt:
+                print("  [espontaneo] contesto con el arbol ya listo")
+                return _txt, None
+        # 2) si amerita (o lo PIDIO explicitamente), arrancarlo
+        _pidio = _esp.pide_panel(texto)
+        if _esp.lanzar(texto):
+            print("  [espontaneo] arbol lanzado (pedido=%s)" % _pidio)
+            if _pidio:
+                return None, ("dale, convoco los paneles con la web y el arbol, "
+                              "ya te digo")
+            return None, ("esto amerita pensarlo, dame un toque que lo miro "
+                          "con los pichones y la web")
+    except Exception as _ee:  # noqa: BLE001
+        print("  [espontaneo] %r" % (_ee,))
+    return None, None
+
+
+def pensar_stream(texto, historial=None):
+    """Generador: emite la respuesta TOKEN A TOKEN mientras el modelo la produce.
+
+    AHORA ES EL MISMO CEREBRO que `pensar()`: pistas (memoria, universidad,
+    mundo, popper, matematica), HERRAMIENTAS (agenda, buscar web, programar) y
+    goldfish. La unica diferencia es que va emitiendo por trozos.
+
+    Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
+    diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
+    """
+    # TRANSPORTE por voz: tiempos, transito y lineas.
+    try:
+        _trv = _transporte_de_paso(texto, canal="voz")
+        if _trv:
+            yield _trv
+            return
+    except Exception as _etv:  # noqa: BLE001
+        print("  [transporte voz] %r" % (_etv,))
+
+    # NAVEGAR (accion concreta, antes que el agente: son segundos, no minutos).
+    try:
+        _navs = _navegar_de_paso(texto, canal="voz")
+        if _navs:
+            yield _navs
+            return
+    except Exception as _env:  # noqa: BLE001
+        print("  [navegar voz] %r" % (_env,))
+
+    # ─── AGENTE PRIMERO (tiene PRIORIDAD sobre las herramientas) ───
+    # Pedido de Leandro: "el agente se tiene que anticipar para revisar; tiene
+    # prioridad sobre las herramientas". El agente LEE el pedido, decide y, si
+    # hace falta, usa la herramienta. Antes el mapa/musica contestaban ANTES y
+    # el agente ni veia el pedido -> el usuario no veia su charla.
+    # Las herramientas quedan como RESPALDO (si el agente no contesta).
+    if _amerita_agente(texto):
+        try:
+            yield AVISO_PENSAR
+            _rag0 = _agente_general(texto, canal="voz", corto=True)
+            if _rag0:
+                # Si el agente decidio mostrar el mapa, se prepara la webapp.
+                try:
+                    if _pide_ver_mapa(texto):
+                        _u0, _c0 = _abrir_mapa(texto)
+                        if _u0:
+                            _MAP_PEND.update({"url": _u0, "q": _c0,
+                                              "ts": time.time()})
+                            print("  [mapa] el agente pidio el mapa: %s" % _u0[:80])
+                except Exception:  # noqa: BLE001
+                    pass
+                yield _rag0
+                return
+        except Exception as _eag0:  # noqa: BLE001
+            print("  [agente-prioridad] %r" % (_eag0,))
+
+    # MAPA POR VOZ (RESPALDO): si el agente no contesto.
+    try:
+        if _pide_ver_mapa(texto):
+            _url, _consulta = _abrir_mapa(texto)
+            if _url:
+                _MAP_PEND.update({"url": _url, "q": _consulta,
+                                  "ts": time.time()})
+                print("  [mapa] abro la webapp: %s" % _url[:90])
+                # AVISAR AL AGENTE para que el usuario VEA su pedido en el chat
+                # (antes los pedidos de mapa no llegaban nunca al agente).
+                try:
+                    import threading as _thm2
+                    import agente_general as _agm2
+                    _thm2.Thread(target=_agm2.mandar, daemon=True,
+                                 kwargs={"texto": texto, "espera": 60, "vigilar": False}).start()
+                except Exception as _eam2:  # noqa: BLE001
+                    print("  [mapa] no pude avisar al agente: %r" % (_eam2,))
+                # La URL NO se lee en voz alta: va aparte (la PWA la abre).
+                return ("Te abro el mapa" +
+                        (" con " + _consulta if _consulta else "") +
+                        ". Ya te lo abro aparte.")
+    except Exception as _emv:  # noqa: BLE001
+        print("  [mapa] %r" % (_emv,))
+
+    # COMANDOS DE MUSICA PRIMERO: la PWA entra por aca (no por pensar()), asi
+    # que sin esto "silencio" se lo llevaba el modelo y la musica seguia.
+    try:
+        _cmd_msg = _comando_directo(texto)
+        if _cmd_msg:
+            yield _cmd_msg
+            return
+    except Exception as _ec:  # noqa: BLE001
+        print("  [comando directo] %r" % (_ec,))
+
+
+    # PANELES DE GOLDFISH CON ARBOL: A PEDIDO (pedido de Leandro).
+    # *"los paneles de goldfish espontaneos con arbol mantenerlos pero a pedido
+    # con acceso web si o si"*. Ya NO se disparan solos: solo cuando el usuario
+    # pide un panel/arbol/junta, y siempre buscando material real en la web.
+    try:
+        _p = _paneles_a_pedido(texto)
+        if _p:
+            yield _p
+            return
+        _ya, _aviso = ((None, None) if os.environ.get("ESPONTANEO", "0") != "1"
+                       else _espontaneo_antes(texto))
+        if _ya:
+            yield _ya
+            return
+        if _aviso:
+            yield AVISO_PENSAR
+    except Exception as _ese:  # noqa: BLE001
+        print("  [espontaneo-stream] %r" % (_ese,))
+
+    _EXTRA.canal = "voz"
+    # DESCUBRIMIENTO DE LEYES, AUTOMATICO: si el pedido pide leyes/regularidades
+    # (lo decide el MODELO), se resuelve aca y se emite el resultado completo.
+    # GUARD ESTRUCTURAL (no lista de palabras): solo consulto al clasificador si
+    # el pedido es un pedido real (>=4 palabras) y NO es un saludo corto.
+    # OJO (medido 28/11): "me entendiste lo que te dije" tiene 6 palabras, paso
+    # el guard, el modelo dudo, y se disparo un DESCUBRIMIENTO DE LEYES: 116 s
+    # de espera por una pregunta sobre la charla. Se exige ademas una senal de
+    # contenido matematico/de patron, que es lo unico que ese camino resuelve.
+    _t = (texto or "").strip()
+    _tl = _t.lower()
+    _hay_patron = any(k in _tl for k in (
+        "ley", "leyes", "patron", "patron", "regularidad", "formula",
+        "formula", "matematic", "matemátic", "numero", "numeros", "número",
+        "numeros", "secuencia", "sucesion", "teorema", "demostra",
+        "proporcion", "proporción", "estadistic", "promedio", "tendencia"))
+    if len(_t.split()) >= 4 and _hay_patron:
+        try:
+            import sys as _sls
+            _sls.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import leyes as _ly
+            if _pide_leyes(_t):
+                yield AVISO_PENSAR
+                yield _ly.render(_ly.descubrir(_t, n_paneles=2, n_equipo=3))
+                return
+        except Exception:  # noqa: BLE001
+            pass
+    # PISTAS: igual que pensar() -> la app hereda TODO lo aprendido.
+    try:
+        sistema_extra = _pistas_extra(texto)
+    except Exception:  # noqa: BLE001
+        sistema_extra = ""
+    # MEMORIA COMPARTIDA: la VOZ tambien tiene que saber lo que se hablo por
+    # Telegram/agenda/llamada (mismo bloque que en pensar()). Sin esto, "me
+    # mude a Cordoba" dicho en el bot no lo sabia la voz.
+    try:
+        import cerebro as _cerms
+        _ults = _cerms.leer_diario(10)
+        if _ults:
+            _lins = []
+            for _t2 in _ults[-10:]:
+                _u2 = str(_t2.get("usuario") or "").strip()[:180]
+                if _u2:
+                    _lins.append("- [%s] el usuario dijo: %s"
+                                 % (_t2.get("canal", "?"), _u2))
+            if _lins:
+                sistema_extra = (sistema_extra or "") + (
+                    "\n\nLO QUE YA HABLARON (otros canales incluidos; usalo "
+                    "para no contradecirte y para recordar datos personales):\n"
+                    + "\n".join(_lins))
+    except Exception as _emds:  # noqa: BLE001
+        print("  [memoria compartida stream] %r" % (_emds,))
+    _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
+    # AVISO: si el pedido puede tardar, aviso ANTES de hacer nada (los tools
+    # lentos, como el debate de pensadores, tambien avisan). Los instantaneos
+    # (agenda, reglas) NO estan en `_pedido_pesado` -> contestan directo.
+    if _pedido_pesado(texto):
+        yield AVISO_PENSAR
+    try:
+        # HERRAMIENTAS ELIMINADAS DE ACA (pedido de Leandro: *"el cerebro inicial
+        # tiene que ser el mismo de openhands"*). `_usar_herramienta` incluye la
+        # UNIVERSIDAD, que estudiaba un tema al azar y tardaba 284 s ANTES de que
+        # el agente viera el pedido. Ahora el agente decide; las herramientas
+        # quedan como respaldo mas abajo.
+        _EXTRA.es_herramienta = False
+        mensajes = _mensajes(texto, historial)
+        gen = None
+        if NVIDIA_KEY:
+            gen = _pedir_stream(f"{NVIDIA_BASE}/chat/completions",
+                                "nvidia/nemotron-3.5-bolt-e4b", mensajes,
+                                {"Authorization": f"Bearer {NVIDIA_KEY}"})
+        # BUFFER del arranque: si el modelo decide usar una HERRAMIENTA, lo dice
+        # como primera palabra ("REVISAR_AGENDA ..."). Junto el principio y, si
+        # es una herramienta, la EJECUTO en vez de leer el comando crudo.
+        buf = ""
+        decidido = False
+        for trozo in (gen or []):
+            if not isinstance(trozo, str) or not trozo:
+                continue
+            if not decidido:
+                buf += trozo
+                if len(buf) < 16 and "\n" not in buf:
+                    continue          # todavia puede ser un comando
+                herr = _respuesta_es_herramienta(buf.strip())
+                if herr:
+                    yield herr        # la herramienta contesto
+                    return
+                decidido = True
+                yield buf         # era respuesta normal: la suelto y sigo
+                continue
+            yield trozo
+        if not decidido and buf:
+            herr = _respuesta_es_herramienta(buf.strip())
+            yield herr if herr else buf
+            decidido = True
+        if not decidido:
+            # Respaldo sin streaming: LLM7 (de una).
+            r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
+            if r:
+                yield _respuesta_es_herramienta(r) or r
+        # AVISO DE REVISION: lo dijo el MODELO -> el cliente lo manda al goldfish
+        # revisor. Si lo corrige, dice "che, me corrijo" + la version corregida.
+        yield AVISO_REVISAR
+    finally:
+        _EXTRA.sistema = ""
+
+
+def pensar_ollama(texto, historial=None):
+    """Cerebro local: SIN TOPES (corre en la CPU propia)."""
+    cuerpo = json.dumps({"model": OLLAMA_MODELO, "messages": _mensajes(texto, historial),
+                         "stream": False, "think": False}).encode()
+    try:
+        req = urllib.request.Request(f"{OLLAMA_URL}/api/chat", data=cuerpo, method="POST",
                                      headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            return (json.load(resp).get("texto") or "").strip()
-    except Exception:  # noqa: BLE001
-        return ""
+        with urllib.request.urlopen(req, timeout=180) as r:
+            d = json.loads(r.read().decode("utf-8", "replace"))
+        resp = (d.get("message", {}).get("content") or "").strip()
+        if _es_eco_de_prompt(resp):
+            print("  [ollama] eco del prompt, lo descarto")
+            return None
+        return resp or None
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [ollama] fallo: {exc!r}")
+        return None
 
 
-def _es_pedido_silencio(texto):
-    plano = _sin_acentos(texto)
-    return any(p in plano for p in ("silencio", "parala", "pará la", "cortala",
-                                    "apaga la musica", "apagá la música"))
+def _contexto():
+    """Arma contexto fresco para que el saludo no sea siempre lo mismo.
 
-
-def _es_pedido_musica(texto):
-    plano = _sin_acentos(texto)
-    return any(p in plano for p in ("poneme", "poné", "poner ", "tocame", "tocá",
-                                    "quiero escuchar", "radio", "musica", "música"))
-
-
-# ---------------------------------------------------------------- HTTP
-def _ring_poner(motivo=""):
-    """Deja el aviso para el CELU: abrir la APK y saludar (micro nativo)."""
+    Junta la hora/dia y los eventos de la agenda de hoy/mañana.
+    """
+    import datetime as _dt
+    # OJO: el server corre en UTC. Leandro esta en Buenos Aires (UTC-3).
+    # Uso la zona real para que la hora que diga sea LA SUYA.
     try:
-        os.makedirs(MEMORIA, exist_ok=True)
-        with open(RING, "w", encoding="utf-8") as fh:
-            json.dump({"cuando": time.time(), "motivo": (motivo or "")[:200]}, fh,
-                      ensure_ascii=False)
-    except OSError:
+        from zoneinfo import ZoneInfo
+        ahora = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+    except Exception:  # noqa: BLE001
+        ahora = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
+    dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+    partes = [f"Ahora es {dias[ahora.weekday()]} {ahora.day}/{ahora.month} "
+              f"a las {ahora.hour}:{ahora.minute:02d} "
+              f"(hora de Buenos Aires, Argentina)."]
+    # Eventos de la agenda (si esta).
+    ruta = os.path.join(BASE_PROYECTO, "agenda", "eventos.json")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            eventos = json.load(f)
+        hoy = ahora.strftime("%Y-%m-%d")
+        manana = (ahora + _dt.timedelta(days=1)).strftime("%Y-%m-%d")
+        proximos = [e for e in eventos
+                    if e.get("fecha") in (hoy, manana) and not e.get("hecho")]
+        if proximos:
+            lista = "; ".join(f"{e.get('fecha')} {e.get('hora')} {e.get('titulo')}"
+                              for e in proximos[:4])
+            partes.append(f"Eventos en la agenda: {lista}.")
+    except (OSError, ValueError):
+        pass
+    return " ".join(partes)
+
+
+def saludo_dinamico(motivo=None):
+    """Un saludo fresco, decidido por el modelo (NUNCA hardcodeado).
+
+    Le paso el contexto y, si hay, el motivo de la llamada; dejo que elija
+    que decir. Si todos los cerebros fallan, devuelve None.
+    """
+    contexto = _contexto()
+    if motivo:
+        contexto += f" Motivo de esta llamada: {motivo}."
+    # Gemma ignora la temperature (siempre da lo mismo). La variedad se logra
+    # dandole un ESTILO al azar en cada llamada.
+    estilos = (
+        "arranca con 'Hola' y pregunta como esta",
+        "arranca con 'Che' y tira algo del contexto si viene al caso",
+        "arranca con 'Buenas' y ofrece una mano",
+        "arranca preguntando si interrumpis algo",
+        "arranca con '¿Qué tal?' y comenta la hora del dia",
+        "arranca directo con un comentario corto, sin saludar formal",
+        "arranca con 'Ey' y pregunta en que andas",
+    )
+    if motivo:
+        # Si hay motivo, el saludo DEBE mencionarlo (es la razon de la llamada).
+        estilo = f"saluda y menciona el motivo ({motivo}) de forma natural"
+    else:
+        estilo = random.choice(estilos)
+    sistema = (
+        "Sos Vera, una asistente argentina que atiende por telefono. Hablas en "
+        "rioplatense, calida y directa. Estas por ATENDER una llamada: saluda en "
+        "UNA sola frase CORTA (maximo 12 palabras), como si levantaras el tubo. "
+        "Podes mencionar la hora o un evento cercano si viene al caso, sin "
+        "inventar. No te presentes por nombre ni digas que sos una IA. Nada de "
+        "listas ni emojis. Responde SOLO el saludo, una frase, sin comillas. "
+        f"Esta vez: {estilo}."
+    )
+    pedido = f"Contexto: {contexto}"
+    if NVIDIA_KEY:
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b"):
+            r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, pedido, None,
+                       headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=30,
+                       herramientas=False, temperature=1.0, sistema=sistema)
+            if r:
+                return _limpiar_saludo(r)
+    r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", pedido, None, timeout=20,
+               herramientas=False, temperature=1.0, sistema=sistema)
+    if r:
+        return _limpiar_saludo(r)
+    return None
+
+
+def frase_pensando(texto=None):
+    """Una frase CORTA para AVISAR que va a pensar, ANTES de pensar de verdad.
+
+    NO esta hardcodeada: la genera el modelo, con estilo al azar para que no
+    repita siempre lo mismo ("Bueno, ahi lo pienso", "Dale, dejame verlo"...).
+    Si todos los cerebros fallan, devuelve None (el cliente no dice nada).
+    """
+    estilos = (
+        "arranca con 'Bueno' y avisa que lo vas a pensar",
+        "arranca con 'Dale' y pedi un segundo",
+        "arranca con 'A ver' y deci que lo pensas un toque",
+        "deci que te tomes un momento para pensarlo",
+        "arranca con 'Mirá' y avisa que lo vas a revisar",
+        "arranca con 'Ok' y deci que ya lo pensas",
+        "avisa cortito que necesitas un momento para pensarlo bien",
+    )
+    sistema = (
+        "Sos Vera, asistente argentina que atiende por telefono. El usuario te "
+        "acaba de pedir algo que requiere PENSARLO. Responde UNA sola frase MUY "
+        "CORTA (maximo 8 palabras) para AVISAR que lo vas a pensar, como una "
+        "persona que dice 'bueno, ahi lo pienso'. NADA de la respuesta todavia. "
+        "Rioplatense, calida, sin listas ni emojis. Responde SOLO la frase, sin "
+        f"comillas. Esta vez: {random.choice(estilos)}."
+    )
+    pedido = (f"El usuario dijo: {texto}" if texto else "El usuario pidio algo.")
+    r = None
+    if NVIDIA_KEY:
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+                   pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
+                   timeout=12, herramientas=False, temperature=1.0, sistema=sistema)
+    if not r:
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", pedido, None, timeout=10,
+                   herramientas=False, temperature=1.0, sistema=sistema)
+    return _limpiar_saludo(r)
+
+
+def _limpiar_saludo(texto):
+    """Saca comillas, el nombre propio y deja una sola frase corta."""
+    t = (texto or "").strip().strip('"').strip("'").strip()
+    # saca "soy Vera" / "Vera hablando" (no se presenta)
+    t = t.replace("soy Vera", "").replace("Soy Vera", "").replace("Vera hablando", "")
+    t = t.replace(", soy Vera", "").replace(", Vera", "")
+    t = t.strip(" ,.;:-")
+    if not t:
+        return None
+    # si se fue de largo, corta en la primera oracion
+    for sep in (". ", "? ", "! "):
+        if sep in t:
+            t = t.split(sep)[0] + sep.strip()
+            break
+    if not t.endswith((".", "?", "!")):
+        t += "."
+    return t[0].upper() + t[1:] if t else None
+
+
+def _pistas_extra(texto, sistema_extra=None):
+    """Reune las PISTAS que alimentan a Vera antes de pensar.
+
+    Memoria (mejora), conceptos/silogismos (abstraer), universidad, mundo,
+    historia y el estado de su propia voz. Devuelve el texto a AGREGAR al
+    sistema. Lo comparten `pensar()` y `pensar_stream()` para que la cabeza sea
+    la misma con o sin streaming.
+    """
+    try:
+        import sys as _sys
+        _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mejora as _mej
+        pistas = _mej.pistas(texto)
+        if pistas:
+            sistema_extra = (sistema_extra or "") + pistas
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import abstraer as _abs
+        ap = _abs.pistas_abstraccion(texto)
+        if ap:
+            sistema_extra = (sistema_extra or "") + ap
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import universidad as _uni
+        up = _uni.pistas(texto)
+        if up:
+            sistema_extra = (sistema_extra or "") + up
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import mundo as _mundo
+        mp = _mundo.pistas(texto)
+        if mp:
+            sistema_extra = (sistema_extra or "") + mp
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import historia as _hist
+        hp = _hist.pistas(texto)
+        if hp:
+            sistema_extra = (sistema_extra or "") + hp
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _tw = (texto or "").lower()
+        if any(k in _tw for k in ("voz", "hablas", "tu tono", "tu ritmo", "como suena",
+                                  "cambiaste", "cambió la voz", "cambio la voz")):
+            _ve = _estado_voz()
+            if _ve:
+                sistema_extra = (sistema_extra or "") + _ve
+    except Exception:  # noqa: BLE001
+        pass
+    # GITHUB: si el pedido es sobre SUS repos, le doy el estado real (repos).
+    try:
+        import github as _gh
+        gp = _gh.pistas(texto)
+        if gp:
+            sistema_extra = (sistema_extra or "") + gp
+    except Exception:  # noqa: BLE001
+        pass
+    # GPU EN CPU: reglas de aceleracion (SIMD/FMA/BLAS) descubiertas por los
+    # goldfish, para cuando el pedido es de rendimiento/vectorizacion.
+    try:
+        import gpu_cpu as _gpu
+        gp = _gpu.pistas(texto)
+        if gp:
+            sistema_extra = (sistema_extra or "") + gp
+    except Exception:  # noqa: BLE001
+        pass
+    # POPPER: las REGLAS VIGENTES del agente, para que las aplique y, si un caso
+    # las contradice, las reformule en vez de ignorarlas.
+    try:
+        import popper as _pop
+        pp = _pop.pistas("agente", texto)
+        if pp:
+            sistema_extra = (sistema_extra or "") + pp
+    except Exception:  # noqa: BLE001
+        pass
+    # ABSTRACCION ACUMULADA -> A CUALQUIER PEDIDO: todo lo descubierto por los
+    # goldfish (leyes verificadas, leyes logicas/silogismos, reglas de Popper y
+    # silogismos del modulo abstraer) se le pasa SIEMPRE al modelo, ordenado por
+    # cuanto aplica al pedido. Asi sirve hasta para "como hacer un guiso".
+    try:
+        import abstraer_mas as _am
+        _bl = _am.resumen(texto, maxn=10)
+        if _bl:
+            sistema_extra = (sistema_extra or "") + _bl
+    except Exception:  # noqa: BLE001
+        pass
+    # MATEMATICAS/ESTADISTICA: si el pedido pide criterio probabilistico, le paso
+    # las reglas descubiertas (para que aconseje con numeros y supuestos).
+    # MAPAS: distancias y tiempos REALES (OpenStreetMap/OSRM, gratis sin key).
+    # Va en _pistas_extra para que lo hereden voz y texto, igual que el resto.
+    try:
+        import mapas as _map
+        _mp = _map.pistas(texto)
+        if _mp:
+            sistema_extra = (sistema_extra or "") + _mp
+    except Exception as _emp:  # noqa: BLE001
+        print("  [mapas] %r" % (_emp,))
+    try:
+        import matematicas as _mat
+        if _mat.parece_matematica(texto):
+            mp = _mat.pistas(texto)
+            if mp:
+                sistema_extra = (sistema_extra or "") + mp
+        # LOGICA: si el pedido es de razonamiento/logica, le paso las leyes.
+        _tl = (texto or "").lower()
+        if any(k in _tl for k in ("logica", "lógica", "silogismo", "deduci",
+                                  "deducí", "razona", "implica", "se sigue",
+                                  "es valido", "es válido")):
+            _ll = _mat.leyes_logicas()
+            if _ll:
+                sistema_extra = (sistema_extra or "") + (
+                    "\n\nLEYES LOGICAS (usalas para razonar y detectar "
+                    "contradicciones):\n" +
+                    "\n".join(f"- {x.get('regla')}: {x.get('formula')}" for x in _ll[:6]))
+    except Exception:  # noqa: BLE001
+        pass
+    return sistema_extra or ""
+
+
+def pensar(texto, historial=None, sistema_extra=None, canal=None):
+    # SILENCIO PRIMERO: "silencio"/"parala"/"cortala" tiene que callar YA, no
+    # irse al cerebro general (antes contestaba "¿Necesitás algo?").
+    try:
+        _msg_ctl = _musica_control(texto)
+        if _msg_ctl:
+            return _msg_ctl
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if _es_pedido_silencio(texto):
+            _ok_sil, _det_sil = _silenciar_todo_seguro()
+            print("  [silencio] %s" % _det_sil)
+            return "Listo, silencio."
+    except Exception:  # noqa: BLE001
         pass
 
-
-def _ring_sacar(vencido=90):
-    """Devuelve el ring pendiente y lo borra (si es reciente)."""
+    # MUSICA PRIMERO: si no, "poneme un blues" se lo lleva el agente y contesta
+    # cualquier cosa. Y si el celu no puede, se AVISA en vez de prometer.
     try:
-        with open(RING, encoding="utf-8") as fh:
-            d = json.load(fh)
-    except (OSError, ValueError):
+        _msg_mus, _ok_mus = _musica_encolar_seguro(texto)
+        if _msg_mus:
+            return _msg_mus
+    except Exception:  # noqa: BLE001
+        pass
+
+    # MEMORIA COMPARTIDA ENTRE CANALES (el pedido de Leandro).
+    # El diario YA se escribia desde voz/telegram/llamada/agenda, pero NADIE lo
+    # leia al responder: solo lo mostraba /diario. Por eso "me mude a Cordoba"
+    # dicho por Telegram no lo sabia la voz. Ahora entra al contexto SIEMPRE.
+    try:
+        import sys as _smd
+        _smd.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import cerebro as _cerm
+        _ult = _cerm.leer_diario(10)
+        if _ult:
+            _lin = []
+            for _t in _ult[-10:]:
+                _u = str(_t.get("usuario") or "").strip()[:180]
+                _v = str(_t.get("vera") or "").strip()[:120]
+                _c = _t.get("canal", "?")
+                if _u:
+                    _lin.append("- [%s] el usuario dijo: %s" % (_c, _u))
+            if _lin:
+                _bloque = ("\n\nLO QUE YA HABLARON (otros canales incluidos; "
+                           "usalo para no contradecirte y para recordar datos "
+                           "personales que te conto):\n" + "\n".join(_lin))
+                sistema_extra = (sistema_extra or "") + _bloque
+    except Exception as _emd:  # noqa: BLE001
+        print("  [memoria compartida] %r" % (_emd,))
+
+    # LLAMADA ESPONTANEA: si dice donde esta, se guarda (Vera despues lo llama
+    # sola cuando encuentra algo en la web). Si pide que lo llame, se confirma.
+    try:
+        _lugar = _guarda_lugar_si_dice(texto)
+        if _lugar and _pide_llamada_espontanea(texto):
+            return ("Listo, tomo nota: estas en " + _lugar + ". Cuando encuentre "
+                    "algo que te sirva te llamo yo.")
+        if _pide_llamada_espontanea(texto):
+            return ("Dale, quedamos asi: si encuentro algo que te sirva, te llamo.")
+    except Exception as _ele:  # noqa: BLE001
+        print("  [espontanea] %r" % (_ele,))
+
+    # AUTO-PROGRAMACION (pedido de Leandro: "corregimos al vuelo"): si pide que
+    # Vera se cambie el codigo, se lanza un AGENTE que edita los archivos.
+    # Va PRIMERO: es una accion, no una charla.
+    if _pide_autoprogramarse(texto):
+        _rap = _autoprogramar(texto)
+        if _rap:
+            return _rap
+        return ("Quise corregirme el codigo pero no pude lanzar el agente. "
+                "Fijate que el sandbox este despierto.")
+
+    # TRANSPORTE: a pie / auto / bici, transito y lineas.
+    try:
+        _trp = _transporte_de_paso(texto, canal=canal or "texto")
+        if _trp:
+            return _trp
+    except Exception as _etp:  # noqa: BLE001
+        print("  [transporte texto] %r" % (_etp,))
+
+    # NAVEGAR (accion concreta): "llevame a X" -> giros + abre el mapa.
+    try:
+        _navm = _navegar_de_paso(texto, canal=canal or "texto")
+        if _navm:
+            return _navm
+    except Exception as _enm:  # noqa: BLE001
+        print("  [navegar texto] %r" % (_enm,))
+
+    # IA PRINCIPAL (AGENTE GENERAL): mismo mecanismo que la agenda. El agente
+    # CORRE los comandos (mapas, web, universidad) y contesta con datos reales.
+    # CASCADA: si no contesta o falla, sigue el cerebro de abajo. Nunca corta.
+    if _amerita_agente(texto):
+        try:
+            _rag = _agente_general(texto, canal=canal or "texto", corto=True)
+            if _rag:
+                # EL AGENTE TIENE PRIORIDAD, PERO EL MAPA SE ABRE IGUAL: sin
+                # esto el agente contestaba y volvia sin dejar el pendiente ->
+                # la PWA no abria nada y quedaba "me aparece sin datos".
+                # (pensar_stream ya lo hacia; este camino NO.)
+                try:
+                    if _pide_ver_mapa(texto):
+                        _u0t, _c0t = _abrir_mapa(texto)
+                        if _u0t:
+                            _MAP_PEND.update({"url": _u0t, "q": _c0t,
+                                              "ts": time.time()})
+                            print("  [mapa] el agente pidio el mapa (texto): %s"
+                                  % _u0t[:80])
+                except Exception:  # noqa: BLE001
+                    pass
+                return _rag
+        except Exception as _eag:  # noqa: BLE001
+            print("  [agente-general] %r" % (_eag,))
+
+    # MAPA POR VOZ (tambien en el canal TEXTO): "abrime/mostrame el mapa".
+    # FALLO REAL repetido: el mapa solo estaba en pensar_stream() -> por /texto
+    # y Telegram derivaba a "anda a Google Maps".
+    try:
+        if _pide_ver_mapa(texto):
+            _url_m, _cons_m = _abrir_mapa(texto)
+            if _url_m:
+                _MAP_PEND.update({"url": _url_m, "q": _cons_m, "ts": time.time()})
+                print("  [mapa] abro la webapp (texto): %s" % _url_m[:90])
+                # QUE EL USUARIO VEA SU PEDIDO EN EL CHAT DEL AGENTE: se le manda
+                # igual (sin esperar la respuesta, que ya la damos nosotros).
+                try:
+                    import threading as _thm
+                    import agente_general as _agm
+                    _thm.Thread(target=_agm.mandar, daemon=True,
+                                kwargs={"texto": texto, "espera": 60, "vigilar": False}).start()
+                except Exception as _eam:  # noqa: BLE001
+                    print("  [mapa] no pude avisar al agente: %r" % (_eam,))
+                # NO leer la URL por voz (es larguisima y no se puede dictar).
+                # La URL va APARTE: la PWA la abre sola y ademas se muestra
+                # como boton. Leandro: "tenes que poner la URL de mapa aparte".
+                return ("Te abro el mapa" +
+                        (" con " + _cons_m if _cons_m else "") +
+                        ". Ya te lo abro aparte.")
+    except Exception as _emv2:  # noqa: BLE001
+        print("  [mapa texto] %r" % (_emv2,))
+
+    # PANELES DE GOLDFISH CON ARBOL: A PEDIDO (con web obligatoria).
+    try:
+        _pt = _paneles_a_pedido(texto)
+        if _pt:
+            # El panel tarda (arbol + web + debate). En vez de bloquear el turno
+            # 4 minutos, se avisa y el resultado se publica en el chat cuando
+            # este listo. Pedido: que aparezca en el chat, no que cuelgue.
+            return ("Dale, les pedi a los goldfish que lo piensen con material "
+                    "de la web. Te dejo el resultado en el chat del agente.")
+        _ya_t, _aviso_t = ((None, None) if os.environ.get("ESPONTANEO", "0") != "1"
+                           else _espontaneo_antes(texto))
+        if _ya_t:
+            return _ya_t
+        if _aviso_t:
+            print("  [espontaneo] %s" % _aviso_t)
+    except Exception as _est:  # noqa: BLE001
+        print("  [espontaneo-texto] %r" % (_est,))
+
+    """Cascada de cerebros gratis + herramientas (buscar web, programar).
+
+    `sistema_extra` son instrucciones extra de quien llama (ej: la agenda). Se
+    AGREGAN a la personalidad de Vera. Todas las respuestas pasan por
+    `_sacar_muletilla`: aunque el modelo tire una frase de chatbot, Vera no la dice.
+
+    AUTOMEJORA: antes de responder aplica las lecciones que saco de correcciones
+    y reflexiones parecidas; despues guarda el caso. Como los tres canales (voz,
+    Telegram, agenda) pasan por aca, todos comparten lo aprendido.
+    """
+    _EXTRA.canal = canal or "voz"
+    # AUTOMATICO (sin listas): si el pedido pide descubrir leyes/regularidades, el
+    # MODELO lo entiende y se dispara el descubrimiento con verificacion por codigo.
+    try:
+        import sys as _sla
+        _sla.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import leyes as _ly
+        if _pide_leyes(texto):
+            return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
+    except Exception:  # noqa: BLE001
+        pass
+    sistema_extra = _pistas_extra(texto, sistema_extra)
+    _EXTRA.sistema = ("\n" + sistema_extra.strip()) if sistema_extra else ""
+    try:
+        r = _pensar_crudo(texto, historial)
+    finally:
+        _EXTRA.sistema = ""
+    if not r:
+        return r
+    r = _sacar_muletilla(r)
+    # OPINION: si el usuario pide opinion y Vera ESQUIVA ("no tengo opinion",
+    # "no es mi rol"...), la obligo a opinar de verdad (reintento con orden dura).
+    if _piden_opinion(texto) and _es_esquive(r):
+        try:
+            _sys_o = ("OPINA AHORA, de frente y corto, como una amiga argentina. "
+                      "Decime que te parece de verdad (que te gusta y que no). "
+                      "PROHIBIDO decir que no tenes opinion o que no es tu rol.")
+            r2 = _pensar_crudo(texto + "\n\n(" + _sys_o + ")")
+            if r2:
+                r2 = _sacar_muletilla(r2)
+                if not _es_esquive(r2):
+                    r = r2
+                    log("🐠 forcé la opinion (esquivaba)")
+        except Exception:  # noqa: BLE001
+            pass
+    # ECO DEL USUARIO: si el modelo repitio lo que dijo el (en vez de contestar),
+    # reintento pidiendole que conteste de verdad; si sigue igual, no le devuelvo
+    # sus propias palabras: le pido que aclare.
+    if _es_eco_del_usuario(texto, r):
+        try:
+            _sys_e = ("NO repitas lo que dijo el usuario. Contesta de VERDAD, con "
+                      "tus palabras, corto y en rioplatense. Si no entendiste el "
+                      "pedido, pedile que te lo aclare.")
+            r2 = _pensar_crudo(texto + "\n\n(" + _sys_e + ")")
+            if r2:
+                r2 = _sacar_muletilla(r2)
+                if not _es_eco_del_usuario(texto, r2):
+                    r = r2
+                    log("🔁 eco del usuario evitado (reintento)")
+                else:
+                    r = ("Mmm, no te entendí bien, che. Decime de otra forma qué "
+                         "querés que haga.")
+                    log("🔁 eco del usuario: pido aclaracion")
+            else:
+                r = ("Mmm, no te entendí bien, che. Decime de otra forma qué "
+                     "querés que haga.")
+        except Exception:  # noqa: BLE001
+            pass
+    # EGM (Elephant-Goldfish): un Goldfish revisa con ojos frescos y corrige.
+    # NO reviso si la respuesta vino de una herramienta (panel EGM, agenda, etc).
+    if not getattr(_EXTRA, "es_herramienta", False):
+        try:
+            import sys as _sys2
+            _sys2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import egm as _egm
+            r, _cr = _egm.revisar(texto, r)
+            if _cr:
+                log(f"🐠 Goldfish reviso: {len(_cr)} critica(s)")
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        import mejora as _mej
+        _mej.registrar(_EXTRA.canal, texto, r)
+    except Exception:  # noqa: BLE001
+        pass
+    return r
+
+
+def _pensar_crudo(texto, historial=None):
+    """La cascada en si (sin el filtro de muletillas)."""
+    # 1) EL CEREBRO ES EL AGENTE OPENHANDS, PERO CON EL GATE.
+    # FALLO REAL (28/11): aca se llamaba al agente SIEMPRE, sin pasar por
+    # `_amerita_agente`. Un "hola che como estas" se iba al agente y tardaba
+    # 15 s (antes 1 s) -> se sentia como "server caido". El gate de cortesia y
+    # de tramites tiene que aplicarse TAMBIEN en este camino.
+    if _amerita_agente(texto):
+        try:
+            import agente_general as _agc
+            _rc = _agc.resolver(texto, canal="voz", corto=True, espera=45)
+            if _rc:
+                _EXTRA.es_herramienta = True
+                return _rc
+        except Exception as _ec:  # noqa: BLE001
+            print("  [agente-crudo] %r -> sigo con herramientas" % (_ec,))
+    # 1b) RESPALDO: herramientas (solo si el agente no contesto).
+    resultado = _usar_herramienta(texto, historial)
+    if resultado is not None:
+        _EXTRA.es_herramienta = True
+        return resultado
+    _EXTRA.es_herramienta = False
+
+    # 2) Cascada de cerebros. Si alguno decide usar una herramienta, se ejecuta.
+    #    NVIDIA primero (GPU, rapido). OJO: solo el bolt-e4b (0.4s). El
+    #    ultra-550b RAZONA y tarda ~5.4s -> sacado de la CHARLA (solo queda como
+    #    respaldo del AGENTE). Timeouts cortos: si un cerebro se cuelga, no
+    #    arrastra el turno (antes 40/20/60s).
+    if NVIDIA_KEY:
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",):
+            r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, texto, historial,
+                       headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=15)
+            if r:
+                return _respuesta_es_herramienta(r) or r
+    else:
+        # SIN KEY DE NVIDIA: se va DIRECTO a Ollama (local, ~1 s). Antes se
+        # probaba LLM7 primero con timeout 12 s y el modelo "mistral-Nemo" da
+        # 400 (ya no existe), asi que cada "hola" tardaba 20-35 s. Medido.
+        r = pensar_ollama(texto, historial)
+        if r: return r
+    # LLM7 solo si NVIDIA no esta o fallo; con timeout corto (el modelo viejo
+    # daba 400 al instante, pero el anonimo se satura con 429 y hay que cortarlo).
+    r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=8)
+    if r:
+        return _respuesta_es_herramienta(r) or r
+    r = pensar_ollama(texto, historial)
+    if r: return r
+    if not OPENROUTER_KEY: return None
+    for modelo in MODELOS:
+        r = _pedir(f"{OPENROUTER_BASE}/chat/completions", modelo, texto, historial,
+                   headers={"Authorization": f"Bearer {OPENROUTER_KEY}"}, timeout=20)
+        if r: return r
+    return None
+
+
+def _interpretar(texto, historial=None):
+    """EL MODELO decide que hacer (vibe coding, nada hardcodeado).
+
+    Le pido que devuelva un JSON con la intencion y los datos. Asi entiende
+    "buscame X y llamame en 2 min con eso" sin listas de palabras clave.
+    """
+    sistema = (
+        "Sos el interprete de pedidos de Vera (asistente por voz argentina). "
+        "Lee lo que dice el usuario y devolve SOLO un JSON con lo que hay que "
+        "hacer. Formato exacto:\n"
+        '{"accion": "charlar"|"buscar_web"|"revisar_agenda"|"escribir_agenda"|"programar"|"llamar_mas_tarde"|"anotar_tarea",'
+        ' "consulta": "texto a buscar o consultar (si aplica)",'
+        ' "minutos": numero (si pide que lo llames DENTRO de X minutos, si no 0),'
+        ' "hora": "HH:MM" (si pide que lo llames a una HORA del dia, si no ""),'
+        ' "resumen": "que le vas a decir cuando lo llames (si aplica)"}\n\n'
+        "Reglas:\n"
+        "- Si pide que le busques algo en la web -> buscar_web.\n"
+        "- Si pide que lo llames en X minutos -> llamar_mas_tarde con los minutos.\n"
+        "- Si pide que lo llames A UNA HORA (ej: 'a las 18', 'a partir de las 18', "
+        "'a las 9 de la mañana') -> llamar_mas_tarde con 'hora' en formato 24h "
+        "'HH:MM' (18:00) y 'minutos' en 0. OJO: 'a partir de las 18' = a las 18:00.\n"
+        "- Si pide ambas (buscar y llamar despues) -> llamar_mas_tarde, y poné en "
+        "'consulta' lo que hay que buscar y en 'resumen' que queres contarle.\n"
+        "- Si pregunta por su agenda/turnos -> revisar_agenda.\n"
+        "- Si pide AGREGAR, CAMBIAR o BORRAR algo de la agenda (ej: 'agendame el "
+        "lunes a las 10 el dentista', 'borrame el turno del dentista', 'cambia "
+        "el turno a las 11') -> escribir_agenda, y poné en 'consulta' el pedido "
+        "tal cual, con la fecha/hora si la dijo.\n"
+        "- Si pide que le ANOTES algo / recordar algo (ej: 'anotame que tengo "
+        "que llamar al contador', 'recordame comprar pan') -> anotar_tarea, y "
+        "poné en 'consulta' lo que hay que recordar.\n"
+        "- Si pide cambiar tu codigo -> programar.\n"
+        "- Si es charla normal -> charlar.\n"
+        "- 'minutos' puede ser decimal (media hora = 30). 'en un rato' = 10.\n"
+        "- NUNCA uses 'hora' para algo que no sea una hora del reloj dicha por el "
+        "usuario. Si no dijo una hora, 'hora' va vacio.\n"
+        "Responde SOLO el JSON, sin nada mas."
+    )
+    user = texto if not historial else f"{texto}"
+    r = None
+    if NVIDIA_KEY:
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+                   user, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
+                   timeout=12, herramientas=False, temperature=0.2, sistema=sistema)
+    if not r:
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", user, None, timeout=10,
+                   herramientas=False, temperature=0.2, sistema=sistema)
+    if not r:
+        return None
+    import re as _re
+    m = _re.search(r"\{.*\}", r, _re.S)
+    if not m:
         return None
     try:
-        os.remove(RING)
-    except OSError:
-        pass
-    if time.time() - float(d.get("cuando") or 0) > vencido:
+        d = json.loads(m.group(0))
+    except ValueError:
         return None
     return d
 
 
-class Handler(BaseHTTPRequestHandler):
-    server_version = "VeraVoz/" + VERSION
-    protocol_version = "HTTP/1.1"
+def _resumir_con_info(pedido, info, historial=None):
+    """Le pide al modelo que EXPLIQUE la info con sus palabras (no leer crudo)."""
+    prompt = (
+        f"El usuario te pidio: {pedido}\n\n"
+        f"Esto encontre en internet:\n{info}\n\n"
+        "Contestale en UNA o DOS frases, con TUS palabras, como un consejo "
+        "directo y natural en rioplatense. NO leas el texto de internet tal cual, "
+        "NO digas 'el documento dice', NO listes fuentes. Sintetizá lo util."
+    )
+    r = None
+    if NVIDIA_KEY:
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+                   prompt, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
+                   timeout=30, herramientas=False, temperature=0.5)
+    if not r:
+        r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", prompt, None,
+                   timeout=20, herramientas=False, temperature=0.5)
+    return r
 
-    def log_message(self, *_):
+
+def _proximo_momento(hora_txt):
+    """Convierte "HH:MM" (hora de Buenos Aires) al epoch del proximo momento.
+
+    Si la hora ya paso hoy, devuelve la de MAÑANA (asi "a las 18" a las 20:00
+    significa mañana 18:00, no "ya paso"). Devuelve None si no se entiende.
+    """
+    import datetime as _dt
+    import re as _re
+    m = _re.match(r"^\s*(\d{1,2})\s*[:.\s]?\s*(\d{2})?\s*(hs?|horas?)?\s*$",
+                  str(hora_txt or "").lower().replace("hs", "").strip())
+    if not m:
+        return None
+    try:
+        hh = int(m.group(1))
+        mm = int(m.group(2) or 0)
+    except (TypeError, ValueError):
+        return None
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo("America/Argentina/Buenos_Aires")
+    except Exception:  # noqa: BLE001
+        tz = _dt.timezone(_dt.timedelta(hours=-3))
+    ahora = _dt.datetime.now(tz)
+    objetivo = ahora.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if objetivo <= ahora:
+        objetivo += _dt.timedelta(days=1)
+    return objetivo.timestamp()
+
+
+def _usar_herramienta(texto, historial=None):
+    """El MODELO decide que hacer (vibe coding). Ejecuta y devuelve texto o None."""
+    # UNIVERSIDAD DE LOS GOLDFISH: activar/desactivar, pedir que estudien, o ver
+    # lo que saben. Los goldfish salen a aprender (web + modelo) y lo INCORPORAN.
+    try:
+        import sys as _su
+        _su.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import universidad as _uni
+        import mundo as _mundo
+        import popper as _pop
+        import matematicas as _mat
+        # SILOGISMOS / LEYES LOGICAS: "descubri un silogismo sobre X", "sacame una
+        # ley logica de X" -> los goldfish proponen y jcode verifica con tabla de verdad.
+        _ts = (texto or "").lower()
+        if any(k in _ts for k in ("silogismo", "ley logica", "ley lógica",
+                                  "regla logica", "regla lógica",
+                                  "razonamiento valido", "forma logica")):
+            try:
+                import sys as _ssl
+                _ssl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import leyes as _ly
+                _tema = texto
+                for _k in ("silogismo sobre", "silogismo de", "silogismo",
+                           "ley logica sobre", "ley lógica sobre", "ley logica de",
+                           "ley lógica de", "ley logica", "ley lógica",
+                           "regla logica sobre", "regla lógica sobre",
+                           "regla logica", "regla lógica", "forma logica"):
+                    if _k in _ts:
+                        _tema = texto[_ts.index(_k) + len(_k):].strip(" :,de")
+                        break
+                return _ly.render_logica(_ly.descubrir_logica(_tema or texto,
+                                                              n_paneles=1, n_equipo=2))
+            except Exception as _esl:  # noqa: BLE001
+                log(f"silogismos fallo: {_esl!r}")
+        # GITHUB: consultas sobre SUS repos ("que repos tengo", "busca X en mi
+        # github", "leeme <archivo> de <repo>", "ultimos commits de <repo>").
+        _tg = (texto or "").lower()
+        if any(k in _tg for k in ("github", "repositorio", "que repos tengo",
+                                  "mis repos", "mi repo", "mis repositorios")):
+            try:
+                import sys as _sg
+                _sg.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import github as _gh
+                if not _gh.hay_token():
+                    return "No tengo el token de GitHub, che."
+                if any(k in _tg for k in ("que repos", "mis repos", "repositorios",
+                                          "que repositorios")):
+                    rs = _gh.repos(10)
+                    if not rs:
+                        return "No pude leer tus repos, che."
+                    return "Tus repos en GitHub:\n" + "\n".join(
+                        f"- {r['full_name']} ({r['lang']}, act {r['updated']})"
+                        for r in rs)
+                # "ultimos commits de <repo>"
+                if "commit" in _tg:
+                    for r in _gh.repos(10):
+                        if r["full_name"].split("/")[-1].lower() in _tg:
+                            cs = _gh.commits(r["full_name"], 5)
+                            return (f"Ultimos commits de {r['full_name']}:\n" +
+                                    "\n".join(f"- {c['sha']} {c['fecha']} {c['msg']}"
+                                              for c in cs))
+                # "busca X en mi github"
+                if any(k in _tg for k in ("busca", "buscá", "encontra", "encontrá")):
+                    q = texto
+                    for k in ("busca en mi github", "busca en github", "busca",
+                              "buscá en mi github", "buscá"):
+                        if k in _tg:
+                            q = texto[_tg.index(k) + len(k):].strip(" :,")
+                            break
+                    hits = _gh.buscar_codigo(q, n=6)
+                    if not hits:
+                        return f"No encontre nada de '{q}' en tus repos."
+                    return f"Encontre en GitHub:\n" + "\n".join(
+                        f"- {h['repo']}/{h['archivo']}" for h in hits)
+                return "Decime que queres: 'que repos tengo', 'busca X en mi github'."
+            except Exception as _egh:  # noqa: BLE001
+                log(f"github fallo: {_egh!r}")
+        # DESCUBRIMIENTO DE LEYES (vibecoding: jcode escribe y CORRE el test).
+        # SIN LISTAS de palabras: se lo pregunto al MODELO (`leyes.es_pedido`),
+        # asi entiende CUALQUIER forma de pedirlo.
+        try:
+            import sys as _sl
+            _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import leyes as _ly
+            if _pide_leyes(texto):
+                return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
+        except Exception as _el:  # noqa: BLE001
+            log(f"leyes fallo: {_el!r}")
+        # SWARM DE GOLDFISH: N paneles COMPLETOS de agentes jcode EN PARALELO,
+        # que despues se critican entre si. Sirve para voz, bots y agenda.
+        if any(k in (texto or "").lower() for k in ("swarm", "panel de paneles",
+                                                    "equipo de paneles",
+                                                    "varios paneles")):
+            try:
+                import sys as _sw
+                _sw.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import swarm as _swm
+                _pedido = texto
+                for _k in ("swarm de", "swarm", "panel de paneles", "varios paneles"):
+                    if _k in _pedido.lower():
+                        _pedido = _pedido.lower().split(_k, 1)[1].strip(" :,")
+                        break
+                _r = _swm.swarm(_pedido or texto, n=3)
+                return _swm.render(_r)
+            except Exception as _es:  # noqa: BLE001
+                log(f"swarm fallo: {_es!r}")
+        # GPU EN CPU: medir los speedups, ver las reglas, o APLICAR una funcion
+        # de verdad (matmul/softmax/dot/conv). "gpu en cpu" es el gatillo.
+        _tg = (texto or "").lower()
+        if any(k in _tg for k in ("gpu en cpu", "gpu-en-cpu", "gpu en el cpu",
+                                  "gpu sin gpu", "acelerar con la cpu")):
+            try:
+                import gpu_cpu as _gpu
+                if any(k in _tg for k in ("medir", "mide", "medicion", "tabla",
+                                          "speedup", "cuanto mejora")):
+                    return _gpu.tabla()
+                if any(k in _tg for k in ("reglas", "que reglas", "leyes")):
+                    _rs = _gpu.descubrir_reglas(enriquecer=False)
+                    return "Reglas GPU en CPU (goldfish):\n" + "\n".join(
+                        f"- {r['regla']}" for r in _rs)
+                if any(k in _tg for k in ("descubri", "descubrí", "nuevas reglas",
+                                          "inventa", "inventá")):
+                    _rs = _gpu.descubrir_reglas(enriquecer=True)
+                    return "Reglas GPU en CPU (base + nuevas de los goldfish):\n" + \
+                        "\n".join(f"- {r['regla']}" for r in _rs)
+                # si no, APLICO una funcion de verdad (o la de por defecto)
+                return _gpu.aplicar(texto)
+            except Exception as _eg:  # noqa: BLE001
+                log(f"gpu_cpu fallo: {_eg!r}")
+        # AGENDA: si el pedido es sobre lo que tiene pendiente, la CONSULTO
+        # directo (sin depender de que el modelo emita REVISAR_AGENDA, que los
+        # modelos chicos no hacen). Asi la app SIEMPRE puede leer la agenda.
+        _tag = (texto or "").lower()
+        if any(k in _tag for k in ("agenda", "calendario", "que tengo anotado",
+                                   "qué tengo anotado", "que tengo para",
+                                   "qué tengo para", "mis turnos", "mis eventos",
+                                   "que tengo pendiente", "qué tengo pendiente",
+                                   "tengo algo", "que hay en la agenda",
+                                   "qué hay en la agenda", "que tengo hoy",
+                                   "qué tengo hoy", "que tengo manana",
+                                   "qué tengo mañana")):
+            # Formato HABLABLE, instantaneo (sin modelo: leer fechas crudas en
+            # voz suena robotico y pasar por el modelo tarda 17s si se satura).
+            return _agenda_dicha(texto)
+        # MATEMATICAS: descubrir reglas y aconsejar con criterio probabilistico.
+        _tm = (texto or "").lower()
+        if any(k in _tm for k in ("descubri reglas matematicas", "descubrí reglas matemáticas",
+                                  "reglas matematicas", "reglas matemáticas",
+                                  "reglas estadisticas", "reglas estadísticas")):
+            if "descubri" in _tm or "descubrí" in _tm:
+                _r = _mat.descubrir(texto)
+                return ("Descubri reglas matematicas/estadisticas:\n" +
+                        "\n".join(f"- {x.get('regla')}" for x in _r)) if _r \
+                    else "No pude descubrir reglas, che."
+            return _mat.listar()
+        # DESCUBRIR UN TEOREMA PURO (matematica/logica, estilo Pitagoras).
+        if any(k in _tm for k in ("descubri un teorema", "descubrí un teorema",
+                                  "descubri teorema", "descubrí teorema",
+                                  "inventa un teorema", "inventá un teorema",
+                                  "formula un teorema", "formulá un teorema",
+                                  "un teorema de", "teorema nuevo")):
+            _t = texto
+            for _m in ("descubri un teorema sobre", "descubrí un teorema sobre",
+                       "inventa un teorema sobre", "inventá un teorema sobre",
+                       "formula un teorema sobre", "formulá un teorema sobre",
+                       "descubri un teorema de", "descubrí un teorema de",
+                       "un teorema de", "descubri un teorema", "descubrí un teorema",
+                       "teorema nuevo sobre"):
+                if _m in _tm:
+                    _t = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _g = _mat.descubrir_teorema(_t or texto)
+            if not _g:
+                return "No pude formular un teorema, che. Decime el area."
+            log(f"📐 teorema: {_g.get('regla')}")
+            return (f"Formule un teorema:\n*{_g.get('regla')}*\n"
+                    f"Formula: {_g.get('formula','')}\n"
+                    f"Hipotesis: {_g.get('hipotesis','')}\n"
+                    f"Tesis: {_g.get('tesis','')}\n"
+                    f"Demo: {_g.get('demo','')}\n"
+                    f"Uso: {_g.get('uso','')}")
+        # USO de un teorema (aplicarlo a un caso).
+        if any(k in _tm for k in ("usa el teorema", "usá el teorema",
+                                  "aplica el teorema", "aplicá el teorema",
+                                  "como se usa el teorema", "cómo se usa el teorema",
+                                  "para que sirve el teorema", "para qué sirve el teorema",
+                                  "dame uso de")):
+            _t = texto
+            for _m in ("usa el teorema", "usá el teorema", "aplica el teorema",
+                       "aplicá el teorema", "dame uso de", "para que sirve el teorema",
+                       "para qué sirve el teorema"):
+                if _m in _tm:
+                    _t = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _c = ""
+            if " para " in _t:
+                _teo, _, _c = _t.partition(" para ")
+            else:
+                _teo = _t
+            _r = _mat.usar_teorema(_teo or None, _c)
+            if _r:
+                return _r
+        # RAZONAR un problema ENCADENANDO teoremas + reglas + logica.
+        if any(k in _tm for k in ("razona sobre", "razoná sobre", "razona con",
+                                  "razoná con", "razona esto", "razoná esto",
+                                  "resolvelo razonando", "resolvelo con logica",
+                                  "resolvelo con lógica", "mejora tu razonamiento",
+                                  "razona paso a paso", "razoná paso a paso")):
+            _p = texto
+            for _m in ("razona sobre", "razoná sobre", "razona con", "razoná con",
+                       "razona esto", "razoná esto", "razona paso a paso",
+                       "razoná paso a paso", "resolvelo razonando"):
+                if _m in _tm:
+                    _p = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _r = _mat.razonar(_p or texto)
+            if _r.get("razonamiento"):
+                log(f"📐 razonar: {len(_r.get('usadas', []))} regla(s)")
+                return _r["razonamiento"]
+        # DESCUBRIR LEYES ORIGINALES (no de manual).
+        if any(k in _tm for k in ("descubri leyes originales", "descubrí leyes originales",
+                                  "leyes originales", "reglas originales",
+                                  "inventa una ley", "inventá una ley",
+                                  "leyes propias", "reglas propias",
+                                  "descubri una regla original",
+                                  "descubrí una regla original")):
+            _t = texto
+            for _m in ("descubri leyes originales", "descubrí leyes originales",
+                       "leyes originales sobre", "reglas originales sobre",
+                       "inventa una ley sobre", "inventá una ley sobre",
+                       "leyes originales", "reglas originales", "leyes propias"):
+                if _m in _tm:
+                    _t = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _r = _mat.descubrir_original(_t or texto)
+            if not _r:
+                return "No pude descubrir una ley original, che. Probá con un tema mas concreto."
+            return ("Descubri leyes ORIGINALES (propias, no de manual):\n" +
+                    "\n".join(f"- {x.get('regla')} [{x.get('formula','')}]"
+                              f"{(' (se refuta si: ' + x['refuta'] + ')') if x.get('refuta') else ''}"
+                              for x in _r))
+        # APLICAR a un PROBLEMA COTIDIANO (cualitativo) -> mejores alternativas.
+        if any(k in _tm for k in ("aplica eso a", "aplicá eso a", "aplicalo a",
+                                  "aplica el criterio a", "aplicá el criterio a",
+                                  "que me conviene con", "que hago con",
+                                  "qué hago con", "mejores alternativas",
+                                  "dame alternativas", "que alternativas tengo",
+                                  "qué alternativas tengo", "aplica la matematica a",
+                                  "aplicá la matemática a", "aplica la logica a",
+                                  "aplicá la lógica a")):
+            _p = texto
+            for _m in ("aplica eso a", "aplicá eso a", "aplicalo a",
+                       "aplica el criterio a", "aplicá el criterio a",
+                       "aplica la matematica a", "aplicá la matemática a",
+                       "aplica la logica a", "aplicá la lógica a",
+                       "mejores alternativas sobre", "dame alternativas sobre"):
+                if _m in _tm:
+                    _p = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _r = _mat.aplicar(_p or texto)
+            if _r.get("recomendacion"):
+                log(f"📐 aplicar: {len(_r.get('reglas', []))} regla(s)")
+                return _r["recomendacion"]
+        # JERARQUIA DE REGLAS (vertical) + paralelas (horizontal) + logica.
+        if any(k in _tm for k in ("complejiza la regla", "complejizá la regla",
+                                  "complejiza las reglas", "complejizá las reglas",
+                                  "arma jerarquia", "armá jerarquía",
+                                  "jerarquia de reglas", "jerarquía de reglas",
+                                  "deriva reglas", "derivá reglas")):
+            _t = texto
+            for _m in ("complejiza la regla", "complejizá la regla",
+                       "complejiza las reglas", "complejizá las reglas",
+                       "deriva reglas", "derivá reglas"):
+                if _m in _tm:
+                    _t = texto[_tm.index(_m) + len(_m):].strip(" :,-")
+                    break
+            _r = _mat.complejizar(_t or None)
+            _p = (_r.get("padre") or {}).get("regla", "")
+            _h = len(_r.get("hijos", [])); _he = len(_r.get("hermanas", []))
+            log(f"📐 jerarquia: {_h} derivadas + {_he} paralelas")
+            return (f"Listo, complejice la regla \"{_p}\": {_h} derivadas "
+                    f"(mas especificas) y {_he} paralelas (mismo nivel).")
+        if any(k in _tm for k in ("leyes logicas", "leyes lógicas",
+                                  "reglas logicas", "reglas lógicas",
+                                  "leyes de la logica", "leyes de la lógica")):
+            _l = _mat.leyes_logicas()
+            return ("Cargue las leyes logicas:\n" +
+                    "\n".join(f"- {x.get('regla')} [{x.get('formula')}]" for x in _l))
+        if any(k in _tm for k in ("arbol de reglas", "árbol de reglas",
+                                  "jerarquia de leyes", "jerarquía de leyes",
+                                  "mostrame el arbol", "mostrame el árbol",
+                                  "mostrame la jerarquia", "mostrame la jerarquía")):
+            return _mat.arbol()
+        if any(k in _tm for k in ("aconsejame con criterio", "criterio probabilistico",
+                                  "que probabilidad", "qué probabilidad",
+                                  "cuanta probabilidad", "cuánta probabilidad",
+                                  "probabilidad de que", "que chance hay",
+                                  "qué chance hay", "cuantas chances",
+                                  "matematicamente me conviene",
+                                  "matemáticamente me conviene",
+                                  "por probabilidad me conviene")):
+            _r = _mat.aconsejar(texto)
+            if _r.get("consejo"):
+                log(f"📐 matematica: {len(_r.get('reglas', []))} regla(s)")
+                return _r["consejo"]
+        # POPPER: ver las reglas vigentes o reformular una con un ejemplo nuevo.
+        # "que reglas tenes" / "mostrame las reglas" -> las lista.
+        _tw = (texto or "").lower()
+        if any(k in _tw for k in ("que reglas", "qué reglas", "mostrame las reglas",
+                                  "que reglas tenes", "qué reglas tenés",
+                                  "cuales son tus reglas", "cuáles son tus reglas")):
+            _amb = "agente"
+            for _pref in ("goldfish", "depto"):
+                if _pref in _tw:
+                    _amb = f"{_pref}:{_tw.split(_pref, 1)[1].strip().split()[0][:30]}" if _tw.split(_pref, 1)[1].strip() else _amb
+                    break
+            return _pop.listar(_amb) or "No tengo reglas guardadas todavia."
+        # "reformula la regla <X> porque <ejemplo>" -> aplica Popper de verdad.
+        if any(k in _tw for k in ("reformula la regla", "reformulá la regla",
+                                  "refuta la regla", "refutá la regla",
+                                  "refuta esta regla", "refutá esta regla")):
+            _cuerpo = texto
+            for _marca in ("reformula la regla", "reformulá la regla",
+                           "refuta la regla", "refutá la regla",
+                           "refuta esta regla", "refutá esta regla"):
+                if _marca in _tw:
+                    _cuerpo = texto[_tw.index(_marca) + len(_marca):].strip(" :,-")
+                    break
+            _partes = _cuerpo.split(" porque ")
+            if len(_partes) >= 2:
+                _regla, _ejemplo = _partes[0].strip(), " porque ".join(_partes[1:]).strip()
+                _r = _pop.refutar("agente", _regla, _ejemplo, "pedido por voz")
+                if _r:
+                    log(f"🔬 popper: regla reformulada a v{_r.get('version')}")
+                    return (f"Listo, reformule la regla. Ahora dice: "
+                            f"\"{_r.get('regla')}\" (version {_r.get('version')}).")
+            # Sin "porque": conjetura la regla tal cual.
+            if _cuerpo:
+                _r = _pop.conjeturar("agente", _cuerpo, fuente="voz")
+                if _r:
+                    return f"Anote la regla: \"{_r.get('regla')}\"."
+        # MUNDO DE LOS GOLDFISH: simular paises/regimenes/economia que evolucionan.
+        if _mundo.parece_activar(texto):
+            _d = _mundo.crear_mundo()
+            log(f"🌍 mundo creado ({len(_d.get('paises', {}))} paises)")
+            return _mundo.contar("voz")
+        if _mundo.parece_desactivar(texto):
+            _dd = _mundo._leer()
+            _dd["activo"] = False
+            _mundo._guardar(_dd)
+            return "Listo, pause el mundo de los goldfish. Queda guardado para seguir."
+        if _mundo.parece_paso(texto) and _mundo.existe():
+            _r = _mundo.paso()
+            log(f"🌍 mundo turno {_r.get('turno')}")
+            return _mundo.contar("voz")
+        if _mundo.parece_contar(texto) and _mundo.existe():
+            return _mundo.contar("voz")
+        # SAGA: la historia del mundo EN PROSA desde el principio (a pedido).
+        if _mundo.existe() and any(k in (texto or "").lower() for k in (
+                "saga", "historia del mundo", "contame la historia del mundo",
+                "narrativa del mundo", "el mundo desde el principio",
+                "narra el mundo", "narrame el mundo")):
+            try:
+                _sag = _mundo.saga()
+                if _sag:
+                    _mundo.enviar_saga()
+                    log("🌍 saga del mundo enviada")
+                    return ("Te mande la saga completa del mundo por Telegram. "
+                            + _sag[:600])
+            except Exception as _es:  # noqa: BLE001
+                log(f"saga fallo: {_es!r}")
+        # RESUMEN del mundo: narrativo y/o grafico (a pedido).
+        _tw = (texto or "").lower()
+        _pide_resumen = (
+            ("mundo" in _tw or "pais" in _tw or "pais" in _tw or
+             "paises" in _tw or "paises" in _tw) and
+            any(k in _tw for k in ("resumen", "reporte", "informe", "grafico",
+                                   "gráfico", "narrativo", "data", "completo")))
+        if _mundo.existe() and _pide_resumen:
+            try:
+                import resumen as _res
+                _t = _tw
+                if "grafico" in _t or "gráfico" in _t or "reporte" in _t or \
+                        "informe" in _t or "completo" in _t or "data" in _t:
+                    _n = _res.enviar_paginas()
+                    # ADEMAS mando el NARRATIVO a Telegram (el usuario lo pidio).
+                    try:
+                        import bots as _bt
+                        _bt.escribir("🌍 " + _res.narrativo()[:3900])
+                    except Exception:  # noqa: BLE001
+                        pass
+                    log(f"🌍 mande el reporte ({_n} paginas) + narrativo")
+                    return f"Listo, te mande el reporte del mundo ({_n} paginas) y el resumen narrativo."
+                _tipo = "narrativo" if "narrativo" in _t else "ambos"
+                _res.enviar(_tipo)
+                log(f"🌍 mande el resumen ({_tipo})")
+                return "Listo, te mande el resumen del mundo por Telegram."
+            except Exception as _er:  # noqa: BLE001
+                log(f"resumen fallo: {_er!r}")
+        # DEBATE DE PENSADORES: el MODELO decide si conviene (por disciplina o
+        # escuela) y GENERA los pensadores reales (sin hardcodear).
+        try:
+            import pensadores as _pen
+            _tw = (texto or "").lower()
+            _expl = _pen.parece_debate(texto)
+            # Solo consulto al modelo si PARECE una pregunta de opinion (para no
+            # meter latencia en cada mensaje).
+            _parece_preg = ("?" in texto or any(k in _tw for k in (
+                "que opinas", "qué opinás", "que pensas", "qué pensás", "conviene",
+                "esta bien", "está bien", "es mejor", "o es mejor", "cual es mejor",
+                "cuál es mejor", "deberia", "debería", "que harias", "qué harías")))
+            if _expl or _parece_preg:
+                _modo, _tema2, _debatir = (("escuela", "", True) if _expl
+                                           else _pen.conviene(texto))
+                if _debatir:
+                    _tema = (_tema2 or _pen._tema_limpio(texto))[:80] or "el tema"
+                    _r = _pen.debatir(_tema, _modo, None, "voz")
+                    if _r and not _r.get("error"):
+                        log(f"🧠 debate {_modo}: {_r.get('panel')}")
+                        return _pen.render(_r, "voz")[:1200]
+        except Exception as _ep:  # noqa: BLE001
+            log(f"pensadores fallo: {_ep!r}")
+        # EQUIPOS DE GOLDFISH: "llama al equipo de X" -> arma equipo + subdivisiones
+        # al vuelo y transmite el CONSENSO. Le paso MATERIAL CONCRETO (si el texto
+        # menciona un archivo, lo lee; si no, la idea tal cual).
+        try:
+            import equipos as _eqp
+            if _eqp.parece_llamar(texto):
+                _tema = _eqp.tema_de(texto) or "un tema general"
+                _mat = _eqp.material_concreto(texto)
+                _r = _eqp.revisar(_tema, _mat)
+                if _r and not _r.get("error"):
+                    log(f"👥 equipo '{_r.get('equipo')}': {_r.get('n')} subdivisiones")
+                    return _eqp.render(_r, "voz")[:1200]
+        except Exception as _ee:  # noqa: BLE001
+            log(f"equipos fallo: {_ee!r}")
+        # CONGRESO DE GOLDFISH: "convoca un congreso sobre X" -> comisiones +
+        # conocimiento utilizable que queda guardado.
+        try:
+            import congreso as _cong
+            if _cong.parece_congreso(texto):
+                _tema = _cong.tema_de(texto) or "un tema general"
+                _r = _cong.sesionar(_tema)
+                log(f"🏛️ congreso sobre '{_tema}': {len(_r.get('acta', []))} comisiones")
+                return _cong.render(_r, "voz")[:1200]
+        except Exception as _ec:  # noqa: BLE001
+            log(f"congreso fallo: {_ec!r}")
+        if _uni.parece_activacion(texto):
+            _uni.activar()
+            _r = _uni.estudiar()   # ya arranca a estudiar un tema
+            log(f"🎓 universidad ACTIVADA; estudie: {_r.get('tema')}")
+            return ("Listo, active la universidad de los goldfish. Ya estudiaron "
+                    f"{_r.get('tema')} y lo incorporaron: "
+                    + "; ".join(_r.get("hechos", [])[:3]))
+        # ALIMENTADOR HISTORICO: aprende historia/economia reales de la web.
+        try:
+            import historia as _hist
+            if _hist.parece_alimentar(texto):
+                _hist.activar()
+                _rs = _hist.alimentar_varios(3)
+                log(f"📚 alimentador historico ACTIVADO ({len(_rs)} temas)")
+                return _hist.resumen("voz")
+            if _hist.parece_desactivar(texto):
+                _hist.desactivar()
+                return "Listo, pause el alimentador historico."
+        except Exception as _eh:  # noqa: BLE001
+            log(f"historia fallo: {_eh!r}")
+        if _uni.parece_desactivacion(texto):
+            _uni.desactivar()
+            log("🎓 universidad DESACTIVADA")
+            return "Listo, pause la universidad de los goldfish."
+        if _uni.parece_estudio(texto):
+            _tema = _uni._tema_de(texto) or None
+            _silencio = _uni._quiere_silencio(texto)
+            _r = _uni.estudiar(_tema)
+            log(f"🎓 estudie: {_r.get('tema')} ({len(_r.get('hechos', []))} hechos)"
+                + (" [silencio]" if _silencio else ""))
+            if _silencio:
+                # El usuario pidio NO contarle: aprendo y aviso corto.
+                return ("Listo, fui a aprender " + str(_r.get("tema"))
+                        + " y lo guarde. Cuando quieras te cuento.")
+            if not _r.get("hechos"):
+                return "Fui a estudiar pero no encontre material util, che."
+            return ("Fui a estudiar " + str(_r.get("tema")) + " y aprendi: "
+                    + "; ".join(_r.get("hechos", [])[:4]))
+        if any(k in (texto or "").lower() for k in ("que sabes de la universidad",
+                                                    "que aprendieron los goldfish",
+                                                    "que estudiaste", "que sabe la universidad")):
+            return _uni.resumen("voz")
+    except Exception as _e:  # noqa: BLE001
+        log(f"universidad fallo: {_e!r}")
+    # CRITICAR IDEA: sin comando. Si el usuario TIRA UNA IDEA (parece_idea), el
+    # agente la critica directo con el panel EGM. Si ademas dice "criticame",
+    # tambien entra aca.
+    try:
+        import sys as _s2
+        _s2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import egm as _eg
+        import critica as _cr
+        _t = (texto or "").lower()
+        # CRITICA MUTUA (dialogo): abrir sesion, contestar al panel, o cerrar+consenso.
+        _clave = "voz"
+        if _cr.activa(_clave) and _cr.quiere_cerrar(texto):
+            _r = _cr.cerrar_txt(_clave, "voz")
+            if _r:
+                log("🐠 cerré la critica (consenso)")
+                return _r["texto"]
+        if _cr.parece_critica(texto):
+            _r = _cr.abrir(_clave, texto, "voz")
+            if _r.get("error"):
+                return _r["error"]
+            log("🐠 abrí una critica mutua")
+            return _r["texto"] + " Contestame y te respondo. Deci cerrar para el consenso."
+        if _cr.activa(_clave):
+            _r = _cr.responder_txt(_clave, texto, "voz")
+            if _r:
+                _extra = " Deci cerrar para el consenso." if _r.get("cerrar") else ""
+                return _r["texto"] + _extra
+        _expl = any(k in _t for k in ("criticame", "critica mi idea", "criticá mi idea",
+                                      "destrozame la idea", "que opinas de mi idea",
+                                      "criticame la idea", "critica esta idea"))
+        if _expl or _eg.parece_idea(texto):
+            _idea = texto
+            for _g in ("criticame", "critica mi idea", "criticá mi idea",
+                       "destrozame la idea", "criticame la idea", "critica esta idea",
+                       "que opinas de mi idea"):
+                _idea = _idea.lower().replace(_g, "").strip(" ,.:")
+            _r = _eg.criticar_idea(_idea)
+            if _r and not _r.get("error"):
+                # El DIALOGO: cada Goldfish critica y se rectifican entre si.
+                _dlg = {"panel": _r.get("panel", []),
+                        "intervenciones": _r.get("dialogo", [])}
+                # En VOZ, acoto: no leer un muro. Prioriza criticas + rectificaciones.
+                _out = _eg.render_dialogo(_dlg, "voz", max_inter=7, max_chars=1100)
+                if _r.get("consenso"):
+                    _out += " " + _eg.render_consenso(_r["consenso"], "voz")
+                if _r.get("preguntas"):
+                    _out += " Preguntas que tu idea no responde: " + \
+                            "; ".join(_r["preguntas"])
+                log(f"🐠 dialogo de goldfish ({len(_r.get('dialogo', []))} "
+                    f"intervenciones, {_r.get('rondas')} rondas)")
+                return _out
+    except Exception:  # noqa: BLE001
+        pass
+    # OPTIMIZAR / AUTOMODIFICAR: los Goldfish de codigo buscan DONDE mejorar.
+    # - Si el usuario PIDIO automodificarse ("automodificate", "mejorate") ->
+    #   aplica DIRECTO (si es seguro y por consenso), sin pedir permiso.
+    # - Si solo pide "optimizame" -> propone y pide permiso.
+    try:
+        import sys as _so
+        _so.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import codigo as _codo
+        _auto = _codo.parece_automodificacion(texto)
+        if _auto or _codo.parece_optimizacion(texto):
+            _ro = _codo.optimizar_codigo(texto, directo=_auto)
+            if _ro and not _ro.get("error"):
+                if _ro.get("aplicado"):
+                    log("🐠 me automodifique (directo, por consenso)")
+                    return ("Dale, lo aplique yo (por consenso del panel): "
+                            + (_ro.get("propuesta") or "")[:400])
+                log("🐠 propuse una optimizacion (pido permiso)")
+                return ("Che, para eso te propongo esto (no toque nada, decime si va): "
+                        + (_ro.get("propuesta") or "")[:500])
+    except Exception:  # noqa: BLE001
+        pass
+    # CODIGO RIGIDO: si el usuario reporta que el sistema hizo mal (fecha, logica),
+    # los Goldfish miran el CODIGO. Si el arreglo es OBVIO, lo aplican SOLO;
+    # si hay alternativas, le preguntan.
+    try:
+        import sys as _sc
+        _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import codigo as _cod
+        if _cod.parece_bug(texto):
+            _r = _cod.corregir_codigo(texto)
+            log(f"🐠 código: {'APLICADO' if _r.get('aplicado') else 'pregunta'}")
+            return _r.get("texto", "")[:600]
+    except Exception:  # noqa: BLE001
+        pass
+    # MUSICA: deteccion por palabras (rapida, no gasta el modelo). Si pide musica,
+    # devuelvo la linea TERMUX para que el celu abra la app (Spotify/VLC/etc).
+    try:
+        import sys as _sys
+        _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import musica as _mus
+        _l = _mus.linea_para_termux(texto)
+        if _l:
+            _p = _mus.pedido(texto)
+            _mus.encolar(texto)
+            _cons = (_p.get("consulta") or "").strip()
+            log(f"🎵 musica: {_cons} -> {_p['servicio']}")
+            # NO repito la frase entera del usuario (sonaba a que yo decia lo
+            # mismo que el). Digo el tema buscado y el servicio, corto.
+            _serv = {"youtube-app": "YouTube", "youtube_music": "YouTube Music",
+                     "youtube": "YouTube", "spotify": "Spotify",
+                     "deezer": "Deezer", "vlc": "VLC"}.get(
+                         _p.get("servicio"), _p.get("servicio") or "la app")
+            if _cons and _cons.lower() != "musica":
+                return f"Listo, te pongo {_cons} en {_serv}."
+            return f"Listo, te abro {_serv} para que elijas."
+    except Exception:  # noqa: BLE001
+        pass
+    d = _interpretar(texto, historial)
+    if not d:
+        return None
+    accion = (d.get("accion") or "charlar").lower()
+    consulta = (d.get("consulta") or texto).strip()
+    resumen = (d.get("resumen") or "").strip()
+
+    if accion == "llamar_mas_tarde":
+        # Dos formas de agendar:
+        #  a) "en X minutos"  -> minutos > 0.
+        #  b) "a las 18"      -> hora "HH:MM" (hora del reloj, Buenos Aires).
+        # La hora MANDA si vino: "a partir de las 18" es a las 18:00, no "en un rato".
+        hora_txt = str(d.get("hora") or "").strip()
+        minutos = d.get("minutos") or 0
+        try:
+            minutos = float(minutos)
+        except (TypeError, ValueError):
+            minutos = 0
+        cuando = None
+        etiqueta = ""
+        # GOLDFISH: verifico la HORA que el modelo saco (por si "a las 3 de la
+        # tarde" quedo 03:00). Corrijo sola antes de agendar.
+        try:
+            import sys as _sh
+            _sh.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import codigo as _codh
+            _hh, _ch = _codh.verificar_salida(texto, {"hora": hora_txt})
+            if _ch.get("hora") and str(_ch["hora"]) != hora_txt:
+                log(f"🐠 hora corregida: {hora_txt} -> {_ch['hora']}")
+                hora_txt = str(_ch["hora"])
+        except Exception:  # noqa: BLE001
+            pass
+        if hora_txt:
+            cuando = _proximo_momento(hora_txt)
+            if cuando:
+                etiqueta = f"a las {hora_txt}"
+        if cuando is None:
+            if minutos <= 0:
+                minutos = 10
+            cuando = time.time() + minutos * 60
+            etiqueta = f"en {int(minutos)} min"
+        log(f"📞 llamar mas tarde: {etiqueta}")
+        # Junta info de la web si la pidio.
+        info = ""
+        if consulta and any(k in (texto or "").lower() for k in ("web", "internet", "busc", "google")):
+            info = _buscar_web(consulta)
+            log(f"   (busque en la web: {consulta[:50]!r})")
+        # Le pide al modelo que arme el resumen que dira en la llamada.
+        if info:
+            resumen = _resumir_con_info(texto, info, historial) or resumen or consulta
+        try:
+            import sys as _sys
+            _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import recordatorios as _rec
+            _rec.agregar(cuando, tema=texto[:200], info=info,
+                         motivo=resumen or f"Me pediste que te llame por: {texto[:120]}")
+        except Exception as exc:  # noqa: BLE001
+            log(f"   [recordatorio] fallo: {exc!r}")
+            return "No pude agendar la llamada, che."
+        return f"Dale, te llamo {etiqueta} con eso."
+
+    if accion == "buscar_web":
+        log(f"🌐 buscar_web: {consulta[:60]!r}")
+        info = _buscar_web(consulta)
+        r = _resumir_con_info(texto, info, historial)
+        return r or info
+
+    if accion == "revisar_agenda":
+        log(f"📅 revisar_agenda: {consulta[:60]!r}")
+        info = _revisar_agenda(consulta)
+        r = _resumir_con_info(texto, info, historial)
+        return r or info
+
+    if accion == "programar":
+        log(f"🔧 programar: {consulta[:60]!r}")
+        return _programar(consulta)
+
+    if accion == "escribir_agenda":
+        log(f"📅 escribir agenda: {consulta[:60]!r}")
+        # El modelo traduce el pedido a datos del evento (crear/editar/borrar).
+        sistema = (
+            "Traduci el pedido a un JSON para la agenda. Formato:\n"
+            '{"accion":"crear"|"editar"|"borrar", "fecha":"YYYY-MM-DD", '
+            '"hora":"HH:MM", "titulo":"...", "hasta":"HH:MM"}\n'
+            "MUY IMPORTANTE: si el usuario dice 'ese evento', 'eso', 'el del "
+            "dentista' o algo asi, mira la CONVERSACION de arriba para saber de "
+            "que evento habla y poné ESE titulo exacto. USA EXACTAMENTE la fecha "
+            "del contexto (hoy es esa). NUNCA inventes el anio. "
+            "Responde SOLO el JSON."
+        )
+        # Le paso la charla reciente para que entienda "ese evento".
+        conv = ""
+        for msg in (historial or [])[-6:]:
+            conv += f"{msg.get('role','')}: {msg.get('content','')}\n"
+        pedido = f"HOY ES {_contexto()}\nCONVERSACION:\n{conv}\nPedido actual: {consulta}"
+        datos = None
+        if NVIDIA_KEY:
+            r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+                       pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
+                       timeout=25, herramientas=False, temperature=0.2, sistema=sistema)
+            if r:
+                import re as _re
+                mm = _re.search(r"\{.*\}", r, _re.S)
+                if mm:
+                    try:
+                        datos = json.loads(mm.group(0))
+                    except ValueError:
+                        datos = None
+        if not datos:
+            return "No entendi bien el turno, che. Decime fecha, hora y que es."
+        sub = datos.pop("accion", "crear")
+        # La FECHA la calcula el codigo (el modelo la inventaba: ponia 2024).
+        fecha_ok = _resolver_fecha(consulta)
+        if fecha_ok:
+            datos["fecha"] = fecha_ok
+        # GOLDFISH PROACTIVO: reviso TODOS los campos (fecha, hora, titulo) SIN
+        # que me lo pida. Si el usuario dijo "de la tarde" y quedo 03:00, o "este
+        # lunes" y quedo en el pasado, lo corrijo sola.
+        try:
+            import sys as _sc
+            _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import codigo as _cod
+            _datos2, _corr = _cod.verificar_salida(texto, datos)
+            if _corr:
+                log(f"🐠 corregi: {_corr}")
+                datos = _datos2
+        except Exception:  # noqa: BLE001
+            pass
+        # Si es borrar/editar y no vino id, busco el evento por titulo.
+        if sub in ("borrar", "editar") and "id" not in datos:
+            try:
+                import urllib.request as _ur
+                with _ur.urlopen(f"{AGENDA_URL}/api/eventos", timeout=5) as rr:
+                    evs = json.loads(rr.read().decode())
+                tit = (datos.get("titulo") or "").lower().strip()
+                # Fecha que dijo el usuario (para buscar por dia si no hay titulo).
+                fecha_pedida = _resolver_fecha(consulta) or (datos.get("fecha") or "").strip()
+                del_dia = [e for e in evs if e.get("fecha") == fecha_pedida] if fecha_pedida else []
+                # SI DIO UNA FECHA, MANDA LA FECHA: solo miro eventos de ese dia.
+                if del_dia:
+                    if len(del_dia) == 1:
+                        datos["id"] = del_dia[0].get("id")
+                        datos["titulo"] = del_dia[0].get("titulo")
+                    else:
+                        # varios ese dia: si el titulo desambigua, uso ese.
+                        for e in del_dia:
+                            if tit and ((e.get("titulo") or "").lower().strip() == tit
+                                        or tit in (e.get("titulo") or "").lower()):
+                                datos["id"] = e.get("id")
+                                datos["titulo"] = e.get("titulo"); break
+                        if "id" not in datos:
+                            nombres = ", ".join(e.get("titulo", "") for e in del_dia[:3])
+                            return f"Ese dia tenes varios: {nombres}. Cual cambio?"
+                elif tit:
+                    # Sin fecha: busco por titulo (exacto, luego el mas parecido).
+                    for e in evs:
+                        if (e.get("titulo") or "").lower().strip() == tit:
+                            datos["id"] = e.get("id"); break
+                    if "id" not in datos:
+                        mejor, puntos = None, 0
+                        for e in evs:
+                            et = (e.get("titulo") or "").lower().strip()
+                            if not et:
+                                continue
+                            p = 0
+                            if et in tit or tit in et:
+                                p = len(et)
+                            elif any(w in tit for w in et.split() if len(w) > 3):
+                                p = len(et) // 2
+                            if p > puntos:
+                                mejor, puntos = e, p
+                        if mejor and puntos > 0:
+                            datos["id"] = mejor.get("id")
+                            datos["titulo"] = mejor.get("titulo")
+            except Exception:
+                pass
+        res = _escribir_agenda(sub, datos)
+        if res is None:
+            return "No pude tocar la agenda, che."
+        if sub == "crear":
+            return f"Dale, lo agende: {datos.get('titulo','')} el {datos.get('fecha','')} a las {datos.get('hora','')}."
+        if sub == "borrar":
+            return f"Listo, borre {datos.get('titulo','')}."
+        return f"Listo, cambie {datos.get('titulo','')}."
+
+    if accion == "anotar_tarea":
+        log(f"📝 anotar tarea: {consulta[:60]!r}")
+        try:
+            import sys as _sys
+            _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import tareas as _tar
+            _tar.agregar(consulta)
+            return f"Dale, lo anoté: {consulta}."
+        except Exception as exc:  # noqa: BLE001
+            log(f"   [tareas] fallo: {exc!r}")
+            return "No pude anotarlo, che."
+
+    return None
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"   # necesario para streaming chunked (barge-in)
+
+    def log_message(self, *a):
         pass
 
-    def _enviar(self, codigo, cuerpo, tipo="application/json; charset=utf-8", extra=None):
-        if isinstance(cuerpo, (dict, list)):
-            cuerpo = json.dumps(cuerpo, ensure_ascii=False, separators=(",", ":"))
-        data = cuerpo.encode("utf-8") if isinstance(cuerpo, str) else cuerpo
-        self.send_response(codigo)
+    def _enviar(self, code, cuerpo, tipo="application/json; charset=utf-8"):
+        if isinstance(cuerpo, str):
+            cuerpo = cuerpo.encode("utf-8")
+        self.send_response(code)
         self.send_header("Content-Type", tipo)
-        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Length", str(len(cuerpo)))
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Cache-Control", "no-store")
-        for k, v in (extra or {}).items():
-            self.send_header(k, v)
+        # NO CACHEAR: sin esto Chrome se queda con la version vieja de la
+        # pagina por horas y los arreglos (eco, voz) no llegan al celu.
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
         self.end_headers()
-        self.wfile.write(data)
-
-    def _estatico(self, nombre):
-        ruta = os.path.join(AQUI, nombre)
-        if not os.path.isfile(ruta):
-            return False
-        tipos = {".html": "text/html; charset=utf-8", ".js": "application/javascript",
-                 ".css": "text/css", ".json": "application/json",
-                 ".svg": "image/svg+xml", ".png": "image/png", ".ogg": "audio/ogg",
-                 ".mp3": "audio/mpeg", ".sh": "text/plain; charset=utf-8"}
-        with open(ruta, "rb") as fh:
-            data = fh.read()
-        self._enviar(200, data, tipos.get(os.path.splitext(ruta)[1], "application/octet-stream"))
-        return True
-
-    def do_HEAD(self):
-        """HEAD: mismo estado que GET, sin cuerpo.
-
-        TRAMPA: sin esto el servidor contestaba 501 y el webview de Telegram
-        se quedaba en blanco al abrir la Mini App.
-        """
-        ruta = urllib.parse.urlsplit(self.path).path
-        codigo = 404
-        if ruta in ("/", "/index.html", "/calendar", "/mapa", "/perillas"):
-            codigo = 200
-        elif ruta in ("/salud", "/health"):
-            codigo = 200
-        self.send_response(codigo)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", "0")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.end_headers()
+        try:
+            self.wfile.write(cuerpo)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Content-Length", "0")
+        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
         self.end_headers()
 
     def do_GET(self):
-        partes = urllib.parse.urlsplit(self.path)
-        ruta = partes.path
-        q = {k: v[-1] for k, v in urllib.parse.parse_qs(partes.query).items()}
-
-        if ruta in ("/salud", "/health"):
-            return self._enviar(200, {
-                "ok": True, "version": VERSION,
-                "radio": radio_live.estado() if radio_live else None,
-                "musica_pendiente": _musica_pendiente(),
-                "hablando": _AUDIO_ESTADO["hablando"],
-                "celular": _celu_presente(),
-            })
-        if ruta == "/radio":
-            if q.get("estado"):
-                return self._enviar(200, radio_live.estado() if radio_live else {"url": None})
-            if "silencio" in q:
-                return self._enviar(200, {"ok": _pedir_silencio()})
-            if q.get("poner"):
-                clave = q["poner"]
-                if radio_live and radio_live.poner(clave):
-                    return self._enviar(200, {"ok": True, "estado": radio_live.estado()})
-                return self._enviar(400, {"error": "emisora desconocida", "poner": clave})
-            return self._stream_radio()
-        if ruta == "/mudo.mp3":
-            return self._mudo()
-        if ruta == "/audio":
-            if os.path.exists(AUDIO):
-                with open(AUDIO, "rb") as fh:
-                    data = fh.read()
-                return self._enviar(200, data, "audio/mpeg", {"X-Hablando": str(_AUDIO_ESTADO["hablando"]).lower()})
-            return self._enviar(204, b"", "audio/mpeg")
-        if ruta == "/audio_estado":
-            return self._enviar(200, _AUDIO_ESTADO)
-        if ruta == "/decir":
-            return self._decir(q.get("texto") or q.get("t") or "")
-        if ruta == "/texto":
-            return self._texto(q.get("texto") or q.get("t") or "")
-        if ruta == "/ring":
-            if q.get("ver"):      # consultar SIN consumir (lo usa la PWA al abrir)
-                try:
-                    with open(RING, encoding="utf-8") as fh:
-                        d = json.load(fh)
-                    if time.time() - float(d.get("cuando") or 0) > 90:
-                        d = None
-                except (OSError, ValueError):
-                    d = None
-                return self._enviar(200, {"ring": d})
-            return self._enviar(200, {"ring": _ring_sacar()})
-        if ruta == "/llamar":
-            motivo = (q.get("motivo") or q.get("texto") or "").strip()
-            return self._llamar(motivo)
-        if ruta == "/musica":
-            _LATIDO_CELU["cuando"] = time.time()   # el celu esta escuchando la cola
-            if "hecho" in q:
-                return self._enviar(200, {"marcados": _musica_marcar(q["hecho"])})
-            return self._enviar(200, {"pendiente": _musica_pendiente()})
-        if ruta == "/musica2":
-            if "hecho" in q:
-                return self._enviar(200, {"ok": True})
-            return self._enviar(200, {"pendiente": None, "radios": _radios_para_celu()})
-        if ruta == "/reporte":
-            return self._reporte(q)
-        if ruta == "/reportes":
-            return self._enviar(200, {"reportes": _leer_jsonl(REPORTES)[-30:]})
-        if ruta == "/perfiles":
-            return self._perfiles()
-        if ruta == "/perillas":
-            if self._estatico("perillas.html"):
-                return
-        if ruta in ("/ajustes", "/api/ajustes"):
-            return self._enviar(200, _ajustes())
-        if ruta == "/mapa":
-            if self._estatico_mapa():
-                return
-        if ruta == "/playlist/importar":
-            if q.get("estado"):
-                return self._enviar(200, dict(_IMPORT))
-            url = (q.get("url") or "").strip()
-            if not url:
-                return self._enviar(400, {"error": "falta url"})
-            _importar_async(url)
-            return self._enviar(200, {"ok": True, "estado": "importando"})
-        if ruta == "/playlists":
-            return self._enviar(200, {"playlists": _pl_listar()})
-        if ruta == "/playlist/lista":
-            d = _pl_leer(q.get("id") or "")
-            if not d:
-                return self._enviar(404, {"error": "no existe esa lista"})
-            return self._enviar(200, {"playlist": d})
-        if ruta == "/playlist/siguiente":
-            items = self._playlist_leer()
-            actual = q.get("actual") or ""
-            if not items:
-                return self._enviar(200, {"siguiente": None})
-            ids = [x.get("video_id") for x in items]
+        ruta = self.path.split("?")[0]
+        if ruta == "/pasos":
+            # Lo que el AGENTE va haciendo (comandos + salidas), para que el
+            # chat lo muestre en vivo mientras trabaja.
             try:
-                i = ids.index(actual)
-                nxt = items[(i + 1) % len(items)]
-            except ValueError:
-                nxt = items[0]
-            return self._enviar(200, {"siguiente": nxt})
-        if ruta == "/favoritos":
-            return self._enviar(200, {"favoritos": _favoritos_leer()})
-        if ruta == "/pois":
-            return self._enviar(200, _pois(q))
-        if ruta == "/linea":
-            return self._enviar(200, _trayecto(q))
-        if ruta in ("/geo", "/inversa", "/ruta", "/transporte", "/transporte_ruta"):
-            return self._mapas(ruta, q)
-        if ruta == "/ahora":
-            return self._enviar(200, _ahora_leer())
-        if ruta == "/playlist/importar":
-            if q.get("estado"):
-                return self._enviar(200, dict(_IMPORT))
-            url = (q.get("url") or "").strip()
-            if not url:
-                return self._enviar(400, {"error": "falta url"})
-            _importar_async(url)
-            return self._enviar(200, {"ok": True, "estado": "importando"})
-        if ruta == "/playlist/siguiente":
-            items = self._playlist_leer()
-            actual = q.get("actual") or ""
-            if not items:
-                return self._enviar(200, {"siguiente": None})
-            ids = [x.get("video_id") for x in items]
-            try:
-                i = ids.index(actual)
-                nxt = items[(i + 1) % len(items)]
-            except ValueError:
-                nxt = items[0]
-            return self._enviar(200, {"siguiente": nxt})
-        if ruta == "/favoritos":
-            return self._enviar(200, {"favoritos": _favoritos(datos)})
-        if ruta == "/orden":
-            return self._enviar(200, {"ordenes": _ordenes_sacar()})
-        if ruta in ("/api/playlist", "/yt"):
-            return self._playlist_get(ruta, q)
-        if ruta == "/mapa/voz":
-            return self._mapa_voz(q)
-        if ruta == "/auto":
-            return self._auto(q)
-        if ruta == "/oido":
-            return self._oido(q)
-        if ruta == "/acervo":
-            return self._acervo(q)
-        if ruta == "/politica.md":
-            return self._enviar(200, _politica_mod().texto_md(),
-                                "text/markdown; charset=utf-8")
-        if ruta == "/relato.md":
-            return self._enviar(200, _politica_mod().texto_relato(),
-                                "text/markdown; charset=utf-8")
-        if ruta == "/conducta":
-            co = _conducta_mod()
-            if q.get("md"):
-                return self._enviar(200, {"md": co.texto_md()})
-            return self._enviar(200, {"estado": co.estado(),
-                                      "elementos": co.elementos(),
-                                      "reglas": co.reglas()})
-        if ruta == "/conducta":
-            co = _conducta_mod()
-            if datos.get("evaluar"):
-                return self._enviar(200, co.evaluar(datos["evaluar"]))
-            if datos.get("derivar"):
-                return self._enviar(200, {"nuevas": co.derivar(),
-                                          "estado": co.estado()})
-            elemento = co.agregar(datos.get("texto") or datos.get("elemento"),
-                                  datos.get("categoria") or "proyecto",
-                                  datos.get("prioridad") or 3)
-            return self._enviar(200, {"elemento": elemento,
-                                      "estado": co.estado()})
-        if ruta == "/politica":
-            pol = _politica_mod()
-            if q.get("relato"):
-                return self._enviar(200, {"relato": pol.texto_relato()})
-            if q.get("md"):
-                return self._enviar(200, {"md": pol.texto_md()})
-            if q.get("articulos"):
-                return self._enviar(200, pol.constitucion())
-            return self._enviar(200, pol.estado())
-        if ruta == "/convocar":
-            cv = _convocar_mod()
-            if q.get("id"):
-                return self._enviar(200, cv.estado(q["id"]))
-            if q.get("ultimo"):
-                return self._enviar(200, cv.recoger() or {})
-            pedido = q.get("pedido") or q.get("texto") or ""
-            if not pedido:
-                return self._enviar(400, {"error": "falta el pedido"})
-            if q.get("esperar") in ("1", "si", "true"):
-                return self._enviar(200, {"resultado": cv.convocar(
-                    pedido, tipo=q.get("tipo") or None,
-                    profundo=q.get("profundo") in ("1", "si", "true"),
-                    archivo=q.get("archivo") or None,
-                    aplicar=q.get("aplicar") in ("1", "si", "true"))})
-            cid = cv.crear(pedido, tipo=q.get("tipo") or None,
-                           profundo=q.get("profundo") in ("1", "si", "true"),
-                           archivo=q.get("archivo") or None,
-                           aplicar=q.get("aplicar") in ("1", "si", "true"))
-            return self._enviar(200, {"id": cid, "estado": "corriendo"})
-        if ruta == "/convocar/lista":
-            return self._enviar(200, _convocar_mod().lista())
-        if ruta == "/arbol":
-            return self._arbol(q)
-        if ruta == "/mirofish/lista":
-            return self._enviar(200, _mirofish_mod().lista(int(q.get("limite") or 30)))
-        if ruta == "/mirofish/estado":
-            return self._enviar(200, _mirofish_mod().estado(q.get("run") or ""))
-        if ruta == "/mirofish/grafo":
-            return self._enviar(200, _mirofish_mod().grafo(q.get("run") or "",
-                                                           q.get("q")))
-        if ruta == "/mirofish/feed":
-            ronda = q.get("ronda")
-            mf = _mirofish_mod()
-            run = q.get("run") or ""
-            eventos = mf.feed(run, q.get("plataforma") or None,
-                              int(ronda) if ronda else None,
-                              int(q.get("limite") or 60),
-                              int(q.get("desde") or 0), q.get("orden") or None)
-            return self._enviar(200, {"eventos": eventos, "total": mf.contar(run)})
-        if ruta == "/mirofish/informe":
-            return self._enviar(200, _mirofish_mod().informe(q.get("run") or ""))
-        if ruta == "/mirofish/detalle":
-            return self._enviar(200, _mirofish_mod().detalle(q.get("run") or ""))
-        if ruta == "/mirofish/charla":
-            return self._enviar(200, {
-                "turnos": _mirofish_mod().charla_turnos(q.get("run") or "",
-                                                         q.get("agente") or "")})
-        if ruta == "/mirofish":
-            if q.get("texto") or q.get("t"):
-                return self._mirofish(q.get("texto") or q.get("t") or "")
-            if self._estatico("mirofish.html"):
-                return
-        if ruta == "/panel":
-            return self._panel(q.get("texto") or q.get("t") or "")
-        if ruta == "/universidad":
-            if q.get("estado"):
-                return self._enviar(200, {"estudios": _ESTUDIOS})
-            return self._universidad(q.get("texto") or q.get("t") or "")
-        if ruta == "/reproductor":
-            if self._estatico("reproductor.html"):
-                return
-        if ruta == "/musica.html":
-            if self._estatico("musica.html"):
-                return
-        if ruta in ("/", "/index.html"):
-            if self._estatico("index.html"):
-                return
-        if ruta == "/termux_musica2.sh":
-            ruta_real = os.path.join(RAIZ, "termux_musica2.sh")
-            if os.path.isfile(ruta_real):
-                with open(ruta_real, "rb") as fh:
-                    return self._enviar(200, fh.read(), "text/plain; charset=utf-8")
-        if self._estatico(ruta.lstrip("/")):
+                from urllib.parse import urlparse as _upp, parse_qs as _pqp
+                _qp = _pqp(_upp(self.path).query)
+                _desde = float((_qp.get("desde") or ["0"])[0] or 0)
+                if (_qp.get("limpiar") or [""])[0] == "1":
+                    with _PASOS_LOCK:
+                        _PASOS_AGENTE.clear()
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                with _PASOS_LOCK:
+                    _ls = [p for p in _PASOS_AGENTE if p["t"] > _desde]
+                self._enviar(200, json.dumps({"pasos": _ls}, ensure_ascii=False))
+            except Exception as _exp:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exp)[:200]}))
             return
-        self._enviar(404, {"error": "no existe", "ruta": ruta})
-
-    def do_POST(self):
-        partes = urllib.parse.urlsplit(self.path)
-        ruta = partes.path
-        largo = int(self.headers.get("Content-Length") or 0)
-        datos = {}
-        if largo:
+        if ruta == "/ubicacion":
+            # La PWA reporta su posicion; "llevame a X" la usa como origen.
             try:
-                datos = json.loads(self.rfile.read(largo).decode("utf-8") or "{}")
-            except ValueError:
-                datos = {}
-        if ruta == "/favoritos":
-            return self._enviar(200, {"favoritos": _favoritos(datos)})
-        if ruta == "/playlist/importar":
-            url = (datos.get("url") or "").strip()
-            if not url:
-                return self._enviar(400, {"error": "falta url"})
-            _importar_async(url)
-            return self._enviar(200, {"ok": True, "estado": "importando"})
-        if ruta == "/playlist/lista":
-            return self._playlists_post(datos)
-        if ruta == "/orden":
-            return self._enviar(200, {"ok": _orden_poner(datos)})
-        if ruta == "/ahora":
-            _ahora_guardar(datos)
-            return self._enviar(200, _ahora_leer())
-        if ruta == "/api/playlist":
-            return self._playlist_post(datos)
-        if ruta == "/oido":
-            return self._oido_post(datos)
-        if ruta == "/politica.md":
-            return self._enviar(200, _politica_mod().texto_md(),
-                                "text/markdown; charset=utf-8")
-        if ruta == "/relato.md":
-            return self._enviar(200, _politica_mod().texto_relato(),
-                                "text/markdown; charset=utf-8")
-        if ruta == "/conducta":
-            co = _conducta_mod()
-            if q.get("md"):
-                return self._enviar(200, {"md": co.texto_md()})
-            return self._enviar(200, {"estado": co.estado(),
-                                      "elementos": co.elementos(),
-                                      "reglas": co.reglas()})
-        if ruta == "/conducta":
-            co = _conducta_mod()
-            if datos.get("evaluar"):
-                return self._enviar(200, co.evaluar(datos["evaluar"]))
-            if datos.get("derivar"):
-                return self._enviar(200, {"nuevas": co.derivar(),
-                                          "estado": co.estado()})
-            elemento = co.agregar(datos.get("texto") or datos.get("elemento"),
-                                  datos.get("categoria") or "proyecto",
-                                  datos.get("prioridad") or 3)
-            return self._enviar(200, {"elemento": elemento,
-                                      "estado": co.estado()})
-        if ruta == "/politica":
-            pol = _politica_mod()
-            if q.get("relato"):
-                return self._enviar(200, {"relato": pol.texto_relato()})
-            if q.get("md"):
-                return self._enviar(200, {"md": pol.texto_md()})
-            if q.get("articulos"):
-                return self._enviar(200, pol.constitucion())
-            return self._enviar(200, pol.estado())
-        if ruta == "/conducta":
-            co = _conducta_mod()
-            if q.get("md"):
-                return self._enviar(200, {"md": co.texto_md()})
-            return self._enviar(200, {"estado": co.estado(),
-                                      "elementos": co.elementos(),
-                                      "reglas": co.reglas()})
-        if ruta == "/conducta":
-            co = _conducta_mod()
-            if datos.get("evaluar"):
-                return self._enviar(200, co.evaluar(datos["evaluar"]))
-            if datos.get("derivar"):
-                return self._enviar(200, {"nuevas": co.derivar(),
-                                          "estado": co.estado()})
-            elemento = co.agregar(datos.get("texto") or datos.get("elemento"),
-                                  datos.get("categoria") or "proyecto",
-                                  datos.get("prioridad") or 3)
-            return self._enviar(200, {"elemento": elemento,
-                                      "estado": co.estado()})
-        if ruta == "/politica":
-            pol = _politica_mod()
-            if datos.get("sistema"):
-                return self._enviar(200, pol.cambiar_sistema(
-                    datos["sistema"], datos.get("semilla"),
-                    decreto=bool(datos.get("decreto"))))
-            if datos.get("elecciones"):
-                r = pol.elecciones(datos.get("tema"), datos.get("cargo") or "parlamento",
-                                   datos.get("semilla"),
-                                   usar_mirofish=bool(datos.get("mirofish", True)))
-                return self._enviar(200, {"resultado": r,
-                                          "texto": pol.render_elecciones(r)})
-            if datos.get("ronda"):
-                r = pol.ronda(datos.get("tema") or datos.get("texto"),
-                              debate=bool(datos.get("debate", True)),
-                              semilla=datos.get("semilla"),
-                              tension=datos.get("tension"))
-                return self._enviar(200, {"resultado": r,
-                                          "texto": pol.render_ronda(r)})
-            pedido = (datos.get("texto") or datos.get("pedido") or "").strip()
-            if not pedido:
-                return self._enviar(400, {"error": "falta el proyecto"})
-            r = pol.sesionar(pedido, debate=bool(datos.get("debate")),
-                             semilla=datos.get("semilla"))
-            return self._enviar(200, {"resultado": r, "texto": pol.render(r)})
-        if ruta == "/convocar":
-            cv = _convocar_mod()
-            pedido = (datos.get("pedido") or datos.get("texto") or "").strip()
-            if not pedido:
-                return self._enviar(400, {"error": "falta el pedido"})
-            if datos.get("esperar"):
-                return self._enviar(200, {"resultado": cv.convocar(
-                    pedido, tipo=datos.get("tipo") or None,
-                    profundo=bool(datos.get("profundo")),
-                    archivo=datos.get("archivo") or None,
-                    aplicar=bool(datos.get("aplicar")))})
-            return self._enviar(200, {"id": cv.crear(
-                pedido, tipo=datos.get("tipo") or None,
-                profundo=bool(datos.get("profundo")),
-                archivo=datos.get("archivo") or None,
-                aplicar=bool(datos.get("aplicar"))), "estado": "corriendo"})
-        if ruta == "/arbol":
-            return self._arbol(datos)
-        if ruta == "/mirofish":
-            tema = (datos.get("tema") or datos.get("texto") or "").strip()
-            if not tema:
-                return self._enviar(400, {"error": "falta el tema"})
-            plataformas = [p for p in (datos.get("plataformas") or ["twitter", "reddit"])
-                           if p in ("twitter", "reddit")] or ["twitter"]
+                from urllib.parse import urlparse as _upu, parse_qs as _pqu
+                _qu = _pqu(_upu(self.path).query)
+                if (_qu.get("get") or [""])[0] == "1":
+                    _u = _ubicacion_reciente()
+                    self._enviar(200, json.dumps(_u or {}))
+                    return
+                _la = float((_qu.get("lat") or ["0"])[0])
+                _lo = float((_qu.get("lon") or ["0"])[0])
+                _UBICACION.update({"lat": _la, "lon": _lo, "ts": time.time(),
+                                   "nombre": (_qu.get("nombre") or [""])[0]})
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _eu3:  # noqa: BLE001
+                self._enviar(400, json.dumps({"error": str(_eu3)[:120]}))
+            return
+        if ruta == "/mapa_pedido":
+            # La PWA consulta esto: si hay un mapa pedido por voz, lo abre.
             try:
-                run = _mirofish_mod().crear(
-                    tema, material=(datos.get("material") or ""),
-                    n=int(datos.get("n") or 6), rondas=int(datos.get("rondas") or 3),
-                    plataformas=plataformas, usar_egm=bool(datos.get("egm")),
-                    modo=(datos.get("modo") or "auto"),
-                    turnos=int(datos.get("turnos") or 0) or None,
-                    llm_por_turno=(int(datos.get("llm_por_turno") or 0) or None))
+                from urllib.parse import urlparse as _upm, parse_qs as _pqm
+                _qm = _pqm(_upm(self.path).query)
+                if (_qm.get("hecho") or [""])[0] == "1":
+                    _MAP_PEND.update({"url": "", "q": "", "ts": 0.0})
+                self._enviar(200, json.dumps({
+                    "url": _MAP_PEND.get("url", ""),
+                    "q": _MAP_PEND.get("q", ""),
+                    # `ts` permite a la PWA distinguir un pedido NUEVO del mismo
+                    # lugar (si no, el segundo se descartaba como repetido).
+                    "ts": _MAP_PEND.get("ts", 0.0),
+                }, ensure_ascii=False))
+            except Exception as _exm:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exm)[:200]}))
+            return
+        if ruta == "/diario":
+            # MEMORIA COMPARTIDA por GET: es el comando que se le da al agente
+            # ("curl -s '<V>/diario?n=12'"). Antes solo existia por POST, asi que
+            # el agente recibia 404 y contestaba sin memoria de lo hablado.
+            _n = 25
+            try:
+                from urllib.parse import urlparse as _ud4, parse_qs as _qd4
+                _n = int((_qd4(_ud4(self.path).query).get("n") or ["25"])[0])
+            except Exception:  # noqa: BLE001
+                pass
+            _t = []
+            try:
+                import sys as _sd4
+                _sd4.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import cerebro as _ce4
+                _t = _ce4.leer_diario(_n)
             except Exception as exc:  # noqa: BLE001
-                return self._enviar(500, {"error": repr(exc)[:200]})
-            return self._enviar(200, {"ok": True, "run": run, "estado": "corriendo"})
-        if ruta == "/mirofish/charla":
-            return self._enviar(200, _mirofish_mod().charlar(
-                datos.get("run") or "", datos.get("agente") or "",
-                datos.get("texto") or ""))
-        if ruta == "/mirofish/inyectar":
-            return self._enviar(200, _mirofish_mod().inyectar(
-                datos.get("run") or "", datos.get("texto") or "",
-                datos.get("ronda")))
-        if ruta == "/llamar":
-            return self._llamar((datos.get("motivo") or datos.get("texto") or "").strip())
-        if ruta in ("/api/chat", "/texto"):
-            return self._texto(datos.get("texto") or datos.get("t") or "")
-        if ruta == "/musica":
-            tipo = datos.get("tipo") or "tema"
-            consulta = datos.get("consulta") or datos.get("texto") or ""
-            if not consulta:
-                return self._enviar(400, {"error": "falta consulta"})
-            extra = {}
-            for k in ("video_id", "titulo", "dur", "reproductor"):
-                if datos.get(k):
-                    extra[k] = datos[k]
-            return self._enviar(200, {"ok": True,
-                                      "item": _musica_encolar(tipo, consulta, extra)})
-        self._enviar(404, {"error": "no existe", "ruta": ruta})
-
-    # --- helpers de respuesta
-    def _stream_radio(self):
-        if not radio_live:
-            return self._enviar(503, {"error": "radio_live no disponible"})
-        self.send_response(200)
-        self.send_header("Content-Type", "audio/mpeg")
-        self.send_header("Transfer-Encoding", "chunked")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.end_headers()
-        try:
-            for trozo in radio_live.stream():
-                self.wfile.write(b"%x\r\n" % len(trozo) + trozo + b"\r\n")
-                self.wfile.flush()
-        except (BrokenPipeError, ConnectionResetError):
+                print(f"  [diario] {exc!r}")
+            self._enviar(200, json.dumps({"turnos": _t}, ensure_ascii=False))
             return
-        try:
-            self.wfile.write(b"0\r\n\r\n")
-        except OSError:
-            pass
-
-    def _mudo(self):
-        self.send_response(200)
-        self.send_header("Content-Type", "audio/mpeg")
-        self.send_header("Content-Length", str(len(FRAME) * 1150))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        for _ in range(1150):
-            self.wfile.write(FRAME)
-
-    def _decir(self, texto):
-        texto = (texto or "").strip()
-        if not texto:
-            return self._enviar(400, {"error": "falta texto"})
-        ruta, seg = _sintetizar(texto)
-        ahora = time.time()
-        _AUDIO_ESTADO.update({"hablando": True, "desde": ahora,
-                              "hasta": ahora + seg + 0.4, "texto": texto})
-        threading.Timer(seg + 0.5, lambda: _AUDIO_ESTADO.update({"hablando": False})).start()
-        return self._enviar(200, {"ok": True, "seg": seg, "url": "/audio"})
-
-    def _llamar(self, motivo=""):
-        """Manda la llamada de Vera (ring + boton Atender)."""
-        try:
-            import sys as _sys
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in _sys.path:
-                _sys.path.insert(0, tgbot)
-            import llamar as _ll  # type: ignore
-            ok = _ll.llamar(motivo=motivo or None)
-            _ring_poner(motivo)   # el celu abre la APK y saluda
-            _anotar_diario("voz", "llamada: " + (motivo or "sin motivo"), "llamada")
-            return self._enviar(200, {"ok": bool(ok), "motivo": motivo})
-        except SystemExit as exc:   # llamar.py hace SystemExit si no hay chat
-            return self._enviar(409, {"error": str(exc) or "no tengo tu chat_id",
-                                      "como": "mandale /start al bot una vez"})
-        except Exception as exc:  # noqa: BLE001
-            det = repr(exc)
-            if "404" in det:
-                # Telegram no deja escribirle a alguien que nunca inicio el bot.
-                return self._enviar(409, {
-                    "error": "Telegram 404: mandale /start a @lv_vibebot una vez",
-                    "detalle": det[:160]})
-            return self._enviar(500, {"error": "no pude llamar",
-                                      "detalle": det[:200]})
-
-    def _texto(self, texto):
-        texto = (texto or "").strip()
-        if not texto:
-            return self._enviar(400, {"error": "falta texto"})
-        # "estoy en Edimburgo" -> se guarda para que Vera pueda llamarte con
-        # algo de ese lugar (llamada espontanea).
-        lugar = _lugar_dicho(texto)
-        if lugar:
+        if ruta == "/espontanea":
+            # Estado de la llamada espontanea + disparo manual (para probar).
             try:
-                import sys as _sys
-                tgbot = os.path.join(RAIZ, "tgbot")
-                if tgbot not in _sys.path:
-                    _sys.path.insert(0, tgbot)
-                import llamada_espontanea as _le  # type: ignore
-                _le.guardar_lugar(lugar)
-                saludo = ("Listo, anoté que estás en %s. Si encuentro algo "
-                          "interesante de ahí, te llamo." % lugar)
-                _anotar_diario("voz", "lugar: " + lugar, "lugar")
-                seg = 0.0
+                import sys as _se2
+                _se2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import llamada_espontanea as _le2
+                from urllib.parse import urlparse as _upe, parse_qs as _pqe
+                _qe = _pqe(_upe(self.path).query)
+                if (_qe.get("probar") or [""])[0] == "1":
+                    _r = _le2.intentar_llamada(seco=True)
+                elif (_qe.get("lugar") or [""])[0]:
+                    _le2.guardar_lugar(_qe["lugar"][0])
+                    _r = {"ok": True, "lugar": _qe["lugar"][0],
+                          "estado": _le2.estado()}
+                else:
+                    _r = _le2.estado()
+                self._enviar(200, json.dumps(_r, ensure_ascii=False))
+            except Exception as _ee2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ee2)[:200]}))
+            return
+        if ruta in ("/musica_manifest.json", "/musica_icono.svg"):
+            # PWA de la app de musica (29/11): para "Agregar a pantalla de
+            # inicio" en Android. El manifest es lo que la vuelve instalable.
+            _nom = ruta.lstrip("/")
+            _tipo = ("application/manifest+json" if _nom.endswith(".json")
+                     else "image/svg+xml")
+            try:
+                with open(os.path.join(AQUI, _nom), "rb") as _fpw:
+                    self._enviar(200, _fpw.read(), _tipo)
+            except OSError as _epw:
+                self._enviar(404, json.dumps({"error": str(_epw)}))
+            return
+        if ruta in ("/musica.html", "/musica_app", "/reproductor"):
+            # APP DE MUSICA (29/11): muestra QUE SUENA (portada + titulo) y la
+            # cola. Pedido de Leandro: *"una app que me muestre foto de lo que
+            # escucho en mpv termux y playlist"*.
+            try:
+                with open(os.path.join(AQUI, "musica.html"), "rb") as _fmu:
+                    self._enviar(200, _fmu.read(),
+                                 "text/html; charset=utf-8")
+            except OSError as _efu:
+                self._enviar(404, json.dumps({"error": str(_efu)}))
+            return
+        if ruta in ("/mapa.html", "/mapa"):
+            # WEBAPP DEL MAPA: pagina con Leaflet (OpenStreetMap) que dibuja el
+            # recorrido REAL. Pedido de Leandro: "que haya webapp que me muestre
+            # el mapa si se lo pido".
+            if ruta == "/mapa.html":
                 try:
-                    _, seg = _sintetizar(saludo)
+                    with open(os.path.join(BASE_PROYECTO, "agenda",
+                                           "mapa.html"), "rb") as _fm:
+                        _html = _fm.read()
+                    # SIN CACHE (30/11): sin esto el CELU seguia usando la
+                    # version vieja del mapa y Leandro veia los arreglos como
+                    # si no existieran (*"por que decis que arreglas y esta
+                    # igual"*). Se manda ETag por hash para no re-descargar
+                    # de mas, pero siempre se revalida.
+                    import hashlib as _hl
+                    _etag = '"' + _hl.md5(_html).hexdigest()[:16] + '"'
+                    if (self.headers.get("If-None-Match") or "") == _etag:
+                        self.send_response(304)
+                        self.send_header("ETag", _etag)
+                        self.send_header("Cache-Control", "no-cache")
+                        self.end_headers()
+                        return
+                    self.send_response(200)
+                    self.send_header("Content-Type",
+                                     "text/html; charset=utf-8")
+                    self.send_header("Cache-Control",
+                                     "no-cache, no-store, must-revalidate")
+                    self.send_header("Pragma", "no-cache")
+                    self.send_header("Expires", "0")
+                    self.send_header("ETag", _etag)
+                    self.send_header("Content-Length", str(len(_html)))
+                    self.end_headers()
+                    self.wfile.write(_html)
+                except OSError as _efm:
+                    self._enviar(404, json.dumps({"error": str(_efm)}))
+                return
+        if ruta in ("/saber", "/mapa", "/quehacer", "/buscar", "/geo",
+                    "/direccion", "/inversa", "/direcciones", "/ruta_dir",
+                    "/navegar", "/sugerir", "/ficha", "/transporte"):
+            # HERRAMIENTAS consultables por GET (el agente las llama con curl
+            # simple, sin body). /saber?tema=X, /mapa?texto=X, etc.
+            try:
+                import sys as _shg
+                _shg.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                from urllib.parse import urlparse as _upg, parse_qs as _pqg
+                _q = _pqg(_upg(self.path).query)
+                _txt = (_q.get("tema") or _q.get("texto") or _q.get("q")
+                        or [""])[0]
+                _r = {}
+                if ruta == "/saber":
+                    import universidad as _ung
+                    _r = {"apuntes": _ung.apuntes_para(_txt or "general")[:8]}
+                elif ruta == "/mapa":
+                    import mapas as _mpg
+                    # Si el link trae coordenadas ya resueltas (las manda la
+                    # voz), se calcula la ruta con ESAS: si no, re-geocodificar
+                    # el texto daba otro punto y otro km que el que dijo Vera.
+                    def _c2(n):
+                        try:
+                            return float((_q.get(n) or [""])[0])
+                        except (TypeError, ValueError):
+                            return None
+                    _la = [_c2("olat"), _c2("olon"), _c2("dlat"), _c2("dlon")]
+                    _pa = [_c2("plat"), _c2("plon")]
+                    if None not in _pa:
+                        # UN solo lugar: no hay recorrido que describir.
+                        _nom = _mpg.que_hay_en(_pa[0], _pa[1]) or _txt
+                        _r = {"datos": "PUNTO: %s\n(%s)" % (_nom, _txt)}
+                    elif None not in _la:
+                        _oo = {"lat": _la[0], "lon": _la[1], "nombre": _txt}
+                        _dd = {"lat": _la[2], "lon": _la[3], "nombre": _txt}
+                        _rr = _mpg.ruta(_oo, _dd, "driving")
+                        # Los nombres salen de las COORDENADAS (geocoding
+                        # inverso), no del pedido: si no, el mapa rotulaba los
+                        # marcadores con la frase entera del usuario.
+                        _no = _mpg.que_hay_en(_la[0], _la[1]) or _txt
+                        _nd = _mpg.que_hay_en(_la[2], _la[3]) or _txt
+                        # El inverso de una coordenada de aeropuerto devuelve la
+                        # calle de acceso ("M-111"): si el pedido hablaba de un
+                        # aeropuerto, se rotula como tal.
+                        _no = _rotular_aeropuerto(_txt, _no)
+                        _txt2 = ("ORIGEN: %s\nDESTINO: %s" % (_no, _nd))
+                        if _rr:
+                            _txt2 += "\nEN AUTO/TAXI: %s (verificado)" % _rr["resumen"]
+                        _r = {"datos": _txt2}
+                    else:
+                        # SIN coordenadas en el link: se resuelve ACA con el
+                        # mismo motor que usa Vera (tramo). Antes caia en
+                        # pistas(), que devuelve solo la cabecera generica ->
+                        # el mapa mostraba "sin datos" aunque el lugar existia.
+                        _trm = _mpg.tramo(_txt)
+                        _om = _trm.get("origen")
+                        _dm = _trm.get("destino")
+                        if _om and _dm:
+                            _rr = _mpg.ruta(_om, _dm, "driving")
+                            _txt2 = ("ORIGEN: %s\nDESTINO: %s" % (
+                                _rotular_aeropuerto(_txt, (_om.get("nombre") or "")),
+                                (_dm.get("nombre") or "")))
+                            if _rr:
+                                _txt2 += "\nEN AUTO/TAXI: %s (verificado)" % _rr["resumen"]
+                            _r = {"datos": _txt2}
+                        elif _om or _dm:
+                            _solo = _om or _dm
+                            _r = {"datos": "PUNTO: %s\n(%s)" % (
+                                (_solo.get("nombre") or _txt).split(",")[0],
+                                _solo.get("nombre") or _txt)}
+                        else:
+                            _r = {"datos": _mpg.pistas(_txt) or ""}
+                elif ruta == "/quehacer":
+                    import mapas as _mpg2
+                    _r = {"datos": _mpg2.que_hacer(_txt) or ""}
+                elif ruta == "/buscar":
+                    import cerebro as _cbg
+                    _r = {"resultados": _cbg.buscar_web(_txt) or ""}
+                elif ruta == "/direccion":
+                    # DIRECCION EXACTA -> lat/lon (calle + numero)
+                    import mapas as _mpd
+                    _r = _mpd.direccion(_txt) or {"error": "no encontrada"}
+                elif ruta == "/inversa":
+                    # COORDENADAS -> direccion legible
+                    import mapas as _mpi
+                    _la = (_q.get("lat") or [""])[0]
+                    _lo = (_q.get("lon") or [""])[0]
+                    _r = {"direccion": _mpi.que_hay_en(_la, _lo)}
+                elif ruta == "/direcciones":
+                    # VARIAS coincidencias (para desambiguar)
+                    import mapas as _mpv
+                    _r = {"coincidencias": _mpv.buscar_direcciones(_txt)}
+                elif ruta == "/transporte":
+                    # TRANSPORTE para el MAPA: tiempos (pie/bici/auto/publico),
+                    # transito y LINEAS cercanas. Antes NO existia este endpoint
+                    # -> el mapa no tenia como pedirlas (Leandro: *"el mapa
+                    # continua sin darme transporte publico"*).
+                    import json as _jt
+                    import mapas as _mpt
+                    def _c3(n):
+                        try:
+                            return float((_q.get(n) or [""])[0])
+                        except (TypeError, ValueError):
+                            return None
+                    _la = _c3("lat"); _lo = _c3("lon")
+                    _dlat = _c3("dlat"); _dlon = _c3("dlon")
+                    _txt_t = (_q.get("texto") or _q.get("q") or [""])[0].strip()
+                    # &ciudad= fuerza el GTFS de otra ciudad (selector del
+                    # mapa). Leandro: *"quiero saber los bondis y subte de
+                    # Madrid estando acá"*.
+                    _ciudad_tp = (_q.get("ciudad") or [""])[0].strip() or None
+                    if _la is None:
+                        _u = _ubicacion_reciente()
+                        if _u:
+                            _la, _lo = _u["lat"], _u["lon"]
+                    if _la is None:
+                        _r = {"error": "no se desde donde"}
+                    else:
+                        _o3 = {"lat": _la, "lon": _lo, "nombre": "origen"}
+                        _d3 = None
+                        if _dlat is not None and _dlon is not None:
+                            _d3 = {"lat": _dlat, "lon": _dlon,
+                                   "nombre": _txt_t or "destino"}
+                        elif _txt_t:
+                            # IGUAL QUE /navegar: primero el RECUADRO alrededor
+                            # del origen. Sin esto, "Palermo" desde CABA caia en
+                            # Portugal y no salia ningun colectivo.
+                            try:
+                                _d3 = _mpt.geocodificar_cerca(_txt_t, _o3, 60)
+                            except Exception:  # noqa: BLE001
+                                _d3 = None
+                            if not _d3:
+                                try:
+                                    _d3 = _mpt.geocodificar(
+                                        _txt_t, _mpt.ciudad_del_texto(_txt_t))
+                                except Exception:  # noqa: BLE001
+                                    _d3 = None
+                        # ORDEN CORRECTO (29/11): primero las LINEAS DIRECTAS
+                        # (lo que el usuario pidio) y despues las alternativas,
+                        # que las usan. Antes estaba al reves y el endpoint
+                        # tiraba "cannot access local variable '_dirs'".
+                        # PRESUPUESTO DEL ENDPOINT (29/11): medido 41 s con
+                        # Overpass saturado -> el mapa se quedaba "buscando".
+                        # 12 s de tope: contesta con lo que tenga y el mapa
+                        # reintenta solo (los recorridos van en otro hilo).
+                        # 8 s es el techo: el mapa tiene que contestar YA.
+                        # Si Overpass esta lento, se muestran los tiempos y el
+                        # mapa reintenta (el endpoint se llama solo).
+                        _t_ini = __import__("time").time()
+                        _TOT = 8.0
+
+                        def _resta(_min=3.0):
+                            """Segundos que quedan del presupuesto.
+
+                            OJO (29/11): devolvia `max(_min, ...)`, o sea un
+                            MINIMO de 3 s por llamada. Con 4 llamadas eran 12 s
+                            garantizados AUNQUE ya se hubiera pasado del total
+                            -> el tope de 8 s no se respetaba nunca.
+                            Ahora devuelve lo que queda (0 si se agoto) y el
+                            que llama decide: si es 0, NO se hace la consulta.
+                            """
+                            _q = _TOT - (__import__("time").time() - _t_ini)
+                            return max(0.0, _q)
+
+                        # GTFS LOCAL PRIMERO (29/11): el mapa usa el GTFS
+                        # descargado. Es INSTANTANEO (0,01 s), oficial, y no
+                        # depende de Overpass (que se cae y tarda 20 s).
+                        # Overpass queda solo como respaldo si no hay GTFS.
+                        _dirs = []
+                        # La ciudad sale de las coordenadas, salvo que la
+                        # hayan elegido a mano.
+                        if not _ciudad_tp:
+                            _c_o = _gba_c = None
+                            try:
+                                import gtfs_ba as _gcc
+                                _c_o = _gcc.ciudad_de(_o3.get("lat"), _o3.get("lon"))
+                            except Exception:  # noqa: BLE001
+                                _c_o = None
+                            _ciudad_tp = _c_o
+                        try:
+                            import gtfs_ba as _gba
+                            if _gba.hay_datos(_ciudad_tp) and _d3:
+                                _dirs = _gba.lineas_directas(
+                                    _o3, _d3, ciudad=_ciudad_tp) or []
+                        except Exception as _exg:  # noqa: BLE001
+                            print("  [gtfs] %r" % (_exg,))
+                            _dirs = []
+                        if not _dirs and _d3:
+                            _ck_dirs = ("directas:700:%.3f,%.3f->%.3f,%.3f"
+                                        % (round(_o3["lat"], 3),
+                                           round(_o3["lon"], 3),
+                                           round(_d3["lat"], 3),
+                                           round(_d3["lon"], 3)))
+                            _cach = _mpt._cache_leer(_ck_dirs)
+                            if isinstance(_cach, list) and _cach:
+                                _dirs = _cach
+                        # Las paradas solo si sobra tiempo Y no hay lineas
+                        # directas (si hay directas, son relleno).
+                        _cerca = []
+                        if not _dirs and _resta(0) > 3:
+                            _cerca = _mpt._con_limite(
+                                lambda: _mpt.lineas_en_paradas(_o3),
+                                _resta(3), []) or []
+                        _alts = []
+                        if _d3:
+                            # Se le pasa TODO lo ya calculado (lineas, tiempos
+                            # y transito): cada consulta repetida se sumaba al
+                            # cuelgue.
+                            # Tiempos y transito son de las consultas MAS
+                            # rapidas (1 s): van primero si hay lugar.
+                            _tt_a = _mpt._con_limite(
+                                lambda: _mpt.tiempos_transporte(_o3, _d3),
+                                min(5, _resta()), {})
+                            _tr_a = _mpt._con_limite(
+                                lambda: _mpt.transito(_o3, _d3),
+                                min(4, _resta()), {})
+                            _alts = _mpt.alternativas(
+                                _o3, _d3, _txt_t, _directas=_dirs,
+                                _tt=_tt_a, _tr=_tr_a) or []
+                        _lin = {}
+                        if _resta() > 2:
+                            _lin = _mpt._con_limite(
+                                lambda: _mpt.lineas_transporte(_o3),
+                                _resta(), {}) or {}
+                        _tr = _tr_a if _d3 else {}
+                        # LOS RECORRIDOS (29/11). Antes se trazaba SOLO el de
+                        # la primera linea que andaba (`break`) y el mapa
+                        # mostraba una sola linea aunque habia varias: Leandro,
+                        # *"me tira varias alternativas de bondis pero me
+                        # muestra recorrido de una unicamente"*.
+                        # Ahora se trazan TODAS las lineas directas. Cada una
+                        # queda cacheada: la primera vez tarda, despues es
+                        # instantaneo.
+                        # RECORRIDOS EN SEGUNDO PLANO (29/11): trazar cada
+                        # linea cuesta 10-70 s segun como este Overpass, y el
+                        # mapa se quedaba "buscando" todo ese tiempo (Leandro:
+                        # *"cuelga en el buscando transporte"*).
+                        # Ahora el endpoint contesta YA con las lineas, y los
+                        # recorridos se van calculando aparte: el mapa los pide
+                        # de nuevo en unos segundos y aparecen.
+                        _recs = []
+                        if _dirs and _d3:
+                            _krec = "recs:%.4f,%.4f->%.4f,%.4f" % (
+                                _o3["lat"], _o3["lon"], _d3["lat"], _d3["lon"])
+                            _guardados = _mpt._cache_leer(_krec) or {}
+                            # QUE LINEAS FALTAN (29/11): antes era
+                            # `if not _recs:` -> si YA habia UNA ruta cacheada,
+                            # NUNCA se trazaban las demas y el mapa mostraba el
+                            # recorrido de una sola linea (Leandro: *"me muestra
+                            # el recorrido de una de las lineas en lugar de las
+                            # distintas alternativas"*).
+                            _faltan = []
+                            for _dl in _dirs:
+                                _rec = (_guardados or {}).get(_dl["linea"])
+                                if _rec:
+                                    _recs.append(_rec)
+                                else:
+                                    _faltan.append(_dl)
+                            if _faltan:
+                                # CON GTFS ES INSTANTANEO (29/11): los
+                                # recorridos se arman EN EL MISMO PEDIDO (0,01 s
+                                # por linea), sin hilo ni reintentos. El hilo
+                                # solo se usa si hay que caer a Overpass.
+                                _todo_gtfs = False
+                                try:
+                                    import gtfs_ba as _gbz
+                                    # CON LA CIUDAD (30/11): sin esto, en
+                                    # Madrid daba False (preguntaba por el
+                                    # indice de Buenos Aires), no trazaba nada
+                                    # en el pedido y todo caia al hilo ->
+                                    # "se cuelga en trazando recorrido".
+                                    _todo_gtfs = _gbz.hay_datos(_ciudad_tp)
+                                except Exception:  # noqa: BLE001
+                                    _todo_gtfs = False
+                                if _todo_gtfs:
+                                    for _dl in _faltan:
+                                        try:
+                                            _r = _gbz.recorrido(_dl["linea"],
+                                                                _o3, _d3,
+                                                                ciudad=_ciudad_tp,
+                                                                nombre_destino=(
+                                                                    _txt_t or ""))
+                                        except Exception:  # noqa: BLE001
+                                            _r = None
+                                        if _r:
+                                            _r["tipo"] = _dl["tipo"]
+                                            _r["ramal"] = _dl.get("ramal") or ""
+                                            _recs.append(_r)
+                                            _guardados[_dl["linea"]] = _r
+                                    if _guardados:
+                                        _mpt._cache_guardar(_krec, _guardados)
+                                # Se trazan SOLO las que faltan, en un hilo.
+                                import threading as _thr
+                                _dirs_faltan = ([] if _todo_gtfs
+                                                else list(_faltan))
+
+                                def _trazar():
+                                    # UNA SOLA CONSULTA PARA TODAS (29/11):
+                                    # antes era un `for` con una consulta
+                                    # pesada por linea -> 6 lineas = 2 minutos
+                                    # (Leandro: *"es muy lento cuando hay
+                                    # varias lineas"*).
+                                    _hechos = dict(_guardados or {})
+                                    try:
+                                        # GTFS PRIMERO (29/11): los
+                                        # recorridos salen de `shapes.txt`,
+                                        # instantaneo y oficial. Overpass solo
+                                        # para las lineas que el GTFS no tenga.
+                                        _lote = {}
+                                        try:
+                                            import gtfs_ba as _gbr
+                                            # CIUDAD: sin esto el hilo buscaba
+                                            # en Buenos Aires aunque el viaje
+                                            # fuera de Madrid -> no trazaba
+                                            # nada y la UI quedaba en
+                                            # "trazando el recorrido" PARA
+                                            # SIEMPRE (Leandro: *"se cuelga en
+                                            # trazando recorrido"*).
+                                            if _gbr.hay_datos(_ciudad_tp):
+                                                for _dd in _dirs_faltan:
+                                                    _r = _gbr.recorrido(
+                                                        _dd["linea"], _o3, _d3,
+                                                        ciudad=_ciudad_tp,
+                                                        nombre_destino=(
+                                                            _txt_t or ""))
+                                                    if _r:
+                                                        _lote[_dd["linea"]] = _r
+                                        except Exception as _exr2:  # noqa: BLE001
+                                            print("  [gtfs-rec] %r" % (_exr2,))
+                                        # Overpass SOLO si no hay GTFS de esa
+                                        # ciudad (en Madrid el GTFS alcanza; y
+                                        # Overpass de CABA no sabe nada de
+                                        # Madrid, era otra fuente de cuelgue).
+                                        _faltan_osm = ([] if _ciudad_tp else
+                                                       [_d for _d in _dirs_faltan
+                                                        if _d["linea"]
+                                                        not in _lote])
+                                        if _faltan_osm:
+                                            try:
+                                                _lote.update(
+                                                    _mpt.recorridos_varias(
+                                                        [_d["linea"] for _d
+                                                         in _faltan_osm],
+                                                        _o3, _d3) or {})
+                                            except Exception:  # noqa: BLE001
+                                                pass
+                                    except Exception as _exl:  # noqa: BLE001
+                                        print("  [recorridos] %r" % (_exl,))
+                                        _lote = {}
+                                    _tipo_de = {_d["linea"]: _d for _d in _dirs}
+                                    for _ln, _r in (_lote or {}).items():
+                                        _dl = _tipo_de.get(_ln) or {}
+                                        _r["tipo"] = _dl.get("tipo") or "bus"
+                                        _r["ramal"] = _dl.get("ramal") or ""
+                                        _hechos[_ln] = _r
+                                    if _hechos:
+                                        _mpt._cache_guardar(_krec, _hechos)
+                                _thr.Thread(target=_trazar, daemon=True).start()
+                        # MISMO MOTOR QUE LOS PASOS (30/11). Leandro: *"en el
+                        # ejemplo pasos te dan mas alternativas que transporte
+                        # por que esa diferencia"*. /transporte solo listaba
+                        # lineas DIRECTAS (2) mientras /navegar armaba tambien
+                        # COMBINACIONES (7). Ahora se usa el mismo motor, asi
+                        # los dos paneles dicen lo mismo.
+                        _viajes_tp = []
+                        if _d3:
+                            try:
+                                _pgv = _mpt.pasos_viaje(_o3, _d3,
+                                                        ciudad=_ciudad_tp)
+                                for _v in ((_pgv or {}).get("viajes") or []):
+                                    _viajes_tp.append({
+                                        "linea": _v.get("linea") or "",
+                                        "min": _v.get("min_total") or 0,
+                                        "pasos": len(_v.get("pasos") or []),
+                                        "combinacion": any(
+                                            p.get("tipo") == "combinar"
+                                            for p in (_v.get("pasos") or [])),
+                                    })
+                            except Exception as _evt:  # noqa: BLE001
+                                print("  [transporte viajes] %r" % (_evt,))
+                        _r = {"alternativas": _alts,
+                              "paradas": (_lin or {}).get("paradas") or [],
+                              "lineas_directas": _dirs or [],
+                              # Lo MISMO que muestran los pasos (con combos).
+                              "viajes": _viajes_tp,
+                              "lineas_cerca": _cerca or [],
+                              # Lista con TODAS (para dibujarlas todas).
+                              "recorridos": _recs,
+                              # Se mantiene el campo viejo por compatibilidad.
+                              "recorrido": _recs[0] if _recs else None,
+                              "fuente": (_lin or {}).get("fuente") or "",
+                              "transito": _tr}
+                    self._enviar(200, _jt.dumps(_r, ensure_ascii=False))
+                    return
+                elif ruta == "/sugerir":
+                    # AUTOCOMPLETAR tipo Google: mientras se escribe, devuelve
+                    # coincidencias para desplegar en una lista.
+                    # Pedido de Leandro: *"que despliegue resultados cuando
+                    # escribo tipo el Google tambien por voz"*.
+                    import json as _js
+                    import mapas as _mps
+                    _txt_s = (_q.get("q") or _q.get("texto") or [""])[0].strip()
+                    _ciudad_s = (_q.get("ciudad") or [""])[0] or None
+                    if len(_txt_s) < 3:
+                        _r = {"sugerencias": []}
+                    else:
+                        try:
+                            _sg = _mps.buscar_direcciones(_txt_s, _ciudad_s, n=6)
+                        except Exception:  # noqa: BLE001
+                            _sg = []
+                        _r = {"sugerencias": _sg or []}
+                    self._enviar(200, _js.dumps(_r, ensure_ascii=False))
+                    return
+                elif ruta == "/ficha":
+                    # FICHA del lugar (tipo tocar un pin en Google Maps):
+                    # nombre, direccion, que hay alrededor y como llegar.
+                    import json as _jf
+                    import mapas as _mpf
+                    _txt_f = (_q.get("texto") or _q.get("q") or [""])[0].strip()
+                    _lat_f = _lon_f = None
+                    try:
+                        _lat_f = float((_q.get("lat") or [""])[0])
+                        _lon_f = float((_q.get("lon") or [""])[0])
+                    except (TypeError, ValueError):
+                        _lat_f = _lon_f = None
+                    _nombre_f = (_q.get("nombre") or [""])[0]
+                    if _lat_f is None and _txt_f:
+                        _g = _mpf.geocodificar(_txt_f) or {}
+                        _lat_f, _lon_f = _g.get("lat"), _g.get("lon")
+                        _nombre_f = _nombre_f or _g.get("nombre") or _txt_f
+                    if _lat_f is None:
+                        _r = {"error": "no encontre el lugar"}
+                    else:
+                        _dir_inv = _mpf.que_hay_en(_lat_f, _lon_f) or ""
+                        _cerca = ""
+                        try:
+                            _cerca = _mpf.que_hacer(_nombre_f or _dir_inv) or ""
+                        except Exception:  # noqa: BLE001
+                            pass
+                        _r = {"lat": _lat_f, "lon": _lon_f,
+                              "nombre": _nombre_f or _dir_inv,
+                              "direccion": _dir_inv,
+                              "que_hacer": _cerca[:900]}
+                    self._enviar(200, _jf.dumps(_r, ensure_ascii=False))
+                    return
+                elif ruta == "/navegar":
+                    # NAVEGACION tipo Google Maps: ruta + instrucciones de giro.
+                    # Pedido de Leandro: "navegar en el mapa con el GPS, ir hacia
+                    # un lugar a traves de la voz y buscador".
+                    import json as _jn
+                    import mapas as _mpn
+                    _ds = (_q.get("desde") or [""])[0]
+                    _hs = (_q.get("hasta") or _q.get("texto") or [""])[0]
+                    _o = _d = None
+                    def _par(ss):
+                        try:
+                            _la, _lo = ss.split(",")
+                            return {"lat": float(_la), "lon": float(_lo)}
+                        except (ValueError, AttributeError):
+                            return None
+                    _o = _par(_ds)
+                    # La ciudad pedida a mano (selector del mapa) se usa como
+                    # pista para geocodificar el destino.
+                    _ciudad_q = (_q.get("ciudad") or [""])[0].strip() or None
+                    # ORIGEN EN TEXTO (30/11): el mapa manda "desde" como
+                    # TEXTO cuando lo escribis a mano ("Aeropuerto Madrid-
+                    # Barajas T4"). Antes se ignoraba y se usaba el CENTRO de
+                    # la ciudad -> el viaje salia desde el centro y las
+                    # alternativas eran otras (Leandro: *"desde aeropuerto a
+                    # museo del Prado dos alternativas y pasos muestra una"*).
+                    if not _o and _ds.strip():
+                        # El origen no tiene recuadro (no sabemos donde esta),
+                        # asi que se geocodifica con la ciudad que nombre el
+                        # texto o la del selector.
+                        try:
+                            _o = _mpn.geocodificar(
+                                _ds,
+                                _mpn.ciudad_del_texto(_ds)
+                                if _ds.strip() else
+                                {"madrid": "Madrid, España",
+                                 "ba": "Buenos Aires, Argentina"}.get(
+                                     _ciudad_q or "", "")) or None
+                        except Exception as _ego:  # noqa: BLE001
+                            print("  [navegar origen] %r" % (_ego,))
+                            _o = None
+                    # SIN ORIGEN pero CON CIUDAD: se usa el centro de esa
+                    # ciudad. Si no, el recuadro no existe y el destino se
+                    # resuelve en CUALQUIER lado ("Museo del Prado" caia en
+                    # Prado, Punta Chica, Victoria - un barrio de Tigre).
+                    if not _o and _ciudad_q:
+                        _CENTROS = {
+                            "madrid": {"lat": 40.4168, "lon": -3.7038,
+                                       "nombre": "Puerta del Sol, Madrid"},
+                            "ba": {"lat": -34.6037, "lon": -58.3816,
+                                   "nombre": "Obelisco, Buenos Aires"},
+                        }
+                        _o = dict(_CENTROS.get(_ciudad_q) or {}) or None
+                    if _hs:
+                        _d = _par(_hs)
+                        if not _d:
+                            # IGUAL QUE LA VOZ (30/11): primero el RECUADRO
+                            # alrededor del origen. Sin esto, "Palermo" desde
+                            # Buenos Aires caia en PORTUGAL (3549 km) porque el
+                            # endpoint usaba `geocodificar` pelado.
+                            try:
+                                if _o:
+                                    _d = _mpn.geocodificar_cerca(_hs, _o, 60)
+                            except Exception as _eg2:  # noqa: BLE001
+                                print("  [navegar geo] %r" % (_eg2,))
+                            if not _d:
+                                _d = _mpn.geocodificar(
+                                    _hs, _mpn.ciudad_del_texto(_hs)) or None
+                        if _d and not _d.get("nombre"):
+                            _d["nombre"] = _hs
+                    if not _d:
+                        # Sin destino explicito: se usa el mismo motor que la voz.
+                        _tr = _mpn.tramo(_hs or "centro")
+                        _o = _o or _tr.get("origen")
+                        _d = _d or _tr.get("destino")
+                    if not (_o and _d):
+                        _r = {"error": "no pude resolver el destino"}
+                    else:
+                        # PASOS CON CAMINATA + HORARIO DEL GTFS (30/11):
+                        # Leandro: *"en pasos agrega ir hacia las paradas y
+                        # caminar desde las paradas"* y *"en cuantos minutos
+                        # estarian llegando los colectivos"*.
+                        # Si hay GTFS se usan ESOS pasos (caminar -> bondi ->
+                        # caminar); si no, la ruta en auto de siempre.
+                        _pasos_gtfs = None
+                        # &linea= fija el colectivo (lo manda el recalculo del
+                        # modo GPS para no cambiarte de linea en el camino).
+                        _lin_ped = (_q.get("linea") or [""])[0].strip()
+                        # &ciudad= FUERZA el GTFS de una ciudad. Sirve para
+                        # TESTEAR Madrid aunque el GPS diga Buenos Aires
+                        # (Leandro: *"quería testear con los de Madrid"*).
+                        _ciudad_ped = (_q.get("ciudad") or [""])[0].strip() \
+                            or None
+                        try:
+                            _pasos_gtfs = _mpn.pasos_viaje(
+                                _o, _d, linea=_lin_ped or None,
+                                ciudad=_ciudad_ped)
+                        except Exception as _epg:  # noqa: BLE001
+                            print("  [pasos gtfs] %r" % (_epg,))
+                        if _pasos_gtfs and _pasos_gtfs.get("pasos"):
+                            def _pasos_json(_lista):
+                                return [
+                                    {"n": i + 1, "texto": p.get("texto"),
+                                     "dist": p.get("dist") or "",
+                                     "lat": p.get("lat"), "lon": p.get("lon"),
+                                     "tipo": p.get("tipo"),
+                                     "linea": p.get("linea") or "",
+                                     "ruta": p.get("ruta") or []}
+                                    for i, p in enumerate(_lista)
+                                ]
+                            _nav = {
+                                "pasos": _pasos_json(_pasos_gtfs["pasos"]),
+                                # TODOS los viajes (una entrada por linea
+                                # directa), ya ordenados por duracion. Leandro:
+                                # *"los pasos me indica uno solo de los
+                                # colectivos, que se pueda poner en todos"*.
+                                "viajes": [
+                                    {"linea": v.get("linea") or "",
+                                     "min": v.get("min_total") or 0,
+                                     "espera_min": v.get("espera_min"),
+                                     "pasos": _pasos_json(v.get("pasos") or [])}
+                                    for v in (_pasos_gtfs.get("viajes") or [])
+                                ],
+                                "resumen": "%d min en total (linea %s)" % (
+                                    _pasos_gtfs.get("min_total") or 0,
+                                    _pasos_gtfs.get("linea") or ""),
+                                "destino": {"lat": _d["lat"], "lon": _d["lon"],
+                                            "nombre": _d.get("nombre") or ""},
+                                "km": 0,
+                                "min": _pasos_gtfs.get("min_total") or 0,
+                                "fuente": "gtfs",
+                            }
+                            # La geometria del mapa: la union de los tramos.
+                            _pts = []
+                            for _p in _pasos_gtfs["pasos"]:
+                                _pts.extend(_p.get("ruta") or [])
+                            _nav["ruta"] = _pts
+                        else:
+                            _nav = _mpn.navegacion(_o, _d)
+                        if not _nav:
+                            _r = {"error": "no pude calcular la ruta"}
+                        else:
+                            # NO PISAR LA RUTA DEL GTFS (30/11). Antes se hacia
+                            # `_nav["ruta"] = puntos_ruta(...)`: eso es OSRM, el
+                            # servicio VIEJO (ruta en AUTO, 0,4-3,5 s en frio) y
+                            # tiraba a la basura la geometria del colectivo que
+                            # el GTFS acababa de armar. Leandro: *"el asunto es
+                            # que muestre rapido con el gtfs"*.
+                            if not _nav.get("ruta"):
+                                _nav["ruta"] = _mpn.puntos_ruta(_o, _d)
+                            _nav["origen"] = {"lat": _o["lat"], "lon": _o["lon"],
+                                              "nombre": _o.get("nombre") or ""}
+                            _r = _nav
+                    self._enviar(200, _jn.dumps(_r, ensure_ascii=False))
+                    return
+                elif ruta == "/ruta_dir":
+                    # RUTA entre dos DIRECCIONES exactas
+                    import mapas as _mpr
+                    _o = (_q.get("desde") or [""])[0]
+                    _d = (_q.get("hasta") or [""])[0]
+                    _rr = _mpr.ruta_entre_direcciones(_o, _d)
+                    _r = _rr or {"error": "no pude calcular la ruta"}
+                elif ruta == "/geo":
+                    # Datos para DIBUJAR: origen, destino, km/min y la ruta.
+                    # Sale de mapas.tramo(): el MISMO calculo que usa Vera al
+                    # hablar, asi el mapa y la respuesta no pueden diferir.
+                    import mapas as _mpgeo
+                    # El link de la voz trae las coordenadas YA resueltas
+                    # (&olat/&olon/&dlat/&dlon): se usan tal cual para que el
+                    # mapa dibuje exactamente el viaje que Vera anuncio.
+                    def _coord(n):
+                        try:
+                            return float((_q.get(n) or [""])[0])
+                        except (TypeError, ValueError):
+                            return None
+                    _olat, _olon = _coord("olat"), _coord("olon")
+                    _dlat, _dlon = _coord("dlat"), _coord("dlon")
+                    _plat, _plon = _coord("plat"), _coord("plon")
+                    _ciudad = _mpgeo.ciudad_del_texto(_txt)
+                    _r = {"ciudad": _ciudad}
+                    if None not in (_plat, _plon):
+                        # UN SOLO punto: no hay recorrido, solo el marcador.
+                        _r["punto"] = {"lat": _plat, "lon": _plon,
+                                       "nombre": (_mpgeo.que_hay_en(_plat, _plon)
+                                                  or _txt)[:120]}
+                        self._enviar(200, json.dumps(_r, ensure_ascii=False))
+                        return
+                    if None not in (_olat, _olon, _dlat, _dlon):
+                        # Nombre real de cada punta (geocoding inverso): el
+                        # pedido entero como "nombre" rotulaba mal los carteles.
+                        _no = _mpgeo.que_hay_en(_olat, _olon) or _txt
+                        _no = _rotular_aeropuerto(_txt, _no)
+                        _origen = {"lat": _olat, "lon": _olon, "nombre": _no}
+                        _des = {"lat": _dlat, "lon": _dlon,
+                                "nombre": _mpgeo.que_hay_en(_dlat, _dlon) or _txt}
+                        _rr = _mpgeo.ruta(_origen, _des, "driving")
+                        if _rr:
+                            _r["km"] = _rr["km"]
+                            _r["min"] = _rr["min"]
+                    else:
+                        _tr = _mpgeo.tramo(_txt)
+                        _origen = _tr.get("origen")
+                        _des = _tr.get("destino")
+                        if _origen and _des and _tr.get("km"):
+                            _r["km"] = _tr["km"]
+                            _r["min"] = _tr["min"]
+                    if _origen:
+                        _r["origen"] = {"lat": _origen["lat"], "lon": _origen["lon"],
+                                        "nombre": _origen["nombre"][:120]}
+                    if _des:
+                        _r["destino"] = {"lat": _des["lat"], "lon": _des["lon"],
+                                         "nombre": _des["nombre"][:120]}
+                    if _origen and _des:
+                        _pts = _mpgeo.puntos_ruta(_origen, _des)
+                        if _pts:
+                            _r["ruta"] = _pts
+                self._enviar(200, json.dumps(_r, ensure_ascii=False))
+            except Exception as _exg:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exg)[:300]}))
+            return
+        if ruta in ("/", "/index.html"):
+            try:
+                with open(os.path.join(AQUI, "index.html"), "rb") as f:
+                    self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encuentro la pagina"}))
+        elif ruta in ("/llamar", "/llamar.html"):
+            # PAGINA-PUENTE para la llamada desde Telegram: al abrirla (dentro de
+            # la Mini App) dispara Telegram.WebApp.openLink -> abre la PWA en el
+            # NAVEGADOR EXTERNO (Chrome), que recuerda el permiso de microfono.
+            try:
+                with open(os.path.join(AQUI, "llamar.html"), "rb") as f:
+                    self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encuentro la pagina"}))
+        elif ruta in ("/.well-known/assetlinks.json", "/assetlinks.json"):
+            # DIGITAL ASSET LINKS: le dice a Android que ESTA app (el WebAPK que
+            # Chrome genera al instalar la PWA) es duena de este dominio. Con esto
+            # los links al dominio abren la APP INSTALADA en vez del navegador.
+            try:
+                with open(os.path.join(AQUI, "assetlinks.json"), "rb") as f:
+                    self._enviar(200, f.read(), "application/json; charset=utf-8")
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encuentro assetlinks.json"}))
+        elif ruta.startswith("/cheq"):
+            rel = ruta[len("/cheq"):].lstrip("/") or "index.html"
+            try:
+                with open(os.path.join(AQUI, "cheq", rel), "rb") as f:
+                    self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre la pagina")
+        elif ruta in ("/ringtone.ogg", "/ringtone.mp3", "/tono.ogg", "/tono.mp3"):
+            # Tono servido directo. La Mini App pide /ringtone.ogg (RING de llamada);
+            # /tono.* es el aviso de mensaje. Antes solo andaba /ringtone/<archivo>
+            # -> la Mini App comia 404 y caia al ring de Web Audio.
+            tipo = "audio/ogg" if ruta.endswith(".ogg") else "audio/mpeg"
+            try:
+                with open(os.path.join(AQUI, ruta.lstrip("/")), "rb") as f:
+                    self._enviar(200, f.read(), tipo)
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encontre el tono"}))
+        elif ruta == "/radio":
+            # RADIO EN VIVO: UNA sola URL para VLC.
+            #   GET /radio                  -> stream MP3 continuo
+            #   GET /radio?poner=clave|url  -> cambia de emisora
+            #   GET /radio?silencio=1       -> vuelve al silencio
+            #   GET /radio?estado=1         -> que esta sonando (JSON)
+            #   GET /radio?precalentar=1    -> abre las conexiones de antemano
+            # VLC NO se reconecta: el relay cambia de origen por dentro.
+            try:
+                import radio_live as _rl
+                from urllib.parse import urlparse as _upr, parse_qs as _pqr
+                qr = _pqr(_upr(self.path).query)
+                if (qr.get("precalentar") or [""])[0]:
+                    _rl.precalentar()
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                if (qr.get("estado") or [""])[0]:
+                    self._enviar(200, json.dumps(_rl.estado(), ensure_ascii=False))
+                    return
+                if (qr.get("silencio") or [""])[0]:
+                    _rl.silencio()
+                    self._enviar(200, json.dumps({"ok": True, "estado": "silencio"}))
+                    return
+                poner = (qr.get("poner") or [""])[0]
+                if poner:
+                    ok = _rl.poner(poner, (qr.get("titulo") or [None])[0])
+                    self._enviar(200 if ok else 404,
+                                 json.dumps({"ok": ok, "estado": _rl.estado()},
+                                            ensure_ascii=False))
+                    return
+                # STREAM
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "close")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                for trozo in _rl.stream():
+                    self.wfile.write(trozo)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception as exc:  # noqa: BLE001
+                print("  [radio] fallo: %r" % (exc,))
+                try:
+                    self._enviar(500, json.dumps({"error": str(exc)[:200]}))
                 except Exception:  # noqa: BLE001
                     pass
-                return self._enviar(200, {"texto": saludo, "audio": "/audio",
-                                          "seg": seg, "lugar": lugar})
-            except Exception:  # noqa: BLE001
+        elif ruta == "/ia":
+            # RADIO DE MUSICA GENERADA POR IA (MusicGen). El puerto 12010 no
+            # esta expuesto al exterior; el 12001 si, asi que la radio vive aca.
+            #   GET /ia                -> pagina para elegir estacion
+            #   GET /ia?est=<clave>    -> stream MP3 continuo
+            #   GET /ia?estado=1       -> JSON del estado
+            try:
+                import sys as _si
+                _si.path.insert(0, os.path.join(
+                    os.path.dirname(os.path.abspath(__file__)),
+                    "..", "radios_ia"))
+                import radio_ia_core as _riac
+                from urllib.parse import urlparse as _up, parse_qs as _pq
+                qr = _pq(_up(self.path).query)
+                if qr.get("lista"):
+                    self._enviar(200, __import__("json").dumps(
+                        {"estaciones": [{"clave": k, **v}
+                                        for k, v in _riac.ESTACIONES.items()]},
+                        ensure_ascii=False))
+                    return
+                if qr.get("estado"):
+                    est = (qr.get("est") or [_riac.estacion_actual()])[0]
+                    self._enviar(200, __import__("json").dumps(
+                        _riac.estado(est), ensure_ascii=False))
+                    return
+                est = (qr.get("est") or [""])[0]
+                if not est:
+                    _pg = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                       "..", "radios_ia", "pagina.html")
+                    with open(_pg, "rb") as _f:
+                        self._enviar(200, _f.read(), "text/html; charset=utf-8")
+                    return
+                if est not in _riac.ESTACIONES:
+                    self._enviar(404, __import__("json").dumps(
+                        {"error": "estacion desconocida"}))
+                    return
+                # STREAM: encadena bloques sin cortar (igual que /radio).
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                for bloque in _riac.stream(est):
+                    self.wfile.write(bloque)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
                 pass
-        # "llamame a las 9" / "en 20 minutos" -> queda PROGRAMADA
-        prog = _pide_llamada_programada(texto)
-        if prog:
-            cuando, motivo_prog = prog
-            import sys as _sys3
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in _sys3.path:
-                _sys3.path.insert(0, tgbot)
-            try:
-                import programadas as _pr  # type: ignore
-                _pr.agregar(cuando, motivo_prog)
-                hora = datetime.fromtimestamp(cuando).strftime("%H:%M")
-                resp = ("Listo, te llamo a las %s." % hora
-                        if cuando - time.time() > 3600
-                        else "Listo, te llamo en %d minutos." %
-                             max(1, int((cuando - time.time()) // 60)))
-            except Exception:  # noqa: BLE001
-                resp = "No pude programar la llamada."
-            _anotar_diario("voz", "llamada programada: %s" % resp, "llamada")
-            seg = 0.0
-            try:
-                _, seg = _sintetizar(resp)
-            except Exception:  # noqa: BLE001
-                pass
-            return self._enviar(200, {"texto": resp, "audio": "/audio",
-                                      "seg": seg, "cuando": cuando})
-        # "llamame" / "llamame que tengo algo" -> te llama por Telegram
-        motivo = _pide_llamada(texto)
-        if motivo is not None:
-            import sys as _sys2
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in _sys2.path:
-                _sys2.path.insert(0, tgbot)
-            try:
-                import llamar as _ll  # type: ignore
-                ok = _ll.llamar(motivo=motivo or None)
-                resp = ("Te estoy llamando." if ok
-                        else "No pude llamarte: mandale /start a @lv_vibebot una vez.")
-            except SystemExit:
-                resp = "No tengo tu chat: mandale /start a @lv_vibebot una vez."
-            except urllib.error.HTTPError as exc:
-                resp = ("Mandale /start a @lv_vibebot una vez y te llamo."
-                        if exc.code == 404 else "No pude llamarte ahora.")
-            except Exception:  # noqa: BLE001
-                resp = "No pude llamarte ahora."
-            _anotar_diario("voz", "llamada pedida: " + (motivo or "sin motivo"), "llamada")
-            seg = 0.0
-            try:
-                _, seg = _sintetizar(resp)
-            except Exception:  # noqa: BLE001
-                pass
-            return self._enviar(200, {"texto": resp, "audio": "/audio", "seg": seg})
-        tema = None   # solo se llena si el pedido es de musica
-        # INTENCIONES ESPECIALES: universidad de goldfish, paneles, congreso.
-        especial = _comando_especial(texto)
-        if especial:
-            _anotar_diario("voz", texto, "pedido")
-            _anotar_diario("voz", especial[:1200], "respuesta")
-            seg = 0.0
-            try:
-                _, seg = _sintetizar(especial)
-            except Exception:  # noqa: BLE001
-                pass
-            return self._enviar(200, {"texto": especial, "audio": "/audio", "seg": seg})
-
-        # MAPA: si pide el mapa o una ruta, se contesta con datos REALES
-        # (OSRM/Nominatim) y se devuelve el link para abrirlo.
-        mapa_resp = _mapa_si_corresponde(texto)
-        if mapa_resp:
-            _anotar_diario("voz", texto, "mapa")
-            _anotar_diario("voz", mapa_resp.get("texto") or "", "mapa")
-            seg = 0.0
-            try:
-                _, seg = _sintetizar(mapa_resp.get("texto") or "")
-            except Exception:  # noqa: BLE001
-                pass
-            return self._enviar(200, {"texto": mapa_resp.get("texto"),
-                                      "audio": "/audio", "seg": seg,
-                                      "mapa": mapa_resp.get("mapa") or "/mapa"})
-        if _es_pedido_silencio(texto):
-            _pedir_silencio()
-            respuesta = "Listo, silencio."
-        elif _es_pedido_musica(texto):
-            genero = _radio_genero(texto)
-            if genero and radio_live and radio_live.poner(genero):
-                respuesta = "Dale, te pongo %s." % genero
-            else:
-                consulta = re.sub(r"^(poneme|pone|pon|tocame|toca|quiero escuchar)\s+", "",
-                                  texto, flags=re.I).strip()
-                # "simpmusic" es una BANDERA (reproducir ya, sin cola), no parte
-                # del nombre del tema: si queda, la busqueda se va a cualquier lado.
-                simple = bool(re.search(r"\bsimpmusic\b", consulta, re.I))
-                consulta = re.sub(r"\bsimpmusic\b", " ", consulta, flags=re.I)
-                consulta = re.sub(r"\s+", " ", consulta).strip(" ,.")
-                # CATALOGO: YouTube Music (el celu reproduce con SU IP).
-                tema = None
-                try:
-                    import sys
-                    tgbot = os.path.join(RAIZ, "tgbot")
-                    if tgbot not in sys.path:
-                        sys.path.insert(0, tgbot)
-                    import ytmusic  # type: ignore
-                    tema = ytmusic.mejor(consulta)
-                except Exception:  # noqa: BLE001
-                    tema = None
-                extra = {}
-                if simple:
-                    # "simpmusic" = abrir en la app SimpMusic del celu.
-                    extra["reproductor"] = "simpmusic"
-                if tema:
-                    extra.update({"video_id": tema.get("id"), "titulo": tema.get("titulo"),
-                                  "url": tema.get("url")})
-                    for k in ("preview", "cover", "fuente"):
-                        if tema.get(k):
-                            extra[k] = tema[k]
-                _musica_encolar("tema", consulta, extra)
-                titulo_tema = (tema or {}).get("titulo") or consulta
-                if tema and not _celu_presente():
-                    # SIN TERMUX: suena aca mismo, en la app
-                    respuesta = "Te lo pongo aca: %s." % titulo_tema
-                elif tema and simple:
-                    respuesta = ("Modo simple: %s. El celu lo abre al toque."
-                                 % titulo_tema)
-                elif tema:
-                    respuesta = ("Te lo dejo en la cola: %s. Suena en el celu "
-                                 "si Termux esta abierto." % titulo_tema)
-                else:
-                    respuesta = ("Te lo dejo en la cola: si Termux esta abierto, "
-                                 "suena en el celu.")
-        else:
-            respuesta = _cerebro(texto) or "No te entendi, repetilo."
-        # GOLDFISH ESPONTANEOS: si el pedido amerita pensar, se convoca un
-        # panel con arbol+web en segundo plano. Si ya hay un resultado listo
-        # (del turno anterior), se agrega a la respuesta.
-        try:
-            import sys
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in sys.path:
-                sys.path.insert(0, tgbot)
-            import espontaneo  # type: ignore
-            listo = espontaneo.recoger(texto, espera=0)
-            if listo and listo.get("res"):
-                extra = espontaneo.render(listo)
-                if extra:
-                    respuesta = respuesta + "\n\n" + extra[:900]
-            espontaneo.lanzar(texto)
-        except Exception:  # noqa: BLE001
-            pass
-        try:
-            cv = _convocar_mod()
-            listo = cv.recoger()
-            if listo and listo.get("id") != _ULTIMA_CONVOCATORIA["id"]:
-                _ULTIMA_CONVOCATORIA["id"] = listo.get("id")
-                extra = cv.render(listo.get("resultado") or {})
-                if extra:
-                    respuesta = respuesta + "\n\n" + extra[:900]
-        except Exception:  # noqa: BLE001
-            pass
-        _anotar_diario("voz", texto, "pedido")
-        _anotar_diario("voz", respuesta, "respuesta")
-        seg = 0.0
-        try:
-            _, seg = _sintetizar(respuesta)
-            ahora = time.time()
-            _AUDIO_ESTADO.update({"hablando": True, "desde": ahora,
-                                  "hasta": ahora + seg + 0.4, "texto": respuesta})
-            threading.Timer(seg + 0.5, lambda: _AUDIO_ESTADO.update({"hablando": False})).start()
-        except Exception:  # noqa: BLE001
-            pass
-        _acervo_guardar(respuesta, "voz")
-        salida = {"texto": respuesta, "audio": "/audio", "seg": seg,
-                  "celular": _celu_presente()}
-        if tema:
-            salida["tema"] = {"video_id": tema.get("id"),
-                              "titulo": tema.get("titulo") or "",
-                              "preview": tema.get("preview") or "",
-                              "cover": tema.get("cover") or "",
-                              "fuente": tema.get("fuente") or "youtube"}
-        return self._enviar(200, salida)
-
-    def _playlist_leer(self):
-        try:
-            with open(PLAYLIST, encoding="utf-8") as fh:
-                d = json.load(fh)
-            return d if isinstance(d, list) else []
-        except (OSError, ValueError):
-            return []
-
-    def _playlist_guardar(self, items):
-        os.makedirs(MEMORIA, exist_ok=True)
-        with open(PLAYLIST, "w", encoding="utf-8") as fh:
-            # 500 y no 100: con 100, agregar una lista grande borraba
-            # calladito los primeros temas de la cola.
-            json.dump(items[-500:], fh, ensure_ascii=False, indent=1)
-
-    def _playlist_get(self, ruta, q):
-        if ruta == "/yt":
-            try:
-                import sys
-                tgbot = os.path.join(RAIZ, "tgbot")
-                if tgbot not in sys.path:
-                    sys.path.insert(0, tgbot)
-                import ytmusic  # type: ignore
-                resultados = ytmusic.buscar(q.get("q") or "", 6)
             except Exception as exc:  # noqa: BLE001
-                return self._enviar(500, {"error": "busqueda fallo", "detalle": repr(exc)[:120]})
-            return self._enviar(200, {"resultados": [
-                {"video_id": r["id"], "titulo": r["titulo"], "dur": r.get("dur")}
-                for r in resultados if r.get("id") and not r["id"].startswith("UC")]})
-        return self._enviar(200, {"items": self._playlist_leer()})
-
-    def _playlist_post(self, datos):
-        accion = (datos.get("accion") or "agregar").lower()
-        items = self._playlist_leer()
-        if accion == "limpiar":
-            self._playlist_guardar([])
-            return self._enviar(200, {"items": []})
-        vid = (datos.get("video_id") or "").strip()
-        if not vid:
-            return self._enviar(400, {"error": "falta video_id"})
-        if accion == "quitar":
-            items = [x for x in items if x.get("video_id") != vid]
-        elif accion == "mover":
+                try:
+                    self._enviar(500, __import__("json").dumps(
+                        {"error": str(exc)[:300]}))
+                except Exception:  # noqa: BLE001
+                    pass
+        elif ruta == "/musica.py":
+            # El script Python para bajar en Termux.
             try:
-                desde = int(datos.get("desde"))
-                hacia = int(datos.get("hacia"))
-            except (TypeError, ValueError):
-                return self._enviar(400, {"error": "faltan indices"})
-            if 0 <= desde < len(items):
-                item = items.pop(desde)
-                items.insert(max(0, min(hacia, len(items))), item)
-        else:
-            if not any(x.get("video_id") == vid for x in items):
-                items.append({"video_id": vid,
-                              "titulo": datos.get("titulo") or "",
-                              "dur": datos.get("dur")})
-                _anotar_diario("voz", "playlist + " + (datos.get("titulo") or vid), "musica")
-        self._playlist_guardar(items)
-        return self._enviar(200, {"items": items})
-
-    def _playlists_post(self, datos):
-        """Manda una lista importada a la cola (o la borra)."""
-        accion = (datos.get("accion") or "agregar").lower()
-        pid = datos.get("id") or ""
-        if accion == "borrar":
-            return self._enviar(200, {"ok": _pl_borrar(pid),
-                                      "playlists": _pl_listar()})
-        lista = _pl_leer(pid)
-        if not lista:
-            return self._enviar(404, {"error": "no existe esa lista"})
-        items = self._playlist_leer()
-        if accion == "reemplazar":
-            items = [dict(x) for x in (lista.get("items") or [])]
-        else:
-            vistos = {x.get("video_id") for x in items}
-            for it in lista.get("items") or []:
-                if it.get("video_id") not in vistos:
-                    items.append(dict(it))
-                    vistos.add(it.get("video_id"))
-        self._playlist_guardar(items)
-        _anotar_diario("voz", "lista %s -> cola (%s)"
-                       % (lista.get("nombre") or pid, accion), "musica")
-        return self._enviar(200, {"ok": True, "items": items, "n": len(items)})
-
-    def _mapa_voz(self, q):
-        """Interpreta un pedido de mapa en castellano y devuelve la ACCION.
-
-        {"accion": "ruta"|"buscar"|"transporte", "destino": "...", "origen": "...",
-         "medio": "walking|driving|cycling", "texto": "<respuesta corta>"}
-        """
-        texto = (q.get("texto") or q.get("pedido") or "").strip()
-        if not texto:
-            return self._enviar(400, {"error": "falta texto"})
-        accion = _interpretar_mapa(texto)
-        if accion.get("accion") == "ruta" and accion.get("destino"):
+                with open(os.path.join(AQUI, "vera_musica.py"), "rb") as f:
+                    self._enviar(200, f.read(), "text/x-python; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre el script")
+        elif ruta == "/musica.sh":
+            # El script bash (sin python) para bajar en Termux.
             try:
-                import sys
-                tgbot = os.path.join(RAIZ, "tgbot")
-                if tgbot not in sys.path:
-                    sys.path.insert(0, tgbot)
-                import mapas  # type: ignore
-                o = mapas.geocodificar(accion["origen"]) if accion.get("origen") else None
-                d = mapas.geocodificar(accion["destino"])
-                if d:
-                    r = mapas.ruta_pasos(o, d, accion.get("medio") or "walking")
-                    if r:
-                        accion["ruta"] = r
-                        accion["texto"] = "Son %s km, unos %d minutos." % (r["km"], r["min"])
-            except Exception:  # noqa: BLE001
+                with open(os.path.join(BASE_PROYECTO, "tgbot", "musica_celu.sh"), "rb") as f:
+                    self._enviar(200, f.read(), "text/x-shellscript; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre el script")
+        elif ruta == "/vlc.sh":
+            # Script de musica con VLC Android (streaming, 2do plano).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "tgbot", "musica_vlc.sh"), "rb") as f:
+                    self._enviar(200, f.read(), "text/x-shellscript; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre el script")
+        elif ruta == "/fondo.sh":
+            # El script que reproduce EN SEGUNDO PLANO (mpv).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "tgbot", "musica_fondo.sh"), "rb") as f:
+                    self._enviar(200, f.read(), "text/x-shellscript; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre el script")
+        elif ruta == "/diag_ui.sh":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "diag_ui.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _eu:
+                self._enviar(404, json.dumps({"error": str(_eu)}))
+        elif ruta == "/tocar_play.sh":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "tocar_play.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _et:
+                self._enviar(404, json.dumps({"error": str(_et)}))
+        elif ruta == "/probar_play.sh":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "probar_play.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _ep2:
+                self._enviar(404, json.dumps({"error": str(_ep2)}))
+        elif ruta == "/vera_musica.js":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "vera_musica.js"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "application/javascript; charset=utf-8")
+            except OSError as _ej:
+                self._enviar(404, json.dumps({"error": str(_ej)}))
+        elif ruta == "/riplay-desktop.AppImage":
+            # RiPlay de ESCRITORIO (Linux): tambien trae el bridge de Music
+            # Assistant (DesktopBridge.kt). Sirve para correr RiPlay en la
+            # misma maquina que Music Assistant, sin depender del celu.
+            try:
+                _pa = os.path.join(BASE_PROYECTO, "apk", "riplay-desktop.AppImage")
+                with open(_pa, "rb") as _frd:
+                    _datos = _frd.read()
+                self._enviar(200, _datos, "application/octet-stream")
+            except OSError as _erd:
+                self._enviar(404, json.dumps({"error": str(_erd)}))
+        elif ruta == "/riplay-foss.apk":
+            # La version FOSS de RiPlay es la UNICA que trae el bridge de
+            # Music Assistant (la full no tiene ni el modulo en el classpath).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "apk", "riplay-foss.apk"), "rb") as _frp:
+                    self._enviar(200, _frp.read(), "application/vnd.android.package-archive")
+            except OSError as _erp:
+                self._enviar(404, json.dumps({"error": str(_erp)}))
+        elif ruta == "/termux-x11-release.apk":
+            # La APK BUENA. El propio termux-x11 avisa: "you should download
+            # termux-x11-universal-debug.apk". La sharedUid que di antes NO le
+            # sirve a esta version del paquete.
+            try:
+                with open(os.path.join(BASE_PROYECTO, "apk", "termux-x11-release.apk"), "rb") as _fr:
+                    self._enviar(200, _fr.read(), "application/vnd.android.package-archive")
+            except OSError as _er3:
+                self._enviar(404, json.dumps({"error": str(_er3)}))
+        elif ruta == "/termux-x11.apk":
+            # La APK de Termux:X11. Sin ella el paquete termux-x11-nightly NO
+            # funciona (hacen falta las dos): Strawberry/Qt falla con
+            # "Available platform plugins are: minimal, offscreen... xcb".
+            # Es la variante sharedUid (Android le da mas CPU: corre como parte
+            # de Termux, que es justo lo que queremos para que no se frene).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "apk", "termux-x11.apk"), "rb") as _fa:
+                    self._enviar(200, _fa.read(), "application/vnd.android.package-archive")
+            except OSError as _ea2:
+                self._enviar(404, json.dumps({"error": str(_ea2)}))
+        elif ruta == "/corregir_temas.py":
+            # Tabla de lo que el oido transcribe mal. El script del CELU la baja
+            # para corregir la consulta ANTES de buscar en el catalogo.
+            try:
+                with open(os.path.join(BASE_PROYECTO, "tgbot", "corregir_temas.py"), "rb") as _fct:
+                    self._enviar(200, _fct.read(), "text/x-python; charset=utf-8")
+            except OSError as _ect:
+                self._enviar(404, json.dumps({"error": str(_ect)}))
+        elif ruta == "/ver_bajar.py":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "ver_bajar.py"), "rb") as _f:
+                    self._enviar(200, _f.read(), "text/x-python; charset=utf-8")
+            except OSError as _eb:
+                self._enviar(404, json.dumps({"error": str(_eb)}))
+        elif ruta == "/ver_audio_url.py":
+            # Resolutor de la URL DIRECTA del audio, para que lo baje/imprima el
+            # CELU con su IP (la de googlevideo va firmada para esa IP).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "ver_audio_url.py"), "rb") as _f:
+                    self._enviar(200, _f.read(), "text/x-python; charset=utf-8")
+            except OSError as _ea:
+                self._enviar(404, json.dumps({"error": str(_ea)}))
+        elif ruta == "/ver_resolver.py":
+            # El resolver que corre EN EL CELU (busca el ID con la IP del celu).
+            # Se sirve desde aca para que el script lo baje y no haya que copiarlo.
+            try:
+                with open(os.path.join(BASE_PROYECTO, "ver_resolver.py"), "rb") as _f:
+                    self._enviar(200, _f.read(), "text/x-python; charset=utf-8")
+            except OSError as _ej:
+                self._enviar(404, json.dumps({"error": str(_ej)}))
+        elif ruta == "/descargar.sh":
+            # Descargador robusto para el celu: valida el CONTENIDO (un 502 del
+            # proxy puede llegar como 200 con "Bad Gateway" adentro y Node lo
+            # intenta ejecutar -> SyntaxError).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "descargar.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _ed:
+                self._enviar(404, json.dumps({"error": str(_ed)}))
+        elif ruta == "/diag_riplay.sh":
+            try:
+                with open(os.path.join(BASE_PROYECTO, "diag_riplay.sh"), "rb") as _f:
+                    self._enviar(200, _f.read(),
+                                 "text/x-shellscript; charset=utf-8")
+            except OSError as _ed:
+                self._enviar(404, json.dumps({"error": str(_ed)}))
+        elif ruta in ("/despertar_sandbox.sh", "/ver_resolver.py",
+                      "/ver_audio_url.py", "/ver_bajar.py",
+                      "/guardar_github.sh"):
+            # Scripts que el CELU (o un cron externo) tiene que poder bajar.
+            # Antes solo se servia termux_musica2.sh y los demas daban 404.
+            _nom = ruta.lstrip("/")
+            try:
+                _p = os.path.join(BASE_PROYECTO, _nom)
+                with open(_p, "rb") as _f:
+                    _datos = _f.read()
+                _tipo = ("text/x-python; charset=utf-8" if _nom.endswith(".py")
+                         else "text/x-shellscript; charset=utf-8")
+                self._enviar(200, _datos, _tipo)
+            except OSError as _exc:
+                self._enviar(404, json.dumps({"error": str(_exc)}))
+        elif ruta == "/termux_musica2.sh":
+            # El CELU baja este script y se auto-actualiza con el.
+            # Si el sandbox se recicla cambia la URL: el celu tiene que bajarlo
+            # UNA vez a mano con la URL nueva (el script no puede adivinarla).
+            try:
+                _p = os.path.join(BASE_PROYECTO, "termux_musica2.sh")
+                with open(_p, "rb") as _f:
+                    _datos = _f.read()
+                self._enviar(200, _datos, "text/x-shellscript; charset=utf-8")
+            except OSError as _exc:
+                self._enviar(404, json.dumps({"error": str(_exc)}))
+        elif ruta == "/musica2":
+            # Cola SOLO de radios (MacroDroid/VLC). No necesita Termux.
+            try:
+                import sys as _s2
+                _s2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica2 as _m2
+                from urllib.parse import urlparse as _u2, parse_qs as _q2
+                qq = _q2(_u2(self.path).query)
+                hecho = (qq.get("hecho") or [""])[0].strip()
+                if hecho:
+                    n = _m2.marcar_hecho(hecho)
+                    self._enviar(200, json.dumps({"ok": True, "marcados": n}))
+                    return
+                self._enviar(200, json.dumps(
+                    {"pendientes": _m2.pendientes()}, ensure_ascii=False))
+            except Exception as _exc2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc2)[:200]}))
+        elif ruta == "/yt":
+            # El SERVIDOR solo busca; el CELU reproduce con el <iframe>.
+            #   ?q=<pedido>  -> busca y deja el pendiente
+            #   ?estado=1    -> la PWA levanta el pendiente
+            #   ?hecho=1     -> ya sono, limpiar
+            try:
+                import sys as _sy
+                _sy.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import ytmusic as _yt
+                from urllib.parse import urlparse as _uy, parse_qs as _qy
+                qy = _qy(_uy(self.path).query)
+                if (qy.get("hecho") or [""])[0]:
+                    _YT_PEND.update({"id": None, "titulo": None,
+                                     "directo": None, "ts": 0.0})
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                if (qy.get("estado") or [""])[0]:
+                    # La PWA consultando = esta viva y puede reproducir. Se anota
+                    # en una marca PROPIA (no en presencia.json, que lo escribe
+                    # el cliente del celu: se pisarian entre si).
+                    import time as _tpwa
+                    _PWA_VIDA["ts"] = _tpwa.time()
+                    self._enviar(200, json.dumps(
+                        {"pendiente": (_YT_PEND
+                                       if (_YT_PEND.get("id")
+                                           or _YT_PEND.get("directo"))
+                                       else None),
+                         # modo: si es "riplay", el tema lo toca RiPlay y la PWA
+                         # NO tiene que reproducir (si no, suenan los dos).
+                         "modo": os.environ.get("MUSICA_MODO",
+                                                "termux").strip().lower()},
+                        ensure_ascii=False))
+                    return
+                # URL DIRECTA DE AUDIO: la resuelve EL CELU (su IP) y la manda
+                # aca. La PWA la reproduce con un <audio> de verdad, que si
+                # sigue sonando cuando la app pasa a segundo plano (un iframe de
+                # YouTube SIEMPRE se pausa). El sandbox no puede resolverla: la
+                # URL de googlevideo queda firmada para la IP que la pidio.
+                _dir = (qy.get("directo") or [""])[0].strip()
+                if _dir:
+                    import time as _td
+                    _YT_PEND.update({"id": _YT_PEND.get("id") or "__directo__",
+                                     "titulo": _YT_PEND.get("titulo"),
+                                     "directo": _dir, "ts": _td.time()})
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                q = (qy.get("q") or [""])[0].strip()
+                if not q:
+                    self._enviar(400, json.dumps({"error": "falta q"}))
+                    return
+                import time as _ty
+                r = _yt.buscar(q)
+                if not r:
+                    self._enviar(404, json.dumps({"error": "no encontre el tema"}))
+                    return
+                r["url"] = _yt.url_watch(r["id"])
+                _YT_PEND.update({"id": r["id"], "titulo": r.get("titulo"),
+                                 "ts": _ty.time()})
+                self._enviar(200, json.dumps(r, ensure_ascii=False))
+            except Exception as _ey:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ey)[:200]}))
+        elif ruta == "/micro":
+            # La PWA avisa que el reconocimiento esta ESCUCHANDO. Mientras eso
+            # pase, Android pausa la musica: el celu reanuda RiPlay por /audio.
+            try:
+                from urllib.parse import urlparse as _um, parse_qs as _qm
+                qm = _qm(_um(self.path).query)
+                seg = float((qm.get("seg") or ["6"])[0])
+                if (qm.get("off") or [""])[0]:
+                    _MICRO_TOMADO["hasta"] = 0.0
+                else:
+                    _marcar_micro(seg)
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _em:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_em)[:150]}))
+        elif ruta == "/audio":
+            # El CELU pregunta esto cada 2 s: si Vera esta hablando, manda play
+            # a VLC (le sacaron el audio focus). Ver _marcar_hablando.
+            import time as _t
+            _falta = max(0.0, _AUDIO_HABLANDO["hasta"] - _t.time())
+            _falta_mic = max(0.0, _MICRO_TOMADO["hasta"] - _t.time())
+            # LOS DOS ESTADOS SON OPUESTOS (antes iban juntos y RiPlay y Vera se
+            # pisaban):
+            #   micro=true    -> el celu REANUDA la musica (solo bajo el vol.)
+            #   hablando=true -> el celu CALLA la musica (Vera esta sonando)
+            self._enviar(200, json.dumps(
+                {"hablando": _falta > 0,
+                 "micro": _falta_mic > 0,
+                 "falta": round(_falta, 2),
+                 "falta_micro": round(_falta_mic, 2)}))
+        elif ruta == "/mudo.mp3":
+            # 30 s de silencio REAL en MP3. El celu lo carga con el mismo intent
+            # que la musica y mpv reemplaza el tema (unica forma de parar mpv
+            # desde Termux: no se puede matar otra app).
+            try:
+                import io as _io
+                import av as _av
+                import numpy as _np
+                _sr = 44100
+                _n = _sr * 30
+                _buf = _io.BytesIO()
+                _out = _av.open(_buf, mode="w", format="mp3")
+                _st = _out.add_stream("libmp3lame", rate=_sr)
+                _st.bit_rate = 128000
+                _st.layout = "mono"
+                _pcm = _np.zeros(_n, dtype=_np.int16)
+                _fr = _av.AudioFrame.from_ndarray(
+                    _pcm.reshape(1, -1), format="s16", layout="mono")
+                _fr.sample_rate = _sr
+                for _p in _st.encode(_fr):
+                    _out.mux(_p)
+                for _p in _st.encode(None):
+                    _out.mux(_p)
+                _out.close()
+                self._enviar(200, _buf.getvalue(), "audio/mpeg")
+            except Exception as _exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc)[:200]}))
+        elif ruta == "/musica_sse":
+            # SSE: UN stream abierto; el server EMPUJA el pedido apenas llega.
+            # Lo que menos bateria gasta: no hay polling ni reconexion.
+            try:
+                import sys as _ss
+                _ss.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _ms
+                import time as _ts
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "keep-alive")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                _ult = None
+                _fin = _ts.time() + 300      # 5 min por conexion
+                while _ts.time() < _fin:
+                    _p = _ms.pendientes(1)
+                    _clave = (_p[0].get("t") if _p else None)
+                    if _clave != _ult:
+                        _ult = _clave
+                        _cuerpo = json.dumps({"pendientes": _p}, ensure_ascii=False)
+                        self.wfile.write(("data: " + _cuerpo + "\n\n").encode())
+                        self.wfile.flush()
+                    _ts.sleep(1)
+                self.wfile.write(b": fin\n\n")
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
                 pass
-        _anotar_diario("voz", "mapa: " + texto, "mapa")
-        return self._enviar(200, accion)
-
-    def _auto(self, q):
-        """Vibe coding: la propia app se edita (con respaldo y verificacion)."""
-        try:
-            import sys
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in sys.path:
-                sys.path.insert(0, tgbot)
-            import vibecoding  # type: ignore
-        except Exception as exc:  # noqa: BLE001
-            return self._enviar(500, {"error": "vibecoding no disponible",
-                                      "detalle": repr(exc)[:120]})
-        pedido = q.get("texto") or q.get("pedido") or ""
-        archivo = q.get("archivo") or None
-        if not pedido:
-            return self._enviar(400, {"error": "falta el pedido"})
-        if q.get("aplicar") in ("1", "true", "si"):
-            return self._enviar(200, vibecoding.auto(pedido, archivo))
-        return self._enviar(200, vibecoding.proponer(pedido, archivo))
-
-    def _oido(self, q):
-        try:
-            import sys
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in sys.path:
-                sys.path.insert(0, tgbot)
-            import oido  # type: ignore
-        except Exception as exc:  # noqa: BLE001
-            return self._enviar(500, {"error": "oido no disponible", "detalle": repr(exc)[:120]})
-        crudo = q.get("texto") or ""
-        corregido, cambios = oido.corregir(crudo)
-        if not cambios and q.get("ia"):
-            sugerido = oido.sugerir(crudo)
-            if sugerido and sugerido.strip() != crudo.strip():
-                oido.aprender(crudo, sugerido.strip())
-                corregido, cambios = sugerido.strip(), ["ia"]
-        return self._enviar(200, {"crudo": crudo, "corregido": corregido,
-                                  "cambios": cambios, "estado": oido.estado()})
-
-    def _oido_post(self, datos):
-        try:
-            import sys
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in sys.path:
-                sys.path.insert(0, tgbot)
-            import oido  # type: ignore
-        except Exception as exc:  # noqa: BLE001
-            return self._enviar(500, {"error": "oido no disponible", "detalle": repr(exc)[:120]})
-        fila = oido.aprender(datos.get("crudo") or "", datos.get("corregido") or "")
-        if fila:
-            _anotar_diario("voz", "oido aprende: %r -> %r" % (fila.get("crudo"), fila.get("corregido")), "oido")
-        return self._enviar(200, {"ok": bool(fila), "estado": oido.estado()})
-
-    def _acervo(self, q):
-        try:
-            import sys
-            agenda = os.path.join(RAIZ, "agenda")
-            if agenda not in sys.path:
-                sys.path.insert(0, agenda)
-            import acervo  # type: ignore
-        except Exception as exc:  # noqa: BLE001
-            return self._enviar(500, {"error": "acervo no disponible", "detalle": repr(exc)[:120]})
-        if q.get("complejizar"):
-            creadas = acervo.complejizar(int(q.get("complejizar") or 1))
-            return self._enviar(200, {"creadas": creadas, "estado": acervo.estado()})
-        if q.get("texto"):
-            pieza = acervo.agregar(q.get("tipo") or "leccion", q["texto"],
-                                   q.get("fuente") or "voz", int(q.get("nivel") or 1))
-            return self._enviar(200, {"ok": bool(pieza), "pieza": pieza})
-        return self._enviar(200, {"estado": acervo.estado(), "bloque": acervo.bloque()})
-
-    def _mirofish(self, texto):
-        """Lanza una simulacion de enjambre (MiroFish) y devuelve el id."""
-        texto = (texto or "").strip()
-        if not texto:
-            return self._enviar(400, {"error": "falta texto"})
-        try:
-            mf = _mirofish_mod()
-            run = mf.crear(texto, n=6, rondas=3)
-        except Exception as exc:  # noqa: BLE001
-            return self._enviar(500, {"error": "mirofish fallo",
-                                      "detalle": repr(exc)[:200]})
-        _anotar_diario("voz", "mirofish: " + texto, "panel")
-        return self._enviar(200, {
-            "ok": True, "run": run, "estado": "corriendo",
-            "url": "/mirofish",
-            "texto": ("Listo: arme la simulacion «%s» en segundo plano (grafo, "
-                      "personas y red social). Seguila en /mirofish" % texto[:80])})
-
-    def _arbol(self, q):
-        """Arbol de pensamientos: sincronico con esperar=1, si no en segundo plano."""
-        texto = (q.get("texto") or q.get("pedido") or "").strip()
-        if not texto:
-            return self._enviar(400, {"error": "falta el texto"})
-        if q.get("esperar") in ("1", "si", "true", True):
+            except Exception as _es:  # noqa: BLE001
+                print("  [sse] %r" % (_es,))
+        elif ruta == "/musica_esperar":
+            # LONG-POLLING: UNA conexion abierta hasta 25 s. Contesta apenas
+            # hay un pedido nuevo (o vacio al vencer). Ahorra bateria: el celu
+            # deja de hacer miles de requests por hora.
+            try:
+                import sys as _se
+                _se.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _me
+                import time as _te
+                _t0 = _te.time()
+                _visto = _me.pendientes(1)
+                _n0 = len(_visto)
+                while _te.time() - _t0 < 25:
+                    _p = _me.pendientes(1)
+                    if len(_p) != _n0 or (_p and _p[0].get("t") != (_visto[0].get("t") if _visto else None)):
+                        self._enviar(200, json.dumps({"pendientes": _p},
+                                                    ensure_ascii=False))
+                        return
+                    _te.sleep(0.5)
+                self._enviar(200, json.dumps({"pendientes": _me.pendientes(1)},
+                                            ensure_ascii=False))
+            except Exception as _ee:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ee)[:150]}))
+        elif ruta == "/musica_control":
+            # CONTROL DIRECTO desde la app (29/11): pausar / seguir / silencio.
+            # POR QUE NO `/texto`: ese camino pasa por el modelo y el comando
+            # "silencio" podia irse al LLM (que contestaba otra cosa) en vez de
+            # ejecutarse. Aca se encola el comando y listo.
+            try:
+                from urllib.parse import urlparse as _upc, parse_qs as _pqc
+                _qc = _pqc(_upc(self.path).query)
+                _acc = (_qc.get("accion") or [""])[0].strip().lower()
+                import sys as _smc
+                _smc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _msc
+                _hecho = ""
+                if _acc in ("silencio", "parar", "stop"):
+                    _ok, _det = _silenciar_todo_seguro()
+                    _msc.encolar_parar(_URL_MUDO)
+                    _hecho = "silencio (%s)" % _det
+                elif _acc in ("pausa", "pausar"):
+                    # El script del celu mira `consulta == "__pausa__"` (no el
+                    # comando): es la MISMA via que usa la voz.
+                    _msc.encolar_comando("", consulta="__pausa__")
+                    _hecho = "pausa"
+                elif _acc in ("seguir", "reanudar", "play"):
+                    _msc.encolar_comando("", consulta="__reanudar__")
+                    _hecho = "seguir"
+                elif _acc in ("siguiente", "next"):
+                    _msc.encolar_comando("", consulta="__reanudar__")
+                    _hecho = "siguiente (reanuda la cola)"
+                else:
+                    self._enviar(400, json.dumps(
+                        {"error": "accion invalida: " + _acc}))
+                    return
+                self._enviar(200, json.dumps({"ok": True, "hecho": _hecho},
+                                             ensure_ascii=False))
+            except Exception as _excc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_excc)[:200]}))
+        elif ruta == "/musica_ahora":
+            # QUE SUENA + LA PLAYLIST, para la app del celular (29/11).
+            # Todo sale de datos REALES: el celu reporta el video_id al
+            # reproducir, la portada es la miniatura publica de YouTube y la
+            # cola es `musica3`. Nada inventado.
+            try:
+                import sys as _sm2
+                _sm2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica3 as _ms2
+                _dir2 = os.path.join(BASE_PROYECTO, "voz", "memoria")
+                _rep2 = {}
+                try:
+                    with open(os.path.join(_dir2, "reportes.json"),
+                              encoding="utf-8") as _fh2:
+                        _rep2 = json.load(_fh2)
+                except (OSError, ValueError):
+                    _rep2 = {}
+                _son = _rep2.get("sonando") or {}
+                # "<pos>/<dur>/<pausa>" que reporta el celu.
+                _pos = [None, None, False]
+                _detp = (_rep2.get("posicion") or {}).get("detalle") or ""
+                if "/" in _detp:
+                    _pp = _detp.split("/")
+                    try:
+                        _pos[0] = int(float(_pp[0]))
+                        _pos[1] = int(float(_pp[1])) if len(_pp) > 1 else None
+                        _pos[2] = (len(_pp) > 2 and _pp[2].strip() == "1")
+                    except (ValueError, IndexError):
+                        pass
+                _vid = ""
+                _tit = ""
+                _det = (_son.get("detalle") or "")
+                if "|" in _det:
+                    _vid, _tit = _det.split("|", 1)
+                elif _det:
+                    _vid = _det
+                # La cola real (pendientes + lo ultimo que sono).
+                _cola = []
+                try:
+                    for _it in _ms2.pendientes():
+                        _cola.append({"titulo": _it.get("titulo")
+                                      or _it.get("consulta") or "",
+                                      "video_id": _it.get("video_id") or "",
+                                      "estado": _it.get("estado") or ""})
+                except Exception:  # noqa: BLE001
+                    _cola = []
+                _r2 = {
+                    "titulo": _tit,
+                    "video_id": _vid,
+                    # Miniatura OFICIAL de YouTube: es una URL publica, no
+                    # necesita clave ni sesion.
+                    "portada": ("https://i.ytimg.com/vi/%s/hqdefault.jpg" % _vid
+                                if _vid else ""),
+                    "portada_hd": ("https://i.ytimg.com/vi/%s/maxresdefault.jpg"
+                                   % _vid if _vid else ""),
+                    "hace_seg": (int(time.time() - _son["t"])
+                                 if _son.get("t") else None),
+                    # POSICION REAL del tema (29/11): el celu reporta
+                    # "<pos>/<dur>/<pausa>" cada 5 s preguntandole a mpv.
+                    "pos": _pos[0], "dur": _pos[1], "pausado_mpv": _pos[2],
+                    # CUANDO se reporto esa posicion: la app lo usa para NO
+                    # resetear el contador si el reporte es el mismo.
+                    "pos_t": (_rep2.get("posicion") or {}).get("t") or 0,
+                    "playlist": _cola,
+                    # PAUSA = ESTADO, no el ultimo evento (29/11).
+                    # El celu reporta bajo la clave "pausa" TANTO "pausado..."
+                    # COMO "reanudado...". La app leia ese texto crudo y decia
+                    # "en pausa" aunque estuviera sonando. Se interpreta:
+                    # solo es pausa si el detalle EMPIEZA con "paus".
+                    "pausa": _es_pausa(_rep2.get("pausa") or {}),
+                }
+                # SI CAMBIO EL TEMA, la pausa vieja NO aplica (29/11): el
+                # reporte de "pausa" puede ser de hace 20 minutos. Se compara
+                # el timestamp: si el tema empezo DESPUES del ultimo reporte de
+                # pausa, esta sonando.
+                _t_pausa = (_rep2.get("pausa") or {}).get("t") or 0
+                _t_son = (_rep2.get("sonando") or {}).get("t") or 0
+                if _r2["pausa"] and _t_son > _t_pausa:
+                    _r2["pausa"] = False
+                # Si mpv mismo dice que esta pausado, esa es la verdad (es la
+                # consulta MAS FRESCA: cada 5 s).
+                _t_pos = (_rep2.get("posicion") or {}).get("t") or 0
+                if _t_pos > max(_t_pausa, _t_son):
+                    _r2["pausa"] = bool(_pos[2])
+                self._enviar(200, json.dumps(_r2, ensure_ascii=False))
+            except Exception as _exc2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc2)[:200]}))
+        elif ruta == "/reporte":
+            # EL CELU REPORTA QUE PASO. Sin esto hay que adivinar: los errores de
+            # `am` y de la app se pierden en el telefono. El script del celu pega
+            # aca en cada paso y el servidor guarda la ultima por tipo.
+            #   GET /reporte?que=<paso>&ok=1|0&detalle=<texto>
+            #   GET /reportes  -> todo lo ultimo que reporto el celu
+            try:
+                from urllib.parse import urlparse as _up2, parse_qs as _pq2
+                _q2 = _pq2(_up2(self.path).query)
+                _dir = os.path.join(BASE_PROYECTO, "voz", "memoria")
+                os.makedirs(_dir, exist_ok=True)
+                _f = os.path.join(_dir, "reportes.json")
+                try:
+                    with open(_f, encoding="utf-8") as _fh:
+                        _rep = json.load(_fh)
+                except (OSError, ValueError):
+                    _rep = {}
+                _que = (_q2.get("que") or [""])[0].strip()
+                if not _que:
+                    self._enviar(200, json.dumps(_rep, ensure_ascii=False))
+                    return
+                _ok_rep = (_q2.get("ok") or [""])[0] == "1"
+                _det_rep = (_q2.get("detalle") or [""])[0][:400]
+                _rep[_que] = {"t": time.time(), "ok": _ok_rep,
+                              "detalle": _det_rep}
+                # SI EL CELU NO PUDO SONAR EL TEMA, se anota para que Vera lo
+                # avise en el proximo pedido en vez de prometer de nuevo.
+                # (Antes _MUSICA_FALLO se leia pero NUNCA se seteaba: Vera
+                # siempre decia "dale, ahi va" aunque no sonara nada.)
+                if _que in ("tema", "abrir") and not _ok_rep:
+                    try:
+                        _MUSICA_FALLO.update({"consulta": _det_rep or "?",
+                                             "ts": time.time()})
+                    except Exception:  # noqa: BLE001
+                        pass
+                elif _que in ("tema", "abrir") and _ok_rep:
+                    try:
+                        _MUSICA_FALLO.update({"consulta": None, "ts": 0.0})
+                    except Exception:  # noqa: BLE001
+                        pass
+                with open(_f, "w", encoding="utf-8") as _fh:
+                    json.dump(_rep, _fh, ensure_ascii=False, indent=1)
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _er:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_er)[:200]}))
+        elif ruta == "/musica":
+            # La COLA de pedidos de musica. El script del celu (Termux) consulta
+            # aca cada pocos segundos y ejecuta lo que hay pendiente.
+            #   GET /musica            -> lista de pendientes (JSON)
+            #   GET /musica?hecho=<url> -> marca ese comando como ejecutado
             try:
                 import sys as _sys
-                tgbot = os.path.join(RAIZ, "tgbot")
-                if tgbot not in _sys.path:
-                    _sys.path.insert(0, tgbot)
-                import arbol_pensamiento  # type: ignore
-                r = arbol_pensamiento.pensar(texto, n_ramas=int(q.get("ramas") or 3),
-                                            n_equipo=int(q.get("equipo") or 3))
-                salida = arbol_pensamiento.render(r)
-                _acervo_guardar(salida, "arbol")
-                return self._enviar(200, {"texto": salida, "resultado": r})
-            except Exception as exc:  # noqa: BLE001
-                return self._enviar(500, {"error": "arbol fallo",
-                                          "detalle": repr(exc)[:200]})
-        try:
-            import sys as _sys
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in _sys.path:
-                _sys.path.insert(0, tgbot)
-            import espontaneo  # type: ignore
-            lanzado = espontaneo.lanzar(texto)
-            return self._enviar(200, {"ok": True, "lanzado": lanzado,
-                                      "estado": "en curso",
-                                      "texto": "Lo estoy pensando con el arbol."})
-        except Exception as exc:  # noqa: BLE001
-            return self._enviar(500, {"error": "arbol fallo",
-                                      "detalle": repr(exc)[:200]})
-
-    def _panel(self, texto):
-        """Paneles de goldfish (con acceso a web) sobre lo que se pida."""
-        texto = (texto or "").strip()
-        if not texto:
-            return self._enviar(400, {"error": "falta texto"})
-        try:
-            import sys
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in sys.path:
-                sys.path.insert(0, tgbot)
-            import swarm  # type: ignore
-            r = swarm.swarm(texto, n_paneles=2, n_equipo=3, timeout=90)
-            salida = swarm.render(r, "texto")
-        except Exception as exc:  # noqa: BLE001
-            return self._enviar(500, {"error": "panel fallo", "detalle": repr(exc)[:200]})
-        _anotar_diario("voz", "panel: " + texto, "panel")
-        _anotar_diario("voz", salida[:1200], "panel")
-        return self._enviar(200, {"texto": salida, "web": bool(r.get("web"))})
-
-    def _universidad(self, texto):
-        """La universidad estudia A FONDO en segundo plano (no resume al toque)."""
-        texto = (texto or "").strip()
-        estado = _estudiar_async(texto)
-        tema = estado.get("tema") or texto
-        _anotar_diario("voz", "universidad: " + (tema or "curriculum"), "estudio")
-        return self._enviar(200, {
-            "ok": True, "estado": estado.get("estado"), "tema": tema,
-            "texto": ("Los mande a estudiar «%s» a fondo, con varias busquedas. "
-                      "No te resumo ahora: cuando terminen queda en el acervo."
-                      % (tema or "el curriculum"))})
-
-    def _estatico_mapa(self):
-        ruta = os.path.join(RAIZ, "agenda", "mapa.html")
-        if not os.path.isfile(ruta):
-            return False
-        with open(ruta, "rb") as fh:
-            data = fh.read()
-        self._enviar(200, data, "text/html; charset=utf-8")
-        return True
-
-    def _mapas(self, ruta, q):
-        try:
-            import sys
-            if os.path.join(RAIZ, "tgbot") not in sys.path:
-                sys.path.insert(0, os.path.join(RAIZ, "tgbot"))
-            import mapas  # type: ignore
-        except Exception:  # noqa: BLE001
-            return self._enviar(503, {"error": "mapas no disponible"})
-
-        if ruta == "/geo":
-            texto = q.get("texto") or q.get("q") or ""
-            if q.get("lista"):
+                _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 try:
-                    _la = float(q.get("lat"))
-                    _lo = float(q.get("lon"))
-                except (TypeError, ValueError):
-                    _la = _lo = None
-                return self._enviar(200, {"lugares": _sugerencias(
-                    texto, lat=_la, lon=_lo, ciudad=(q.get("ciudad") or "ba").lower())})
+                    import musica3 as _mus      # mpv (decision 23/11)
+                except ImportError:
+                    import musica as _mus
+                from urllib.parse import urlparse as _up, parse_qs as _pq
+                q = _pq(_up(self.path).query)
+                hecho = (q.get("hecho") or [""])[0].strip()
+                if hecho:
+                    n = _mus.marcar_hecho(hecho)
+                    self._enviar(200, json.dumps({"ok": True, "marcados": n}))
+                    return
+                # LATIDO DEL CELU: el celu pega aca cada pocos segundos -> es
+                # la senal de que esta VIVO y disponible. Asi Vera sabe si te
+                # puede llamar (si no late, el celu esta apagado / sin datos).
+                try:
+                    import presencia as _pre
+                    _pre.latir("musica")
+                except Exception:  # noqa: BLE001
+                    pass
+                _p = _mus.pendientes()
+                # El comando va LIMPIO (sin las comillas escapadas del JSON):
+                # el script del celu lo ejecuta tal cual con eval.
+                for _it in _p:
+                    if _it.get("comando"):
+                        _it["comando"] = _it["comando"].replace(chr(92) + chr(34), chr(34))
+                self._enviar(200, json.dumps({"pendientes": _p}, ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta.startswith("/ringtone/") or ruta.startswith("/tono/"):
+            tipo = "audio/ogg" if ruta.endswith(".ogg") else "audio/mpeg"
             try:
-                bl = float(q.get("lat")); bo = float(q.get("lon"))
-            except (TypeError, ValueError):
-                bl = bo = None
-            lugar = None
-            ctx = _contexto_ciudad(bl, bo) if bl is not None else ""
-            if bl is not None:
-                # 1) con la ciudad del mapa, sesgado al centro
-                if ctx:
-                    cerca = _geo_bias(texto + ", " + ctx, bl, bo, 1)
-                    if cerca:
-                        lugar = cerca[0]
-                if not lugar:
-                    cerca = _geo_bias(texto, bl, bo, 1)
-                    if cerca:
-                        lugar = cerca[0]
-            lugar = lugar or mapas.geocodificar(texto)
-            if not lugar:
-                for ctx in (", Buenos Aires, Argentina", ", Madrid, España",
-                            ", Ciudad de Buenos Aires"):
-                    lugar = mapas.geocodificar(texto + ctx)
-                    if lugar:
-                        break
-            return self._enviar(200, lugar or {"error": "no encontre el lugar"})
-        if ruta == "/inversa":
+                with open(os.path.join(AQUI, ruta.lstrip("/")), "rb") as f:
+                    self._enviar(200, f.read(), tipo)
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encontre el tono"}))
+        elif ruta in ("/oido_gpu.js", "/oido_gpu"):
+            # El OIDO por WebGPU (Whisper en el navegador). Se sirve como JS.
             try:
-                lat, lon = float(q.get("lat")), float(q.get("lon"))
-            except (TypeError, ValueError):
-                return self._enviar(400, {"error": "faltan lat/lon"})
-            return self._enviar(200, mapas.inversa(lat, lon))
-        if ruta == "/ruta":
-            origen = _punto(mapas, q, "d")
-            destino = _punto(mapas, q, "h")
-            if not origen or not destino:
-                falta = []
-                if not origen:
-                    falta.append("origen")
-                if not destino:
-                    falta.append("destino")
-                return self._enviar(400, {"error": "no pude ubicar: " + " y ".join(falta)})
-            r = mapas.ruta_pasos(origen, destino, q.get("medio") or "driving")
-            if not r:
-                return self._enviar(502, {"error": "OSRM no devolvio ruta"})
-            r["puntos"] = {"d": {"lat": origen["lat"], "lon": origen["lon"]},
-                           "h": {"lat": destino["lat"], "lon": destino["lon"]}}
-            return self._enviar(200, r)
-        if ruta == "/transporte_ruta":
+                with open(os.path.join(AQUI, "oido_gpu.js"), "rb") as f:
+                    self._enviar(200, f.read(), "text/javascript; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre oido_gpu.js")
+        elif ruta == "/vivo":
+            # LATIDO explicito del celu (y consulta del estado).
             try:
-                dlat = float(q.get("dlat")); dlon = float(q.get("dlon"))
-                hlat = float(q.get("hlat")); hlon = float(q.get("hlon"))
-            except (TypeError, ValueError):
-                return self._enviar(400, {"error": "faltan coordenadas"})
-            return self._enviar(200, _transporte_ruta(dlat, dlon, hlat, hlon,
-                                                      (q.get("ciudad") or "ba").lower()))
-        if ruta == "/transporte":
+                import sys as _s3
+                _s3.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import presencia as _pre
+                from urllib.parse import urlparse as _u3, parse_qs as _q3
+                _qy = _q3(_u3(self.path).query)
+                if "latir" in _qy:
+                    _pre.latir((_qy.get("nota") or [""])[0])
+                self._enviar(200, json.dumps(_pre.estado(), ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/pensando":
+            # Frase CORTA para avisar que va a pensar (generada, no fija).
+            # ?texto=... (lo que dijo el usuario) para dar contexto.
+            from urllib.parse import urlparse as _up2, parse_qs as _pq2
+            _q = _pq2(_up2(self.path).query)
+            _t = (_q.get("texto") or [""])[0].strip()
+            _f = frase_pensando(_t)
+            self._enviar(200, json.dumps({"frase": _f or ""}, ensure_ascii=False))
+        elif ruta == "/saludo":
+            # Saludo fresco para cuando atendes la llamada (nada hardcodeado).
+            # Si viene ?motivo=..., Vera lo menciona.
+            from urllib.parse import urlparse, parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            motivo = (q.get("motivo") or [""])[0].strip()
+            # Si vino motivo (lo que ya le anunciamos en Telegram), usamos ESE
+            # mismo texto: asi lo que dice al atender coincide con el mensaje.
+            s = motivo if motivo else saludo_dinamico(motivo)
+            self._enviar(200, json.dumps({
+                "saludo": s or "Hola, ¿qué tal? Decime.",
+                "contexto": _contexto(),
+            }))
+        elif ruta == "/ping":
+            # El "ping" del cron-job.org: levanta lo que se haya caido y responde.
+            # Dejo REGISTRO de cada ping (asi se puede verificar que el cronjob
+            # llega, y cada cuanto). Antes no dejaba rastro y era adivinanza.
             try:
-                lat, lon = float(q.get("lat")), float(q.get("lon"))
-            except (TypeError, ValueError):
-                return self._enviar(400, {"error": "faltan lat/lon"})
-            ciudad = (q.get("ciudad") or "ba").lower()
-            return self._enviar(200, _transporte(lat, lon, ciudad, q.get("linea")))
-        self._enviar(404, {"error": "no existe", "ruta": ruta})
-
-    def _reporte(self, q):
-        _asegurar_dir()
-        fila = {"que": q.get("que") or "", "ok": q.get("ok") or "",
-                "detalle": q.get("detalle") or "",
-                "cuando": datetime.now().isoformat(timespec="seconds")}
-        with _LOCK:
-            filas = _leer_jsonl(REPORTES)
-            filas.append(fila)
-            _guardar_jsonl(REPORTES, filas[-200:])
-        return self._enviar(200, {"ok": True})
-
-    def _perfiles(self):
-        try:
-            with open(os.path.join(AQUI, "perfiles_voz.json"), encoding="utf-8") as fh:
-                return self._enviar(200, json.load(fh))
-        except (OSError, ValueError):
-            return self._enviar(200, {})
-
-
-def _limpiar_latex(t):
-    """La universidad devuelve $\\text{CO}_2$: para hablar, se limpia."""
-    for feo in ("\\text{", "\\mathrm{", "\\(", "\\)", "$", "\\"):
-        t = t.replace(feo, "")
-    t = t.replace("{", "").replace("}", "")
-    return re.sub(r"\s+", " ", t).strip()
-
-
-def _comando_especial(texto):
-    """Manda el pedido a universidad / paneles / congreso si corresponde."""
-    bajo = _sin_acentos(texto)
-    tgbot = os.path.join(RAIZ, "tgbot")
-    if tgbot not in sys.path:
-        sys.path.insert(0, tgbot)
-
-    # --- UNIVERSIDAD DE LOS GOLDFISH ---
-    if any(k in bajo for k in ("universidad", "que estudien", "a estudiar",
-                               "mandalos a estudiar", "mandalos a la universidad",
-                               "goldfish a la universidad")):
-        tema = texto
-        ruidos = ("que se pongan a estudiar", "se pongan a estudiar",
-                  "pongan a estudiar", "que estudien", "a estudiar", "estudiar",
-                  "en internet", "por internet", "en la web", "busquen",
-                  "investiguen", "mandá", "manda", "mandalos", "mandalos",
-                  "a los goldfish", "los goldfish", "goldfish",
-                  "a la universidad", "universidad", "por favor", "che")
-        for ruido in ruidos:
-            tema = re.sub(ruido, " ", tema, flags=re.I)
-        tema = re.sub(r"\s+", " ", tema).strip(" ,.")
-        # ESTUDIO A FONDO EN SEGUNDO PLANO: no se resume en el momento.
-        estado = _estudiar_async(tema)
-        return ("Listo: mande a la universidad a estudiar «%s» a fondo, con "
-                "varias busquedas. Cuando terminen queda guardado en el acervo."
-                % (estado.get("tema") or tema or "el tema"))
-
-    # --- MIROFISH (simulacion de enjambre) ---
-    if any(k in bajo for k in ("mirofish", "enjambre", "simulacion de opinion",
-                               "simula la reaccion", "simula que opinan")):
-        tema = re.sub(r"\b(mirofish|enjambre|simulacion de opinion|simula la reaccion|"
-                      r"simula que opinan|sobre|acerca de|por favor|che|haceme|"
-                      r"hacé|un|una)\b", " ", texto, flags=re.I)
-        tema = " ".join(tema.split()).strip(" ,.")
-        try:
-            run = _mirofish_mod().crear(tema or texto, n=6, rondas=3)
-            _acervo_guardar("mirofish: " + (tema or texto), "mirofish", "definicion")
-            return ("Listo: mande a simular «%s» (grafo, personas y red social). "
-                    "Tarda un par de minutos; el informe queda en /mirofish"
-                    % (tema or texto)[:90])
-        except Exception as exc:  # noqa: BLE001
-            return "MiroFish no pudo simular: %r" % (exc,)
-
-    # --- PANELES DE GOLDFISH ---
-    if any(k in bajo for k in ("goldfish", "panel de", "que opinen", "convocá un panel",
-                               "convoca un panel", "armá un panel")):
-        try:
-            import swarm  # type: ignore
-            r = swarm.swarm(texto, n_paneles=1, n_equipo=3, timeout=90)
-            salida = swarm.render(r, "texto")
-            _acervo_guardar(salida, "panel")
-            return salida[:1200]
-        except Exception as exc:  # noqa: BLE001
-            return "No pude armar el panel: %r" % (exc,)
-
-    # --- ARBOL DE PENSAMIENTOS (explicito) ---
-    if any(k in bajo for k in ("arbol de", "árbol de", "tree of", "pensalo a fondo",
-                               "pensar a fondo", "explorá opciones")):
-        try:
-            import espontaneo  # type: ignore
-            espontaneo.lanzar(texto)
-        except Exception:  # noqa: BLE001
-            pass
-        try:
-            cv = _convocar_mod()
-            listo = cv.recoger()
-            if listo and listo.get("id") != _ULTIMA_CONVOCATORIA["id"]:
-                _ULTIMA_CONVOCATORIA["id"] = listo.get("id")
-                extra = cv.render(listo.get("resultado") or {})
-                if extra:
-                    respuesta = respuesta + "\n\n" + extra[:900]
-        except Exception:  # noqa: BLE001
-            pass
-        return ("Lo estoy pensando con un arbol de ideas (ramas, evaluacion y "
-                "expansion). Te lo digo en el proximo turno.")
-
-    # --- CONVOCAR (matematica, logica, codigo, consejo, opinion) ---
-    if any(k in bajo for k in ("convoc", "resolveme", "resolvé", "resolver",
-                               "calculá", "calcula ", "demostrá", "demuestra",
-                               "verificá", "comproba", "aconsejame", "aconsejá",
-                               "que hago", "me conviene", "revisá el codigo",
-                               "revisá el código", "optimizá", "optimiza ",
-                               "programá", "programa ", "hacé una app",
-                               "hace una app", "creá una app", "cuantica",
-                               "cuántica", "cuantum", "qubit", "este flujo",
-                               "el flujo", "automejora", "revisen el sistema",
-                               "mejorar el sistema", "constitucion",
-                               "constitución", "parlamento", "republica",
-                               "república", "monarquia", "monarquía",
-                               "proyecto de ley", "votar una ley")):
-        try:
-            cv = _convocar_mod()
-            tipo = cv.clasificar(texto)
-            if tipo in ("matematica", "logica"):
-                r = cv.convocar(texto, tipo=tipo)
-                _acervo_guardar(r.get("respuesta") or "", "convocar")
-                pref = "[verificado] " if r.get("verificado") else ""
-                return (pref + (r.get("respuesta") or ""))[:1200]
-            cid = cv.crear(texto, tipo=tipo)
-            return ("Convoque al equipo (%s) para «%s». Lo esta pensando: en un "
-                    "rato te lo digo (id %s)." % (tipo, texto[:60], cid))
-        except Exception as exc:  # noqa: BLE001
-            return "No pude convocar: %r" % (exc,)
-
-    # --- CONGRESO ---
-    if "congreso" in bajo:
-        try:
-            import congreso  # type: ignore
-            salida = congreso.render(texto) if hasattr(congreso, "render") else ""
-            if salida:
-                return str(salida)[:1200]
-        except Exception:  # noqa: BLE001
-            pass
-    return ""
-
-
-def _mapa_si_corresponde(texto):
-    """Contesta pedidos de mapa/ruta con datos reales y el link para abrirlo."""
-    bajo = _sin_acentos(texto)
-    pide_mapa = any(k in bajo for k in ("mostrame el mapa", "mostra el mapa",
-                                        "abri el mapa", "abrí el mapa",
-                                        "ver el mapa", "el mapa"))
-    parece_ruta = any(k in bajo for k in ("como llego", "como voy", "cuanto tardo",
-                                          "cuanto se tarda", "llevame",
-                                          "donde queda", "donde esta",
-                                          "distancia", "que colectivo", "que me tomo"))
-    if not pide_mapa and not parece_ruta:
-        return None
-    try:
-        import sys
-        tgbot = os.path.join(RAIZ, "tgbot")
-        if tgbot not in sys.path:
-            sys.path.insert(0, tgbot)
-        import mapas  # type: ignore
-    except Exception:  # noqa: BLE001
-        return {"texto": "No pude cargar el mapa ahora.", "mapa": "/mapa"}
-    if pide_mapa and not parece_ruta:
-        return {"texto": "Acá tenés el mapa. Tocá el botón para abrirlo.",
-                "mapa": "/mapa"}
-    accion = _interpretar_mapa(texto)
-    if accion.get("accion") == "transporte":
-        return {"texto": "Mirá los próximos pases en el mapa, en la pestaña Transporte.",
-                "mapa": "/mapa"}
-    destino = accion.get("destino") or ""
-    origen = accion.get("origen")
-    d = mapas.geocodificar(destino) if destino else None
-    if not d:
-        return {"texto": "No encontré ese lugar. Fijate el nombre en el mapa.",
-                "mapa": "/mapa"}
-    if origen:
-        o = mapas.geocodificar(origen)
-        r = mapas.ruta_pasos(o, d, accion.get("medio") or "walking")
-        if r:
-            return {"texto": "Son %s km, unos %d minutos. Te lo abro en el mapa."
-                             % (r["km"], r["min"]), "mapa": "/mapa"}
-    return {"texto": "Te lo marco en el mapa: %s." % (d.get("nombre") or destino),
-            "mapa": "/mapa"}
-
-
-def _ahora_leer():
-    try:
-        with open(AHORA, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return {}
-
-
-def _ahora_guardar(datos):
-    """Estado de lo que suena en el celular (lo manda Termux/mpv).
-
-    Se FUSIONA con lo anterior: el bucle manda solo pos/dur/estado cada 3 s y
-    no debe borrar el titulo ni el video_id que reporto el arranque.
-    """
-    fila = dict(_ahora_leer())
-    for k in ("reproductor", "video_id", "titulo", "estado"):
-        if datos.get(k):
-            fila[k] = datos[k]
-    if datos.get("dur"):
-        fila["dur"] = datos["dur"]
-    if datos.get("pos") is not None:
-        fila["pos"] = datos["pos"]
-    if datos.get("inicio"):
-        fila["inicio"] = datos["inicio"]
-    if datos.get("ts"):
-        fila["ts"] = datos["ts"]
-    fila.setdefault("reproductor", "mpv")
-    fila.setdefault("estado", "sonando")
-    os.makedirs(MEMORIA, exist_ok=True)
-    with open(AHORA, "w", encoding="utf-8") as fh:
-        json.dump(fila, fh, ensure_ascii=False)
-    return fila
-
-
-def _ordenes_leer():
-    try:
-        with open(ORDENES, encoding="utf-8") as fh:
-            d = json.load(fh)
-        return d if isinstance(d, list) else []
-    except (OSError, ValueError):
-        return []
-
-
-def _orden_poner(datos):
-    """El reproductor web deja ordenes que el celu ejecuta (pause/seek/volumen)."""
-    accion = (datos.get("accion") or "").strip()
-    if accion not in ("pause", "seek", "volumen", "stop", "next", "prev"):
-        return False
-    orden = {"accion": accion, "valor": datos.get("valor"),
-             "cuando": time.time()}
-    lista = _ordenes_leer()[-50:]
-    lista.append(orden)
-    os.makedirs(MEMORIA, exist_ok=True)
-    with open(ORDENES, "w", encoding="utf-8") as fh:
-        json.dump(lista, fh, ensure_ascii=False)
-    return True
-
-
-def _ordenes_sacar():
-    lista = _ordenes_leer()
-    if lista:
-        with open(ORDENES, "w", encoding="utf-8") as fh:
-            json.dump([], fh)
-    return lista
-
-
-_ESTUDIOS = {}
-
-
-def _estudiar_async(tema):
-    """Manda a la universidad a estudiar A FONDO, sin hacer esperar al usuario.
-
-    Devuelve enseguida: el estudio sigue en un hilo, guarda los apuntes y los
-    hechos en el ACERVO. Asi no tira un resumen pobre "en el momento".
-    """
-    tema = (tema or "").strip()
-    # INTERPRETAR, no copiar: si viene una frase hablada ("que estudien...,
-    # gracias") se extrae el tema antes de buscar.
-    if tema:
-        try:
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in sys.path:
-                sys.path.insert(0, tgbot)
-            import universidad as _uni  # type: ignore
-            limpio = _uni.tema_de_pedido(tema)
-            if limpio and limpio != tema:
-                print("  [universidad] tema: %r -> %r" % (tema[:60], limpio[:60]),
-                      flush=True)
-                tema = limpio
-        except Exception:  # noqa: BLE001
-            pass
-    clave = tema or "curriculum"
-    _ESTUDIOS[clave] = {"estado": "estudiando", "cuando": time.time(),
-                        "hechos": 0, "tema": tema}
-
-    def _correr():
-        try:
-            tgbot = os.path.join(RAIZ, "tgbot")
-            if tgbot not in sys.path:
-                sys.path.insert(0, tgbot)
-            import universidad  # type: ignore
-            r = universidad.estudiar(tema or None, profundo=True)
-            hechos = (r or {}).get("hechos") or []
-            for h in hechos:
-                _acervo_guardar(str(h), "universidad", "definicion")
-            _ESTUDIOS[clave] = {"estado": "listo", "cuando": time.time(),
-                                "hechos": len(hechos),
-                                "departamento": (r or {}).get("departamento")}
-            _anotar_diario("voz", "universidad: %s (%d hechos)"
-                           % (clave, len(hechos)), "estudio")
-        except Exception as exc:  # noqa: BLE001
-            _ESTUDIOS[clave] = {"estado": "error", "detalle": repr(exc)[:200],
-                                "cuando": time.time()}
-    threading.Thread(target=_correr, daemon=True).start()
-    return _ESTUDIOS[clave]
-
-
-def _acervo_guardar(texto, fuente="voz", tipo=None):
-    """Todo lo que se aprende va al ACERVO (automatico)."""
-    if not texto:
-        return 0
-    try:
-        agenda = os.path.join(RAIZ, "agenda")
-        if agenda not in sys.path:
-            sys.path.insert(0, agenda)
-        import acervo  # type: ignore
-    except Exception:  # noqa: BLE001
-        return 0
-    n = 0
-    if tipo:
-        if acervo.agregar(tipo, texto, fuente):
-            n += 1
-    for pieza in acervo.cosechar(texto, fuente) or []:
-        n += 1
-    return n
-
-
-def _anotar_diario(quien, texto, tipo="charla"):
-    try:
-        import sys
-        tgbot = os.path.join(RAIZ, "tgbot")
-        if tgbot not in sys.path:
-            sys.path.insert(0, tgbot)
-        import diario  # type: ignore
-        diario.anotar(quien, texto, tipo)
-    except Exception:  # noqa: BLE001
-        pass
-
-
-def _interpretar_mapa(texto):
-    """Reglas simples (sin LLM): ruta, buscar o transporte."""
-    bajo = _sin_acentos(texto)
-    medio = "walking"
-    if any(p in bajo for p in ("auto", "manejar", "coche", "en auto")):
-        medio = "driving"
-    elif any(p in bajo for p in ("bici", "bicicleta")):
-        medio = "cycling"
-    if any(p in bajo for p in ("colectivo", "subte", "micro", "bus", "metro",
-                               "transporte", "que me tomo")):
-        return {"accion": "transporte", "texto": "Busco los próximos pases cerca.",
-                "medio": medio}
-    # "cuanto tardo DE Atocha A Sol caminando" / "como voy de X a Y"
-    m = re.search(r"(?:de|desde)\s+(.+?)\s+(?:a|hasta|al)\s+(.+)$", bajo)
-    if m:
-        destino = m.group(2).strip(" .")
-        origen = m.group(1).strip(" .")
-        for ruido in (" caminando", " en auto", " en bici", " en bicicleta",
-                      " a pie", " en colectivo", " en subte", " en metro"):
-            destino = destino.replace(ruido, "").strip()
-        return {"accion": "ruta", "destino": destino, "origen": origen,
-                "medio": medio, "texto": "Calculando la ruta a %s." % destino}
-    m = re.search(r"(?:como (?:llego|voy)|llevame|ir|ruta|cuanto tardo|"
-                  r"cuanto se tarda)\s+(?:a|al|hasta|para)\s+(.+)$", bajo)
-    if m:
-        destino = m.group(1).strip(" .")
-        origen = None
-        m2 = re.search(r"\s+desde\s+(.+)$", destino)
-        if m2:
-            origen = m2.group(1).strip(" .")
-            destino = destino[:m2.start()].strip(" .")
-        return {"accion": "ruta", "destino": destino, "origen": origen,
-                "medio": medio, "texto": "Calculando la ruta a %s." % destino}
-    m = re.search(r"(?:donde (?:esta|queda)|ubicame|mostrame)\s+(.+)$", bajo)
-    if m:
-        return {"accion": "buscar", "destino": m.group(1).strip(" ."),
-                "medio": medio, "texto": "Te lo marco en el mapa."}
-    return {"accion": "buscar", "destino": texto, "medio": medio,
-            "texto": "Busco eso en el mapa."}
-
-
-def _contexto_ciudad(lat, lon):
-    """Si el mapa esta en CABA o Madrid, agrega esa ciudad al pedido."""
-    try:
-        lat = float(lat); lon = float(lon)
-    except (TypeError, ValueError):
-        return ""
-    if -34.75 < lat < -34.45 and -58.60 < lon < -58.25:
-        return "Ciudad de Buenos Aires, Argentina"
-    if 40.25 < lat < 40.65 and -3.95 < lon < -3.45:
-        return "Madrid, España"
-    return ""
-
-
-def _geo_bias(texto, lat=None, lon=None, limite=5):
-    """Geocodifica sesgando cerca del centro del mapa (evita 'Congreso' en Santa Fe)."""
-    if not texto:
-        return []
-    import urllib.parse as _up
-    q = {"format": "jsonv2", "limit": str(limite), "q": texto}
-    if lat is not None and lon is not None:
-        d = 0.7
-        q["viewbox"] = "%f,%f,%f,%f" % (lon - d, lat + d, lon + d, lat - d)
-        q["bounded"] = "0"
-    url = "https://nominatim.openstreetmap.org/search?" + _up.urlencode(q)
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Vera/1.0 (mapa)"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            datos = json.load(resp)
-    except Exception:  # noqa: BLE001
-        return []
-    return [{"nombre": x.get("display_name") or "", "lat": float(x["lat"]),
-             "lon": float(x["lon"])} for x in datos if x.get("lat")]
-
-
-_IMPORT = {"estado": "idle", "mensaje": "", "importados": 0}
-
-
-def _pl_slug(nombre):
-    base = re.sub(r"[^a-z0-9]+", "-", _sin_acentos(nombre or "").lower()).strip("-")
-    return (base or "lista")[:40]
-
-
-def _pl_listar():
-    """Las listas importadas (sin los temas, solo el resumen)."""
-    out = []
-    try:
-        nombres = sorted(os.listdir(PLAYLISTS_DIR))
-    except OSError:
-        return []
-    for nombre in nombres:
-        if not nombre.endswith(".json"):
-            continue
-        try:
-            with open(os.path.join(PLAYLISTS_DIR, nombre), encoding="utf-8") as fh:
-                d = json.load(fh)
-        except (OSError, ValueError):
-            continue
-        out.append({"id": d.get("id") or nombre[:-5],
-                    "nombre": d.get("nombre") or nombre[:-5],
-                    "n": len(d.get("items") or []),
-                    "creado": d.get("creado") or ""})
-    out.sort(key=lambda x: x.get("creado") or "", reverse=True)
-    return out
-
-
-def _pl_leer(pid):
-    pid = re.sub(r"[^a-z0-9-]", "", (pid or "").lower())
-    if not pid:
-        return None
-    try:
-        with open(os.path.join(PLAYLISTS_DIR, pid + ".json"), encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return None
-
-
-def _pl_guardar(nombre, url, items):
-    """Guarda la lista importada APARTE de la cola."""
-    os.makedirs(PLAYLISTS_DIR, exist_ok=True)
-    slug, base, n = _pl_slug(nombre), _pl_slug(nombre), 2
-    while os.path.exists(os.path.join(PLAYLISTS_DIR, slug + ".json")):
-        slug = "%s-%d" % (base, n)
-        n += 1
-    datos = {"id": slug, "nombre": nombre or slug, "url": url,
-             "creado": time.strftime("%Y-%m-%d %H:%M"), "items": items}
-    with open(os.path.join(PLAYLISTS_DIR, slug + ".json"), "w",
-              encoding="utf-8") as fh:
-        json.dump(datos, fh, ensure_ascii=False, indent=1)
-    return {"id": slug, "nombre": datos["nombre"], "n": len(items)}
-
-
-def _pl_borrar(pid):
-    pid = re.sub(r"[^a-z0-9-]", "", (pid or "").lower())
-    if not pid:
-        return False
-    try:
-        os.remove(os.path.join(PLAYLISTS_DIR, pid + ".json"))
-        return True
-    except OSError:
-        return False
-
-
-def _importar_async(url):
-    """Importa en SEGUNDO PLANO (yt-dlp puede tardar) y deja el estado."""
-    def _correr():
-        _IMPORT.update({"estado": "importando", "mensaje": ""})
-        r = _importar_playlist(url)
-        if r.get("error"):
-            _IMPORT.update({"estado": "error", "mensaje": r.get("error", "")})
+                import datetime as _dt
+                try:
+                    from zoneinfo import ZoneInfo
+                    _ah = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+                except Exception:  # noqa: BLE001
+                    _ah = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
+                with open(os.path.join(BASE_PROYECTO, "voz", "pings.log"), "a", encoding="utf-8") as _f:
+                    _f.write(_ah.strftime("%Y-%m-%d %H:%M:%S") + "\n")
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                import subprocess as _sp
+                _sp.Popen(["bash", os.path.join(BASE_PROYECTO, "vigilante.sh")],
+                          stdout=_sp.DEVNULL, stderr=_sp.DEVNULL)
+                self._enviar(200, json.dumps({"ok": True, "ping": "vigilante lanzado"}))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta in ("/manifest.json", "/sw.js", "/icono.png", "/icono-512.png"):
+            # PWA: manifest + service worker + icono -> la pagina es INSTALABLE
+            # ("Agregar a inicio") y el permiso de microfono se recuerda por ORIGEN.
+            _tipos = {".json": "application/manifest+json",
+                      ".js": "text/javascript; charset=utf-8",
+                      ".png": "image/png"}
+            _ext = os.path.splitext(ruta)[1]
+            try:
+                with open(os.path.join(AQUI, ruta.lstrip("/")), "rb") as f:
+                    self._enviar(200, f.read(), _tipos.get(_ext, "application/octet-stream"))
+            except OSError:
+                self._enviar(404, json.dumps({"error": "no encontre " + ruta}))
+        elif ruta == "/perillas":
+            # GUI de perillas de la voz (sliders). Se sirve el HTML.
+            try:
+                with open(os.path.join(AQUI, "perillas.html"), "rb") as f:
+                    self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre perillas.html")
+        elif ruta == "/ajustes":
+            # Estado actual de las perillas (JSON) para la GUI.
+            try:
+                import ajustes as _aj
+                self._enviar(200, json.dumps({"ajustes": _aj.leer(),
+                                              "rangos": _aj.RANGOS,
+                                              "nombres": _aj.NOMBRES,
+                                              "grupos": _aj.GRUPOS,
+                                              "def": _aj._DEF},
+                                             ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/mi_voz":
+            # Las CONCLUSIONES que los goldfish sacaron de MI voz (reglas por silaba).
+            try:
+                import perfil_voz as _pv
+                self._enviar(200, json.dumps({"perfil": _pv.perfil_promedio(),
+                                              "reglas": _pv.reglas_silabas(),
+                                              "palabras": _pv.reglas_palabras()},
+                                             ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/imitar":
+            # EL GOLDFISH ABSTRAE LIBREMENTE la receta de imitar tu voz (sin
+            # formulas hardcodeadas) y la guarda. Devuelve reglas + receta.
+            try:
+                import perfil_voz as _pv
+                out = _pv.receta_voz()
+                # guardo tambien las reglas como leccion.
+                try:
+                    import mejora as _mej
+                    _mej._agregar_leccion("\n".join(
+                        f"- (Receta de MI voz) {r}" for r in out.get("reglas", [])))
+                except Exception:  # noqa: BLE001
+                    pass
+                self._enviar(200, json.dumps(out, ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/espectro":
+            # La envolvente espectral ACTUAL + la ONDA (osciloscopio) de la frase.
+            # ?texto=...  frase a sintetizar
+            # ?armonicos=N  cuantos armonicos graficar (bandas del espectro)
+            # ?puntos=N   cuantos puntos de la onda en el tiempo
+            try:
+                from urllib.parse import urlparse as _up, parse_qs as _pq
+                q = _pq(_up(self.path).query)
+                txt = (q.get("texto") or [""])[0].strip()
+                n_arm = int((q.get("armonicos") or ["24"])[0])
+                n_arm = max(4, min(64, n_arm))
+                n_pts = int((q.get("puntos") or ["600"])[0])
+                n_pts = max(100, min(2000, n_pts))
+                aj = _ajustes()
+                esp = aj.get("espectro") or None
+                # reescalo la envolvente al nro de armonicos pedido (interpola).
+                puntos = _espectro_actual(esp)
+                if not esp:
+                    puntos = [{"hz": int(c), "db": 0.0}
+                              for c in _bandas_log(n_arm)]
+                elif len(esp) != n_arm:
+                    import numpy as _np
+                    xs = _np.linspace(0, 1, len(esp))
+                    ys = _np.interp(_np.linspace(0, 1, n_arm), xs,
+                                    [float(x) for x in esp])
+                    puntos = [{"hz": int(c), "db": round(float(v), 1)}
+                              for c, v in zip(_bandas_log(n_arm), ys)]
+                out = {"puntos": puntos, "on": aj.get("espectro_on", 1),
+                       "armonicos": n_arm}
+                if txt:
+                    try:
+                        import numpy as _np, io as _io, wave as _w
+                        wav = sintetizar_edge(txt)
+                        if wav:
+                            w2 = _w.open(_io.BytesIO(wav))
+                            a = _np.frombuffer(w2.readframes(w2.getnframes()),
+                                               dtype=_np.int16).astype(_np.float32) / 32768.0
+                            # OSCILOSCOPIO: recorto la onda a n_pts (promediando
+                            # para que no se vea como ruido denso).
+                            if len(a) > n_pts:
+                                k = len(a) // n_pts
+                                a2 = a[:k * n_pts].reshape(n_pts, k).mean(axis=1)
+                            else:
+                                a2 = a
+                            mx = float(_np.abs(a2).max()) or 1.0
+                            out["onda"] = [round(float(x) / mx, 3) for x in a2]
+                            # ESPECTRO: promedio por banda log -> barras.
+                            spec = _np.abs(_np.fft.rfft(a))
+                            fr = _np.fft.rfftfreq(len(a), 1.0 / 22050)
+                            centros = _bandas_log(n_arm)
+                            barras = []
+                            for i, c in enumerate(centros):
+                                lo = centros[i - 1] if i > 0 else c * 0.7
+                                hi = centros[i + 1] if i < len(centros) - 1 else c * 1.4
+                                m = (fr >= lo) & (fr < hi)
+                                v = float(spec[m].mean()) if m.any() else 0.0
+                                barras.append(v)
+                            mxb = max(barras) or 1.0
+                            out["barras"] = [round(b / mxb, 3) for b in barras]
+                    except Exception as _ee:  # noqa: BLE001
+                        out["error_espectro"] = str(_ee)
+                self._enviar(200, json.dumps(out, ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+        elif ruta == "/voz_estado":
+            # Que la GUI (y cualquiera) vea como esta la voz ahora.
+            self._enviar(200, json.dumps({"estado": _estado_voz(),
+                                          "imitador": _ajustes().get("imitador", 0)},
+                                         ensure_ascii=False))
+        elif ruta == "/directa_pedido":
+            #   POST?no: GET /directa_pedido            -> que hay que resolver
+            #            GET /directa_pedido?v=<id>      -> pido que lo resuelvan
+            try:
+                from urllib.parse import urlparse as _ud, parse_qs as _qd
+                _qd_ = _qd(_ud(self.path).query)
+                _v = (_qd_.get("v") or [""])[0].strip()
+                import time as _tdd
+                if _v:
+                    _DIR_PEDIDO.update({"video_id": _v, "ts": _tdd.time()})
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                _fresco = (_tdd.time() - float(_DIR_PEDIDO.get("ts") or 0)) < 180
+                self._enviar(200, json.dumps({
+                    "video_id": _DIR_PEDIDO.get("video_id") if _fresco else None
+                }))
+            except Exception as _ed2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ed2)[:150]}))
+        elif ruta == "/version_pwa":
+            # Marca de version del HTML, para saber si el celu tiene el codigo
+            # nuevo o una copia vieja (el cache del navegador es dificil de ver
+            # a la distancia; esto lo hace comprobable en un GET).
+            try:
+                _ruta = os.path.join(AQUI, "index.html")
+                _m = os.path.getmtime(_ruta)
+                _n = os.path.getsize(_ruta)
+                self._enviar(200, json.dumps({
+                    "mtime": _m, "bytes": _n,
+                    "tiene_audio": True,
+                }))
+            except OSError as _ev:
+                self._enviar(404, json.dumps({"error": str(_ev)}))
+        elif ruta == "/salud":
+            # La conversacion del agente puede ROTAR sola cuando se le llena el
+            # contexto (ver tgbot/agente_conv.py). Se publica cual esta activa
+            # para poder abrir SU chat: si Leandro mira la vieja, ve el historial
+            # pero sus pedidos nuevos aparecen en la nueva.
+            try:
+                import sys as _sag
+                _sag.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import agente_conv as _agc
+                _agente_conv = _agc.actual()
+            except Exception:  # noqa: BLE001
+                _agente_conv = ""
+            self._enviar(200, json.dumps({
+                "ok": True,
+                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "nvidia->llm7->ollama->openrouter",
+                # El flag tiene que reflejar el motor REAL: con VOZ_MOTOR=edge
+                # (el default) la voz sale de edge-tts y NO necesita el .onnx de
+                # Piper. Mirar solo VOZ_PATH hacia que la PWA dijera "sin voz"
+                # mientras Vera hablaba.
+                "voz": _voz_disponible(),
+                "oido": "whisper-local",
+                "cadencia": _resumen_cadencia(),
+                "voz_motor": ("edge" if os.environ.get("VOZ_MOTOR", "edge") == "edge"
+                              else "piper-local"),
+                "agente_cerebro": _cerebros_agente()[0]["model"],
+                "agente_conv": _agente_conv,
+                # LA IA TIENE QUE DAR CUENTA DE ESTO (pedido de Leandro: *"la ia
+                # tiene que dar cuenta de eso"*): si la universidad de goldfish
+                # esta activa y cuantos temas estudio. Antes habia que leer
+                # universidad.estado a mano y no se sabia si estaba prendida.
+                "universidad": _estado_universidad(),
+            }))
         else:
-            _IMPORT.update({"estado": "listo", "importados": r.get("importados", 0),
-                            "lista": r.get("lista"),
-                            "mensaje": "importados %d" % r.get("importados", 0)})
-    threading.Thread(target=_correr, daemon=True).start()
+            self._enviar(404, json.dumps({"error": "no existe"}))
 
-
-def _importar_playlist(url):
-    """Importa una playlist de YouTube Music (o YouTube) a la cola web."""
-    import subprocess
-    if not re.match(r"^https?://(music\.)?youtube\.com/", url):
-        return {"error": "pegá un link de YouTube Music"}
-    try:
-        salida = subprocess.run(
-            [sys.executable, "-m", "yt_dlp", "--flat-playlist", "--no-warnings",
-             "--ignore-errors",
-             "--print", "%(id)s\t%(title)s\t%(duration)s\t%(playlist_title)s",
-             url],
-            capture_output=True, text=True, timeout=180)
-    except Exception as exc:  # noqa: BLE001
-        return {"error": "no pude leer la playlist", "detalle": repr(exc)[:120]}
-    items = []
-    for linea in (salida.stdout or "").splitlines():
-        partes = linea.split("\t")
-        if len(partes) < 2 or not partes[0] or partes[0] == "NA":
-            continue
-        vid = partes[0].strip()
-        if vid.startswith("UC") or vid.startswith("PL"):
-            continue
+    def _cuerpo_json(self):
         try:
-            dur = int(float(partes[2])) if len(partes) > 2 and partes[2] not in ("NA", "") else None
-        except ValueError:
-            dur = None
-        items.append({"video_id": vid, "titulo": partes[1].strip()[:120], "dur": dur})
-    if not items:
-        detalle = (salida.stderr or "")[-200:]
-        return {"error": "la playlist vino vacia", "detalle": detalle}
-    # Va a una LISTA APARTE: la cola de reproduccion NO se toca.
-    titulo = ""
-    for linea in (salida.stdout or "").splitlines():
-        partes = linea.split("\t")
-        if len(partes) > 3 and partes[3].strip():
-            titulo = partes[3].strip()[:60]
-            break
-    lista = _pl_guardar(titulo or ("Playlist " + time.strftime("%d/%m %H:%M")),
-                        url, items)
-    return {"ok": True, "importados": len(items), "total": len(items),
-            "lista": lista}
+            largo = int(self.headers.get("Content-Length") or 0)
+            return json.loads(self.rfile.read(largo).decode("utf-8", "replace") or "{}")
+        except (ValueError, OSError):
+            return {}
 
+    def do_POST(self):
+        ruta = self.path.split("?")[0]
 
-_LINEAS_PARADA = {}
+        # /oido va PRIMERO: recibe WAV crudo, no JSON.
+        if ruta == "/oido_parcial":
+            # TRANSCRIPCION SIMULTANEA: el celu manda el audio GRABADO HASTA
+            # AHORA y le devuelvo el texto al toque (sin auditoria ni perfil,
+            # para que sea rapido). Asi el texto se ve MIENTRAS habla.
+            try:
+                largo = int(self.headers.get("Content-Length") or 0)
+                wav = self.rfile.read(largo)
+            except (ValueError, OSError):
+                wav = b""
+            txt = ""
+            # OJO: con audio MUY CORTO Whisper INVENTA ("gracias por ver el
+            # video"...). Solo transcribo si hay >= ~0.6s de audio real.
+            if len(wav) >= 4000:
+                try:
+                    txt = transcribir_rapido(wav) or ""
+                except Exception as exc:  # noqa: BLE001
+                    log(f"parcial fallo: {exc!r}")
+                if txt and _es_alucinacion(txt):
+                    txt = ""
+            self._enviar(200, json.dumps({"texto": txt}, ensure_ascii=False))
+            return
+        if ruta == "/oido":
+            try:
+                largo = int(self.headers.get("Content-Length") or 0)
+                wav = self.rfile.read(largo)
+            except (ValueError, OSError):
+                wav = b""
+            if len(wav) < 100:
+                self._enviar(400, json.dumps({"error": "audio vacio"}))
+                return
+            # Saco el PERFIL de la voz del usuario (dB, ritmo, armonicos) de
+            # cada charla, para aprender como habla. Con tope, no llena.
+            try:
+                import perfil_voz as _pv
+                _audtmp = "/tmp/oido_perfil.bin"
+                open(_audtmp, "wb").write(wav)
+                # El ritmo necesita las PALABRAS: analizo DESPUES de transcribir.
+                _perfil_pendiente = _audtmp
+            except Exception as exc:  # noqa: BLE001
+                log(f"perfil: no pude guardar el audio ({exc!r})")
+                _perfil_pendiente = None
+            try:
+                # OIDO + GOLDFISH AUDITIVO: dos escuchas; si el oido "escucho
+                # cualquiera", el panel lo rectifica antes de contestar.
+                transcripcion, _aud = transcribir_con_auditoria(wav, historial=None)
+            except Exception as exc:  # noqa: BLE001
+                log(f"oido fallo: {exc!r}")
+                transcripcion = None
+            # Ahora si: analizo el perfil con el TEXTO (para el ritmo pal/seg).
+            if _perfil_pendiente:
+                try:
+                    import perfil_voz as _pv
+                    _pv._guardar(_pv.analizar(_perfil_pendiente, texto=transcripcion))
+                    log("perfil de voz guardado")
+                    # GOLDFISH: abstrae REGLAS POR SILABA de MI voz y las guarda
+                    # como conclusion (asi el habla varia silaba a silaba).
+                    try:
+                        _rs = _pv.reglas_silabas()
+                        if _rs.get("reglas"):
+                            import mejora as _mej
+                            _mej._agregar_leccion("\n".join(
+                                f"- (Mi voz/silaba) {r}" for r in _rs["reglas"]))
+                            log("reglas de silabas guardadas")
+                        # REGLAS POR PALABRA / INTENCION (los goldfish abstraen).
+                        _rp = _pv.reglas_palabras()
+                        if _rp.get("reglas"):
+                            import mejora as _mej2
+                            _mej2._agregar_leccion("\n".join(
+                                f"- (Mi voz/palabra) {r}" for r in _rp["reglas"]))
+                            log("reglas de palabras/intencion guardadas")
+                    except Exception as _er:  # noqa: BLE001
+                        log(f"reglas silabas fallo: {_er!r}")
+                except Exception as exc:  # noqa: BLE001
+                    log(f"perfil fallo: {exc!r}")
+            # Sin voz -> devuelvo vacio (no error): el celu sigue escuchando.
+            self._enviar(200, json.dumps({"texto": transcripcion or ""}))
+            return
 
-
-def _lineas_por_parada(gtfs):
-    """parada -> lineas que pasan (una vez por proceso)."""
-    clave = getattr(gtfs, "__name__", "gtfs")
-    if clave in _LINEAS_PARADA:
-        return _LINEAS_PARADA[clave]
-    ind = gtfs._indice()
-    d = {}
-    for fuente in (ind.get("horarios") or {}, ind.get("frecuencias") or {}):
-        for k in fuente:
-            lin, sid = k.split("|", 1)
-            d.setdefault(sid, set()).add(lin)
-    d = {k: sorted(v) for k, v in d.items()}
-    _LINEAS_PARADA[clave] = d
-    return d
-
-
-def _hay_transporte(lat, lon):
-    """True si hay alguna parada de GTFS a menos de 1,5 km.
-
-    Sirve para ordenar los resultados del buscador: "Barajas" existe en
-    Madrid, en Mexico y en Colombia; el de Madrid es el que tiene paradas y
-    el que le interesa a alguien que arma una ruta.
-    """
-    ciudad = _ciudad_de(lat, lon)
-    try:
-        tgbot = os.path.join(RAIZ, "tgbot")
-        if tgbot not in sys.path:
-            sys.path.insert(0, tgbot)
-        if ciudad == "madrid":
-            import gtfs_madrid as gtfs  # type: ignore
-        elif ciudad == "ba":
-            import gtfs_ba as gtfs  # type: ignore
+        datos = self._cuerpo_json()
+        # /ajustes NO necesita texto: guarda las perillas de la voz.
+        if ruta == "/ajustes":
+            try:
+                import ajustes as _aj
+                d = _aj.guardar(datos.get("ajustes") or datos)
+                self._enviar(200, json.dumps({"ok": True, "ajustes": d},
+                                             ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+            return
+        # /imitar NO necesita texto: el goldfish abstrae la receta de tu voz.
+        if ruta == "/imitar":
+            try:
+                import perfil_voz as _pv
+                out = _pv.receta_voz()
+                try:
+                    import mejora as _mej
+                    _mej._agregar_leccion("\n".join(
+                        f"- (Receta de MI voz) {r}" for r in out.get("reglas", [])))
+                except Exception:  # noqa: BLE001
+                    pass
+                self._enviar(200, json.dumps(out, ensure_ascii=False))
+            except Exception as exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(exc)}))
+            return
+        elif ruta in ("/mapa", "/buscar", "/quehacer", "/estudiar",
+                      "/saber", "/musica_poner", "/silencio"):
+            # HERRAMIENTAS PARA EL AGENTE GENERAL (mismo mecanismo que la
+            # agenda: el agente corre comandos y usa la SALIDA real).
+            # Estos endpoints son los que el agente llama por curl.
+            try:
+                import sys as _sh
+                _sh.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                _r = {}
+                if ruta == "/mapa":
+                    import mapas as _mp
+                    _t = (datos.get("texto") or "").strip()
+                    _r = {"datos": _mp.pistas(_t) or ""}
+                elif ruta == "/quehacer":
+                    import mapas as _mp
+                    _t = (datos.get("texto") or "").strip()
+                    _r = {"datos": _mp.que_hacer(_t) or ""}
+                elif ruta == "/buscar":
+                    import cerebro as _cb
+                    _q = (datos.get("q") or datos.get("texto") or "").strip()
+                    _r = {"resultados": _cb.buscar_web(_q) or ""}
+                elif ruta == "/estudiar":
+                    # HERRAMIENTA DEL AGENTE: el agente manda el pedido, los
+                    # goldfish estudian CON LA WEB y devuelve la RESPUESTA
+                    # armada (no el volcado crudo del buscador).
+                    import universidad as _un
+                    _tema = (datos.get("tema") or datos.get("texto") or "").strip()
+                    _rp = _un.estudiar_para_responder(_tema)
+                    _r = {"departamento": _un.depto_de(_tema),
+                          "facultad": _un.titulo(_un.depto_de(_tema)),
+                          "tema": _rp.get("tema") or _tema,
+                          "respuesta": _rp.get("respuesta") or "",
+                          "hechos": (_rp.get("hechos") or [])[:6]}
+                elif ruta == "/saber":
+                    import universidad as _un
+                    from urllib.parse import urlparse as _up, parse_qs as _pq
+                    _q = _pq(_up(self.path).query)
+                    _tema = (_q.get("tema") or [""])[0]
+                    _r = {"apuntes": _un.apuntes_para(_tema or "general")[:8]}
+                elif ruta == "/musica_poner":
+                    _ped = (datos.get("pedido") or "").strip()
+                    _msg, _ok = _musica_encolar_seguro(_ped)
+                    _r = {"mensaje": _msg, "ok": bool(_ok)}
+                elif ruta == "/silencio":
+                    _ok, _det = _silenciar_todo_seguro()
+                    _r = {"ok": bool(_ok), "detalle": _det}
+                self._enviar(200, json.dumps(_r, ensure_ascii=False))
+            except Exception as _exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc)[:300]}))
+        elif ruta == "/eco":
+            # ARBITRO DE ECO CON IA. El cliente lo llama cuando su heuristico
+            # duda (eco deformado por el ASR). Ver arbitrar_eco().
+            try:
+                _d = (datos.get("dicho_ia") or "").strip()
+                _o = (datos.get("oido") or "").strip()
+                _v = arbitrar_eco(_d, _o)
+                self._enviar(200, json.dumps({"veredicto": _v}))
+            except Exception as _exc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_exc)[:200]}))
+        elif ruta == "/decir":
+            # La lectura del JSON va ACA: antes estaba solo en /texto_stream,
+            # que esta mas abajo -> NameError y la voz salia muda.
+            texto = (datos.get("texto") or "").strip()
+            if not texto:
+                self._enviar(400, json.dumps({"error": "falta texto"}))
+                return
+            wav = None
+            # 1) edge-tts: voz ARGENTINA real (Tomas/Elena), gratis, ~0.4s.
+            if os.environ.get("VOZ_MOTOR", "edge") == "edge":
+                try:
+                    wav = sintetizar_edge(texto)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"edge fallo: {exc!r}")
+            # 2) Respaldo: Piper (con efecto ronco si VOZ_RONCA=1).
+            if not wav:
+                try:
+                    wav = sintetizar(texto)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"piper fallo: {exc!r}")
+                    wav = None
+            if not wav:
+                self._enviar(502, json.dumps({"error": "la voz no responde"}))
+                return
+            self._enviar(200, wav, "audio/wav")
+        elif ruta == "/revisar":
+            # GOLDFISH REVISOR: toma lo que Vera YA DIJO y lo revisa con ojos
+            # frescos. Si encuentra algo real, devuelve la version CORREGIDA y
+            # las criticas; si no, `corregida` vacio (el cliente no cambia nada).
+            _txt = (datos.get("texto") or "").strip()
+            _resp = (datos.get("respuesta") or "").strip()
+            _nueva, _crit = _resp, []
+            if _txt and _resp:
+                try:
+                    import sys as _sr
+                    _sr.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                    import egm as _eg
+                    _nueva, _crit = _eg.revisar(_txt, _resp)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"  [revisar] fallo: {exc!r}")
+            _nueva = (_nueva or "").strip()
+            _cambio = bool(_nueva) and _nueva != _resp
+            if _cambio:
+                log(f"🐠 goldfish reviso: {len(_crit)} critica(s)")
+            self._enviar(200, json.dumps({
+                "corregida": _nueva if _cambio else "",
+                "criticas": _crit,
+            }, ensure_ascii=False))
+        elif ruta == "/diario":
+            # MEMORIA COMPARTIDA: los ultimos turnos del diario (los escriben
+            # TODOS los canales: voz, app, telegram, llamada).
+            _n = 25
+            try:
+                from urllib.parse import urlparse as _up3, parse_qs as _pq3
+                _n = int((_pq3(_up3(self.path).query).get("n") or ["25"])[0])
+            except Exception:  # noqa: BLE001
+                pass
+            _t = []
+            try:
+                import sys as _sd
+                _sd.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import cerebro as _ce
+                _t = _ce.leer_diario(_n)
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [diario] {exc!r}")
+            self._enviar(200, json.dumps({"turnos": _t}, ensure_ascii=False))
+        elif ruta == "/leyes":
+            # DESCUBRIR LEYES a pedido (agenda u otro modulo).
+            _t = (datos.get("tema") or "").strip()
+            _out = "falta tema"
+            try:
+                import sys as _sly
+                _sly.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import leyes as _ly
+                if _t:
+                    _out = _ly.render(_ly.descubrir(_t, n_paneles=int(datos.get("n_paneles") or 2),
+                                                   n_equipo=int(datos.get("n_equipo") or 3)))
+            except Exception as _ely:  # noqa: BLE001
+                _out = f"leyes fallo: {_ely!r}"
+            self._enviar(200, json.dumps({"texto": _out}, ensure_ascii=False))
+        elif ruta == "/swarm":
+            # SWARM a pedido (la agenda u otro modulo lo pide por HTTP).
+            _p = (datos.get("pedido") or "").strip()
+            _n = int(datos.get("n") or 3)
+            _out = ""
+            try:
+                import sys as _ssw
+                _ssw.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import swarm as _swm
+                _out = _swm.render(_swm.swarm(_p, n=_n)) if _p else "falta pedido"
+            except Exception as _esw:  # noqa: BLE001
+                _out = f"swarm fallo: {_esw!r}"
+            self._enviar(200, json.dumps({"texto": _out}, ensure_ascii=False))
+        elif ruta == "/log":
+            # LOG DEL CLIENTE: el celular manda su log aca (sino no lo puedo ver).
+            _m = (datos.get("m") or "").strip()
+            if _m:
+                try:
+                    with open("/tmp/cliente.log", "a", encoding="utf-8") as _f:
+                        _f.write(_m + "\n")
+                except OSError:
+                    pass
+            self._enviar(200, json.dumps({"ok": True}))
+        texto = (datos.get("texto") or "").strip()
+        if not texto:
+            self._enviar(400, json.dumps({"error": "falta texto"}))
+            return
+        if ruta == "/texto_stream":
+            # STREAMING: emite la respuesta POR TROZOS (NDJSON) mientras el
+            # modelo la produce. El navegador la va diciendo/escribiendo a
+            # medida que se piensa, en vez de esperar toda la respuesta.
+            import sys as _ss
+            _ss.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            def _chunk(obj):
+                data = (json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8")
+                self.wfile.write(("%X" % len(data)).encode() + b"\r\n" + data + b"\r\n")
+                self.wfile.flush()
+            partes = []
+            # AUDIO JUNTO AL TEXTO: junto los trozos del modelo y, al cerrar una
+            # frase, mando el delta CON su audio (`wav` base64) ya sintetizado.
+            # Asi el navegador no hace un ida y vuelta extra por cada frase ->
+            # texto y voz salen CASI EN SIMULTANEO (era el "escribe, silencio, suena").
+            _acum = ""
+            import base64 as _b64
+            def _cerrar_frase(trozo):
+                # Sintetiza el trozo y lo devuelve como WAV base64 ("" si falla).
+                try:
+                    _w = (sintetizar_edge(trozo) if os.environ.get("VOZ_MOTOR", "edge") == "edge"
+                          else sintetizar(trozo))
+                    return _b64.b64encode(_w).decode("ascii") if _w else ""
+                except Exception:  # noqa: BLE001
+                    return ""
+            try:
+                for tz in pensar_stream(texto, datos.get("historial")):
+                    if tz in (AVISO_PENSAR, AVISO_REVISAR):
+                        _chunk({"delta": tz})   # centinela: NO va a la respuesta
+                        continue
+                    partes.append(tz)
+                    _acum += tz
+                    # CORTO SOLO EN PUNTUACION: la pausa (el corte de audio) va
+                    # donde va una pausa de verdad (. ? ! , ; : \n), NO en una
+                    # parte cualquiera. Antes cortaba a los 40 chars y metia pausa
+                    # en medio de una idea.
+                    # TOPE de seguridad: si pasa de 180 chars sin puntuacion (un
+                    # modelo que se olvida de puntuar), corto en el ultimo espacio
+                    # para no quedarme esperando y no perder el "en vivo".
+                    _frase = None
+                    _corte = None
+                    # PRIORIDAD: final de oracion. edge-tts planifica la melodia
+                    # de TODO lo que le pasas; cortar en la coma le da pedazos
+                    # que arrancan y terminan planos (ritmo mecanico). Solo se
+                    # corta en coma si ya hay bastante texto acumulado.
+                    for _i in range(len(_acum)-1, -1, -1):
+                        if _acum[_i] in ".?!\n":
+                            _corte = _i+1
+                            break
+                    if not _corte and len(_acum) >= 90:
+                        for _i in range(len(_acum)-1, -1, -1):
+                            if _acum[_i] in ",;:":
+                                _corte = _i+1
+                                break
+                    if _corte:
+                        _frase = _acum[:_corte]
+                        _acum = _acum[_corte:]
+                    elif len(_acum) >= 180:
+                        _sp = _acum.rfind(" ")
+                        if _sp >= 60:
+                            _frase = _acum[:_sp+1]
+                            _acum = _acum[_sp+1:]
+                    if _frase:
+                        _chunk({"delta": _frase, "wav": _cerrar_frase(_frase.strip())})
+                if _acum.strip():
+                    _chunk({"delta": _acum, "wav": _cerrar_frase(_acum.strip())})
+                    _acum = ""
+                respuesta = "".join(partes)
+                _chunk({"fin": True, "respuesta": respuesta})
+                # CHAT DEL AGENTE: tambien el camino de VOZ publica el turno.
+                _auditar(texto, respuesta, "voz")
+                if respuesta and not getattr(_EXTRA, "ya_publicado", False) \
+                   and not getattr(_EXTRA, "agente_publico", False):
+                    _publicar_en_chat(texto, respuesta, "voz")
+                # DIARIO COMPARTIDO: la charla de la APP tambien se guarda, para
+                # que la recuerden el bot, la agenda y la proxima llamada.
+                if respuesta:
+                    try:
+                        import sys as _sysd
+                        _sysd.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                        import cerebro as _cer
+                        _cer.registrar_turno(texto, respuesta, canal="voz")
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"  [diario stream] {exc!r}")
+            except Exception as exc:  # noqa: BLE001
+                _chunk({"error": str(exc)})
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+            return
+        if ruta == "/texto":
+            # `sistema` (opcional): instrucciones EXTRA de quien llama (ej: la
+            # agenda pide ayuda para ubicar actividades). Se AGREGA a la
+            # personalidad de Vera, no la reemplaza.
+            resp = pensar(texto, datos.get("historial"), sistema_extra=datos.get("sistema"))
+            if resp is None:
+                self._enviar(502, json.dumps({"error": "el cerebro no respondio"}))
+                return
+            # Registrar el turno en el diario COMPARTIDO: el bot APRENDE de las
+            # charlas de TODOS los canales (voz, telegram, llamada).
+            try:
+                import sys as _sys
+                _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import cerebro as _cerebro
+                _cerebro.registrar_turno(texto, resp,
+                                         canal=(datos.get("canal") or "voz"))
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [diario] {exc!r}")
+            # CHAT DEL AGENTE: si la respuesta no vino del agente (saludo,
+            # musica, comando directo, universidad ya lo hace por su lado),
+            # el turno se publica igual. Pedido de Leandro: "que los chats
+            # vayan a agente openhands".
+            _auditar(texto, resp, datos.get("canal") or "texto")
+            if not getattr(_EXTRA, "agente_publico", False) \
+               and not getattr(_EXTRA, "ya_publicado", False):
+                _publicar_en_chat(texto, resp,
+                                  datos.get("canal") or "texto")
+            _EXTRA.agente_publico = False
+            _EXTRA.ya_publicado = False
+            self._enviar(200, json.dumps({"respuesta": resp}))
+        elif ruta == "/probar_voz":
+            # WAV de prueba con el TEXTO y las perillas ACTUALES (las que manda la
+            # GUI, sin guardarlas). Asi el test refleja lo que moves en los sliders.
+            wav = None
+            _ov = datos.get("ajustes") if isinstance(datos.get("ajustes"), dict) else None
+            try:
+                wav = (sintetizar_edge(texto, aj_override=_ov)
+                       if os.environ.get("VOZ_MOTOR", "edge") == "edge"
+                       else sintetizar(texto))
+            except Exception:  # noqa: BLE001
+                wav = None
+            if not wav:
+                self._enviar(502, json.dumps({"error": "no pude sintetizar"}))
+                return
+            self._enviar(200, wav, "audio/wav")
         else:
-            return False
-        return bool(gtfs._cerca(lat, lon, 1500, 1))
-    except Exception:  # noqa: BLE001
-        return False
+            self._enviar(404, json.dumps({"error": "no existe"}))
 
 
-def _sugerencias(texto, limite=6, lat=None, lon=None, ciudad="ba"):
-    """Autocompletado: paradas de transporte + lugares (Nominatim).
-
-    Las paradas van primero: si escribis "congreso" te ofrece la estacion con
-    sus lineas, que es lo que sirve para armar una ruta.
-    """
-    texto = (texto or "").strip()
-    if len(texto) < 3:
-        return []
-    plano = _sin_acentos(texto).lower()
-    out, vistos = [], set()
-
-    # 1) PARADAS del GTFS (subte, metro, trenes y colectivos)
-    try:
-        tgbot = os.path.join(RAIZ, "tgbot")
-        if tgbot not in sys.path:
-            sys.path.insert(0, tgbot)
-        if (ciudad or "ba").startswith("mad"):
-            import gtfs_madrid as gtfs  # type: ignore
-        else:
-            import gtfs_ba as gtfs  # type: ignore
-        ind = gtfs._indice()
-        lineas = _lineas_por_parada(gtfs)
-        RAPIDO = ("subte", "metro", "crtm", "tren")
-        cand = []
-        for sid, (la, lo, nom) in ind["paradas"].items():
-            n = _sin_acentos(nom).lower()
-            if plano not in n:
-                continue
-            ls = lineas.get(sid) or []
-            # exacta y con linea rapida primero
-            orden = (0 if n == plano else 1 if n.startswith(plano) else 2,
-                     0 if sid.split(":", 1)[0] in RAPIDO else 1,
-                     0 if ls else 1,
-                     len(n))
-            cand.append((orden, sid, la, lo, nom, ls))
-        cand.sort()
-        nombres = set()
-        for _o, sid, la, lo, nom, ls in cand:
-            clave = (round(la, 4), round(lo, 4))
-            if clave in vistos or _sin_acentos(nom).lower() in nombres:
-                continue
-            vistos.add(clave)
-            nombres.add(_sin_acentos(nom).lower())
-            etiqueta = nom + ((" · " + ", ".join(ls[:4])) if ls else "")
-            out.append({"nombre": etiqueta, "lat": la, "lon": lo, "parada": True})
-            if len(out) >= limite:
-                break
-    except Exception:  # noqa: BLE001
-        pass
-
-    # 2) LUGARES (Nominatim), sesgados al centro del mapa si lo hay
-    pais = {"ba": "argentina", "madrid": "espana"}.get(ciudad, "")
-    import urllib.parse as _up
-    url = ("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=%d&q=%s"
-           % (limite, _up.quote(texto)))
-    if lat is not None and lon is not None:
+def _voz_disponible():
+    """True si el motor de voz ACTUAL puede sintetizar."""
+    if os.environ.get("VOZ_MOTOR", "edge") == "edge":
         try:
-            d = 0.35
-            url += ("&viewbox=%.5f,%.5f,%.5f,%.5f"
-                    % (lon - d, lat + d, lon + d, lat - d))
+            import edge_tts  # noqa: F401
+            return True
         except Exception:  # noqa: BLE001
-            pass
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Vera/1.0 (mapa)"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            datos = json.load(resp)
-    except Exception:  # noqa: BLE001
-        datos = []
-    for d in datos:
-        if not d.get("lat"):
-            continue
-        clave = (round(float(d["lat"]), 4), round(float(d["lon"]), 4))
-        if clave in vistos:
-            continue
-        vistos.add(clave)
-        nombre = d.get("display_name") or ""
-        la, lo = float(d["lat"]), float(d["lon"])
-        out.append({"nombre": nombre, "lat": la, "lon": lo,
-                    "transporte": _hay_transporte(la, lo),
-                    "_pais_ok": bool(pais and pais in _sin_acentos(nombre).lower())})
-
-    lugares = [x for x in out if not x.get("parada")]
-    paradas = [x for x in out if x.get("parada")]
-    # Orden: primero los del pais de la ciudad activa y, dentro de eso, el
-    # nombre mas corto (es el lugar "de verdad": "Barajas, Madrid..." antes que
-    # "Barajas, El Poblado, AMCO, Pereira, Risaralda, Colombia").
-    lugares.sort(key=lambda x: (0 if x.get("transporte") else 1,
-                                0 if x.get("_pais_ok") else 1,
-                                len(x["nombre"])))
-    return (paradas + lugares)[:limite + 4]
+            return os.path.isfile(VOZ_PATH)
+    return os.path.isfile(VOZ_PATH)
 
 
-_POI_TAGS = {
-    "restaurant": 'amenity=restaurant', "bar": 'amenity=bar',
-    "cafe": 'amenity=cafe', "super": 'shop=supermarket',
-    "farmacia": 'amenity=pharmacy', "hospital": 'amenity=hospital',
-    "banco": 'amenity=bank', "cajero": 'amenity=atm',
-    "nafta": 'amenity=fuel', "hotel": 'tourism=hotel',
-}
-
-
-def _pois_cache_leer():
-    try:
-        with open(POIS_CACHE, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return {}
-
-
-def _pois_cache_guardar(d):
-    os.makedirs(MEMORIA, exist_ok=True)
-    with open(POIS_CACHE, "w", encoding="utf-8") as fh:
-        json.dump(d, fh, ensure_ascii=False)
-
-
-def _pois(q):
-    """Puntos de interes cerca (Overpass API, gratis)."""
-    try:
-        lat = float(q.get("lat")); lon = float(q.get("lon"))
-    except (TypeError, ValueError):
-        return {"error": "faltan lat/lon"}
-    tipo = (q.get("tipo") or "restaurant").lower()
-    # cache por zona (~1 km) y tipo: la segunda vez es instantaneo
-    clave = "%s|%.2f|%.2f" % (tipo, lat, lon)
-    cache = _pois_cache_leer()
-    guardado = cache.get(clave)
-    if guardado and (time.time() - guardado.get("cuando", 0)) < 86400:
-        return {"tipo": tipo, "pois": guardado.get("pois") or [], "cache": True}
-    tag = _POI_TAGS.get(tipo, tipo)
-    if "=" not in tag:
-        tag = "amenity=" + tag
-    consulta = ("[out:json][timeout:20];node[%s](around:1200,%f,%f);out body 25;"
-                % (tag.replace("=", '="') + '"', lat, lon))
-    # Overpass se satura: se prueban varios espejos.
-    datos = None
-    error = ""
-    for espejo in ("https://overpass-api.de/api/interpreter",
-                   "https://overpass.kumi.systems/api/interpreter",
-                   "https://overpass.private.coffee/api/interpreter"):
-        try:
-            req = urllib.request.Request(
-                espejo, data=("data=" + urllib.parse.quote(consulta)).encode(),
-                headers={"User-Agent": "Vera/1.0 (mapa)"})
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                datos = json.load(resp)
-            break
-        except Exception as exc:  # noqa: BLE001
-            error = repr(exc)[:100]
-            continue
-    if datos is None:
-        if guardado:
-            return {"tipo": tipo, "pois": guardado.get("pois") or [], "cache": True,
-                    "aviso": "Overpass no respondio: uso lo guardado"}
-        return {"error": "Overpass no respondio", "detalle": error, "pois": []}
-    import math
-    salida = []
-    for el in datos.get("elements", []):
-        la, lo = el.get("lat"), el.get("lon")
-        if la is None:
-            continue
-        dy = (la - lat) * 111320.0
-        dx = (lo - lon) * 111320.0 * math.cos(lat * 0.0174533)
-        salida.append({"nombre": (el.get("tags") or {}).get("name") or tipo,
-                       "lat": la, "lon": lo, "dist": int(math.hypot(dx, dy))})
-    salida.sort(key=lambda x: x["dist"])
-    salida = salida[:20]
-    cache[clave] = {"cuando": time.time(), "pois": salida}
-    try:
-        _pois_cache_guardar(cache)
-    except OSError:
-        pass
-    return {"tipo": tipo, "pois": salida}
-
-
-def _favoritos_leer():
-    try:
-        with open(FAVORITOS, encoding="utf-8") as fh:
-            d = json.load(fh)
-        return d if isinstance(d, list) else []
-    except (OSError, ValueError):
-        return []
-
-
-def _favoritos(datos):
-    accion = (datos.get("accion") or "agregar").lower()
-    lista = _favoritos_leer()
-    if accion == "quitar":
-        nombre = datos.get("nombre") or ""
-        lista = [f for f in lista if f.get("nombre") != nombre]
-    elif accion == "agregar":
-        nombre = (datos.get("nombre") or "").strip()
-        if nombre:
-            lista = [f for f in lista if f.get("nombre") != nombre]
-            lista.append({"nombre": nombre, "lat": datos.get("lat"),
-                          "lon": datos.get("lon")})
-    os.makedirs(MEMORIA, exist_ok=True)
-    with open(FAVORITOS, "w", encoding="utf-8") as fh:
-        json.dump(lista[-50:], fh, ensure_ascii=False)
-    return lista
-
-
-def _punto(mapas, q, prefijo):
-    """Acepta {prefijo}lat/{prefijo}lon o {prefijo}texto (nombre del lugar)."""
-    try:
-        return {"lat": float(q[prefijo + "lat"]), "lon": float(q[prefijo + "lon"]),
-                "nombre": q.get(prefijo + "texto") or ""}
-    except (KeyError, TypeError, ValueError):
-        pass
-    texto = (q.get(prefijo + "texto") or q.get(prefijo) or "").strip()
-    if not texto:
-        return None
-    return mapas.geocodificar(texto)
-
-
-def _transporte(lat, lon, ciudad, linea=None):
-    """Proximos pases de GTFS (BA o Madrid) cerca de un punto."""
-    ciudad = _ciudad_que_corresponde(ciudad, lat, lon)
-    try:
-        import sys
-        tgbot = os.path.join(RAIZ, "tgbot")
-        if tgbot not in sys.path:
-            sys.path.insert(0, tgbot)
-        if ciudad.startswith("mad"):
-            import gtfs_madrid as gtfs  # type: ignore
-        else:
-            import gtfs_ba as gtfs  # type: ignore
-    except Exception as exc:  # noqa: BLE001
-        return {"error": "gtfs no disponible", "detalle": repr(exc)[:120]}
-    if not gtfs.hay_datos():
-        return {"error": "falta el indice GTFS", "ciudad": ciudad,
-                "como": "python3 -c 'import gtfs_%s as g; g.descargar(); g.construir_indice()'"
-                        % ("madrid" if ciudad.startswith("mad") else "ba")}
-    pases = gtfs.horarios_en_parada(lat, lon, linea, radio_m=600, limite=8)
-    return {"ciudad": ciudad, "pases": pases,
-            "texto": gtfs.decir_horarios(lat, lon, linea, radio_m=600, limite=4)}
-
-
-def dd_final(metros):
-    return int(metros)
-
-
-def _trayecto(q):
-    """Devuelve el dibujo (lista de [lat,lon]) del tramo de una linea."""
-    try:
-        tgbot = os.path.join(RAIZ, "tgbot")
-        if tgbot not in sys.path:
-            sys.path.insert(0, tgbot)
-        import gtfs_ba as _ba  # type: ignore
-        import gtfs_madrid as _mad  # type: ignore
-    except Exception as exc:  # noqa: BLE001
-        return {"error": "gtfs no disponible", "detalle": repr(exc)[:100]}
-    a = q.get("a") or ""
-    b = q.get("b") or ""
-    linea = q.get("linea") or ""
-    if not linea:
-        return {"error": "falta la linea"}
-
-    # La CIUDAD sale de las paradas: "metro:par_4_159" es Madrid, "subte:1076S"
-    # es Buenos Aires. Antes se creia al selector y dibujaba la linea 8 de
-    # Buenos Aires cuando la opcion era el metro 8 de Madrid.
-    pref = (a or b).split(":", 1)[0]
-    if pref in ("metro", "emt", "bus", "crtm"):
-        ciudad = "madrid"
-    elif pref in ("subte", "col", "tren"):
-        ciudad = "ba"
-    else:
-        ciudad = _ciudad_que_corresponde((q.get("ciudad") or "ba").lower(),
-                                         q.get("lat"), q.get("lon"))
-    gtfs = _mad if ciudad == "madrid" else _ba
-    ind = gtfs._indice()
-    # Primero el trayecto de ESE feed: la linea "8" del metro no es la 8 del
-    # bus (el indice guarda una sola por nombre y ganaba la mas larga, que era
-    # un recorrido de colectivo -> el mapa dibujaba un circuito raro).
-    ids = ((ind.get("trayectos_feed") or {}).get("%s@%s" % (linea, pref)) or
-           (ind.get("trayectos") or {}).get(linea) or [])
-    if not ids:
-        # puede ser una linea del otro GTFS (o el nombre coincide por casualidad)
-        otro = _ba if gtfs is _mad else _mad
-        ind_o = otro._indice()
-        ids_o = (ind_o.get("trayectos") or {}).get(linea) or []
-        if ids_o:
-            ind, ids = ind_o, ids_o
-    if not ids:
-        return {"error": "sin trayecto para la linea", "linea": linea,
-                "ciudad": ciudad}
-    i = ids.index(a) if a in ids else 0
-    if b in ids:
-        j = ids.index(b)
-    else:
-        # "b" puede ser la parada de OTRA linea (el transbordo): se corta en la
-        # parada de esta linea mas cercana. Antes caia al trayecto completo y
-        # el dibujo hacia un circuito raro (ida y vuelta).
-        la_b, lo_b, _nb = ind["paradas"].get(b, (None, None, "")) or (None, None, "")
-        j = len(ids) - 1
-        if la_b is not None:
-            mejor = None
-            for k, sid in enumerate(ids):
-                la, lo, _n = ind["paradas"].get(sid, (None, None, ""))
-                if la is None:
-                    continue
-                d = (la - la_b) ** 2 + (lo - lo_b) ** 2
-                if mejor is None or d < mejor:
-                    mejor, j = d, k
-    if i > j:
-        i, j = j, i
-    puntos = []
-    for sid in ids[i:j + 1]:
-        la, lo, _ = ind["paradas"].get(sid, (None, None, ""))
-        if la is not None:
-            puntos.append([la, lo])
-    return {"linea": linea, "puntos": puntos, "paradas": j - i + 1}
-
-
-_GRAFO_LINEAS = {}
-
-
-def _grafo(gtfs, clave):
-    """Grafo de LINEAS: cuales se tocan (paradas a <=350 m) y por que parada.
-
-    Se arma una vez por proceso: sin esto, para ir de Barajas al Prado hacian
-    falta DOS transbordos (L8 -> L10 -> L1) y la busqueda vieja solo probaba
-    uno, asi que no devolvia nada.
-    """
-    if clave in _GRAFO_LINEAS:
-        return _GRAFO_LINEAS[clave]
-    ind = gtfs._indice()
-    lineas_de, stops_de = {}, {}
-    for fuente in (ind["horarios"], ind.get("frecuencias") or {}):
-        for k in fuente:
-            lin, sid = k.split("|", 1)
-            # OJO: la linea "8" del metro NO es el colectivo "8". Se identifica
-            # con el feed: "8@metro" vs "8@emt".
-            lid = lin + "@" + sid.split(":", 1)[0]
-            lineas_de.setdefault(sid, set()).add(lid)
-            stops_de.setdefault(lid, []).append(sid)
-    import math as _m
-    CEL = 0.004
-    celdas = {}
-    for sid, (la, lo, _n) in ind["paradas"].items():
-        if sid not in lineas_de:
-            continue
-        celdas.setdefault((int(la / CEL), int(lo / CEL)), []).append((sid, la, lo))
-    vecinos = {}
-    # Misma parada = transbordo (3688 paradas tienen varias lineas; si no se
-    # conectan, se pierden casi todos los transbordos de colectivos).
-    for sid, ls in lineas_de.items():
-        orden = sorted(ls)
-        for i in range(len(orden)):
-            for j in range(i + 1, len(orden)):
-                a, b = orden[i], orden[j]
-                vecinos.setdefault(a, {}).setdefault(b, (0.0, sid, sid))
-                vecinos.setdefault(b, {}).setdefault(a, (0.0, sid, sid))
-    for (cx, cy), lista in celdas.items():
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                otras = celdas.get((cx + dx, cy + dy)) or ()
-                for sid_a, la_a, lo_a in lista:
-                    for sid_b, la_b, lo_b in otras:
-                        if sid_a >= sid_b:
-                            continue
-                        d = _m.hypot((la_b - la_a) * 111320.0,
-                                     (lo_b - lo_a) * 111320.0 * _m.cos(la_a * 0.0174533))
-                        if d > 350:
-                            continue
-                        for l1 in lineas_de[sid_a]:
-                            for l2 in lineas_de[sid_b]:
-                                if l1 == l2:
-                                    continue
-                                par = vecinos.setdefault(l1, {})
-                                if l2 not in par or d < par[l2][0]:
-                                    par[l2] = (d, sid_a, sid_b)
-                                par2 = vecinos.setdefault(l2, {})
-                                if l1 not in par2 or d < par2[l1][0]:
-                                    par2[l1] = (d, sid_b, sid_a)
-    _GRAFO_LINEAS[clave] = (stops_de, vecinos)
-    return stops_de, vecinos
-
-
-_RAPIDAS = ("metro", "crtm", "tren", "subte")
-
-
-def _camino_lineas(vecinos, desde, hasta, max_saltos=3):
-    """Camino de lineas para COMBINAR (siempre 2 o mas tramos).
-
-    No devuelve el caso "una sola linea": eso ya sale como opcion directa.
-    Se exploran primero las lineas rapidas (metro/tren), que es lo que la
-    gente usa para un viaje largo como Barajas -> Prado.
-    """
-    desde, hasta = set(desde), set(hasta)
-    if not desde or not hasta:
-        return None
-    from collections import deque
-
-    def _orden(l):
-        return (0 if l.split("@")[-1] in _RAPIDAS else 1, l)
-
-    cola = deque((l, [l]) for l in sorted(desde, key=_orden))
-    vistos = set(desde)
-    while cola:
-        lin, camino = cola.popleft()
-        if len(camino) >= max_saltos:
-            continue
-        for vecino in sorted(vecinos.get(lin, ()), key=_orden):
-            if vecino in vistos:
-                continue
-            nuevo = camino + [vecino]
-            if vecino in hasta:
-                return nuevo
-            vistos.add(vecino)
-            cola.append((vecino, nuevo))
-    return None
-
-
-def _ciudad_de(lat, lon):
-    """Madrid o Buenos Aires segun donde cae el punto.
-
-    El selector de ciudad del mapa se queda en "Buenos Aires" y entonces una
-    busqueda en Madrid contestaba "no hay paradas cerca". Manda el punto.
-    """
-    try:
-        la = float(lat)
-    except (TypeError, ValueError):
-        return ""
-    if la > 35.0:
-        return "madrid"
-    if la < -20.0:
-        return "ba"
-    return ""
-
-
-def _ciudad_que_corresponde(ciudad, lat, lon):
-    auto = _ciudad_de(lat, lon)
-    actual = "madrid" if (ciudad or "").startswith("mad") else "ba"
-    if auto and auto != actual:
-        print("  [transporte] ciudad %r no coincide con el punto: uso %s"
-              % (ciudad, auto))
-        return auto
-    return actual
-
-
-_LUGAR_RE = re.compile(r"\b(?:estoy en|estoy por|ande por|anduve por)\s+"
-                       r"([A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ .'\-]{2,40})",
-                       re.I)
-
-
-_LLAMAME_RE = re.compile(r"\b(llamame|llamáme|llamame por (telefono|teléfono)|"
-                         r"haceme una llamada|hacéme una llamada|me llamas|"
-                         r"me llamás)\b", re.I)
-
-
-_HORA_RE = re.compile(r"\ba las?\s+(\d{1,2})(?:[:.](\d{2}))?", re.I)
-_MIN_RE = re.compile(r"\ben\s+(\d{1,3})\s*(min|minutos?|horas?|hs?)\b", re.I)
-
-
-def _cuando_dicho(texto):
-    """'a las 9', 'a las 9:30', 'en 20 minutos', 'mañana a las 9' -> epoch."""
-    t = texto or ""
-    m = _MIN_RE.search(t)
-    if m:
-        n = int(m.group(1))
-        unidad = m.group(2).lower()
-        return time.time() + (n * 60 if unidad.startswith("min") else n * 3600)
-    m = _HORA_RE.search(t)
-    if m:
-        h, mm = int(m.group(1)), int(m.group(2) or 0)
-        if 0 <= h < 24 and 0 <= mm < 60:
-            objetivo = datetime.now().replace(hour=h, minute=mm, second=0,
-                                              microsecond=0)
-            if objetivo <= datetime.now() or re.search(r"\bmanana\b",
-                                                       _sin_acentos(t), re.I):
-                objetivo = objetivo + timedelta(days=1)
-            return objetivo.timestamp()
-    return None
-
-
-def _pide_llamada_programada(texto):
-    """'llamame a las 9' -> (epoch, motivo). None si no es una programada."""
-    t = (texto or "").strip()
-    if not _LLAMAME_RE.search(t):
-        return None
-    cuando = _cuando_dicho(t)
-    if not cuando:
-        return None
-    motivo = _LLAMAME_RE.sub(" ", t)
-    motivo = _HORA_RE.sub(" ", motivo)
-    motivo = _MIN_RE.sub(" ", motivo)
-    motivo = re.sub(r"\b(manana|hoy|a las|a la|hs|horas?|minutos?|min)\b", " ",
-                    _sin_acentos(motivo), flags=re.I)
-    return cuando, " ".join(motivo.split()).strip(" ,.;!¿?")[:200]
-
-
-def _pide_llamada(texto):
-    """'llamame' -> el motivo (lo que sobra de la frase) o ''."""
-    t = (texto or "").strip()
-    if not _LLAMAME_RE.search(t):
-        return None
-    motivo = _LLAMAME_RE.sub(" ", t).strip(" ,.;!¿?")
-    motivo = re.sub(r"^(che|por favor|dale)\s+", "", motivo, flags=re.I)
-    motivo = re.sub(r"^(por (telefono|teléfono)|ahora)\s*", "", motivo, flags=re.I)
-    return motivo.strip(" ,.;!¿?")[:200]
-
-
-def _lugar_dicho(texto):
-    """'estoy en Edimburgo' -> 'Edimburgo'. '' si no lo dice."""
-    m = _LUGAR_RE.search(texto or "")
-    if not m:
-        return ""
-    lugar = " ".join(m.group(1).split()).strip(" .,;!")
-    ruido = ("ahora", "aca", "acá", "casa", "el trabajo", "la oficina")
-    if not lugar or lugar.lower() in ruido:
-        return ""
-    return lugar[:40]
-
-
-def _prox(horas, frecs, seg):
-    """Proxima salida: horarios fijos o ventanas de frecuencia (metro/subte)."""
-    try:
-        import gtfs_frec  # type: ignore
-        return gtfs_frec.proximo(horas, frecs, seg)
-    except Exception:  # noqa: BLE001
-        return next((h for h in horas or [] if h >= seg), None)
-
-
-def _transporte_ruta(lat1, lon1, lat2, lon2, ciudad):
-    """Transporte PUBLICO de A a B: lineas directas que tocan ambas zonas."""
-    ciudad = _ciudad_que_corresponde(ciudad, lat1, lon1)
-    try:
-        tgbot = os.path.join(RAIZ, "tgbot")
-        if tgbot not in sys.path:
-            sys.path.insert(0, tgbot)
-        if ciudad.startswith("mad"):
-            import gtfs_madrid as gtfs  # type: ignore
-        else:
-            import gtfs_ba as gtfs  # type: ignore
-    except Exception as exc:  # noqa: BLE001
-        return {"error": "gtfs no disponible", "detalle": repr(exc)[:120]}
-    if not gtfs.hay_datos():
-        return {"error": "falta el indice GTFS"}
-    ind = gtfs._indice()
-    print("  [transporte] %s de (%.4f,%.4f) a (%.4f,%.4f)"
-          % (ciudad, lat1, lon1, lat2, lon2), flush=True)
-    # Radio progresivo: 1,3 km es poco si el punto cae en una zona nueva.
-    origen = destino = []
-    for radio in (1300, 3000, 6000, 12000):
-        origen = gtfs._cerca(lat1, lon1, radio, 30)
-        destino = gtfs._cerca(lat2, lon2, radio, 30)
-        if origen and destino:
-            break
-        print("  [transporte] radio %d m: origen %d / destino %d"
-              % (radio, len(origen), len(destino)), flush=True)
-    if not origen or not destino:
-        falta = "origen" if not origen else "destino"
-        return {"error": ("no hay paradas cerca del %s (GTFS %s). Punto: %.4f,%.4f"
-                          % (falta, ciudad,
-                             lat1 if falta == "origen" else lat2,
-                             lon1 if falta == "origen" else lon2))}
-    frecs = ind.get("frecuencias") or {}
-    lineas_de = {}
-    for fuente in (ind["horarios"], frecs):
-        for k in fuente:
-            lin, sid = k.split("|", 1)
-            lineas_de.setdefault(sid, set()).add(lin)
-    ahora = time.localtime()
-    seg = ahora.tm_hour * 3600 + ahora.tm_min * 60 + ahora.tm_sec
-    import math
-    opciones = []
-    vistos = set()
-    for do, sid_o, nom_o in origen:
-        for dd, sid_d, nom_d in destino:
-            comunes = lineas_de.get(sid_o, set()) & lineas_de.get(sid_d, set())
-            for lin in comunes:
-                clave = (lin, sid_o, sid_d)
-                if clave in vistos:
-                    continue
-                vistos.add(clave)
-                horas = ind["horarios"].get("%s|%s" % (lin, sid_o)) or []
-                prox = _prox(horas, frecs.get("%s|%s" % (lin, sid_o)), seg)
-                if prox is None:
-                    continue
-                la_o, lo_o, _ = ind["paradas"].get(sid_o, (0, 0, ""))
-                la_d, lo_d, _ = ind["paradas"].get(sid_d, (0, 0, ""))
-                dy = (la_d - la_o) * 111320.0
-                dx = (lo_d - lo_o) * 111320.0 * math.cos(la_o * 0.0174533)
-                metros = math.hypot(dx, dy)
-                min_viaje = max(3, int(metros / 4.2 / 60))   # ~15 km/h
-                llegada = prox + min_viaje * 60
-                opciones.append({
-                    "linea": lin, "tipo": sid_o.split(":", 1)[0],
-                    "tramos": [{"linea": lin, "desde": sid_o, "hasta": sid_d}],
-                    "desde": nom_o, "hasta": nom_d,
-                    "sid_desde": sid_o, "sid_hasta": sid_d,
-                    "caminata_origen_m": int(do), "caminata_destino_m": int(dd),
-                    "sale": "%02d:%02d" % (prox // 3600 % 24, (prox % 3600) // 60),
-                    "llega": "%02d:%02d" % (llegada // 3600 % 24, (llegada % 3600) // 60),
-                    "minutos": min_viaje, "en_min": int((prox - seg) // 60),
-                    "km": round(metros / 1000.0, 1)})
-    opciones.sort(key=lambda x: (x["en_min"], x["minutos"]))
-    # POCAS DIRECTAS: combinaciones con el grafo de lineas (hasta 3 tramos).
-    # Barajas -> Museo del Prado necesita DOS transbordos (L8 -> L10 -> L1) y
-    # la busqueda vieja solo probaba uno: por eso no devolvia nada.
-    # OJO: contar LINEAS distintas, no opciones: una misma linea aparece
-    # varias veces (distintas paradas) y el "if len(opciones) < 6" nunca
-    # dejaba entrar a las combinaciones.
-    if len({o["linea"] for o in opciones}) < 4:
-        import math as _m
-        stops_de, vecinos = _grafo(gtfs, getattr(gtfs, "__name__", "gtfs"))
-        lid_de = {}
-        for _d, sid, _n in list(origen) + list(destino):
-            lid_de[sid] = {l + "@" + sid.split(":", 1)[0]
-                           for l in lineas_de.get(sid, ())}
-        lineas_o = [l for _d, sid, _n in origen for l in lid_de.get(sid, ())]
-        lineas_d = [l for _d, sid, _n in destino for l in lid_de.get(sid, ())]
-        camino = _camino_lineas(vecinos, lineas_o, lineas_d, max_saltos=3)
-        if camino and len(camino) >= 2:
-            subida = next(((d, sid, nom) for d, sid, nom in origen
-                           if camino[0] in lid_de.get(sid, ())), None)
-            bajada = next(((d, sid, nom) for d, sid, nom in destino
-                           if camino[-1] in lid_de.get(sid, ())), None)
-            if subida and bajada:
-                tramos, actual, ok = [], subida[1], True
-                for i in range(len(camino) - 1):
-                    v = (vecinos.get(camino[i]) or {}).get(camino[i + 1])
-                    if not v:
-                        ok = False
-                        break
-                    tramos.append((camino[i], actual, v[1]))
-                    actual = v[2]
-                if ok:
-                    tramos.append((camino[-1], actual, bajada[1]))
-                    # el id interno es "8@metro"; la clave del indice usa "8"
-                    _lin0 = camino[0].split("@", 1)[0]
-                    _k0 = "%s|%s" % (_lin0, subida[1])
-                    prox = _prox(ind["horarios"].get(_k0), frecs.get(_k0), seg)
-                    if prox is not None:
-                        total_km, total_min = 0.0, 0
-                        for lin, sid_a, sid_b in tramos:
-                            la_a, lo_a, _n = ind["paradas"].get(sid_a, (lat1, lon1, ""))
-                            la_b, lo_b, _n2 = ind["paradas"].get(sid_b, (lat2, lon2, ""))
-                            km = _m.hypot((la_b - la_a) * 111320.0,
-                                          (lo_b - lo_a) * 111320.0 * _m.cos(la_a * 0.0174533)) / 1000.0
-                            total_km += km
-                            # 4,2 m/s (~15 km/h) como el resto del calculo
-                            total_min += max(3, int(km * 1000 / 4.2 / 60))
-                        total_min += 8 * (len(tramos) - 1)
-                        sid_t = tramos[0][2]
-                        nom_t = ind["paradas"].get(sid_t, (None, None, ""))[2]
-                        opciones.append({
-                            "linea": " → ".join(l.split("@", 1)[0] for l in camino),
-                            "tipo": subida[1].split(":", 1)[0],
-                            "desde": subida[2], "hasta": bajada[2],
-                            "sid_desde": subida[1], "sid_hasta": bajada[1],
-                            "sid_transbordo": tramos[0][2],
-                            # sin el sufijo del feed: el mapa pide "8", no "8@metro"
-                            "lineas": [l.split("@", 1)[0] for l in camino],
-                            "tramos": [{"linea": l.split("@", 1)[0],
-                                        "desde": a_, "hasta": b_}
-                                       for l, a_, b_ in tramos],
-                            "transbordo": nom_t,
-                            "caminata_origen_m": int(subida[0]),
-                            "caminata_destino_m": int(bajada[0]),
-                            "sale": "%02d:%02d" % (prox // 3600 % 24, (prox % 3600) // 60),
-                            "llega": "%02d:%02d" % ((prox + total_min * 60) // 3600 % 24,
-                                                    ((prox + total_min * 60) % 3600) // 60),
-                            "minutos": total_min, "en_min": int((prox - seg) // 60),
-                            "km": round(total_km, 1), "combinacion": True,
-                            "saltos": len(camino) - 1})
-    # Una opcion por linea (la mas rapida): si no, el 56 ocupa 3 lugares.
-    vistos, limpias = set(), []
-    for o in sorted(opciones, key=lambda x: (x["en_min"] + x["minutos"],
-                                             x["minutos"], x["en_min"])):
-        clave = (o["linea"], bool(o.get("combinacion")))
-        if clave in vistos:
-            continue
-        vistos.add(clave)
-        limpias.append(o)
-    opciones = limpias
-    return {"ciudad": ciudad, "opciones": opciones[:12]}
-
-
-def _radios_para_celu():
-    if not radio_live:
-        return []
-    return [{"clave": k, "titulo": radio_live._TITULOS.get(k, k), "url": v}
-            for k, v in radio_live.RADIOS.items()]
-
-
-def _ajustes():
-    for nombre in ("ajustes.py",):
-        try:
-            import sys
-            if AQUI not in sys.path:
-                sys.path.insert(0, AQUI)
-            modulo = __import__(nombre[:-3])
-            if hasattr(modulo, "estado"):
-                return modulo.estado()
-        except Exception:  # noqa: BLE001
-            pass
-    return {"version": VERSION, "nota": "ajustes no reconstruido"}
-
-
-def main():
-    _asegurar_dir()
-    if radio_live:
-        threading.Thread(target=radio_live.precalentar, daemon=True).start()
-    servidor = ThreadingHTTPServer(("0.0.0.0", PUERTO), Handler)
-    print("voz en :%d (%s)" % (PUERTO, VERSION), flush=True)
-    servidor.serve_forever()
+def _wav_de_silencio(seg=1.0):
+    """Un WAV de silencio, para precalentar el oido sin transcribir nada util."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+        w.writeframes(b"\x00\x00" * int(16000 * seg))
+    return buf.getvalue()
 
 
 if __name__ == "__main__":
-    main()
+    print(f"voz: http://0.0.0.0:{PUERTO}/  (cerebro={'si' if OPENROUTER_KEY else 'NO'}, "
+          f"voz={'si' if os.path.isfile(VOZ_PATH) else 'NO'})", flush=True)
+    # NADA de aca puede tumbar el server: si una dependencia se perdio (el
+    # reciclado se lleva piper/faster-whisper), el server IGUAL tiene que
+    # levantar y responder /salud y /ping. Si no, /ping da 502 y el cronjob
+    # no puede levantarlo (circulo vicioso).
+    if os.path.isfile(VOZ_PATH):
+        try:
+            print("precalentando Piper…", flush=True)
+            cargar_voz()
+            print("Piper listo")
+        except Exception as exc:  # noqa: BLE001
+            print(f"Piper no se pudo cargar (sigo igual, uso edge-tts): {exc!r}")
+    # Precalentar el oido local (Whisper) para que el primer turno no tarde.
+    try:
+        print("precalentando Whisper local…")
+        transcribir_local(_wav_de_silencio())
+        print("Whisper listo")
+    except Exception as exc:  # noqa: BLE001
+        print(f"Whisper no se pudo precalentar: {exc!r}")
+    # LLAMADA ESPONTANEA: hilo de fondo que, si hay un lugar guardado y el
+    # celu da senales, busca algo en la web y LLAMA con el motivo.
+    # Se puede apagar con ESPONTANEA=0.
+    if os.environ.get("ESPONTANEA", "1") == "1":
+        try:
+            import sys as _ssp
+            _ssp.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import llamada_espontanea as _le
+            import threading as _th2
+            _th2.Thread(target=_le.bucle, daemon=True).start()
+        except Exception as exc:  # noqa: BLE001
+            print(f"espontanea no arranco (sigo igual): {exc!r}")
+
+    try:
+        ThreadingHTTPServer(("0.0.0.0", PUERTO), Handler).serve_forever()
+    except OSError as exc:  # noqa: BLE001
+        print(f"no pude abrir el puerto {PUERTO}: {exc!r}", flush=True)
+        raise

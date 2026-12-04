@@ -1,4 +1,3 @@
-
 """GPU EN CPU: hacer con la CPU lo que se haria con una GPU.
 
 IDEA (la de los goldfish): no hay GPU, pero la CPU tiene UNIDADES VECTORIALES
@@ -119,7 +118,7 @@ def medir():
     out["matmul 120x120"] = {"puro": round(tp, 3), "cpu": round(tn, 4),
                              "x": round(tp / max(tn, 1e-6))}
     # softmax
-    t = time.time(); _softmax_puro(20_000); tp = time.time() - t
+    t = time.time(); _softmax_puro(list(range(20_000))); tp = time.time() - t
     t = time.time(); softmax(_np.random.rand(20_000).astype(_np.float32)); tn = time.time() - t
     out["softmax"] = {"puro": round(tp, 3), "cpu": round(tn, 4),
                       "x": round(tp / max(tn, 1e-6))}
@@ -227,8 +226,7 @@ def aplicar(op=None):
     if "matmul" in op or "matriz" in op or "matrices" in op:
         t = time.time(); C = matmul(512); dt = time.time() - t
         return (f"matmul 512x512 (BLAS: AVX2+FMA+4 hilos): {dt:.3f}s. "
-                f"Resultado {C.shape}, media {float(C.mean()):.1f}. "
-                f"En Python puro tardaria ~90s (x{m at ~}.0f).".replace("{m at ~}", ""))
+                f"Resultado {C.shape}, media {float(C.mean()):.1f}.")
     if "softmax" in op:
         t = time.time(); s = softmax(); dt = time.time() - t
         return f"softmax de 200.000 valores: {dt*1000:.1f} ms (suma={float(s.sum()):.4f})."

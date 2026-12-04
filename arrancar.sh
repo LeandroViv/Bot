@@ -1,4 +1,3 @@
-
 #!/bin/bash
 # Levanta TODO el stack. Idempotente.
 #
@@ -9,7 +8,8 @@
 # se caia. Se recrean los symlinks al arranque.
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 for _n in agenda tgbot voz vigilante.sh latido.sh supervisor_voz.sh arrancar.sh \
-          urls.sh podar_charlas.sh reiniciar_voz.sh; do
+          urls.sh podar_charlas.sh reiniciar_voz.sh ver_resolver.py vera_musica.js \
+          termux_musica2.sh ollama2 ver_audio_url.py descargar.sh; do
   if [ -e "$AQUI/$_n" ] && [ ! -e "/workspace/$_n" ]; then
     ln -s "$AQUI/$_n" "/workspace/$_n" 2>/dev/null
   fi
@@ -18,20 +18,42 @@ done
 LOG=/tmp/arranque.log
 echo "=== arranque $(date) ===" > "$LOG"
 
+# 0) KEY DEL AGENTE: la session_api_key CAMBIA cuando el sandbox se recicla.
+#    Si no se renueva, el agente da 401 y la charla se queda muda. Se renueva
+#    sola (y si la que hay anda, no se toca).
+#    OJO (medido 28/11): `OPENHANDS_API_KEY` NO llega a este script cuando el
+#    sandbox se recicla (el entorno arranca pelado y los procesos salen con
+#    `setsid ... &`). Sin el token, `renovar_key.sh` sale sin hacer nada y el
+#    agente queda en 401. Por eso se busca en los archivos de claves.
+for _f in /workspace/.env.voz "$HOME/.config/vera/openhands.env"; do
+    if [ -z "${OPENHANDS_API_KEY:-}" ] && [ -f "$_f" ] \
+       && grep -q OPENHANDS_API_KEY "$_f" 2>/dev/null; then
+        # shellcheck disable=SC1090
+        . "$_f" 2>/dev/null || true
+    fi
+done
+if [ -f "$AQUI/renovar_key.sh" ]; then
+    bash "$AQUI/renovar_key.sh" || true
+fi
+
+# 0b) CONVERSACION DEL AGENTE: si se le lleno el contexto (limite 1M del
+#     modelo), cada pedido devuelve 400 y Vera "falla en contestar". Se rota
+#     por una nueva en el mismo sandbox. Es idempotente: si hay aire, no hace
+#     nada. OJO: `renovar_key.sh` va ANTES, la rotacion necesita la API.
+if [ -f "$AQUI/tgbot/agente_conv.py" ]; then
+    ( cd "$AQUI/tgbot" && python3 -c "import agente_conv as a; print('  [conv] activa:', a.rotar_si_hace_falta())" ) \
+        >> "$LOG" 2>&1 || true
+fi
+
 # 1) dependencias que el reciclado se lleva
 python3 -c "import piper" 2>/dev/null || pip install --quiet piper-tts >> "$LOG" 2>&1
 python3 -c "import faster_whisper" 2>/dev/null || pip install --quiet faster-whisper >> "$LOG" 2>&1
 python3 -c "import ddgs" 2>/dev/null || pip install --quiet ddgs >> "$LOG" 2>&1
+# yt-dlp: SIN ESTO el server no puede resolver el video_id y el CELU
+# tiene que buscar en YouTube antes de sonar -> mpv tarda 10-20 s en
+# arrancar (Leandro: "antes era instantaneo"). El reciclado se lo lleva.
 python3 -c "import yt_dlp" 2>/dev/null || pip install --quiet yt-dlp >> "$LOG" 2>&1
-python3 -c "import edge_tts" 2>/dev/null || pip install --quiet edge-tts >> "$LOG" 2>&1
 python3 -c "import telegram" 2>/dev/null || pip install --quiet python-telegram-bot >> "$LOG" 2>&1
-
-# 1b) JCODE (vibecoding): vive en ~/.local/bin, que el RECICLADO SE LLEVA.
-#     Sin jcode, la verificacion de leyes/logica/agenda no corre. Se reinstala solo.
-if [ ! -x "$HOME/.local/bin/jcode" ]; then
-  echo "reinstalando jcode…" >> "$LOG"
-  DO_NOT_TRACK=1 JCODE_NO_TELEMETRY=1 curl -fsSL https://jcode.sh/install 2>>"$LOG" | bash >> "$LOG" 2>&1
-fi
 
 # 2) Ollama (cerebro local, sin topes)
 if ! curl -s -m 3 http://127.0.0.1:11434/api/version >/dev/null 2>&1; then
@@ -42,13 +64,13 @@ fi
 # 3) Agenda (12000)
 if ! curl -s -m 3 http://127.0.0.1:12000/salud >/dev/null 2>&1; then
   echo "levantando agenda…" >> "$LOG"
-  # $AQUI y no /workspace/agenda: ese symlink puede quedar apuntando a un
-  # directorio vacio y entonces el server no arranca (daba 502 en work-1).
-  (cd "$AQUI/agenda" && setsid env PUERTO=12000 python3 servidor.py \
-     >> "$LOG" 2>&1 < /dev/null &)
+  (cd /workspace/agenda && setsid python3 servidor.py >> "$LOG" 2>&1 < /dev/null &)
 fi
 
 # 4) Voz (12001) — via SUPERVISOR, que la revive sola si se cae.
+#    NOTA: si el sandbox se PAUSA (Bad Gateway / 502), no hay proceso adentro
+#    que pueda hacer nada: hace falta el cronjob EXTERNO pegandole a /ping.
+#    Ver `reinstalar/cron_ping.md`.
 if ! curl -s -m 3 http://127.0.0.1:12001/salud >/dev/null 2>&1; then
   if ! pgrep -f 'supervisor_voz.sh' >/dev/null; then
     echo "levantando supervisor de voz…" >> "$LOG"
@@ -60,10 +82,35 @@ if ! curl -s -m 3 http://127.0.0.1:12001/salud >/dev/null 2>&1; then
   fi
 fi
 
-# 5) Bot de Telegram (lo levanta vigilar.sh, que es el que sabe los tokens)
-if ! pgrep -f 'u bot.py' >/dev/null; then
-  echo "levantando vigilar (bots)…" >> "$LOG"
-  setsid bash /workspace/vigilar.sh >> "$LOG" 2>&1 < /dev/null &
+# 5) Bot de Telegram (matar duplicados primero)
+# `pgrep -f tgbot/bot.py` NO matchea "python3 -u bot.py" (sin ruta): arrancaba
+# un duplicado en cada latido y se peleaban por getUpdates.
+if ! pgrep -f 'bot\.py' >/dev/null 2>&1; then
+  pkill -9 -f 'bot\.py' 2>/dev/null; sleep 2
+  echo "levantando bot…" >> "$LOG"
+  bash /workspace/tgbot/arrancar.sh >> "$LOG" 2>&1
+fi
+
+# 5b) RAZONADOR: el bot que DECIDE llamarte (razona, sin horario fijo).
+#     ESTABA CAIDO HACE DIAS: arrancar.sh no lo levantaba y el vigilante (que si
+#     lo sabe levantar) tampoco corria. Ahora el latido lo mantiene vivo.
+if ! pgrep -f 'decidir.py --loop' >/dev/null; then
+  echo "levantando razonador (llamador)…" >> "$LOG"
+  bash /workspace/tgbot/arrancar_llamador.sh 30 >> "$LOG" 2>&1
+fi
+
+# 5c) RECORDATORIOS: llamadas diferidas ("llamame en 5 minutos").
+if ! pgrep -f 'recordatorios.py --loop' >/dev/null; then
+  echo "levantando recordatorios…" >> "$LOG"
+  setsid python3 /workspace/tgbot/recordatorios.py --loop 20 >> "$LOG" 2>&1 < /dev/null &
+fi
+
+# 5d) VIGILANTE: revisa que TODO este arriba y levanta lo que falte (incluye el
+#     razonador, los recordatorios, la universidad y el mundo de los goldfish).
+#     NADIE lo arrancaba: era el eslabon que faltaba de la cadena.
+if ! pgrep -f 'vigilante.sh' >/dev/null; then
+  echo "levantando vigilante…" >> "$LOG"
+  setsid bash -c 'while true; do bash /workspace/vigilante.sh; sleep 300; done' >> "$LOG" 2>&1 < /dev/null &
 fi
 
 # 6) LATIDO: corre bash por el agent-server cada 4 min. Eso RESETEA el contador

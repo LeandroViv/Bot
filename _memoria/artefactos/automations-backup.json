@@ -1,0 +1,73 @@
+{
+  "automations": [
+    {
+      "agent_profile_id": null,
+      "id": "df2f9d91-58ad-4084-9d35-addd1166043a",
+      "user_id": "ea799285-9214-402d-8578-0e3ebad5636b",
+      "run_as_kind": "user",
+      "created_by_user_id": "ea799285-9214-402d-8578-0e3ebad5636b",
+      "org_id": "ea799285-9214-402d-8578-0e3ebad5636b",
+      "model": "Default",
+      "name": "Ping del bot de voz",
+      "description": null,
+      "prompt": null,
+      "preset_metadata": null,
+      "plugin_spec": null,
+      "trigger": {
+        "type": "cron",
+        "schedule": "*/15 * * * *",
+        "timezone": "UTC"
+      },
+      "observability_associations": null,
+      "tags": [],
+      "tarball_path": "oh-internal://uploads/05212e03-1ec3-4267-beb0-ee6fac226624",
+      "setup_script_path": null,
+      "entrypoint": "python3 main.py",
+      "timeout": 600,
+      "keep_alive": null,
+      "enabled": true,
+      "state": "ACTIVE",
+      "disabled_reason": null,
+      "disabled_detail": null,
+      "disabled_at": null,
+      "last_triggered_at": "2026-11-11T20:30:38.013761Z",
+      "created_at": "2026-11-11T06:53:26.780521Z",
+      "updated_at": "2026-11-11T20:37:39.450103Z"
+    },
+    {
+      "agent_profile_id": null,
+      "id": "77a9421d-fa52-4735-9ce0-fa26b398c679",
+      "user_id": "ea799285-9214-402d-8578-0e3ebad5636b",
+      "run_as_kind": "user",
+      "created_by_user_id": "ea799285-9214-402d-8578-0e3ebad5636b",
+      "org_id": "ea799285-9214-402d-8578-0e3ebad5636b",
+      "model": "Default",
+      "name": "Telegram Bot Keepalive",
+      "description": null,
+      "prompt": null,
+      "preset_metadata": null,
+      "plugin_spec": null,
+      "trigger": {
+        "type": "cron",
+        "schedule": "0 */2 * * *",
+        "timezone": "UTC"
+      },
+      "observability_associations": null,
+      "tags": [],
+      "tarball_path": "oh-internal://uploads/24564c8e-df6b-40fc-a845-40e1e2286bcc",
+      "setup_script_path": null,
+      "entrypoint": "python3 keepalive_main.py",
+      "timeout": 300,
+      "keep_alive": false,
+      "enabled": true,
+      "state": "ACTIVE",
+      "disabled_reason": null,
+      "disabled_detail": null,
+      "disabled_at": null,
+      "last_triggered_at": "2026-11-11T20:00:15.544385Z",
+      "created_at": "2026-10-27T23:15:17.063317Z",
+      "updated_at": "2026-11-11T20:37:19.214869Z"
+    }
+  ],
+  "total": 2
+}

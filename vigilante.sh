@@ -1,4 +1,3 @@
-
 #!/bin/bash
 # Vigilante: revisa que todo este arriba y levanta lo que falte.
 # Pensado para correr en loop (o por cron). Idempotente.
@@ -38,7 +37,9 @@ if ! curl -s -m 3 http://127.0.0.1:12001/salud >/dev/null 2>&1; then
 fi
 
 # 5) Bot de Telegram
-if ! pgrep -f 'tgbot/bot.py' >/dev/null; then
+# `pgrep -f tgbot/bot.py` NO matchea "python3 -u bot.py" (sin ruta) -> arrancaba
+# duplicados que se peleaban por getUpdates. Se mira el cmdline real.
+if ! pgrep -f 'bot\.py' >/dev/null 2>&1; then
   echo "levanto bot" >> "$LOG"
   pkill -9 -f 'bot\.py' 2>/dev/null; sleep 2
   bash /workspace/tgbot/arrancar.sh >> "$LOG" 2>&1
@@ -48,6 +49,46 @@ fi
 if ! pgrep -f 'decidir.py --loop' >/dev/null; then
   echo "levanto razonador" >> "$LOG"
   bash /workspace/tgbot/arrancar_llamador.sh 30 >> "$LOG" 2>&1
+fi
+# 7) Recordatorios (llamadas diferidas)
+if ! pgrep -f 'recordatorios.py --loop' >/dev/null; then
+  echo "levanto recordatorios" >> "$LOG"
+  setsid python3 /workspace/tgbot/recordatorios.py --loop 20 >> "$LOG" 2>&1 < /dev/null &
+fi
+
+bash /workspace/podar_charlas.sh 1500 >> "$LOG" 2>&1
+
+# AUTO-MEJORA (solo REPORTE): los goldfish leen los logs y dejan las propuestas.
+# NO aplica nada solo (el usuario decide con /automejora aplicar).
+if [ -f /workspace/tgbot/automejora.py ]; then
+  python3 -c "import sys;sys.path.insert(0,'/workspace/tgbot');import automejora;print(automejora.render(automejora.correr(False)))" >> "$LOG" 2>&1 || true
+fi
+
+# 8) UNIVERSIDAD DE LOS GOLDFISH: si esta ACTIVA, estudia un tema nuevo cada
+#    tanto (el modo se prende/apaga por voz). Aprende de a poco, no de golpe.
+if [ -f /workspace/tgbot/universidad.py ]; then
+  python3 - <<'PY' >> "$LOG" 2>&1
+import sys
+sys.path.insert(0, "/workspace/tgbot")
+try:
+    import universidad as u
+    r = u.estudiar_si_toca(1200)   # cada 20 min
+    if r:
+        print(f"universidad: estudie {r.get('tema')} ({len(r.get('hechos', []))} hechos)")
+    # MUNDO: si esta activo, avanza un turno solo (y saca lecciones).
+    import mundo as _m
+    rm = _m.avanzar_si_toca(1800)   # cada 30 min
+    if rm:
+        print(f"mundo: turno {rm.get('turno')} - {rm.get('cronica','')[:120]}")
+        _m.enviar_cronica(rm)       # manda la cronica por Telegram
+    # HISTORIA: si el alimentador esta activo, aprende un tema real de la web.
+    import historia as _h
+    rh = _h.alimentar_si_toca(3600)   # cada 1 h
+    if rh:
+        print(f"historia: alimente '{rh.get('tema')}' ({len(rh.get('reglas', []))} reglas)")
+except Exception as e:
+    print(f"universidad fallo: {e!r}")
+PY
 fi
 
 sleep 6

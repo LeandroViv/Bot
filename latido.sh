@@ -1,4 +1,3 @@
-
 #!/bin/bash
 # LATIDO: mantiene el sandbox VIVO y el stack arriba, desde adentro.
 #

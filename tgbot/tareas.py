@@ -1,4 +1,3 @@
-
 """Tareas y recordatorios que el bot guarda cuando se lo piden.
 
 - "llamame en 5 min"        -> tarea con hora (la dispara recordatorios.py).

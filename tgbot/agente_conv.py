@@ -43,25 +43,19 @@ def _token():
     return os.environ.get("OPENHANDS_API_KEY", "").strip()
 
 
-def _leer(clave="id"):
+def _leer():
     try:
         with open(_ARCHIVO, encoding="utf-8") as f:
             d = json.load(f)
-        return (d.get(clave) or "").strip()
+        return (d.get("id") or "").strip()
     except (OSError, ValueError):
         return ""
-
-
-def clasificador():
-    """La conversacion del CLASIFICADOR (respuestas de una linea)."""
-    return _leer("clasificador") or CONV_DEF
 
 
 def _guardar(conv, extra=None):
     try:
         os.makedirs(os.path.dirname(_ARCHIVO), exist_ok=True)
-        d = _leer_todo()
-        d["id"] = conv
+        d = {"id": conv}
         d.update(extra or {})
         tmp = _ARCHIVO + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -69,15 +63,6 @@ def _guardar(conv, extra=None):
         os.replace(tmp, _ARCHIVO)
     except OSError as exc:
         print("  [conv] no pude guardar: %r" % (exc,))
-
-
-def _leer_todo():
-    try:
-        with open(_ARCHIVO, encoding="utf-8") as f:
-            d = json.load(f)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
 
 
 def actual():
@@ -121,8 +106,7 @@ def _resolver_tarea(tarea, intentos=20):
                 headers={"Authorization": "Bearer " + tok})
             with urllib.request.urlopen(r, timeout=25) as resp:
                 d = json.loads(resp.read().decode("utf-8", "replace") or "{}")
-            items = d if isinstance(d, list) else (d.get("items") or [])
-            for it in items:
+            for it in d.get("items") or []:
                 if it.get("id") == tarea:
                     conv = (it.get("app_conversation_id") or "").strip()
                     if conv:
@@ -133,28 +117,18 @@ def _resolver_tarea(tarea, intentos=20):
     return ""
 
 
-def _crear(sandbox_id, es_clasificador=False):
+def _crear(sandbox_id):
     """Crea una conversacion NUEVA en el MISMO sandbox. "" si no pudo."""
     tok = _token()
     if not (tok and sandbox_id):
         return ""
-    if es_clasificador:
-        texto = "Clasificador de Vera: respuestas breves."
-        sufijo = ("Sos un clasificador que contesta UNA linea, sin usar "
-                  "herramientas y sin explicar.")
-    else:
-        texto = ("Agente de Vera: resolves pedidos ejecutando los comandos "
-                 "que te paso.")
-        sufijo = ("Sos el agente de Vera. Recibis UN comando concreto por "
-                  "pedido y lo ejecutas con la herramienta terminal. Contestas "
-                  "en una o dos lineas, en rioplatense.")
     cuerpo = json.dumps({
         "sandbox_id": sandbox_id,
-        "llm_model": os.environ.get("VOZ_OH_MODELO", "openhands/deepseek-v4.1-flash"),
-        "system_message_suffix": sufijo,
         "initial_message": {
             "role": "user",
-            "content": [{"type": "text", "text": texto}],
+            "content": [{"type": "text", "text":
+                         "Agente de Vera: resolvé pedidos ejecutando los "
+                         "comandos que te paso."}],
         },
     }).encode()
     try:
@@ -208,38 +182,4 @@ def rotar_si_hace_falta(forzar=False):
     _guardar(nueva, {"anterior": conv, "tokens_previos": tokens})
     _ULT_CHEQUEO, _ULT_CONV = time.time(), nueva
     print("  [conv] nueva conversacion: %s" % nueva[:12])
-    return nueva
-
-
-def _guardar_clasificador(conv, extra=None):
-    try:
-        os.makedirs(os.path.dirname(_ARCHIVO), exist_ok=True)
-        d = _leer_todo()
-        d["clasificador"] = conv
-        d.update(extra or {})
-        tmp = _ARCHIVO + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, _ARCHIVO)
-    except OSError as exc:
-        print("  [conv] no pude guardar el clasificador: %r" % (exc,))
-
-
-def rotar_clasificador(forzar=False):
-    """Igual que rotar_si_hace_falta, pero para la conversacion del clasificador."""
-    conv = clasificador()
-    if not conv:
-        return ""
-    sandbox, tokens = _meta(conv)
-    if sandbox and not forzar and tokens < TOPE_TOKENS:
-        return conv
-    if not sandbox:
-        return conv
-    print("  [conv] clasificador %s con %d tokens: ROTO" % (conv[:12], tokens))
-    nueva = _crear(sandbox, es_clasificador=True)
-    if not nueva:
-        return conv
-    _guardar_clasificador(nueva, {"clasificador_anterior": conv,
-                                  "clasificador_tokens_previos": tokens})
-    print("  [conv] clasificador nuevo: %s" % nueva[:12])
     return nueva

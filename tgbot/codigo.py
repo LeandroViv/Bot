@@ -1,4 +1,3 @@
-
 """GOLDFISH que revisan el CODIGO y lo corrigen cuando es RIGIDO.
 
 La idea (EGM aplicado al codigo): cuando algo no responde a lo que el usuario
@@ -119,50 +118,78 @@ def parece_bug(texto):
     return any(g in t for g in gatillos)
 
 
-def revisar_codigo(sintoma):
-    """El panel de Goldfish MIRA EL CODIGO y encuentra donde es RIGIDO.
+def _generar_panel_codigo(sintoma):
+    """El Elephant arma los Goldfish que revisen ESTE sintoma (los que hagan falta).
 
+    No hay lista fija: segun el sintoma (agenda, voz, bot, musica, lo que sea),
+    el modelo elige los revisores utiles. Sin tope.
+    """
+    r = _llm(
+        "Sos el ELEPHANT. Vas a armar el PANEL de Goldfish que revisen un SINTOMA "
+        "en el CODIGO de un bot. Elige los revisores utiles para ESTE sintoma "
+        "(los que hagan falta, sin tope; tipico 3-6). Ejemplos: experto en fechas, "
+        "en regex, en concurrencia, en audio, en HTTP, en UX, verificador de datos, "
+        "esceptico, lector nuevo. Responde SOLO JSON: "
+        '[{"nombre":"...","persona":"que mira y busca, 1 linea"}, ...]',
+        f"SINTOMA: {sintoma}", max_tokens=500)
+    if not r:
+        return [("Esceptico", "busca el error logico"),
+                ("Verificador", "comprueba los datos y bordes")]
+    m = re.search(r"\[.*\]", r, re.S)
+    if not m:
+        return [("Esceptico", "busca el error logico"),
+                ("Verificador", "comprueba los datos y bordes")]
+    try:
+        lista = json.loads(m.group(0))
+    except ValueError:
+        return [("Esceptico", "busca el error logico")]
+    out = []
+    for g in lista:
+        n, p2 = str(g.get("nombre", "")).strip()[:40], str(g.get("persona", "")).strip()[:400]
+        if n and p2:
+            out.append((n, p2))
+    return out or [("Esceptico", "busca el error logico")]
+
+
+def revisar_codigo(sintoma):
+    """PANEL de Goldfish que MIRAN EL CODIGO, se AUTOREVISAN y hallan donde es rigido.
+
+    Sirve para CUALQUIER tema (agenda, voz, bot, musica, HTTP...), no solo agenda.
     Devuelve {"archivos":[...], "diagnostico":"...", "arreglo":"...",
-             "criticas":[...]}. NO aplica nada (solo propone).
+             "tipo":"obvio"|"alternativas", "opciones":[...], "goldfish":[...]}.
+    NO aplica nada.
     """
     sintoma = (sintoma or "").strip()
     if len(sintoma) < 10:
         return {"error": "contame que hizo mal (ej: 'agenda el lunes anterior')"}
     archivos = _buscar_archivos(sintoma)
     trozos = "\n\n".join(_trozo_relevante(f, sintoma) for f in archivos)
-    # 1) El Goldfish diagnostica DONDE es rigido el codigo.
-    diag = _llm(
-        "Sos un panel de Goldfish que revisa CODIGO. Te doy un SINTOMA (algo que "
-        "el sistema hizo mal) y los trozos de codigo mas probables. Encontra "
-        "DONDE el codigo es rigido para lo que el usuario quiso, y explica por que. "
-        "Se concreto: archivo, funcion, y la linea logica que falla.",
-        f"SINTOMA: {sintoma}\n\nCODIGO:\n{trozos}", max_tokens=600)
-    if not diag:
+    panel = _generar_panel_codigo(sintoma)
+    # DIALOGO: el mismo mecanismo que las ideas/respuestas. Los Goldfish leen el
+    # CODIGO, critican, y despues se RECTIFICAN entre si (agregan/refutan).
+    try:
+        import sys as _se
+        _se.path.insert(0, "/workspace/tgbot")
+        import egm as _eg
+        objeto = f"SINTOMA (algo que el sistema hizo mal): {sintoma}\n\nCODIGO:\n{trozos}"
+        dlg = _eg.dialogar(objeto, panel, que="diagnostico de codigo")
+        intervenciones = dlg["intervenciones"]
+        diag_final = "\n".join(dlg["criticas"]) or "(sin hallazgos)"
+    except Exception:  # noqa: BLE001
+        intervenciones, diag_final = [], ""
         return {"error": "no pude leer el codigo"}
-    # 2) El arreglo (que cambio hacer, sin aplicarlo).
+    # 3) El arreglo.
     arreglo = _llm(
-        "Sos un Goldfish. Te doy un sintoma, el codigo relevante y un "
-        "diagnostico. Propone el ARREGLO concreto (que linea/funcion cambiar y "
-        "como), en 3-5 lineas. NO escribas todo el archivo: solo el cambio.",
-        f"SINTOMA: {sintoma}\n\nDIAGNOSTICO:\n{diag}\n\nCODIGO:\n{trozos}",
+        "Sos un Goldfish. Te doy un sintoma, el diagnostico del panel y el codigo. "
+        "Propone el ARREGLO concreto (que linea/funcion cambiar y como), 3-5 lineas.",
+        f"SINTOMA: {sintoma}\n\nDIAGNOSTICO:\n{diag_final}\n\nCODIGO:\n{trozos}",
         max_tokens=600)
-    # 3) CLASIFICAR: el arreglo es OBVIO (una sola forma correcta -> aplicar solo)
-    #    o hay ALTERNATIVAS (depende de lo que el usuario quiera -> preguntar).
+    # 4) Clasificar: BUG (obvio) vs ELECCION (alternativas).
     clas = _llm(
-        "Sos un Goldfish. Te doy un sintoma y un arreglo propuesto. Decidi si es "
-        "un BUG (algo que hace MAL y tiene UNA correccion clara) o una ELECCION "
-        "(depende de lo que el usuario prefiera).\n"
-        "BUG (tipo='obvio') = el sistema hace MAL algo concreto y hay UNA sola "
-        "forma de arreglarlo. Ej: una fecha mal calculada (un lunes que ya paso), "
-        "una hora mal convertida, un off-by-one, un typo. NO hay que elegir.\n"
-        "ELECCION (tipo='alternativas') = podria hacerse de varias formas validas, "
-        "o agrega/cambia comportamiento. Ej: dos librerias, un diseno, priorizar "
-        "velocidad vs calidad, una funcion nueva.\n"
-        "OJO: si es un BUG (hace algo mal), elegi 'obvio' aunque el arreglo tenga "
-        "detalle. Solo 'alternativas' cuando de verdad hay que elegir entre formas "
-        "igualmente validas.\n"
-        "Responde SOLO un JSON: "
-        '{"tipo":"obvio"|"alternativas","opciones":["..."],"razon":"..."}',
+        "Sos un Goldfish. Te doy un sintoma y un arreglo. Decidi si es un BUG "
+        "(hace MAL algo y hay UNA correccion clara -> 'obvio') o una ELECCION "
+        "(varias formas validas -> 'alternativas'). Si es un bug, elegi 'obvio'. "
+        'Responde SOLO JSON: {"tipo":"obvio"|"alternativas","opciones":["..."],"razon":"..."}',
         f"SINTOMA: {sintoma}\n\nARREGLO:\n{arreglo}", max_tokens=300)
     tipo, opciones, razon = "alternativas", [], ""
     try:
@@ -179,14 +206,16 @@ def revisar_codigo(sintoma):
         with open("/workspace/tgbot/memoria/codigo_revisiones.jsonl", "a",
                   encoding="utf-8") as f:
             f.write(json.dumps({"sintoma": sintoma[:200], "archivos": archivos,
-                                "diagnostico": (diag or "")[:600],
+                                "goldfish": [n for n, _ in panel],
+                                "diagnostico": diag_final[:800],
                                 "arreglo": (arreglo or "")[:600],
                                 "tipo": tipo, "opciones": opciones},
                                ensure_ascii=False) + "\n")
     except OSError:
         pass
-    return {"archivos": archivos, "diagnostico": diag, "arreglo": arreglo,
-            "tipo": tipo, "opciones": opciones, "razon": razon}
+    return {"archivos": archivos, "diagnostico": diag_final, "arreglo": arreglo,
+            "tipo": tipo, "opciones": opciones, "razon": razon,
+            "goldfish": [n for n, _ in panel], "dialogo": intervenciones}
 
 
 def corregir_codigo(sintoma, forzar=False):
@@ -257,6 +286,14 @@ def optimizar_codigo(objetivo, aprobado=False, directo=False):
     archivos = _buscar_archivos(objetivo)
     trozos = "\n\n".join(_trozo_relevante(f, objetivo) for f in archivos)
     panel = _generar_panel_codigo("OPTIMIZAR: " + objetivo)
+    # REGLAS 'GPU EN CPU' (SIMD/FMA/BLAS, descubiertas por los goldfish): se las
+    # paso al panel para que busque bucles de Python que se puedan VECTORIZAR.
+    # Aplica a CUALQUIER modulo (voz, bots, agenda, apk).
+    try:
+        import gpu_cpu as _gc
+        _reglas_gpu = "\n".join(f"- {r['regla']}" for r in _gc.REGLAS)
+    except Exception:  # noqa: BLE001
+        _reglas_gpu = ""
     angulos = "\n".join(f"- {n}: {p}" for n, p in panel)
     # 1) El panel busca DONDE optimizar (batch).
     hall = _llm(
@@ -264,7 +301,10 @@ def optimizar_codigo(objetivo, aprobado=False, directo=False):
         "usuario y el codigo. Encontra los puntos DONDE se puede optimizar/mejorar "
         "para lograr ese objetivo (sin romper nada). Por cada uno, una linea "
         "'ANGULO: archivo/funcion, que cambiar y cuanto se ganaria'. Se concreto.",
-        f"OBJETIVO: {objetivo}\n\nCODIGO:\n{trozos}\n\nANGULOS:\n{angulos}",
+        f"OBJETIVO: {objetivo}\n\nCODIGO:\n{trozos}\n\nANGULOS:\n{angulos}"
+        + (f"\n\nREGLAS DE ACELERACION (GPU EN CPU) que podes aplicar:\n{_reglas_gpu}"
+           "\nBuscá sobre todo BUCLE DE PYTHON sobre arrays que se pueda vectorizar "
+           "con numpy/BLAS (mover el bucle de Python al C)." if _reglas_gpu else ""),
         max_tokens=800)
     if not hall:
         return {"error": "no pude leer el codigo"}

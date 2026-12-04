@@ -1,4 +1,3 @@
-
 #!/data/data/com.termux/files/usr/bin/bash
 # ============================================================
 #  VERA MUSICA EN SEGUNDO PLANO (Termux)
@@ -13,7 +12,7 @@
 #
 # Diagnostico:  bash fondo.sh --probar <video_id>
 # ============================================================
-VERA_URL="${VERA_URL:-https://work-2-aswrhciktrzuaris.prod-runtime.all-hands.dev}"
+VERA_URL="${VERA_URL:-https://work-2-${RUNTIME_ID:-cggskukbpfpfmajs}.prod-runtime.all-hands.dev}"
 OPENHANDS_API_KEY="${OPENHANDS_API_KEY:-}"
 CADA="${CADA:-5}"
 LOG="${TMPDIR:-.}/vera_musica.log"
@@ -22,12 +21,15 @@ set -u
 # ---------- FUNCIONES (van ANTES de usarlas) ----------
 bajar() {
   # Descarga el audio probando VARIOS clientes de YouTube (uno va a andar).
-  local ID="$1" OUT="$2" cl
-  for cl in android web_safari tv ios web default; do
+  local ID="$1" OUT="$2" cl RUNTIME=()
+  command -v node >/dev/null 2>&1 && RUNTIME=(--js-runtimes node)
+  for cl in android web_safari tv ios default; do
     echo "   cliente: $cl" >>"$LOG"
-    if timeout 90 yt-dlp -f "bestaudio[ext=m4a]/bestaudio/best" \
+    if timeout 90 yt-dlp "${RUNTIME[@]}" \
+         -f "bestaudio[ext=m4a]/bestaudio/best" \
          --extractor-args "youtube:player_client=$cl" \
-         --no-part --no-check-certificates \
+         --hls-prefer-native --no-part --no-check-certificates \
+         --retries 5 --fragment-retries 5 --concurrent-fragments 4 \
          -o "$OUT" --force-overwrites \
          "https://www.youtube.com/watch?v=$ID" >>"$LOG" 2>&1; then
       [ -s "$OUT" ] && return 0
@@ -71,6 +73,7 @@ command -v termux-media-player >/dev/null 2>&1 || { echo "FALTA: termux-api  -> 
 command -v yt-dlp >/dev/null 2>&1 || python3 -c "import yt_dlp" 2>/dev/null || \
   { echo "FALTA: yt-dlp  ->  pip install -U yt-dlp"; FALTA=1; }
 [ "$FALTA" = 1 ] && { echo "instala lo de arriba y volve"; exit 1; }
+command -v ffmpeg >/dev/null 2>&1 || echo "AVISO: falta ffmpeg -> pkg install ffmpeg"
 echo "dependencias OK"
 termux-wake-lock 2>/dev/null || true
 

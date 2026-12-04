@@ -1,0 +1,62 @@
+{
+ "reproductor": {
+  "t": 1796048261.2011673,
+  "ok": true,
+  "detalle": "simpmusic (com.maxrave.simpmusic)"
+ },
+ "ytdlp": {
+  "t": 1796048261.9207973,
+  "ok": true,
+  "detalle": "ok"
+ },
+ "version": {
+  "t": 1796048279.3281507,
+  "ok": true,
+  "detalle": "v2026-11-30-termux54-autoplay-continuo"
+ },
+ "id": {
+  "t": 1796048347.0057864,
+  "ok": true,
+  "detalle": "zEmi8dkD1BQ"
+ },
+ "directa": {
+  "t": 1796003409.1633613,
+  "ok": true,
+  "detalle": "Denb_dD-5qA"
+ },
+ "abrir": {
+  "t": 1796048350.7382758,
+  "ok": true,
+  "detalle": "zEmi8dkD1BQ"
+ },
+ "silencio": {
+  "t": 1796003643.406343,
+  "ok": true,
+  "detalle": "mpv detenido"
+ },
+ "tema": {
+  "t": 1796045785.1640956,
+  "ok": false,
+  "detalle": "B.B. King The Thrill Is Gone"
+ },
+ "pausa": {
+  "t": 1796004142.2742834,
+  "ok": true,
+  "detalle": "pausado (mpv socket)"
+ },
+ "buscar": {
+  "t": 1795760947.9634233,
+  "ok": true,
+  "detalle": "thrill is gone gone de bbking"
+ },
+ "sonando": {
+  "t": 1796003397.127842,
+  "ok": true,
+  "detalle": "Denb_dD-5qA|BB King The Thrill Is Gone"
+ },
+ "posicion": {
+  "t": 1796010229.6489017,
+  "ok": true,
+  "detalle": "315/326/1"
+ }
+}

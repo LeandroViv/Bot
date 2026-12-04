@@ -1,6 +1,0 @@
-
-#!/bin/bash
-# Simula `content query` de MediaStore: devuelve el id del archivo pedido.
-case "$*" in
-  *"--where"*) echo "Row: 0 _id=42" ;;
-esac

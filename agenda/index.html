@@ -1,481 +1,666 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
+<html lang="es-AR"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agenda</title>
 <style>
-  :root{--bg:#0f1115;--panel:#171a21;--linea:#262b36;--texto:#e7eaf0;--tenue:#8b93a5;
-        --acento:#5b9dff;--ok:#3ddc97;--peligro:#ff6b6b}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-       background:var(--bg);color:var(--texto)}
-  header{display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--panel);
-         border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:5}
-  header h1{font-size:16px;margin:0;flex:1}
-  button{background:#222833;color:var(--texto);border:1px solid var(--linea);border-radius:10px;
-         padding:7px 11px;font-size:14px;cursor:pointer}
-  button:active{transform:scale(.97)}
-  button.primario{background:var(--acento);border-color:var(--acento);color:#06101f;font-weight:600}
-  button.peligro{background:#3a1f24;border-color:#5a2b32;color:#ffb3b3}
-  button.chico{padding:4px 8px;font-size:13px}
-  main{padding:10px 12px 90px;max-width:980px;margin:0 auto}
-  .grilla{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
-  .dow{text-align:center;font-size:12px;color:var(--tenue);padding:4px 0}
-  .dia{background:var(--panel);border:1px solid var(--linea);border-radius:10px;min-height:66px;
-       padding:5px;font-size:12px;position:relative;overflow:hidden;cursor:pointer}
-  .dia.otro{opacity:.35}
-  .dia.hoy{border-color:var(--acento)}
-  .dia.elegido{outline:2px solid var(--acento)}
-  .dia .n{font-weight:600;font-size:12px}
-  .dia .punto{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acento);
-              margin:2px 2px 0 0}
-  .dia .punto.fr{background:var(--ok)}
-  .panel{background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:12px;margin-top:14px}
-  .panel h2{font-size:15px;margin:0 0 10px}
-  .item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--linea)}
-  .item:first-of-type{border-top:0}
-  .item .hora{color:var(--tenue);font-variant-numeric:tabular-nums;min-width:86px;font-size:13px}
-  .item .cuerpo{flex:1;min-width:0}
-  .item .titulo{word-break:break-word}
-  .item.hecho .titulo{text-decoration:line-through;color:var(--tenue)}
-  .item .sub{font-size:12px;color:var(--tenue);margin-top:3px;white-space:pre-wrap}
-  .vacio{color:var(--tenue);font-size:13px;padding:6px 0}
-  #linea{position:relative;margin:6px 0 12px;border:1px solid var(--linea);border-radius:10px;
-         background:#12151b;overflow:hidden}
-  #linea .hora{position:absolute;left:0;right:0;border-top:1px dashed #232833;font-size:10px;
-               color:#5d6675;padding-left:4px}
-  #linea .barra{position:absolute;left:38px;right:6px;border-radius:6px;font-size:11px;
-                padding:2px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
-                color:#06101f;font-weight:600}
-  #linea .barra.tarea{background:#5b9dff}
-  #linea .barra.bloque{background:#3ddc97}
-  #linea .ahora{position:absolute;left:0;right:0;height:2px;background:#ff6b6b;z-index:3}
-  dialog{background:var(--panel);color:var(--texto);border:1px solid var(--linea);border-radius:14px;
-         padding:16px;width:min(420px,92vw)}
-  dialog::backdrop{background:#000a}
-  label{display:block;font-size:12px;color:var(--tenue);margin:10px 0 4px}
-  input,select,textarea{width:100%;background:#0e1117;color:var(--texto);border:1px solid var(--linea);
-        border-radius:9px;padding:9px;font:inherit}
-  .fila{display:flex;gap:8px}
-  .fila>*{flex:1}
-  .acciones{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-  #chatBtn{position:fixed;right:16px;bottom:76px;width:54px;height:54px;border-radius:50%;
-           background:var(--acento);color:#06101f;font-size:24px;border:0;display:grid;
-           place-items:center;box-shadow:0 6px 18px #0008;z-index:20}
-  #chatPanel{position:fixed;inset:auto 0 0 0;height:70vh;background:var(--panel);
-             border-top:1px solid var(--linea);border-radius:16px 16px 0 0;display:none;
-             flex-direction:column;z-index:30}
-  #chatPanel.visible{display:flex}
-  #chatHead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--linea)}
-  #chatHead h3{margin:0;font-size:15px;flex:1}
-  #chatMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
-  .cmsg{max-width:85%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;font-size:14px}
-  .cmsg.vera{background:#20252f;align-self:flex-start;border:1px solid var(--linea)}
-  .cmsg.yo{background:#1d2a44;align-self:flex-end}
-  #chatFoot{display:flex;gap:8px;padding:10px;border-top:1px solid var(--linea)}
-  #chatFoot input{flex:1}
-  #barra{position:fixed;left:0;right:0;bottom:0;background:#141821;border-top:1px solid var(--linea);
-         padding:10px 12px;display:none;gap:10px;align-items:center;justify-content:space-between}
-  #barra.visible{display:flex}
-  #mapaBox{position:fixed;inset:0;background:#0f1115;display:none;flex-direction:column;z-index:80}
-  #mapaBox.visible{display:flex}
-  #mapaHead{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#141821}
-  #mapaHead h2{margin:0;font-size:16px;flex:1;color:#eee}
-  #mapaFrame{flex:1;width:100%;border:0;background:#141414}
-</style>
-</head>
-<body>
-<header>
-  <button id="prev" class="chico">&#9664;</button>
-  <h1 id="titulo">Agenda</h1>
-  <button id="hoy" class="chico">Hoy</button>
-  <button id="next" class="chico">&#9654;</button>
-  <button id="varios" class="chico">varios</button>
-</header>
+ :root{--bg:#0b0d12;--card:#141821;--card2:#1b2029;--line:#252b36;--fg:#eef1f6;
+       --dim:#8b93a1;--ok:#5ddc7a;--warn:#f0c04a;--err:#ef6a5e;--acc:#f6b73c;--acc2:#e8a52c;
+       --ev:#5b9dff;--ev2:#3d7fe0;--fr:#5a6472;--fr2:#454d59}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+ body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      min-height:100vh;padding:12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+ .top{width:100%;max-width:900px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+ .marca{display:flex;align-items:center;gap:10px}
+ .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(180deg,var(--acc),var(--acc2));
+       display:grid;place-items:center;color:#241a05;font-weight:800;font-size:18px}
+ .marca h1{font-size:16px;margin:0;font-weight:650}
+ .marca p{font-size:11.5px;margin:2px 0 0;color:var(--dim)}
+ .pill{font-size:10.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);
+       background:var(--card);color:var(--dim);text-decoration:none;white-space:nowrap}
+ .pill.ok{color:var(--ok);border-color:rgba(93,220,122,.35)}
+ .pill.err{color:var(--err);border-color:rgba(239,106,94,.35)}
 
-<main>
-  <div class="grilla" id="dows"></div>
-  <div class="grilla" id="mes"></div>
+ .card{width:100%;max-width:900px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+ .barra{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;flex-wrap:wrap}
+ .titulo{font-size:15px;font-weight:650;text-transform:capitalize}
+ .nav{display:flex;gap:6px;align-items:center}
+ .btn{font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);
+      background:var(--card2);color:var(--fg);cursor:pointer}
+ .btn.acc{background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;border:0;font-weight:650}
+ .btn.act{background:rgba(246,183,60,.18);border-color:var(--acc)}
+ .btn:active{transform:scale(.97)}
 
-  <div class="panel">
-    <h2 id="diaTitulo">Hoy</h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <button class="primario chico" id="nueva">+ Tarea</button>
-      <button class="chico" id="nuevoBloque">+ Bloque fijo</button>
-    </div>
-    <div id="linea"></div>
-    <div id="lista"></div>
+ /* --- grilla semanal --- */
+ .semana{display:grid;grid-template-columns:44px repeat(7,1fr);border-top:1px solid var(--line)}
+ .hcol{padding:7px 2px;text-align:center;font-size:10.5px;color:var(--dim);text-transform:uppercase;
+       letter-spacing:.3px;border-bottom:1px solid var(--line)}
+ .hcol b{display:block;font-size:15px;color:var(--fg);font-weight:650;margin-top:2px}
+ .hcol.hoy b{color:var(--acc)}
+ .hcol.hoy{background:rgba(246,183,60,.07)}
+ .cuerpo-sem{position:relative;display:grid;grid-template-columns:44px repeat(7,1fr)}
+ .horas{display:flex;flex-direction:column}
+ .hora{height:44px;font-size:9.5px;color:var(--dim);text-align:right;padding-right:5px;transform:translateY(-6px)}
+ .col{position:relative;border-left:1px solid var(--line);min-height:100%}
+ .col.hoy{background:rgba(246,183,60,.05)}
+ .lineah{position:absolute;left:0;right:0;height:1px;background:var(--line);opacity:.5}
+ .bloque{position:absolute;left:2px;right:2px;border-radius:6px;padding:3px 5px;font-size:10.5px;
+         overflow:hidden;cursor:pointer;line-height:1.25}
+ .bloque.ev{background:linear-gradient(180deg,var(--ev),var(--ev2));color:#06101f;font-weight:600}
+ .bloque.ev.hecho{opacity:.5;text-decoration:line-through}
+ .bloque.fr{background:repeating-linear-gradient(45deg,var(--fr),var(--fr) 6px,var(--fr2) 6px,var(--fr2) 12px);
+            color:#e8ecf2;opacity:.85;font-weight:500}
+ .bloque .hh{font-size:9px;opacity:.85;display:block}
+
+ .leyenda{display:flex;gap:14px;padding:8px 14px;font-size:11px;color:var(--dim);flex-wrap:wrap;
+          border-top:1px solid var(--line)}
+ /* --- franjas fijas (lista + alta/baja) --- */
+ .franjas{width:100%;max-width:900px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+ .franjas .cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+ .franjas .cab b{font-size:14px}
+ .franjas .cab .hint{font-size:11.5px;color:var(--dim)}
+ .franjas .lista{display:flex;flex-direction:column;gap:6px}
+ .franjas .fila{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);
+       border-radius:10px;padding:7px 10px;font-size:12.5px}
+ .franjas .fila .nom{font-weight:600}
+ .franjas .fila .cuando{color:var(--dim);font-size:11.5px}
+ .franjas .fila button{margin-left:auto;font:inherit;font-size:13px;font-weight:700;padding:5px 10px;border-radius:8px;
+       border:1px solid rgba(239,106,94,.4);background:transparent;color:var(--err);cursor:pointer}
+ .franjas .nueva{display:grid;grid-template-columns:1.4fr .8fr .8fr 2fr auto;gap:7px;margin-top:9px}
+ .franjas .nueva input{font:inherit;font-size:12.5px;color:var(--fg);background:var(--card2);
+       border:1px solid var(--line);border-radius:9px;padding:8px;outline:none;width:100%}
+ .franjas .nueva .dias{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+ .franjas .nueva .dias label{font-size:10.5px;color:var(--dim);display:flex;align-items:center;gap:2px}
+ .franjas .nueva button{font:inherit;font-size:12.5px;font-weight:650;padding:8px 12px;border-radius:9px;border:0;
+       background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;cursor:pointer}
+ @media(max-width:640px){ .franjas .nueva{grid-template-columns:1fr 1fr} }
+ /* --- hoja de acciones (borrar desde el celu) --- */
+ .hoja{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;
+       align-items:flex-end;justify-content:center}
+ .hoja-caja{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);
+       border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+ .hoja-tit{font-size:15px;font-weight:650;margin-bottom:2px}
+ .hoja-sub{font-size:12px;color:var(--dim);margin-bottom:12px}
+ .hoja-btn{display:block;width:100%;font:inherit;font-size:15px;font-weight:650;padding:14px;
+       border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--fg);
+       cursor:pointer;margin-bottom:8px;text-align:center}
+ .hoja-btn.borrar{background:rgba(239,106,94,.15);border-color:rgba(239,106,94,.5);color:var(--err)}
+ .hoja-btn.sec{background:transparent;color:var(--dim)}
+ .leyenda i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+ .leyenda .a{background:linear-gradient(180deg,var(--ev),var(--ev2))}
+ .leyenda .b{background:repeating-linear-gradient(45deg,var(--fr),var(--fr) 3px,var(--fr2) 3px,var(--fr2) 6px)}
+
+ /* --- form --- */
+ .form{width:100%;max-width:900px;display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+ .form input,.form textarea{font:inherit;font-size:13px;color:var(--fg);background:var(--card);
+   border:1px solid var(--line);border-radius:10px;padding:10px;outline:none;width:100%}
+ .form input:focus,.form textarea:focus{border-color:rgba(246,183,60,.5)}
+ .form textarea{grid-column:1/-1;resize:vertical;min-height:40px;font-family:inherit}
+ .form .ancho{grid-column:1/-1}
+ .form button{font:inherit;font-size:14px;font-weight:650;padding:11px;border-radius:11px;border:0;
+   background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;cursor:pointer}
+ #log{width:100%;max-width:900px;font-size:10.5px;color:#5a6472;white-space:pre-wrap;
+      font-family:ui-monospace,Menlo,monospace;max-height:60px;overflow:auto}
+ .vacio{font-size:12.5px;color:var(--dim);text-align:center;padding:14px}
+
+ /* --- tabs --- */
+ .tabs{width:100%;max-width:900px;display:flex;gap:6px;background:var(--card);
+       border:1px solid var(--line);border-radius:14px;padding:5px}
+ .tab{flex:1;font:inherit;font-size:13.5px;font-weight:600;padding:10px;border-radius:10px;border:0;
+      background:transparent;color:var(--dim);cursor:pointer}
+ .tab.act{background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05}
+ .panel{display:none;width:100%;max-width:900px;flex-direction:column;gap:10px}
+ .panel.act{display:flex}
+
+ /* --- chat --- */
+ .chat{width:100%;background:var(--card);border:1px solid var(--line);border-radius:16px;
+       display:flex;flex-direction:column;min-height:52vh;max-height:66vh}
+ .hilos{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+ .msg{max-width:86%;padding:9px 12px;border-radius:13px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+ .msg.yo{align-self:flex-end;background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;font-weight:550}
+ .msg.ia{align-self:flex-start;background:var(--card2);border:1px solid var(--line);color:var(--fg)}
+ .msg.pie{align-self:center;background:transparent;color:var(--dim);font-size:11.5px}
+ .sug{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+ .sug .fila{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);
+       border-radius:10px;padding:7px 9px;font-size:12.5px}
+ .sug .fila b{color:var(--acc)}
+ .sug .fila button{margin-left:auto;font:inherit;font-size:12px;font-weight:650;padding:6px 10px;border-radius:8px;
+       border:0;background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;cursor:pointer}
+ .adj{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px}
+ .adj .chip{font-size:11.5px;background:var(--card2);border:1px solid var(--line);border-radius:999px;
+       padding:4px 10px;color:var(--dim)}
+ .adj .chip b{color:var(--fg)}
+ .adj .chip button{border:0;background:transparent;color:var(--err);cursor:pointer;font-size:13px;padding:0 0 0 4px}
+ .escribir{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);align-items:flex-end}
+ .escribir textarea{flex:1;font:inherit;font-size:14px;color:var(--fg);background:var(--card2);
+       border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;resize:none;
+       min-height:44px;max-height:150px;line-height:1.4}
+ .escribir textarea:focus{border-color:rgba(246,183,60,.5)}
+ .escribir .clip{font:inherit;font-size:19px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);
+       background:var(--card2);color:var(--fg);cursor:pointer}
+ .clip.grab{color:var(--err);border-color:rgba(239,106,94,.6);animation:pulso 1.2s ease-in-out infinite}
+ .escribir .enviar{font:inherit;font-size:14px;font-weight:650;padding:11px 16px;border-radius:12px;border:0;
+       background:linear-gradient(180deg,var(--acc),var(--acc2));color:#241a05;cursor:pointer}
+ .escribir .enviar:disabled{opacity:.5}
+ @media(max-width:560px){ .form{grid-template-columns:1fr 1fr} }
+</style></head><body>
+
+<div class="top">
+  <div class="marca">
+    <div class="logo">A</div>
+    <div><h1>Agenda</h1><p>Semana, eventos y franjas fijas</p></div>
   </div>
-</main>
-
-<button id="chatBtn" title="Chatear con Vera">💬</button>
-
-<div id="mapaBox">
-  <div id="mapaHead">
-    <h2>Mapa</h2>
-    <button class="chico" id="mapaCerrar">Cerrar</button>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <a class="pill" href="/api/ics" download="agenda.ics">⬇ .ics</a>
+    <span class="pill" id="pReloj" title="hora de Buenos Aires">--:--</span>
+    <span class="pill" id="pEstado">cargando…</span>
   </div>
-  <iframe id="mapaFrame" src="about:blank" allow="geolocation; fullscreen"></iframe>
 </div>
 
-<div id="chatPanel">
-  <div id="chatHead">
-    <h3>Charla</h3>
-    <button class="chico" id="chatCerrar">Cerrar</button>
+<div class="tabs">
+  <button class="tab act" id="tabCal">📅 Calendario</button>
+  <button class="tab" id="tabChat">💬 Chat</button>
+</div>
+
+<div class="panel act" id="panelCal">
+
+<div class="card">
+  <div class="barra">
+    <div class="nav">
+      <button class="btn" id="prev">‹</button>
+      <button class="btn" id="hoy">hoy</button>
+      <button class="btn" id="sig">›</button>
+    </div>
+    <div class="titulo" id="tituloSem"></div>
+    <div class="nav">
+      <button class="btn act" id="vSemana">semana</button>
+      <button class="btn" id="vDia">día</button>
+    </div>
   </div>
-  <div id="chatMsgs"></div>
-  <div id="chatFoot">
-    <input id="chatTexto" placeholder="Escribí o hablá…" autocomplete="off">
-    <button id="chatMicro" title="Hablar">🎤</button>
-    <button class="primario" id="chatEnviar">➤</button>
+  <div class="semana" id="cabecera"></div>
+  <div class="cuerpo-sem" id="grilla"></div>
+  <div class="leyenda">
+    <span><i class="a"></i>evento con hora</span>
+    <span><i class="b"></i>franja fija (semana a semana)</span>
   </div>
 </div>
 
-<div id="barra">
-  <span id="selInfo">0 elegidos</span>
-  <div style="display:flex;gap:8px">
-    <button class="chico" id="cancelarSel">Cancelar</button>
-    <button class="chico peligro" id="borrarSel">Borrar</button>
+<div class="form">
+  <input id="fFecha" type="date" title="fecha">
+  <input id="fHora" type="time" title="desde">
+  <input id="fHasta" type="time" title="hasta">
+  <input id="fTitulo" type="text" placeholder="¿Qué hay que hacer?" style="grid-column:4/-1">
+  <textarea id="fNota" placeholder="Nota (opcional)"></textarea>
+  <button class="ancho" id="agregar">Agregar</button>
+</div>
+
+<div class="franjas">
+  <div class="cab">
+    <b>⏱️ Franjas (fijas semana a semana, o con fecha puntual)</b>
+    <span class="hint" id="frEstado"></span>
+  </div>
+  <div class="lista" id="frLista"></div>
+  <div class="nueva">
+    <input id="frNombre" type="text" placeholder="Nombre (ej: Laburo)">
+    <input id="frDesde" type="time" title="desde">
+    <input id="frHasta" type="time" title="hasta">
+    <input id="frFecha" type="date" title="fecha puntual (opcional)">
+    <div class="dias" id="frDias"></div>
+    <button id="frAgregar">+ franja</button>
+  </div>
+  <div class="hint" style="margin-top:6px">Sin fecha = se repite cada semana (elegí los días). Con fecha = solo ese día.</div>
+</div>
+
+</div><!-- /panelCal -->
+
+<div class="panel" id="panelChat">
+  <div class="chat">
+    <div class="hilos" id="hilos"></div>
+    <div class="adj" id="adjuntos"></div>
+    <div class="escribir">
+      <button class="clip" id="clip" title="Adjuntar archivo">📎</button>
+      <input type="file" id="archivo" multiple style="display:none">
+      <button class="clip" id="dictar" title="Dictar por voz">🎤</button>
+      <textarea id="texto" rows="1" enterkeyhint="enter"
+        placeholder="Escribí o dictá acá… (Enter hace salto de línea)"></textarea>
+      <button class="enviar" id="enviar">Enviar</button>
+    </div>
   </div>
 </div>
 
-<dialog id="dlg">
-  <form method="dialog" id="form">
-    <h3 id="dlgTitulo" style="margin:0">Nueva tarea</h3>
-    <label>Titulo</label>
-    <input id="fTitulo" required maxlength="200" autocomplete="off">
-    <div class="fila">
-      <div><label>Fecha</label><input id="fFecha" type="date"></div>
-      <div><label>Hora</label><input id="fHora" type="time"></div>
-      <div><label>Hasta</label><input id="fHasta" type="time"></div>
-    </div>
-    <div id="zonaBloque" style="display:none">
-      <label>Dias</label>
-      <div id="diasBox" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-      <div class="fila">
-        <div><label>Vigente desde</label><input id="fVd" type="date"></div>
-        <div><label>Vigente hasta</label><input id="fVh" type="date"></div>
-      </div>
-    </div>
-    <label>Comentario</label>
-    <textarea id="fComentario" rows="3" placeholder="(opcional)"></textarea>
-    <div class="acciones">
-      <button value="cancelar" class="chico">Cancelar</button>
-      <button value="guardar" class="primario chico" id="btnGuardar">Guardar</button>
-    </div>
-  </form>
-</dialog>
+<div id="log"></div>
 
 <script>
-const $ = s => document.querySelector(s);
-const DIAS = ['lun','mar','mie','jue','vie','sab','dom'];
-const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
-               'septiembre','octubre','noviembre','diciembre'];
-let hoy = new Date();
-let anio = hoy.getFullYear(), mes = hoy.getMonth();
-let diaSel = iso(hoy);
-let eventos = [], franjas = [];
-let modoVarios = false;
-const elegidos = new Set();
+const $=id=>document.getElementById(id);
+const log=m=>{ $('log').textContent+=m+"\n"; $('log').scrollTop=1e6; };
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DIA=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const D3=["dom","lun","mar","mié","jue","vie","sáb"];
+let eventos=[], franjas=[], vista=new Date(), modo="semana", sel=null;
+const PXH=44;                 // pixeles por hora
+const H0=0, H1=24;            // rango visible (desde las 0, dia completo)
 
-function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function fecha(s){ const p=s.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const dSem=f=>{ const g=new Date(f+"T12:00:00").getDay(); return g===0?7:g; };
+const min=h=>{ if(!h) return null; const [a,b]=h.split(":").map(Number); return a*60+b; };
+const lunes=d=>{ const x=new Date(d); x.setHours(12,0,0,0); const w=(x.getDay()+6)%7; x.setDate(x.getDate()-w); return x; };
+const esc=s=>String(s).replace(/</g,"&lt;");
 
 async function cargar(){
-  const desde = new Date(anio, mes, 1);
-  const hasta = new Date(anio, mes+1, 0);
-  const r = await fetch(`/api/eventos?desde=${iso(desde)}&hasta=${iso(hasta)}`);
-  const d = await r.json();
-  eventos = d.eventos || []; franjas = d.franjas || [];
+  try{
+    const [re,rf]=await Promise.all([fetch("/api/eventos"),fetch("/api/franjas")]);
+    eventos=await re.json(); franjas=await rf.json();
+    $('pEstado').className="pill ok";
+    $('pEstado').textContent=eventos.length+" evento"+(eventos.length===1?"":"s")+
+      (franjas.length?" · "+franjas.length+" franjas":"");
+  }catch(e){ log("no pude cargar: "+e.message); $('pEstado').className="pill err"; $('pEstado').textContent="sin conexión"; }
   pintar();
+  pintarFranjas();
+}
+
+// --- FRANJAS FIJAS: lista con borrado a mano + alta ---
+const DIAS_FR=["lun","mar","mié","jue","vie","sáb","dom"];
+function pintarFranjas(){
+  const c=$('frLista'); if(!c) return;
+  c.innerHTML="";
+  if(!franjas.length){
+    c.innerHTML='<div class="vacio">No hay franjas fijas.</div>';
+  }else{
+    // ordeno por dia y hora para que se lea comodo
+    franjas.slice().sort((a,b)=>(a.dias[0]-b.dias[0])||(min(a.desde)-min(b.desde))).forEach(f=>{
+      const d=document.createElement('div'); d.className="fila";
+      const dias=(f.dias||[]).map(x=>DIAS_FR[x-1]).join(" ");
+      const cuando = f.fecha ? (f.fecha+" · "+DIAS_FR[dSem(f.fecha)-1]) : dias;
+      d.innerHTML=`<span class="nom">${esc(f.nombre)}</span>
+        <span class="cuando">${esc(f.desde)}–${esc(f.hasta)} · ${esc(cuando)}${f.fecha?' (puntual)':''}</span>`;
+      const b=document.createElement('button'); b.textContent="🗑"; b.title="Borrar esta franja";
+      b.onclick=async()=>{
+        if(!confirm("¿Borrar la franja «"+f.nombre+"» ("+f.desde+"–"+f.hasta+")?")) return;
+        await fetch("/api/franjas",{method:"DELETE",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({id:f.id,tipo:"franja"})});
+        cargar();
+      };
+      d.appendChild(b); c.appendChild(d);
+    });
+  }
+  $('frEstado').textContent=franjas.length?franjas.length+" en total":"";
+}
+// checkboxes de dias (una sola vez)
+(function initDiasFranja(){
+  const cont=$('frDias'); if(!cont || cont.dataset.list) return;
+  cont.dataset.list="1";
+  cont.innerHTML=DIAS_FR.map((n,i)=>`<label><input type="checkbox" value="${i+1}">${n}</label>`).join("");
+})();
+$('frAgregar').onclick=async()=>{
+  const nombre=$('frNombre').value.trim(), desde=$('frDesde').value, hasta=$('frHasta').value;
+  const fecha=$('frFecha').value;
+  const dias=[...$('frDias').querySelectorAll('input:checked')].map(x=>parseInt(x.value));
+  if(!nombre||!desde||!hasta){ log("franja: falta nombre u horario"); return; }
+  // CON FECHA: no hace falta elegir dias. SIN FECHA: si.
+  if(!fecha && !dias.length){ log("franja: elegí días (o poné una fecha)"); return; }
+  try{
+    const cuerpo = fecha ? {nombre,desde,hasta,fecha} : {nombre,desde,hasta,dias};
+    const r=await fetch("/api/franjas",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(cuerpo)});
+    if(!r.ok){ log("el servidor dijo: "+r.status); return; }
+    $('frNombre').value=""; $('frDesde').value=""; $('frHasta').value=""; $('frFecha').value="";
+    $('frDias').querySelectorAll('input').forEach(x=>x.checked=false);
+    await cargar();
+  }catch(e){ log("no pude agregar la franja: "+e.message); }
+};
+
+function diasVista(){
+  if(modo==="dia") return [new Date(sel+"T12:00:00")];
+  const L=lunes(vista); return Array.from({length:7},(_,i)=>{ const d=new Date(L); d.setDate(L.getDate()+i); return d; });
 }
 
 function pintar(){
-  $('#titulo').textContent = MESES[mes][0].toUpperCase()+MESES[mes].slice(1)+' '+anio;
-  const dows = $('#dows'); dows.innerHTML='';
-  DIAS.forEach(d => { const x=document.createElement('div'); x.className='dow'; x.textContent=d; dows.appendChild(x); });
-
-  const primero = new Date(anio, mes, 1);
-  const desplazamiento = (primero.getDay()+6)%7;
-  const inicio = new Date(anio, mes, 1-desplazamiento);
-  const grilla = $('#mes'); grilla.innerHTML='';
-  for(let i=0;i<42;i++){
-    const d = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate()+i);
-    const s = iso(d);
-    const cel = document.createElement('div');
-    cel.className='dia';
-    if(d.getMonth()!==mes) cel.classList.add('otro');
-    if(s===iso(new Date())) cel.classList.add('hoy');
-    if(s===diaSel) cel.classList.add('elegido');
-    const delDia = eventos.filter(e=>e.fecha===s);
-    const frDia = franjas.filter(f=>(f.dias||[]).includes((d.getDay()+6)%7) &&
-       (!f.vigencia_desde || s>=f.vigencia_desde) && (!f.vigencia_hasta || s<=f.vigencia_hasta));
-    cel.innerHTML = '<div class="n">'+d.getDate()+'</div>' +
-      delDia.slice(0,3).map(()=>'<span class="punto"></span>').join('') +
-      frDia.slice(0,2).map(()=>'<span class="punto fr"></span>').join('');
-    if(modoVarios){
-      cel.onclick = ()=>{ if(elegidos.has('f:'+s)) elegidos.delete('f:'+s); else elegidos.add('f:'+s);
-                          cel.classList.toggle('elegido'); actualizarBarra(); };
-    } else {
-      cel.onclick = ()=>{ diaSel = s; pintar(); pintarDia(); };
-    }
-    grilla.appendChild(cel);
+  const dias=diasVista();
+  const hoyIso=iso(new Date());
+  // titulo
+  if(modo==="dia"){
+    const f=new Date(sel+"T12:00:00");
+    $('tituloSem').textContent=DIA[f.getDay()]+" "+f.getDate()+" de "+MES[f.getMonth()];
+  }else{
+    const a=dias[0], b=dias[6];
+    $('tituloSem').textContent = a.getMonth()===b.getMonth()
+      ? a.getDate()+" – "+b.getDate()+" de "+MES[a.getMonth()]+" "+a.getFullYear()
+      : a.getDate()+" "+MES[a.getMonth()]+" – "+b.getDate()+" "+MES[b.getMonth()];
   }
-  pintarDia();
-}
-
-function pintarDia(){
-  const d = fecha(diaSel);
-  $('#diaTitulo').textContent = DIAS[(d.getDay()+6)%7]+' '+d.getDate()+' de '+MESES[d.getMonth()];
-  const lista = $('#lista'); lista.innerHTML='';
-  const evs = eventos.filter(e=>e.fecha===diaSel).sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
-  const frs = franjas.filter(f=>(f.dias||[]).includes((d.getDay()+6)%7) &&
-      (!f.vigencia_desde || diaSel>=f.vigencia_desde) && (!f.vigencia_hasta || diaSel<=f.vigencia_hasta))
-      .sort((a,b)=>(a.desde||'99').localeCompare(b.desde||'99'));
-  pintarLinea(evs, frs);
-  if(!evs.length && !frs.length){ lista.innerHTML='<div class="vacio">Nada anotado para este dia.</div>'; return; }
-
-  frs.forEach(f=>{
-    const el = document.createElement('div');
-    el.className='item';
-    el.innerHTML = '<div class="hora">'+(f.desde||'')+'&ndash;'+(f.hasta||'')+'</div>'+
-      '<div class="cuerpo"><div class="titulo">'+esc(f.titulo||'Bloque')+'</div>'+
-      '<div class="sub">'+esc(f.comentario||'')+'</div></div>'+
-      '<button class="chico">&#9998;</button>';
-    el.querySelector('button').onclick = ()=>abrir('franja', f);
-    lista.appendChild(el);
+  // cabecera
+  $('cabecera').innerHTML='<div class="hcol"></div>'+dias.map(d=>{
+    const f=iso(d), esHoy=f===hoyIso;
+    return `<div class="hcol ${esHoy?'hoy':''}">${D3[d.getDay()]}<b>${d.getDate()}</b></div>`;
+  }).join("");
+  // horas (columna izquierda)
+  let horas="";
+  for(let h=H0;h<H1;h++) horas+=`<div class="hora">${String(h).padStart(2,"0")}:00</div>`;
+  // columnas con lineas + bloques
+  let cols="";
+  dias.forEach(d=>{
+    const f=iso(d), esHoy=f===hoyIso;
+    let inner="";
+    for(let h=H0;h<=H1;h++) inner+=`<div class="lineah" style="top:${(h-H0)*PXH}px"></div>`;
+    // franjas: las SEMANALES se repiten por dia de la semana; las CON FECHA
+    // (puntuales) solo se dibujan el dia exacto.
+    franjas.filter(x=> x.fecha ? (x.fecha===f) : (x.dias||[]).includes(dSem(f))).forEach(x=>{
+      const a=min(x.desde), b=min(x.hasta);
+      if(a==null||b==null||b<=a) return;
+      inner+=bloque(x.nombre, a, b, "fr", x.desde, x.hasta, x.id);
+    });
+    // eventos del dia
+    eventos.filter(e=>e.fecha===f).forEach(e=>{
+      let a=min(e.hora), b=min(e.hasta);
+      if(a==null){ a=9*60; b=a+30; }              // sin hora: 9:00
+      if(b==null) b=a+60;
+      if(b<=a) b=a+30;
+      const cl="ev"+(e.hecho?" hecho":"");
+      inner+=bloque(e.titulo, a, b, cl, e.hora, e.hasta, e.id);
+    });
+    cols+=`<div class="col ${esHoy?'hoy':''}">${inner}</div>`;
   });
-  evs.forEach(e=>{
-    const el = document.createElement('div');
-    el.className='item'+(e.hecho?' hecho':'');
-    el.innerHTML = '<div class="hora">'+(e.hora||'&mdash;')+(e.hora_hasta?'&ndash;'+e.hora_hasta:'')+'</div>'+
-      '<div class="cuerpo"><div class="titulo">'+esc(e.titulo)+'</div>'+
-      '<div class="sub">'+esc(e.comentario||'')+'</div></div>'+
-      '<button class="chico" title="hecho">'+(e.hecho?'&#8635;':'&#10003;')+'</button>'+
-      '<button class="chico" title="editar">&#9998;</button>';
-    const bs=el.querySelectorAll('button');
-    bs[0].onclick = async ()=>{ e.hecho=!e.hecho; await fetch('/api/eventos',{method:'POST',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify({evento:e})}); cargar(); };
-    bs[1].onclick = ()=>abrir('evento', e);
-    lista.appendChild(el);
+  $('grilla').innerHTML=`<div class="horas" style="height:${(H1-H0)*PXH}px">${horas}</div>${cols}`;
+  $('grilla').style.height=((H1-H0)*PXH)+"px";
+  // click en bloques de evento: marcar hecho. BORRAR: long-press (Android) o
+  // shift+click (compu). Antes SOLO shift+click -> en Android no habia shift y no
+  // se podia borrar. Ahora mantener apretado abre la hoja de acciones con "Borrar".
+  $('grilla').querySelectorAll('.bloque.ev[data-id]').forEach(el=>{
+    const id=el.dataset.id;
+    const e=()=>eventos.find(x=>x.id===id);
+    el.onclick=async ev=>{
+      ev.stopPropagation();
+      const evt=e(); if(!evt) return;
+      if(ev.shiftKey){ _borrarEvento(id, evt.titulo); return; }
+      await fetch("/api/eventos",{method:"PATCH",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({id,hecho:!evt.hecho})});
+      cargar();
+    };
+    // LONG-PRESS: abre la hoja de acciones (Borrar / Marcar hecho).
+    _longPress(el, ()=>{ const evt=e(); if(evt) _accionesEvento(id, evt); });
+    el.title="tocar: marcar hecho · mantener apretado: borrar";
+  });
+  // click en bloques de FRANJA fija: borrar a mano (con confirmacion)
+  $('grilla').querySelectorAll('.bloque.fr[data-id]').forEach(el=>{
+    el.onclick=async ev=>{
+      ev.stopPropagation();
+      const id=el.dataset.id, f=franjas.find(x=>x.id===id);
+      if(!f) return;
+      if(!confirm("¿Borrar la franja «"+f.nombre+"» ("+f.desde+"–"+f.hasta+")?")) return;
+      await fetch("/api/franjas",{method:"DELETE",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({id,tipo:"franja"})});
+      cargar();
+    };
+    el.title="click: borrar esta franja fija";
+  });
+  // click en una columna: prellenar la fecha
+  $('grilla').querySelectorAll('.col').forEach((el,i)=>{
+    el.onclick=()=>{ const f=iso(dias[i]); $('fFecha').value=f; };
   });
 }
 
-function minutos(hhmm){
-  if(!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm)) return null;
-  const [h,m] = hhmm.split(':').map(Number);
-  return h*60 + m;
+function bloque(titulo, a, b, cl, h1, h2, id){
+  const top=(a/60-H0)*PXH, alto=Math.max(18,(b-a)/60*PXH-2);
+  if(top+alto<0) return "";
+  const hh=(h1?h1+(h2?"–"+h2:""):"");
+  return `<div class="bloque ${cl}" ${id?`data-id="${id}"`:""} style="top:${top}px;height:${alto}px">
+    <span class="hh">${hh}</span>${esc(titulo)}</div>`;
 }
 
-function pintarLinea(evs, frs){
-  const caja = $('#linea');
-  const ALTO = 24 * 14;           // 14 px por hora
-  const px = min => Math.round(min / 60 * 14);
-  caja.style.height = ALTO + 'px';
-  caja.innerHTML = '';
-  for(let h = 0; h <= 24; h += 2){
-    const d = document.createElement('div');
-    d.className = 'hora';
-    d.style.top = (h*14) + 'px';
-    d.textContent = String(h).padStart(2,'0') + ':00';
-    caja.appendChild(d);
-  }
-  const ahora = new Date();
-  if(iso(ahora) === diaSel){
-    const l = document.createElement('div');
-    l.className = 'ahora';
-    l.style.top = px(ahora.getHours()*60 + ahora.getMinutes()) + 'px';
-    caja.appendChild(l);
-  }
-  const poner = (ini, fin, texto, clase) => {
-    if(ini === null) return;
-    const b = document.createElement('div');
-    b.className = 'barra ' + clase;
-    const alto = Math.max(14, px((fin ?? ini + 30) - ini));
-    b.style.top = px(ini) + 'px';
-    b.style.height = alto + 'px';
-    b.textContent = texto;
-    b.title = texto;
-    caja.appendChild(b);
-  };
-  frs.forEach(f => poner(minutos(f.desde), minutos(f.hasta), f.titulo || 'Bloque', 'bloque'));
-  evs.forEach(e => poner(minutos(e.hora), minutos(e.hora_hasta) || (minutos(e.hora) !== null ? minutos(e.hora) + 30 : null),
-                         (e.hora ? e.hora + ' ' : '') + e.titulo, 'tarea'));
+// ---- BORRAR EN ANDROID (sin shift) ----
+// LONG-PRESS: dispara `cb` si el dedo/click se mantiene ~550ms sin moverse.
+// Funciona en touch (Android) y en mouse (compu). Cancela si hay scroll.
+function _longPress(el, cb){
+  let t=null, moved=false, sy=0, sx=0;
+  const arrancar=(x,y)=>{ moved=false; sx=x; sy=y;
+    t=setTimeout(()=>{ if(!moved){ t=null; try{ cb(); }catch(e){} } }, 550); };
+  const cancelar=()=>{ if(t){ clearTimeout(t); t=null; } };
+  el.addEventListener('touchstart',e=>{ const p=e.touches[0]; arrancar(p.clientX,p.clientY); },{passive:true});
+  el.addEventListener('touchmove',e=>{ const p=e.touches[0];
+    if(Math.abs(p.clientX-sx)>12||Math.abs(p.clientY-sy)>12){ moved=true; cancelar(); } },{passive:true});
+  el.addEventListener('touchend',cancelar);
+  el.addEventListener('touchcancel',cancelar);
+  el.addEventListener('mousedown',e=>arrancar(e.clientX,e.clientY));
+  el.addEventListener('mouseup',cancelar);
+  el.addEventListener('mouseleave',cancelar);
+}
+async function _borrarEvento(id, titulo){
+  if(!confirm("¿Borrar «"+(titulo||"el evento")+"»?")) return;
+  await fetch("/api/eventos",{method:"DELETE",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({id})});
+  cargar();
+}
+// HOJA DE ACCIONES (bottom sheet): aparece al mantener apretado un evento. Tiene
+// botones GRANDES -> "Borrar" se puede tocar en el celu (antes solo shift+click).
+function _accionesEvento(id, evt){
+  let sh=document.getElementById('hojaAcc');
+  if(sh) sh.remove();
+  sh=document.createElement('div'); sh.id="hojaAcc"; sh.className="hoja";
+  sh.innerHTML=`<div class="hoja-caja">
+      <div class="hoja-tit">${esc(evt.titulo||"Evento")}</div>
+      <div class="hoja-sub">${esc(evt.fecha||"")} ${esc(evt.hora||"")}</div>
+      <button class="hoja-btn" id="accHecho">${evt.hecho?"↩ Marcar como pendiente":"✓ Marcar como hecho"}</button>
+      <button class="hoja-btn borrar" id="accBorrar">🗑 Borrar</button>
+      <button class="hoja-btn sec" id="accCancelar">Cancelar</button>
+    </div>`;
+  document.body.appendChild(sh);
+  const cerrar=()=>sh.remove();
+  sh.onclick=e=>{ if(e.target===sh) cerrar(); };
+  sh.querySelector('#accCancelar').onclick=cerrar;
+  sh.querySelector('#accBorrar').onclick=async()=>{ cerrar(); await _borrarEvento(id, evt.titulo); };
+  sh.querySelector('#accHecho').onclick=async()=>{ cerrar();
+    await fetch("/api/eventos",{method:"PATCH",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({id,hecho:!evt.hecho})}); cargar(); };
 }
 
-function esc(s){ return String(s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+// navegacion
+$('prev').onclick=()=>{ if(modo==="dia"){ const d=new Date(sel+"T12:00:00"); d.setDate(d.getDate()-1); sel=iso(d); } else { vista.setDate(vista.getDate()-7); } pintar(); };
+$('sig').onclick =()=>{ if(modo==="dia"){ const d=new Date(sel+"T12:00:00"); d.setDate(d.getDate()+1); sel=iso(d); } else { vista.setDate(vista.getDate()+7); } pintar(); };
+$('hoy').onclick =()=>{ vista=new Date(); sel=iso(new Date()); $('fFecha').value=sel; pintar(); };
+$('vSemana').onclick=()=>{ modo="semana"; $('vSemana').classList.add('act'); $('vDia').classList.remove('act'); pintar(); };
+$('vDia').onclick   =()=>{ modo="dia"; sel=sel||iso(new Date()); $('vDia').classList.add('act'); $('vSemana').classList.remove('act'); pintar(); };
 
-let editando = null, tipoEdit = 'evento';
-function abrir(tipo, obj){
-  tipoEdit = tipo; editando = obj || null;
-  $('#dlgTitulo').textContent = (obj? 'Editar ':'Nuevo ')+(tipo==='franja'?'bloque':'tarea');
-  $('#zonaBloque').style.display = tipo==='franja' ? 'block':'none';
-  $('#fTitulo').value = obj? (obj.titulo||''):'';
-  $('#fComentario').value = obj? (obj.comentario||''):'';
-  if(tipo==='franja'){
-    $('#fHora').value = obj? (obj.desde||''):''; $('#fHasta').value = obj? (obj.hasta||''):'';
-    $('#fVd').value = obj? (obj.vigencia_desde||''):''; $('#fVh').value = obj? (obj.vigencia_hasta||''):'';
-    $('#fFecha').value = '';
-    const box = $('#diasBox'); box.innerHTML='';
-    DIAS.forEach((d,i)=>{ const l=document.createElement('label');
-      l.style.cssText='display:flex;gap:4px;align-items:center;font-size:13px;color:var(--texto);margin:0';
-      l.innerHTML = '<input type="checkbox" value="'+i+'" '+(obj&&(obj.dias||[]).includes(i)?'checked':'')+'> '+d;
-      box.appendChild(l); });
-  } else {
-    $('#fFecha').value = obj? (obj.fecha||diaSel):diaSel;
-    $('#fHora').value = obj? (obj.hora||''):''; $('#fHasta').value = obj? (obj.hora_hasta||''):'';
-  }
-  $('#dlg').showModal();
-}
-
-$('#form').addEventListener('submit', async (ev)=>{
-  if(ev.submitter && ev.submitter.value==='cancelar') return;
-  ev.preventDefault();
-  const titulo = $('#fTitulo').value.trim();
-  if(!titulo) return;
-  if(tipoEdit==='franja'){
-    const dias=[...document.querySelectorAll('#diasBox input:checked')].map(i=>Number(i.value));
-    const fr = {id: editando&&editando.id, titulo, dias, desde:$('#fHora').value, hasta:$('#fHasta').value,
-                vigencia_desde:$('#fVd').value, vigencia_hasta:$('#fVh').value,
-                comentario:$('#fComentario').value};
-    await fetch('/api/franjas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({franja:fr})});
-  } else {
-    const e = {id: editando&&editando.id, titulo, fecha:$('#fFecha').value, hora:$('#fHora').value,
-               hora_hasta:$('#fHasta').value, hecho: editando? !!editando.hecho:false,
-               comentario:$('#fComentario').value};
-    await fetch('/api/eventos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({evento:e})});
-    diaSel = e.fecha || diaSel;
-  }
-  $('#dlg').close();
-  await cargar();
-});
-
-$('#nueva').onclick = ()=>abrir('evento', null);
-$('#nuevoBloque').onclick = ()=>abrir('franja', null);
-$('#prev').onclick = ()=>{ mes--; if(mes<0){mes=11;anio--;} cargar(); };
-$('#next').onclick = ()=>{ mes++; if(mes>11){mes=0;anio++;} cargar(); };
-$('#hoy').onclick = ()=>{ const d=new Date(); anio=d.getFullYear(); mes=d.getMonth(); diaSel=iso(d); cargar(); };
-$('#varios').onclick = ()=>{ modoVarios=!modoVarios; elegidos.clear();
-  $('#varios').classList.toggle('primario', modoVarios); actualizarBarra(); pintar(); };
-$('#cancelarSel').onclick = ()=>{ modoVarios=false; elegidos.clear();
-  $('#varios').classList.remove('primario'); actualizarBarra(); pintar(); };
-$('#borrarSel').onclick = async ()=>{
-  const ids=[...elegidos].filter(x=>x.startsWith('e:')).map(x=>x.slice(2));
-  const frs=[...elegidos].filter(x=>x.startsWith('b:')).map(x=>x.slice(2));
-  if(ids.length) await fetch('/api/lote',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({accion:'borrar',ids})});
-  if(frs.length) await fetch('/api/lote_franjas',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({accion:'borrar',ids:frs})});
-  elegidos.clear(); modoVarios=false; $('#varios').classList.remove('primario'); actualizarBarra(); cargar();
-};
-function actualizarBarra(){
-  $('#barra').classList.toggle('visible', modoVarios);
-  $('#selInfo').textContent = elegidos.size+' elegidos';
-}
-
-/* ---- chat con Vera (usa el cerebro y el diario compartido) ---- */
-const chatMsgs = $('#chatMsgs');
-// El TTS lo hace el servidor de VOZ (WORK-2). Si estamos en work-1, se cambia.
-const VOZ = location.hostname.includes('work-1')
-  ? location.origin.replace('work-1', 'work-2')
-  : (location.hostname.includes('work-2') ? location.origin : 'https://work-2-hnpniskyspmekcyb.prod-runtime.all-hands.dev');
-
-function hablar(texto){
-  if(!texto) return;
-  fetch(VOZ + '/decir?texto=' + encodeURIComponent(texto))
-    .then(()=>{
-      const a = document.createElement('audio');
-      a.src = VOZ + '/audio?t=' + Date.now();
-      a.play().catch(()=>{});
-    }).catch(()=>{});
-}
-
-const ChatRecon = window.SpeechRecognition || window.webkitSpeechRecognition;
-let chatRecon = null, chatEscuchando = false, ultimoDichoChat = '';
-
-function arrancarChatOido(){
-  if(!ChatRecon){ alert('Este navegador no tiene dictado.'); return; }
-  if(chatEscuchando){ try{ chatRecon.stop(); }catch(e){} chatEscuchando = false; $('#chatMicro').style.background=''; return; }
-  chatRecon = new ChatRecon();
-  chatRecon.lang = 'es-AR';
-  chatRecon.interimResults = false;
-  chatRecon.onresult = async ev => {
-    const dicho = ev.results[0][0].transcript;
-    let texto = dicho;
-    try{
-      const r = await fetch(VOZ + '/oido?texto=' + encodeURIComponent(dicho));
-      const d = await r.json();
-      if(d.corregido) texto = d.corregido;
-    }catch(e){}
-    ultimoDichoChat = dicho;
-    $('#chatTexto').value = texto;
-    chatEnviar();
-  };
-  chatRecon.onerror = ()=>{};
-  chatRecon.onend = ()=>{ chatEscuchando = false; $('#chatMicro').style.background=''; };
-  try{ chatRecon.start(); chatEscuchando = true; $('#chatMicro').style.background='#ff6b6b'; }catch(e){}
-}
-$('#chatMicro').onclick = arrancarChatOido;
-function cmsg(texto, quien){
-  const d = document.createElement('div');
-  d.className = 'cmsg ' + (quien === 'yo' ? 'yo' : 'vera');
-  d.textContent = texto;
-  chatMsgs.appendChild(d);
-  chatMsgs.scrollTop = chatMsgs.scrollHeight;
-  return d;
-}
-async function chatEnviar(){
-  const t = $('#chatTexto').value.trim();
-  if(!t) return;
-  if(ultimoDichoChat && t !== ultimoDichoChat){
-    fetch(VOZ + '/oido', {method:'POST', headers:{'Content-Type':'application/json'},
-                          body: JSON.stringify({crudo: ultimoDichoChat, corregido: t})}).catch(()=>{});
-    ultimoDichoChat = '';
-  }
-  $('#chatTexto').value = '';
-  cmsg(t, 'yo');
-  const pensando = cmsg('…', 'vera');
+$('agregar').onclick=async()=>{
+  const fecha=$('fFecha').value, hora=$('fHora').value, hasta=$('fHasta').value,
+        titulo=$('fTitulo').value.trim(), nota=$('fNota').value.trim();
+  if(!fecha||!titulo){ log("falta fecha o título"); return; }
   try{
-    const r = await fetch('/api/chat', {method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({texto: t, quien: 'agenda'})});
-    const d = await r.json();
-    pensando.textContent = d.texto || '(sin respuesta)';
-    if(/mapa/i.test(t)){
-      // ventana aparte: el mapa no tiene que tapar la agenda
-      const b = document.createElement('button');
-      b.textContent = '🗺️ Abrir mapa';
-      b.style.cssText = 'margin-top:8px;padding:8px 12px;border-radius:10px;border:0;' +
-                        'background:#cfb755;color:#1a1a1a;font-weight:600';
-      b.onclick = () => abrirMapa(VOZ + '/mapa');
-      pensando.appendChild(document.createElement('br'));
-      pensando.appendChild(b);
-    }
-    hablar(d.texto);
-  }catch(e){ pensando.textContent = 'No pude contestar: ' + e.message; }
-}
-function abrirMapa(url){
-  // SIEMPRE en un panel con iframe: en el WebView de la APK window.open
-  // devuelve una "ventana" que carga la URL en la MISMA vista.
-  url = url || (VOZ + '/mapa');
-  const f = $('#mapaFrame');
-  if(f.getAttribute('src') !== url) f.src = url;
-  $('#mapaBox').classList.add('visible');
-  fetch('/reporte?que=mapa&ok=panel&detalle=' + encodeURIComponent(location.href)).catch(()=>{});
-}
-$('#mapaCerrar').onclick = () => {
-  $('#mapaBox').classList.remove('visible');
-  $('#mapaFrame').src = 'about:blank';
+    const r=await fetch("/api/eventos",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({fecha,hora,hasta,titulo,nota})});
+    if(!r.ok){ log("el servidor dijo: "+r.status); return; }
+    $('fTitulo').value=""; $('fNota').value=""; $('fHora').value=""; $('fHasta').value="";
+    sel=fecha; vista=new Date(fecha+"T12:00:00"); await cargar();
+  }catch(e){ log("no pude agregar: "+e.message); }
 };
 
-$('#chatBtn').onclick = ()=>{ $('#chatPanel').classList.add('visible'); $('#chatTexto').focus(); };
-$('#chatCerrar').onclick = ()=> $('#chatPanel').classList.remove('visible');
-$('#chatEnviar').onclick = chatEnviar;
-$('#chatTexto').addEventListener('keydown', e=>{ if(e.key === 'Enter') chatEnviar(); });
+sel=iso(new Date()); $('fFecha').value=sel;
 
+// ---------------- TABS ----------------
+$('tabCal').onclick=()=>{ $('tabCal').classList.add('act'); $('tabChat').classList.remove('act');
+  $('panelCal').classList.add('act'); $('panelChat').classList.remove('act'); };
+$('tabChat').onclick=()=>{ $('tabChat').classList.add('act'); $('tabCal').classList.remove('act');
+  $('panelChat').classList.add('act'); $('panelCal').classList.remove('act'); $('texto').focus(); };
+
+// ---------------- CHAT ----------------
+let adjuntos=[];          // {nombre, texto}
+// El historial se GUARDA en el navegador: al reabrir la agenda el chat sigue
+// donde lo dejaste (antes se reiniciaba cada vez).
+const CLAVE_CHAT="agenda_chat_v1";
+let historial=[];         // {role, content}
+try{ historial=JSON.parse(localStorage.getItem(CLAVE_CHAT)||"[]")||[]; }catch(e){ historial=[]; }
+function guardarChat(){ try{ localStorage.setItem(CLAVE_CHAT, JSON.stringify(historial.slice(-60))); }catch(e){} }
+
+function burbuja(txt, quien){
+  const d=document.createElement('div');
+  d.className="msg "+quien; d.textContent=txt;
+  $('hilos').appendChild(d); $('hilos').scrollTop=1e6; return d;
+}
+function pintarHistorial(){
+  const h=$('hilos'); if(!h) return;
+  h.innerHTML="";
+  historial.forEach(m=>burbuja(m.content||"", m.role==="user"?"yo":"ia"));
+  h.scrollTop=1e6;
+}
+function pintarAdjuntos(){
+  $('adjuntos').innerHTML="";
+  adjuntos.forEach((a,i)=>{
+    const c=document.createElement('span');
+    c.className="chip"; c.innerHTML="<b>"+esc(a.nombre)+"</b>";
+    const x=document.createElement('button'); x.textContent="×";
+    x.onclick=()=>{ adjuntos.splice(i,1); pintarAdjuntos(); };
+    c.appendChild(x); $('adjuntos').appendChild(c);
+  });
+}
+$('clip').onclick=()=>$('archivo').click();
+$('archivo').onchange=async(e)=>{
+  for(const f of e.target.files){
+    try{ const t=await f.text(); adjuntos.push({nombre:f.name, texto:t.slice(0,20000)}); }
+    catch(err){ log("no pude leer "+f.name); }
+  }
+  e.target.value=""; pintarAdjuntos();
+};
+// Enter: en COMPU envia; en ANDROID hace salto de linea (se envia con el boton).
+// En Android no hay Shift+Enter, asi que el Enter tiene que servir para escribir
+// varias lineas. Se detecta por user-agent (y por touch, por las dudas).
+const ES_MOVIL=/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)
+  || ("ontouchstart" in window && navigator.maxTouchPoints>1);
+$('texto').addEventListener('keydown',e=>{
+  if(e.key!=="Enter") return;
+  if(ES_MOVIL) return;              // Android: Enter = salto de linea
+  if(e.shiftKey) return;            // Compu: Shift+Enter = salto de linea
+  e.preventDefault(); enviarChat(); // Compu: Enter = enviar
+});
+function autoAlto(){ const t=$('texto'); t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,150)+"px"; }
+$('texto').addEventListener('input',autoAlto);
+
+async function enviarChat(){
+  const txt=$('texto').value.trim();
+  if(!txt && !adjuntos.length) return;
+  burbuja(txt || "(archivo adjunto)", "yo");
+  const adj=adjuntos.slice(); adjuntos=[]; pintarAdjuntos();
+  $('texto').value=""; autoAlto(); $('enviar').disabled=true;
+  const esperando=burbuja("…", "pie");
+  try{
+    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({mensaje:txt, adjuntos:adj, historial:historial.slice(-8)})});
+    const d=await r.json();
+    esperando.remove();
+    if(d.error){ burbuja("Uy, "+d.error, "ia"); }
+    else{
+      burbuja(d.respuesta || "(sin respuesta)", "ia");
+      historial.push({role:"user",content:txt},{role:"assistant",content:d.respuesta||""});
+      guardarChat();
+      // Los que Vera YA aplico a la agenda: los muestro como "agendado".
+      if((d.eventos_creados||[]).length){
+        const cr=d.eventos_creados;
+        const ver=cr.slice(0,4).map(e=>(e.fecha+" "+e.hora+" "+e.titulo)).join(" | ");
+        const resto=cr.length>4 ? " ... y "+(cr.length-4)+" mas" : "";
+        burbuja("Listo, agendado: "+ver+resto, "pie");
+        cargar();
+      }
+      // Los que solo sugirio (por si el usuario decide): boton "Agendar".
+      mostrarSugeridos(d.eventos_sugeridos||[]);
+    }
+  }catch(e){ esperando.remove(); burbuja("No pude conectar: "+e.message, "ia"); }
+  $('enviar').disabled=false; $('texto').focus();
+}
+$('enviar').onclick=enviarChat;
+
+function mostrarSugeridos(lista){
+  if(!lista.length) return;
+  const cont=document.createElement('div'); cont.className="sug";
+  lista.forEach(s=>{
+    const f=document.createElement('div'); f.className="fila";
+    f.innerHTML="<b>"+esc(s.fecha)+" "+esc(s.hora)+"</b> "+esc(s.titulo);
+    const b=document.createElement('button'); b.textContent="Agendar";
+    b.onclick=async()=>{
+      b.disabled=true; b.textContent="…";
+      try{
+        const r=await fetch("/api/eventos",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({fecha:s.fecha,hora:s.hora,titulo:s.titulo,nota:"sugerido por Vera"})});
+        if(r.ok){ b.textContent="✓ agendado"; cargar(); }
+        else{ b.textContent="error"; b.disabled=false; }
+      }catch(e){ b.textContent="error"; b.disabled=false; }
+    };
+    f.appendChild(b); cont.appendChild(f);
+  });
+  $('hilos').appendChild(cont); $('hilos').scrollTop=1e6;
+}
+
+// ---------------- DICTADO POR VOZ ----------------
+// El micro dicta al cuadro de texto (Web Speech API). Lo que dictás se AGREGA
+// al texto; vos lo revisás y apretás Enviar. Si el navegador no lo soporta, el
+// boton queda apagado.
+const Dictado = window.SpeechRecognition || window.webkitSpeechRecognition;
+let dictRec=null, dictando=false, dictBase="";
+if(!Dictado){
+  const b=$('dictar'); if(b){ b.disabled=true; b.title="Este navegador no permite dictado"; }
+}else{
+  $('dictar').onclick=()=>{ dictando ? pararDictado() : empezarDictado(); };
+}
+function empezarDictado(){
+  try{
+    dictRec=new Dictado();
+    dictRec.lang="es-AR";
+    dictRec.continuous=true;
+    dictRec.interimResults=true;
+    dictBase=$('texto').value;                 // respeto lo ya escrito
+    dictRec.onstart=()=>{ dictando=true; $('dictar').classList.add("grab"); };
+    dictRec.onresult=(ev)=>{
+      let final="", interino="";
+      for(let i=ev.resultIndex;i<ev.results.length;i++){
+        const r=ev.results[i];
+        if(r.isFinal) final+=r[0].transcript+" ";
+        else interino+=r[0].transcript;
+      }
+      if(final) dictBase+=final;
+      $('texto').value=(dictBase+(interino?interino:"")).trimStart();
+      autoAlto();
+    };
+    dictRec.onerror=(e)=>{ log("dictado error: "+e.error);
+      if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+        pararDictado(); burbuja("Dale permiso al micrófono para dictar.","pie"); } };
+    dictRec.onend=()=>{ dictando=false; $('dictar').classList.remove("grab"); };
+    dictRec.start();
+  }catch(e){ log("no pude dictar: "+e.message); }
+}
+function pararDictado(){
+  dictando=false;
+  const b=$('dictar'); if(b) b.classList.remove("grab");
+  if(dictRec){ try{ dictRec.stop(); }catch(e){} dictRec=null; }
+  $('texto').focus();
+}
+
+if(historial.length){
+  pintarHistorial();          // seguimos la charla anterior
+}else{
+  burbuja("¡Hola! Soy Vera. Contame qué tenés que hacer y te ayudo a ubicarlo. "+
+          "Podés adjuntar un archivo con la lista (📎) o dictarme por voz (🎤).", "ia");
+}
 cargar();
-setInterval(cargar, 60000);
-</script>
-</body>
-</html>
+
+// RELOJ DE BUENOS AIRES (el server corre en UTC; la UI tiene que mostrar LA HORA
+// DEL USUARIO). Se calcula con Intl y la zona de Buenos Aires.
+(function relojBA(){
+  const el=document.getElementById("pReloj"); if(!el) return;
+  const fmt=new Intl.DateTimeFormat("es-AR",{timeZone:"America/Argentina/Buenos_Aires",
+    hour:"2-digit",minute:"2-digit",hour12:false});
+  const tick=()=>{ try{ el.textContent=fmt.format(new Date())+" BA"; }catch(e){} };
+  tick(); setInterval(tick, 20000);
+})();
+
+// AVISO DEL HARNESS: la agenda le pregunta al server de voz si hay trabas del
+// harness (que la encorsetan) y, si hay, AVISA al usuario con la sugerencia.
+(async ()=>{
+  try{
+    const r = await fetch("http://127.0.0.1:12001/avisos_harness",
+      {method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    const d = await r.json();
+    const av = (d.avisos||[]).slice(-3);
+    if(av.length){
+      burbuja("⚠️ El harness de agenda tiene " + (d.total||av.length) +
+        " traba(s) que te pueden encorsetar:", "pie");
+      av.forEach(a=>burbuja("• "+a.consulta+"\n    "+a.traba+"\n    sugiere: "+a.sugerencia, "pie"));
+    }
+  }catch(e){ /* si el server de voz no esta, no molesto */ }
+})();
+</script></body></html>

@@ -1,4 +1,3 @@
-
 #!/bin/bash
 # Baja los archivos del cliente de musica AL CELU (se corre en Termux) y avisa
 # si el servidor no esta: un `curl -sL` con el sandbox dormido guarda una pagina
@@ -35,7 +34,14 @@ echo -n "  servidor: "; curl -s -m 15 -o /dev/null -w "HTTP %{http_code}\n" "$S/
 
 bajar vera_musica.js    vera_musica.js    5000 || exit 1
 bajar ver_resolver.py   ver_resolver.py   500  || exit 1
+bajar ver_audio_url.py  ver_audio_url.py  300  || exit 1
+bajar ver_bajar.py      ver_bajar.py      300  || exit 1
+bajar corregir_temas.py corregir_temas.py 200  || exit 1
+# El script de Termux (el que reproduce con mpv) y su resolutor de ID.
+bajar termux_musica2.sh  termux_musica2.sh  3000 || exit 1
+chmod +x termux_musica2.sh 2>/dev/null
 
 echo
-echo "listo. Ahora:  node vera_musica.js"
+echo "listo. Para que suene en 2do plano:  bash termux_musica2.sh"
+echo "       (necesita: pkg install mpv / pip install yt-dlp)"
 head -20 vera_musica.js | grep -m1 "const VER" || true

@@ -21,8 +21,10 @@ comandos.
 """
 
 import hashlib
+import json
 import os
 import time
+import urllib.request
 
 _CACHE = {}
 _CACHE_MAX = 400
@@ -54,6 +56,22 @@ def _guardar_cache(sistema, consulta, txt):
     _CACHE[_cache_clave(sistema, consulta)] = (txt, time.time())
 
 
+def _conv_clasificador():
+    """La conversacion DEDICADA al clasificador ("" si no hay).
+
+    Se guarda en `memoria/agente_conv.json` bajo la clave `clasificador`. Si no
+    existe, se usa la principal (peor, pero funciona).
+    """
+    try:
+        import json as _j
+        ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "memoria", "agente_conv.json")
+        with open(ruta, encoding="utf-8") as f:
+            return (json.load(f).get("clasificador") or "").strip()
+    except (OSError, ValueError):
+        return ""
+
+
 def preguntar(sistema, consulta, max_tokens=200):
     """Le pregunta al AGENTE y devuelve su respuesta ("" si no pudo).
 
@@ -69,18 +87,60 @@ def preguntar(sistema, consulta, max_tokens=200):
         return cacheado
     try:
         import agente_general as _ag
+        k = _ag._key()
+        if not k:
+            return ""
+        # CONVERSACION DEDICADA (segunda, solo para clasificar). Asi no compite
+        # con la que resuelve pedidos: antes, usar la misma saturaba la cola y
+        # salian "turno interrumpido (se colgo)" en cadena.
+        conv = _conv_clasificador()
+        ev = ("%s/api/conversations/%s/events"
+              % (_ag.BASE, conv or _ag.CONV))
         cuerpo_txt = (
             "[PEDIDO INTERNO: contesta SOLO lo que se pide, en una linea, sin "
             "usar herramientas ni explicar]\n\n"
             + (sistema + "\n\n" if sistema else "")
             + "ENTRADA: " + consulta
         )
-        # Va a la conversacion del CLASIFICADOR (respuestas de una linea).
-        t = _ag.pedir(cuerpo_txt, espera=60, clasificador=True)
-        if t:
-            t = t[:max(80, int(max_tokens) * 4)]
-            _guardar_cache(sistema, consulta, t)
-        return t
+        cuerpo = json.dumps({
+            "role": "user",
+            "content": [{"type": "text", "text": cuerpo_txt}],
+            "run": True,
+        }).encode()
+        marca = time.strftime("%Y-%m-%dT%H:%M:%S")
+        rq = urllib.request.Request(ev, data=cuerpo, method="POST",
+                                    headers={"X-Session-API-Key": k,
+                                             "Content-Type": "application/json"})
+        # El POST con run:true responde cuando termina el turno.
+        try:
+            urllib.request.urlopen(rq, timeout=45).read()
+        except Exception:  # noqa: BLE001
+            pass
+        # Se busca su respuesta por timestamp.
+        url = ev + "/search?limit=6&sort_order=TIMESTAMP_DESC"
+        for _ in range(20):
+            time.sleep(1)
+            try:
+                r = urllib.request.Request(url, headers={"X-Session-API-Key": k})
+                with urllib.request.urlopen(r, timeout=15) as resp:
+                    d = json.loads(resp.read().decode("utf-8", "replace") or "{}")
+            except Exception:  # noqa: BLE001
+                continue
+            for e in d.get("items", []):
+                if e.get("kind") != "MessageEvent":
+                    continue
+                if e.get("source") != "agent":
+                    continue
+                if str(e.get("timestamp") or "") < marca:
+                    continue
+                c = (e.get("llm_message") or {}).get("content") or []
+                t = " ".join(str(x.get("text") or "") for x in c
+                             if isinstance(x, dict)).strip()
+                if t:
+                    t = t[:max(80, int(max_tokens) * 4)]
+                    _guardar_cache(sistema, consulta, t)
+                    return t
+        return ""
     except Exception as exc:  # noqa: BLE001
         print("  [agente_llm] %r" % (exc,))
         return ""

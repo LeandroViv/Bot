@@ -1,4 +1,3 @@
-
 // BATERIA DE 1000 SITUACIONES HIPOTETICAS para el arranque de musica en RiPlay.
 // Cada caso es {nombre, comando, modo, salida_am, dumpsys, archivos, espera}.
 // El runner simula Termux+Android y corre la LOGICA REAL del script.

@@ -1,4 +1,3 @@
-
 #!/bin/bash
 # JCODE (https://github.com/1jehuang/jcode) — agente de codigo en Rust, para
 # "vibecoding" (le pedis en criollo y escribe/edita el codigo).
@@ -19,6 +18,18 @@ export PATH="$HOME/.local/bin:$PATH"
 export JCODE_NO_TELEMETRY=1
 [ -f /workspace/.env.voz ] && set -a && . /workspace/.env.voz && set +a
 
+# MODELO/PROVEEDOR: por defecto NVIDIA NIM (gratis, ya anda). Para OpenRouter hay
+# que pasar SIEMPRE un modelo ':free' -> si no, jcode usa claude-opus (PAGO) y da
+# 402 aunque tengas saldo 0. Ej: JCODE_PROV=openrouter
+#     JCODE_MODEL=nvidia/nemotron-3.5-super-vl:free
 MODELO="${JCODE_MODEL:-nvidia/nemotron-3.5-bolt-e4b}"
 PROV="${JCODE_PROV:-nvidia-nim}"
-exec jcode -p "$PROV" --model "$MODEL" "$@"
+# TRAMPA: con OpenRouter, si el modelo NO termina en ':free', es PAGO -> 402.
+if [ "$PROV" = "openrouter" ]; then
+  case "$MODELO" in
+    *:free) ;;
+    *) MODELO="${JCODE_OR_FREE:-nvidia/nemotron-3.5-super-vl:free}"
+       echo "(openrouter: uso el modelo GRATIS $MODELO; para otro, pasá --model X:free)" >&2 ;;
+  esac
+fi
+exec jcode -p "$PROV" --model "$MODELO" "$@"

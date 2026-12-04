@@ -31,6 +31,13 @@ _CORRECCIONES = (
     "no entendiste", "flojo", "eso no", "no te pedi", "no te pedí", "corregi",
     "corregí", "no dije", "me confundiste", "otra vez", "de nuevo mal",
     "no funciona", "no anda", "esta roto", "está roto",
+    # "me estas entendiendo mal": es una CORRECCION de que entendio cualquier cosa.
+    "entendiendo mal", "entendés mal", "entendes mal", "entiendes mal",
+    "me entendiste mal", "no me entendiste", "no me estas entendiendo",
+    "no me estás entendiendo", "no es lo que dije", "no es lo que pedi",
+    "no es lo que pedí", "nada que ver", "estas mezclando", "estás mezclando",
+    "no tiene nada que ver", "que decis", "qué decís", "no te pedi eso",
+    "no te pedí eso", "no quise decir", "malinterpretaste", "no es eso che",
 )
 
 
@@ -136,6 +143,27 @@ def registrar(canal, pedido, respuesta):
                     f"- En '{canal}', cuando pidio: \"{c.get('pedido','')[:120]}\" "
                     f"conteste: \"{c.get('respuesta','')[:120]}\" y me corrigio: "
                     f"\"{pedido[:120]}\". Proxima vez, tener en cuenta eso.")
+                # POPPER: la correccion es un EJEMPLO que refuta una REGLA,
+                # pero NO cuenta sola: un CONSENSO DE GOLDFISH la tiene que
+                # ACEPTAR (debaten y deciden). Si acepta, se REFORMULA la regla
+                # que contradice o se CONJETURA una nueva; si no, no se toca nada.
+                # Va en un HILO DE FONDO: el panel debate (varios LLM) y NO puede
+                # demorar la respuesta del turno en curso.
+                _ctx = (f"pedido: {c.get('pedido','')[:200]}"
+                        f" | respuesta: {c.get('respuesta','')[:200]}")
+
+                def _popper_en_fondo():
+                    try:
+                        import popper as _pop
+                        _pop.desde_correccion(canal, pedido, contexto=_ctx)
+                    except Exception:  # noqa: BLE001
+                        pass
+
+                try:
+                    import threading as _th
+                    _th.Thread(target=_popper_en_fondo, daemon=True).start()
+                except Exception:  # noqa: BLE001
+                    pass
                 break
     lista.append({"t": time.time(), "canal": canal,
                   "pedido": (pedido or "")[:500],

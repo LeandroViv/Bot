@@ -1,4 +1,3 @@
-
 """GOLDFISH QUE VIGILAN LA AGENDA: revisan si un evento tiene SENTIDO antes de
 que se guarde. Si el horario es ridiculo (madrugada, choca con el laburo, dura
 un segundo, es un dia imposible...), el panel lo critica y AVISA.
@@ -158,47 +157,114 @@ def _contexto(evento):
 
 
 def revisar(evento, con_panel=True):
-    """Revisa si el evento tiene sentido. Devuelve {"ok", "motivo", "criticas"}.
+    """Revisa si el evento es ABSURDO (bloquea) o solo CONFLICTIVO (avisa).
 
-    Primero una CHEQUEADA barata (horario imposible, madrugada, duracion 0). Si
-    eso no salta, y `con_panel`, el panel de Goldfish mira con contexto.
+    Dos niveles, a proposito:
+      - "ok": False  -> ABSURDO (madrugada, hora ilegible, duracion imposible).
+        NO se guarda.
+      - "avisos": [...] -> CONFLICTO razonable (encima del laburo, encima de
+        otro evento). SE GUARDA IGUAL, pero se avisa. Antes el panel rechazaba
+        cualquier cosa y frenaba horarios que estaban bien.
     """
     if not isinstance(evento, dict):
-        return {"ok": False, "motivo": "evento invalido", "criticas": []}
+        return {"ok": False, "motivo": "evento invalido", "criticas": [], "avisos": []}
     h = evento.get("hora") or ""
     m = _min(h)
     if h and m is None:
-        return {"ok": False, "motivo": f"hora '{h}' no se entiende", "criticas": []}
+        return {"ok": False, "motivo": f"la hora '{h}' no se entiende",
+                "criticas": [], "avisos": []}
     if m is not None and MADRUGADA_DESDE <= m // 60 < MADRUGADA_HASTA:
         return {"ok": False,
                 "motivo": f"las {h} son de madrugada, eso no es un horario humano",
-                "criticas": [f"Un evento a las {h} es de madrugada."]}
+                "criticas": [f"Un evento a las {h} es de madrugada."], "avisos": []}
     if not con_panel:
-        return {"ok": True, "motivo": "", "criticas": []}
-    # PANEL: los goldfish miran con contexto (franjas, lo agendado).
+        return {"ok": True, "motivo": "", "criticas": [], "avisos": []}
+    ctx = _contexto(evento)
+    # VIBECODING (jcode): escribe y CORRE un test que verifica el evento contra
+    # las reglas DURAS (fecha no pasada, hora valida, franjas, duplicados). El
+    # veredicto del CODIGO manda: si dice "NO", se bloquea con ESE motivo.
+    _jc = _verificar_jcode(evento, ctx)
+    if _jc and not _jc.get("valido"):
+        _mot = str(_jc.get("motivo") or "")
+        # Un CHOQUE con franja/evento NO es "absurdo": se GUARDA y se AVISA (el
+        # usuario decide). Antes jcode bloqueaba por "pisa Laburo" -> rechazaba
+        # horarios validos (bug reportado). Solo bloqueo lo IMPOSIBLE.
+        _es_choque = any(x in _mot.lower() for x in
+                         ("pisa", "choca", "conflicto", "se superpone", "solapa"))
+        if not _es_choque:
+            return {"ok": False,
+                    "motivo": _mot or "el test de agenda lo rechazo",
+                    "criticas": [f"[jcode] {(_jc.get('salida') or '')[:200]}"],
+                    "avisos": [], "metodo": _jc.get("metodo")}
+        # Es un choque: lo trato como AVISO y sigo (se guarda igual).
+        return {"ok": True, "motivo": "", "criticas": [],
+                "avisos": [f"[Agenda] {_mot[:200]}"], "metodo": _jc.get("metodo")}
+    # AVISOS del codigo (choques con franjas): se ACUMULAN para devolverlos abajo.
+    _avisos_cod = list((_jc or {}).get("avisos") or [])
+    # PANEL: solo decide si es ABSURDO. Los conflictos NO bloquean, se avisan.
     try:
         import sys as _s
         _s.path.insert(0, "/workspace/tgbot")
         import egm as _eg
     except Exception as exc:  # noqa: BLE001
-        return {"ok": True, "motivo": f"sin panel ({exc!r})", "criticas": []}
-    ctx = _contexto(evento)
+        return {"ok": True, "motivo": f"sin panel ({exc!r})",
+                "criticas": [], "avisos": []}
     try:
-        panel = _eg._generar_goldfish("un EVENTO de agenda a validar", ctx)
         r = _eg._llm(
             "Sos un Goldfish que revisa la AGENDA de Leandro. Te doy un EVENTO y "
-            "el contexto (franjas fijas como el laburo, lo ya agendado). Decidi "
-            "si el horario tiene SENTIDO o es ridiculo (madrugada, encima del "
-            "laburo, a las 3 AM, duracion absurda). Responde SOLO 'OK' si tiene "
-            "sentido, o 'NO: <motivo en una linea>' si es ridiculo.",
+            "el contexto. Decidi si el horario es ABSURDO o IMPOSIBLE (3 de la "
+            "madrugada, una duracion imposible, una fecha/hora que no existe) "
+            "-> responde 'NO: <motivo>'.\n"
+            "Si el horario es RAZONABLE aunque CHOQUE con el laburo u otro evento "
+            "(eso es solo un conflicto, no un absurdo) -> responde 'OK'.\n"
+            "Ante la duda, responde OK. Responde SOLO 'OK' o 'NO: <motivo>'.",
             ctx, max_tokens=150)
         if r and r.strip().upper().startswith("NO"):
             motivo = r.split(":", 1)[1].strip() if ":" in r else r.strip()
-            return {"ok": False, "motivo": motivo[:200],
-                    "criticas": [f"[Agenda] {motivo[:200]}"]}
+            # La opinion del panel es un AVISO, NO un bloqueo: bloquear solo lo
+            # determinista (madrugada/hora ilegible). Asi no frena horarios que
+            # estan bien (antes rechazaba "reunion 11:00" por choque con el laburo).
+            return {"ok": True, "motivo": "", "criticas": [],
+                    "avisos": _avisos_cod + [f"[Agenda] {motivo[:200]}"]}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": True, "motivo": f"panel fallo ({exc!r})", "criticas": []}
-    return {"ok": True, "motivo": "", "criticas": []}
+        return {"ok": True, "motivo": f"panel fallo ({exc!r})",
+                "criticas": [], "avisos": _avisos_cod}
+    return {"ok": True, "motivo": "", "criticas": [], "avisos": _avisos_cod}
+
+
+def conflictos(evento):
+    """AVISOS (no bloquean): choques con franjas fijas o con otros eventos."""
+    avisos = []
+    h = evento.get("hora") or ""
+    m = _min(h)
+    if m is None:
+        return avisos
+    fecha = evento.get("fecha", "")
+    try:
+        import datetime as _dt
+        dia = _dt.datetime.strptime(fecha, "%Y-%m-%d").isoweekday()
+    except ValueError:
+        dia = None
+    for fr in _leer(FRANJAS, []):
+        if dia and dia not in (fr.get("dias") or []):
+            continue
+        a, b = _min(fr.get("desde")), _min(fr.get("hasta"))
+        if a is None or b is None:
+            continue
+        if a <= m < b:
+            avisos.append(f"choca con {fr.get('nombre')} ({fr.get('desde')}-"
+                          f"{fr.get('hasta')})")
+    for e in _leer(EVENTOS, []):
+        if e.get("fecha") != fecha:
+            continue
+        a, b = _min(e.get("hora")), _min(e.get("hasta")) or None
+        if a is None:
+            continue
+        if b is None:
+            b = a + 60
+        if a <= m < b and (e.get("titulo") or "") != (evento.get("titulo") or ""):
+            avisos.append(f"choca con \"{e.get('titulo')}\" ({e.get('hora')})")
+    return avisos[:4]
 
 
 def criticar(evento):

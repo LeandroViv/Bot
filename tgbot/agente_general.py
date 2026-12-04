@@ -1,185 +1,479 @@
-"""El AGENTE de Vera: la conversacion de OpenHands que ejecuta los comandos.
+"""El AGENTE GENERAL de Vera: la IA PRINCIPAL, para CUALQUIER pedido.
 
-POR QUE EL AGENTE Y NO EL MODELO DIRECTO: `openhands/deepseek-v4.1-flash` lo
-sirve `llm-proxy.app.all-hands.dev`, que rechaza la clave gestionada para uso
-directo (403 "not available for this API key"). El unico camino al DeepSeek
-free es pedirselo a una conversacion del agent-server, que si tiene acceso.
+MISMO MECANISMO que la agenda (que anda bien): se le manda el pedido a un
+agente con conversacion propia + los COMANDOS EXACTOS, el agente los corre y
+contesta. La diferencia es que este no es de agenda: resuelve cualquier cosa
+(musica, viajes, mapas, hoteles, universidad, memoria, codigo...).
 
-Este modulo expone lo minimo que necesitan los demas:
-  _key()      -> session_api_key del sandbox (cambia en cada reciclado)
-  _ev()       -> URL de eventos de la conversacion del agente
-  pedir()     -> manda un texto y devuelve la respuesta del agente
-  resolver()  -> igual que pedir, para encargos con comandos
+POR QUE EXISTE (pedido de Leandro): ponerse como la IA principal en lo que sea,
+igual mecanismo que con agenda. La agenda resolvia bien porque el agente
+EJECUTA; el cerebro general a veces contestaba de memoria (llego a inventar
+definiciones de diccionario de hotel). Con este agente, lo que se decide se
+EJECUTA.
 
-La conversacion vive en `agente_conv`: si se acerca al tope de contexto, se
-rota sola a una nueva dentro del MISMO sandbox.
+POR QUE LOS COMANDOS EXACTOS: con instrucciones generales (corre los comandos
+que necesites) el agente contesta que no tiene permiso y no lo intenta. Con el
+curl concreto, EJECUTA. Verificado en la agenda.
 """
+
+
 import json
 import os
 import time
 import urllib.error
 import urllib.request
 
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEYFILE = os.path.join(RAIZ, "agenda", "agente.key")
-API = "https://app.all-hands.dev/api/v1"
-_MARCA = "%Y-%m-%dT%H:%M:%S"
+CONV = os.environ.get(
+    "AGENTE_GENERAL_CONV",
+    os.environ.get("AGENTE_CONV", "8f2acca2ab424db1b2a1ba7ddb3a06dc"))
+_RID = os.environ.get("RUNTIME_ID", "").strip()
+_RID_DEF = "cggskukbpfpfmajs"
+BASE = os.environ.get(
+    "AGENTE_BASE",
+    ("https://%s.prod-runtime.all-hands.dev" % (_RID or _RID_DEF)))
+# La conversacion ACTIVA puede cambiar (rotacion por contexto lleno). El id se
+# resuelve en cada pedido, no al importar: si no, seguiria pegandole a la vieja.
+# `_ev()` es lo que usan todos los turnos; AGENTE_EV queda solo por compatibilidad.
+AGENTE_EV = f"{BASE}/api/conversations/{CONV}/events"
 
 
-def _token_api():
-    return os.environ.get("OPENHANDS_API_KEY", "").strip()
+def _conv():
+    """La conversacion que hay que usar AHORA (rota sola si esta llena)."""
+    try:
+        import agente_conv as _ac
+        return _ac.rotar_si_hace_falta()
+    except Exception as _e:  # noqa: BLE001
+        print("  [conv] %r" % (_e,))
+        return CONV
 
 
-def _clave(forzar=False):
-    """session_api_key del sandbox, fresca (se guarda en agenda/agente.key).
+def _ev():
+    return "%s/api/conversations/%s/events" % (BASE, _conv())
+_RID = os.environ.get("RUNTIME_ID", "").strip()
+VOZ_PUB = os.environ.get(
+    "VOZ_PUB",
+    ("https://work-2-%s.prod-runtime.all-hands.dev" % _RID) if _RID
+    else "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
+AGENDA_PUB = os.environ.get(
+    "AGENDA_PUB",
+    ("https://work-1-%s.prod-runtime.all-hands.dev" % _RID) if _RID
+    else "https://work-1-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
 
-    `forzar=True` ignora la cache: la key CAMBIA en cada reciclado del sandbox
-    y la vieja da 401 (eso dejaba el cerebro mudo).
-    """
-    if not forzar:
+
+def _key():
+    """La session key del agent-server que atiende (va en agente.key, 600)."""
+    for ruta in ("/workspace/agenda/agente.key",
+                 os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "agente.key")):
         try:
-            with open(KEYFILE, encoding="utf-8") as fh:
-                k = fh.read().strip()
+            k = open(ruta, encoding="utf-8").read().strip()
             if k:
                 return k
         except OSError:
-            pass
-    tok = _token_api()
-    if not tok:
-        return ""
+            continue
+    return os.environ.get("AGENTE_KEY", "").strip()
+
+
+def _esperar_libre(k, tope=80, url=None):
+    """Espera a que el agente no este corriendo otro turno.
+
+    Si esta ocupado, el mensaje se ENCOLA y el turno arranca SIN herramientas
+    -> contesta "no puedo correr comandos". Mejor esperar.
+    """
+    url = (url or _ev()).rsplit("/events", 1)[0]
+    for _ in range(tope // 2):
+        try:
+            r = urllib.request.Request(url, headers={"X-Session-API-Key": k})
+            with urllib.request.urlopen(r, timeout=15) as resp:
+                d = json.loads(resp.read().decode("utf-8", "replace") or "{}")
+            _est = str(d.get("execution_status") or "")
+            if _est == "paused":
+                # ANTI-COLGUE: mi interrupt dejo el turno en paused y un agente
+                # PAUSED **escribe el mensaje pero NO ejecuta el turno**
+                # ("se escribe en el chat pero sin pensar", fallo real).
+                # ORDEN CORRECTO (verificado):
+                #   1) POST /run  -> despierta
+                #   2) esperar a que pase a running
+                #   3) RECIEN AHI se manda el pedido
+                # Por eso aca NO se hace `return`: se despierta y se sigue.
+                try:
+                    _ru = url + "/run"
+                    _rq = urllib.request.Request(
+                        _ru, data=b"{}", method="POST",
+                        headers={"X-Session-API-Key": k,
+                                 "Content-Type": "application/json"})
+                    urllib.request.urlopen(_rq, timeout=15).read()
+                    print("  [agente] estaba paused -> /run enviado")
+                    # esperar a que arranque (hasta 15 s)
+                    for _w in range(8):
+                        time.sleep(2)
+                        _rq2 = urllib.request.Request(
+                            url, headers={"X-Session-API-Key": k})
+                        with urllib.request.urlopen(_rq2, timeout=10) as _r2:
+                            _d2 = json.loads(_r2.read().decode("utf-8", "replace") or "{}")
+                        if str(_d2.get("execution_status")) == "running":
+                            print("  [agente] despierto, mando el pedido")
+                            return
+                    print("  [agente] no paso a running; mando igual")
+                except Exception as _er:  # noqa: BLE001
+                    print("  [agente] no pude reanudar: %r" % (_er,))
+                return
+            if _est not in ("running", "working", "starting"):
+                return
+        except Exception:  # noqa: BLE001
+            return
+        time.sleep(2)
+
+
+def _paso_de_evento(e):
+    """Traduce un evento del agente a una linea corta de "que esta haciendo".
+
+    Es lo mismo que hace el agente grande en el chat: mostrar el comando y el
+    resultado mientras trabaja. Devuelve "" si el evento no aporta nada.
+    """
     try:
-        r = urllib.request.Request("%s/sandboxes/search?limit=20" % API,
-                                   headers={"Authorization": "Bearer " + tok})
-        with urllib.request.urlopen(r, timeout=30) as resp:
-            items = json.loads(resp.read().decode("utf-8", "replace")).get("items", [])
-        vivo = next((x for x in items if x.get("status") == "RUNNING"), None)
-        if not vivo:
-            return ""
-        clave = (vivo.get("session_api_key") or "").strip()
-        if clave:
-            os.makedirs(os.path.dirname(KEYFILE), exist_ok=True)
-            with open(KEYFILE, "w", encoding="utf-8") as fh:
-                fh.write(clave)
-            os.chmod(KEYFILE, 0o600)
-        return clave
-    except Exception:  # noqa: BLE001
-        return ""
-
-
-_key = _clave  # alias historico: agente_llm llama _ag._key()
-
-
-def _base():
-    """URL del agent-server (port 60000 del sandbox)."""
-    fijo = os.environ.get("AGENT_SERVER_URL", "").strip()
-    if fijo:
-        return fijo.rstrip("/")
-    tok = _token_api()
-    if not tok:
-        return ""
-    try:
-        r = urllib.request.Request("%s/sandboxes/search?limit=20" % API,
-                                   headers={"Authorization": "Bearer " + tok})
-        with urllib.request.urlopen(r, timeout=30) as resp:
-            items = json.loads(resp.read().decode("utf-8", "replace")).get("items", [])
-        vivo = next((x for x in items if x.get("status") == "RUNNING"), None)
-        for u in (vivo or {}).get("exposed_urls") or []:
-            if u.get("name") == "AGENT_SERVER":
-                return u["url"].rstrip("/")
+        k = e.get("kind")
+        if k == "ActionEvent":
+            a = e.get("action") or {}
+            cmd = str(a.get("command") or "").strip()
+            if not cmd:
+                return ""
+            cmd = " ".join(cmd.split())[:150]
+            return "> " + cmd
+        if k == "ObservationEvent":
+            obs = e.get("observation") or {}
+            txt = ""
+            for c in obs.get("content") or []:
+                if isinstance(c, dict):
+                    txt += str(c.get("text") or "")
+            txt = " ".join(txt.split())
+            if not txt:
+                return ""
+            return "  " + txt[:180]
     except Exception:  # noqa: BLE001
         pass
     return ""
 
 
-def _conv(clasificador=False):
-    """La conversacion a usar (rota sola si se lleno)."""
+def publicar(texto, respuesta=None, canal=None):
+    """PUBLICA el turno en el chat de OpenHands, conteste quien conteste.
+
+    PEDIDO DE LEANDRO (28/11): *"Y que los chats vayan a agente openhands
+    carajo"* / *"todo que vaya por el agente, saludos, musica, universidad, lo
+    que sea"*.
+
+    ANTES: el pedido solo se publicaba cuando la respuesta la daba ESTE modulo
+    (`resolver` -> `mandar`). Si contestaba la universidad, la musica o el camino
+    rapido, en el chat de OpenHands no aparecia NADA.
+
+    TRAMPA MEDIDA: el agent-server **solo acepta mensajes de `user`** para
+    publicar ("Only user messages are allowed to be sent to the agent"):
+    - rol `agent` -> 422 Unprocessable Entity
+    - rol `assistant` -> 500 con ese mensaje
+    Por eso el turno va en UN SOLO mensaje de `user` con la pregunta Y lo que
+    contesto Vera. Asi el chat cuenta la historia completa sin disparar un turno
+    del agente (run:false) ni romper.
+
+    Devuelve True si publico.
+    """
+    k = _key()
+    if not k:
+        return False
     try:
-        import agente_conv
-        if clasificador:
-            return agente_conv.clasificador()
-        return agente_conv.rotar_si_hace_falta()
-    except Exception:  # noqa: BLE001
+        _quien = ("Vera (%s)" % canal) if canal else "Vera"
+        _cuerpo_txt = "[%s] %s" % (_quien, (texto or "").strip())
+        if respuesta:
+            _cuerpo_txt += "\n\n  -> Vera contesto: " + (respuesta or "").strip()
+        cuerpo = json.dumps({
+            "role": "user",
+            "content": [{"type": "text", "text": _cuerpo_txt}],
+            # run:false -> solo publica; NO dispara un turno del agente con
+            # herramientas (eso encolaria trabajo y trabaria el pedido real).
+            "run": False,
+        }).encode()
+        rq = urllib.request.Request(
+            _ev(), data=cuerpo, method="POST",
+            headers={"X-Session-API-Key": k,
+                     "Content-Type": "application/json"})
+        urllib.request.urlopen(rq, timeout=25).read()
+        print("  [publicar] turno publicado en el chat del agente")
+        return True
+    except Exception as _exc:  # noqa: BLE001
+        print("  [publicar] fallo: %r" % (_exc,))
+        return False
+
+
+def mandar(texto, espera=200, progreso=None, vigilar=True):
+    """Manda el pedido al agente y devuelve SU respuesta ("" si no hubo)."""
+    k = _key()
+    if not k:
         return ""
-
-
-def _ev(clasificador=False, conv=""):
-    """URL de eventos de la conversacion."""
-    base = _base()
-    conv = conv or _conv(clasificador)
-    if not (base and conv):
-        return ""
-    return "%s/api/conversations/%s/events" % (base, conv)
-
-
-def _texto(evento):
-    c = (evento.get("llm_message") or {}).get("content") or []
-    return " ".join(str(x.get("text") or "") for x in c
-                    if isinstance(x, dict)).strip()
-
-
-def pedir(texto, espera=60, clasificador=False, conv=""):
-    """Manda `texto` al agente y devuelve lo que contesta ("" si no pudo)."""
-    texto = (texto or "").strip()
-    if not texto:
-        return ""
-    clave = _clave()
-    ev = _ev(clasificador, conv)
-    if not (clave and ev):
-        return ""
-    marca = time.strftime(_MARCA)
+    # La conversacion se resuelve UNA vez por pedido (y rota si esta llena):
+    # todos los POST/GET de este turno tienen que pegarle a la MISMA.
+    _evt = _ev()
+    _esperar_libre(k, url=_evt)
+    import datetime as _dt
+    marca = _dt.datetime.utcnow().isoformat()
     cuerpo = json.dumps({"role": "user",
                          "content": [{"type": "text", "text": texto}],
                          "run": True}).encode()
-    def _mandar(k):
-        return urllib.request.urlopen(urllib.request.Request(
-            ev, data=cuerpo, method="POST",
-            headers={"X-Session-API-Key": k,
-                     "Content-Type": "application/json"}), timeout=espera).read()
+    req = urllib.request.Request(_evt, data=cuerpo, method="POST",
+                                 headers={"X-Session-API-Key": k,
+                                          "Content-Type": "application/json"})
+    # El POST con run=true NO responde hasta terminar el turno: hilo aparte.
+    import threading as _th
+
+    def _postear():
+        try:
+            urllib.request.urlopen(req, timeout=espera + 60).read()
+        except Exception:  # noqa: BLE001
+            pass
 
     try:
-        _mandar(clave)
-    except urllib.error.HTTPError as exc:
-        if exc.code in (401, 403):
-            # la session key roto: se pide de nuevo y se reintenta una vez
-            clave = _clave(forzar=True)
-            try:
-                _mandar(clave)
-            except Exception as exc2:  # noqa: BLE001
-                print("  [agente] POST fallo: %r" % (exc2,))
-        else:
-            print("  [agente] POST fallo: %r" % (exc,))
-    except Exception as exc:  # noqa: BLE001
-        print("  [agente] POST fallo: %r" % (exc,))
-    url = ev + "/search?limit=8&sort_order=TIMESTAMP_DESC"
-    limite = time.time() + espera
-    while time.time() < limite:
-        time.sleep(1)
+        _th.Thread(target=_postear, daemon=True).start()
+    except Exception:  # noqa: BLE001
+        return ""
+
+    # ANTI-COLGUE: si el agente se queda "running" mas alla de la espera, se
+    # INTERRUMPE (POST /interrupt, verificado: deja el turno en paused). Antes
+    # se quedaba explorando el repo y bloqueaba TODOS los pedidos siguientes.
+    import threading as _th2
+
+    def _vigilar():
+        # OJO: en el camino "fuego y olvido" (vigilar=False) NUNCA se interrumpe.
+        # Ese hilo solo existe para que el usuario VEA su pedido en el chat; si
+        # lo interrumpimos, el agente queda en `paused` y el turno siguiente NO
+        # arranca ("se escribe en el chat pero sin pensar"). Fallo real.
+        if not vigilar:
+            return
+        # Margen: si el pedido espera N, se corta recien a N + 30 s. Antes
+        # cortaba EXACTO a N y mataba turnos que estaban por contestar.
+        # MARGEN GENEROSO (medido 28/11): el agente tarda ~25-45 s en resolver
+        # con herramientas y el anti-colgue lo cortaba JUSTO cuando estaba por
+        # contestar -> "turno interrumpido (se colgo)" y respuesta vacia. Se le
+        # da el doble de la espera pedida, con un piso de 90 s.
+        _limite = max(90, espera * 2)
+        _t0 = time.time()
+        while time.time() - _t0 < _limite:
+            time.sleep(3)
+        # Solo interrumpir si REALMENTE sigue corriendo.
         try:
-            r = urllib.request.Request(url, headers={"X-Session-API-Key": clave})
-            with urllib.request.urlopen(r, timeout=15) as resp:
-                items = json.loads(resp.read().decode("utf-8", "replace")).get("items", [])
+            _rr = urllib.request.Request(_evt.rsplit("/events", 1)[0],
+                                         headers={"X-Session-API-Key": k})
+            with urllib.request.urlopen(_rr, timeout=10) as _rs:
+                _dd = json.loads(_rs.read().decode("utf-8", "replace") or "{}")
+            if str(_dd.get("execution_status")) not in ("running", "working"):
+                return
+        except Exception:  # noqa: BLE001
+            return
+        try:
+            _u = _evt.rsplit("/events", 1)[0] + "/interrupt"
+            _rq = urllib.request.Request(_u, data=b"{}", method="POST",
+                                         headers={"X-Session-API-Key": k,
+                                                  "Content-Type": "application/json"})
+            urllib.request.urlopen(_rq, timeout=15).read()
+            print("  [agente] turno interrumpido (se colgo)")
+        except Exception:  # noqa: BLE001
+            pass
+
+    try:
+        _th2.Thread(target=_vigilar, daemon=True).start()
+    except Exception:  # noqa: BLE001
+        pass
+
+    url = _evt + "/search?limit=6&sort_order=TIMESTAMP_DESC"
+    fin = time.time() + espera
+    while time.time() < fin:
+        time.sleep(1.5)
+        try:
+            r = urllib.request.Request(url, headers={"X-Session-API-Key": k})
+            with urllib.request.urlopen(r, timeout=20) as resp:
+                d = json.loads(resp.read().decode("utf-8", "replace") or "{}")
+            for e in d.get("items", []):
+                # PROGRESO: mostrar lo que va haciendo (comandos y salidas),
+                # igual que en el chat grande. Se emite en ORDEN INVERSO porque
+                # los eventos vienen del mas nuevo al mas viejo.
+                if progreso:
+                    _p = _paso_de_evento(e)
+                    if _p:
+                        try:
+                            progreso(_p)
+                        except Exception:  # noqa: BLE001
+                            pass
+                if e.get("source") != "agent":
+                    continue
+                # SOLO lo POSTERIOR al envio (si no, devuelve la respuesta
+                # vieja del historial y contesta cualquier cosa).
+                if str(e.get("timestamp") or "") < marca:
+                    continue
+                if e.get("kind") == "MessageEvent":
+                    c = (e.get("llm_message") or {}).get("content") or []
+                    t = " ".join(str(x.get("text") or "") for x in c
+                                 if isinstance(x, dict)).strip()
+                    if t:
+                        return t
         except Exception:  # noqa: BLE001
             continue
-        for e in items:
-            if e.get("kind") != "MessageEvent" or e.get("source") != "agent":
-                continue
-            if str(e.get("timestamp") or "") < marca:
-                continue
-            t = _texto(e)
-            if t:
-                return t
     return ""
 
 
-def resolver(encargo, espera=180):
-    """Encargo con comandos: el agente ejecuta y contesta con el resultado."""
-    return pedir(encargo, espera=espera)
+def _encargo(mensaje, canal=None, corto=False):
+    """El texto que se le manda al agente: UN comando concreto + el pedido.
+
+    POR QUE ASI (fallo real medido): antes le pasaba SEIS bloques de comandos
+    (mapas, web, universidad, agenda, musica, memoria). El agente se ponia a
+    EXPLORAR el repo y la agenda (grep, cat, plan_lectura...) y se colgaba
+    minutos sin contestar. Ahora se le da UN SOLO comando, el que corresponde
+    al pedido, y se le prohibe explorar.
+    """
+    import datetime as _dt
+    try:
+        from zoneinfo import ZoneInfo
+        hoy = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
+    except Exception:  # noqa: BLE001
+        hoy = (_dt.datetime.utcnow() - _dt.timedelta(hours=3)).date()
+    estilo = ("Contesta en 1-2 frases CORTAS: esto se dice por voz." if corto
+              else "Contesta en 2-3 frases, rioplatense, diciendo que hiciste.")
+    V = VOZ_PUB
+    A = AGENDA_PUB
+
+    # UN SOLO comando, el que corresponde (no una lista para elegir).
+    t = (mensaje or "").lower()
+    if any(k in t for k in ("hotel", "hostel", "alojamiento", "donde dormir",
+                            "donde quedarme", "hospedaje", "hostal")):
+        cmd = (f"curl -s -X POST {V}/buscar -H 'Content-Type: application/json' "
+               f"-d '{{\"q\":\"hoteles baratos <CIUDAD>\"}}'")
+        nota = ("ELEGI VOS UNO de los que devuelve y decime el nombre y la zona. "
+                "No pidas que el usuario elija.")
+    elif any(k in t for k in ("que visitar", "que hacer", "que ver",
+                              "lugares", "imperdible")):
+        cmd = (f"curl -s -X POST {V}/quehacer -H 'Content-Type: application/json' "
+               f"-d '{{\"texto\":\"<el pedido>\"}}'")
+        nota = "Nombra 2 o 3 lugares CONCRETOS de los que salen."
+    elif any(k in t for k in ("esta activa", "está activa", "estado de la "
+                              "universidad", "sabes la universidad",
+                              "cuantos temas estudio", "cuántos temas estudió")):
+        # ESTADO: el agente tiene que DAR CUENTA (pedido de Leandro: *"la ia
+        # tiene que dar cuenta de eso"*). /salud ya publica `universidad`.
+        cmd = f"curl -s {V}/salud"
+        nota = ("Mira el campo `universidad` de la salida y contesta: si esta "
+                "ACTIVA, cuantos temas estudio y cuantos departamentos tiene.")
+    elif any(k in t for k in ("estudia", "estudiá", "estudien", "aprende",
+                              "aprendan", "investiga", "averigua",
+                              "universidad", "facultad", "goldfish")):
+        cmd = (f"curl -s -X POST {V}/estudiar -H 'Content-Type: application/json' "
+               f"-d '{{\"tema\":\"<EL PEDIDO COMPLETO DEL USUARIO>\"}}'")
+        nota = ("El comando ya devuelve `respuesta` ARMADA por la facultad que "
+                "corresponde (mira tambien `facultad`). Contala TAL CUAL, en 2-3 "
+                "frases: NO la reescribas ni agregues datos que no esten ahi.")
+    elif any(k in t for k in ("calle", "avenida", "avda", "direccion",
+                              "dirección", "ruta_dir")):
+        # DIRECCION EXACTA: ruta entre dos direcciones (calle + numero).
+        cmd = (f"curl -s -G {V}/ruta_dir "
+               f"--data-urlencode 'desde=<ORIGEN>' "
+               f"--data-urlencode 'hasta=<DESTINO>'")
+        nota = ("Da los km y minutos EXACTOS. Si no sabes una de las dos "
+                "direcciones, primero buscala con {V}/direccion?texto=...")
+    elif any(k in t for k in ("aeropuerto", "como llego", "como voy",
+                              "cuanto tardo", "distancia", "ruta", "uber",
+                              "taxi", "colectivo", "bus", "tren", "mapa")):
+        cmd = (f"curl -s -X POST {V}/mapa -H 'Content-Type: application/json' "
+               f"-d '{{\"texto\":\"<el pedido>\"}}'")
+        # OJO: el mapa YA se abre solo (el servidor deja el pedido pendiente y
+        # la PWA lo dibuja). Antes la nota decia "deci mostrame el mapa" incluso
+        # cuando el usuario lo acababa de pedir -> Vera le pedia al usuario que
+        # repitiera lo que ya habia pedido.
+        nota = ("Da los km y minutos EXACTOS que devuelve el comando. El mapa YA "
+                "se le esta abriendo al usuario: NO le pidas que lo pida de "
+                "nuevo, solo decile que se lo abriste.")
+    elif any(k in t for k in ("agenda", "agendame", "anotame", "que tengo",
+                              "mis eventos", "turno")):
+        cmd = f"curl -s {A}/api/eventos"
+        nota = "Contesta con lo que devuelve."
+    else:
+        cmd = (f"curl -s -X POST {V}/buscar -H 'Content-Type: application/json' "
+               f"-d '{{\"q\":\"<el pedido>\"}}'")
+        nota = "Usa lo que devuelve el comando."
+
+    return (
+        # PRIMERO el pedido TAL CUAL lo dijo el usuario: es lo que se ve en el
+        # chat del agente. Antes se veia solo el encargo tecnico ("Corre
+        # EXACTAMENTE este comando...") y el usuario no reconocia su charla.
+        f"PEDIDO DEL USUARIO: {mensaje}\n\n"
+        f"Corre EXACTAMENTE este comando (reemplaza <CIUDAD> o <el pedido> por "
+        f"lo que pide el usuario) y contesta con su salida. Hoy es {hoy}.\n\n"
+        f"COMANDO:\n{cmd}\n\n"
+        f"PROHIBIDO: explorar el repo (grep/find/cat/ls), leer archivos, mirar "
+        f"la agenda si no te lo piden, o correr otros comandos. UNO solo.\n"
+        # COMENTARIOS EN VIVO: lo que Leandro ve mientras el agente trabaja.
+        # Sin esto el chat muestra solo el curl y el JSON crudo; con esto se ve
+        # el razonamiento, igual que cuando el agente grande narra sus pasos.
+        f"NARRACION OBLIGATORIA (es lo que el usuario LEE mientras trabajas):\n"
+        f"- ANTES de correr el comando, escribi UNA linea corta (maximo 12 "
+        f"palabras) diciendo QUE vas a hacer. Ej: 'Busco hoteles baratos en "
+        f"Madrid'.\n"
+        f"- DESPUES de ver el resultado, si cambia el plan o encontraste algo, "
+        f"comenta UNA linea. Ej: 'Encontre 3, calculo la ruta al mas barato'.\n"
+        f"- Escribi esas lineas como TEXTO NORMAL (no en el comando), porque el "
+        f"usuario las ve aparecer en el chat mientras vos trabajas.\n"
+        f"- Al final, la respuesta completa (2-3 frases).\n"
+        f"Si el comando devuelve vacio o error, reformula la consulta y reintenta "
+        f"UNA vez; si sigue vacio, decilo.\n"
+        f"- {nota}\n"
+        f"- {estilo}\n"
+        f"- {('Canal: ' + canal + '.') if canal else ''}\n\n"
+        f"PEDIDO: {mensaje}")
 
 
-def clasificar(consulta, sistema="", espera=60):
-    """Pregunta corta al clasificador (DeepSeek free, conversacion aparte)."""
-    cuerpo = ("[PEDIDO INTERNO: contesta SOLO lo que se pide, en una linea, "
-              "sin usar herramientas ni explicar]\n\n"
-              + (sistema.strip() + "\n\n" if sistema else "")
-              + "ENTRADA: " + consulta.strip())
-    return pedir(cuerpo, espera=espera, clasificador=True)
+def resolver(mensaje, canal=None, corto=False, espera=200, progreso=None):
+    """Resuelve el pedido con el agente y se AUTO-CORRIGE si el harness lo encorseto.
+
+    Pedido de Leandro: "que la ia evalue automaticamente el harness en cada
+    respuesta y se de cuenta si encorseta".
+
+    Flujo:
+      1. Se manda el encargo.
+      2. `harness.evaluar()` mira la respuesta: si deriva al usuario, se declara
+         incapaz o pide datos que deberia averiguar, ENCORSETO.
+      3. Si encorseto, se REINTENTA UNA vez con `relajar_encargo()` (que agrega
+         la correccion concreta de lo que salio mal).
+      4. Si el reintento tampoco sirve, se devuelve el primero (mejor algo que
+         nada) y queda anotado en el contador.
+    """
+    if os.environ.get("AGENTE_AGENTE", "1") != "1":
+        return ""
+    encargo = _encargo(mensaje, canal, corto)
+    r1 = mandar(encargo, espera=espera, progreso=progreso)
+    try:
+        import harness as _hn
+        _necesita_herr = _pide_herramienta(mensaje)
+        _v = _hn.evaluar(mensaje, r1, herramienta_esperada=_necesita_herr,
+                         uso_herramienta=(True if r1 else None))
+        _hn.anotar(_v, mensaje)
+        if _v.get("encorseta") and r1:
+            print("  [agente] encorseto -> reintento relajado: %s"
+                  % (_v.get("motivos") or [""])[0])
+            _enc2 = _hn.relajar_encargo(encargo, _v)
+            r2 = mandar(_enc2, espera=espera, progreso=progreso)
+            if r2:
+                _v2 = _hn.evaluar(mensaje, r2, herramienta_esperada=_necesita_herr,
+                                  uso_herramienta=True)
+                _hn.anotar(_v2, mensaje)
+                if not _v2.get("encorseta"):
+                    print("  [agente] reintento OK")
+                    return r2
+                print("  [agente] reintento tambien encorseto")
+    except Exception as exc:  # noqa: BLE001
+        print("  [harness] %r" % (exc,))
+    return r1
+
+
+def _pide_herramienta(mensaje):
+    """True si el pedido requiere una herramienta (mapas/web/universidad)."""
+    t = (mensaje or "").lower()
+    return any(k in t for k in (
+        "hotel", "hostel", "alojamiento", "donde dormir", "que visitar",
+        "que hacer", "que ver", "como llego", "como voy", "cuanto tardo",
+        "cuanto sale", "precio", "distancia", "ruta", "aeropuerto",
+        "estudia", "aprende", "investiga", "buscame", "búscame",
+    ))

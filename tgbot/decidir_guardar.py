@@ -1,4 +1,3 @@
-
 """Guarda cuando fue la ultima llamada (para no repetir seguido)."""
 import time
 

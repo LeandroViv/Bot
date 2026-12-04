@@ -1,4 +1,3 @@
-
 """Llamador automatico: el bot te llama cada tanto (o a una hora fija).
 
 Uso:

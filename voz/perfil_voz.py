@@ -1,4 +1,3 @@
-
 """Analiza una muestra de voz y saca un PERFIL: dB, ritmo de palabras y
 armonicos (Hz). Se guarda con TOPE (no llena la capacidad).
 
@@ -147,6 +146,28 @@ def _silabas_del_texto(texto):
     return out
 
 
+def _f0_segmento(trozo, sr):
+    """Estima la FRECUENCIA FUNDAMENTAL (f0) de un trozo de audio (Hz).
+
+    Usa autocorrelacion (robusta para voz). Devuelve 0 si no puede.
+    """
+    import numpy as _np
+    if trozo is None or len(trozo) < 128:
+        return 0.0
+    x = trozo - float(_np.mean(trozo))
+    if float(_np.abs(x).max()) < 1e-6:
+        return 0.0
+    ac = _np.correlate(x, x, mode="full")[len(x) - 1:]
+    lo = int(sr / 400.0)      # 400 Hz max
+    hi = min(int(sr / 60.0), len(ac) - 1)   # 60 Hz min
+    if hi <= lo:
+        return 0.0
+    idx = int(_np.argmax(ac[lo:hi])) + lo
+    if ac[idx] <= 0:
+        return 0.0
+    return round(float(sr / idx), 1)
+
+
 def _perfil_palabras(a, sr, texto):
     """ENERGIA y RITMO por PALABRA: mide cada palabra (db y duracion).
 
@@ -174,7 +195,8 @@ def _perfil_palabras(a, sr, texto):
         db = 20 * _np.log10(rms)
         out.append({"palabra": pal, "db": round(db, 1),
                     "dur_ms": round((fin - ini) / sr * 1000, 1),
-                    "sils": contar_silabas(pal)})
+                    "sils": contar_silabas(pal),
+                    "f0": _f0_segmento(trozo, sr)})
     return out
 
 
@@ -215,7 +237,8 @@ def _perfil_silabas(a, sr, texto):
         rms = float(_np.sqrt((trozo ** 2).mean()) + 1e-9)
         db = 20 * _np.log10(rms)
         out.append({"silaba": sil, "db": round(db, 1),
-                    "dur_ms": round((fin - ini) / sr * 1000, 1)})
+                    "dur_ms": round((fin - ini) / sr * 1000, 1),
+                    "f0": _f0_segmento(trozo, sr)})
     return out
 
 
@@ -257,11 +280,325 @@ def analizar(archivo, texto=None):
             "armonicos_hz": [int(x) for x in picos],
             "silabas_perfil": sil_perfil,
             "palabras_perfil": pal_perfil,
+            "f0": _f0_segmento(a, sr),
             "intencion": intencion}
 
 
+def perfil_promedio():
+    """Promedio de los perfiles guardados: como habla el usuario (sin timbre).
+
+    Devuelve dict con db, ritmo y armonicos promedio, o None si no hay datos.
+    """
+    l = _leer()
+    if not l:
+        return None
+    import statistics as st
+    dbs = [p["db"] for p in l if "db" in p]
+    # SOLO mediciones PLAUSIBLES. Un hablante normal va de 4 a 9 silabas/seg;
+    # lo que queda afuera viene de audios con transcripcion vacia o mal oida
+    # (el mismo archivo analizado varias veces con texto distinto). Promediar
+    # esos valores daba 2.75 sil/seg -> rate=-25% -> la voz hablaba 33% mas
+    # lento. Ademas exijo un minimo de silabas para que el cociente tenga sentido.
+    rits_sil = [p["ritmo_silabas_seg"] for p in l
+                if 4.0 <= (p.get("ritmo_silabas_seg") or 0) <= 9.0
+                and (p.get("silabas") or 0) >= 4]
+    rits = [p["ritmo_palabras_seg"] for p in l
+            if 1.0 <= (p.get("ritmo_palabras_seg") or 0) <= 5.0
+            and (p.get("silabas") or 0) >= 4]
+    # armonicos: los mas repetidos entre todos los perfiles
+    todos = []
+    for p in l:
+        todos += p.get("armonicos_hz", [])
+    # agrupo por bandas de 100Hz y saco las mas frecuentes
+    bandas = {}
+    for f in todos:
+        b = int(f // 100) * 100
+        bandas[b] = bandas.get(b, 0) + 1
+    top = [b for b, _ in sorted(bandas.items(), key=lambda x: -x[1])[:6]]
+    return {
+        "db": round(st.mean(dbs), 1) if dbs else 0,
+        "ritmo_palabras_seg": round(st.mean(rits), 2) if rits else 0,
+        "ritmo_silabas_seg": round(st.mean(rits_sil), 2) if rits_sil else 0,
+        "ritmo_silabas_std": round(st.pstdev(rits_sil), 2) if len(rits_sil) > 1 else 0,
+        "armonicos_hz": sorted(top),
+        "n": len(l),
+    }
+
+
+def reglas_silabas():
+    """ABSTRACCION de los goldfish: reglas de formacion POR SILABA de MI voz.
+
+    Junta la energia/duracion por silaba de TODOS los perfiles y saca reglas
+    NO uniformes (las silabas VARIAN entre si):
+      - que silabas digo MAS RAPIDO / MAS LENTO,
+      - que silabas MAS FUERTES / MAS DEBILES,
+      - si las palabras largas bajan el volumen, etc.
+    Devuelve una lista de reglas (texto) y un diccionario de ajustes por silaba.
+    """
+    l = _leer()
+    datos = [p for p in l if p.get("silabas_perfil")]
+    if len(datos) < 2:
+        return {"reglas": [], "por_silaba": {}}
+    # acumulo por silaba: db y dur
+    from collections import defaultdict
+    acc = defaultdict(lambda: {"db": [], "dur": [], "f0": []})
+    for p in datos:
+        for s in p["silabas_perfil"]:
+            k = s.get("silaba", "")[:6]
+            if not k:
+                continue
+            acc[k]["db"].append(s.get("db", 0))
+            acc[k]["dur"].append(s.get("dur_ms", 0))
+            if s.get("f0"):
+                acc[k]["f0"].append(s["f0"])
+    # promedios globales para comparar.
+    import statistics as st
+    todos_db = [d for v in acc.values() for d in v["db"]]
+    todos_dur = [d for v in acc.values() for d in v["dur"]]
+    todos_f0 = [d for v in acc.values() for d in v["f0"]]
+    db_med = st.mean(todos_db) if todos_db else 0
+    dur_med = st.mean(todos_dur) if todos_dur else 1
+    f0_med = st.mean(todos_f0) if todos_f0 else 0
+    por_silaba = {}
+    for k, v in acc.items():
+        if len(v["db"]) < 2:
+            continue
+        d = st.mean(v["db"]); du = st.mean(v["dur"]) or 1
+        fs = st.mean(v["f0"]) if v["f0"] else 0
+        por_silaba[k] = {"db": round(d - db_med, 1),
+                         "rapidez": round(dur_med / du, 2),
+                         "f0": round(fs, 1),
+                         "f0_rel": round(fs - f0_med, 1) if (fs and f0_med) else 0}
+    reglas = []
+    if por_silaba:
+        # MAS RAPIDAS (dur menor -> rapidez>1) y MAS LENTAS.
+        rapidas = sorted(por_silaba.items(), key=lambda x: -x[1]["rapidez"])[:3]
+        lentas = sorted(por_silaba.items(), key=lambda x: x[1]["rapidez"])[:2]
+        fuertes = sorted(por_silaba.items(), key=lambda x: -x[1]["db"])[:3]
+        debiles = sorted(por_silaba.items(), key=lambda x: x[1]["db"])[:2]
+        if rapidas:
+            reglas.append("Digo mas RAPIDO las silabas: "
+                          + ", ".join(f"'{k}'" for k, _ in rapidas))
+        if lentas:
+            reglas.append("Digo mas LENTO (las estiro): "
+                          + ", ".join(f"'{k}'" for k, _ in lentas))
+        if fuertes:
+            reglas.append("Subo el VOLUMEN en: "
+                          + ", ".join(f"'{k}'" for k, _ in fuertes))
+        if debiles:
+            reglas.append("Bajo el VOLUMEN en: "
+                          + ", ".join(f"'{k}'" for k, _ in debiles))
+        # f0: que silabas digo MAS AGUDAS / MAS GRAVES.
+        agudas = sorted([x for x in por_silaba.items() if x[1].get("f0")],
+                        key=lambda x: -x[1]["f0"])[:3]
+        graves = sorted([x for x in por_silaba.items() if x[1].get("f0")],
+                        key=lambda x: x[1]["f0"])[:2]
+        if agudas:
+            reglas.append("Digo mas AGUDO (f0 alta): "
+                          + ", ".join(f"'{k}' ({v['f0']}Hz)" for k, v in agudas))
+        if graves:
+            reglas.append("Digo mas GRAVE (f0 baja): "
+                          + ", ".join(f"'{k}' ({v['f0']}Hz)" for k, v in graves))
+        reglas.append("El volumen, el ritmo y el TONO VARIAN silaba a silaba.")
+    return {"reglas": reglas, "por_silaba": por_silaba}
+
+
+def reglas_palabras():
+    """ABSTRACCION por PALABRA e INTENCION: que palabras digo fuerte/rapido.
+
+    Junta el perfil por palabra de TODOS los perfiles y saca reglas:
+      - palabras que digo MAS FUERTE / MAS BAJO,
+      - palabras que digo MAS RAPIDO / MAS LENTO,
+      - y por INTENCION (pregunta/saludo/exclamacion/afirmacion): ritmo y volumen.
+    NO es uniforme: cada palabra/intencion tiene su propio ajuste.
+    """
+    l = _leer()
+    datos = [p for p in l if p.get("palabras_perfil")]
+    if not datos:
+        return {"reglas": [], "por_palabra": {}, "por_intencion": {}}
+    from collections import defaultdict
+    import statistics as st
+    acc = defaultdict(lambda: {"db": [], "dur": [], "f0": []})
+    por_int = defaultdict(lambda: {"db": [], "ritmo": [], "f0": []})
+    todos_db, todos_dur = [], []
+    for p in datos:
+        for w in p["palabras_perfil"]:
+            k = w.get("palabra", "")[:12]
+            if not k:
+                continue
+            acc[k]["db"].append(w.get("db", 0))
+            acc[k]["dur"].append(w.get("dur_ms", 0))
+            if w.get("f0"):
+                acc[k]["f0"].append(w["f0"])
+            todos_db.append(w.get("db", 0))
+            todos_dur.append(w.get("dur_ms", 0))
+        it = p.get("intencion") or "afirmacion"
+        por_int[it]["db"].append(p.get("db", 0))
+        por_int[it]["ritmo"].append(p.get("ritmo_silabas_seg", 0))
+        if p.get("f0"):
+            por_int[it]["f0"].append(p["f0"])
+    db_med = st.mean(todos_db) if todos_db else 0
+    dur_med = st.mean(todos_dur) if todos_dur else 1
+    por_palabra = {}
+    for k, v in acc.items():
+        if len(v["db"]) < 2:
+            continue
+        d = st.mean(v["db"]); du = st.mean(v["dur"]) or 1
+        fs = st.mean(v["f0"]) if v["f0"] else 0
+        por_palabra[k] = {"db": round(d - db_med, 1),
+                          "rapidez": round(dur_med / du, 2),
+                          "f0": round(fs, 1)}
+    por_intencion = {}
+    for k, v in por_int.items():
+        if not v["db"]:
+            continue
+        por_intencion[k] = {"db": round(st.mean(v["db"]), 1),
+                            "ritmo": round(st.mean([x for x in v["ritmo"] if x]), 2)
+                            if any(v["ritmo"]) else 0,
+                            "f0": round(st.mean(v["f0"]), 1) if v["f0"] else 0}
+    reglas = []
+    if por_palabra:
+        fuertes = sorted(por_palabra.items(), key=lambda x: -x[1]["db"])[:3]
+        bajas = sorted(por_palabra.items(), key=lambda x: x[1]["db"])[:2]
+        rapidas = sorted(por_palabra.items(), key=lambda x: -x[1]["rapidez"])[:3]
+        reglas.append("Digo mas FUERTE: " + ", ".join(f"'{k}'" for k, _ in fuertes))
+        if bajas:
+            reglas.append("Digo mas BAJO: " + ", ".join(f"'{k}'" for k, _ in bajas))
+        reglas.append("Digo mas RAPIDO: " + ", ".join(f"'{k}'" for k, _ in rapidas))
+        agudas = sorted([x for x in por_palabra.items() if x[1].get("f0")],
+                        key=lambda x: -x[1]["f0"])[:3]
+        if agudas:
+            reglas.append("Digo mas AGUDO: "
+                          + ", ".join(f"'{k}' ({v['f0']}Hz)" for k, v in agudas))
+    if por_intencion:
+        for it, v in por_intencion.items():
+            reglas.append(f"En {it}: volumen ~{v['db']} dB, ritmo ~{v['ritmo']} "
+                          f"sil/seg, f0 ~{v.get('f0', 0)} Hz")
+    return {"reglas": reglas, "por_palabra": por_palabra,
+            "por_intencion": por_intencion}
+
+
+def ajuste_por_intencion(texto):
+    """Devuelve (db_rel, ritmo_rel) esperados para esa intencion (de MI voz)."""
+    pi = reglas_palabras().get("por_intencion") or {}
+    it = _intencion_del_texto(texto)
+    return pi.get(it, {})
+
+
+def receta_voz():
+    """EL GOLDFISH ABSTRAE LIBREMENTE la receta de imitar TU voz (sin hardcodear).
+
+    En vez de formulas fijas, le doy al modelo los DATOS de tu voz (perfil
+    promedio + energia/duracion por silaba + tus textos) y le pido que saque:
+      - reglas GENERALES de formacion (no uniformes),
+      - y una "receta": valores de las perillas que imitan tu forma de hablar.
+    Guarda la receta en `receta_voz.json` (la usan el agente y la voz).
+    Devuelve {"reglas":[...], "receta":{...}}.
+    """
+    import json as _json
+    l = _leer()
+    if not l:
+        return {"reglas": [], "receta": {}}
+    perfil = perfil_promedio() or {}
+    sil = reglas_silabas()
+    pal = reglas_palabras()
+    datos = {"perfil": perfil, "por_silaba": sil.get("por_silaba", {}),
+             "por_palabra": pal.get("por_palabra", {}),
+             "por_intencion": pal.get("por_intencion", {}),
+             "reglas_duras": (sil.get("reglas", []) + pal.get("reglas", [])),
+             "n_muestras": len(l)}
+    r = _llm_voz(
+        "Sos un FONETISTA. Te doy DATOS de como habla una persona: volumen (dB), "
+        "ritmo (silabas/seg), y el detalle de energia/duracion por SILABA, por "
+        "PALABRA y por INTENCION (pregunta, saludo, exclamacion, afirmacion). NO "
+        "uses formulas fijas: ABSTRAE vos las reglas de formacion (como varIA el "
+        "volumen y el ritmo segun la palabra y la intencion, que palabras enfatiza, "
+        "donde acelera). Despues propone una RECETA para imitarla con estas perillas:\n"
+        "rate(-50..50 %), volumen(-50..50 %), env_silabas(0..1), vibrato(0..1), "
+        "vibrato_hz(2..12), jitter(0..1), pausa_coma_ms(0..400), "
+        "pausa_punto_ms(0..800), entonacion(0..2), prosodia(0..2).\n"
+        "Responde SOLO JSON: {\"reglas\":[\"...\"],\"receta\":{\"rate\":..,...}}",
+        _json.dumps(datos, ensure_ascii=False), max_tokens=700)
+    out = {"reglas": [], "receta": {}}
+    try:
+        import re as _re
+        m = _re.search(r"\{.*\}", r or "", _re.S)
+        if m:
+            d = _json.loads(m.group(0))
+            out["reglas"] = [str(x).strip()[:200] for x in (d.get("reglas") or [])][:6]
+            rec = d.get("receta") or {}
+            # limpio la receta a las perillas conocidas.
+            try:
+                import ajustes as _aj
+                out["receta"] = {k: v for k, v in rec.items() if k in _aj._DEF}
+            except Exception:  # noqa: BLE001
+                out["receta"] = rec
+    except Exception:  # noqa: BLE001
+        pass
+    if out["reglas"] or out["receta"]:
+        try:
+            with open(RECETA_F, "w", encoding="utf-8") as f:
+                _json.dump(out, f, ensure_ascii=False, indent=1)
+        except OSError:
+            pass
+    return out
+
+
+def receta_guardada():
+    """La receta de imitacion ya abstraida (o {} si no hay)."""
+    try:
+        return json.load(open(RECETA_F, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _llm_voz(sistema, user, max_tokens=500):
+    """LLM para abstraer (usa el mismo wrapper de egm)."""
+    try:
+        import sys as _s
+        _s.path.insert(0, "/workspace/tgbot")
+        import egm as _eg
+        return _eg._llm(sistema, user, max_tokens=max_tokens)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def fraseo_para(intencion):
+    """Devuelve un AJUSTE DE FRASEO segun la INTENCION del pedido.
+
+    No es timbre: es COMO se dice (pausas, alargue final, subida de tono).
+    Se combina con la cadencia del usuario. Devuelve un dict con:
+      rate_extra (%) : cuanto mas rapido/lento
+      pausa_final_ms : alargar la ultima silaba
+      subir_final    : bool (subir el tono al final, para preguntas)
+      enfasis        : bool (acentuar la ultima palabra, para imperativos)
+    """
+    t = (intencion or "").lower()
+    if "?" in t or any(k in t for k in ("pregunt", "consulta", "duda", "opin",
+                                        "que ", "como ", "cual", "donde")):
+        return {"rate_extra": -3, "pausa_final_ms": 0, "subir_final": True,
+                "enfasis": False}
+    if any(k in t for k in ("anda", "decime", "escucha", "mira", "dale", "hace",
+                            "veni", "fijate", "proba", "llama", "manda", "avisa",
+                            "imperat", "orden")):
+        return {"rate_extra": 2, "pausa_final_ms": 120, "subir_final": False,
+                "enfasis": True}
+    if any(k in t for k in ("triste", "bajon", "mal", "preocup", "serio", "grave",
+                            "lament", "perdon", "disculp")):
+        return {"rate_extra": -6, "pausa_final_ms": 180, "subir_final": False,
+                "enfasis": False}
+    if any(k in t for k in ("alegre", "buena", "genial", "festej", "jaja", "copado",
+                            "buenisimo", "excelente")):
+        return {"rate_extra": 5, "pausa_final_ms": 40, "subir_final": False,
+                "enfasis": False}
+    return {"rate_extra": 0, "pausa_final_ms": 0, "subir_final": False,
+            "enfasis": False}
+
+
 if __name__ == "__main__":
-    if "--ver" in sys.argv:
+    if "--promedio" in sys.argv:
+        print(json.dumps(perfil_promedio(), ensure_ascii=False, indent=1))
+    elif "--ver" in sys.argv:
         print(json.dumps(_leer(), ensure_ascii=False, indent=1))
     elif len(sys.argv) > 1:
         p = analizar(sys.argv[1])

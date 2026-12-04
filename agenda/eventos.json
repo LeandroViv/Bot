@@ -1,11 +1,119 @@
 [
  {
-  "id": "1a22ede22631cb",
-  "fecha": "2026-11-30",
-  "titulo": "Revisar el mapa",
-  "hora": "10:00",
-  "hora_hasta": "11:30",
+  "id": "dd10d2039c76",
+  "fecha": "2026-11-10",
+  "hora": "15:30",
+  "titulo": "Llamar al contador",
+  "nota": "",
   "hecho": false,
-  "comentario": ""
+  "creado": 1794134831.082184,
+  "hasta": "16:30"
+ },
+ {
+  "id": "59c2fd3ea9d9",
+  "fecha": "2026-11-01",
+  "hora": "09:00",
+  "titulo": "Monografía (120min, mañana)",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794151109.047659,
+  "hasta": "11:00"
+ },
+ {
+  "id": "1f8254e0e0c7",
+  "fecha": "2026-11-02",
+  "hora": "14:00",
+  "titulo": "Avanzar con el escrito de Historia de América (60min)",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794151109.0487273,
+  "hasta": "15:00"
+ },
+ {
+  "id": "61c67d7e1546",
+  "fecha": "2026-11-02",
+  "hora": "15:00",
+  "titulo": "Terminar el escrito de Historia de América (60min)",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794151109.0495503,
+  "hasta": "16:00"
+ },
+ {
+  "id": "15c7c2fe72db",
+  "fecha": "2026-11-06",
+  "hora": "14:00",
+  "titulo": "Arrancar la preparación del coloquio",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794151109.0532732,
+  "hasta": "15:00"
+ },
+ {
+  "id": "4539ff136547",
+  "fecha": "2026-11-06",
+  "hora": "19:30",
+  "titulo": "Estudiar para el coloquio",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794151109.054169,
+  "hasta": "21:30"
+ },
+ {
+  "id": "e300c0ffcdfb",
+  "fecha": "2026-11-08",
+  "hora": "14:00",
+  "titulo": "Ensayar la defensa del coloquio",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794151109.056017,
+  "hasta": "14:30"
+ },
+ {
+  "id": "1196df7ebbac",
+  "fecha": "2026-11-09",
+  "hora": "16:00",
+  "titulo": "Entrenar para el coloquio",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794151109.0568144,
+  "hasta": "18:00"
+ },
+ {
+  "id": "64e269a89f35",
+  "fecha": "2026-11-12",
+  "hora": "16:00",
+  "titulo": "Coloquio (defensa)",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794151109.057629,
+  "hasta": "19:00"
+ },
+ {
+  "id": "53a43c40fb31",
+  "fecha": "2026-11-14",
+  "hora": "18:00",
+  "titulo": "turno",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794424644.6418066
+ },
+ {
+  "id": "ee67028059b1",
+  "fecha": "2026-11-14",
+  "hora": "18:00",
+  "titulo": "turno",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794544989.7735324
+ },
+ {
+  "id": "3c1d9250c811",
+  "fecha": "2026-11-17",
+  "hora": "10:00",
+  "titulo": "llamar al dentista",
+  "nota": "",
+  "hecho": false,
+  "creado": 1794545015.9343085
  }
 ]
