@@ -2,97 +2,143 @@
 # RESPALDO DEL PROYECTO EN GITHUB — para que no se pierda si el sandbox muere.
 #
 # POR QUE: el sandbox se RECICLA (los procesos y /tmp se van, el repo queda) y
-# ademas puede BORRARSE. El repo no tiene remote: si el sandbox desaparece, se
-# pierde todo. Este script lo empuja a un repo de GitHub.
+# ademas puede BORRARSE. El proyecto NO tiene remote: si el sandbox desaparece,
+# se pierde todo. Este script lo empuja a LeandroViv/Bot, rama vera-backup.
 #
 # USO:
 #   export GH_TOKEN=tu_token_con_permiso_de_escritura
 #   bash guardar_github.sh
 #
-# OPCIONAL: REPO (default LeandroViv/Bot), RAMA (default vera-backup).
+# OPCIONAL: REPO (default LeandroViv/Bot), RAMA (default vera-backup),
+#           PROYECTO (default: el directorio de este script).
+#
+# TRES REGLAS QUE NO SE TOCAN:
+#   1. NUNCA push --force. Se hace fetch de la rama y se commitea ENCIMA. El
+#      script viejo creaba un repo nuevo y empujaba con --force: cada respaldo
+#      borraba todos los commits anteriores.
+#   2. FUSION, no reemplazo. Se parte del arbol de la rama y se encima el disco.
+#      Lo que la rama tiene y el disco no, SE CONSERVA (el 04/12 se perdieron
+#      politica.py, convocar.py y mirofish/ por respaldar desde otra copia).
+#   3. El repo es PUBLICO: se borran .env*, tokens y se redactan claves.
 set -u
+AQUI_TOKEN="$(cd "$(dirname "$0")" && pwd)"
+AQUI="${PROYECTO:-$AQUI_TOKEN}"
+
+# TRAMPA: el GITHUB_TOKEN del sandbox es un token OAuth de la app de OpenHands
+# (ghu_...) y es de SOLO LECTURA. El que escribe es el GH_TOKEN (ghp_...) que
+# vive en /workspace/.env.voz, que esta fuera del proyecto y no se respalda.
+for _env in "$AQUI_TOKEN/.env.voz" /workspace/.env.voz "$HOME/.config/vera/github.env"; do
+  if [ -z "${GH_TOKEN:-}" ] && [ -f "$_env" ]; then
+    GH_TOKEN="$(grep -m1 -E '^(export )?GH_TOKEN=' "$_env" | cut -d= -f2- | tr -d '"' )"
+    export GH_TOKEN
+  fi
+done
 TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
 [ -z "$TOKEN" ] && { echo "falta GH_TOKEN (token con permiso de escritura)"; exit 1; }
 REPO="${REPO:-LeandroViv/Bot}"
 RAMA="${RAMA:-vera-backup}"
-AQUI="$(cd "$(dirname "$0")" && pwd)"
+URL="https://${TOKEN}@github.com/${REPO}.git"
 
-echo "== copiando el repo (sin binarios pesados) =="
+# Copia limpia: nada de ollama2 (6.9 GB), apks, GTFS, audios ni .git.
+# Se usa tar con exclusiones explicitas; rsync puede no estar y el fallback de
+# cp no respetaba los excludes (subia un zip de 199 MB y GitHub lo rechazaba).
+copiar() {  # copiar <destino>
+  tar -C "$AQUI" -cf - \
+    --exclude=.git --exclude=__pycache__ --exclude='*.pyc' \
+    --exclude=ollama2 --exclude=_otros --exclude=Bot/muestras_voz \
+    --exclude=tgbot/gtfs --exclude=tgbot/gtfs_madrid --exclude=charlas \
+    --exclude='*.zip' --exclude='*.mp3' --exclude='*.ogg' --exclude='*.wav' \
+    --exclude='*.onnx' --exclude='*.apk' --exclude='*.AppImage' \
+    --exclude='.env' --exclude='.env.*' --exclude='.env.voz' \
+    --exclude='token.txt' --exclude='agente.key' \
+    . | tar -C "$1" -xf -
+}
+
+limpiar_secretos() {  # limpiar_secretos <dir>
+  find "$1" -type f \( -name 'token*.txt' -o -name 'agente.key' \
+       -o -name '.env*' -o -name '*.env' \) -delete 2>/dev/null
+  # OJO: se excluye .git. Ahi vive el remote con el token; si se redacta,
+  # git pide usuario/contrasena y el push se cuelga esperando por stdin.
+  grep -rlE --exclude-dir=.git '[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|sk-or-v1-[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}' "$1" 2>/dev/null | while read -r _f; do
+    sed -i -E \
+      -e 's/[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}/<TOKEN-BORRADO>/g' \
+      -e 's/sk-or-v1-[A-Za-z0-9]{20,}/<KEY-BORRADA>/g' \
+      -e 's/nvapi-[A-Za-z0-9_-]{20,}/<KEY-BORRADA>/g' \
+      -e 's/ghp_[A-Za-z0-9]{30,}/<TOKEN-BORRADO>/g' "$_f"
+  done
+  _leak=$(grep -rlE --exclude-dir=.git 'nvapi-[A-Za-z0-9_-]{20,}|sk-or-v1-[A-Za-z0-9]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|ghp_[A-Za-z0-9]{30,}' "$1" 2>/dev/null | head -3)
+  if [ -n "$_leak" ]; then
+    echo "  ABORTADO: todavia hay claves en:"
+    echo "$_leak" | sed 's/^/    /'
+    return 1
+  fi
+}
+
+export GIT_TERMINAL_PROMPT=0   # sin prompt: si el token falla, falla claro
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-# Se copia SOLO lo versionable, con TAR (rsync NO esta instalado en el
-# sandbox: usar rsync hacia que la copia quedara en 4 KB sin avisar).
-tar -C "$AQUI" -cf - \
-    --exclude='.git' --exclude='__pycache__' --exclude='*.pyc' \
-    --exclude='ollama2' --exclude='apk/*.AppImage' --exclude='apk/*.apk' \
-    --exclude='riplay_ma/data' --exclude='*.env' --exclude='.env*' \
-    . 2>/dev/null | tar -C "$TMP" -xf - 2>/dev/null
-if [ -z "$(ls -A "$TMP" 2>/dev/null)" ]; then
-  echo "  la copia quedo VACIA: aborto (mejor no pushear nada)"
-  exit 1
-fi
 
-# ¡¡SEGURIDAD!!: el repo es PUBLICO. Nada de secretos.
-# (29/11) Se agregan los TOKENS DEL BOT: estaban versionados y este script los
-# copiaba igual. Ahora se borran SIEMPRE del respaldo, y al final se verifica
-# que no quedo ninguno (si quedo, se aborta: mejor no respaldar que filtrar).
-find "$TMP" -type f \( -name 'token*.txt' -o -name 'agente.key' \
-     -o -name '*.key' -o -name '.env*' -o -name '*.env' \) -delete 2>/dev/null
-find "$TMP" -type d \( -name 'riplay_ma' -o -name 'data' \) -prune \
-     -exec rm -rf {} + 2>/dev/null
-echo "== verificando que no queden credenciales =="
-_leakc=$(find "$TMP" -type f \( -name 'token*.txt' -o -name '*.key' \
-          -o -name '.env*' -o -name '*.env' \) 2>/dev/null | head -3)
-if [ -n "$_leakc" ]; then
-  echo "  ABORTADO: quedaron credenciales:"; echo "$_leakc" | sed 's/^/    /'
-  exit 1
-fi
-# Redacto cualquier secreto que haya quedado escrito en codigo o docs.
-grep -rlE '[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|sk-or-v1-[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{20,}' "$TMP" 2>/dev/null | while read -r _f; do
-  sed -i -E \
-    -e 's/[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}/<TOKEN-BORRADO>/g' \
-    -e 's/sk-or-v1-[A-Za-z0-9]{20,}/<KEY-BORRADA>/g' \
-    -e 's/nvapi-[A-Za-z0-9_-]{20,}/<KEY-BORRADA>/g' "$_f"
-done
-echo "== verificando que no queden claves =="
-_leak=$(grep -rlE 'nvapi-[A-Za-z0-9_-]{20,}|sk-or-v1-[A-Za-z0-9]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}' "$TMP" 2>/dev/null | head -3)
-if [ -n "$_leak" ]; then
-  echo "  ABORTADO: todavia hay claves en:"; echo "$_leak" | sed 's/^/    /'
-  exit 1
-fi
-echo "  limpio"
-
+echo "== armando la copia =="
 cd "$TMP" || exit 1
 git init -q
-git add -A
-git -c user.email="openhands@all-hands.dev" -c user.name="openhands" \
-    commit -q -m "Respaldo Vera $(TZ=America/Argentina/Buenos_Aires date '+%Y-%m-%d %H:%M')" || true
-# AUTENTICACION (29/11): con un token de GitHub APP, poner el token PELADO en
-# la URL da 403 ("Permission ... denied"), aunque la API diga push:true. Git
-# exige el usuario `x-access-token` para tokens de App. Con un PAT clasico
-# tambien funciona esta forma, asi que se usa siempre.
-git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
-# OJO (29/11): antes era `if git push ... | tail -3`. El exit status de un
-# pipeline es el del ULTIMO comando (`tail`), que siempre sale 0 -> decia
-# "LISTO" aunque el push fallara con 403. Se captura el codigo REAL con
-# PIPESTATUS.
-git push origin "HEAD:${RAMA}" --force 2>&1 | tail -3
-_rc="${PIPESTATUS[0]}"
-if [ "$_rc" -eq 0 ]; then
-  echo "LISTO: https://github.com/${REPO}/tree/${RAMA}"
+# El sandbox tiene un credential.helper GLOBAL (el de OpenHands) que contesta
+# por github.com con el token de SOLO LECTURA. Si no se apaga, git ignora el
+# token de la URL y el push falla con "Invalid username or token".
+git config --local credential.helper ""
+git remote add origin "$URL"
+
+if git fetch -q origin "$RAMA" 2>/dev/null; then
+  # --hard deja HEAD en el commit de la rama (con su historia). Despues se
+  # encima el disco SIN borrar nada: los archivos que solo estan en la rama
+  # siguen ahi. Con `checkout -- .` el commit nuevo quedaba sin padre.
+  git reset -q --hard FETCH_HEAD
+  echo "  base: $RAMA ($(git rev-list --count HEAD) commits)"
 else
-  echo "FALLO el push (codigo $_rc): el token no tiene permiso de ESCRITURA"
-  echo "  en ${REPO}, o la rama esta protegida."
-  # DIAGNOSTICO REAL (29/11): el token de la App de este entorno dice
-  # push:true en la API pero devuelve 403 "Resource not accessible by
-  # integration" al escribir. O sea: LEE repos, pero no tiene el permiso
-  # Contents: Read and write. Se explica como arreglarlo, sin adivinar.
-  echo ""
-  echo "  CAUSA MAS PROBABLE: el token es de una GitHub App sin 'Contents: write'."
-  echo "  OPCIONES:"
-  echo "    1) En la App: Settings > Permissions > Repository permissions >"
-  echo "       Contents = Read and write, y reinstalarla en el repo."
-  echo "    2) Usar un PAT clasico con scope 'repo':"
-  echo "         export GH_TOKEN=ghp_...   && bash $0"
+  echo "  $RAMA todavia no existe: primer respaldo"
+fi
+
+copiar "$TMP"
+echo "  encimado: $AQUI"
+
+# RESUCITAR: si un archivo existio alguna vez en la rama y hoy no esta en el
+# disco, se trae del ultimo commit que lo tuvo. Sin esto, un respaldo hecho
+# desde OTRA copia del proyecto borra del repo lo que esa copia no tenia (paso
+# el 04/12: se fueron politica.py, convocar.py, conducta.py, cuantica.py,
+# mirofish/ y mas, que vivian en /workspace/project/210c...).
+if git rev-parse -q --verify FETCH_HEAD >/dev/null 2>&1; then
+  git log --diff-filter=D --name-only --pretty=format: FETCH_HEAD 2>/dev/null \
+    | sed '/^$/d' | sort -u > "$TMP/.borrados"
+  RESUC=0
+  while IFS= read -r _f; do
+    [ -z "$_f" ] && continue
+    [ -e "$TMP/$_f" ] && continue
+    # rev-list devuelve el commit que BORRO el archivo: ahi ya no existe.
+    # El contenido esta en su padre.
+    _c="$(git rev-list -n1 FETCH_HEAD -- "$_f" 2>/dev/null)"
+    [ -z "$_c" ] && continue
+    _c="$(git rev-parse -q --verify "${_c}^" 2>/dev/null)" || continue
+    git checkout -q "$_c" -- "$_f" 2>/dev/null && RESUC=$((RESUC + 1))
+  done < "$TMP/.borrados"
+  rm -f "$TMP/.borrados"
+  [ "$RESUC" -gt 0 ] && echo "  resucitados del historial: $RESUC archivos"
+fi
+echo "== verificando que no queden claves =="
+limpiar_secretos "$TMP" || exit 1
+echo "  limpio"
+
+git add -A
+FECHA="$(TZ=America/Argentina/Buenos_Aires date '+%Y-%m-%d %H:%M')"
+if git diff --cached --quiet 2>/dev/null; then
+  echo "sin cambios respecto de $RAMA: no hay nada que commitear"
+else
+  git -c user.email="openhands@all-hands.dev" -c user.name="openhands" \
+      commit -q -m "Respaldo Vera $FECHA" || exit 1
+fi
+
+if _salida="$(git push origin "HEAD:${RAMA}" 2>&1)"; then
+  echo "LISTO: https://github.com/${REPO}/tree/${RAMA} ($(git rev-list --count HEAD) commits)"
+else
+  echo "$_salida" | tail -20
+  echo "FALLO el push. Motivo arriba."
   exit 1
 fi
