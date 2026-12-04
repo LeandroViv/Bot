@@ -1,32 +1,61 @@
-# Levyra sin audio focus (para Vera)
+# Levyra para Vera
 
-Levyra pide audio focus con ExoPlayer (`setAudioAttributes(..., true)`), por eso
-Android la agacha o la pausa cuando Vera habla. Este parche lo apaga:
-`setAudioAttributes(..., false)` y no vuelve a pedirlo al restaurar atributos.
-
-## Build automatico
-
-Repo privado `LeandroViv/levyra-focus` (GitHub Actions, workflow
-"Levyra focus APK"): clona Levyra, aplica `scripts/parchear_levyra.py`, compila
-`assembleDebug` con `-PlevyraFdroidBuild=true` y sube el APK como artifact y
-release. No usa secretos: la variante F-Droid trae la clave publica de YouTube.
-
-## Build local (PC con Android SDK)
-
-```bash
-git clone --depth 1 https://github.com/LUC4N3X/Levyra-deepsound.git levyra
-python3 parchear_levyra.py levyra
-cd levyra
-./gradlew -PlevyraFdroidBuild=true :app:assembleDebug
-# APK: app/build/outputs/apk/debug/app-debug.apk
-```
-
-Instalar ese APK reemplaza Levyra (misma package, firma distinta: hay que
-desinstalar la version anterior o usar `adb install -r` con la misma firma).
+APK de Levyra parcheada para que Vera la pueda usar como reproductor.
 
 ## Que cambia
 
-- `PlaybackService.kt`: el ExoPlayer principal y la restauracion de atributos
-  pasan a `handleAudioFocus = false`.
-- `DiscoveryPreviewPlayer.kt`: idem para la previa de discovery.
-- `app/build.gradle.kts`: `compileSdk/targetSdk = 36` (el SDK disponible en CI).
+| # | Cambio | Por que |
+|---|---|---|
+| 1 | Sin audio focus | Levyra pedia audio focus; Android le bajaba el volumen a la musica mientras Vera hablaba. |
+| 2 | **Solo canciones** | `resolveSearch` hacia `songs.ifEmpty { topTrack }`. Si no habia cancion, abria el `topTrack`, que puede ser un **video** (etiqueta "Video"). Ahora no hay fallback. |
+| 3 | Atiende `MEDIA_PLAY_FROM_SEARCH` | El manifest lo declaraba pero `LevyraLaunchActions` solo miraba SEND/VIEW: Vera no podia pedirle "busca y suena", tenia que mandar un link, y un link se resuelve como **video**. |
+| 4 | `levyra.autoplay` | Con el intent de busqueda, arranca sola la primera cancion en vez de quedarse en el dialogo esperando "Play". |
+
+## Por que "etiqueta cancion"
+
+La etiqueta la pone Levyra segun el tipo del item de YouTube Music. Un **video
+subido por un usuario** (UGC) sale como "Video"; una **cancion del catalogo**
+sale como "Cancion". El parche (2) evita caer al video; el (3) hace que Levyra
+busque por texto en vez de recibir un id fijo.
+
+Limite real: si un tema **solo existe como video** (no esta en el catalogo de
+YouTube Music), con el parche **no va a sonar**. Es a proposito: se pidio "solo
+etiqueta cancion". El script del celu cae a SimpMusic en ese caso para no quedar
+mudo.
+
+## Como se compila
+
+No hay Android SDK en el sandbox. Compila GitHub:
+
+- Workflow `.github/workflows/levyra.yml`.
+- Manual: **Actions > Levyra para Vera > Run workflow**.
+- Deja el APK como artifact y, si es manual, como release `levyra-vera`.
+
+El build **falla a proposito** si el fuente de Levyra cambio y un ancla del
+parche ya no existe: mejor un build roto y visible que un APK que dice
+"parcheado" y sigue abriendo videos.
+
+## Instalar
+
+La firma es distinta de la del Levyra original: hay que desinstalar la anterior.
+
+```bash
+adb uninstall com.luc4n3x.levyra.debug
+adb install -r levyra-vera.apk
+```
+
+Para que Vera lo use:
+
+```bash
+bash ~/termux_musica2.sh --levyra
+```
+
+## Probar el intent a mano
+
+```bash
+am start --user 0 -a android.media.action.MEDIA_PLAY_FROM_SEARCH \
+  --es query "divididos alas" --ez levyra.autoplay true \
+  -p com.luc4n3x.levyra.debug
+```
+
+Tiene que abrir Levyra y **sonar sola** una cancion.
