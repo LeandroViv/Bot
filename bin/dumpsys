@@ -1,0 +1,15 @@
+
+#!/bin/bash
+case "$*" in
+  *media_session*)
+    cat <<'X'
+  MediaSessionService
+    package=me.knighthat.kreate
+      metadata: size=1, description=The Thrill Is Gone, B.B. King
+      state=PlaybackState {state=3, position=1000, speed=1.0}
+X
+    ;;
+  *activity*)
+    echo "  mResumedActivity: ActivityRecord{1a2b3c u0 me.knighthat.kreate/it.fast4x.rimusic.MainActivity t123}"
+    ;;
+esac

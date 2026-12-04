@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="es-AR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voz en tu GPU (WebGPU)</title>
+<style>
+ body{font-family:system-ui;background:#111;color:#eee;margin:0;padding:16px;
+      display:flex;flex-direction:column;align-items:center;min-height:100vh}
+ h1{font-size:16px;font-weight:500;margin:8px 0}
+ #estado{font-size:13px;color:#8f8;margin:6px 0;min-height:18px}
+ #log{font-size:11px;color:#888;white-space:pre-wrap;max-width:92%;margin-top:10px}
+ button{font-size:18px;padding:16px 36px;border-radius:40px;border:0;
+        background:#cfb755;color:#111;font-weight:600;cursor:pointer;margin:12px}
+ button.activo{background:#e76a5e}
+ button:disabled{opacity:.4;cursor:default}
+ #resp{font-size:15px;margin-top:10px;max-width:92%;text-align:center}
+ #gpu{font-size:12px;color:#aaa}
+</style></head><body>
+<h1>Voz en TU GPU (WebGPU) — Whisper + Kokoro</h1>
+<div id="gpu">…</div>
+<div id="estado">cargando modelos…</div>
+<button id="btn" disabled>Hablar</button>
+<div id="resp"></div>
+<div id="log"></div>
+<script type="module">
+// Oido: Whisper ONNX corriendo en la GPU del dispositivo (WebGPU).
+// Voz: Kokoro TTS (82M params) tambien en WebGPU.
+// El cerebro: se le pide al server por HTTP (o se puede usar un LLM local).
+const log = m => { document.getElementById('log').textContent += m + "\n"; };
+const setEstado = t => { document.getElementById('estado').textContent = t; };
+
+let asr = null, tts = null, activo=false, grabando=false;
+let ctx=null, mic=null, proc=null, fuente=null, partes=[], silencioDesde=0, hayVoz=false;
+const SR=16000;
+
+async function init(){
+  // soporte?
+  if(!navigator.gpu){ setEstado('tu navegador no tiene WebGPU'); return; }
+  const ad = await navigator.gpu.requestAdapter();
+  document.getElementById('gpu').textContent = ad ? 'GPU: WebGPU disponible' : 'sin adaptador GPU';
+  log('WebGPU OK, cargando modelos…');
+  const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2');
+  env.allowLocalModels = false;
+  // Oido: whisper-base en webgpu
+  asr = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-base',
+                       { device: 'webgpu', dtype: 'fp32' });
+  log('oido listo (whisper-base en WebGPU)');
+  // Voz: Kokoro
+  const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1');
+  tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',
+                                        { dtype: 'fp32', device: 'webgpu' });
+  log('voz lista (Kokoro en WebGPU)');
+  setEstado('listo — tocá Hablar');
+  document.getElementById('btn').disabled = false;
+}
+
+async function arrancar(){
+  ctx = new AudioContext({sampleRate: SR});
+  mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,
+        noiseSuppression:true, autoGainControl:true}});
+  fuente = ctx.createMediaStreamSource(mic);
+  proc = ctx.createScriptProcessor(1024,1,1);
+  proc.onaudioprocess = e => {
+    if(!grabando) return;
+    const f = e.inputBuffer.getChannelData(0);
+    // VAD simple por energia
+    let s=0; for(let i=0;i<f.length;i++) s+=f[i]*f[i];
+    const rms=Math.sqrt(s/f.length);
+    const ahora=performance.now();
+    if(rms>0.02){ hayVoz=true; silencioDesde=0; partes.push(new Float32Array(f)); }
+    else if(hayVoz){
+      if(!silencioDesde) silencioDesde=ahora;
+      partes.push(new Float32Array(f));
+      if(ahora-silencioDesde>700){ finTurno(); }
+    }
+  };
+  fuente.connect(proc); proc.connect(ctx.destination);
+}
+
+async function finTurno(){
+  grabando=false;
+  const audio = new Float32Array(partes.reduce((a,p)=>a+p.length,0));
+  let o=0; for(const p of partes){ audio.set(p,o); o+=p.length; }
+  partes=[]; hayVoz=false; silencioDesde=0;
+  if(audio.length < SR*0.3) { grabando=true; return; }  // muy corto
+  setEstado('pensando…');
+  try{
+    const t0=performance.now();
+    const salida = await asr(audio, {language:'es', task:'transcribe'});
+    const texto = (salida.text||'').trim();
+    const t1=performance.now();
+    log(`oido ${((t1-t0)/1000).toFixed(2)}s -> ${texto}`);
+    if(!texto){ grabando=true; setEstado('escuchando…'); return; }
+    document.getElementById('resp').textContent = '🎤 ' + texto;
+    // El cerebro: por HTTP a nuestro server (cambiar la URL)
+    const resp = await cerebro(texto);
+    document.getElementById('resp').textContent += "\n🤖 " + resp;
+    // Voz: Kokoro
+    const t2=performance.now();
+    const voz = await tts.generate(resp, { voice: 'ef_dora' });  // femenina es
+    const t3=performance.now();
+    log(`voz ${((t3-t2)/1000).toFixed(2)}s`);
+    const url = URL.createObjectURL(voz.toBlob());
+    const audio2 = new Audio(url); await audio2.play();
+    audio2.onended = () => { grabando=true; setEstado('escuchando…'); };
+  }catch(e){ log('ERROR: '+e.message); grabando=true; setEstado('error, seguimos'); }
+}
+
+// El cerebro: apunta a tu server. Por defecto, al /voz/ de la agenda.
+async function cerebro(texto){
+  const base = document.getElementById('srv')?.value || 'https://work-2-svhtmsdhvxgwktur.prod-runtime.all-hands.dev';
+  try{
+    const r = await fetch(base + '/api/voz-texto', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({texto})});
+    if(r.ok){ const d = await r.json(); return d.respuesta || '(vacío)'; }
+  }catch(e){ log('cerebro falló: '+e.message); }
+  return 'no pude pensar, che';
+}
+
+document.getElementById('btn').onclick = async () => {
+  if(!activo){ try{ await arrancar(); }catch(e){ setEstado('no pude usar el micro'); return; }
+    activo=true; grabando=true; document.getElementById('btn').textContent='Cortar';
+    document.getElementById('btn').classList.add('activo'); setEstado('escuchando…');
+  } else { activo=false; grabando=false; document.getElementById('btn').textContent='Hablar';
+    document.getElementById('btn').classList.remove('activo');
+    if(mic) mic.getTracks().forEach(t=>t.stop()); if(ctx) ctx.close(); setEstado('listo'); }
+};
+
+init().catch(e => { setEstado('no pude cargar: '+e.message); log(e.stack||e.message); });
+</script></body></html>

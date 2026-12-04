@@ -1,0 +1,17 @@
+
+<!DOCTYPE html><html><body><div id="out">...</div>
+<script>
+const out=[];
+(async()=>{
+  try{
+    const r = await fetch("https://audiomack.com/search?q=bb%20king", {headers:{Accept:"text/html"}});
+    const t = await r.text();
+    out.push("search HTTP "+r.status+" bytes "+t.length);
+    // buscar links de temas
+    const m = t.match(/\/song\/[a-zA-Z0-9_\-\/]+/g) || [];
+    out.push("links /song/: "+m.length);
+    [...new Set(m)].slice(0,5).forEach(x=>out.push("  "+x));
+  }catch(e){ out.push("ERR "+e.message); }
+  document.getElementById('out').textContent="R::"+out.join(" | ");
+})();
+</script></body></html>

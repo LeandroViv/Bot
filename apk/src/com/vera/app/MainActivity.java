@@ -1,0 +1,289 @@
+package com.vera.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.text.InputType;
+import android.util.Log;
+import android.view.KeyEvent;
+import android.view.ViewGroup;
+import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+
+/**
+ * Vera: la PWA adentro de un WebView.
+ *
+ * POR QUE UN APK: Android silencia el audio de las OTRAS apps mientras una app
+ * tiene el micrófono abierto (modo comunicación, se decide por UID). Si la app,
+ * el micrófono y la música son el MISMO UID, no hay nada que silenciar. Eso no
+ * se puede hacer desde el navegador.
+ *
+ * OÍDO: el SpeechRecognition del navegador NO existe en WebView, así que el
+ * dictado lo hace el SpeechRecognizer de Android y se lo pasa al JS por el
+ * puente `window.VeraOido` / `window.veraOidoResultado`.
+ */
+public class MainActivity extends Activity implements RecognitionListener {
+
+    private static final String TAG = "Vera";
+    private static final String URL_DEF =
+            "https://work-2-hnpniskyspmekcyb.prod-runtime.all-hands.dev/";
+    private static final String PREFS = "vera";
+    private static final int PEDIR_MIC = 7;
+
+    private WebView web;
+    private String url;
+    private SpeechRecognizer reconocedor;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    @Override
+    protected void onCreate(Bundle estado) {
+        super.onCreate(estado);
+
+        SharedPreferences pref = getSharedPreferences(PREFS, MODE_PRIVATE);
+        url = pref.getString("url", URL_DEF);
+
+        FrameLayout raiz = new FrameLayout(this);
+        web = new WebView(this);
+        raiz.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(raiz);
+
+        WebSettings cfg = web.getSettings();
+        cfg.setJavaScriptEnabled(true);
+        cfg.setDomStorageEnabled(true);
+        cfg.setDatabaseEnabled(true);
+        cfg.setMediaPlaybackRequiresUserGesture(false);
+        cfg.setAllowFileAccess(false);
+        cfg.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        cfg.setCacheMode(WebSettings.LOAD_NO_CACHE);   // siempre la ultima version
+
+        web.addJavascriptInterface(new Puente(), "VeraOido");
+
+        web.setWebViewClient(new ClienteWeb());
+
+        web.setWebChromeClient(new ClienteChrome());
+
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            pedirMicro();
+        }
+
+        cargar();
+    }
+
+    /** Carga con cache-buster: el WebView se queda con el HTML viejo si no. */
+    private void cargar() {
+        String u = url;
+        u += (u.contains("?") ? "&" : "?") + "v=" + System.currentTimeMillis();
+        web.loadUrl(u);
+    }
+
+    private void pedirMicro() {
+        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PEDIR_MIC);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int codigo, String[] permisos, int[] res) {
+        super.onRequestPermissionsResult(codigo, permisos, res);
+        if (codigo == PEDIR_MIC && res.length > 0
+                && res[0] != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Sin micrófono no puedo escucharte", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Pide la URL de la app (el sandbox cambia de host cuando se recicla). */
+    private void pedirUrl(String titulo) {
+        EditText campo = new EditText(this);
+        campo.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        campo.setText(url);
+        new AlertDialog.Builder(this)
+                .setTitle("Dirección de Vera")
+                .setMessage(titulo)
+                .setView(campo)
+                .setPositiveButton("Guardar", (d, w) -> {
+                    String nuevo = campo.getText().toString().trim();
+                    if (!nuevo.endsWith("/")) {
+                        nuevo += "/";
+                    }
+                    url = nuevo;
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                            .putString("url", nuevo).apply();
+                    cargar();
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    // ---------------------------------------------------------- dictado
+    void dictar() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            pedirMicro();
+            return;
+        }
+        if (reconocedor == null) {
+            reconocedor = SpeechRecognizer.createSpeechRecognizer(this);
+        }
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-AR");
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+
+        reconocedor.setRecognitionListener(this);
+        try {
+            reconocedor.startListening(i);
+        } catch (Exception e) {
+            devolverError("start_fallo");
+        }
+    }
+
+    // --- RecognitionListener (implementado en la Activity: menos clases internas,
+    //     que era lo que rompía al compilar con d8) ---
+    @Override public void onReadyForSpeech(Bundle b) { }
+    @Override public void onBeginningOfSpeech() { }
+    @Override public void onRmsChanged(float r) { }
+    @Override public void onBufferReceived(byte[] b) { }
+    @Override public void onEndOfSpeech() { }
+    @Override public void onPartialResults(Bundle b) { }
+    @Override public void onEvent(int e, Bundle b) { }
+
+    @Override
+    public void onError(int codigo) {
+        devolverError("error_" + codigo);
+    }
+
+    @Override
+    public void onResults(Bundle r) {
+        ArrayList<String> t = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        devolverTexto(t != null && !t.isEmpty() ? t.get(0) : "");
+    }
+
+    void cortarDictado() {
+        if (reconocedor != null) {
+            try {
+                reconocedor.stopListening();
+            } catch (Exception e) {
+                Log.w(TAG, "stop", e);
+            }
+        }
+    }
+
+    void devolverTexto(final String texto) {
+        ui.post(() -> web.evaluateJavascript(
+                "window.veraOidoResultado(" + JSONObject.quote(texto) + ")", null));
+    }
+
+    void devolverError(final String codigo) {
+        ui.post(() -> web.evaluateJavascript(
+                "window.veraOidoError(" + JSONObject.quote(codigo) + ")", null));
+    }
+
+    @Override
+    public boolean onKeyDown(int tecla, KeyEvent evento) {
+        if (tecla == KeyEvent.KEYCODE_BACK && web.canGoBack()) {
+            web.goBack();
+            return true;
+        }
+        return super.onKeyDown(tecla, evento);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (reconocedor != null) {
+            try {
+                reconocedor.destroy();
+            } catch (Exception e) {
+                Log.w(TAG, "destroy", e);
+            }
+            reconocedor = null;
+        }
+        if (web != null) {
+            web.destroy();
+        }
+        super.onDestroy();
+    }
+
+    // Clases NOMBRADAS (no anónimas): d8 34 se rompe con las anónimas que
+    // emite javac 21 (InnerClasses con inner_name nulo).
+    class ClienteWeb extends WebViewClient {
+        @Override
+        public void onPageFinished(WebView v, String u) {
+            Log.i(TAG, "cargo: " + u);
+        }
+
+        @Override
+        public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+            if (r != null && r.isForMainFrame()) {
+                ui.post(() -> pedirUrl("No pude abrir la app. Revisá la dirección:"));
+            }
+        }
+    }
+
+    class ClienteChrome extends WebChromeClient {
+        @Override
+        public void onPermissionRequest(final PermissionRequest request) {
+            runOnUiThread(() -> {
+                for (String r : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) {
+                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                                == PackageManager.PERMISSION_GRANTED) {
+                            request.grant(new String[]{r});
+                        } else {
+                            pedirMicro();
+                            request.deny();
+                        }
+                    }
+                }
+            });
+        }
+
+        @Override
+        public boolean onConsoleMessage(ConsoleMessage m) {
+            Log.i(TAG, "js: " + m.message());
+            return true;
+        }
+    }
+
+    /** Lo que el JS ve como `window.VeraOido`. */
+    public class Puente {
+        @JavascriptInterface
+        public void escuchar() {
+            runOnUiThread(MainActivity.this::dictar);
+        }
+
+        @JavascriptInterface
+        public void parar() {
+            runOnUiThread(MainActivity.this::cortarDictado);
+        }
+
+        @JavascriptInterface
+        public String plataforma() {
+            return "android";
+        }
+    }
+}
