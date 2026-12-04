@@ -39,3 +39,6 @@ gtfs/indice.json
 # `python3 tgbot/gtfs_ba.py --madrid`
 gtfs/madrid/*.zip
 gtfs/madrid/indice.json
+
+# archivo de charlas (se regenera con tools/traer_charlas.py)
+charlas/

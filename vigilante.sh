@@ -56,7 +56,13 @@ if ! pgrep -f 'recordatorios.py --loop' >/dev/null; then
   setsid python3 /workspace/tgbot/recordatorios.py --loop 20 >> "$LOG" 2>&1 < /dev/null &
 fi
 
-bash /workspace/podar_charlas.sh 1500 >> "$LOG" 2>&1
+# PODA DE CHARLAS: DESACTIVADA a proposito (04/12).
+# podar_charlas.sh borraba los eventos viejos de cada conversacion (dejaba
+# solo los ultimos 1500). Eso es BORRAR CHARLAS: las de antes del recorte
+# quedaban sin historia, y como los eventos son el unico registro de lo que se
+# hablo, se perdia el trabajo. El disco no es el problema (16 GB libres); si
+# algun dia hace falta, se archiva (tools/traer_charlas.py) en vez de borrar.
+# bash /workspace/podar_charlas.sh 1500 >> "$LOG" 2>&1
 
 # AUTO-MEJORA (solo REPORTE): los goldfish leen los logs y dejan las propuestas.
 # NO aplica nada solo (el usuario decide con /automejora aplicar).
