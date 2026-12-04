@@ -2,35 +2,31 @@ name: Respaldo Vera (desde GitHub, sin OpenHands)
 
 # POR QUE EXISTE
 # El respaldo normal (respaldo.sh) corre ADENTRO del sandbox: si el sandbox se
-# pierde, el proceso muere con el y no queda nadie que guarde nada. Este
-# workflow corre en la infraestructura de GITHUB: no necesita que OpenHands ni
-# el sandbox esten vivos. Es la red de seguridad del respaldo.
+# pierde o el proceso muere, no queda nadie que guarde nada. Este workflow
+# corre en la infraestructura de GITHUB: no depende de que el respaldo de
+# adentro siga vivo para EJECUTARSE (si necesita un sandbox vivo para leer el
+# codigo, que es donde vive).
 #
 # QUE HACE
-#   1. Le pregunta a la API de OpenHands cual es el sandbox RUNNING y su
-#      agent-server (asi no hay que hardcodear ids ni URLs).
-#   2. Corre guardar_github.sh ADENTRO del sandbox (por el agent-server): el
-#      codigo vive ahi, no en GitHub.
-#   3. Si el sandbox NO esta (MISSING/PAUSED o no hay ninguno), NO inventa un
-#      respaldo vacio: avisa y deja el repo como estaba. El repo NUNCA se toca
-#      a la baja.
+#   tools/respaldo_github.py:
+#   1. busca el sandbox RUNNING y su agent-server por la API,
+#   2. le pide que corra guardar_github.sh adentro,
+#   3. si NO hay sandbox vivo, avisa y deja el repo como estaba.
 #
-# NO GASTA CUOTA: no crea sandboxes. Solo consulta la API y ejecuta bash.
+# NO GASTA CUOTA (no crea sandboxes) y NUNCA borra: el repo no se toca a la baja.
 #
 # CONFIGURACION (una vez, en el repo):
-#   Settings > Secrets and variables > Actions > New repository secret
-#     OPENHANDS_API_KEY  -> la API key de OpenHands
+#   Settings > Secrets and variables > Actions
+#     OPENHANDS_API_KEY  -> API key de OpenHands
 #     GH_TOKEN           -> token de GitHub con permiso de escritura (ghp_...)
-#   El workflow ya trae GITHUB_TOKEN, pero es de solo lectura para otras ramas
-#   por defecto; por eso se usa el secret GH_TOKEN.
 
 on:
   schedule:
-    - cron: '0 */6 * * *'   # cada 6 horas
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: respaldo-vera
@@ -41,71 +37,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Buscar el sandbox vivo
-        id: sb
-        env:
-          KEY: ${{ secrets.OPENHANDS_API_KEY }}
-        run: |
-          set -eu
-          curl -s -m 30 -H "Authorization: Bearer $KEY" \
-            "https://app.all-hands.dev/api/v1/sandboxes/search?limit=100" -o /tmp/sb.json
-          INFO=$(python3 -c '
-          import json
-          d = json.load(open("/tmp/sb.json")).get("items", [])
-          vivos = [s for s in d if s.get("status") == "RUNNING"]
-          if not vivos:
-              print("")
-          else:
-              s = vivos[0]
-              u = {x.get("name"): x.get("url") for x in (s.get("exposed_urls") or [])}
-              print("|".join([s["id"], u.get("AGENT_SERVER") or "", s.get("session_api_key") or ""]))
-          ')
-          if [ -z "$INFO" ]; then
-            echo "::warning::No hay sandbox RUNNING: no se respalda nada (el repo queda intacto)."
-            echo "hay=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "hay=true" >> "$GITHUB_OUTPUT"
-          echo "info=$INFO" >> "$GITHUB_OUTPUT"
-          echo "sandbox: ${INFO%%|*}"
+      - uses: actions/checkout@v4
 
-      - name: Correr el respaldo adentro del sandbox
-        if: steps.sb.outputs.hay == 'true'
-        env:
-          KEY: ${{ secrets.OPENHANDS_API_KEY }}
-          GHT: ${{ secrets.GH_TOKEN }}
-          INFO: ${{ steps.sb.outputs.info }}
-        run: |
-          set -eu
-          SID="${INFO%%|*}"; RESTO="${INFO#*|}"
-          AGENT="${RESTO%%|*}"; SKEY="${RESTO#*|}"
-          if [ -z "$AGENT" ] || [ -z "$SKEY" ]; then
-            echo "::error::El sandbox $SID no tiene agent-server o session key."
-            exit 1
-          fi
-          # Se le pasa el token de escritura por entorno al comando, no por URL.
-          CMD="export GH_TOKEN='$GHT'; cd /workspace/project/*/ 2>/dev/null; \
-               P=\$(dirname \$(readlink -f /workspace/voz 2>/dev/null) 2>/dev/null); \
-               [ -n \"\$P\" ] || P=\$(ls -d /workspace/project/*/ | head -1); \
-               bash \"\$P/guardar_github.sh\" 2>&1 | tail -25"
-          curl -s -m 300 -X POST "$AGENT/api/bash/execute_bash_command" \
-            -H "X-Session-API-Key: $SKEY" \
-            -H "Content-Type: application/json" \
-            --data-binary "$(python3 -c '
-          import json, os
-          print(json.dumps({"command": os.environ["CMD"], "timeout": 280}))
-          ')" -o /tmp/out.json -w 'bash -> %{http_code}\n'
-          python3 -c '
-          import json
-          d = json.load(open("/tmp/out.json"))
-          print(d.get("stdout") or "")
-          err = d.get("stderr") or ""
-          if err:
-              print("STDERR:", err[:800])
-          ' || cat /tmp/out.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-      - name: Aviso si no habia sandbox
-        if: steps.sb.outputs.hay != 'true'
-        run: |
-          echo "No se respaldo: no hay sandbox vivo."
-          echo "El repo NO se toco (nunca se borra a la baja)."
+      - name: Respaldar
+        env:
+          OPENHANDS_API_KEY: ${{ secrets.OPENHANDS_API_KEY }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          OPENHANDS_CLOUD_API_URL: https://app.all-hands.dev
+        run: python3 tools/respaldo_github.py
