@@ -38,8 +38,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # ANDROID SDK A MANO (no `android-actions/setup-android@v3`).
+      # Esa action corre `sdkmanager tools`, y ese paquete YA NO EXISTE en los
+      # repos de Google: "Warning: Failed to find package 'tools'" -> exit 1 y
+      # el job muere antes de compilar. Aca se instala lo justo con el
+      # sdkmanager que el runner ya trae, aceptando las licencias.
       - name: Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          set -eu
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "sdk: $SDK"
+          SM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)"
+          [ -n "$SM" ] || { echo "::error::no encontre sdkmanager"; exit 1; }
+          yes | "$SM" --licenses > /dev/null 2>&1 || true
+          "$SM" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "$(dirname "$SM")" >> "$GITHUB_PATH"
 
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
