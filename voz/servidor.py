@@ -6237,6 +6237,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, _datos, _tipo)
             except OSError as _exc:
                 self._enviar(404, json.dumps({"error": str(_exc)}))
+        elif ruta in ("/instalar_apks.sh", "/apks.sh"):
+            # El CELU baja este script y lo corre en Termux para instalar las
+            # APKs SIN adb (adb no puede conectar al telefono donde corre).
+            try:
+                _p = os.path.join(BASE_PROYECTO, "instalar_apks.sh")
+                with open(_p, "rb") as _f:
+                    _datos = _f.read()
+                self._enviar(200, _datos, "text/x-shellscript; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre instalar_apks.sh")
         elif ruta == "/termux_musica2.sh":
             # El CELU baja este script y se auto-actualiza con el.
             # Si el sandbox se recicla cambia la URL: el celu tiene que bajarlo
