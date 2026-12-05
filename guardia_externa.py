@@ -125,6 +125,25 @@ def main():
     sid = sb.get("id")
     log(f"uso {sid} ({origen}), estado {sb.get('status')}")
 
+    # VARIABLES VIEJAS: si VERA_SANDBOX_ID apunta a un sandbox que ya no existe,
+    # el guardian encontraba el bueno por el fallback pero la variable quedaba
+    # mal para siempre (asi estuvimos 2 dias apuntando a 4KCd5G, muerto).
+    # Se avisa fuerte para que se corrija: el repo no puede escribir sus propias
+    # variables sin un token con permiso de "variables" (GH_TOKEN).
+    _fijo = os.environ.get("SANDBOX_ID", "").strip()
+    if _fijo and _fijo != sid:
+        log(f"OJO: VERA_SANDBOX_ID={_fijo} esta MUERTO; el bueno es {sid}.")
+        log(f"     Corregilo: gh variable set VERA_SANDBOX_ID --body {sid}")
+        _ght = os.environ.get("GH_TOKEN", "").strip()
+        _repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+        if _ght and _repo:
+            _c, _ = http_json(
+                f"https://api.github.com/repos/{_repo}/actions/variables/VERA_SANDBOX_ID",
+                "PATCH", {"name": "VERA_SANDBOX_ID", "value": sid},
+                {"Authorization": f"Bearer {_ght}",
+                 "Accept": "application/vnd.github+json"}, timeout=30)
+            log(f"     variable corregida sola -> {_c}")
+
     if sb.get("status") != "RUNNING":
         code, _ = http_json(f"{base}/api/v1/sandboxes/{sid}/resume", "POST", {}, headers=auth)
         log(f"resume -> {code}")

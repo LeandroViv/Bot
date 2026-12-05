@@ -16,6 +16,9 @@
 # vieja (la del navegador host, o un Levyra de otra firma), primero hay que
 # desinstalarla A MANO: Ajustes > Apps > (Vera / Levyra) > Desinstalar.
 #
+# NO DEPENDE DEL SERVIDOR DE VERA: baja directo de GitHub. Asi funciona aunque
+# el sandbox este caido (era el error 502: el server no estaba levantado).
+#
 # USO:
 #   bash instalar_apks.sh            # las dos
 #   bash instalar_apks.sh levyra     # solo Levyra
