@@ -76,6 +76,8 @@ jobs:
           set -eu
           cd levyra
           chmod +x gradlew
+          # La firma v1+v2+v3 la activa el PARCHE en app/build.gradle.kts
+          # (la propiedad inyectada -P no siempre llega al plugin de Android).
           ./gradlew --no-daemon -PlevyraFdroidBuild=true \
             -PlevyraVersionName="$LEVYRA_VERSION" :app:assembleDebug
 
@@ -84,7 +86,12 @@ jobs:
           set -eu
           APK="levyra/app/build/outputs/apk/debug/app-debug.apk"
           ls -la "$APK"
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" || true
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK"
+          # v1 tiene que estar: sin v1 algunos Android rechazan la instalacion.
+          "$ANDROID_HOME"/build-tools/*/apksigner verify -v "$APK" | grep -i "v1 scheme" || {
+            echo "::error::el APK no tiene firma v1 (Android puede rechazarlo)"
+            exit 1
+          }
           cp "$APK" levyra-vera.apk
           sha256sum levyra-vera.apk | tee levyra-vera.sha256
 

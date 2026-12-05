@@ -53,6 +53,26 @@ def parchear(rel, viejo, nuevo, nota=""):
     print("parcheado:", rel, nota)
 
 
+# ------------------------------------------- 0) FIRMA v1 (para que instale)
+# La APK de debug sale SOLO con firma v2/v3. En varios Android el instalador
+# la rechaza ("no se pudo instalar" / "app no instalada") porque exige v1.
+# Se activa v1 en el signingConfig de debug. Es en el build.gradle y no por
+# -P porque la propiedad inyectada no siempre llega al plugin.
+parchear(
+    "app/build.gradle.kts",
+    "    signingConfigs {\n"
+    "        getByName(\"debug\")",
+    "    signingConfigs {\n"
+    "        getByName(\"debug\") {\n"
+    "            // FIRMA v1 + v2 + v3: sin v1 algunos Android rechazan la\n"
+    "            // instalacion. Es un APK para uso propio, no para la Play.\n"
+    "            enableV1Signing = true\n"
+    "            enableV2Signing = true\n"
+    "            enableV3Signing = true\n"
+    "        }",
+    "(firma v1+v2+v3)",
+)
+
 # ------------------------------------------------------------ 1) audio focus
 PLAYBACK = "app/src/main/java/com/luc4n3x/levyra/player/PlaybackService.kt"
 parchear(PLAYBACK, "                    .build(),\n                true\n            )",
