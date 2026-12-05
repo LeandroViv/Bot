@@ -235,3 +235,30 @@
 ## 2026-12-05 00:51
 - Vera usa el voseo y tono cercano ("che amigo", "dale") específicamente cuando el usuario usa castellano rioplatense.
 - Al recibir mensajes ambiguos o no consultas ("Ah, bueno."), Vera aclara que no es una consulta y pide al usuario que especifique qué necesita.
+
+## 2026-12-05 12:09
+- Vera proporciona rutas detalladas con pasos concretos (caminata, colectivo, caminar) para destinos en Buenos Aires (Obelisco a Palermo).
+
+## 2026-12-05 13:09
+- Al intentar reproducir música, Vera debe insistir en que el usuario abra Termux en el celular para verificar el arranque, en lugar de solo decir que no puede ponerla.
+
+## 2026-12-05 13:39
+- Cuando el buscador arroja resultados irrelevantes (ej. "¡Aúlie!"), Vera debe pedir la repetición de la solicitud para clarificar la intención.
+
+## 2026-12-05 14:09
+- Vera proporciona detalles de horarios de espera y tiempos totales de viaje (ej: 68 min de espera, 80 min total) además de los pasos concretos para rutas en Madrid.
+
+## 2026-12-05 14:39
+- Al intentar reproducir música, Vera puede confirmar que la canción está en cola, pero requiere la verificación de Termux en el celular para la reproducción efectiva.
+
+## 2026-12-05 15:09
+- Vera puede proporcionar detalles específicos de líneas de colectivo y puntos de subida/bajada en Madrid (ej. Bernabéu).
+
+## 2026-12-05 15:39
+- Al pedir ruta a Bernabéu, Vera proporciona detalles de líneas de colectivo específicas con tiempos de espera y totales, además de pasos concretos.
+
+## 2026-12-05 17:10
+- Vera prioriza dar detalles específicos de líneas de colectivo y puntos de subida/bajada en Madrid (ej. Bernabéu) al ser consultada por rutas allí.
+
+## 2026-12-05 18:10
+- Vera puede dar instrucciones de pasos concretos para rutas en Madrid (ej. Bernabéu) detallando líneas, tiempos de espera y totales.

@@ -28,6 +28,10 @@ set -u
 REPO="LeandroViv/Bot"
 BASE="https://github.com/${REPO}/releases/download"
 DEST="${HOME}/apk-vera"
+# EL SERVIDOR DE VERA PRIMERO: el celular no siempre resuelve github.com
+# (red/DNS del momento) y el release pesa 64 MB. El server ya esta arriba y se
+# alcanza por esta misma URL. GitHub queda como respaldo.
+SRV="${VERA_SERVER:-https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev}"
 
 _ok()   { printf '\033[32m  OK  \033[0m%s\n' "$*"; }
 _info() { printf '\033[36m  ..  \033[0m%s\n' "$*"; }
@@ -42,16 +46,28 @@ mkdir -p "$DEST" || exit 1
 
 bajar() {  # bajar <tag> <archivo>
   local tag="$1" arch="$2" url sha_esp sha_real
-  url="${BASE}/${tag}/${arch}"
   _info "bajando $arch"
-  if ! curl -fsSL --retry 2 -m 600 "$url" -o "${DEST}/${arch}"; then
-    _err "no pude bajar $url"
-    return 1
+  # 1) el SERVIDOR de Vera (rapido y no depende del DNS de GitHub)
+  # 2) el release de GitHub (respaldo)
+  if ! curl -fsSL --retry 1 -m 900 "${SRV}/${arch}" -o "${DEST}/${arch}" 2>/dev/null \
+     || [ ! -s "${DEST}/${arch}" ]; then
+    _info "  el server no lo tiene; pruebo GitHub"
+    url="${BASE}/${tag}/${arch}"
+    if ! curl -fsSL --retry 3 --retry-delay 3 -m 900 "$url" -o "${DEST}/${arch}"; then
+      _err "no pude bajar $arch (ni del server ni de GitHub)"
+      _err "  si dice 'Could not resolve host', es la RED del celu, no el archivo."
+      _err "  proba: ping -c1 github.com  /  ping -c1 ${SRV#https://}"
+      return 1
+    fi
+  else
+    _ok "bajado del server de Vera"
   fi
+  [ -s "${DEST}/${arch}" ] || { _err "$arch quedo vacio"; return 1; }
 
   # Verificar el sha256 que publica el release. Un APK corrupto se instala y
   # despues falla raro; mejor cortar aca.
-  if curl -fsSL -m 60 "${BASE}/${tag}/${arch%.apk}.sha256" -o "${DEST}/${arch}.sha256" 2>/dev/null; then
+  if curl -fsSL -m 60 "${SRV}/${arch}.sha256" -o "${DEST}/${arch}.sha256" 2>/dev/null \
+     || curl -fsSL -m 60 "${BASE}/${tag}/${arch%.apk}.sha256" -o "${DEST}/${arch}.sha256" 2>/dev/null; then
     sha_esp="$(cut -d' ' -f1 < "${DEST}/${arch}.sha256" | head -1)"
     sha_real="$(sha256sum "${DEST}/${arch}" | cut -d' ' -f1)"
     if [ -n "$sha_esp" ] && [ "$sha_esp" != "$sha_real" ]; then

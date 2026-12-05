@@ -6147,6 +6147,26 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, _datos, "application/octet-stream")
             except OSError as _erd:
                 self._enviar(404, json.dumps({"error": str(_erd)}))
+        elif ruta in ("/levyra-vera.apk.sha256", "/vera.apk.sha256"):
+            _nombre = os.path.basename(ruta)
+            try:
+                with open(os.path.join(BASE_PROYECTO, "apk", _nombre), "rb") as _fh:
+                    self._enviar(200, _fh.read(), "text/plain; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encontre %s" % _nombre)
+        elif ruta in ("/levyra-vera.apk", "/vera.apk"):
+            # LAS APKs DE VERA, servidas desde ACA.
+            # POR QUE: el celular no siempre resuelve github.com (red/DNS del
+            # momento) y el release pesa 64 MB: bajarlo por GitHub fallaba con
+            # "Could not resolve host". El server ya esta arriba y el celu lo
+            # alcanza por esta misma URL.
+            _nombre = os.path.basename(ruta)
+            try:
+                with open(os.path.join(BASE_PROYECTO, "apk", _nombre), "rb") as _fa:
+                    _datos = _fa.read()
+                self._enviar(200, _datos, "application/vnd.android.package-archive")
+            except OSError:
+                self._enviar(404, "no encontre %s" % _nombre)
         elif ruta == "/riplay-foss.apk":
             # La version FOSS de RiPlay es la UNICA que trae el bridge de
             # Music Assistant (la full no tiene ni el modulo en el classpath).
