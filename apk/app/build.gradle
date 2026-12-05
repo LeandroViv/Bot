@@ -1,0 +1,40 @@
+// App minima de Vera: un WebView con la PWA + microfono nativo.
+//
+// Sin dependencias externas a proposito: solo el SDK de Android. Se compila con
+// Gradle en GitHub Actions (no hay Android SDK en el sandbox) y el APK sale sin
+// firmar de release (debug), asi que se instala con `adb install -r`.
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.vera.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.vera.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 2
+        versionName "2.0-levyra"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        debug {
+            // Sin minificar: el APK es chico y asi el puente JS queda legible.
+            minifyEnabled false
+        }
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+        }
+    }
+}

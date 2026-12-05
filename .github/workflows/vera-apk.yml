@@ -1,0 +1,94 @@
+name: Vera APK (con musica sin Termux)
+
+# QUE HACE
+# Compila la APK de Vera: la PWA en un WebView, con el microfono NATIVO
+# (SpeechRecognizer) y, desde el 05/12, el puente para abrir Levyra.
+#
+# POR QUE LA APK:
+# 1) MICRO: Android silencia la musica de otras apps mientras una app tiene el
+#    microfono. Si la app, el micro y la musica son el mismo UID, no hay nada
+#    que silenciar. Eso no se puede hacer desde un navegador.
+# 2) MUSICA SIN TERMUX: Levyra es otra app y solo se puede lanzar por intent
+#    desde codigo nativo. Con el puente `VeraOido.levyra(consulta)` Vera le
+#    pasa el pedido directo: sin Termux, sin mpv, sin yt-dlp en el celular.
+#
+# INSTALAR: la firma es de debug. Si ya hay una Vera instalada con otra firma,
+# desinstalar primero:  adb uninstall com.vera.app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apk/**'
+      - '.github/workflows/vera-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compilar
+        working-directory: apk
+        run: |
+          set -eu
+          # Verifica que el puente este en el fuente (si alguien lo borra, que
+          # falle aca y no en el celular).
+          grep -q 'public boolean levyra' app/src/com/vera/app/MainActivity.java
+          grep -q 'suenaMusica' app/src/com/vera/app/MainActivity.java
+          gradle --no-daemon :app:assembleDebug
+
+      - name: Verificar el APK
+        run: |
+          set -eu
+          APK="apk/app/build/outputs/apk/debug/app-debug.apk"
+          ls -la "$APK"
+          cp "$APK" vera.apk
+          sha256sum vera.apk | tee vera.sha256
+          # El puente tiene que estar adentro del dex.
+          python3 - <<'PY'
+          import zipfile
+          z = zipfile.ZipFile("vera.apk")
+          dex = b"".join(z.read(n) for n in z.namelist() if n.endswith(".dex"))
+          for s in (b"levyra", b"suenaMusica", b"VeraOido"):
+              assert s in dex, f"falta {s} en el dex"
+          print("dex OK: levyra + suenaMusica + VeraOido")
+          PY
+
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vera-apk
+          path: |
+            vera.apk
+            vera.sha256
+          retention-days: 30
+
+      - name: Publicar release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          gh release delete "vera-apk" --yes 2>/dev/null || true
+          gh release create "vera-apk" vera.apk vera.sha256 \
+            --title "Vera APK (musica sin Termux)" \
+            --notes "APK con micro nativo y puente a Levyra. Instalar: adb uninstall com.vera.app && adb install -r vera.apk"

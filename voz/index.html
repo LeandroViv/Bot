@@ -1105,6 +1105,11 @@ function _hayMusica(){
   try{
     if(window.radioEl && !radioEl.paused) return true;
   }catch(e){}
+  // 4) OTRA APP (Levyra): el <audio> de esta pagina no la ve. En la APK se le
+  //    pregunta al sistema con AudioManager.isMusicActive(), que si la ve.
+  try{
+    if(window.VeraOido && VeraOido.suenaMusica && VeraOido.suenaMusica()) return true;
+  }catch(e){}
   return false;
 }
 
@@ -1647,7 +1652,10 @@ async function turno(texto){
       _streamCtl=new AbortController();
       const r=await fetch("/texto_stream",{method:"POST",headers:{"Content-Type":"application/json"},
         signal:_streamCtl.signal,
-        body:JSON.stringify({texto, historial:historial.slice(-8,-1)})});
+        body:JSON.stringify({texto, historial:historial.slice(-8,-1),
+          // `app: true` solo cuando corre dentro de la APK: ahi SI se puede
+          // abrir Levyra por el puente nativo y no hace falta Termux.
+          app: !!(window.VeraOido && VeraOido.levyra)})});
       const lector=r.body.getReader();
       const dec=new TextDecoder();
       let buf="";
@@ -1714,7 +1722,17 @@ async function turno(texto){
               if(_trozo){ cola.push(_trozo); bombear(); }
             }
           }
-          if(d.fin){ resp=(d.respuesta||resp).trim(); }
+          if(d.fin){
+            resp=(d.respuesta||resp).trim();
+            // MUSICA SIN TERMUX: el server manda la consulta y la APK la abre
+            // en Levyra (que busca la CANCION y arranca sola).
+            if(d.tema && window.VeraOido && VeraOido.levyra){
+              try{
+                const ok = VeraOido.levyra(d.tema);
+                log("levyra(" + d.tema + ") -> " + ok);
+              }catch(e){ log("levyra fallo: " + e.message); }
+            }
+          }
         }
       }
       if(_acumVoz){ cola.push(_acumVoz); _acumVoz=""; bombear(); }

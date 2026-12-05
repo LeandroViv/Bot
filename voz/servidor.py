@@ -32,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # "/workspace", donde no estan vera_musica.js ni ver_resolver.py -> 404.
 BASE_PROYECTO = os.path.dirname(
     os.path.dirname(os.path.realpath(__file__)))
-def _comando_directo(texto):
+def _comando_directo(texto, datos=None):
     """Si el pedido es SILENCIO/REANUDAR/REINICIAR/MUSICA, devuelve el mensaje.
 
     Se usa en pensar() Y en pensar_stream(): la PWA llama al stream, asi que
@@ -52,8 +52,16 @@ def _comando_directo(texto):
     except Exception:  # noqa: BLE001
         pass
     try:
-        _m2, _ok2 = _musica_encolar_seguro(texto)
+        _m2, _ok2, _org2 = _musica_encolar_seguro(texto, datos)
         if _m2:
+            if _org2 == "app":
+                # La APP tiene que abrir Levyra. Se anota el tema para que el
+                # `fin` del stream lo lleve (ver /texto_stream).
+                try:
+                    import musica as _musq
+                    _EXTRA.tema_pedido = _musq._limpiar_query(texto) or texto
+                except Exception:  # noqa: BLE001
+                    _EXTRA.tema_pedido = texto
             return _m2
     except Exception:  # noqa: BLE001
         pass
@@ -232,7 +240,16 @@ def _silenciar_todo_seguro():
     return bool(detalle), "+".join(detalle)
 
 
-def _musica_encolar_seguro(texto):
+def _origen_app(datos):
+    """TRUE si el pedido lo hizo la APK de Vera (no la PWA en un navegador).
+
+    La APK manda `app: true` en el cuerpo y ademas puede reproducir Levyra por
+    el puente nativo. La PWA, no: ella no puede lanzar intents a otras apps.
+    """
+    return bool(datos) and bool(datos.get("app"))
+
+
+def _musica_encolar_seguro(texto, datos=None):
     """Encola musica, pero NO promete si el celu no puede reproducirla.
 
     Devuelve (mensaje, ok). Si es una RADIO (Icecast) no hace falta Termux:
@@ -280,14 +297,23 @@ def _musica_encolar_seguro(texto):
                 try:
                     import radio_live as _rl2
                     _rl2.poner(clave)
-                    return ("Listo, te pongo %s en la radio." % clave), True
+                    return ("Listo, te pongo %s en la radio." % clave), True, "radio"
                 except Exception:  # noqa: BLE001
                     pass
-            # TEMA puntual: hace falta Termux
+            # TEMA puntual.
+            _q = _mus._limpiar_query(texto) or texto
+
+            # CAMINO 0 (LA APP, SIN TERMUX): si el pedido viene de la APK de
+            # Vera, ella misma le pasa el tema a Levyra por el puente nativo
+            # (`VeraOido.levyra`). El servidor NO encola nada: solo contesta
+            # para que la app lo haga. Sin esto el pedido se iba a la cola de
+            # Termux y sin Termux abierto no sonaba nada.
+            if _origen_app(datos):
+                return "Dale, ahi va.", True, "app"
+
             # TEMA -> RiPlay (UN SOLO camino). El iframe no arrancaba el player
             # (medido con Chromium: ytPlayer undefined) y competia con esto,
             # asi que el tema nunca llegaba a la cola.
-            _q = _mus._limpiar_query(texto) or texto
             # CAMINO 1 (preferido): LA PROPIA PWA. El audio sale de la misma app
             # que tiene el microfono, asi que Android no tiene a quien pausar y
             # no se pelea el audio focus. Ademas no depende de RiPlay ni de
@@ -326,7 +352,7 @@ def _musica_encolar_seguro(texto):
                                                 "ts": _tdq.time()})
                         except Exception:  # noqa: BLE001
                             pass
-                        return ("Dale, ahi va."), True
+                        return ("Dale, ahi va."), True, "pwa"
                 except Exception as _epwa:  # noqa: BLE001
                     print("  [pwa tema] %r" % (_epwa,))
             try:
@@ -348,22 +374,22 @@ def _musica_encolar_seguro(texto):
                     _seg_conf = 20 if _reproductor_celular() == "levyra" else 8
                     _t_conf = esperar_confirmacion(_vid, segundos=_seg_conf)
                     if _t_conf == "ok":
-                        return ("Dale, ahi va."), True
+                        return ("Dale, ahi va."), True, "cola"
                     if _t_conf == "offline":
                         return ("Te lo deje en la cola, pero no veo Termux. "
-                                "Abri Termux en el celular y arranca solo."), True
+                                "Abri Termux en el celular y arranca solo."), True, "cola"
                     if _t_conf == "fallo":
                         return ("No pude hacerlo sonar. Mira el log de Termux: "
-                                "mpv no arranco con ese tema."), True
+                                "mpv no arranco con ese tema."), True, "cola"
                     return ("Te lo encolo, pero no me confirmo que arranque. "
-                            "Mira la pantalla de Termux."), True
-                return ("No encontre ese tema. Decime el nombre de otra forma."), False
+                            "Mira la pantalla de Termux."), True, "cola"
+                return ("No encontre ese tema. Decime el nombre de otra forma."), False, ""
             except Exception as _ey2:  # noqa: BLE001
                 print("  [riplay voz] %r" % (_ey2,))
             if not vivo:
                 return ("Para ponerte un tema necesito que abras Termux en el "
                         "celular. Las radios andan sin eso: decime \"poneme "
-                        "una radio de blues\"."), False
+                        "una radio de blues\"."), False, ""
             # musica3: VLC + pista de audio resuelta EN EL CELU (su IP).
             # musica.py encolaba la PAGINA del video, no el audio.
             try:
@@ -372,14 +398,14 @@ def _musica_encolar_seguro(texto):
                 _vid = _md3._buscar_id(texto) or ""
                 _it = _m3.encolar(texto, video_id=_vid)
                 if _it:
-                    return ("Dale, te lo mando al celular."), True
+                    return ("Dale, te lo mando al celular."), True, "cola"
             except Exception as _e3:  # noqa: BLE001
                 print("  [musica3] %r" % (_e3,))
             _mus.encolar(texto)
-            return ("Dale, te lo mando al celular."), True
+            return ("Dale, te lo mando al celular."), True, "cola"
     except Exception as exc:  # noqa: BLE001
         print("  [musica] %r" % (exc,))
-    return None, False
+    return None, False, ""
 
 
 # CUANDO VERA HABLA: Android da el audio focus a UNA app. Si Vera suena, VLC se
@@ -3346,7 +3372,7 @@ def _espontaneo_antes(texto):
     return None, None
 
 
-def pensar_stream(texto, historial=None):
+def pensar_stream(texto, historial=None, datos=None):
     """Generador: emite la respuesta TOKEN A TOKEN mientras el modelo la produce.
 
     AHORA ES EL MISMO CEREBRO que `pensar()`: pistas (memoria, universidad,
@@ -3427,7 +3453,7 @@ def pensar_stream(texto, historial=None):
     # COMANDOS DE MUSICA PRIMERO: la PWA entra por aca (no por pensar()), asi
     # que sin esto "silencio" se lo llevaba el modelo y la musica seguia.
     try:
-        _cmd_msg = _comando_directo(texto)
+        _cmd_msg = _comando_directo(texto, datos)
         if _cmd_msg:
             yield _cmd_msg
             return
@@ -3863,8 +3889,15 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     # MUSICA PRIMERO: si no, "poneme un blues" se lo lleva el agente y contesta
     # cualquier cosa. Y si el celu no puede, se AVISA en vez de prometer.
     try:
-        _msg_mus, _ok_mus = _musica_encolar_seguro(texto)
+        _msg_mus, _ok_mus, _org_mus = _musica_encolar_seguro(texto, None)
         if _msg_mus:
+            if _org_mus == "app":
+                # la app tiene que abrir Levyra: se le pasa la consulta limpia
+                try:
+                    import musica as _musx
+                    _EXTRA.tema_pedido = _musx._limpiar_query(texto) or texto
+                except Exception:  # noqa: BLE001
+                    _EXTRA.tema_pedido = texto
             return _msg_mus
     except Exception:  # noqa: BLE001
         pass
@@ -7026,8 +7059,11 @@ class Handler(BaseHTTPRequestHandler):
                     _r = {"apuntes": _un.apuntes_para(_tema or "general")[:8]}
                 elif ruta == "/musica_poner":
                     _ped = (datos.get("pedido") or "").strip()
-                    _msg, _ok = _musica_encolar_seguro(_ped)
-                    _r = {"mensaje": _msg, "ok": bool(_ok)}
+                    _msg, _ok, _org = _musica_encolar_seguro(_ped, datos)
+                    _r = {"mensaje": _msg, "ok": bool(_ok), "origen": _org,
+                          # la consulta limpia: la app la usa para buscar en
+                          # Levyra cuando origen == "app"
+                          "consulta": _ped}
                 elif ruta == "/silencio":
                     _ok, _det = _silenciar_todo_seguro()
                     _r = {"ok": bool(_ok), "detalle": _det}
@@ -7168,6 +7204,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(("%X" % len(data)).encode() + b"\r\n" + data + b"\r\n")
                 self.wfile.flush()
             partes = []
+            # PEDIDO DE MUSICA DEL TURNO: se limpia al empezar (si no, queda
+            # pegado el tema del turno anterior y la app abre Levyra de nuevo).
+            try:
+                _EXTRA.tema_pedido = ""
+            except Exception:  # noqa: BLE001
+                pass
             # AUDIO JUNTO AL TEXTO: junto los trozos del modelo y, al cerrar una
             # frase, mando el delta CON su audio (`wav` base64) ya sintetizado.
             # Asi el navegador no hace un ida y vuelta extra por cada frase ->
@@ -7183,7 +7225,7 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:  # noqa: BLE001
                     return ""
             try:
-                for tz in pensar_stream(texto, datos.get("historial")):
+                for tz in pensar_stream(texto, datos.get("historial"), datos):
                     if tz in (AVISO_PENSAR, AVISO_REVISAR):
                         _chunk({"delta": tz})   # centinela: NO va a la respuesta
                         continue
@@ -7225,7 +7267,17 @@ class Handler(BaseHTTPRequestHandler):
                     _chunk({"delta": _acum, "wav": _cerrar_frase(_acum.strip())})
                     _acum = ""
                 respuesta = "".join(partes)
-                _chunk({"fin": True, "respuesta": respuesta})
+                # MUSICA SIN TERMUX: si el turno fue un pedido de musica y el
+                # pedido viene de la APK, se le manda la consulta en el `fin`
+                # para que ELLA abra Levyra por el puente nativo. La PWA sola
+                # no puede lanzar intents a otras apps.
+                _fin = {"fin": True, "respuesta": respuesta}
+                try:
+                    if _origen_app(datos) and _EXTRA.tema_pedido:
+                        _fin["tema"] = _EXTRA.tema_pedido
+                except Exception:  # noqa: BLE001
+                    pass
+                _chunk(_fin)
                 # CHAT DEL AGENTE: tambien el camino de VOZ publica el turno.
                 _auditar(texto, respuesta, "voz")
                 if respuesta and not getattr(_EXTRA, "ya_publicado", False) \
