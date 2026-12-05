@@ -84,25 +84,54 @@ bajar() {  # bajar <tag> <archivo>
   return 0
 }
 
-instalar() {  # instalar <archivo>
-  local arch="$1"
-  _info "abriendo el instalador para $arch"
-  _info "  -> si Android dice 'no se puede instalar', desinstala la version"
-  _info "     vieja a mano (Ajustes > Apps) y volve a correr esto."
+_paquete_instalado() {  # _paquete_instalado <package> -> 1 si esta instalado
+  local p="$1"
+  # `pm list packages` puede estar roto en algunos Termux; si no contesta nada
+  # se asume "no" y se le pide al usuario que confirme a mano.
+  timeout 10 pm list packages 2>/dev/null | grep -qx "package:${p}"
+}
+
+instalar() {  # instalar <archivo> <package> <nombre lindo>
+  local arch="$1" pkg="$2" nombre="${3:-$1}" i
+
+  if _paquete_instalado "$pkg"; then
+    _ok "$nombre ya esta instalada ($pkg)"
+    return 0
+  fi
+
+  _info "abriendo el instalador de $nombre"
   termux-open "${DEST}/${arch}" 2>/dev/null || {
     _err "termux-open fallo. Proba a mano:"
-    _err "  am start -a android.intent.action.VIEW -d file://${DEST}/${arch} -t application/vnd.android.package-archive"
+    _err "  termux-open ${DEST}/${arch}"
     return 1
   }
+
+  # ESPERAR: si se abren los DOS instaladores seguidos, el segundo pisa al
+  # primero y no se instala ninguno. Se espera a que el paquete aparezca.
+  _info "  acepta la instalacion en la pantalla."
+  _info "  (espero hasta 3 minutos a que aparezca $pkg...)"
+  for i in $(seq 1 90); do
+    if _paquete_instalado "$pkg"; then
+      _ok "$nombre INSTALADA"
+      return 0
+    fi
+    sleep 2
+  done
+  _err "no veo $pkg instalado. Si la pantalla dice 'no se puede instalar':"
+  _err "  1) desinstala la version vieja a mano (Ajustes > Apps > $nombre)"
+  _err "  2) volve a correr:  bash $0 $CASO"
+  _err "  Si decia 'bloqueada por Play Protect', toca 'Instalar igual'."
+  return 1
 }
 
 caso="${1:-todo}"
+CASO="$caso"
 rc=0
 
 case "$caso" in
   levyra|todo)
     if bajar "levyra-vera" "levyra-vera.apk"; then
-      instalar "levyra-vera.apk" || rc=1
+      instalar "levyra-vera.apk" "com.luc4n3x.levyra.debug" "Levyra" || rc=1
     else
       rc=1
     fi
@@ -112,7 +141,7 @@ esac
 case "$caso" in
   vera|todo)
     if bajar "vera-apk" "vera.apk"; then
-      instalar "vera.apk" || rc=1
+      instalar "vera.apk" "com.vera.app" "Vera" || rc=1
     else
       rc=1
     fi
@@ -126,7 +155,7 @@ esac
 
 echo
 if [ "$rc" -eq 0 ]; then
-  _ok "listo. Acepta la instalacion en la pantalla y repeti con la otra APK."
+  _ok "listo."
   _info "despues, para usar Levyra como reproductor:"
   _info "  bash ~/termux_musica2.sh --levyra"
 else
