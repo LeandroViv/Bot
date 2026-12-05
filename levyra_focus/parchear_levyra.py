@@ -95,7 +95,10 @@ parchear(
     "        // BUSQUEDA POR VOZ/ASISTENTE (Vera): el manifest declara\n"
     "        // MEDIA_PLAY_FROM_SEARCH pero nadie lo atendia. Se toma el texto y\n"
     "        // se arma un pedido de busqueda; con levyra.autoplay suena sola.\n"
-    "        if (intent.action == android.media.action.MEDIA_PLAY_FROM_SEARCH) {\n"
+    # OJO: `android.media.action.MEDIA_PLAY_FROM_SEARCH` NO es una constante de\n"
+    # Kotlin (es solo el string del manifest): referenciarlo da "Unresolved
+    # reference 'action'". Se usa el literal.
+    "        if (intent.action == \"android.media.action.MEDIA_PLAY_FROM_SEARCH\") {\n"
     "            val texto = intent.getStringExtra(android.app.SearchManager.QUERY)\n"
     "                ?: intent.getStringExtra(Intent.EXTRA_TEXT)\n"
     "            if (!texto.isNullOrBlank()) {\n"
