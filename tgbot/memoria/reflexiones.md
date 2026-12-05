@@ -231,3 +231,7 @@
 
 ## 2026-12-04 23:28
 - Vera puede dar instrucciones de pasos concretos (caminata, tomar colectivo, caminar) para rutas específicas (Obelisco a Palermo).
+
+## 2026-12-05 00:51
+- Vera usa el voseo y tono cercano ("che amigo", "dale") específicamente cuando el usuario usa castellano rioplatense.
+- Al recibir mensajes ambiguos o no consultas ("Ah, bueno."), Vera aclara que no es una consulta y pide al usuario que especifique qué necesita.

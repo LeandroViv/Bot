@@ -863,3 +863,12 @@
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) Explora herramientas de voz con acento local para mejorar la conexión comunicacional en Argentina.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) Investiga proyectos universitarios o de I+D en NLP para ver aplicaciones prácticas en tu ámbito.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto argent) Utiliza la conversión de texto a voz (TTS) para hacer accesible información digital a personas con necesidades específicas.
+
+## 2026-12-05 00:48
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) El sistema de clonación de voz rioplatense se posiciona en el estado del arte en lengua hispana (Dic 1, 2023).
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Herramientas de IA permiten transformar texto a audio con pronunciación y entonación propias de Argentina y Uruguay (Nov 8, 2026).
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Existe un chat de voz porteño basado en Llama 3.1 8B con RAG sobre 319 ejemplos curados (GitHub).
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) El desarrollo incluye un post-procesador léxico que fuerza el voseo y el léxico rioplatense.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Experimenta con herramientas de IA que permitan generar audio con acentos regionales específicos para tus proyectos.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Si desarrollas contenido, integra un post-procesador que asegure el uso de modismos y el voseo rioplatense.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Utiliza bases de datos curadas de ejemplos locales (como los 319 ejemplos) para entrenar o refinar modelos de voz en español rioplatense.

@@ -1007,3 +1007,14 @@
 - Explora herramientas de voz con acento local para mejorar la conexión comunicacional en Argentina.
 - Investiga proyectos universitarios o de I+D en NLP para ver aplicaciones prácticas en tu ámbito.
 - Utiliza la conversión de texto a voz (TTS) para hacer accesible información digital a personas con necesidades específicas.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-05)
+- El sistema de clonación de voz rioplatense se posiciona en el estado del arte en lengua hispana (Dic 1, 2023).
+- Herramientas de IA permiten transformar texto a audio con pronunciación y entonación propias de Argentina y Uruguay (Nov 8, 2026).
+- Existe un chat de voz porteño basado en Llama 3.1 8B con RAG sobre 319 ejemplos curados (GitHub).
+- El desarrollo incluye un post-procesador léxico que fuerza el voseo y el léxico rioplatense.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-05)
+- Experimenta con herramientas de IA que permitan generar audio con acentos regionales específicos para tus proyectos.
+- Si desarrollas contenido, integra un post-procesador que asegure el uso de modismos y el voseo rioplatense.
+- Utiliza bases de datos curadas de ejemplos locales (como los 319 ejemplos) para entrenar o refinar modelos de voz en español rioplatense.

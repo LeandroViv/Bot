@@ -1109,9 +1109,38 @@ _bajar_y_abrir_archivo() {
 # IP del celular. Es el camino mas liviano.
 LEVYRA_PKGS="com.luc4n3x.levyra com.luc4n3x.levyra.debug"
 
-_levyra_vivo() {  # 1 si Levyra quedo en primer plano
+_levyra_pkg() {  # el paquete de Levyra que esta instalado ("" si ninguno)
+  local p
+  for p in $LEVYRA_PKGS; do
+    if timeout 5 pm list packages 2>/dev/null | grep -qx "package:$p"; then
+      printf '%s' "$p"; return 0
+    fi
+  done
+  # `pm` puede estar roto: se devuelve el primero y que `am start` decida.
+  printf '%s' "${LEVYRA_PKGS%% *}"
+}
+
+_levyra_sonando() {  # 1 si Levyra tiene sesion de media en PLAYING
+  local p _st
+  p="$(_levyra_pkg)"
+  [ -n "$p" ] || return 1
+  _st="$(timeout 5 dumpsys media_session 2>/dev/null \
+         | grep -A8 "$p" \
+         | grep -oE 'state=PlaybackState \{state=[0-9]+' \
+         | grep -oE '[0-9]+$' | head -1)"
+  case "${_st:-}" in 3|6) return 0 ;; esac
+  return 1
+}
+
+_levyra_vivo() {  # 1 si Levyra esta en primer plano O sonando
   local f
-  f="$(timeout 8 dumpsys activity activities 2>/dev/null | grep -m1 'mResumedActivity\|topResumedActivity')"
+  # OJO: NO confiar solo en el formato de `dumpsys activity` (cambia entre
+  # versiones de Android: mResumedActivity / topResumedActivity / Activities).
+  # Se mira tambien la sesion de media, que es lo que importa: si esta sonando,
+  # arranco, aunque la pantalla muestre otra cosa.
+  _levyra_sonando && return 0
+  f="$(timeout 8 dumpsys activity activities 2>/dev/null \
+       | grep -iE 'mResumedActivity|topResumedActivity|ResumedActivity' | head -1)"
   case "$f" in *levyra*) return 0 ;; esac
   return 1
 }
@@ -1121,7 +1150,7 @@ reproducir_levyra() {  # reproducir_levyra <consulta>
   CONSULTA="$(printf '%s' "$CONSULTA" | sed 's/^ *//; s/ *$//')"
   [ -n "$CONSULTA" ] || { log "   levyra: consulta vacia"; return 1; }
   _q="$(printf '%s' "$CONSULTA" | sed 's/ /%20/g')"
-  reportar buscar 1 "$CONSULTA"
+  reportar abrir 0 "levyra: buscando $CONSULTA"
 
   for pkg in $LEVYRA_PKGS; do
     # 1) LA BUENA: que Levyra BUSQUE y reproduzca (sale "Cancion" + autoplay).
@@ -1129,30 +1158,39 @@ reproducir_levyra() {  # reproducir_levyra <consulta>
     # `--ez levyra.autoplay true`: la APK parcheada arranca sola la primera
     # cancion (sin autoplay se queda en el dialogo esperando "Play").
     # `--es query` es SearchManager.QUERY; el parche lo lee de ahi.
-    timeout 12 am start --user 0 \
+    _out="$(timeout 12 am start --user 0 \
       -a android.media.action.MEDIA_PLAY_FROM_SEARCH \
       --es query "$CONSULTA" \
       --ez levyra.autoplay true \
       --es android.intent.extra.focus "v:music" \
-      -p "$pkg" >/dev/null 2>&1
-    sleep 3
-    if _levyra_vivo; then
-      log "   levyra abierto por busqueda"
-      reportar abrir 1 "levyra-search $CONSULTA"
-      return 0
-    fi
+      -p "$pkg" 2>&1)"
+    case "$_out" in
+      *Error*|*Exception*|*"not found"*|*"does not exist"*)
+        log "   levyra: am start fallo: $_out" ;;
+      *)
+        sleep 3
+        if _levyra_vivo; then
+          log "   levyra abierto por busqueda (y sonando)"
+          reportar abrir 1 "levyra-search $CONSULTA"
+          return 0
+        fi ;;
+    esac
 
     # 2) Respaldo: abrir el buscador de YouTube Music DENTRO de Levyra. Sigue
     #    siendo busqueda (no link de video): Levyra muestra canciones.
     log "   levyra: buscador interno ($pkg)"
-    timeout 12 am start --user 0 -a android.intent.action.VIEW \
-      -d "https://music.youtube.com/search?q=$_q" -p "$pkg" >/dev/null 2>&1
-    sleep 3
-    if _levyra_vivo; then
-      log "   levyra abierto en su buscador (tocar el resultado)"
-      reportar abrir 1 "levyra-buscar $CONSULTA"
-      return 0
-    fi
+    _out="$(timeout 12 am start --user 0 -a android.intent.action.VIEW \
+      -d "https://music.youtube.com/search?q=$_q" -p "$pkg" 2>&1)"
+    case "$_out" in
+      *Error*|*Exception*|*"not found"*|*"does not exist"*) log "   levyra: $_out" ;;
+      *)
+        sleep 3
+        if _levyra_vivo; then
+          log "   levyra abierto en su buscador (tocar el resultado)"
+          reportar abrir 1 "levyra-buscar $CONSULTA"
+          return 0
+        fi ;;
+    esac
   done
   log "   levyra: no pude abrirlo"
   return 1
@@ -1519,7 +1557,7 @@ _riplay_sonando() {
 
 iniciar_vigia() {
   # Solo en modo riplay y si hay app. No lanza dos veces.
-  case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate|simpmusic) ;; *) return 0 ;; esac
+  case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate|simpmusic|levyra) ;; *) return 0 ;; esac
   # En modo kreate la app es KREATE, no RiPlay: no exigir $APP.
   if [ "${REPRODUCTOR:-mpv}" != "kreate" ]; then
     [ -n "${APP:-}" ] || return 0
@@ -1946,6 +1984,21 @@ if [ "${1:-}" = "--diag" ]; then
   exit 0
 fi
 
+# ---------- elegir Levyra ----------
+# Deja el modo guardado y sale. Sin esto no habia forma de activar Levyra desde
+# el celular (el modo solo se podia pasar por variable de entorno).
+if [ "${1:-}" = "--levyra" ]; then
+  printf 'levyra' > "$HOME/.vera_player"
+  log "modo guardado: levyra (solo canciones, con autoplay)"
+  log "  para volver: bash $0 --simpmusic"
+  exit 0
+fi
+if [ "${1:-}" = "--simpmusic" ]; then
+  printf 'simpmusic' > "$HOME/.vera_player"
+  log "modo guardado: simpmusic"
+  exit 0
+fi
+
 # ---------- parar ----------
 if [ "${1:-}" = "--parar" ]; then
   log "parando la app de musica..."
@@ -1991,12 +2044,32 @@ command -v am >/dev/null 2>&1 || log "  FALTA termux-api (pkg install termux-api
 # QUE REPRODUCTOR SE VA A USAR (30/11). Antes esto solo miraba mpv/ffplay y
 # decia "modo elegido: mpv" aunque el default fuera SimpMusic: confundia el
 # diagnostico (Leandro leyo "mpv" y creyo que no usaba la app).
+# MODO GUARDADO: `--levyra` / `--simpmusic` lo dejan en ~/.vera_player. Antes
+# solo se podia pasar por variable de entorno, asi que al reiniciar el script
+# (o el celular) se volvia al default y Levyra dejaba de usarse.
+if [ -z "${REPRODUCTOR:-}" ] && [ -f "$HOME/.vera_player" ]; then
+  REPRODUCTOR="$(cat "$HOME/.vera_player" 2>/dev/null)"
+  [ -n "$REPRODUCTOR" ] && export REPRODUCTOR
+fi
 REPRO="${REPRODUCTOR:-simpmusic}"
+# En modo levyra, APP tiene que ser el paquete de Levyra: el vigia y los
+# reportes lo usan para saber que app es. Antes quedaba vacio y `iniciar_vigia`
+# se volvia sin hacer nada (el audio focus de Vera no se reanudaba).
+if [ "${REPRODUCTOR:-simpmusic}" = "levyra" ] && [ -z "${APP:-}" ]; then
+  APP="$(_levyra_pkg)"
+  [ -n "$APP" ] && export APP
+fi
 if [ "$REPRO" = "simpmusic" ]; then
   if [ -n "${APP:-}" ]; then
     reportar reproductor 1 "simpmusic ($APP)"
   else
     reportar reproductor 0 "simpmusic: no pude confirmar el paquete"
+  fi
+elif [ "$REPRO" = "levyra" ]; then
+  if [ -n "${APP:-}" ]; then
+    reportar reproductor 1 "levyra ($APP)"
+  else
+    reportar reproductor 0 "levyra: no pude confirmar el paquete"
   fi
 elif command -v mpv >/dev/null 2>&1; then
   REPRO="mpv"; reportar reproductor 1 "mpv"
@@ -2065,7 +2138,7 @@ fi
 log "listo: esperando pedidos (no abro nada hasta que pidas)"
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
 # tambien hay que reanudarlo cuando la PWA tome el micro.
-case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate|simpmusic) iniciar_vigia ;; esac
+case "${REPRODUCTOR:-simpmusic}" in riplay|riplayurl|riplaybuscar|strawberry|kreate|simpmusic|levyra) iniciar_vigia ;; esac
 
 # ---------- bucle ----------
 # FLUJO SIMPLE Y UNICO: la cola manda. Hay UN solo camino:

@@ -119,6 +119,22 @@ def _es_pedido_silencio(texto):
     return any(f in t for f in frases) and len(t) <= 40
 
 
+def _reproductor_celular():
+    """El reproductor que reporto el CELU (levyra / simpmusic / mpv...).
+
+    El celular es el que sabe con que app suena: manda `reportar reproductor`.
+    Se usa para ajustar tiempos (Levyra tarda mas) sin hardcodear el modo en el
+    entorno del servidor, que nadie setea.
+    """
+    try:
+        _dir = os.path.join(BASE_PROYECTO, "voz", "memoria")
+        with open(os.path.join(_dir, "reportes.json"), encoding="utf-8") as _f:
+            _r = (json.load(_f).get("reproductor") or {}).get("detalle") or ""
+        return _r.strip().split(" ")[0].lower()
+    except (OSError, ValueError):
+        return ""
+
+
 def esperar_confirmacion(video_id, segundos=8, claves=("abrir", "tema")):
     """Espera a que el CELU reporte que el tema arranco. Devuelve el estado.
 
@@ -323,7 +339,14 @@ def _musica_encolar_seguro(texto):
                 if _it:
                     # NO PROMETER A CIEGAS: se espera (corto) a que el CELU
                     # confirme que arranco. Si no confirma, Vera lo dice.
-                    _t_conf = esperar_confirmacion(_vid, segundos=8)
+                    # LEVYRA tarda mas que mpv/SimpMusic: primero abre la app,
+                    # despues BUSCA en YouTube Music y recien ahi suena. Con 8 s
+                    # Vera contestaba "no me confirmo que arranque" aunque
+                    # estuviera por sonar. Se le da mas aire.
+                    # El modo sale del ULTIMO reporte del celular (que es quien
+                    # sabe con que app suena): MUSICA_MODO no lo setea nadie.
+                    _seg_conf = 20 if _reproductor_celular() == "levyra" else 8
+                    _t_conf = esperar_confirmacion(_vid, segundos=_seg_conf)
                     if _t_conf == "ok":
                         return ("Dale, ahi va."), True
                     if _t_conf == "offline":
