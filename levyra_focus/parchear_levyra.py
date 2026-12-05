@@ -73,6 +73,18 @@ parchear(
     "(sin fallback a video)",
 )
 
+# IMPORTS: el bloque nuevo usa SharedMediaKind. Sin este import el build
+# FALLA con "Unresolved reference 'SharedMediaKind'".
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaIntentParser\n"
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaRequest",
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaIntentParser\n"
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaKind\n"
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaRequest",
+    "(import SharedMediaKind)",
+)
+
 # ----------------------------------------- 3a) atender la BUSQUEDA de Vera
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
@@ -94,7 +106,10 @@ parchear(
     "                    query = texto.take(300),\n"
     "                    autoPlay = intent.getBooleanExtra(\"levyra.autoplay\", false)\n"
     "                )\n"
-    "                intent.action = null\n"
+    "                // OJO: `intent.action = null` NO compila (es val). Se\n"
+    "                // limpia el dato y se marca como consumido, que es lo que\n"
+    "                // evita que se procese dos veces.\n"
+    "                intent.putExtra(EXTRA_SHARED_MEDIA_CONSUMED, true)\n"
     "                intent.removeExtra(android.app.SearchManager.QUERY)\n"
     "                intent.removeExtra(Intent.EXTRA_TEXT)\n"
     "                return\n"
