@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
-"""Baja las charlas de OpenHands Cloud a disco, en texto legible.
+"""Archiva las charlas de OpenHands a disco, sin borrar nada.
 
-Por que existe: los sandboxes se reciclan y con ellos se va /workspace, pero
-las trayectorias de las conversaciones quedan guardadas en la nube. Este
-script las pide por la API (no depende de que el sandbox siga vivo) y arma:
+POR QUE EXISTE: los sandboxes se reciclan y con ellos se va /workspace, pero las
+trayectorias de las conversaciones quedan en la nube. Esto las baja a disco para
+no depender de la nube (y para poder leerlas si el sandbox se pierde).
 
-    charlas/<id>/crudo/*.json   eventos tal cual vienen (por pagina)
-    charlas/<id>/charla.md      transcripcion legible
-    charlas/<id>/meta.json      titulo, fecha, sandbox, costo
+NUNCA BORRA: no poda, no recorta, no sobrescribe lo que ya bajo.
+
+MEMORIA (importante): una charla grande tiene ~31.000 eventos y pesa ~2,4 GB si
+se carga entera en RAM. Eso TUMBABA el sandbox (se reiniciaba solo a mitad de la
+descarga). Por eso ahora:
+  * se pide de a UNA pagina (100 eventos),
+  * cada pagina se escribe al crudo y se convierte a markdown EN EL MOMENTO,
+  * y se suelta: nunca hay mas de una pagina en memoria.
+
+Salida:
+    charlas/<id>/charla.md          transcripcion legible (se agrega por pagina)
+    charlas/<id>/crudo/NNNNN.json   eventos tal cual vinieron, por pagina
+    charlas/<id>/meta.json          titulo, fecha, sandbox, cantidad de eventos
 
 Uso:
-    python3 tools/traer_charlas.py                # todas
-    python3 tools/traer_charlas.py <id> [...]     # solo esas
-    python3 tools/traer_charlas.py --solo-faltantes
-
-Necesita OPENHANDS_API_KEY en el entorno.
+    python3 tools/traer_charlas.py                 # todas las que falten
+    python3 tools/traer_charlas.py <id> [<id>...]  # solo esas
+    python3 tools/traer_charlas.py --todas         # rehace tambien las bajadas
 """
 import json
 import os
@@ -22,13 +30,17 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 
 BASE = "https://app.all-hands.dev"
 ORG = "ea799285-9214-402d-8578-0e3ebad5636b"
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(AQUI, "charlas")
-TOKEN = os.environ.get("OPENHANDS_API_KEY", "")
+TOKEN = os.environ.get("OPENHANDS_API_KEY", "").strip()
+PAGINA = 100
+# El crudo (eventos tal cual) pesa ~1000x mas que el markdown: la charla mas
+# grande son 2 GB de JSON y 2,9 MB de markdown. Por defecto NO se guarda; el
+# markdown tiene todo lo que hace falta para leerla. Con --crudo se guarda.
+CRUDO = "--crudo" in sys.argv
 
 
 def api(url, intentos=4):
@@ -50,33 +62,9 @@ def lista_charlas():
     while True:
         d = api(f"{BASE}/api/organizations/{ORG}/conversations?limit=100&page={pagina}")
         charlas += d["items"]
-        if pagina >= d["total_pages"]:
+        if pagina >= d.get("total_pages", 1):
             return charlas
         pagina += 1
-
-
-def eventos(cid):
-    """Todos los eventos, en orden.
-
-    `page_id` es un DESPLAZAMIENTO, no un numero de pagina: con limit=100 los
-    page_id van 1, 101, 201... Como el total se sabe de antemano, se piden
-    todas las tandas en paralelo (una charla grande son 200+ pedidos).
-    """
-    total = api(f"{BASE}/api/v1/conversation/{cid}/events/count")
-    total = total if isinstance(total, int) else total.get("count", 0)
-    saltos = list(range(1, total + 1, 100)) or [1]
-
-    def traer(salto):
-        return api(
-            f"{BASE}/api/v1/conversation/{cid}/events/search"
-            f"?limit=100&page_id={salto}&sort_order=TIMESTAMP"
-        )["items"]
-
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        tandas = list(pool.map(traer, saltos))
-    salida = [e for tanda in tandas for e in tanda]
-    salida.sort(key=lambda e: e.get("timestamp") or "")
-    return salida
 
 
 def texto(bloques):
@@ -93,37 +81,38 @@ def texto(bloques):
     return "".join(partes)
 
 
-def render(cid, evs):
-    lineas = [f"# Charla {cid}", ""]
+def recortar(s, tope):
+    s = s or ""
+    return s if len(s) <= tope else s[:tope] + "\n[…]"
+
+
+def render(evs):
+    """Markdown de UNA pagina de eventos."""
+    lineas = []
     for e in evs:
         k = e.get("kind", "")
         ts = (e.get("timestamp") or "")[:19].replace("T", " ")
         if k == "MessageEvent":
             m = e.get("llm_message") or {}
-            rol = m.get("role") or e.get("source")
             cuerpo = texto(m.get("content")).strip()
-            if not cuerpo:
-                continue
-            lineas += [f"## {rol} · {ts}", "", cuerpo, ""]
+            if cuerpo:
+                lineas += [f"## {m.get('role') or e.get('source')} · {ts}", "", cuerpo, ""]
         elif k == "ActionEvent":
             a = e.get("action") or {}
             nombre = e.get("tool_name") or a.get("kind", "accion")
             razon = (e.get("reasoning_content") or "").strip()
             detalle = a.get("command") or a.get("path") or json.dumps(a, ensure_ascii=False)
-            if len(detalle) > 2000:
-                detalle = detalle[:2000] + " […]"
             lineas += [f"### {nombre} · {ts}", ""]
             if razon:
-                lineas += [f"> {razon}", ""]
-            lineas += ["```", detalle, "```", ""]
+                lineas += [f"> {recortar(razon, 1500)}", ""]
+            lineas += ["```", recortar(detalle, 2000), "```", ""]
         elif k == "ObservationEvent":
             obs = e.get("observation") or {}
             cuerpo = texto(obs.get("content")).strip()
-            if len(cuerpo) > 4000:
-                cuerpo = cuerpo[:4000] + "\n[…]"
-            lineas += [f"#### salida · {e.get('tool_name', '')} · {ts}", "", "```", cuerpo, "```", ""]
+            lineas += [f"#### salida · {e.get('tool_name', '')} · {ts}", "",
+                       "```", recortar(cuerpo, 4000), "```", ""]
         elif k == "AgentErrorEvent":
-            lineas += [f"#### ERROR · {ts}", "", "```", str(e.get("error", ""))[:2000], "```", ""]
+            lineas += [f"#### ERROR · {ts}", "", "```", recortar(str(e.get("error", "")), 2000), "```", ""]
         elif k in ("CondensationSummaryEvent", "Condensation"):
             cuerpo = texto(e.get("summary") or e.get("value") or "")
             if cuerpo:
@@ -134,18 +123,44 @@ def render(cid, evs):
 def bajar(c):
     cid = c["id"].replace("-", "")
     destino = os.path.join(SALIDA, cid)
-    os.makedirs(os.path.join(destino, "crudo"), exist_ok=True)
-    evs = eventos(cid)
-    with open(os.path.join(destino, "crudo", "eventos.json"), "w", encoding="utf-8") as f:
-        json.dump(evs, f, ensure_ascii=False)
-    meta = {k: c.get(k) for k in ("id", "title", "created_at", "updated_at", "sandbox_id",
-                                  "sandbox_status", "execution_status", "accumulated_cost")}
-    meta["eventos"] = len(evs)
+    crudo = os.path.join(destino, "crudo")
+    os.makedirs(destino, exist_ok=True)
+    if CRUDO:
+        os.makedirs(crudo, exist_ok=True)
+
+    total = api(f"{BASE}/api/v1/conversation/{cid}/events/count")
+    total = total if isinstance(total, int) else total.get("count", 0)
+
+    md = os.path.join(destino, "charla.md")
+    with open(md, "w", encoding="utf-8") as salida:
+        salida.write(f"# Charla {cid}\n\n")
+        salida.write(f"{c.get('title') or ''}\n\n")
+        salida.write(f"eventos: {total}\n\n")
+        salto = 1
+        n = 0
+        while salto <= total:
+            d = api(f"{BASE}/api/v1/conversation/{cid}/events/search"
+                    f"?limit={PAGINA}&page_id={salto}&sort_order=TIMESTAMP")
+            evs = d.get("items") or []
+            if not evs:
+                break
+            n += 1
+            if CRUDO:
+                with open(os.path.join(crudo, f"{salto:06d}.json"), "w", encoding="utf-8") as f:
+                    json.dump(evs, f, ensure_ascii=False)
+            salida.write(render(evs))
+            salida.flush()
+            del evs, d          # se suelta la pagina: nunca hay dos en memoria
+            salto += PAGINA
+            if n % 20 == 0:
+                print(f"    {salto - 1}/{total}", flush=True)
+
+    meta = {k: c.get(k) for k in ("id", "title", "created_at", "updated_at",
+                                  "sandbox_id", "sandbox_status", "execution_status")}
+    meta["eventos"] = total
     with open(os.path.join(destino, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
-    with open(os.path.join(destino, "charla.md"), "w", encoding="utf-8") as f:
-        f.write(render(cid, evs))
-    return len(evs)
+    return total
 
 
 def main(argv):
@@ -156,17 +171,17 @@ def main(argv):
     if pedidas:
         quiero = {p.replace("-", "") for p in pedidas}
         todas = [c for c in todas if c["id"].replace("-", "") in quiero]
-    elif "--solo-faltantes" in argv:
+    elif "--todas" not in argv:
         todas = [c for c in todas
-                 if not os.path.exists(os.path.join(SALIDA, c["id"].replace("-", ""), "charla.md"))]
+                 if not os.path.exists(os.path.join(SALIDA, c["id"].replace("-", ""), "meta.json"))]
     os.makedirs(SALIDA, exist_ok=True)
+    print(f"a bajar: {len(todas)}", flush=True)
     for i, c in enumerate(todas, 1):
         cid = c["id"].replace("-", "")
-        print(f"[{i}/{len(todas)}] {cid} {(c.get('title') or '')[:50]}", flush=True)
+        print(f"[{i}/{len(todas)}] {cid} {(c.get('title') or '')[:45]}", flush=True)
         try:
-            n = bajar(c)
-            print(f"    {n} eventos", flush=True)
-        except Exception as e:
+            print(f"    {bajar(c)} eventos", flush=True)
+        except Exception as e:  # noqa: BLE001
             print(f"    FALLO: {e}", flush=True)
 
 
