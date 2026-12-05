@@ -86,12 +86,20 @@ jobs:
           set -eu
           APK="levyra/app/build/outputs/apk/debug/app-debug.apk"
           ls -la "$APK"
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK"
+          # OJO con el glob: si hay VARIAS build-tools, `build-tools/*/apksigner`
+          # se expande a varios y el shell los concatena -> "Unsupported
+          # command". Se elige UNO solo.
+          AS="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+          [ -x "$AS" ] || { echo "::error::no encontre apksigner"; exit 1; }
+          echo "apksigner: $AS"
+          "$AS" verify --print-certs "$APK"
+          "$AS" verify -v "$APK" | tee /tmp/firma.txt
           # v1 tiene que estar: sin v1 algunos Android rechazan la instalacion.
-          "$ANDROID_HOME"/build-tools/*/apksigner verify -v "$APK" | grep -i "v1 scheme" || {
+          grep -qi "v1 scheme" /tmp/firma.txt || {
             echo "::error::el APK no tiene firma v1 (Android puede rechazarlo)"
             exit 1
           }
+          echo "firma OK: v1 + v2/v3"
           cp "$APK" levyra-vera.apk
           sha256sum levyra-vera.apk | tee levyra-vera.sha256
 
