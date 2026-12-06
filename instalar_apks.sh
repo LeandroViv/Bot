@@ -126,6 +126,13 @@ instalar() {  # instalar <archivo> <package> <nombre lindo>
     fi
     sleep 2
   done
+  # LOG REAL: el motivo exacto del rechazo queda en el logcat de Android.
+  # Sin esto solo se puede adivinar ("problema al analizar el paquete" es el
+  # cartel generico de MUCHAS causas distintas).
+  _info "  sacando el motivo REAL del logcat..."
+  timeout 10 logcat -d -t 400 2>/dev/null \
+    | grep -iE "PackageParser|PackageManager|INSTALL_|parse.*fail|Bad|Exception" \
+    | tail -12 | sed 's/^/    /'
   _err "no veo $pkg instalado. Si la pantalla dice 'no se puede instalar':"
   _err "  1) desinstala la version vieja a mano (Ajustes > Apps > $nombre)"
   _err "  2) volve a correr:  bash $0 $CASO"

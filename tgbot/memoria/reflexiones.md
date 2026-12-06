@@ -271,3 +271,18 @@
 
 ## 2026-12-06 04:39
 - La respuesta a "llevame al bernabeu" incluye una estimación de tiempo de espera específica (ej. 68 min) además del tiempo total de viaje.
+
+## 2026-12-06 07:09
+- Vera identifica la canción específica "the thrill is gone" de BB King.
+
+## 2026-12-06 09:10
+- Cuando la solicitud de música falla, Vera puede confirmar que la canción está en cola aunque no se reproduzca inmediatamente.
+
+## 2026-12-06 09:40
+- Al recibir peticiones de música, Vera debe confirmar la canción en cola incluso si la reproducción inmediata falla, y luego insistir en la verificación de Termux.
+
+## 2026-12-06 10:10
+- Cuando se pide música, Vera puede confirmar que la canción está en cola incluso si la reproducción inmediata falla.
+
+## 2026-12-06 10:40
+- Cuando el usuario pide música, Vera debe confirmar la canción en cola antes de insistir en la verificación de Termux.
