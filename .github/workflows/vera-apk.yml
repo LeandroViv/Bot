@@ -70,6 +70,7 @@ jobs:
           # Los dos puentes: el micro nativo y el que abre Levyra.
           grep -q 'public void escuchar' app/src/com/vera/app/MainActivity.java
           grep -q 'public boolean levyra' app/src/com/vera/app/MainActivity.java
+          grep -q 'buscarEnYoutubeMusic' app/src/com/vera/app/MainActivity.java
           gradle --no-daemon :app:assembleDebug
 
       - name: Verificar el APK
@@ -84,9 +85,9 @@ jobs:
           import zipfile
           z = zipfile.ZipFile("vera.apk")
           dex = b"".join(z.read(n) for n in z.namelist() if n.endswith(".dex"))
-          for s in (b"VeraOido", b"levyra"):
+          for s in (b"VeraOido", b"levyra", b"veraBusqueda"):
               assert s in dex, f"falta {s} en el dex"
-          print("dex OK: VeraOido + levyra")
+          print("dex OK: VeraOido + levyra + veraBusqueda")
           PY
 
       - name: Subir artifact

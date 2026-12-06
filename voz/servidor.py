@@ -6934,13 +6934,19 @@ class Handler(BaseHTTPRequestHandler):
                 from urllib.parse import urlparse as _ua, parse_qs as _qa
                 _q_ = _qa(_ua(self.path).query)
                 _cons = (_q_.get("q") or [""])[0].strip()
-                if not _cons:
-                    self._enviar(400, json.dumps({"error": "falta q"}))
+                # `v=<videoId>`: el TELEFONO ya busco (tiene sesion) y mando el
+                # id de la CANCION. Aca solo se resuelve la URL de audio.
+                _vid = (_q_.get("v") or [""])[0].strip()
+                if not _cons and not _vid:
+                    self._enviar(400, json.dumps({"error": "falta q o v"}))
                     return
                 import sys as _sa
                 _sa.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 import musica_directa as _md
-                _r = _md.url_directa(_cons)
+                if _vid:
+                    _r = _md.url_directa("https://music.youtube.com/watch?v=" + _vid)
+                else:
+                    _r = _md.url_directa(_cons)
                 _url = _r[0] if isinstance(_r, tuple) else _r
                 _tit = _r[1] if isinstance(_r, tuple) and len(_r) > 1 else ""
                 if not _url:

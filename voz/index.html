@@ -2330,6 +2330,37 @@ let _auUrl = "";
 // Marca para no pedir la URL directa en bucle cada 3 s.
 let _pediDirecta = false;
 
+// BUSCAR EN YOUTUBE MUSIC CON LA SESION DEL TELEFONO (06/12).
+// El servidor NO esta logueado: su busqueda devuelve solo videos. El telefono
+// si lo esta, asi que la busqueda se hace ACA y se elige la que diga "Cancion".
+let _busquedaPend = null;
+
+// La APK llama a esto cuando termina de leer la pagina de resultados.
+window.veraBusqueda = function(json){
+  let rs = [];
+  try{ rs = JSON.parse(json); }catch(e){ rs = []; }
+  if(rs && rs.error){ log("busqueda: " + rs.error); rs = []; }
+  const cancion = (rs || []).find(x => (x.etiqueta || "").toLowerCase().startsWith("canci"));
+  log("busqueda: " + (rs||[]).length + " resultados, cancion=" + (cancion ? cancion.id : "no"));
+  if(_busquedaPend){
+    const cb = _busquedaPend; _busquedaPend = null;
+    cb(cancion || null, rs || []);
+  }
+};
+
+function buscarEnElTelefono(consulta){
+  return new Promise(resolve => {
+    if(!(window.VeraOido && VeraOido.buscar)){
+      resolve(null); return;
+    }
+    _busquedaPend = resolve;
+    try{ VeraOido.buscar(consulta); }
+    catch(e){ _busquedaPend = null; resolve(null); }
+    // tope: si la pagina no carga en 25 s, se sigue con el servidor.
+    setTimeout(()=>{ if(_busquedaPend){ _busquedaPend = null; resolve(null); } }, 25000);
+  });
+}
+
 // PEDIR LA URL AL SERVIDOR Y SONAR ACA (camino APK unica).
 // El server resuelve la URL de googlevideo con yt-dlp; la pagina la mete en
 // su <audio>. Si la URL vence o da 403, se pide de nuevo una vez.
@@ -2339,13 +2370,30 @@ async function tocarTemaEnLaApp(consulta){
   _temaPedido = consulta;
   try{
     pintar("hablando","buscando " + consulta.slice(0,30) + "…");
-    const r = await fetch("/audio_url?q=" + encodeURIComponent(consulta));
-    const d = await r.json();
-    if(!d.url){ log("audio_url: " + (d.error || "sin url")); return false; }
-    log("audio_url OK: " + (d.titulo || consulta));
-    return ponerTemaDirecto(d.url);
+
+    // 1) BUSCAR EN EL TELEFONO (tiene la sesion -> devuelve CANCIONES).
+    const cancion = await buscarEnElTelefono(consulta);
+    if(cancion && cancion.id){
+      log("cancion encontrada: " + cancion.id + " (" + (cancion.canal||"") + ")");
+      const r = await fetch("/audio_url?v=" + encodeURIComponent(cancion.id));
+      const d = await r.json();
+      if(d.url){
+        pintar("hablando","sonando " + (cancion.titulo||"").slice(0,28));
+        return ponerTemaDirecto(d.url);
+      }
+      log("audio_url(v): " + (d.error || "sin url"));
+    }else{
+      log("el telefono no encontro cancion; pruebo el servidor");
+    }
+
+    // 2) RESPALDO: el servidor (sin sesion -> puede no haber cancion).
+    const r2 = await fetch("/audio_url?q=" + encodeURIComponent(consulta));
+    const d2 = await r2.json();
+    if(!d2.url){ log("audio_url: " + (d2.error || "sin url")); return false; }
+    log("audio_url OK: " + (d2.titulo || consulta));
+    return ponerTemaDirecto(d2.url);
   }catch(e){
-    log("audio_url fallo: " + e.message);
+    log("tema fallo: " + e.message);
     return false;
   }
 }

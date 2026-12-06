@@ -122,48 +122,89 @@ def _es_cancion(video_id):
     return False
 
 
+def buscar_android(consulta):
+    """Busca con el cliente ANDROID_MUSIC (el mismo que usa la app y Levyra).
+
+    A diferencia de la busqueda web, cada resultado trae `subtitle` con la
+    ETIQUETA que ve el usuario:
+        "Canción • Artista"  -> track del catalogo
+        "Vídeo • Canal"      -> video subido por un usuario
+        "Artista • ..." / "Lista de reproducción • ..." / "Pódcast • ..."
+    Devuelve [{id, titulo, etiqueta, canal, es_cancion}].
+    """
+    import json as _json
+    import re as _re
+    import urllib.request as _ur
+    cuerpo = {"context": {"client": {
+        "clientName": "ANDROID_MUSIC", "clientVersion": "7.27.52",
+        "androidSdkVersion": 34, "hl": "es", "gl": "AR",
+        "osName": "Android", "osVersion": "14"}}, "query": consulta}
+    req = _ur.Request(
+        "https://music.youtube.com/youtubei/v1/search?prettyPrint=false",
+        data=_json.dumps(cuerpo).encode(),
+        headers={"Content-Type": "application/json",
+                 "User-Agent": "com.google.android.apps.youtube.music/7.27.52 "
+                               "(Linux; U; Android 14)"})
+    try:
+        with _ur.urlopen(req, timeout=40) as r:
+            d = _json.load(r)
+    except Exception as e:  # noqa: BLE001
+        print("  [ytmusic android] %r" % (e,))
+        return []
+
+    salida, vistos = [], set()
+
+    def _walk(o):
+        if isinstance(o, dict):
+            # Dos formatos: top result (headerData) y lista (musicListItemData)
+            h = o.get("headerData") or o.get("musicListItemData")
+            if isinstance(h, dict) and h.get("title"):
+                txt = _json.dumps(o, ensure_ascii=False)
+                # json.dumps mete ESPACIO despues de los dos puntos.
+                v = _re.findall(r'"videoId":\s*"([A-Za-z0-9_-]{11})"', txt)
+                vid = v[0] if v else ""
+                if vid and vid not in vistos:
+                    vistos.add(vid)
+                    sub = h.get("subtitle") or ""
+                    partes = [x.strip() for x in sub.split("•")]
+                    etq = partes[0] if partes else ""
+                    salida.append({
+                        "id": vid, "titulo": h.get("title") or "",
+                        "etiqueta": etq,
+                        "canal": partes[1] if len(partes) > 1 else "",
+                        "es_cancion": etq.lower().startswith("canci")})
+            for v in o.values():
+                _walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                _walk(v)
+
+    _walk(d)
+    return salida
+
+
 def buscar_cancion(consulta, maximo=10, tope_seg=45):
-    """Busca y TESTEA cada candidato hasta encontrar uno con MARCA DE ARTISTA.
+    """Busca y se queda SOLO con lo que el cliente marca como "Canción".
 
     Es lo que pidio Leandro: "que tire, vaya testeando que tenga marca de
     artista y ahi recien autoplay".
 
-    Que es "marca de artista": el canal del track es "<Artista> - Topic".
-    YouTube Music lo usa SOLO para tracks del catalogo:
-        video   -> canal "Mundo Blues"
-        cancion -> canal "B.B. King - Topic"
-
-    OJO (medido): la busqueda publica de YouTube Music devuelve CASI SOLO
-    videos; el catalogo no aparece. Por eso se prueban varias busquedas y se
-    mira cada resultado con get_watch_playlist. Si ninguna trae la marca, se
-    devuelve None y el llamador avisa (no se abre un video a ciegas).
+    La marca sale del MISMO cliente que usa la app (ANDROID_MUSIC): cada
+    resultado trae `subtitle` = "Canción • Artista" o "Vídeo • Canal".
+    Se prueba la consulta tal cual y con variantes, y se devuelve la primera
+    que tenga etiqueta "Canción". Si no hay ninguna, None (no se abre un video).
     """
     c = _limpiar(consulta)
-    vistas = set()
-    probados = 0
-    # Varias formas del mismo pedido: la marca aparece en alguna.
-    for _q in (c, c + " topic", c + " cancion", c + " song"):
-        for _e in _candidatos(_q):
-            _v = _e.get("id")
-            # OJO: `_es_video_id` descarta los canales (UC...), playlists (PL..)
-            # y mixes. ANTES se contaban en el tope, asi que 10 canales se
-            # comian el limite y no se probaba ningun video de verdad.
-            if not _v or _v in vistas or not _es_video_id(_v):
-                continue
-            vistas.add(_v)
-            probados += 1
-            if probados > maximo:
-                break
-            if not _es_cancion(_v):
-                continue
-            _dur = _e.get("duration")
-            try:
-                _dur = float(_dur) if _dur else None
-            except (TypeError, ValueError):
-                _dur = None
-            return {"id": _v, "titulo": _e.get("title") or c,
-                    "dur": int(_dur) if _dur else None, "consulta": c,
-                    "es_cancion": True, "canal": _canal(_v)}
+    probadas = set()
+    for _q in (c, c + " cancion", c + " song", c + " audio"):
+        if _q in probadas:
+            continue
+        probadas.add(_q)
+        for _r in buscar_android(_q)[:maximo]:
+            if _r.get("es_cancion"):
+                return {"id": _r["id"], "titulo": _r["titulo"],
+                        "dur": None, "consulta": c, "es_cancion": True,
+                        "canal": _r.get("canal") or "", "etiqueta": "Canción"}
     return None
 
 

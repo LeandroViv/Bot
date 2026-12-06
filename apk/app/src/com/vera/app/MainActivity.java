@@ -271,11 +271,89 @@ public class MainActivity extends Activity implements RecognitionListener {
         }
     }
 
+    // ---------------------------------------------------- BUSCAR EN YOUTUBE MUSIC
+    // POR QUE ACA Y NO EN EL SERVIDOR: la busqueda de YouTube Music devuelve el
+    // CATALOGO (con etiqueta "Cancion") solo si hay SESION. El telefono esta
+    // logueado; el servidor no. Asi que busca el telefono, con sus cookies, y le
+    // pasa el videoId al servidor/PWA.
+    private WebView buscador = null;
+
+    void buscarEnYoutubeMusic(final String consulta) {
+        ui.post(() -> {
+            if (buscador == null) {
+                buscador = new WebView(this);
+                WebSettings c = buscador.getSettings();
+                c.setJavaScriptEnabled(true);
+                c.setDomStorageEnabled(true);
+                c.setUserAgentString(
+                        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "
+                        + "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
+                buscador.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView v, String u) {
+                        // La pagina ya cargo: se lee el DOM y se sacan los
+                        // resultados con su etiqueta.
+                        v.evaluateJavascript(LEER_RESULTADOS, valor -> {
+                            devolverBusqueda(valor);
+                        });
+                    }
+                });
+            }
+            buscador.loadUrl("https://music.youtube.com/search?q="
+                    + android.net.Uri.encode(consulta));
+        });
+    }
+
+    // JS que corre DENTRO de music.youtube.com (con la sesion del telefono).
+    // Devuelve JSON: [{id, titulo, etiqueta}]. La etiqueta es "Cancion" o
+    // "Video" y sale del subtitulo que muestra la propia pagina.
+    private static final String LEER_RESULTADOS =
+        "(function(){try{"
+        + "var out=[];"
+        + "var it=document.querySelectorAll('ytmusic-responsive-list-item-renderer');"
+        + "for(var i=0;i<it.length && out.length<12;i++){"
+        + "  var el=it[i];"
+        + "  var a=el.querySelector('a[href*=\"watch?v=\"]');"
+        + "  if(!a) continue;"
+        + "  var m=a.getAttribute('href').match(/watch\\?v=([A-Za-z0-9_-]{11})/);"
+        + "  if(!m) continue;"
+        + "  var t=el.querySelector('yt-formatted-string.title')"
+        + "       || el.querySelector('#primary-text');"
+        + "  var sub=el.querySelector('#secondary-text')"
+        + "        || el.querySelector('.secondary-flex-columns');"
+        + "  var etq='', can='';"
+        + "  if(sub){"
+        + "    var partes=(sub.innerText||'').split('\\u2022');"
+        + "    etq=(partes[0]||'').trim(); can=(partes[1]||'').trim();"
+        + "  }"
+        + "  out.push({id:m[1], titulo:(t?t.innerText:'').trim(),"
+        + "            etiqueta:etq, canal:can});"
+        + "}"
+        + "return JSON.stringify(out);"
+        + "}catch(e){return JSON.stringify({error:''+e});}})()";
+
+    void devolverBusqueda(final String json) {
+        ui.post(() -> web.evaluateJavascript(
+                "window.veraBusqueda(" + JSONObject.quote(json) + ")", null));
+    }
+
     /** Lo que el JS ve como `window.VeraOido`. */
     public class Puente {
         @JavascriptInterface
         public void escuchar() {
             runOnUiThread(MainActivity.this::dictar);
+        }
+
+        /**
+         * BUSCAR EN YOUTUBE MUSIC con la sesion del telefono (06/12).
+         * Devuelve los resultados por `window.veraBusqueda(json)`.
+         * Es lo que el servidor no puede hacer: el no tiene sesion.
+         */
+        @JavascriptInterface
+        public boolean buscar(final String consulta) {
+            if (consulta == null || consulta.trim().isEmpty()) return false;
+            buscarEnYoutubeMusic(consulta.trim());
+            return true;
         }
 
         /**
