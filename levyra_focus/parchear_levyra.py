@@ -93,6 +93,21 @@ parchear(
     "(import SharedMediaKind)",
 )
 
+# ---------------------------- 2b) singleTop: que el intent NO se pierda
+# Levyra no declara launchMode, asi que cada intent de busqueda crea una
+# instancia NUEVA (o reusa sin pasar por onNewIntent) y el pedido se pierde:
+# "abre Levyra sin el tema". Con singleTop, el intent llega a onNewIntent de la
+# instancia que ya esta abierta y ahi SI se procesa.
+parchear(
+    "app/src/main/AndroidManifest.xml",
+    'android:name=".MainActivity"\n'
+    "            android:exported=\"true\"",
+    'android:name=".MainActivity"\n'
+    "            android:launchMode=\"singleTop\"\n"
+    "            android:exported=\"true\"",
+    "(launchMode singleTop)",
+)
+
 # ----------------------------------------- 3a) atender la BUSQUEDA de Vera
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",

@@ -1,16 +1,16 @@
 {
  "reproductor": {
-  "t": 1796572127.9015586,
+  "t": 1796575765.9076889,
   "ok": true,
   "detalle": "levyra (com.maxrave.simpmusic)"
  },
  "ytdlp": {
-  "t": 1796572128.5392065,
+  "t": 1796575766.5367289,
   "ok": true,
   "detalle": "ok"
  },
  "version": {
-  "t": 1796572143.6115472,
+  "t": 1796575784.736676,
   "ok": true,
   "detalle": "v2026-11-30-termux54-autoplay-continuo"
  },

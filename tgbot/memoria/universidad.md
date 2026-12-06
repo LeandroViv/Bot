@@ -1703,3 +1703,25 @@
 - Practica la escucha activa para identificar rápidamente las intenciones clave en conversaciones diarias.
 - Evalúa las herramientas tecnológicas basándote en la latencia; si tarda más de medio segundo, la experiencia se rompe.
 - Si trabajas con audiencias diversas, busca recursos de entrenamiento que incluyan variaciones de acento regional.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-12-06)
+- NLP permite la comprensión y generación de lenguaje humano en interacción máquina.
+- TTS avanzado utiliza Machine Learning para ampliar idiomas y estilos de voz.
+- Tendencias futuras de TTS incluyen la clonación de habla humana en tiempo real.
+- La IA de voz se basa en tecnologías neuronales para la comprensión y generación de habla.
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-12-06)
+- Experimenta con asistentes de voz para ver cómo entienden tus comandos diarios.
+- No confíes ciegamente en la clonación de voz; verifica siempre la fuente de mensajes sensibles.
+- Investiga herramientas de TTS que soporten tu idioma para mejorar la accesibilidad en tu vida.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-06)
+- Sistema de clonación de voz rioplatense reportado en Dec 1, 2023.
+- Herramientas de IA permiten TTS con pronunciación, ritmo y entonación propias de Argentina y Uruguay (Nov 8, 2026).
+- Proyecto en GitHub utiliza Llama 3.1 8B con RAG sobre 319 ejemplos curados para voz porteña.
+- El sistema implementado en GitHub incluye un post-procesador léxico que fuerza el voseo rioplatense.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-06)
+- Prueba herramientas de IA que permitan ajustar la entonación y ritmo regional específico.
+- Incorpora un filtro léxico que asegure el uso correcto del voseo en tus textos o sistemas.
+- Utiliza bases de datos pequeñas y curadas de ejemplos locales para entrenar modelos específicos.
