@@ -1758,3 +1758,25 @@
 - Experimenta con herramientas de texto a voz modernas para ver la calidad natural que ofrecen.
 - No esperes a las fechas futuras; empieza a integrar estas tecnologías sencillas en tareas diarias ahora.
 - Considera cómo la voz puede simplificar una tarea repetitiva en tu vida o trabajo.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-06)
+- El sistema de clonación de voz rioplatense se posiciona en el estado del arte en lengua hispana (Dic 1, 2023).
+- Herramientas de IA permiten transformar texto a audio con pronunciación y entonación propias de Argentina y Uruguay (Nov 8, 2026).
+- Existe un chat de voz porteño basado en Llama 3.1 8B con RAG sobre 319 ejemplos curados (GitHub).
+- El desarrollo incluye un post-procesador léxico que fuerza el voseo y el rioplatense (GitHub).
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-06)
+- Experimenta con herramientas de IA que permitan generar audio con acentos regionales específicos para tus proyectos.
+- Si desarrollas algo, integra un post-procesador que fuerce modismos locales como el voseo en español rioplatense.
+- Utiliza bases de datos curadas (como ejemplos específicos) para entrenar o refinar modelos de voz en lugar de depender solo de datos genéricos.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-12-06)
+- NLP permite la comprensión y generación de lenguaje humano en interacción máquina.
+- TTS avanzado utiliza Machine Learning para ampliar idiomas y estilos de voz.
+- Tendencias futuras de TTS incluyen la clonación de habla humana.
+- La IA de voz se basa en tecnologías neuronales para conversación en tiempo real.
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-12-06)
+- Experimenta con asistentes de voz para ver cómo entienden tus comandos diarios.
+- No confíes ciegamente en la voz generada; verifica la información crucial antes de actuar.
+- Investiga herramientas de síntesis de voz para crear contenido personalizado en diferentes tonos.

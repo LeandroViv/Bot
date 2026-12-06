@@ -1276,3 +1276,14 @@
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Experimenta con herramientas de texto a voz modernas para ver la calidad natural que ofrecen.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) No esperes a las fechas futuras; empieza a integrar estas tecnologías sencillas en tareas diarias ahora.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Considera cómo la voz puede simplificar una tarea repetitiva en tu vida o trabajo.
+
+## 2026-12-06 18:18
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) El desarrollo incluye un post-procesador léxico que fuerza el voseo y el rioplatense (GitHub).
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Si desarrollas algo, integra un post-procesador que fuerce modismos locales como el voseo en español rioplatense.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Utiliza bases de datos curadas (como ejemplos específicos) para entrenar o refinar modelos de voz en lugar de depender solo de datos genéricos.
+
+## 2026-12-06 18:40
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Tendencias futuras de TTS incluyen la clonación de habla humana.
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) La IA de voz se basa en tecnologías neuronales para conversación en tiempo real.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) No confíes ciegamente en la voz generada; verifica la información crucial antes de actuar.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Investiga herramientas de síntesis de voz para crear contenido personalizado en diferentes tonos.

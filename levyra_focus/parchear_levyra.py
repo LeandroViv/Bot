@@ -217,8 +217,19 @@ parchear(
     "            }",
     "            result.onSuccess { preview ->\n"
     "                _state.update { it.copy(sharedMediaPreview = preview) }\n"
-    "                // AUTOPLAY (Vera): si lo pidio, suena sin tocar el dialogo.\n"
-    "                if (request.autoPlay && preview.tracks.isNotEmpty()) playSharedMedia()\n"
+    # AUTOPLAY (Vera): suena sin tocar el dialogo.
+    # OJO: NO se puede llamar a `playSharedMedia()` aca: ese metodo hace
+    # `dismissSharedMedia()`, que ejecuta `sharedMediaJob?.cancel()` -> CANCELA
+    # ESTE MISMO JOB antes de llegar a play(). Era el bug de "abre pero hay que
+    # tocar Play": el autoplay se mataba a si mismo.
+    # Se reproduce directo, con la misma logica (play si hay uno, playAll si hay
+    # varios), y se cierra el preview a mano sin cancelar el job.
+    "                // AUTOPLAY (Vera): suena sin tocar el dialogo.\n"
+    "                if (request.autoPlay && preview.tracks.isNotEmpty()) {\n"
+    "                    val _tr = preview.tracks\n"
+    "                    _state.update { it.copy(sharedMediaPreview = null) }\n"
+    "                    if (_tr.size == 1) play(_tr.first()) else playAll(_tr)\n"
+    "                }\n"
     "            }",
     "(autoplay al resolver)",
 )
