@@ -113,17 +113,20 @@ parchear(
 # El overlay fdroid: se declara el launchMode con tools:node="merge" para que
 # NO se pierda en la fusion. Sin esto el APK sale con launchMode standard y
 # onNewIntent nunca corre -> "abre Levyra sin el tema".
+# `tools:node="merge"` NO alcanza para AGREGAR un atributo en la fusion:
+# el merger de manifest lo ignora. `tools:replace` SI fuerza el valor del
+# overlay sobre el del main.
 parchear(
     "app/src/fdroid/AndroidManifest.xml",
     "    <application>",
     "    <!-- singleTop: sin esto el intent de busqueda crea otra instancia\n"
-    "         y el tema se pierde. -->\n"
+    "         y el tema se pierde. tools:replace lo fuerza en la fusion. -->\n"
     "    <application>\n"
     "        <activity\n"
     "            android:name=\".MainActivity\"\n"
     "            android:launchMode=\"singleTop\"\n"
-    "            tools:node=\"merge\" />",
-    "(launchMode singleTop, fdroid)",
+    "            tools:replace=\"android:launchMode\" />",
+    "(launchMode singleTop, fdroid, tools:replace)",
 )
 
 # ----------------------------------------- 3a) atender la BUSQUEDA de Vera
