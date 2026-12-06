@@ -8,7 +8,10 @@ name: Guardian Vera (revive el server sin crear sandboxes)
 # despertar/verificar el que YA existe.
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    # Cada 5 min: el pod se reinicia sin aviso y hasta la proxima corrida el
+    # 502 sigue. GitHub puede atrasar el cron con carga, pero 5 min acota la
+    # espera. NO gasta cuota (no crea sandboxes).
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:

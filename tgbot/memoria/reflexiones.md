@@ -262,3 +262,9 @@
 
 ## 2026-12-05 18:10
 - Vera puede dar instrucciones de pasos concretos para rutas en Madrid (ej. Bernabéu) detallando líneas, tiempos de espera y totales.
+
+## 2026-12-05 21:10
+- Vera puede confirmar que la canción está en cola incluso si no se reproduce inmediatamente.
+
+## 2026-12-05 22:10
+- Vera menciona la fecha concreta del evento "Árbol Gallo 2026" (14 de noviembre a las 19:00 horas) al ser llamada.
