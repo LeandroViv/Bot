@@ -100,11 +100,20 @@ instalar() {  # instalar <archivo> <package> <nombre lindo>
   fi
 
   _info "abriendo el instalador de $nombre"
-  termux-open "${DEST}/${arch}" 2>/dev/null || {
-    _err "termux-open fallo. Proba a mano:"
-    _err "  termux-open ${DEST}/${arch}"
-    return 1
-  }
+  # 1) termux-open (lo normal). 2) Si falla, el intent explicito con el MIME
+  #    del APK: sin `-t` algunos Android dicen "error al analizar el paquete"
+  #    porque no saben que es un APK.
+  if ! termux-open "${DEST}/${arch}" 2>/dev/null; then
+    _info "  termux-open no pudo; pruebo con el intent directo"
+    timeout 15 am start -a android.intent.action.VIEW \
+      -d "file://${DEST}/${arch}" \
+      -t application/vnd.android.package-archive >/dev/null 2>&1 || {
+      _err "no pude abrir el instalador. Copia el APK a Descargas y tocarlo:"
+      _err "  cp ${DEST}/${arch} /sdcard/Download/"
+      _err "  termux-open /sdcard/Download/${arch}"
+      return 1
+    }
+  fi
 
   # ESPERAR: si se abren los DOS instaladores seguidos, el segundo pisa al
   # primero y no se instala ninguno. Se espera a que el paquete aparezca.

@@ -5121,6 +5121,46 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
         self.end_headers()
 
+    def do_HEAD(self):
+        """HEAD para los archivos grandes (APKs, scripts).
+
+        SIN ESTO el server contesta 501 y algunos clientes (curl con -I,
+        navegadores, gestores de descarga) abortan ANTES de bajar: es el
+        "no se pudo descargar" que aparecia al instalar el APK. Se responde lo
+        mismo que el GET pero sin cuerpo.
+        """
+        ruta = self.path.split("?")[0]
+        archivos = {
+            "/levyra-vera.apk": "apk/levyra-vera.apk",
+            "/vera.apk": "apk/vera.apk",
+            "/levyra-vera.apk.sha256": "apk/levyra-vera.apk.sha256",
+            "/vera.apk.sha256": "apk/vera.apk.sha256",
+            "/instalar_apks.sh": "instalar_apks.sh",
+            "/termux_musica2.sh": "termux_musica2.sh",
+        }
+        rel = archivos.get(ruta)
+        if not rel:
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        ruta_fs = os.path.join(BASE_PROYECTO, rel)
+        try:
+            tam = os.path.getsize(ruta_fs)
+        except OSError:
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        tipo = ("application/vnd.android.package-archive"
+                if rel.endswith(".apk") else
+                "text/x-shellscript; charset=utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(tam))
+        self.send_header("Accept-Ranges", "bytes")
+        self.end_headers()
+
     def do_GET(self):
         ruta = self.path.split("?")[0]
         if ruta == "/pasos":

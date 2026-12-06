@@ -4,3 +4,4 @@
 {"t": 1794530748.1637998, "subidas": [], "reglas": ["SI todo A es B Y todo C es B ENTONCES no se puede concluir que todo A es C"]}
 {"t": 1795691051.7568698, "subidas": [], "reglas": ["SI algo es pera ENTONCES es fruta"]}
 {"t": 1795800330.4884076, "subidas": [], "reglas": ["SI algo es banana ENTONCES es fruta"]}
+{"t": 1796533783.2370067, "subidas": [], "reglas": ["SI algo es subcampo de la Inteligencia Artificial ENTONCES es un área especializada de IA"]}

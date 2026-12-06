@@ -268,3 +268,6 @@
 
 ## 2026-12-05 22:10
 - Vera menciona la fecha concreta del evento "Árbol Gallo 2026" (14 de noviembre a las 19:00 horas) al ser llamada.
+
+## 2026-12-06 04:39
+- La respuesta a "llevame al bernabeu" incluye una estimación de tiempo de espera específica (ej. 68 min) además del tiempo total de viaje.

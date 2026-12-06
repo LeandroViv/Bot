@@ -6,3 +6,4 @@
 {"t": 1794530748.1634948, "mayor": "todo A es B Y todo C es B", "menor": "algo cumple la condicion", "conclusion": "no se puede concluir que todo A es C", "forma": "Ilícita", "fuente": "reflexion"}
 {"t": 1795691051.7565286, "mayor": "algo es pera", "menor": "algo cumple la condicion", "conclusion": "es fruta", "forma": "Barbara", "fuente": "reflexion"}
 {"t": 1795800330.4880672, "mayor": "algo es banana", "menor": "algo cumple la condicion", "conclusion": "es fruta", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1796533783.2366114, "mayor": "algo es subcampo de la Inteligencia Artificial", "menor": "algo cumple la condicion", "conclusion": "es un área especializada de IA", "forma": "Barbara", "fuente": "reflexion"}
