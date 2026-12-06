@@ -278,42 +278,9 @@ public class MainActivity extends Activity implements RecognitionListener {
             runOnUiThread(MainActivity.this::dictar);
         }
 
-        /**
-         * MUSICA SIN TERMUX: le pasa el pedido a Levyra.
-         *
-         * Por que existe: Levyra es OTRA app. Desde el navegador (o el WebView)
-         * no se puede lanzar un intent a otra app; solo se puede desde codigo
-         * nativo. Con esto, Vera busca y reproduce sin necesitar Termux.
-         *
-         * Se manda el TEXTO (no un video_id) por MEDIA_PLAY_FROM_SEARCH: asi
-         * Levyra hace su propia busqueda de CANCIONES y no abre un video.
-         * `levyra.autoplay` (parche de la APK de Levyra) la hace arrancar sola.
-         */
-        @JavascriptInterface
-        public boolean levyra(final String consulta) {
-            if (consulta == null || consulta.trim().isEmpty()) return false;
-            final String q = consulta.trim();
-            runOnUiThread(() -> {
-                for (String pkg : new String[]{
-                        "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
-                    Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
-                    i.setPackage(pkg);
-                    i.putExtra(SearchManager.QUERY, q);
-                    i.putExtra("levyra.autoplay", true);
-                    i.putExtra("android.intent.extra.focus", "v:music");
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    try {
-                        startActivity(i);
-                        return;
-                    } catch (Exception e) {
-                        Log.w(TAG, "levyra " + pkg, e);
-                    }
-                }
-                Toast.makeText(MainActivity.this,
-                        "No encuentro Levyra instalada", Toast.LENGTH_SHORT).show();
-            });
-            return true;
-        }
+        // (06/12) Se SACO el puente `levyra`: ya no hace falta otra app.
+        // La PWA reproduce el tema ELLA MISMA con su <audio>, pidiendole la URL
+        // al servidor (/audio_url). Una sola APK, sin Termux ni Levyra.
 
         /** TRUE si hay una app reproduciendo musica ahora mismo (cualquiera). */
         @JavascriptInterface

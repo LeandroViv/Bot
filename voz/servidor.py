@@ -54,7 +54,7 @@ def _comando_directo(texto, datos=None):
     try:
         _m2, _ok2, _org2 = _musica_encolar_seguro(texto, datos)
         if _m2:
-            if _org2 == "app":
+            if _org2 in ("app", "app_audio"):
                 # La APP tiene que abrir Levyra. Se anota el tema para que el
                 # `fin` del stream lo lleve (ver /texto_stream).
                 try:
@@ -331,6 +331,12 @@ def _musica_encolar_seguro(texto, datos=None):
             # Es lo que pidio Leandro: "que el pedido lo envie a termux".
             # "pwa" deja el <audio> de esta pagina; "riplay" abre RiPlay.
             _modo_rep = os.environ.get("MUSICA_MODO", "termux").strip().lower()
+            # CAMINO APK (06/12): si el pedido viene de la APK de Vera, ELLA
+            # reproduce con su propio <audio>. No hace falta Termux ni Levyra:
+            # una sola APK y listo. Se le manda la consulta y la app pide la
+            # URL a /audio_url.
+            if _origen_app(datos):
+                return ("Dale, ahi va.", True, "app_audio")
             if _modo_rep != "pwa":
                 _pwa_viva = False
             if _pwa_viva:
@@ -6906,6 +6912,33 @@ class Handler(BaseHTTPRequestHandler):
             self._enviar(200, json.dumps({"estado": _estado_voz(),
                                           "imitador": _ajustes().get("imitador", 0)},
                                          ensure_ascii=False))
+        elif ruta == "/audio_url":
+            # URL DE AUDIO DIRECTA para que la PWA la reproduzca ELLA MISMA.
+            # Con esto la APK de Vera suena sola: no hace falta Termux ni
+            # Levyra ni ninguna otra app.
+            # OJO: la URL de googlevideo va firmada con la IP del que la pide.
+            # Se probo que el server la resuelve bien (el celu la usa tal cual
+            # y anda); si alguna vez da 403, se cae al <audio> del celular.
+            try:
+                from urllib.parse import urlparse as _ua, parse_qs as _qa
+                _q_ = _qa(_ua(self.path).query)
+                _cons = (_q_.get("q") or [""])[0].strip()
+                if not _cons:
+                    self._enviar(400, json.dumps({"error": "falta q"}))
+                    return
+                import sys as _sa
+                _sa.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import musica_directa as _md
+                _r = _md.url_directa(_cons)
+                _url = _r[0] if isinstance(_r, tuple) else _r
+                _tit = _r[1] if isinstance(_r, tuple) and len(_r) > 1 else ""
+                if not _url:
+                    self._enviar(404, json.dumps({"error": "no encontre el tema"}))
+                    return
+                self._enviar(200, json.dumps({"url": _url, "titulo": _tit or _cons},
+                                             ensure_ascii=False))
+            except Exception as _ea:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ea)[:200]}))
         elif ruta == "/directa_pedido":
             #   POST?no: GET /directa_pedido            -> que hay que resolver
             #            GET /directa_pedido?v=<id>      -> pido que lo resuelvan
@@ -7344,7 +7377,10 @@ class Handler(BaseHTTPRequestHandler):
                 _fin = {"fin": True, "respuesta": respuesta}
                 try:
                     if _origen_app(datos) and _EXTRA.tema_pedido:
+                        # `tema` = consulta a buscar; `en_app` = la APK la
+                        # reproduce ella misma con su <audio>.
                         _fin["tema"] = _EXTRA.tema_pedido
+                        _fin["en_app"] = True
                 except Exception:  # noqa: BLE001
                     pass
                 _chunk(_fin)
