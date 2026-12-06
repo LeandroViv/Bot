@@ -138,12 +138,11 @@ parchear(
     "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt",
     "        val result = providerRouter.searchEverything(query, languageCode)\n"
     "        val tracks = result.songs.ifEmpty { listOfNotNull(result.topTrack) }",
-    "        // SOLO CANCIONES: se usa la busqueda de CATALOGO (la misma que la\n"
-    "        // pantalla de busqueda de la app), no searchEverything.\n"
+    "        // SOLO CANCIONES: busqueda de CATALOGO (la de la pantalla de\n"
+    "        // busqueda, inyectada desde el ViewModel con repository.search).\n"
     "        val result = providerRouter.searchEverything(query, languageCode)\n"
-    "        val _cat = runCatching {\n"
-    "            providerRouter.searchCatalog(query, 20, languageCode)\n"
-    "        }.getOrDefault(emptyList())\n"
+    "        val _cat = runCatching { searchSongs(query, 20, languageCode) }\n"
+    "            .getOrDefault(emptyList())\n"
     "        val tracks = _cat.ifEmpty { result.songs }",
     "(solo canciones, busqueda de catalogo)",
 )
