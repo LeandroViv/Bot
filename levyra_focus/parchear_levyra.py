@@ -53,41 +53,13 @@ def parchear(rel, viejo, nuevo, nota=""):
     print("parcheado:", rel, nota)
 
 
-# ------------------------- 0a) targetSdk 37 -> 35 (para que INSTALE)
-# El APK salia declarando targetSdk 37 (Android 16) y el instalador de un
-# telefono normal contesta "problema al analizar el paquete".
-#
-# OJO: NO se puede bajar compileSdk. Las dependencias lo EXIGEN:
-#   chucker 4.4.0 -> compileSdk >= 36
-#   coil-network-okhttp 3.6.3 -> compileSdk >= 37
-#   y el codigo usa Build.VERSION_CODES.BAKLAVA (Android 16)
-# compileSdk solo dice con que SDK se COMPILA; targetSdk es lo que declara el
-# APK y lo que mira el instalador. Se baja SOLO targetSdk.
-parchear("app/build.gradle.kts", "targetSdk = 37", "targetSdk = 35", "(targetSdk 35)")
+# SDK: NO se toca nada. El focus que funcionaba salia con targetSdk 37,
+# compileSdk 37 y codename 17, y se instalaba bien. Cambiarlo era al reves.
 
-# compileSdk NO se puede bajar: TODO el stack de Compose (material3 1.5.0-rc01,
-# foundation 1.12.1, core 1.19.1) exige >= 37. Se queda en 37 y los metadatos
-# del SDK preview se limpian DESPUES del build (limpiar_sdk_preview.py).
-
-# ------------------------------------------- 0) FIRMA v1 (para que instale)
-# La APK de debug sale SOLO con firma v2/v3. En varios Android el instalador
-# la rechaza ("no se pudo instalar" / "app no instalada") porque exige v1.
-# Se activa v1 en el signingConfig de debug. Es en el build.gradle y no por
-# -P porque la propiedad inyectada no siempre llega al plugin.
-parchear(
-    "app/build.gradle.kts",
-    "    signingConfigs {\n"
-    "        getByName(\"debug\")",
-    "    signingConfigs {\n"
-    "        getByName(\"debug\") {\n"
-    "            // FIRMA v1 + v2 + v3: sin v1 algunos Android rechazan la\n"
-    "            // instalacion. Es un APK para uso propio, no para la Play.\n"
-    "            enableV1Signing = true\n"
-    "            enableV2Signing = true\n"
-    "            enableV3Signing = true\n"
-    "        }",
-    "(firma v1+v2+v3)",
-)
+# FIRMA: NO se toca. El focus que funcionaba (3.2.8-autoplay-debug) salia con
+# SOLO v2 (sin META-INF/CERT.SF) y se instalaba bien. Forzar v1 con
+# enableV1Signing agrega un CERT.SF INCONSISTENTE con el v2 y Android rechaza
+# el APK con "problema al analizar el paquete". Se deja el default del proyecto.
 
 # ------------------------------------------------------------ 1) audio focus
 PLAYBACK = "app/src/main/java/com/luc4n3x/levyra/player/PlaybackService.kt"
