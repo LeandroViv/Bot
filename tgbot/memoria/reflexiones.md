@@ -292,3 +292,6 @@
 
 ## 2026-12-06 16:00
 - Vera menciona la fecha del Árbol Gallo 2026 (14 de noviembre a las 19:00 horas) incluso en llamadas no solicitadas.
+
+## 2026-12-06 17:00
+- Vera puede confirmar que la canción está en cola incluso si la reproducción inmediata falla, pero el fallo específico de `mpv` al arrancar con ese tema es un detalle nuevo.

@@ -98,6 +98,9 @@ parchear(
 # instancia NUEVA (o reusa sin pasar por onNewIntent) y el pedido se pierde:
 # "abre Levyra sin el tema". Con singleTop, el intent llega a onNewIntent de la
 # instancia que ya esta abierta y ahi SI se procesa.
+# OJO: el build usa -PlevyraFdroidBuild=true, asi que el manifest final es la
+# FUSION de app/src/main + app/src/fdroid. El overlay de fdroid puede pisar el
+# atributo. Se fuerza singleTop en el manifest que GANA, con tools:replace.
 parchear(
     "app/src/main/AndroidManifest.xml",
     'android:name=".MainActivity"\n'
@@ -105,7 +108,22 @@ parchear(
     'android:name=".MainActivity"\n'
     "            android:launchMode=\"singleTop\"\n"
     "            android:exported=\"true\"",
-    "(launchMode singleTop)",
+    "(launchMode singleTop, main)",
+)
+# El overlay fdroid: se declara el launchMode con tools:node="merge" para que
+# NO se pierda en la fusion. Sin esto el APK sale con launchMode standard y
+# onNewIntent nunca corre -> "abre Levyra sin el tema".
+parchear(
+    "app/src/fdroid/AndroidManifest.xml",
+    "    <application>",
+    "    <!-- singleTop: sin esto el intent de busqueda crea otra instancia\n"
+    "         y el tema se pierde. -->\n"
+    "    <application>\n"
+    "        <activity\n"
+    "            android:name=\".MainActivity\"\n"
+    "            android:launchMode=\"singleTop\"\n"
+    "            tools:node=\"merge\" />",
+    "(launchMode singleTop, fdroid)",
 )
 
 # ----------------------------------------- 3a) atender la BUSQUEDA de Vera

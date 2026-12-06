@@ -1725,3 +1725,14 @@
 - Prueba herramientas de IA que permitan ajustar la entonación y ritmo regional específico.
 - Incorpora un filtro léxico que asegure el uso correcto del voseo en tus textos o sistemas.
 - Utiliza bases de datos pequeñas y curadas de ejemplos locales para entrenar modelos específicos.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-12-06)
+- NLP permite la comprensión y generación de lenguaje humano en interacción máquina.
+- TTS avanzado utiliza Machine Learning para ampliar idiomas y estilos de voz.
+- Tendencias futuras incluyen la conversación en tiempo real mediante tecnologías neuronales de voz.
+- La evolución de TTS se vincula directamente con los avances en NLP.
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-12-06)
+- Experimenta con asistentes de voz en diferentes idiomas para ver la calidad de la traducción y entonación.
+- No esperes la perfección inmediata; evalúa las herramientas actuales para tareas específicas en lugar de solo las futuras.
+- Intenta usar la voz en lugar de escribir en tareas cotidianas (ej. listas, recordatorios) para familiarizarte con la interacción natural.
