@@ -65,6 +65,18 @@ def parchear(rel, viejo, nuevo, nota=""):
 # APK y lo que mira el instalador. Se baja SOLO targetSdk.
 parchear("app/build.gradle.kts", "targetSdk = 37", "targetSdk = 35", "(targetSdk 35)")
 
+# compileSdk 37 es un SDK PREVIEW (Android 17): el APK sale con
+# platformBuildVersionCode=37 / compileSdkVersionCodename="17" y varios
+# instaladores lo rechazan con "problema al analizar el paquete".
+# 36 (Android 16 estable) alcanza para las dependencias (chucker pide >=36).
+# OJO: coil-network-okhttp 3.6.3 pide >=37; si el build falla por eso, hay que
+# bajar esa libreria o volver a 37.
+parchear("app/build.gradle.kts", "compileSdk = 37", "compileSdk = 36", "(compileSdk 36)")
+
+# coil 3.6.3 EXIGE compileSdk >= 37 (es la unica que lo pide). coil es solo
+# para cargar imagenes: 3.5.0 hace lo mismo y acepta 36.
+parchear("gradle/libs.versions.toml", 'coil = "3.6.3"', 'coil = "3.5.0"', "(coil 3.5.0)")
+
 # ------------------------------------------- 0) FIRMA v1 (para que instale)
 # La APK de debug sale SOLO con firma v2/v3. En varios Android el instalador
 # la rechaza ("no se pudo instalar" / "app no instalada") porque exige v1.
