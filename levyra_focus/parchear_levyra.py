@@ -62,6 +62,61 @@ def parchear(rel, viejo, nuevo, nota=""):
 # el APK con "problema al analizar el paquete". Se deja el default del proyecto.
 
 # ------------------------------------------------------------ 1) audio focus
+# (06/12) YA NO HACE FALTA: la version actual de Levyra trae
+# `setAudioAttributes(..., false)` en los tres lugares (verificado en el
+# fuente). Si en el futuro vuelve a `true`, este es el parche que hay que
+# reactivar. Se deja como aviso, no como parche.
+
+# ---------------------------------- 2) SOLO CANCIONES (con la busqueda BUENA)
+# OJO (06/12): `searchEverything` es el buscador GENERAL (videos, artistas,
+# playlists); su campo `songs` viene VACIO sin sesion. La busqueda que SI trae
+# el catalogo es `repository.search(query, limit, language)` (la misma que usa
+# la pantalla de busqueda y `searchSongs`). El parche anterior dejaba
+# `tracks = []` -> Levyra abria y no sonaba NADA.
+#
+# 2a) el resolver acepta una busqueda de canciones inyectada
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt",
+    "    private val sharedPlaylistTracks: suspend (LevyraSharedPlaylist, String) -> List<Track> = { _, _ -> emptyList() }\n)",
+    "    private val sharedPlaylistTracks: suspend (LevyraSharedPlaylist, String) -> List<Track> = { _, _ -> emptyList() },\n"
+    "    // Busqueda de CATALOGO (canciones). La inyecta el ViewModel con\n"
+    "    // repository.search(...), que es la que devuelve tracks de verdad.\n"
+    "    private val searchSongs: suspend (String, Int, String) -> List<Track> = { _, _, _ -> emptyList() }\n)",
+    "(resolver: searchSongs inyectable)",
+)
+
+# 2b) resolveSearch usa esa busqueda
+
+# 2c) el ViewModel le pasa repository.search
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
+    "    private val sharedMediaResolver = SharedMediaResolver(\n"
+    "        providerRouter = providerRouter,\n"
+    "        sharedPlaylistTracks = { playlist, languageCode ->\n"
+    "            playlistImporter.resolveSharedPlaylistTracks(playlist, languageCode)\n"
+    "        }\n"
+    "    )",
+    "    private val sharedMediaResolver = SharedMediaResolver(\n"
+    "        providerRouter = providerRouter,\n"
+    "        sharedPlaylistTracks = { playlist, languageCode ->\n"
+    "            playlistImporter.resolveSharedPlaylistTracks(playlist, languageCode)\n"
+    "        },\n"
+    "        // La busqueda de CANCIONES del catalogo (la misma que la pantalla de\n"
+    "        // busqueda): es la unica que devuelve tracks con sesion.\n"
+    "        searchSongs = { query, limit, languageCode ->\n"
+    "            runCatching { repository.search(query, limit, languageCode) }\n"
+    "                .getOrDefault(emptyList())\n"
+    "        }\n"
+    "    )",
+    "(ViewModel: inyecta repository.search)",
+)
+
+# FIRMA: NO se toca. El focus que funcionaba (3.2.8-autoplay-debug) salia con
+# SOLO v2 (sin META-INF/CERT.SF) y se instalaba bien. Forzar v1 con
+# enableV1Signing agrega un CERT.SF INCONSISTENTE con el v2 y Android rechaza
+# el APK con "problema al analizar el paquete". Se deja el default del proyecto.
+
+# ------------------------------------------------------------ 1) audio focus
 PLAYBACK = "app/src/main/java/com/luc4n3x/levyra/player/PlaybackService.kt"
 parchear(PLAYBACK, "                    .build(),\n                true\n            )",
          "                    .build(),\n                false\n            )",
@@ -72,13 +127,25 @@ parchear("app/src/main/java/com/luc4n3x/levyra/feature/discovery/DiscoveryPrevie
          "                true\n            )",
          "                false\n            )", "(preview discovery)")
 
-# -------------------------------------------------------- 2) solo canciones
+# ---------------------------------- 2) SOLO CANCIONES (con la busqueda BUENA)
+# OJO (06/12): `searchEverything` devuelve el buscador GENERAL (videos,
+# artistas, playlists). La busqueda que SI trae el catalogo es
+# `repository.search(query, limit, language)` (la que usa la pantalla de
+# busqueda de la app y `searchSongs`). Con searchEverything, `songs` venia
+# vacio y el parche anterior dejaba `tracks = []` -> Levyra abria y no sonaba
+# nada. Ahora se usa la busqueda de canciones.
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt",
+    "        val result = providerRouter.searchEverything(query, languageCode)\n"
     "        val tracks = result.songs.ifEmpty { listOfNotNull(result.topTrack) }",
-    "        // SOLO CANCIONES: sin fallback al topTrack (puede ser un VIDEO).\n"
-    "        val tracks = result.songs",
-    "(sin fallback a video)",
+    "        // SOLO CANCIONES: se usa la busqueda de CATALOGO (la misma que la\n"
+    "        // pantalla de busqueda de la app), no searchEverything.\n"
+    "        val result = providerRouter.searchEverything(query, languageCode)\n"
+    "        val _cat = runCatching {\n"
+    "            providerRouter.searchCatalog(query, 20, languageCode)\n"
+    "        }.getOrDefault(emptyList())\n"
+    "        val tracks = _cat.ifEmpty { result.songs }",
+    "(solo canciones, busqueda de catalogo)",
 )
 
 # IMPORTS: el bloque nuevo usa SharedMediaKind. Sin este import el build
