@@ -59,3 +59,19 @@ am start --user 0 -a android.media.action.MEDIA_PLAY_FROM_SEARCH \
 ```
 
 Tiene que abrir Levyra y **sonar sola** una cancion.
+
+## Si Android rechaza la APK con "problema al analizar el paquete"
+
+Causa: Levyra compila con `compileSdk = 37`, que es un **SDK preview**
+(Android 17). El APK sale con `platformBuildVersionCode=37` y
+`compileSdkVersionCodename="17"`, y varios instaladores lo rechazan.
+
+No se puede bajar el `compileSdk`: **todo** el stack de Compose lo exige
+(material3 1.5.0-rc01, foundation 1.12.1, core 1.19.1). Se probo 36 y 35 y
+el build falla. Tampoco sirve editar el manifest despues: invalida la firma.
+
+**Alternativa que funciona**: instalar el **Levyra original** (F-Droid o Play)
+y usar el modo `--levyra` igual. `termux_musica2.sh` busca los dos paquetes
+(`com.luc4n3x.levyra` release y `com.luc4n3x.levyra.debug`) y le manda la
+busqueda por intent. Lo unico que se pierde es el parche de "solo canciones"
+y el autoplay automatico.
