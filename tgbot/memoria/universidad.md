@@ -1923,3 +1923,14 @@
 - Experimenta con asistentes de voz actuales para entender cómo el NLP procesa tus comandos.
 - Busca herramientas de TTS que ofrezcan personalización de tono o acento para ver su capacidad de estilo.
 - Mantente atento a las noticias sobre interfaces de voz en tiempo real para anticipar cambios en la comunicación diaria.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-06)
+- El sistema de clonación de voz rioplatense se posiciona en el estado del arte en lengua hispana (Dic 1, 2023).
+- Herramientas de IA permiten transformar textos a audio con pronunciación y entonación propias de Argentina y Uruguay (Nov 8, 2026).
+- Existe un chat de voz porteño basado en Llama 3.1 8B con RAG sobre 319 ejemplos curados (GitHub).
+- El proyecto GitHub incluye un post-procesador léxico que fuerza el voseo y el rioplatense.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-06)
+- Experimenta con herramientas de IA para generar audios con acento rioplatense en tus comunicaciones.
+- Si desarrollas algo, integra un post-procesador que asegure el uso del voseo y modismos locales.
+- Utiliza ejemplos curados de la región para entrenar o refinar modelos de voz y lenguaje.
