@@ -51,7 +51,7 @@ jobs:
           SM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)"
           [ -n "$SM" ] || { echo "::error::no encontre sdkmanager"; exit 1; }
           yes | "$SM" --licenses > /dev/null 2>&1 || true
-          "$SM" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SM" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 
@@ -100,6 +100,19 @@ jobs:
             exit 1
           }
           echo "firma OK: v1 + v2/v3"
+
+          # TARGET SDK: si el APK sale pidiendo una API que el telefono no
+          # conoce, el instalador dice "problema al analizar el paquete".
+          # Se verifica con aapt2 y se corta el build si no es <= 35.
+          AAPT="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)"
+          if [ -x "$AAPT" ]; then
+            TS="$("$AAPT" dump badging "$APK" | sed -n "s/.*targetSdkVersion:'\([0-9]*\)'.*/\1/p" | head -1)"
+            echo "targetSdk del APK: $TS"
+            [ -n "$TS" ] && [ "$TS" -le 35 ] || {
+              echo "::error::targetSdk=$TS (tiene que ser <= 35 o Android rechaza la instalacion)"
+              exit 1
+            }
+          fi
           cp "$APK" levyra-vera.apk
           sha256sum levyra-vera.apk | tee levyra-vera.sha256
 

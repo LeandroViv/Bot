@@ -53,6 +53,14 @@ def parchear(rel, viejo, nuevo, nota=""):
     print("parcheado:", rel, nota)
 
 
+# ------------------------------- 0a) SDK 37 -> 35 (para que INSTALE)
+# El proyecto compila con compileSdk/targetSdk = 37 (Android 16). Con eso, el
+# APK sale declarando targetSdk 37 y el instalador de un telefono normal
+# contesta "problema al analizar el paquete" (no conoce esa API). Se baja a 35
+# (Android 15): instala en cualquier Android 8+ y no pide nada raro.
+parchear("app/build.gradle.kts", "compileSdk = 37", "compileSdk = 35", "(compileSdk 35)")
+parchear("app/build.gradle.kts", "targetSdk = 37", "targetSdk = 35", "(targetSdk 35)")
+
 # ------------------------------------------- 0) FIRMA v1 (para que instale)
 # La APK de debug sale SOLO con firma v2/v3. En varios Android el instalador
 # la rechaza ("no se pudo instalar" / "app no instalada") porque exige v1.
