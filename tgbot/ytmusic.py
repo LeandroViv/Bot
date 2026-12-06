@@ -12,6 +12,8 @@ asi que la IP del sandbox no importa.
 Busca en YouTube MUSIC primero, youtube.com de respaldo. Filtra lo que no es
 un tema: <45 s (shorts) y >1 h (directos/mixes).
 """
+import os
+
 import json
 
 MIN_SEG = 45
@@ -70,6 +72,31 @@ def _buscar_en(fuente, consulta):
     return None
 
 
+# ARCHIVO DE COOKIES de YouTube Music (opcional pero necesario para "solo
+# canciones"): con la sesion de una cuenta, la busqueda SI devuelve el catalogo
+# y los canales "<Artista> - Topic". Sin cookies, la busqueda publica devuelve
+# solo videos subidos por usuarios.
+_COOKIES = os.environ.get("YTMUSIC_COOKIES") or "/workspace/.ytmusic_cookies.txt"
+
+
+def _ytm():
+    """Cliente de YouTube Music, con sesion si hay cookies."""
+    from ytmusicapi import YTMusic
+    import logging as _lg
+    _lg.disable(_lg.CRITICAL)
+    if os.path.isfile(_COOKIES) and os.path.getsize(_COOKIES) > 40:
+        try:
+            return YTMusic(_COOKIES), True
+        except Exception as _e:  # noqa: BLE001
+            print("  [ytmusic] cookies invalidas: %r" % (_e,))
+    return YTMusic(), False
+
+
+def con_sesion():
+    """TRUE si hay cookies cargadas (la busqueda devuelve el catalogo)."""
+    return _ytm()[1]
+
+
 def _es_cancion(video_id):
     """TRUE si el video es una CANCION del catalogo de YouTube Music.
 
@@ -84,10 +111,7 @@ def _es_cancion(video_id):
     if not video_id:
         return False
     try:
-        from ytmusicapi import YTMusic
-        import logging as _lg
-        _lg.disable(_lg.CRITICAL)
-        _y = YTMusic()
+        _y, _ = _ytm()
         _pl = _y.get_watch_playlist(video_id, limit=1)
         _t = (_pl.get("tracks") or [{}])[0]
         for _a in (_t.get("artists") or []):
@@ -158,10 +182,8 @@ def _candidatos(consulta):
 def _canal(video_id):
     """El canal del track (para el log y para mostrar de donde salio)."""
     try:
-        from ytmusicapi import YTMusic
-        import logging as _lg
-        _lg.disable(_lg.CRITICAL)
-        _pl = YTMusic().get_watch_playlist(video_id, limit=1)
+        _y, _ = _ytm()
+        _pl = _y.get_watch_playlist(video_id, limit=1)
         _t = (_pl.get("tracks") or [{}])[0]
         return ", ".join(a.get("name") or "" for a in (_t.get("artists") or []))
     except Exception:  # noqa: BLE001

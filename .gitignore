@@ -42,3 +42,6 @@ gtfs/madrid/indice.json
 
 # archivo de charlas (se regenera con tools/traer_charlas.py)
 charlas/
+
+# cookies de YouTube Music (SECRETO: nunca al repo)
+.ytmusic_cookies.txt
