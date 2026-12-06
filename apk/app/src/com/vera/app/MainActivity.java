@@ -278,9 +278,39 @@ public class MainActivity extends Activity implements RecognitionListener {
             runOnUiThread(MainActivity.this::dictar);
         }
 
-        // (06/12) Se SACO el puente `levyra`: ya no hace falta otra app.
-        // La PWA reproduce el tema ELLA MISMA con su <audio>, pidiendole la URL
-        // al servidor (/audio_url). Una sola APK, sin Termux ni Levyra.
+        /**
+         * ABRIR LEVYRA (06/12): Vera y Levyra son DOS apps separadas.
+         * Desde un navegador no se puede lanzar otra app; solo desde codigo
+         * nativo. Se manda el TEXTO (no un video_id) por
+         * MEDIA_PLAY_FROM_SEARCH: asi Levyra busca CANCIONES y no abre un
+         * video. `levyra.autoplay` (parche de la APK de Levyra) la hace
+         * arrancar sola.
+         */
+        @JavascriptInterface
+        public boolean levyra(final String consulta) {
+            if (consulta == null || consulta.trim().isEmpty()) return false;
+            final String q = consulta.trim();
+            runOnUiThread(() -> {
+                for (String pkg : new String[]{
+                        "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+                    Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
+                    i.setPackage(pkg);
+                    i.putExtra(SearchManager.QUERY, q);
+                    i.putExtra("levyra.autoplay", true);
+                    i.putExtra("android.intent.extra.focus", "v:music");
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        startActivity(i);
+                        return;
+                    } catch (Exception e) {
+                        Log.w(TAG, "levyra " + pkg, e);
+                    }
+                }
+                Toast.makeText(MainActivity.this,
+                        "No encuentro Levyra instalada", Toast.LENGTH_SHORT).show();
+            });
+            return true;
+        }
 
         /** TRUE si hay una app reproduciendo musica ahora mismo (cualquiera). */
         @JavascriptInterface

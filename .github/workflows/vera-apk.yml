@@ -67,9 +67,9 @@ jobs:
           set -eu
           # Verifica que el puente este en el fuente (si alguien lo borra, que
           # falle aca y no en el celular).
-          # El puente que tiene que estar: el micro nativo y la plataforma.
+          # Los dos puentes: el micro nativo y el que abre Levyra.
           grep -q 'public void escuchar' app/src/com/vera/app/MainActivity.java
-          grep -q 'plataforma' app/src/com/vera/app/MainActivity.java
+          grep -q 'public boolean levyra' app/src/com/vera/app/MainActivity.java
           gradle --no-daemon :app:assembleDebug
 
       - name: Verificar el APK
@@ -84,9 +84,9 @@ jobs:
           import zipfile
           z = zipfile.ZipFile("vera.apk")
           dex = b"".join(z.read(n) for n in z.namelist() if n.endswith(".dex"))
-          for s in (b"VeraOido", b"plataforma"):
+          for s in (b"VeraOido", b"levyra"):
               assert s in dex, f"falta {s} en el dex"
-          print("dex OK: VeraOido + plataforma")
+          print("dex OK: VeraOido + levyra")
           PY
 
       - name: Subir artifact

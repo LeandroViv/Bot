@@ -1653,9 +1653,8 @@ async function turno(texto){
       const r=await fetch("/texto_stream",{method:"POST",headers:{"Content-Type":"application/json"},
         signal:_streamCtl.signal,
         body:JSON.stringify({texto, historial:historial.slice(-8,-1),
-          // `app: true` cuando corre dentro de la APK: ahi la pagina reproduce
-          // el tema ella misma (no hace falta Termux ni Levyra).
-          app: !!(window.VeraOido && VeraOido.plataforma)})});
+          // `app: true` cuando la APK puede abrir Levyra por el puente nativo.
+          app: !!(window.VeraOido && VeraOido.levyra)})});
       const lector=r.body.getReader();
       const dec=new TextDecoder();
       let buf="";
@@ -1727,13 +1726,13 @@ async function turno(texto){
             // MUSICA EN LA PROPIA APP: el server manda la consulta y la
             // pagina pide la URL de audio y la reproduce con su <audio>.
             // Ni Termux ni Levyra: una sola APK.
-            if(d.tema){
-              if(d.en_app){
-                tocarTemaEnLaApp(d.tema);
-              }else if(window.VeraOido && VeraOido.levyra){
-                // respaldo: si el server pidiera abrir Levyra
-                try{ VeraOido.levyra(d.tema); }catch(e){}
-              }
+            // VERA Y LEVYRA SON DOS APPS: Vera le pasa el pedido a Levyra por
+            // el puente nativo (un navegador no puede abrir otra app).
+            if(d.tema && window.VeraOido && VeraOido.levyra){
+              try{
+                const ok = VeraOido.levyra(d.tema);
+                log("levyra(" + d.tema + ") -> " + ok);
+              }catch(e){ log("levyra fallo: " + e.message); }
             }
           }
         }
