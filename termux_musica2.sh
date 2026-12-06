@@ -1630,15 +1630,13 @@ iniciar_vigia() {
             fi
           fi
         elif [ "${REPRODUCTOR:-simpmusic}" = "levyra" ]; then
-        marcar_play_manual
-        _ok_rep=0
-        reproducir_levyra "$CONSULTA" && _ok_rep=1
-        # Si Levyra no encontro la CANCION (solo hay video), se cae a SimpMusic
-        # para no quedarse mudo.
-        if [ "$_ok_rep" != "1" ]; then
-          log "   levyra no la tiene como cancion -> pruebo SimpMusic"
-          reproducir_simpmusic "$CONSULTA" && _ok_rep=1
-        fi
+          # LEVYRA: el vigia SOLO reanuda si esta pausado. Antes aca estaba el
+          # bloque de "reproducir_levyra", que corre EN EL LOOP (cada segundo):
+          # abria Levyra una y otra vez -> "empieza a abrir en loop".
+          _pk_l="$(_levyra_pkg 2>/dev/null)"
+          if [ -n "$_pk_l" ] && ! _levyra_sonando; then
+            _reanudar_riplay "$_pk_l"
+          fi
       elif [ "${REPRODUCTOR:-simpmusic}" = "simpmusic" ]; then
           # SIMPMUSIC: se PAUSA solo cuando la PWA toma el micro (Android le da
           # el AUDIO FOCUS a una sola app y SimpMusic obedece el
@@ -2127,14 +2125,11 @@ log "escuchando (cada 2s) | server: $SERVER"
 # NO se abre la app ni se busca nada al arrancar: cada cosa se hace cuando el
 # usuario la pide. (Antes estaba ABRIR_APP=1 por defecto y abria la PWA sola:
 # "eso lo puso automatico" -> estaba mal.)
-# Si se quiere que abra la app al arrancar: ABRIR_APP=1
-if [ "${ABRIR_APP:-0}" = "1" ]; then
-  log "abriendo la app en modo escucha (ABRIR_APP=1)..."
-  timeout 10 am start -a android.intent.action.VIEW -d "$SERVER/?saluda=1" >/dev/null 2>&1 &
-  _ap=$!
-  ( sleep 12; kill "$_ap" 2>/dev/null ) >/dev/null 2>&1 &
-  wait "$_ap" 2>/dev/null
-fi
+# SE SACO EL ARRANQUE AUTOMATICO (06/12): Leandro: "sacale lo de que abre
+# automatico... empieza a abrir en loop". Ya no hay NINGUNA forma de que el
+# script abra una app al arrancar: solo abre cuando pides un tema.
+# (Antes existia ABRIR_APP=1 y, ademas, el bloque de Levyra estaba metido DENTRO
+# del vigia, que corre cada segundo -> abria en loop.)
 log "listo: esperando pedidos (no abro nada hasta que pidas)"
 # En modo riplay el vigilante arranca YA: si RiPlay ya estaba sonando de antes,
 # tambien hay que reanudarlo cuando la PWA tome el micro.
@@ -2434,6 +2429,17 @@ print(c.corregir_tema(sys.argv[1]))
         marcar_play_manual
         _ok_rep=0
         reproducir_riplay_buscar "$CONSULTA" && _ok_rep=1
+      elif [ "${REPRODUCTOR:-simpmusic}" = "levyra" ]; then
+        # LEVYRA (aca SI: este bloque corre UNA VEZ por pedido, no en el loop).
+        marcar_play_manual
+        _est_set_tema "$CONSULTA"
+        _ok_rep=0
+        reproducir_levyra "$CONSULTA" && _ok_rep=1
+        # Si no hay CANCION (solo video), se cae a SimpMusic para no quedar mudo.
+        if [ "$_ok_rep" != "1" ]; then
+          log "   levyra no la tiene como cancion -> pruebo SimpMusic"
+          reproducir_simpmusic "$CONSULTA" && _ok_rep=1
+        fi
       elif [ "${REPRODUCTOR:-simpmusic}" = "simpmusic" ]; then
         marcar_play_manual
         _ok_rep=0

@@ -286,3 +286,6 @@
 
 ## 2026-12-06 10:40
 - Cuando el usuario pide música, Vera debe confirmar la canción en cola antes de insistir en la verificación de Termux.
+
+## 2026-12-06 15:30
+- Vera confirma la canción en cola antes de insistir en la verificación de Termux.
