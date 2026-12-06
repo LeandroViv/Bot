@@ -6392,7 +6392,18 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(400, json.dumps({"error": "falta q"}))
                     return
                 import time as _ty
-                r = _yt.buscar(q)
+                # SOLO CANCIONES: se busca y se VERIFICA que venga de un canal
+                # "<Artista> - Topic" (track del catalogo). Si no hay cancion,
+                # se devuelve 404 en vez de abrir un video: es lo que se pidio
+                # ("etiqueta cancion", no "video"). Se puede pedir el
+                # comportamiento viejo con ?video=1.
+                _solo_cancion = not (qy.get("video") or [""])[0]
+                r = _yt.buscar(q, solo_canciones=_solo_cancion)
+                if not r and _solo_cancion:
+                    self._enviar(404, json.dumps(
+                        {"error": "solo hay video de ese tema, no cancion",
+                         "solo_cancion": True}, ensure_ascii=False))
+                    return
                 if not r:
                     self._enviar(404, json.dumps({"error": "no encontre el tema"}))
                     return

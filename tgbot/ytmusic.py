@@ -70,8 +70,111 @@ def _buscar_en(fuente, consulta):
     return None
 
 
-def buscar(consulta):
+def _es_cancion(video_id):
+    """TRUE si el video es una CANCION del catalogo de YouTube Music.
+
+    COMO SE DISTINGUE (medido con dos casos reales):
+      video   -> canal "Mundo Blues"        (usuario que subio un video)
+      cancion -> canal "B.B. King - Topic"  (track oficial del catalogo)
+
+    YouTube Music marca los tracks del catalogo con un canal "<Artista> - Topic".
+    Es la unica marca confiable: `videoType` devuelve UGC para los DOS, y el
+    filtro `filter="songs"` de la API viene vacio (bloqueo del cliente web).
+    """
+    if not video_id:
+        return False
+    try:
+        from ytmusicapi import YTMusic
+        import logging as _lg
+        _lg.disable(_lg.CRITICAL)
+        _y = YTMusic()
+        _pl = _y.get_watch_playlist(video_id, limit=1)
+        _t = (_pl.get("tracks") or [{}])[0]
+        for _a in (_t.get("artists") or []):
+            if " - Topic" in (_a.get("name") or ""):
+                return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
+def buscar_cancion(consulta, maximo=10, tope_seg=45):
+    """Busca y TESTEA cada candidato hasta encontrar uno con MARCA DE ARTISTA.
+
+    Es lo que pidio Leandro: "que tire, vaya testeando que tenga marca de
+    artista y ahi recien autoplay".
+
+    Que es "marca de artista": el canal del track es "<Artista> - Topic".
+    YouTube Music lo usa SOLO para tracks del catalogo:
+        video   -> canal "Mundo Blues"
+        cancion -> canal "B.B. King - Topic"
+
+    OJO (medido): la busqueda publica de YouTube Music devuelve CASI SOLO
+    videos; el catalogo no aparece. Por eso se prueban varias busquedas y se
+    mira cada resultado con get_watch_playlist. Si ninguna trae la marca, se
+    devuelve None y el llamador avisa (no se abre un video a ciegas).
+    """
+    c = _limpiar(consulta)
+    vistas = set()
+    probados = 0
+    # Varias formas del mismo pedido: la marca aparece en alguna.
+    for _q in (c, c + " topic", c + " cancion", c + " song"):
+        for _e in _candidatos(_q):
+            _v = _e.get("id")
+            # OJO: `_es_video_id` descarta los canales (UC...), playlists (PL..)
+            # y mixes. ANTES se contaban en el tope, asi que 10 canales se
+            # comian el limite y no se probaba ningun video de verdad.
+            if not _v or _v in vistas or not _es_video_id(_v):
+                continue
+            vistas.add(_v)
+            probados += 1
+            if probados > maximo:
+                break
+            if not _es_cancion(_v):
+                continue
+            _dur = _e.get("duration")
+            try:
+                _dur = float(_dur) if _dur else None
+            except (TypeError, ValueError):
+                _dur = None
+            return {"id": _v, "titulo": _e.get("title") or c,
+                    "dur": int(_dur) if _dur else None, "consulta": c,
+                    "es_cancion": True, "canal": _canal(_v)}
+    return None
+
+
+def _candidatos(consulta):
+    """Resultados crudos de YouTube Music para una busqueda (o [])."""
+    q = consulta.replace(" ", "+")
+    try:
+        with _ydl() as y:
+            r = y.extract_info("https://music.youtube.com/search?q=" + q,
+                               download=False)
+        return r.get("entries") or []
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _canal(video_id):
+    """El canal del track (para el log y para mostrar de donde salio)."""
+    try:
+        from ytmusicapi import YTMusic
+        import logging as _lg
+        _lg.disable(_lg.CRITICAL)
+        _pl = YTMusic().get_watch_playlist(video_id, limit=1)
+        _t = (_pl.get("tracks") or [{}])[0]
+        return ", ".join(a.get("name") or "" for a in (_t.get("artists") or []))
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def buscar(consulta, solo_canciones=False):
     """Busca el tema. Music primero, youtube de respaldo. Devuelve dict o None."""
+    if solo_canciones:
+        r = buscar_cancion(consulta)
+        if r:
+            return r
+        return None
     c = _limpiar(consulta)
     r = _buscar_en("https://music.youtube.com/search?q={q}", c)
     if not r:
