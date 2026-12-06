@@ -1654,7 +1654,7 @@ async function turno(texto){
         signal:_streamCtl.signal,
         body:JSON.stringify({texto, historial:historial.slice(-8,-1),
           // `app: true` cuando la APK puede abrir Levyra por el puente nativo.
-          app: !!(window.VeraOido && VeraOido.levyra)})});
+          app: !!(window.VeraOido && VeraOido.buscar)})});
       const lector=r.body.getReader();
       const dec=new TextDecoder();
       let buf="";
@@ -1723,16 +1723,11 @@ async function turno(texto){
           }
           if(d.fin){
             resp=(d.respuesta||resp).trim();
-            // MUSICA EN LA PROPIA APP: el server manda la consulta y la
-            // pagina pide la URL de audio y la reproduce con su <audio>.
-            // Ni Termux ni Levyra: una sola APK.
-            // VERA Y LEVYRA SON DOS APPS: Vera le pasa el pedido a Levyra por
-            // el puente nativo (un navegador no puede abrir otra app).
-            if(d.tema && window.VeraOido && VeraOido.levyra){
-              try{
-                const ok = VeraOido.levyra(d.tema);
-                log("levyra(" + d.tema + ") -> " + ok);
-              }catch(e){ log("levyra fallo: " + e.message); }
+            // MUSICA EN LA PROPIA APP (06/12): la pagina busca la CANCION
+            // con la sesion del telefono y la reproduce con su <audio>.
+            // NO se abre Levyra: ese era el cartel "shared with levyra".
+            if(d.tema){
+              tocarTemaEnLaApp(d.tema);
             }
           }
         }

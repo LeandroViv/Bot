@@ -1319,3 +1319,13 @@
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Experimenta con asistentes de voz en diferentes idiomas para ver la calidad de la comprensión (NLP).
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Prueba herramientas de texto a voz con voces diversas para evaluar la naturalidad y el estilo (TTS avanzado).
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Mantente atento a las noticias sobre interfaces conversacionales en tiempo real para anticipar cambios en la comunicación.
+
+## 2026-12-06 22:01
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Experimenta con herramientas de IA que permitan ajustar la entonación y ritmo a acentos específicos, no solo al idioma.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Busca ejemplos curados (como bases de datos pequeñas) para entrenar o refinar modelos de voz en contextos locales.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Si desarrollas algo, integra un post-procesador léxico específico para asegurar la correcta adaptación dialectal (ej. voseo).
+
+## 2026-12-06 22:23
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Experimenta con asistentes de voz actuales para entender cómo el NLP procesa tus comandos.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Busca herramientas de TTS que ofrezcan personalización de tono o acento para ver su capacidad de estilo.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Mantente atento a las noticias sobre interfaces de voz en tiempo real para anticipar cambios en la comunicación diaria.
