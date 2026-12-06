@@ -151,7 +151,12 @@ parchear(
     "                    url = \"\",\n"
     "                    kind = SharedMediaKind.Search,\n"
     "                    query = texto.take(300),\n"
-    "                    autoPlay = intent.getBooleanExtra(\"levyra.autoplay\", false)\n"
+    # AUTOPLAY POR DEFECTO en busquedas (06/12): antes se leia el extra
+    # `levyra.autoplay`, pero cuando el intent llega por onNewIntent Android
+    # NO siempre copia los extras y quedaba en false -> "abre pero hay que
+    # tocar Play". Un pedido de BUSQUEDA siempre debe arrancar solo: si alguien
+    # quiere el dialogo, que abra Levyra a mano.
+    "                    autoPlay = true\n"
     "                )\n"
     "                // OJO: `intent.action = null` NO compila (es val). Se\n"
     "                // limpia el dato y se marca como consumido, que es lo que\n"
