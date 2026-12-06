@@ -51,7 +51,7 @@ jobs:
           SM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1)"
           [ -n "$SM" ] || { echo "::error::no encontre sdkmanager"; exit 1; }
           yes | "$SM" --licenses > /dev/null 2>&1 || true
-          "$SM" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SM" "platform-tools" "platforms;android-37" "build-tools;35.0.0"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 

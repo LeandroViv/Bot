@@ -53,12 +53,16 @@ def parchear(rel, viejo, nuevo, nota=""):
     print("parcheado:", rel, nota)
 
 
-# ------------------------------- 0a) SDK 37 -> 35 (para que INSTALE)
-# El proyecto compila con compileSdk/targetSdk = 37 (Android 16). Con eso, el
-# APK sale declarando targetSdk 37 y el instalador de un telefono normal
-# contesta "problema al analizar el paquete" (no conoce esa API). Se baja a 35
-# (Android 15): instala en cualquier Android 8+ y no pide nada raro.
-parchear("app/build.gradle.kts", "compileSdk = 37", "compileSdk = 35", "(compileSdk 35)")
+# ------------------------- 0a) targetSdk 37 -> 35 (para que INSTALE)
+# El APK salia declarando targetSdk 37 (Android 16) y el instalador de un
+# telefono normal contesta "problema al analizar el paquete".
+#
+# OJO: NO se puede bajar compileSdk. Las dependencias lo EXIGEN:
+#   chucker 4.4.0 -> compileSdk >= 36
+#   coil-network-okhttp 3.6.3 -> compileSdk >= 37
+#   y el codigo usa Build.VERSION_CODES.BAKLAVA (Android 16)
+# compileSdk solo dice con que SDK se COMPILA; targetSdk es lo que declara el
+# APK y lo que mira el instalador. Se baja SOLO targetSdk.
 parchear("app/build.gradle.kts", "targetSdk = 37", "targetSdk = 35", "(targetSdk 35)")
 
 # ------------------------------------------- 0) FIRMA v1 (para que instale)
