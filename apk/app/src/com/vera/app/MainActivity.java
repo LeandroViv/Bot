@@ -298,7 +298,14 @@ public class MainActivity extends Activity implements RecognitionListener {
                     i.putExtra(SearchManager.QUERY, q);
                     i.putExtra("levyra.autoplay", true);
                     i.putExtra("android.intent.extra.focus", "v:music");
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    // FLAGS CLAVE (06/12): Levyra NO declara launchMode, asi que
+                    // sin esto Android crea OTRA instancia y el intent se
+                    // pierde: "abre Levyra sin el tema".
+                    //   SINGLE_TOP + CLEAR_TOP -> reusa la que ya esta abierta
+                    //   y le entrega el intent por onNewIntent.
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                             | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                             | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                     try {
                         startActivity(i);
                         return;
