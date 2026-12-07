@@ -71,7 +71,7 @@ jobs:
           echo "LEVYRA_VERSION=1.0.0-vera-$SHA" >> "$GITHUB_ENV"
           # Verifica que la busqueda de CATALOGO quedo conectada (no solo el
           # buscador general, que sin sesion no devuelve canciones).
-          grep -n "_cat.ifEmpty" \
+          grep -n "_soloCanciones" \
             levyra/app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt
           grep -n "isArtTrack" \
             levyra/app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt
