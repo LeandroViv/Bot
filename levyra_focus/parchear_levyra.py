@@ -138,12 +138,20 @@ parchear(
     "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt",
     "        val result = providerRouter.searchEverything(query, languageCode)\n"
     "        val tracks = result.songs.ifEmpty { listOfNotNull(result.topTrack) }",
-    "        // SOLO CANCIONES: busqueda de CATALOGO (la de la pantalla de\n"
-    "        // busqueda, inyectada desde el ViewModel con repository.search).\n"
+    "        // SOLO CANCIONES: se busca en el CATALOGO y se FILTRA por la marca\n"
+    "        // oficial de track (ATV). `repository.search` devuelve canciones Y\n"
+    "        // videos mezclados: sin el filtro se abria el primero, que muchas\n"
+    "        // veces es un video (etiqueta \"Video\").\n"
+    "        //   ATV  -> cancion del catalogo  (isArtTrack)\n"
+    "        //   OMV  -> video oficial        (isVideo)\n"
+    "        //   UGC  -> video subido         (isVideo)\n"
     "        val result = providerRouter.searchEverything(query, languageCode)\n"
-    "        val _cat = runCatching { searchSongs(query, 20, languageCode) }\n"
+    "        val _cat = runCatching { searchSongs(query, 30, languageCode) }\n"
     "            .getOrDefault(emptyList())\n"
-    "        val tracks = _cat.ifEmpty { result.songs }",
+    "        val _soloCanciones = _cat.filter {\n"
+    "            com.luc4n3x.levyra.domain.YoutubeMusicVideoType.isArtTrack(it.videoType)\n"
+    "        }\n"
+    "        val tracks = _soloCanciones.ifEmpty { _cat }.ifEmpty { result.songs }",
     "(solo canciones, busqueda de catalogo)",
 )
 

@@ -73,7 +73,7 @@ jobs:
           # buscador general, que sin sesion no devuelve canciones).
           grep -n "_cat.ifEmpty" \
             levyra/app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt
-          grep -n "searchSongs(query, 20, languageCode)" \
+          grep -n "isArtTrack" \
             levyra/app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt
           grep -n "repository.search(query, limit, languageCode)" \
             levyra/app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt
