@@ -385,6 +385,46 @@ public class MainActivity extends Activity implements RecognitionListener {
         }
 
         /**
+         * PAUSA / SILENCIO sobre OTRA app (08/12).
+         *
+         * POR QUE: Levyra es otra app. El server encolaba `__pausa__` y
+         * `__silencio__` para Termux, pero con Levyra no hay Termux leyendo esa
+         * cola -> la orden se perdia y "pausa" y "silencio" no hacian nada.
+         * Desde codigo nativo SI se pueden mandar las teclas de media del
+         * sistema, que las recibe el reproductor que este sonando (Levyra).
+         *
+         * accion: "pausa" | "silencio" | "reanudar"
+         */
+        @JavascriptInterface
+        public boolean control(final String accion) {
+            final String a = (accion == null ? "" : accion.trim().toLowerCase());
+            runOnUiThread(() -> {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                try {
+                    if (am != null) {
+                        if ("pausa".equals(a) || "reanudar".equals(a)) {
+                            // PAUSA/PLAY: una sola tecla que alterna.
+                            am.dispatchMediaKeyEvent(new KeyEvent(
+                                    KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+                            am.dispatchMediaKeyEvent(new KeyEvent(
+                                    KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+                        } else if ("silencio".equals(a)) {
+                            // STOP: corta la reproduccion (no solo pausa).
+                            am.dispatchMediaKeyEvent(new KeyEvent(
+                                    KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_STOP));
+                            am.dispatchMediaKeyEvent(new KeyEvent(
+                                    KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_STOP));
+                        }
+                        Log.i(TAG, "control(" + a + ") enviado");
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "control " + a, e);
+                }
+            });
+            return true;
+        }
+
+        /**
          * BUSCAR EN YOUTUBE MUSIC con la sesion del telefono (06/12).
          * Devuelve los resultados por `window.veraBusqueda(json)`.
          * Es lo que el servidor no puede hacer: el no tiene sesion.

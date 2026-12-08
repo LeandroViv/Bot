@@ -1649,3 +1649,43 @@
 - (Mi voz/palabra) Digo mas RAPIDO: 'no', 'que', 'está'
 - (Mi voz/palabra) Digo mas AGUDO: 'qué' (132.3Hz), 'está' (107.2Hz), 'no' (100.8Hz)
 - (Mi voz/palabra) En pregunta: volumen ~-24.5 dB, ritmo ~1.27 sil/seg, f0 ~100.9 Hz
+
+## 2026-12-08 01:47
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Investiga las opciones de las 383 startups activas para encontrar soluciones a tus necesidades específicas.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Mantente informado sobre las proyecciones del sector para tomar decisiones financieras más anticipadas.
+
+## 2026-12-08 01:48
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'no', 'se', 'lo'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'me', 'lo', 'qe'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'la', 'de'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'me' (123.4Hz), 'lo' (123.2Hz), 'qe' (119.3Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'la' (77.6Hz), 'se' (95.1Hz)
+
+## 2026-12-08 01:48
+- (Mi voz/palabra) Digo mas FUERTE: 'lo', 'me', 'que'
+- (Mi voz/palabra) Digo mas BAJO: 'la', 'está'
+- (Mi voz/palabra) Digo mas RAPIDO: 'no', 'que', 'lo'
+- (Mi voz/palabra) Digo mas AGUDO: 'me' (169.8Hz), 'lo' (130.9Hz), 'qué' (122.8Hz)
+- (Mi voz/palabra) En pregunta: volumen ~-22.2 dB, ritmo ~1.45 sil/seg, f0 ~101.9 Hz
+
+## 2026-12-08 01:48
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'de', 'si'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'me', 'lo', 'cha'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'si', 'la'
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'la' (77.6Hz), 'si' (88.9Hz)
+
+## 2026-12-08 01:50
+- (Mi voz/silaba) Subo el VOLUMEN en: 'lo', 'cha', 'vi'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'me' (198.2Hz), 'lo' (123.2Hz), 'qe' (119.3Hz)
+
+## 2026-12-08 01:50
+- (Mi voz/palabra) En afirmacion: volumen ~-26.0 dB, ritmo ~1.04 sil/seg, f0 ~102.6 Hz
+
+## 2026-12-08 01:52
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'si', 'de'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'e' (293.6Hz), 'nos' (288.5Hz), 'ai' (286.1Hz)
+
+## 2026-12-08 01:52
+- (Mi voz/palabra) Digo mas BAJO: 'castellano', 'la'
+- (Mi voz/palabra) Digo mas AGUDO: 'buenos' (288.5Hz), 'aires' (279.3Hz), 'castellano' (201.1Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-22.9 dB, ritmo ~1.98 sil/seg, f0 ~167.2 Hz

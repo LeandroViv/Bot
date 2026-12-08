@@ -994,3 +994,16 @@
 {"t": 1796693549.865488, "canal": "voz", "usuario": "Pausa", "vera": "Listo, en pausa. Decime \"segui\" y sigo."}
 {"t": 1796693593.3865206, "canal": "voz", "usuario": "poneme de bb king", "vera": "Dale, ahi va."}
 {"t": 1796693637.1209307, "canal": "voz", "usuario": "Pausa", "vera": "Listo, en pausa. Decime \"segui\" y sigo."}
+{"t": 1796694399.4116979, "canal": "voz", "usuario": "me escuchas ahí", "vera": "Sí te escucho clarísimo, decime qué necesitás."}
+{"t": 1796694439.3464296, "canal": "voz", "usuario": "quiero ver si allí eco y eso", "vera": "El buscador trajo cosas sueltas de \"eco\", nada que ver con tu audio.\n\nChe, el pedido me llegó desarmado (\"quiero ver si allí eco y eso\") y el buscador trajo de todo. Si querés probar el eco del audio, decime \"eco\" y te digo cómo lo revisamos."}
+{"t": 1796694495.9007711, "canal": "voz", "usuario": "Chí, pero ¿por qué todo me lo estás buscando en la web?", "vera": "Porque acá cada pedido se manda a la herramienta de la web: si el pedido no es de agenda, mapa o música, cae en el buscador. No es que quiera buscar todo: es el único camino que tengo en este canal. Si querés, decime \"charlamos\" y te contesto sin buscar nada."}
+{"t": 1796694533.3970203, "canal": "voz", "usuario": "Sí, charlamos.", "vera": "Dale, charlamos tranquilo. Contame qué te pasa o qué tenés ganas de hablar, y si en algún momento necesitás que busque algo, te lo digo y lo busco."}
+{"t": 1796694658.4450264, "canal": "voz", "usuario": "Ponéme, del ril, esgo, de vi-viking.", "vera": "Dale, ahi va."}
+{"t": 1796694714.8997588, "canal": "voz", "usuario": "Pausa", "vera": "Listo, en pausa. Decime \"segui\" y sigo."}
+{"t": 1796694728.9922378, "canal": "voz", "usuario": "Silencio", "vera": "Listo, silencio."}
+{"t": 1796694800.451329, "canal": "voz", "usuario": "silencio", "vera": "Listo, silencio."}
+{"t": 1796694800.8658946, "canal": "voz", "usuario": "pausa", "vera": "Listo, en pausa. Decime \"segui\" y sigo."}
+{"t": 1796694801.2726316, "canal": "voz", "usuario": "parala", "vera": "Listo, silencio."}
+{"t": 1796694905.5231524, "canal": "voz", "usuario": "silencio", "vera": "Listo, silencio."}
+{"t": 1796694905.9169223, "canal": "voz", "usuario": "pausa", "vera": "Listo, en pausa. Decime \"segui\" y sigo."}
+{"t": 1796694906.3489, "canal": "voz", "usuario": "segui", "vera": "Te mando el play, pero no me confirmo. Si no suena, tocale play."}

@@ -42,6 +42,7 @@ def _comando_directo(texto, datos=None):
         if _es_pedido_silencio(texto):
             _ok, _det = _silenciar_todo_seguro()
             print("  [silencio] %s" % _det)
+            _EXTRA.control_pedido = "silencio"   # la APK manda STOP
             return "Listo, silencio."
     except Exception:  # noqa: BLE001
         pass
@@ -87,9 +88,11 @@ def _musica_control(texto):
             return "Listo, volumen al %d." % _vol
         if getattr(_cm, "es_pausar", None) and _cm.es_pausar(texto):
             _m3.encolar_comando(_cm.CMD_PAUSAR, consulta="__pausa__")
+            _EXTRA.control_pedido = "pausa"   # la APK manda PLAY_PAUSE
             return "Listo, en pausa. Decime \"segui\" y sigo."
         if _cm.es_reanudar(texto):
             _m3.encolar_comando(_cm.CMD_REANUDAR, consulta="__reanudar__")
+            _EXTRA.control_pedido = "reanudar"
             # CONFIRMAR antes de decir "sigo": se espera el reporte del celu.
             _r = esperar_confirmacion("__reanudar__", segundos=8, claves=("pausa",))
             if _r == "ok":
@@ -3888,6 +3891,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         if _es_pedido_silencio(texto):
             _ok_sil, _det_sil = _silenciar_todo_seguro()
             print("  [silencio] %s" % _det_sil)
+            _EXTRA.control_pedido = "silencio"   # la APK manda STOP
             return "Listo, silencio."
     except Exception:  # noqa: BLE001
         pass
@@ -7328,6 +7332,7 @@ class Handler(BaseHTTPRequestHandler):
             # pegado el tema del turno anterior y la app abre Levyra de nuevo).
             try:
                 _EXTRA.tema_pedido = ""
+                _EXTRA.control_pedido = ""
             except Exception:  # noqa: BLE001
                 pass
             # AUDIO JUNTO AL TEXTO: junto los trozos del modelo y, al cerrar una
@@ -7393,6 +7398,14 @@ class Handler(BaseHTTPRequestHandler):
                 # no puede lanzar intents a otras apps.
                 _fin = {"fin": True, "respuesta": respuesta}
                 try:
+                    # CONTROL (pausa/silencio) desde la app: el server no puede
+                    # tocar otra app, pero la APK SI manda las teclas de media.
+                    try:
+                        _ctrl = getattr(_EXTRA, "control_pedido", "")
+                        if _origen_app(datos) and _ctrl:
+                            _fin["control"] = _ctrl
+                    except Exception:  # noqa: BLE001
+                        pass
                     if _origen_app(datos) and _EXTRA.tema_pedido:
                         # `tema` = consulta a buscar; `en_app` = la APK la
                         # reproduce ella misma con su <audio>.

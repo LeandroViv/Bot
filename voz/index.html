@@ -1726,6 +1726,14 @@ async function turno(texto){
             // MUSICA EN LA PROPIA APP (06/12): la pagina busca la CANCION
             // con la sesion del telefono y la reproduce con su <audio>.
             // NO se abre Levyra: ese era el cartel "shared with levyra".
+            // PAUSA / SILENCIO (08/12): el server no puede tocar otra app; la
+            // APK manda las teclas de media (STOP / PLAY_PAUSE).
+            if(d.control && window.VeraOido && VeraOido.control){
+              try{
+                VeraOido.control(d.control);
+                log("control(" + d.control + ") enviado");
+              }catch(e){ log("control fallo: " + e.message); }
+            }
             // CON LEVYRA (06/12): Leandro lo quiere por el salteo de publicidad.
             // Vera le pasa el pedido por el puente nativo y Levyra busca+suena.
             if(d.tema){
