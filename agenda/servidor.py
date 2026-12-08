@@ -1246,6 +1246,18 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 self._enviar(404, "no encuentro la pagina")
             return
+        # MAPA (08/12): el archivo estaba en agenda/mapa.html pero la agenda NO
+        # lo servia (404) -> el mapa solo se podia abrir por el server de voz.
+        # Ahora la agenda tambien lo entrega, junto con su viejo backup.
+        if ruta in ("/mapa.html", "/mapa", "/mapa_viejo.html"):
+            _nom = "mapa_viejo.html" if ruta.endswith("mapa_viejo.html") else "mapa.html"
+            _ruta_mapa = os.path.join(AQUI, _nom)
+            try:
+                with open(_ruta_mapa, "rb") as f:
+                    self._enviar(200, f.read(), "text/html; charset=utf-8")
+            except OSError:
+                self._enviar(404, "no encuentro el mapa")
+            return
         if ruta == "/salud":
             self._json({"ok": True, "eventos": len(leer())})
             return
