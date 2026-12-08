@@ -999,10 +999,26 @@ function _oidoNativoOn(){
     VeraOido.escuchar();
     activoRec=true;
     pill($('pOido'), $('pOidoT'), "oído nativo", "ok");
+    // VIGILANTE: si la APK no tiene permiso de micro, `escuchar()` no llama a
+    // NINGUN callback y el oido quedaria sordo para siempre. Si en 6 s no llego
+    // nada, se cae al oido del SERVIDOR (Whisper), que si funciona.
+    clearTimeout(window._natVigia);
+    window._natVigia=setTimeout(()=>{
+      if(activoRec && !mudo && activo){
+        log("oido nativo: no contesto en 6 s -> paso al SENSIBLE");
+        _nativoArmando=false;
+        try{ _oidoNativoOff(); }catch(e){}
+        fijarOidoMotor("servidor");
+        try{ $('oidoSens').textContent="oído: sensible"; }catch(e){}
+        pintar("escuchando","oído sensible (el nativo no respondió)");
+        try{ arrancarMicro(); }catch(e){}
+      }
+    }, 6000);
     return true;
   }catch(e){ activoRec=false; _nativoArmando=false; return false; }
 }
 function _oidoNativoOff(){
+  clearTimeout(window._natVigia);
   try{ if(oidoNativoDisponible() && VeraOido.parar) VeraOido.parar(); }catch(e){}
   activoRec=false; _nativoArmando=false;
 }
