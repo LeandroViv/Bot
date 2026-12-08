@@ -1,6 +1,6 @@
 {
  "sistema": "republica_parlamentaria",
- "sancionada": "2026-12-03",
+ "sancionada": "2026-12-08",
  "articulos": [
   {
    "id": "art-1",
@@ -69,290 +69,70 @@
    "titulo": "Reforma",
    "texto": "El sistema politico puede cambiarse por reforma constitucional con la mayoria agravada que fija esta constitucion.",
    "efecto": {}
-  },
-  {
-   "id": "ley-ee5bef",
-   "rango": "ley",
-   "reformable": true,
-   "titulo": "Ley de Verificación y Uso de Fuentes Expertas en Documentos Oficiales",
-   "texto": "Aprobá una ley que obligue a verificar siempre y usar fuentes expertas",
-   "efecto": {
-    "verificar": true,
-    "web": "expertos"
-   },
-   "sancionada": "2026-12-03",
-   "origen": "ley-20261203023416-6aac"
-  },
-  {
-   "id": "ley-627862",
-   "rango": "ley",
-   "reformable": true,
-   "titulo": "Ley de Transparencia Presupuestaria y Prioridades del Sistema",
-   "texto": "presupuesto y prioridades del sistema",
-   "efecto": {},
-   "sancionada": "2026-12-03",
-   "origen": "ley-20261203025104-785d"
-  },
-  {
-   "id": "ley-6bce78",
-   "rango": "ley",
-   "reformable": true,
-   "titulo": "Ley de Transparencia Algorítmica y Fuentes de Información",
-   "texto": "transparencia de fuentes y auditoria de algoritmos",
-   "efecto": {},
-   "sancionada": "2026-12-03",
-   "origen": "ley-20261203025755-8e0c"
-  },
-  {
-   "id": "ley-2a4430",
-   "rango": "ley",
-   "reformable": true,
-   "titulo": "Ley de Debate Multironda Legislativo",
-   "texto": "debate en mas rondas antes de decidir",
-   "efecto": {},
-   "sancionada": "2026-12-03",
-   "origen": "ley-20261203030012-ae1e"
   }
  ],
  "partidos": [
   {
    "id": "orden",
    "nombre": "Partido del Orden",
-   "bancas": 20,
+   "bancas": 28,
    "ideologia": {
-    "orden": 0.88,
-    "cambio": 0.25,
-    "tecnica": 0.54,
-    "libertad": 0.29,
-    "igualdad": 0.44
+    "orden": 0.9,
+    "cambio": 0.2,
+    "tecnica": 0.5,
+    "libertad": 0.3,
+    "igualdad": 0.4
    }
   },
   {
    "id": "progreso",
    "nombre": "Frente del Progreso",
-   "bancas": 19,
+   "bancas": 24,
    "ideologia": {
-    "orden": 0.41,
-    "cambio": 0.89,
-    "tecnica": 0.52,
-    "libertad": 0.61,
-    "igualdad": 0.83
+    "orden": 0.4,
+    "cambio": 0.9,
+    "tecnica": 0.5,
+    "libertad": 0.6,
+    "igualdad": 0.8
    }
   },
   {
    "id": "tecnica",
    "nombre": "Alianza Tecnica",
-   "bancas": 22,
+   "bancas": 20,
    "ideologia": {
-    "orden": 0.65,
-    "cambio": 0.45,
-    "tecnica": 0.99,
-    "libertad": 0.55,
-    "igualdad": 0.55
+    "orden": 0.6,
+    "cambio": 0.5,
+    "tecnica": 0.95,
+    "libertad": 0.5,
+    "igualdad": 0.5
    }
   },
   {
    "id": "libertad",
    "nombre": "Movimiento Libertario",
-   "bancas": 18,
+   "bancas": 16,
    "ideologia": {
-    "orden": 0.27,
-    "cambio": 0.62,
-    "tecnica": 0.41,
-    "libertad": 0.91,
-    "igualdad": 0.23
+    "orden": 0.3,
+    "cambio": 0.6,
+    "tecnica": 0.4,
+    "libertad": 0.95,
+    "igualdad": 0.2
    }
   },
   {
    "id": "comun",
    "nombre": "Bloque Comun",
-   "bancas": 21,
+   "bancas": 12,
    "ideologia": {
-    "orden": 0.49,
-    "cambio": 0.68,
-    "tecnica": 0.42,
-    "libertad": 0.46,
-    "igualdad": 0.94
+    "orden": 0.5,
+    "cambio": 0.7,
+    "tecnica": 0.4,
+    "libertad": 0.5,
+    "igualdad": 0.95
    }
   }
  ],
  "jefe": null,
- "historial": [
-  {
-   "tipo": "ley",
-   "titulo": "Ley de Verificación y Uso de Fuentes Expertas en Documentos Oficiales",
-   "cuando": "2026-12-03T02:34:18"
-  },
-  {
-   "tipo": "reforma",
-   "de": "republica_parlamentaria",
-   "a": "monarquia_absoluta",
-   "cuando": "2026-12-03T02:42:17"
-  },
-  {
-   "tipo": "decreto",
-   "de": "monarquia_absoluta",
-   "a": "republica_parlamentaria",
-   "cuando": "2026-12-03T02:43:07"
-  },
-  {
-   "tipo": "reforma",
-   "de": "republica_parlamentaria",
-   "a": "monarquia_absoluta",
-   "cuando": "2026-12-03T02:45:08"
-  },
-  {
-   "tipo": "decreto",
-   "de": "monarquia_absoluta",
-   "a": "republica_parlamentaria",
-   "cuando": "2026-12-03T02:45:25"
-  },
-  {
-   "tipo": "ley",
-   "titulo": "Ley de Transparencia Presupuestaria y Prioridades del Sistema",
-   "cuando": "2026-12-03T02:51:07"
-  },
-  {
-   "tipo": "ley",
-   "titulo": "Ley de Transparencia Presupuestaria y Prioridades del Sistema",
-   "cuando": "2026-12-03T02:51:26"
-  },
-  {
-   "tipo": "ronda",
-   "n": 2,
-   "tema": "presupuesto y prioridades del sistema",
-   "sancionada": true,
-   "cuando": "2026-12-03T02:51:26"
-  },
-  {
-   "tipo": "ley",
-   "titulo": "Ley de Transparencia Algorítmica y Fuentes de Información",
-   "cuando": "2026-12-03T02:57:58"
-  },
-  {
-   "tipo": "ronda",
-   "n": 3,
-   "tema": "transparencia de fuentes y auditoria de algoritmos",
-   "sancionada": true,
-   "tension": 0.33,
-   "cuando": "2026-12-03T02:57:58"
-  },
-  {
-   "tipo": "ley",
-   "titulo": "Ley de Debate Multironda Legislativo",
-   "cuando": "2026-12-03T03:00:16"
-  },
-  {
-   "tipo": "cambio_de_opinion",
-   "partido": "Partido del Orden",
-   "eje": "cambio",
-   "de": 0.2,
-   "a": 0.25,
-   "cuando": "2026-12-03T03:00:12"
-  },
-  {
-   "tipo": "cambio_de_opinion",
-   "partido": "Partido del Orden",
-   "eje": "tecnica",
-   "de": 0.5,
-   "a": 0.54,
-   "cuando": "2026-12-03T03:00:12"
-  },
-  {
-   "tipo": "cambio_de_opinion",
-   "partido": "Alianza Tecnica",
-   "eje": "orden",
-   "de": 0.6,
-   "a": 0.65,
-   "cuando": "2026-12-03T03:00:12"
-  },
-  {
-   "tipo": "cambio_de_opinion",
-   "partido": "Alianza Tecnica",
-   "eje": "cambio",
-   "de": 0.5,
-   "a": 0.45,
-   "cuando": "2026-12-03T03:00:12"
-  },
-  {
-   "tipo": "cambio_de_opinion",
-   "partido": "Alianza Tecnica",
-   "eje": "tecnica",
-   "de": 0.95,
-   "a": 0.99,
-   "cuando": "2026-12-03T03:00:12"
-  },
-  {
-   "tipo": "cambio_de_opinion",
-   "partido": "Alianza Tecnica",
-   "eje": "libertad",
-   "de": 0.5,
-   "a": 0.55,
-   "cuando": "2026-12-03T03:00:12"
-  },
-  {
-   "tipo": "cambio_de_opinion",
-   "partido": "Alianza Tecnica",
-   "eje": "igualdad",
-   "de": 0.5,
-   "a": 0.55,
-   "cuando": "2026-12-03T03:00:12"
-  },
-  {
-   "tipo": "cambio_de_opinion",
-   "partido": "Movimiento Libertario",
-   "eje": "libertad",
-   "de": 0.95,
-   "a": 0.91,
-   "cuando": "2026-12-03T03:00:12"
-  },
-  {
-   "tipo": "cambio_de_opinion",
-   "partido": "Bloque Comun",
-   "eje": "libertad",
-   "de": 0.5,
-   "a": 0.46,
-   "cuando": "2026-12-03T03:00:12"
-  },
-  {
-   "tipo": "ronda",
-   "n": 4,
-   "tema": "debate en mas rondas antes de decidir",
-   "sancionada": true,
-   "tension": 0.4,
-   "bancas": {
-    "Partido del Orden": 25,
-    "Frente del Progreso": 23,
-    "Alianza Tecnica": 23,
-    "Movimiento Libertario": 26,
-    "Bloque Comun": 3
-   },
-   "bancas_antes": {
-    "Partido del Orden": 25,
-    "Frente del Progreso": 23,
-    "Alianza Tecnica": 20,
-    "Movimiento Libertario": 26,
-    "Bloque Comun": 6
-   },
-   "cuando": "2026-12-03T03:00:16"
-  },
-  {
-   "tipo": "elecciones",
-   "cargo": "parlamento",
-   "humor": 0.06,
-   "bancas": {
-    "Partido del Orden": 20,
-    "Frente del Progreso": 19,
-    "Alianza Tecnica": 22,
-    "Movimiento Libertario": 18,
-    "Bloque Comun": 21
-   },
-   "cuando": "2026-12-03T03:04:26"
-  }
- ],
- "rondas": 4,
- "ultima_ronda": "2026-12-03T03:00:12",
- "tension": 0.4,
- "rebeldes": [],
- "ultima_eleccion": "2026-12-03T03:04:26"
+ "historial": []
 }

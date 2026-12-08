@@ -938,6 +938,13 @@ let _fallosRed=0, _paseAServidor=false;
 // OIDO DEL SERVIDOR (Whisper). Es MUCHO mas sensible que el de Chrome: transcribe
 // bien audio al 15% de volumen, mientras que el Web Speech del navegador exige
 // hablar fuerte. Se elige con OIDO_MOTOR ("servidor" por defecto en el celu).
+// OIDO NATIVO (dentro de la APK): SpeechRecognizer de Android por el puente
+// `VeraOido`. Es el unico que NO depende del VAD de Google del navegador, y ese
+// VAD es el que obliga a "gritar" (`webkitSpeechRecognition` no deja tocarlo).
+// La APK ya tenia `escuchar()`/`parar()`; la PWA nunca los llamaba.
+function oidoNativoDisponible(){
+  return !!(window.VeraOido && VeraOido.escuchar);
+}
 function oidoServidorElegido(){
   // DEFAULT = NAVEGADOR (Web Speech), por pedido de Leandro. Es instantaneo
   // (se ve el texto mientras hablas) pero necesita hablar fuerte y depende de
@@ -948,6 +955,32 @@ function oidoServidorElegido(){
   try{
     return localStorage.getItem("oido_motor") === "servidor";
   }catch(e){ return false; }
+}
+
+// --- PUENTE DEL OIDO NATIVO (lo llama la APK) ---
+window.veraOidoResultado = function(texto){
+  activoRec = false;
+  const t = (texto || "").trim();
+  if(!t) return;
+  log("oido nativo: " + t);
+  try{ turno(t); }catch(e){ log("turno fallo: " + e.message); }
+};
+window.veraOidoError = function(codigo){
+  activoRec = false;
+  log("oido nativo error: " + codigo);
+  // Reintenta: el reconocedor nativo se cierra tras cada frase.
+  setTimeout(()=>{ try{ if(activo && !mudo) _oidoOn(); }catch(e){} }, 600);
+};
+
+function _oidoNativoOn(){
+  if(mudo || activoRec) return false;
+  if(!oidoNativoDisponible()) return false;
+  try{
+    VeraOido.escuchar();
+    activoRec = true;
+    pill($('pOido'), $('pOidoT'), "oído nativo", "ok");
+    return true;
+  }catch(e){ activoRec=false; return false; }
 }
 function fijarOidoMotor(m){
   try{ localStorage.setItem("oido_motor", m); }catch(e){}

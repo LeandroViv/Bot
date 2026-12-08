@@ -1,72 +1,6 @@
 [
  {
   "archivo": "oido_perfil.bin",
-  "dur": 1.56,
-  "db": -61.6,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   60,
-   61,
-   62,
-   94,
-   95,
-   96,
-   97,
-   98
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 60.4,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 6.78,
-  "db": -39.9,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   67,
-   68,
-   69,
-   70,
-   71,
-   72,
-   74,
-   75
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 74.4,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 0.9,
-  "db": -67.1,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   94,
-   1676,
-   1677,
-   1678,
-   1680,
-   1681,
-   1682,
-   1683
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 347.8,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
   "dur": 6.78,
   "db": -35.1,
   "ritmo_palabras_seg": 0.0,
@@ -429,6 +363,66 @@
   "silabas_perfil": [],
   "palabras_perfil": [],
   "f0": 275.9,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 5.88,
+  "db": -30.2,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   584,
+   585,
+   586,
+   587,
+   588,
+   1171,
+   1172,
+   1173
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 296.3,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 9.42,
+  "db": -77.7,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   63,
+   64,
+   65,
+   66,
+   67,
+   68,
+   69,
+   74
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 67.5,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 71.22,
+  "db": -44.9,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   1173,
+   1174
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 290.9,
   "intencion": "afirmacion"
  }
 ]

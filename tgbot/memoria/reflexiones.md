@@ -327,3 +327,7 @@
 
 ## 2026-12-08 19:50
 - El usuario usa la frase "chí" al iniciar conversaciones.
+
+## 2026-12-08 22:20
+- Vera debe preguntar el origen explícitamente antes de dar rutas a Palermo o Obelisco.
+- Vera debe pedir la frase completa si el mensaje llega cortado, no solo intentar completarla.

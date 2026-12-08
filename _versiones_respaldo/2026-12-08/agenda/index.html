@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Agenda</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--linea:#262b36;--texto:#e7eaf0;--tenue:#8b93a5;
+        --acento:#5b9dff;--ok:#3ddc97;--peligro:#ff6b6b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+       background:var(--bg);color:var(--texto)}
+  header{display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--panel);
+         border-bottom:1px solid var(--linea);position:sticky;top:0;z-index:5}
+  header h1{font-size:16px;margin:0;flex:1}
+  button{background:#222833;color:var(--texto);border:1px solid var(--linea);border-radius:10px;
+         padding:7px 11px;font-size:14px;cursor:pointer}
+  button:active{transform:scale(.97)}
+  button.primario{background:var(--acento);border-color:var(--acento);color:#06101f;font-weight:600}
+  button.peligro{background:#3a1f24;border-color:#5a2b32;color:#ffb3b3}
+  button.chico{padding:4px 8px;font-size:13px}
+  main{padding:10px 12px 90px;max-width:980px;margin:0 auto}
+  .grilla{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
+  .dow{text-align:center;font-size:12px;color:var(--tenue);padding:4px 0}
+  .dia{background:var(--panel);border:1px solid var(--linea);border-radius:10px;min-height:66px;
+       padding:5px;font-size:12px;position:relative;overflow:hidden;cursor:pointer}
+  .dia.otro{opacity:.35}
+  .dia.hoy{border-color:var(--acento)}
+  .dia.elegido{outline:2px solid var(--acento)}
+  .dia .n{font-weight:600;font-size:12px}
+  .dia .punto{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acento);
+              margin:2px 2px 0 0}
+  .dia .punto.fr{background:var(--ok)}
+  .panel{background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:12px;margin-top:14px}
+  .panel h2{font-size:15px;margin:0 0 10px}
+  .item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--linea)}
+  .item:first-of-type{border-top:0}
+  .item .hora{color:var(--tenue);font-variant-numeric:tabular-nums;min-width:86px;font-size:13px}
+  .item .cuerpo{flex:1;min-width:0}
+  .item .titulo{word-break:break-word}
+  .item.hecho .titulo{text-decoration:line-through;color:var(--tenue)}
+  .item .sub{font-size:12px;color:var(--tenue);margin-top:3px;white-space:pre-wrap}
+  .vacio{color:var(--tenue);font-size:13px;padding:6px 0}
+  #linea{position:relative;margin:6px 0 12px;border:1px solid var(--linea);border-radius:10px;
+         background:#12151b;overflow:hidden}
+  #linea .hora{position:absolute;left:0;right:0;border-top:1px dashed #232833;font-size:10px;
+               color:#5d6675;padding-left:4px}
+  #linea .barra{position:absolute;left:38px;right:6px;border-radius:6px;font-size:11px;
+                padding:2px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+                color:#06101f;font-weight:600}
+  #linea .barra.tarea{background:#5b9dff}
+  #linea .barra.bloque{background:#3ddc97}
+  #linea .ahora{position:absolute;left:0;right:0;height:2px;background:#ff6b6b;z-index:3}
+  dialog{background:var(--panel);color:var(--texto);border:1px solid var(--linea);border-radius:14px;
+         padding:16px;width:min(420px,92vw)}
+  dialog::backdrop{background:#000a}
+  label{display:block;font-size:12px;color:var(--tenue);margin:10px 0 4px}
+  input,select,textarea{width:100%;background:#0e1117;color:var(--texto);border:1px solid var(--linea);
+        border-radius:9px;padding:9px;font:inherit}
+  .fila{display:flex;gap:8px}
+  .fila>*{flex:1}
+  .acciones{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  #chatBtn{position:fixed;right:16px;bottom:76px;width:54px;height:54px;border-radius:50%;
+           background:var(--acento);color:#06101f;font-size:24px;border:0;display:grid;
+           place-items:center;box-shadow:0 6px 18px #0008;z-index:20}
+  #chatPanel{position:fixed;inset:auto 0 0 0;height:70vh;background:var(--panel);
+             border-top:1px solid var(--linea);border-radius:16px 16px 0 0;display:none;
+             flex-direction:column;z-index:30}
+  #chatPanel.visible{display:flex}
+  #chatHead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--linea)}
+  #chatHead h3{margin:0;font-size:15px;flex:1}
+  #chatMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .cmsg{max-width:85%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;font-size:14px}
+  .cmsg.vera{background:#20252f;align-self:flex-start;border:1px solid var(--linea)}
+  .cmsg.yo{background:#1d2a44;align-self:flex-end}
+  #chatFoot{display:flex;gap:8px;padding:10px;border-top:1px solid var(--linea)}
+  #chatFoot input{flex:1}
+  #barra{position:fixed;left:0;right:0;bottom:0;background:#141821;border-top:1px solid var(--linea);
+         padding:10px 12px;display:none;gap:10px;align-items:center;justify-content:space-between}
+  #barra.visible{display:flex}
+  #mapaBox{position:fixed;inset:0;background:#0f1115;display:none;flex-direction:column;z-index:80}
+  #mapaBox.visible{display:flex}
+  #mapaHead{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#141821}
+  #mapaHead h2{margin:0;font-size:16px;flex:1;color:#eee}
+  #mapaFrame{flex:1;width:100%;border:0;background:#141414}
+</style>
+</head>
+<body>
+<header>
+  <button id="prev" class="chico">&#9664;</button>
+  <h1 id="titulo">Agenda</h1>
+  <button id="hoy" class="chico">Hoy</button>
+  <button id="next" class="chico">&#9654;</button>
+  <button id="varios" class="chico">varios</button>
+</header>
+
+<main>
+  <div class="grilla" id="dows"></div>
+  <div class="grilla" id="mes"></div>
+
+  <div class="panel">
+    <h2 id="diaTitulo">Hoy</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <button class="primario chico" id="nueva">+ Tarea</button>
+      <button class="chico" id="nuevoBloque">+ Bloque fijo</button>
+    </div>
+    <div id="linea"></div>
+    <div id="lista"></div>
+  </div>
+</main>
+
+<button id="chatBtn" title="Chatear con Vera">💬</button>
+
+<div id="mapaBox">
+  <div id="mapaHead">
+    <h2>Mapa</h2>
+    <button class="chico" id="mapaCerrar">Cerrar</button>
+  </div>
+  <iframe id="mapaFrame" src="about:blank" allow="geolocation; fullscreen"></iframe>
+</div>
+
+<div id="chatPanel">
+  <div id="chatHead">
+    <h3>Charla</h3>
+    <button class="chico" id="chatCerrar">Cerrar</button>
+  </div>
+  <div id="chatMsgs"></div>
+  <div id="chatFoot">
+    <input id="chatTexto" placeholder="Escribí o hablá…" autocomplete="off">
+    <button id="chatMicro" title="Hablar">🎤</button>
+    <button class="primario" id="chatEnviar">➤</button>
+  </div>
+</div>
+
+<div id="barra">
+  <span id="selInfo">0 elegidos</span>
+  <div style="display:flex;gap:8px">
+    <button class="chico" id="cancelarSel">Cancelar</button>
+    <button class="chico peligro" id="borrarSel">Borrar</button>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h3 id="dlgTitulo" style="margin:0">Nueva tarea</h3>
+    <label>Titulo</label>
+    <input id="fTitulo" required maxlength="200" autocomplete="off">
+    <div class="fila">
+      <div><label>Fecha</label><input id="fFecha" type="date"></div>
+      <div><label>Hora</label><input id="fHora" type="time"></div>
+      <div><label>Hasta</label><input id="fHasta" type="time"></div>
+    </div>
+    <div id="zonaBloque" style="display:none">
+      <label>Dias</label>
+      <div id="diasBox" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div class="fila">
+        <div><label>Vigente desde</label><input id="fVd" type="date"></div>
+        <div><label>Vigente hasta</label><input id="fVh" type="date"></div>
+      </div>
+    </div>
+    <label>Comentario</label>
+    <textarea id="fComentario" rows="3" placeholder="(opcional)"></textarea>
+    <div class="acciones">
+      <button value="cancelar" class="chico">Cancelar</button>
+      <button value="guardar" class="primario chico" id="btnGuardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const DIAS = ['lun','mar','mie','jue','vie','sab','dom'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
+               'septiembre','octubre','noviembre','diciembre'];
+let hoy = new Date();
+let anio = hoy.getFullYear(), mes = hoy.getMonth();
+let diaSel = iso(hoy);
+let eventos = [], franjas = [];
+let modoVarios = false;
+const elegidos = new Set();
+
+function iso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fecha(s){ const p=s.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+
+async function cargar(){
+  const desde = new Date(anio, mes, 1);
+  const hasta = new Date(anio, mes+1, 0);
+  const r = await fetch(`/api/eventos?desde=${iso(desde)}&hasta=${iso(hasta)}`);
+  const d = await r.json();
+  eventos = d.eventos || []; franjas = d.franjas || [];
+  pintar();
+}
+
+function pintar(){
+  $('#titulo').textContent = MESES[mes][0].toUpperCase()+MESES[mes].slice(1)+' '+anio;
+  const dows = $('#dows'); dows.innerHTML='';
+  DIAS.forEach(d => { const x=document.createElement('div'); x.className='dow'; x.textContent=d; dows.appendChild(x); });
+
+  const primero = new Date(anio, mes, 1);
+  const desplazamiento = (primero.getDay()+6)%7;
+  const inicio = new Date(anio, mes, 1-desplazamiento);
+  const grilla = $('#mes'); grilla.innerHTML='';
+  for(let i=0;i<42;i++){
+    const d = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate()+i);
+    const s = iso(d);
+    const cel = document.createElement('div');
+    cel.className='dia';
+    if(d.getMonth()!==mes) cel.classList.add('otro');
+    if(s===iso(new Date())) cel.classList.add('hoy');
+    if(s===diaSel) cel.classList.add('elegido');
+    const delDia = eventos.filter(e=>e.fecha===s);
+    const frDia = franjas.filter(f=>(f.dias||[]).includes((d.getDay()+6)%7) &&
+       (!f.vigencia_desde || s>=f.vigencia_desde) && (!f.vigencia_hasta || s<=f.vigencia_hasta));
+    cel.innerHTML = '<div class="n">'+d.getDate()+'</div>' +
+      delDia.slice(0,3).map(()=>'<span class="punto"></span>').join('') +
+      frDia.slice(0,2).map(()=>'<span class="punto fr"></span>').join('');
+    if(modoVarios){
+      cel.onclick = ()=>{ if(elegidos.has('f:'+s)) elegidos.delete('f:'+s); else elegidos.add('f:'+s);
+                          cel.classList.toggle('elegido'); actualizarBarra(); };
+    } else {
+      cel.onclick = ()=>{ diaSel = s; pintar(); pintarDia(); };
+    }
+    grilla.appendChild(cel);
+  }
+  pintarDia();
+}
+
+function pintarDia(){
+  const d = fecha(diaSel);
+  $('#diaTitulo').textContent = DIAS[(d.getDay()+6)%7]+' '+d.getDate()+' de '+MESES[d.getMonth()];
+  const lista = $('#lista'); lista.innerHTML='';
+  const evs = eventos.filter(e=>e.fecha===diaSel).sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
+  const frs = franjas.filter(f=>(f.dias||[]).includes((d.getDay()+6)%7) &&
+      (!f.vigencia_desde || diaSel>=f.vigencia_desde) && (!f.vigencia_hasta || diaSel<=f.vigencia_hasta))
+      .sort((a,b)=>(a.desde||'99').localeCompare(b.desde||'99'));
+  pintarLinea(evs, frs);
+  if(!evs.length && !frs.length){ lista.innerHTML='<div class="vacio">Nada anotado para este dia.</div>'; return; }
+
+  frs.forEach(f=>{
+    const el = document.createElement('div');
+    el.className='item';
+    el.innerHTML = '<div class="hora">'+(f.desde||'')+'&ndash;'+(f.hasta||'')+'</div>'+
+      '<div class="cuerpo"><div class="titulo">'+esc(f.titulo||'Bloque')+'</div>'+
+      '<div class="sub">'+esc(f.comentario||'')+'</div></div>'+
+      '<button class="chico">&#9998;</button>';
+    el.querySelector('button').onclick = ()=>abrir('franja', f);
+    lista.appendChild(el);
+  });
+  evs.forEach(e=>{
+    const el = document.createElement('div');
+    el.className='item'+(e.hecho?' hecho':'');
+    el.innerHTML = '<div class="hora">'+(e.hora||'&mdash;')+(e.hora_hasta?'&ndash;'+e.hora_hasta:'')+'</div>'+
+      '<div class="cuerpo"><div class="titulo">'+esc(e.titulo)+'</div>'+
+      '<div class="sub">'+esc(e.comentario||'')+'</div></div>'+
+      '<button class="chico" title="hecho">'+(e.hecho?'&#8635;':'&#10003;')+'</button>'+
+      '<button class="chico" title="editar">&#9998;</button>';
+    const bs=el.querySelectorAll('button');
+    bs[0].onclick = async ()=>{ e.hecho=!e.hecho; await fetch('/api/eventos',{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({evento:e})}); cargar(); };
+    bs[1].onclick = ()=>abrir('evento', e);
+    lista.appendChild(el);
+  });
+}
+
+function minutos(hhmm){
+  if(!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm)) return null;
+  const [h,m] = hhmm.split(':').map(Number);
+  return h*60 + m;
+}
+
+function pintarLinea(evs, frs){
+  const caja = $('#linea');
+  const ALTO = 24 * 14;           // 14 px por hora
+  const px = min => Math.round(min / 60 * 14);
+  caja.style.height = ALTO + 'px';
+  caja.innerHTML = '';
+  for(let h = 0; h <= 24; h += 2){
+    const d = document.createElement('div');
+    d.className = 'hora';
+    d.style.top = (h*14) + 'px';
+    d.textContent = String(h).padStart(2,'0') + ':00';
+    caja.appendChild(d);
+  }
+  const ahora = new Date();
+  if(iso(ahora) === diaSel){
+    const l = document.createElement('div');
+    l.className = 'ahora';
+    l.style.top = px(ahora.getHours()*60 + ahora.getMinutes()) + 'px';
+    caja.appendChild(l);
+  }
+  const poner = (ini, fin, texto, clase) => {
+    if(ini === null) return;
+    const b = document.createElement('div');
+    b.className = 'barra ' + clase;
+    const alto = Math.max(14, px((fin ?? ini + 30) - ini));
+    b.style.top = px(ini) + 'px';
+    b.style.height = alto + 'px';
+    b.textContent = texto;
+    b.title = texto;
+    caja.appendChild(b);
+  };
+  frs.forEach(f => poner(minutos(f.desde), minutos(f.hasta), f.titulo || 'Bloque', 'bloque'));
+  evs.forEach(e => poner(minutos(e.hora), minutos(e.hora_hasta) || (minutos(e.hora) !== null ? minutos(e.hora) + 30 : null),
+                         (e.hora ? e.hora + ' ' : '') + e.titulo, 'tarea'));
+}
+
+function esc(s){ return String(s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+let editando = null, tipoEdit = 'evento';
+function abrir(tipo, obj){
+  tipoEdit = tipo; editando = obj || null;
+  $('#dlgTitulo').textContent = (obj? 'Editar ':'Nuevo ')+(tipo==='franja'?'bloque':'tarea');
+  $('#zonaBloque').style.display = tipo==='franja' ? 'block':'none';
+  $('#fTitulo').value = obj? (obj.titulo||''):'';
+  $('#fComentario').value = obj? (obj.comentario||''):'';
+  if(tipo==='franja'){
+    $('#fHora').value = obj? (obj.desde||''):''; $('#fHasta').value = obj? (obj.hasta||''):'';
+    $('#fVd').value = obj? (obj.vigencia_desde||''):''; $('#fVh').value = obj? (obj.vigencia_hasta||''):'';
+    $('#fFecha').value = '';
+    const box = $('#diasBox'); box.innerHTML='';
+    DIAS.forEach((d,i)=>{ const l=document.createElement('label');
+      l.style.cssText='display:flex;gap:4px;align-items:center;font-size:13px;color:var(--texto);margin:0';
+      l.innerHTML = '<input type="checkbox" value="'+i+'" '+(obj&&(obj.dias||[]).includes(i)?'checked':'')+'> '+d;
+      box.appendChild(l); });
+  } else {
+    $('#fFecha').value = obj? (obj.fecha||diaSel):diaSel;
+    $('#fHora').value = obj? (obj.hora||''):''; $('#fHasta').value = obj? (obj.hora_hasta||''):'';
+  }
+  $('#dlg').showModal();
+}
+
+$('#form').addEventListener('submit', async (ev)=>{
+  if(ev.submitter && ev.submitter.value==='cancelar') return;
+  ev.preventDefault();
+  const titulo = $('#fTitulo').value.trim();
+  if(!titulo) return;
+  if(tipoEdit==='franja'){
+    const dias=[...document.querySelectorAll('#diasBox input:checked')].map(i=>Number(i.value));
+    const fr = {id: editando&&editando.id, titulo, dias, desde:$('#fHora').value, hasta:$('#fHasta').value,
+                vigencia_desde:$('#fVd').value, vigencia_hasta:$('#fVh').value,
+                comentario:$('#fComentario').value};
+    await fetch('/api/franjas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({franja:fr})});
+  } else {
+    const e = {id: editando&&editando.id, titulo, fecha:$('#fFecha').value, hora:$('#fHora').value,
+               hora_hasta:$('#fHasta').value, hecho: editando? !!editando.hecho:false,
+               comentario:$('#fComentario').value};
+    await fetch('/api/eventos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({evento:e})});
+    diaSel = e.fecha || diaSel;
+  }
+  $('#dlg').close();
+  await cargar();
+});
+
+$('#nueva').onclick = ()=>abrir('evento', null);
+$('#nuevoBloque').onclick = ()=>abrir('franja', null);
+$('#prev').onclick = ()=>{ mes--; if(mes<0){mes=11;anio--;} cargar(); };
+$('#next').onclick = ()=>{ mes++; if(mes>11){mes=0;anio++;} cargar(); };
+$('#hoy').onclick = ()=>{ const d=new Date(); anio=d.getFullYear(); mes=d.getMonth(); diaSel=iso(d); cargar(); };
+$('#varios').onclick = ()=>{ modoVarios=!modoVarios; elegidos.clear();
+  $('#varios').classList.toggle('primario', modoVarios); actualizarBarra(); pintar(); };
+$('#cancelarSel').onclick = ()=>{ modoVarios=false; elegidos.clear();
+  $('#varios').classList.remove('primario'); actualizarBarra(); pintar(); };
+$('#borrarSel').onclick = async ()=>{
+  const ids=[...elegidos].filter(x=>x.startsWith('e:')).map(x=>x.slice(2));
+  const frs=[...elegidos].filter(x=>x.startsWith('b:')).map(x=>x.slice(2));
+  if(ids.length) await fetch('/api/lote',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({accion:'borrar',ids})});
+  if(frs.length) await fetch('/api/lote_franjas',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({accion:'borrar',ids:frs})});
+  elegidos.clear(); modoVarios=false; $('#varios').classList.remove('primario'); actualizarBarra(); cargar();
+};
+function actualizarBarra(){
+  $('#barra').classList.toggle('visible', modoVarios);
+  $('#selInfo').textContent = elegidos.size+' elegidos';
+}
+
+/* ---- chat con Vera (usa el cerebro y el diario compartido) ---- */
+const chatMsgs = $('#chatMsgs');
+// El TTS lo hace el servidor de VOZ (WORK-2). Si estamos en work-1, se cambia.
+const VOZ = location.hostname.includes('work-1')
+  ? location.origin.replace('work-1', 'work-2')
+  : (location.hostname.includes('work-2') ? location.origin : 'https://work-2-hnpniskyspmekcyb.prod-runtime.all-hands.dev');
+
+function hablar(texto){
+  if(!texto) return;
+  fetch(VOZ + '/decir?texto=' + encodeURIComponent(texto))
+    .then(()=>{
+      const a = document.createElement('audio');
+      a.src = VOZ + '/audio?t=' + Date.now();
+      a.play().catch(()=>{});
+    }).catch(()=>{});
+}
+
+const ChatRecon = window.SpeechRecognition || window.webkitSpeechRecognition;
+let chatRecon = null, chatEscuchando = false, ultimoDichoChat = '';
+
+function arrancarChatOido(){
+  if(!ChatRecon){ alert('Este navegador no tiene dictado.'); return; }
+  if(chatEscuchando){ try{ chatRecon.stop(); }catch(e){} chatEscuchando = false; $('#chatMicro').style.background=''; return; }
+  chatRecon = new ChatRecon();
+  chatRecon.lang = 'es-AR';
+  chatRecon.interimResults = false;
+  chatRecon.onresult = async ev => {
+    const dicho = ev.results[0][0].transcript;
+    let texto = dicho;
+    try{
+      const r = await fetch(VOZ + '/oido?texto=' + encodeURIComponent(dicho));
+      const d = await r.json();
+      if(d.corregido) texto = d.corregido;
+    }catch(e){}
+    ultimoDichoChat = dicho;
+    $('#chatTexto').value = texto;
+    chatEnviar();
+  };
+  chatRecon.onerror = ()=>{};
+  chatRecon.onend = ()=>{ chatEscuchando = false; $('#chatMicro').style.background=''; };
+  try{ chatRecon.start(); chatEscuchando = true; $('#chatMicro').style.background='#ff6b6b'; }catch(e){}
+}
+$('#chatMicro').onclick = arrancarChatOido;
+function cmsg(texto, quien){
+  const d = document.createElement('div');
+  d.className = 'cmsg ' + (quien === 'yo' ? 'yo' : 'vera');
+  d.textContent = texto;
+  chatMsgs.appendChild(d);
+  chatMsgs.scrollTop = chatMsgs.scrollHeight;
+  return d;
+}
+async function chatEnviar(){
+  const t = $('#chatTexto').value.trim();
+  if(!t) return;
+  if(ultimoDichoChat && t !== ultimoDichoChat){
+    fetch(VOZ + '/oido', {method:'POST', headers:{'Content-Type':'application/json'},
+                          body: JSON.stringify({crudo: ultimoDichoChat, corregido: t})}).catch(()=>{});
+    ultimoDichoChat = '';
+  }
+  $('#chatTexto').value = '';
+  cmsg(t, 'yo');
+  const pensando = cmsg('…', 'vera');
+  try{
+    const r = await fetch('/api/chat', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({texto: t, quien: 'agenda'})});
+    const d = await r.json();
+    pensando.textContent = d.texto || '(sin respuesta)';
+    if(/mapa/i.test(t)){
+      // ventana aparte: el mapa no tiene que tapar la agenda
+      const b = document.createElement('button');
+      b.textContent = '🗺️ Abrir mapa';
+      b.style.cssText = 'margin-top:8px;padding:8px 12px;border-radius:10px;border:0;' +
+                        'background:#cfb755;color:#1a1a1a;font-weight:600';
+      b.onclick = () => abrirMapa(VOZ + '/mapa');
+      pensando.appendChild(document.createElement('br'));
+      pensando.appendChild(b);
+    }
+    hablar(d.texto);
+  }catch(e){ pensando.textContent = 'No pude contestar: ' + e.message; }
+}
+function abrirMapa(url){
+  // SIEMPRE en un panel con iframe: en el WebView de la APK window.open
+  // devuelve una "ventana" que carga la URL en la MISMA vista.
+  url = url || (VOZ + '/mapa');
+  const f = $('#mapaFrame');
+  if(f.getAttribute('src') !== url) f.src = url;
+  $('#mapaBox').classList.add('visible');
+  fetch('/reporte?que=mapa&ok=panel&detalle=' + encodeURIComponent(location.href)).catch(()=>{});
+}
+$('#mapaCerrar').onclick = () => {
+  $('#mapaBox').classList.remove('visible');
+  $('#mapaFrame').src = 'about:blank';
+};
+
+$('#chatBtn').onclick = ()=>{ $('#chatPanel').classList.add('visible'); $('#chatTexto').focus(); };
+$('#chatCerrar').onclick = ()=> $('#chatPanel').classList.remove('visible');
+$('#chatEnviar').onclick = chatEnviar;
+$('#chatTexto').addEventListener('keydown', e=>{ if(e.key === 'Enter') chatEnviar(); });
+
+cargar();
+setInterval(cargar, 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+
+#!/bin/bash
+# Vigilante: revisa que todo este arriba y levanta lo que falte.
+# Pensado para correr en loop (o por cron). Idempotente.
+LOG=/tmp/vigilante.log
+echo "=== $(date) ===" >> "$LOG"
+
+# 1) dependencias (el reciclado se las lleva)
+python3 -c "import piper" 2>/dev/null || pip install --quiet piper-tts >> "$LOG" 2>&1
+python3 -c "import faster_whisper" 2>/dev/null || pip install --quiet faster-whisper >> "$LOG" 2>&1
+python3 -c "import ddgs" 2>/dev/null || pip install --quiet ddgs >> "$LOG" 2>&1
+python3 -c "import telegram" 2>/dev/null || pip install --quiet python-telegram-bot >> "$LOG" 2>&1
+
+# 2) Ollama
+if ! curl -s -m 3 http://127.0.0.1:11434/api/version >/dev/null 2>&1; then
+  echo "levanto ollama" >> "$LOG"
+  (cd /workspace/ollama2 && setsid env OLLAMA_MODELS=/workspace/ollama2/models OLLAMA_HOST=127.0.0.1:11434 ./bin/ollama serve >> "$LOG" 2>&1 < /dev/null &)
+fi
+
+# 3) Agenda (12000 = work-1 publico)
+# OJO con los puertos: los publicos son 12000 (work-1) y 12001 (work-2).
+# La agenda TIENE que escuchar en 12000, si no work-1 da 502.
+if ! curl -s -m 3 http://127.0.0.1:12000/salud >/dev/null 2>&1; then
+  echo "levanto agenda" >> "$LOG"
+  (cd /workspace/agenda && setsid env PUERTO=12000 python3 servidor.py >> "$LOG" 2>&1 < /dev/null &)
+fi
+
+# 4) Voz (12001) — via SUPERVISOR, que la revive sola si se cae.
+if ! curl -s -m 3 http://127.0.0.1:12001/salud >/dev/null 2>&1; then
+  if ! pgrep -f 'supervisor_voz.sh' >/dev/null; then
+    echo "levanto supervisor de voz" >> "$LOG"
+    [ -f /workspace/.env.voz ] && set -a && . /workspace/.env.voz && set +a
+    setsid env PUERTO=12001 \
+       OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-}" \
+       NVIDIA_API_KEY="${NVIDIA_API_KEY:-}" \
+       bash /workspace/supervisor_voz.sh >> "$LOG" 2>&1 < /dev/null &
+  fi
+fi
+
+# 5) Bot de Telegram
+if ! pgrep -f 'tgbot/bot.py' >/dev/null; then
+  echo "levanto bot" >> "$LOG"
+  pkill -9 -f 'bot\.py' 2>/dev/null; sleep 2
+  bash /workspace/tgbot/arrancar.sh >> "$LOG" 2>&1
+fi
+
+# 6) Razonador (el bot que decide llamarte)
+if ! pgrep -f 'decidir.py --loop' >/dev/null; then
+  echo "levanto razonador" >> "$LOG"
+  bash /workspace/tgbot/arrancar_llamador.sh 30 >> "$LOG" 2>&1
+fi
+
+sleep 6
+echo "--- estado ---" >> "$LOG"
+for p in 12000 12001; do printf "%s " "$p"; curl -s -m 3 -o /dev/null -w "%{http_code}\n" http://127.0.0.1:$p/salud >> "$LOG"; done
+pgrep -f bot.py >/dev/null && echo "tgbot OK" >> "$LOG" || echo "tgbot NO" >> "$LOG"
+pgrep -f "decidir.py --loop" >/dev/null && echo "razonador OK" >> "$LOG" || echo "razonador NO" >> "$LOG"

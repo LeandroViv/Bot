@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Vera</title>
+<link rel="manifest" href="/manifest.json">
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--linea:#262b36;--texto:#e7eaf0;--tenue:#8b93a5;
+        --acento:#5b9dff;--ok:#3ddc97;--rojo:#ff6b6b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+       background:var(--bg);color:var(--texto);display:flex;flex-direction:column}
+  header{padding:12px 16px;display:flex;align-items:center;gap:10px;
+         border-bottom:1px solid var(--linea);background:var(--panel)}
+  header h1{font-size:17px;margin:0;flex:1}
+  .pill{font-size:12px;color:var(--tenue);border:1px solid var(--linea);
+        border-radius:999px;padding:3px 9px}
+  #chat{flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:86%;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-break:break-word}
+  .msg.vera{background:var(--panel);border:1px solid var(--linea);align-self:flex-start}
+  .msg.yo{background:#1d2a44;align-self:flex-end}
+  footer{padding:10px 12px 16px;border-top:1px solid var(--linea);background:var(--panel);
+         display:flex;gap:8px;align-items:center}
+  button{border:1px solid var(--linea);background:#222833;color:var(--texto);border-radius:14px;
+         padding:10px 14px;font:inherit;cursor:pointer}
+  button:active{transform:scale(.97)}
+  #hablar{width:62px;height:62px;border-radius:50%;font-size:26px;display:grid;place-items:center;
+          background:var(--acento);color:#06101f;border:0;flex:none}
+  #hablar.grabando{background:var(--rojo);color:#fff;animation:pulso 1s infinite}
+  @keyframes pulso{50%{box-shadow:0 0 0 10px #ff6b6b22}}
+  input[type=text]{flex:1;background:#0e1117;border:1px solid var(--linea);color:var(--texto);
+        border-radius:14px;padding:12px;font:inherit;min-width:0}
+  /* MAPA ARRIBA y CHARLA ABAJO, las dos vivas: se puede escribir sin cerrar.
+     La capa no bloquea: solo la tarjeta recibe los toques (pointer-events). */
+  #mapaBox{position:fixed;inset:0;display:none;z-index:70;pointer-events:none}
+  #mapaBox.visible{display:block}
+  .oculto{display:none!important}
+  #micPermiso{background:#f0b429;color:#1a1a1a;font-weight:650;border:0}
+  #mapaBox.oculto{display:none}          /* sigue cargado: solo se esconde */
+  #mapaMini{position:fixed;right:10px;bottom:86px;z-index:65;display:none;
+            padding:11px 15px;border-radius:999px;background:#cfb755;color:#1a1a1a;
+            border:0;font-weight:700;font:inherit;box-shadow:0 8px 24px #000a}
+  #mapaMini.visible{display:block}
+  #mapaCard{position:absolute;left:0;right:0;top:0;height:55vh;background:#0f1115;
+            border-radius:0 0 18px 18px;border-bottom:1px solid #3a3a3a;
+            display:flex;flex-direction:column;overflow:hidden;pointer-events:auto;
+            box-shadow:0 18px 60px #000c;transition:height .18s ease}
+  #mapaCard.alto{height:92vh}
+  #mapaHead{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#141821}
+  #mapaHead h2{margin:0;font-size:16px;flex:1}
+  #mapaFrame{flex:1;width:100%;border:0;background:#141414}
+  #rp{position:fixed;inset:0;background:#0f1115;display:none;flex-direction:column;z-index:60}
+  #rp.visible{display:flex}
+  #rpHead{display:flex;align-items:center;gap:10px;padding:12px}
+  #rpHead h2{margin:0;font-size:16px;flex:1}
+  #rpBody{flex:1;overflow-y:auto;padding:0 16px 16px;max-width:520px;margin:0 auto;width:100%}
+  #rpCover{display:block;width:min(300px,74vw);aspect-ratio:1;margin:4px auto 0;
+           border-radius:16px;object-fit:cover;background:#1b1f27;
+           box-shadow:0 10px 30px #0008}
+  #rpTitulo{font-size:18px;font-weight:700;margin:12px 0 2px;line-height:1.2;text-align:center}
+  #rpCanal{color:var(--tenue);font-size:13px;text-align:center}
+  #rpBarra{height:8px;background:#262b36;border-radius:99px;margin:14px 0 6px;overflow:hidden}
+  #rpAvance{height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .3s linear}
+  #rpTiempos{display:flex;justify-content:space-between;font-size:12px;color:var(--tenue);
+             font-variant-numeric:tabular-nums}
+  #rpCtrl{display:flex;justify-content:center;gap:18px;margin:16px 0;font-size:26px}
+  #rpCtrl button{width:58px;height:58px;border-radius:50%;font-size:24px;display:grid;place-items:center}
+  #rpLista{margin-top:8px}
+  .rpItem{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--linea)}
+  .rpItem img{width:52px;height:40px;object-fit:cover;border-radius:8px;background:#222}
+  .rpItem .t{flex:1;font-size:13px;line-height:1.25}
+  .rpItem .d{color:var(--tenue);font-size:11px}
+  .rpItem button{padding:4px 8px;font-size:12px}
+  #rpBuscar{display:flex;gap:6px;margin:10px 0}
+  #rpBuscar input{flex:1;background:#0e1117;border:1px solid var(--linea);color:var(--texto);
+                  border-radius:10px;padding:9px}
+  #barra{display:flex;gap:8px;padding:0 12px 8px;background:var(--panel)}
+  #barra button{flex:1;font-size:13px;padding:8px}
+  #barra button.on{background:var(--ok);color:#052014;border-color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>Vera</h1>
+  <span class="pill" id="ver" title="versión de la PWA">v30</span>
+  <a class="pill" href="/vera.apk" title="Instalar la app Android" style="text-decoration:none">APK</a>
+  <span class="pill" id="estado">conectando…</span>
+</header>
+
+<div id="chat"></div>
+
+<div id="barra">
+  <button id="radio">Radio</button>
+  <button id="silencio">Silencio</button>
+  <button id="manos" title="Hablar sin apretar nada">🔄 Manos libres</button>
+  <button id="micPermiso" class="oculto" title="Se pide una sola vez por sitio">🎙 Habilitar micrófono</button>
+  <button id="reproductor" title="Reproductor y playlist">🎵</button>
+  <button id="donde" title="Dónde suena la música">🔈 En el celu</button>
+  <button id="perillas">Perillas</button>
+  <button id="mirofish" title="Simulador de enjambre" onclick="location.href='/mirofish'">🐟 MiroFish</button>
+</div>
+
+<footer>
+  <input type="text" id="texto" placeholder="Escribí o hablá…" autocomplete="off">
+  <button id="enviar">➤</button>
+  <button id="hablar" title="Hablar">🎤</button>
+</footer>
+
+<div id="rp">
+  <div id="rpHead">
+    <h2>Reproductor</h2>
+    <button class="chico" id="rpCerrar">Cerrar</button>
+  </div>
+  <div id="rpBody">
+    <img id="rpCover" alt="" style="display:none">
+    <div id="rpTitulo">Nada sonando</div>
+    <div id="rpCanal"></div>
+    <div id="rpBarra"><div id="rpAvance"></div></div>
+    <div id="rpTiempos"><span id="rpAhora">0:00</span><span id="rpTotal">0:00</span></div>
+    <div id="rpCtrl">
+      <button id="rpPrev">⏮</button>
+      <button id="rpPlay" class="primario">▶</button>
+      <button id="rpNext">⏭</button>
+    </div>
+    <div id="rpBuscar">
+      <input id="rpQ" placeholder="Buscar en YouTube Music para agregar…">
+      <button id="rpBuscarBtn" class="primario">+</button>
+    </div>
+    <div id="rpResultados"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+      <b>Playlist</b>
+      <div style="display:flex;gap:6px">
+        <button class="chico primario" id="rpTodo">▶ Reproducir todo</button>
+        <button class="chico peligro" id="rpLimpiar">Vaciar</button>
+      </div>
+    </div>
+    <div id="rpLista"></div>
+  </div>
+</div>
+
+<div id="mapaBox">
+  <div id="mapaCard">
+    <div id="mapaHead">
+      <h2>Mapa</h2>
+      <button class="chico" id="mapaChat" title="Ir a la charla sin cerrar el mapa">💬</button>
+      <button class="chico" id="mapaAlto" title="Agrandar / achicar el mapa">⤢</button>
+      <button class="chico" id="mapaCerrar">Cerrar</button>
+    </div>
+    <iframe id="mapaFrame" src="about:blank" allow="geolocation; fullscreen"></iframe>
+  </div>
+</div>
+
+<button id="mapaMini" title="Volver al mapa">🗺️ Mapa</button>
+
+<div id="ytBox" style="position:fixed;right:8px;bottom:150px;width:180px;height:101px;
+     display:none;z-index:40;border-radius:10px;overflow:hidden;border:1px solid #333;
+     background:#000"><div id="ytPlayer"></div></div>
+
+<audio id="audio" preload="auto"></audio>
+<audio id="radioEl" preload="none"></audio>
+
+<script>
+const $ = s => document.querySelector(s);
+const chat = $('#chat');
+let radioOn = false;
+
+function agregar(texto, quien){
+  const d = document.createElement('div');
+  d.className = 'msg ' + (quien === 'yo' ? 'yo' : 'vera');
+  d.textContent = texto;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+
+async function salud(){
+  try{
+    const r = await fetch('/salud', {cache:'no-store'});
+    const d = await r.json();
+    const radio = d.radio && d.radio.titulo ? ' · ' + d.radio.titulo : '';
+    $('#estado').textContent = 'ok' + radio;
+  }catch(e){ $('#estado').textContent = 'sin conexión'; }
+}
+
+let hablando = false;      // Vera esta sonando (no escuchamos: seria eco)
+let esperando = false;     // el pedido esta viajando (no escuchamos todavia)
+// La musica va al CELU (Termux/SimpMusic) por defecto: se probo que NO se corta
+// con el microfono abierto. Chrome, en cambio, se silencia a si mismo mientras
+// hace reconocimiento de voz. El reproductor embebido queda como opcion.
+let musicaEnApp = false;
+let audioCtx = null;
+
+// SOLTAR EL MICRO: en Android, mientras una app tiene el micro, el sistema
+// entra en "modo comunicacion" y BAJA A CERO el audio de las otras apps.
+// Por eso hay que ABORTAR el reconocimiento ANTES de reproducir, no despues.
+// MUSICA EN LA PROPIA APP: si el tema suena en OTRA app (SimpMusic) mientras
+// el navegador tiene el microfono, Android entra en "modo comunicacion" y le
+// pone volumen 0 a la otra app. Si el audio sale de ESTA app, no hay pelea.
+let ytListo = false, ytPlayer = null, ytPendiente = null;
+
+function cargarAPIYouTube(cb){
+  if(window.YT && window.YT.Player){ cb(); return; }
+  window.onYouTubeIframeAPIReady = cb;
+  if(!document.querySelector('script[src*="iframe_api"]')){
+    const sc = document.createElement('script');
+    sc.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(sc);
+  }
+}
+
+function tocarEnLaApp(videoId){
+  if(!videoId) return;
+  $('#ytBox').style.display = 'block';
+  ytPendiente = videoId;
+  cargarAPIYouTube(() => {
+    if(!ytPlayer){
+      ytPlayer = new YT.Player('ytPlayer', {
+        height: '101', width: '180', videoId: ytPendiente,
+        playerVars: {autoplay: 1, playsinline: 1, controls: 0, rel: 0},
+        events: {
+          'onReady': e => { try{ e.target.setVolume(100); e.target.playVideo(); }catch(err){} },
+          'onStateChange': e => {
+            if(e.data === 0){                     // termino el tema
+              if(rpItems.length > 1 && $('#rp').classList.contains('visible')){
+                rpReproducir((rpIdx + 1) % rpItems.length);
+              }else if(manosLibres){
+                setTimeout(oirTurno, 400);
+              }
+            }
+          }
+        }
+      });
+    }else{
+      try{ ytPlayer.loadVideoById(ytPendiente); ytPlayer.setVolume(100); ytPlayer.playVideo(); }catch(err){}
+    }
+  });
+}
+
+function pararMusicaApp(){
+  try{ if(ytPlayer) ytPlayer.stopVideo(); }catch(e){}
+  $('#ytBox').style.display = 'none';
+}
+
+function soltarMicro(){
+  try{
+    if(recon){ recon.onend = null; recon.onerror = null; recon.abort(); }
+  }catch(e){}
+  grabando = false;
+  try{ $('#hablar').classList.remove('grabando'); }catch(e){}
+  try{ if(NATIVO && window.VeraOido) window.VeraOido.parar(); }catch(e){}
+  try{
+    if(window._streamMicro){
+      window._streamMicro.getTracks().forEach(t => { try{ t.stop(); }catch(e){} });
+      window._streamMicro = null;
+    }
+  }catch(e){}
+}
+
+// FOCO DE AUDIO: el AudioContext se suspende mientras escuchamos y se reanuda
+// para hablar (si queda "running" para siempre, Chrome retiene el foco).
+function focoAudio(activo){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(activo){ audioCtx.resume(); } else { audioCtx.suspend(); }
+  }catch(e){}
+}
+let manosLibres = false;   // conversacion continua sin apretar el micro
+
+function reproducir(url){
+  const a = $('#audio');
+  a.onplay = () => { hablando = true; };
+  a.onended = () => {
+    hablando = false;
+    focoAudio(false);
+    // Manos libres: al terminar de hablar, se rearma el oido solo.
+    if(manosLibres) setTimeout(oirTurno, 350);
+  };
+  a.onerror = () => { hablando = false; if(manosLibres) setTimeout(oirTurno, 800); };
+  a.volume = 1;
+  a.muted = false;
+  a.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+  focoAudio(true);
+  a.play().catch(() => {
+    // Autoplay bloqueado: se reintenta; si no, el latido rearma el oido.
+    setTimeout(() => { a.play().catch(() => { hablando = false; }); }, 400);
+  });
+}
+
+async function mandar(texto){
+  texto = (texto || '').trim();
+  if(!texto) return;
+  hablando = true;   // mientras piensa/contesta NO escuchamos (evita eco)
+  esperando = true;
+  agregar(texto, 'yo');
+  const pensando = agregar('…', 'vera');
+  try{
+    const r = await fetch('/texto', {method:'POST', headers:{'Content-Type':'application/json'},
+                                     body: JSON.stringify({texto})});
+    const d = await r.json();
+    esperando = false;
+    pensando.textContent = d.texto || '(sin respuesta)';
+    // MUSICA SIN TERMUX: si el celu no esta escuchando la cola, suena aca.
+    if(d.tema && (musicaEnApp || d.celular === false)){
+      if(d.tema.preview){
+        const a = $('#audio');
+        a.src = d.tema.preview;
+        a.volume = 1;
+        a.play().catch(()=>{});
+      }else{
+        tocarEnLaApp(d.tema.video_id);
+      }
+    }
+    if(d.mapa){
+      const b = document.createElement('button');
+      b.textContent = '🗺️ Abrir mapa';
+      b.style.cssText = 'margin-top:8px;padding:8px 12px;border-radius:10px;border:0;' +
+                        'background:#cfb755;color:#1a1a1a;font-weight:600';
+      b.onclick = () => abrirMapa(d.mapa);
+      pensando.appendChild(document.createElement('br'));
+      pensando.appendChild(b);
+    }
+    if(d.audio) reproducir(d.audio);
+    else { hablando = false; if(manosLibres) setTimeout(oirTurno, 300); }
+  }catch(e){
+    esperando = false;
+    pensando.textContent = 'No pude contestar: ' + e.message;
+    hablando = false;
+    if(manosLibres) setTimeout(oirTurno, 1200);
+  }
+  salud();
+}
+
+let ultimoDicho = '';
+
+async function enviarEscrito(){
+  const texto = $('#texto').value.trim();
+  if(!texto) return;
+  if(ultimoDicho && texto !== ultimoDicho){
+    fetch('/oido', {method:'POST', headers:{'Content-Type':'application/json'},
+                    body: JSON.stringify({crudo: ultimoDicho, corregido: texto})}).catch(()=>{});
+    ultimoDicho = '';
+  }
+  mandar(texto);
+  $('#texto').value = '';
+}
+
+$('#enviar').onclick = enviarEscrito;
+$('#texto').addEventListener('keydown', e=>{ if(e.key === 'Enter') enviarEscrito(); });
+
+/* --- OIDO NATIVO (APK): el WebView no tiene SpeechRecognition, asi que el
+   dictado lo hace Android y nos devuelve el texto por estas funciones. --- */
+const NATIVO = !!(window.VeraOido && window.VeraOido.plataforma);
+
+window.veraOidoResultado = async (dicho) => {
+  grabando = false;
+  $('#hablar').classList.remove('grabando');
+  if(!dicho) return;
+  soltarMicro();
+  focoAudio(true);
+  let texto = dicho;
+  try{
+    const r = await fetch('/oido?texto=' + encodeURIComponent(dicho));
+    const d = await r.json();
+    if(d.corregido) texto = d.corregido;
+  }catch(e){}
+  ultimoDicho = dicho;
+  $('#texto').value = texto;
+  setTimeout(() => mandar(texto), 250);
+};
+
+window.veraOidoError = (codigo) => {
+  grabando = false;
+  $('#hablar').classList.remove('grabando');
+  if(manosLibres && codigo !== 'error_9') setTimeout(oirTurno, 600);
+};
+
+/* --- oido: Web Speech si existe --- */
+const Recon = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recon = null, grabando = false;
+
+/* --- PERMISO DE MICRO: se pide UNA vez por origen y se recuerda ---
+   La idea: al abrir la PWA con el llamado, el primer toque habilita el micro
+   y Chrome/Android no vuelven a preguntar en cada turno. Si cambia el dominio
+   del sandbox, el permiso es otro (por eso conviene un dominio fijo). */
+let _microPedido = false;
+function micOk(){ return NATIVO || localStorage.getItem('veraMicOk') === '1'; }
+
+function actualizarBotonMic(error){
+  const b = document.getElementById('micPermiso');
+  if(!b) return;
+  b.classList.toggle('oculto', micOk());
+  b.textContent = error ? '🎙 Micrófono bloqueado: tocá para reintentar'
+                        : '🎙 Habilitar micrófono (una vez)';
+}
+
+async function pedirMicroUnaVez(){
+  if(NATIVO || micOk()) return true;
+  if(_microPedido) return false;
+  _microPedido = true;
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    st.getTracks().forEach(t => { try{ t.stop(); }catch(e){} });
+    localStorage.setItem('veraMicOk','1');
+    actualizarBotonMic();
+    return true;
+  }catch(e){
+    localStorage.removeItem('veraMicOk');
+    actualizarBotonMic((e && e.name) || 'error');
+    return false;
+  }finally{ _microPedido = false; }
+}
+
+function conMicro(fn){
+  if(micOk()){ fn(); return; }
+  pedirMicroUnaVez().then(ok => { if(ok) fn(); });
+}
+
+async function revisarPermisoMic(){
+  try{
+    if(navigator.permissions && navigator.permissions.query){
+      const p = await navigator.permissions.query({name:'microphone'});
+      if(p.state === 'granted') localStorage.setItem('veraMicOk','1');
+      if(p.state === 'denied'){ localStorage.removeItem('veraMicOk');
+                                actualizarBotonMic('denied'); }
+      p.onchange = () => {
+        if(p.state === 'granted'){ localStorage.setItem('veraMicOk','1');
+                                   actualizarBotonMic(); }
+      };
+    }
+  }catch(e){}
+  actualizarBotonMic();
+}
+
+/* --- Recon REUSADO: no se crea uno por turno (eso re-dispara el permiso) --- */
+function prepararRecon(r){
+  r.lang = 'es-AR';
+  r.interimResults = false;
+  r.maxAlternatives = 1;
+  r.onresult = async ev => {
+    const dicho = ev.results[0][0].transcript;
+    // PRIMERO se suelta el micro (si no, Android nos pone el audio en 0).
+    soltarMicro();
+    focoAudio(true);
+    let texto = dicho;
+    try{
+      const r2 = await fetch('/oido?texto=' + encodeURIComponent(dicho));
+      const d = await r2.json();
+      if(d.corregido) texto = d.corregido;
+    }catch(e){}
+    ultimoDicho = dicho;
+    $('#texto').value = texto;
+    setTimeout(() => mandar(texto), 250);
+  };
+  r.onerror = ev => {
+    grabando = false;
+    $('#hablar').classList.remove('grabando');
+    if(ev.error === 'not-allowed' || ev.error === 'service-not-allowed'){
+      localStorage.removeItem('veraMicOk');
+      actualizarBotonMic(ev.error);
+      manosLibres = false;
+      $('#manos').classList.remove('on');
+      agregar('No tengo permiso para el micrófono. Tocá "Habilitar micrófono".', 'vera');
+      return;
+    }
+    if(manosLibres) setTimeout(oirTurno, 600);
+  };
+  r.onend = () => {
+    grabando = false;
+    $('#hablar').classList.remove('grabando');
+    if(manosLibres && !hablando) setTimeout(oirTurno, 300);
+  };
+  return r;
+}
+
+function empezarRecon(){
+  if(!Recon) return false;
+  if(!recon) recon = new Recon();
+  prepararRecon(recon);
+  try{
+    recon.start();
+    grabando = true;
+    $('#hablar').classList.add('grabando');
+    return true;
+  }catch(e){
+    recon = null;
+    setTimeout(() => { if(manosLibres) oirTurno(); }, 350);
+    return false;
+  }
+}
+
+function arrancarOido(){
+  if(!Recon){ agregar('Este navegador no tiene dictado. Escribí el mensaje.', 'vera'); return; }
+  if(grabando) return;
+  conMicro(() => empezarRecon());
+}
+
+function oirTurno(){
+  if(!manosLibres || grabando || hablando) return;
+  focoAudio(false);   // mientras escuchamos, no peleamos por el foco
+  if(NATIVO){
+    try{ window.VeraOido.escuchar(); grabando = true;
+         $('#hablar').classList.add('grabando'); }catch(e){}
+    return;
+  }
+  if(!Recon) return;
+  conMicro(() => empezarRecon());
+}
+
+// LATIDO: el modo manos libres NO se puede quedar dormido. Cada 1.2 s mira el
+// estado real (micro abierto? audio sonando?) y, si no hay nada en curso,
+// rearma el oido. Esto arregla "aguanta un turno y se apaga".
+setInterval(() => {
+  if(!manosLibres) return;
+  const a = $('#audio');
+  if(hablando && a && a.paused && !esperando){ hablando = false; }  // audio termino sin onended
+  if(!grabando && !hablando && !esperando){ oirTurno(); }
+}, 1200);
+
+$('#manos').onclick = ()=>{
+  manosLibres = !manosLibres;
+  $('#manos').classList.toggle('on', manosLibres);
+  try{ localStorage.setItem('manosLibres', manosLibres ? '1' : '0'); }catch(e){}
+  if(manosLibres){
+    agregar('Manos libres activado: hablá y te contesto sin tocar nada.', 'vera');
+    oirTurno();
+  }else{
+    if(grabando){ try{ recon.stop(); }catch(e){} grabando = false; }
+    $('#hablar').classList.remove('grabando');
+    agregar('Manos libres apagado.', 'vera');
+  }
+};
+
+$('#hablar').onclick = ()=>{
+  if(grabando){ try{ recon.stop(); }catch(e){} grabando = false; $('#hablar').classList.remove('grabando'); }
+  else if(manosLibres) oirTurno();
+  else if(NATIVO){ try{ window.VeraOido.escuchar(); grabando = true;
+                        $('#hablar').classList.add('grabando'); }catch(e){} }
+  else arrancarOido();
+};
+
+/* --- radio --- */
+$('#radio').onclick = async ()=>{
+  const el = $('#radioEl');
+  if(radioOn){
+    el.pause(); el.removeAttribute('src'); el.load();
+    radioOn = false; $('#radio').classList.remove('on');
+    await fetch('/radio?silencio=1').catch(()=>{});
+    return;
+  }
+  el.src = '/radio?t=' + Date.now();
+  try{ await el.play(); radioOn = true; $('#radio').classList.add('on'); }catch(e){}
+};
+
+$('#silencio').onclick = async ()=>{
+  pararMusicaApp();
+  const el = $('#radioEl');
+  el.pause(); el.removeAttribute('src'); el.load();
+  radioOn = false; $('#radio').classList.remove('on');
+  await fetch('/radio?silencio=1').catch(()=>{});
+  await fetch('/musica?hecho=__parar__').catch(()=>{});
+  agregar('Listo, silencio.', 'vera');
+};
+
+// ---------------- REPRODUCTOR + PLAYLIST ----------------
+let rpItems = [], rpIdx = -1, rpTicker = null;
+
+function mmss(seg){
+  seg = Math.max(0, Math.round(seg || 0));
+  return Math.floor(seg/60) + ':' + String(seg%60).padStart(2,'0');
+}
+
+async function rpCargar(){
+  try{
+    const r = await fetch('/api/playlist');
+    const d = await r.json();
+    rpItems = d.items || [];
+  }catch(e){ rpItems = []; }
+  rpPintar();
+}
+
+function rpPintar(){
+  const caja = $('#rpLista');
+  if(!rpItems.length){
+    caja.innerHTML = '<div class="vacio">La playlist está vacía. Buscá arriba y agregá.</div>';
+    return;
+  }
+  caja.innerHTML = '';
+  rpItems.forEach((it, i) => {
+    const div = document.createElement('div');
+    div.className = 'rpItem';
+    if(i === rpIdx) div.style.background = '#1d2a44';
+    div.innerHTML = `<img src="https://i.ytimg.com/vi/${it.video_id}/hqdefault.jpg" alt="">
+      <div class="t">${it.titulo || it.video_id}<div class="d">${i + 1}${it.dur ? ' · ' + mmss(it.dur) : ''}</div></div>
+      <button title="Subir">↑</button><button title="Bajar">↓</button><button title="Quitar">✕</button>`;
+    const [bUp, bDown, bDel] = div.querySelectorAll('button');
+    div.querySelector('.t').onclick = () => rpReproducir(i);
+    div.querySelector('img').onclick = () => rpReproducir(i);
+    bUp.onclick = () => rpMover(i, i - 1);
+    bDown.onclick = () => rpMover(i, i + 1);
+    bDel.onclick = () => rpQuitar(it.video_id);
+    caja.appendChild(div);
+  });
+}
+
+async function rpMover(desde, hacia){
+  const r = await fetch('/api/playlist', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({accion:'mover', video_id: rpItems[desde].video_id, desde, hacia})});
+  const d = await r.json();
+  rpItems = d.items || rpItems; rpPintar();
+}
+
+async function rpQuitar(vid){
+  const r = await fetch('/api/playlist', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({accion:'quitar', video_id: vid})});
+  const d = await r.json();
+  rpItems = d.items || []; rpPintar();
+}
+
+function rpReproducir(i){
+  if(i < 0 || i >= rpItems.length) return;
+  rpIdx = i;
+  const it = rpItems[i];
+  tocarEnLaApp(it.video_id);
+  $('#rpTitulo').textContent = it.titulo || it.video_id;
+  const cv = $('#rpCover');
+  cv.style.display = 'block';
+  cv.src = 'https://i.ytimg.com/vi/' + it.video_id + '/hqdefault.jpg';
+  $('#rpCanal').textContent = 'YouTube Music';
+  if(!rpTicker) rpTicker = setInterval(rpTick, 500);
+}
+
+function rpTick(){
+  if(!ytPlayer || !ytPlayer.getDuration) return;
+  const dur = ytPlayer.getDuration() || 0;
+  const pos = ytPlayer.getCurrentTime() || 0;
+  $('#rpAhora').textContent = mmss(pos);
+  $('#rpTotal').textContent = mmss(dur);
+  $('#rpAvance').style.width = (dur ? Math.min(100, pos/dur*100) : 0) + '%';
+  const estado = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+  $('#rpPlay').textContent = (estado === 1) ? '⏸' : '▶';
+}
+
+$('#rpPlay').onclick = () => {
+  if(!ytPlayer) return;
+  const estado = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+  if(estado === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
+};
+$('#rpTodo').onclick = () => rpReproducir(0);
+$('#rpNext').onclick = () => {
+  if(rpIdx + 1 < rpItems.length){
+    rpReproducir(rpIdx + 1);
+  }else{
+    // fin de la lista: vuelve al principio
+    rpReproducir(0);
+  }
+};
+$('#rpPrev').onclick = () => rpReproducir(rpIdx > 0 ? rpIdx - 1 : 0);
+$('#rpLimpiar').onclick = async () => {
+  await fetch('/api/playlist', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({accion:'limpiar'})});
+  rpItems = []; rpPintar();
+};
+$('#rpBuscarBtn').onclick = async () => {
+  const q = $('#rpQ').value.trim();
+  if(!q) return;
+  const caja = $('#rpResultados');
+  caja.innerHTML = '<div class="vacio">Buscando…</div>';
+  try{
+    const r = await fetch('/yt?q=' + encodeURIComponent(q));
+    const d = await r.json();
+    caja.innerHTML = '';
+    (d.resultados || []).forEach(x => {
+      const div = document.createElement('div');
+      div.className = 'rpItem';
+      div.innerHTML = `<img src="https://i.ytimg.com/vi/${x.video_id}/hqdefault.jpg" alt="">
+        <div class="t">${x.titulo}<div class="d">${x.dur ? mmss(x.dur) : ''}</div></div>
+        <button class="primario">＋</button>`;
+      div.querySelector('button').onclick = async () => {
+        const r2 = await fetch('/api/playlist', {method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({accion:'agregar', video_id: x.video_id, titulo: x.titulo, dur: x.dur})});
+        const d2 = await r2.json();
+        rpItems = d2.items || rpItems;
+        rpPintar();
+      };
+      caja.appendChild(div);
+    });
+    if(!(d.resultados || []).length) caja.innerHTML = '<div class="vacio">Sin resultados.</div>';
+  }catch(e){ caja.innerHTML = '<div class="vacio">No pude buscar.</div>'; }
+};
+
+function abrirMapa(url){
+  url = url || '/mapa';
+  // SIEMPRE en un panel con iframe. En la APK (WebView) window.open devuelve
+  // una "ventana" que en realidad carga el mapa EN LA MISMA vista, o sea te
+  // reemplaza la app. Con el panel no hay forma de perder la charla.
+  const f = $('#mapaFrame');
+  if(f.getAttribute('src') !== url) f.src = url;
+  $('#mapaBox').classList.add('visible');
+  try{ history.pushState({mapa: 1}, '', location.href); }catch(e){}
+  agregar('🗺️ Mapa arriba. Tocá 💬 para volver a la charla sin cerrarlo; 🗺️ Mapa te lo devuelve.', 'vera');
+  try{
+    const b = document.getElementById('mapaBox');
+    const r = b.getBoundingClientRect();
+    const cs = getComputedStyle(b);
+    const c = document.getElementById('mapaCard').getBoundingClientRect();
+    fetch('/reporte?que=mapa2&ok=' + encodeURIComponent(JSON.stringify({
+      v: (document.getElementById('ver') || {}).textContent,
+      w: innerWidth, h: innerHeight,
+      box: [Math.round(r.width), Math.round(r.height)],
+      card: [Math.round(c.top), Math.round(c.height)],
+      disp: cs.display, z: cs.zIndex,
+      frame: !!document.getElementById('mapaFrame')
+    })));
+  }catch(e){}
+  // deja rastro en /reportes para saber si el celu tomo el codigo nuevo
+  fetch('/reporte?que=mapa&ok=panel&detalle=' + encodeURIComponent(location.href)).catch(()=>{});
+}
+function cerrarMapa(){
+  $('#mapaBox').classList.remove('visible');
+  $('#mapaBox').classList.remove('oculto');
+  $('#mapaMini').classList.remove('visible');
+  $('#mapaFrame').src = 'about:blank';   // corta el GPS del mapa
+}
+$('#mapaAlto').onclick = () => $('#mapaCard').classList.toggle('alto');
+// ALTERNAR: esconder el mapa (queda cargado) y volver con el boton flotante
+$('#mapaChat').onclick = () => {
+  $('#mapaBox').classList.add('oculto');
+  $('#mapaMini').classList.add('visible');
+};
+$('#mapaMini').onclick = () => {
+  $('#mapaBox').classList.remove('oculto');
+  $('#mapaMini').classList.remove('visible');
+};
+$('#mapaCerrar').onclick = () => {
+  // si hay un estado nuestro en el historial, "atras" lo saca; si no, cerramos
+  if(history.state && history.state.mapa) history.back();
+  else cerrarMapa();
+};
+// El boton ATRAS del celu cierra la ventana en vez de salir de la app.
+window.addEventListener('popstate', () => {
+  if($('#mapaBox').classList.contains('visible')) cerrarMapa();
+});
+
+$('#reproductor').onclick = () => {
+  // VENTANA APARTE: en la APK (WebView) se navega a /reproductor; en un
+  // navegador normal se abre una pestaña/ventana nueva.
+  if(NATIVO || !window.open){
+    location.href = '/reproductor';
+    return;
+  }
+  const w = window.open('/reproductor', 'vera_player', 'width=480,height=820');
+  if(!w){
+    if(!$('#rp')){ agregar('No pude abrir la ventana. Recargá la página.', 'vera'); return; }
+    $('#rp').classList.add('visible');
+  }
+  if(!$('#rp')) return;
+  if(rpIdx < 0 && ytPlayer && ytPlayer.getVideoData){
+    const v = ytPlayer.getVideoData();
+    if(v && v.title){
+      $('#rpTitulo').textContent = v.title;
+      $('#rpCover').style.display = 'block';
+      $('#rpCover').src = 'https://i.ytimg.com/vi/' + v.video_id + '/hqdefault.jpg';
+    }
+  }
+  rpCargar();
+  if(!rpTicker) rpTicker = setInterval(rpTick, 500);
+};
+$('#rpCerrar').onclick = () => $('#rp').classList.remove('visible');
+
+$('#donde').onclick = () => {
+  musicaEnApp = !musicaEnApp;
+  $('#donde').textContent = musicaEnApp ? '🔈 Acá' : '🔈 En el celu';
+  if(!musicaEnApp) pararMusicaApp();
+  try{ localStorage.setItem('musicaEnApp', musicaEnApp ? '1' : '0'); }catch(e){}
+  agregar(musicaEnApp
+    ? 'La música suena acá (la app). Ojo: mientras escucho, Chrome la baja.'
+    : 'La música suena en el celu (SimpMusic / mpv).', 'vera');
+};
+try{
+  if(localStorage.getItem('musicaEnApp') === '1'){
+    musicaEnApp = true;
+    $('#donde').textContent = '🔈 Acá';
+  }
+}catch(e){}
+$('#perillas').onclick = function(){ location.href = '/perillas'; };
+
+let _ultimoSaludo = 0, _ringVisto = 0;
+
+async function llamadaEntrante(motivo){
+  _ultimoSaludo = Date.now();
+  try{ if(!micOk()) pedirMicroUnaVez(); }catch(e){}
+  // La llamada arranca en manos libres: saluda y queda escuchando.
+  manosLibres = true;
+  try{ localStorage.setItem('manosLibres','1');
+       $('#manos').classList.add('on'); }catch(e){}
+  const saludo = motivo
+    ? 'Hola, te habla Vera. ' + motivo
+    : 'Hola, te habla Vera. ¿En qué te ayudo?';
+  agregar(saludo, 'vera');
+  try{
+    await fetch('/decir?texto=' + encodeURIComponent(saludo));
+    reproducir('/audio');
+  }catch(e){}
+}
+
+try{
+  if(localStorage.getItem('manosLibres') === '1'){
+    manosLibres = true;
+    $('#manos').classList.add('on');
+    // Android exige un gesto para el micro: se arma con el primer toque.
+    const arranque = () => { oirTurno(); document.removeEventListener('click', arranque); };
+    document.addEventListener('click', arranque, {once:true});
+  }
+}catch(e){}
+
+salud();
+revisarPermisoMic();
+const EN_WEBVIEW = !NATIVO && /Telegram|FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent);
+if(EN_WEBVIEW){
+  agregar('Estás en el navegador de Telegram: para que no te pida el micrófono en cada turno, usá "Abrir en Chrome" o la app de Vera.', 'vera');
+}
+try{
+  const bmic = document.getElementById('micPermiso');
+  if(bmic) bmic.onclick = () => pedirMicroUnaVez();
+  // primer toque en cualquier lado: habilita el micro una sola vez
+  document.addEventListener('pointerdown', () => {
+    if(!micOk()) pedirMicroUnaVez();
+  }, {once:true, capture:true});
+}catch(e){}
+setInterval(salud, 15000);
+llamadaPendiente();
+async function llamadaPendiente(){
+  // La APK no acepta parametros en el intent: se pregunta al server si Vera
+  // llamo en el ultimo minuto y, si si, saluda igual.
+  if(Date.now() - _ultimoSaludo < 60000) return;   // ya saludamos
+  try{
+    const d = await (await fetch('/ring?ver=1', {cache:'no-store'})).json();
+    if(d && d.ring){
+      const marca = Number(d.ring.cuando || 0);
+      if(marca && marca === _ringVisto) return;    // mismo ring, no repetir
+      _ringVisto = marca;
+      llamadaEntrante(d.ring.motivo || '');
+    }
+  }catch(e){}
+}
+// Llamada ESPONTANEA con la PWA ya abierta: se mira el ring cada 20 s.
+setInterval(llamadaPendiente, 20000);
+
+const _q = new URLSearchParams(location.search);
+if(_q.get('ring') === '1' || _q.get('saluda') === '1'){   // 'saluda' por compatibilidad
+  llamadaEntrante(_q.get('motivo') || '');
+}else{
+  agregar('Hola. Decime qué necesitás o pedime música.', 'vera');
+}
+</script>
+</body>
+</html>

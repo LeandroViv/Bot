@@ -1,0 +1,15 @@
+
+{
+  "name": "Vera Música",
+  "short_name": "Vera",
+  "description": "Qué está sonando en el teléfono y la cola",
+  "start_url": "/musica.html",
+  "display": "standalone",
+  "background_color": "#0e1014",
+  "theme_color": "#0e1014",
+  "orientation": "portrait",
+  "icons": [
+    {"src": "/musica_icono.svg", "sizes": "any", "type": "image/svg+xml",
+     "purpose": "any maskable"}
+  ]
+}

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Perillas de la voz</title>
+<style>
+ :root{--bg:#0b0d12;--card:#151a24;--acc:#f6b73c;--tx:#e8ecf3;--mut:#8b93a7}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,Segoe UI,Roboto,sans-serif;padding:16px}
+ h1{font-size:20px;margin:0 0 4px}
+ .sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+ .card{background:var(--card);border-radius:14px;padding:12px 14px}
+ .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+ .name{font-weight:600}
+ .val{color:var(--acc);font-variant-numeric:tabular-nums}
+ input[type=range]{width:100%;accent-color:var(--acc)}
+ .bandas{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ .banda{display:flex;gap:4px;align-items:center;background:#0e1219;border-radius:10px;padding:4px 6px}
+ .banda input{width:64px;background:#1c2230;border:1px solid #2a3344;color:var(--tx);border-radius:6px;padding:4px}
+ button{background:var(--acc);color:#111;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+ button.sec{background:#2a3344;color:var(--tx)}
+ .bar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+ textarea{width:100%;min-height:54px;background:#0e1219;border:1px solid #2a3344;color:var(--tx);border-radius:10px;padding:8px}
+ .hint{color:var(--mut);font-size:12px}
+</style></head>
+<body>
+<h1>🎚️ Perillas de la voz</h1>
+<div class="sub">Ajustá como habla Vera. Se guarda en el server y se aplica a la voz que responde.</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">Armónicos (ecualizador por Hz)</span>
+    <button class="sec" onclick="addBanda()">+ banda</button></div>
+  <div class="bandas" id="bandas"></div>
+  <div class="hint">Ej: 120:-6 baja los graves; 2000:3 realza los agudos.</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">Texto de prueba</span></div>
+  <textarea id="texto">Hola che, ¿cómo andás? Decime una cosa.</textarea>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">🌊 Espectro (fundamental + armónicos) — arrastrá para editar</span>
+    <span>
+      <label class="hint">armónicos: <input type="number" id="narm" value="24" min="4" max="64" style="width:56px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"></label>
+      <button class="sec" onclick="espectroReset()">↺ plano</button>
+    </span></div>
+  <canvas id="onda" width="900" height="220" style="width:100%;background:#0e1219;border-radius:10px"></canvas>
+  <div class="hint">Las barras son el espectro real de la frase; la LÍNEA verde es tu envolvente editable (0 dB = neutro). Arrastrá los puntos.</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">🌈 Onda: fundamental + armónicos (editable por muestra)</span>
+    <span>
+      <label class="hint">muestras: <input type="number" id="npts" value="120" min="20" max="1200" style="width:64px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"></label>
+      <button class="sec" onclick="oscReset()">↺ plano</button>
+      <button onclick="probar()">🔁 Resintetizar</button>
+    </span></div>
+  <canvas id="osc" width="900" height="240" style="width:100%;background:#0b1220;border-radius:10px"></canvas>
+  <div class="hint">Cian = onda real (fundamental+armónicos). Magenta = tu EDICIÓN por muestra. Arrastrá libremente: cada punto es una muestra. Resintetizá para escucharlo (y Guardá para que lo use el agente).</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">🎵 Pitch por tramo (tono en el tiempo)</span>
+    <span>
+      <label class="hint">tramos: <input type="number" id="ntram" value="12" min="2" max="64" style="width:56px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"></label>
+      <button class="sec" onclick="pitchReset()">↺ plano</button>
+    </span></div>
+  <canvas id="pitch" width="900" height="160" style="width:100%;background:#0b1220;border-radius:10px"></canvas>
+  <div class="hint">Naranja = tu curva de TONO (0.5 grave .. 2 agudo; 1 = neutro). Arrastrá para subir/bajar el pitch en cada tramo.</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">🎚️ Onda por armónico (envolvente de amplitud)</span>
+    <span>
+      <label class="hint">f0: <select id="f0modo" style="background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"><option value="auto">auto</option><option value="fija">fija</option></select>
+        <input type="number" id="f0hz" value="150" min="40" max="1000" style="width:64px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"> Hz</label>
+      <button class="sec" onclick="armReset()">↺ plano</button>
+    </span></div>
+  <div id="armdiv"></div>
+  <div class="hint">Una onda por armónico según la cantidad elegida arriba. La 1ª es la FUNDAMENTAL. Arrastrá cada una. La f0 se detecta sola o la fijás a mano.</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="row"><span class="name">✏️ Dibujar la onda (fundamental + cada armónico)</span>
+    <span>
+      <label class="hint">tramos: <input type="number" id="dibntram" value="1" min="1" max="16" style="width:52px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"></label>
+      <label class="hint">crossfade: <input type="number" id="xfadems" value="40" min="0" max="300" style="width:60px;background:#1c2230;border:1px solid #2a3344;color:#e8ecf3;border-radius:6px;padding:3px"> ms</label>
+      <button class="sec" onclick="dibReset()">↺ sin dibujo</button>
+      <label class="hint"><input type="checkbox" id="dibon"> aplicar dibujo</label>
+    </span></div>
+  <div id="dibdiv"></div>
+  <div class="hint">Dibujá UN ciclo de cada onda. Con "tramos">1, cada armónico tiene una forma por TRAMO (distinta forma en distintas partes de la frase). Al aplicar, se SUMAN como osciladores a f0, 2f0, 3f0… (síntesis aditiva).</div>
+</div>
+
+<div class="bar">
+  <button id="btnImitar" onclick="toggleImitar()">🔇 Voz imitada: OFF</button>
+  <button onclick="guardar()">💾 Guardar</button>
+  <button onclick="probar()">🔊 Probar voz</button>
+  <button onclick="imitar()">🧠 Abstraer mi voz</button>
+  <button class="sec" onclick="revisarPerillas()">🐠 Que los planteles revisen y agreguen perillas</button>
+  <button class="sec" onclick="reiniciar()">↺ Reiniciar</button>
+  <span id="estado" class="hint"></span>
+</div>
+
+<script>
+let AJ={}, RANGOS={}, DEF={}, NOMBRES={}, GRUPOS={};
+async function cargar(){
+  const r=await fetch("/ajustes"); const d=await r.json();
+  AJ=d.ajustes||{}; RANGOS=d.rangos||{}; DEF=d.def||{};
+  NOMBRES=d.nombres||{}; GRUPOS=d.grupos||{};
+  const g=document.getElementById("grid"); g.innerHTML="";
+  const grupos = Object.keys(GRUPOS).length ? GRUPOS : {"Perillas":Object.keys(AJ)};
+  Object.entries(grupos).forEach(([titulo, claves])=>{
+    const sec=document.createElement("div"); sec.style.gridColumn="1/-1";
+    sec.innerHTML=`<h2 style="font-size:15px;color:#f6b73c;margin:14px 0 2px">${titulo}</h2>`;
+    g.appendChild(sec);
+    claves.forEach(k=>{
+      if(!(k in RANGOS) && !(k in AJ)) return;
+      const [mn,mx,st]=RANGOS[k]||[0,1,0.01];
+      const card=document.createElement("div"); card.className="card";
+      card.innerHTML=`<div class="row"><span class="name">${NOMBRES[k]||k}</span>
+        <span class="val" id="v_${k}">${AJ[k]}</span></div>
+        <input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}" value="${AJ[k]}">`;
+      g.appendChild(card);
+      card.querySelector("input").oninput=e=>{
+        AJ[k]=parseFloat(e.target.value); document.getElementById("v_"+k).textContent=e.target.value; };
+    });
+  });
+  pintarBandas();
+  pintarImitar();
+  cargarEspectro();
+  const _narm=parseInt((document.getElementById("narm")||{}).value||"24");
+  const _npts=parseInt((document.getElementById("npts")||{}).value||"120");
+  if(!PITCH.length) PITCH=new Array(parseInt((document.getElementById("ntram")||{}).value||"12")).fill(1);
+  pintarPitch(); armInit(_narm,_npts);
+}
+function pintarBandas(){
+  const c=document.getElementById("bandas"); c.innerHTML="";
+  (AJ.bandas||[]).forEach((b,i)=>{
+    const d=document.createElement("div"); d.className="banda";
+    d.innerHTML=`<input type="number" value="${b.hz}" oninput="setBanda(${i},'hz',this.value)">
+                 <input type="number" value="${b.db}" oninput="setBanda(${i},'db',this.value)">
+                 <button class="sec" onclick="delBanda(${i})">✕</button>`;
+    c.appendChild(d);
+  });
+}
+function addBanda(){ AJ.bandas=AJ.bandas||[]; AJ.bandas.push({hz:400,db:0}); pintarBandas(); }
+function delBanda(i){ AJ.bandas.splice(i,1); pintarBandas(); }
+function setBanda(i,k,v){ AJ.bandas[i][k]=parseFloat(v)||0; }
+
+async function guardar(){
+  const r=await fetch("/ajustes",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ajustes:AJ})});
+  const d=await r.json();
+  document.getElementById("estado").textContent = d.ok ? "Guardado ✔" : ("Error: "+JSON.stringify(d));
+}
+async function reiniciar(){
+  AJ=JSON.parse(JSON.stringify(DEF)); await guardar(); await let ESP=[], BARRAS=[], ONDA=[], OSC=[], arrastrando=false, idxDrag=-1, arrastrandoOsc=false, idxDragOsc=-1;
+function centros(n){ const f0=80, f1=8000, out=[]; for(let i=0;i<n;i++){ out.push(f0*Math.pow(f1/f0, i/(n-1))); } return out; }
+function pintarOnda(){
+  const cv=document.getElementById("onda"); if(!cv) return;
+  const ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const mid=H/2, rng=H/2-10;
+  ctx.strokeStyle="#2a3344"; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+  // barras del espectro real (VIOLETA viva)
+  if(BARRAS && BARRAS.length){
+    const bw=W/BARRAS.length;
+    BARRAS.forEach((b,i)=>{ const h=(b||0)*(H-20);
+      const gr=ctx.createLinearGradient(0,H-10-h,0,H-10);
+      gr.addColorStop(0,"#a78bfa"); gr.addColorStop(1,"rgba(167,139,250,.15)");
+      ctx.fillStyle=gr; ctx.fillRect(i*bw+1, H-10-h, bw-2, h); });
+  }
+  const n=ESP.length||24;
+  ctx.strokeStyle="#fbbf24"; ctx.lineWidth=2.5; ctx.beginPath();
+  ESP.forEach((db,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(db/30)*rng;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+  ESP.forEach((db,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(db/30)*rng;
+    ctx.fillStyle=(i===idxDrag)?"#ffffff":"#fbbf24"; ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill(); });
+}
+function pintarOsc(){
+  const cv=document.getElementById("osc"); if(!cv) return;
+  const ctx=cv.getContext("2d"), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const mid=H/2;
+  // grilla + linea central (vivos)
+  ctx.strokeStyle="#243b55"; ctx.lineWidth=1;
+  for(let g=0; g<=4; g++){ const y=g*(H/4); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  ctx.strokeStyle="#3b82f6"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,mid); ctx.lineTo(W,mid); ctx.stroke();
+  // onda real (CIAN, viva)
+  if(ONDA && ONDA.length){
+    ctx.strokeStyle="#22d3ee"; ctx.lineWidth=1.5; ctx.beginPath();
+    ONDA.forEach((v,i)=>{ const x=i*(W/ONDA.length); const y=mid-(v||0)*(mid-8);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+    ctx.stroke();
+  }
+  // EDICION por muestra (MAGENTA)
+  const n=OSC.length||120;
+  ctx.strokeStyle="#e879f9"; ctx.lineWidth=2.5; ctx.beginPath();
+  OSC.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-8);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
+  if(n<=200){
+    OSC.forEach((g,i)=>{ const x=(i+0.5)*(W/n); const y=mid-(g-1)*(mid-8);
+      ctx.fillStyle=(i===idxDragOsc)?"#ffffff":"#f0abfc"; ctx.beginPath(); ctx.arc(x,y,3,0,7); ctx.fill(); });
+  }
+}
+function espectroReset(){ ESP=ESP.map(()=>0); AJ.espectro=[]; pintarOnda(); }
+function oscReset(){ OSC=OSC.map(()=>1); AJ.osc=[]; pintarOsc(); }
+function ondaXY(cvId,ev){
+  const cv=document.getElementById(cvId), r=cv.getBoundingClientRect();
+  const x=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;
+  const y=(ev.touches?ev.touches[0].clientY:ev.clientY)-r.top;
+  return {x:x*(cv.width/r.width), y:y*(cv.height/r.height)};
+}
+function ondaEdit(ev){
+  if(!arrastrando||!ESP.length) return;
+  const cv=document.getElementById("onda"), p=ondaXY("onda",ev);
+  const n=ESP.length, i=Math.max(0,Math.min(n-1,Math.floor(p.x/(cv.width/n))));
+  const mid=cv.height/2, rng=cv.height/2-10;
+  ESP[i]=Math.round(Math.max(-30,Math.min(30, -(p.y-mid)/rng*30)));
+  idxDrag=i; pintarOnda(); AJ.espectro=ESP.slice(); AJ.espectro_on=1;
+}
+function oscEdit(ev){
+  if(!arrastrandoOsc||!OSC.length) return;
+  const cv=document.getElementById("osc"), p=ondaXY("osc",ev);
+  const n=OSC.length, i=Math.max(0,Math.min(n-1,Math.floor(p.x/(cv.width/n))));
+  const mid=cv.height/2;
+  OSC[i]=Math.round(Math.max(0,Math.min(2, 1-(p.y-mid)/(mid-8)))*100)/100;
+  idxDragOsc=i; pintarOsc(); AJ.osc=OSC.slice(); AJ.osc_on=1;
+}
+async function cargarEspectro(){
+  const narm=parseInt(document.getElementById("narm").value||"24");
+  const npts=parseInt(document.getElementById("npts").value||"120");
+  try{ const r=await fetch("/espectro?texto="+encodeURIComponent(document.getElementById("texto").value||"hola che")+"&armonicos="+narm+"&puntos="+npts);
+    const d=await r.json();
+    ESP=(d.puntos||[]).map(p=>p.db); BARRAS=d.barras||[]; ONDA=d.onda||[];
+    if(!ESP.length) ESP=new Array(narm).fill(0);
+    // OSC: si el usuario NO edito, arranca en "plano" (1.0) con npts muestras.
+    if(!AJ.osc || !AJ.osc.length) OSC=new Array(npts).fill(1);
+  }catch(e){ ESP=new Array(narm).fill(0); BARRAS=[]; ONDA=[]; if(!AJ.osc||!AJ.osc.length) OSC=new Array(npts).fill(1); }
+  pintarOnda(); pintarOsc();
+}
+document.addEventListener("DOMContentLoaded",()=>{
+  const bindOnda=(id,setDrag,editFn)=>{
+    const cv=document.getElementById(id); if(!cv) return;
+    const down=(e)=>{ setDrag(true); editFn(e); e.preventDefault(); };
+    const move=(e)=>{ editFn(e); };
+    const up=()=>{ setDrag(false); };
+    cv.addEventListener("mousedown",down); cv.addEventListener("mousemove",move);
+    window.addEventListener("mouseup",up);
+    cv.addEventListener("touchstart",down,{passive:false}); cv.addEventListener("touchmove",move,{passive:false});
+    window.addEventListener("touchend",up);
+  };
+  bindOnda("onda",(v)=>arrastrando=v, ondaEdit);
+  bindOnda("osc",(v)=>arrastrandoOsc=v, oscEdit);
+  bindOnda("pitch",(v)=>arrPitch=v, pitchEdit);
+  const na=document.getElementById("narm"); if(na) na.onchange=()=>{ cargarEspectro(); armInit(parseInt(na.value||"24"), parseInt((document.getElementById("npts")||{}).value||"120")); };
+  const np=document.getElementById("npts");
+  if(np) np.onchange=()=>{ OSC=new Array(parseInt(np.value||"120")).fill(1); AJ.osc=[]; cargarEspectro(); };
+  const nt=document.getElementById("ntram");
+  if(nt) nt.onchange=()=>{ PITCH=new Array(parseInt(nt.value||"12")).fill(1); AJ.pitch_tramo=[]; pintarPitch(); };
+});
+async function imitar(){
+  document.getElementById("estado").textContent="El goldfish esta abstrayendo tu voz…";
+  const r=await fetch("/imitar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+  const d=await r.json();
+  if(d.error){ document.getElementById("estado").textContent="Error: "+d.error; return; }
+  // aplico la receta a los sliders y la guardo.
+  if(d.receta){ Object.entries(d.receta).forEach(([k,v])=>{ if(k in AJ){ AJ[k]=v;
+    const s=document.getElementById("s_"+k); if(s){ s.value=v; }
+    const l=document.getElementById("v_"+k); if(l){ l.textContent=v; } } }); }
+  await guardar();
+  document.getElementById("estado").textContent = (d.reglas&&d.reglas.length)
+    ? ("Listo 🧠 " + d.reglas.slice(0,2).join(" · ")) : "No habia datos suficientes.";
+}
+cargar();
+  document.getElementById("estado").textContent="Reiniciado ↺";
+}
+async function probar(){
+  document.getElementById("estado").textContent="Sintetizando…";
+  const txt=document.getElementById("texto").value||"Hola che";
+  // Mando las perillas ACTUALES (aunque no hayas guardado): el server las aplica
+  // SOLO para esta prueba. Antes probaba con lo ultimo guardado -> "no cambiaba".
+  const r=await fetch("/probar_voz",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({texto:txt, ajustes:AJ})});
+  if(!r.ok){ document.getElementById("estado").textContent="No pude sintetizar"; return; }
+  const buf=await r.arrayBuffer();
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const ab=await ctx.decodeAudioData(buf);
+  const s=ctx.createBufferSource(); s.buffer=ab; s.connect(ctx.destination); s.start(0);
+  document.getElementById("estado").textContent="Sonando 🔊";
+}
+async function imitar(){
+  document.getElementById("estado").textContent="El goldfish esta abstrayendo tu voz…";
+  const r=await fetch("/imitar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+  const d=await r.json();
+  if(d.error){ document.getElementById("estado").textContent="Error: "+d.error; return; }
+  if(d.receta){ Object.entries(d.receta).forEach(([k,v])=>{ if(k in AJ){ AJ[k]=v;
+    const s=document.getElementById("s_"+k); if(s){ s.value=v; }
+    const l=document.getElementById("v_"+k); if(l){ l.textContent=v; } } }); }
+  // al abstraer, prendo el imitador automaticamente.
+  AJ.imitador = 1; pintarImitar();
+  await guardar();
+  document.getElementById("estado").textContent = (d.reglas&&d.reglas.length)
+    ? ("Listo 🧠 " + d.reglas.slice(0,2).join(" · ")) : "No habia datos suficientes.";
+}
+function pintarImitar(){
+  const b=document.getElementById("btnImitar"); if(!b) return;
+  const on = (AJ.imitador||0) > 0;
+  b.textContent = on ? "🔊 Voz imitada: ON" : "🔇 Voz imitada: OFF";
+  b.style.background = on ? "#2ecc71" : "#2a3344";
+  b.style.color = on ? "#111" : "#e8ecf3";
+}
+async function toggleImitar(){
+  AJ.imitador = (AJ.imitador||0) > 0 ? 0 : 1;
+  pintarImitar(); await guardar();
+  document.getElementById("estado").textContent = AJ.imitador
+    ? "Voz imitada ACTIVADA (usa tu cadencia)" : "Voz imitada DESACTIVADA (voz normal)";
+}
+// Los PLANTELES revisan las perillas y AGREGAN las que falten (jcode escribe y
+// verifica la DSP). Al terminar, recargo la GUI: las nuevas aparecen solas.
+async function revisarPerillas(){
+  const e=document.getElementById("estado");
+  e.textContent="🐠 Los planteles están revisando y agregando perillas (puede tardar)…";
+  try{
+    const r=await fetch("/perillas_swarm",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:"{}"});
+    const d=await r.json();
+    const ag=(d.agregadas||[]);
+    if(ag.length){
+      e.textContent="✅ Agregaron "+ag.length+": "+ag.map(a=>a.nombre||a.clave).join(", ");
+      await cargar();          // recargo -> las nuevas aparecen en la GUI
+    }else{
+      e.textContent="Los planteles no agregaron perillas nuevas"+
+        ((d.rechazadas||[]).length?(" (rechazadas: "+(d.rechazadas||[]).map(x=>x.clave).join(", ")+")"):"");
+    }
+  }catch(err){ e.textContent="No pude revisar: "+err.message; }
+}
+cargar();
+</script>
+</body></html>

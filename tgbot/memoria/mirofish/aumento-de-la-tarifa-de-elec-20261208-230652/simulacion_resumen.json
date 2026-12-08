@@ -1,0 +1,55 @@
+{
+ "acciones": 4,
+ "publicaciones": 4,
+ "agentes_distintos": 2,
+ "sentimiento_promedio": -0.35,
+ "positivas": 0,
+ "negativas": 2,
+ "neutras": 2,
+ "por_ronda": {
+  "1": 4
+ },
+ "por_plataforma": {
+  "twitter": 2,
+  "reddit": 2
+ },
+ "por_agente": {
+  "Elena Ríos": 2,
+  "Javier Soto": 2
+ },
+ "temas": {
+  "TarifaElectricidad": 2,
+  "aumento de tarifa de electricidad": 1,
+  "aumento tarifa electricidad": 1
+ },
+ "top": [
+  {
+   "id": "p0001",
+   "agente": "Elena Ríos",
+   "plataforma": "twitter",
+   "texto": "40% de aumento en luz. ¿'Necesario'? 🙄 Los huertos urbanos y las familias vulnerables no pueden pagar esto. ¡Exigimos transparencia y tarifas justas! 🌿💡 #DerechosDelConsumidor #JusticiaEnergética",
+   "puntaje": 0
+  },
+  {
+   "id": "p0002",
+   "agente": "Javier Soto",
+   "plataforma": "twitter",
+   "texto": "40% es ineficiencia, no coste. Priorizar #EficienciaEnergetica y #Renovables es la única vía técnica. 💡📊 #Infraestructura",
+   "puntaje": 0
+  },
+  {
+   "id": "p0003",
+   "agente": "Elena Ríos",
+   "plataforma": "reddit",
+   "texto": "Es inaceptable que un aumento del 40% en la tarifa de electricidad se justifique con un simple 'es necesario'. Esto no es un ajuste técnico; es una carga desproporcionada sobre las familias vulnerables y sobre quienes intentamos promover la sostenibilidad, como los huertos urbanos. Necesitamos saber",
+   "puntaje": 0
+  },
+  {
+   "id": "p0004",
+   "agente": "Javier Soto",
+   "plataforma": "reddit",
+   "texto": "El anuncio de un aumento del 40% en la tarifa eléctrica, si bien puede estar justificado por costes operativos y de transición energética, debe ser analizado bajo la óptica de la eficiencia y la viabilidad técnica, no solo de la necesidad percibida. Antes de rechazarlo categóricamente, es crucial ex",
+   "puntaje": 0
+  }
+ ]
+}

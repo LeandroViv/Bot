@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mapa de Vera</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{--bg:#141414;--panel:#1e1e1e;--linea:#333;--texto:#eee;--tenue:#9aa0a6;--acento:#cfb755}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--texto);
+       display:flex;flex-direction:column}
+  /* El mapa gira DENTRO de una ventana fija: el marco y la flecha no se mueven. */
+  #mapaWrap{flex:1;min-height:200px;position:relative;overflow:hidden;background:#141414}
+  #map{position:absolute;inset:0;transform-origin:50% 50%;
+       transition:transform .25s linear;will-change:transform}
+  #navFlecha{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+             font-size:34px;line-height:34px;display:none;z-index:800;
+             filter:drop-shadow(0 2px 6px #000);pointer-events:none}
+  #navFlecha.visible{display:block}
+  .barra{display:flex;gap:6px;padding:8px;background:var(--panel);border-bottom:1px solid var(--linea);flex-wrap:wrap}
+  .barra input,.barra select{flex:1;min-width:120px;padding:9px 11px;border-radius:9px;border:1px solid #444;
+        background:#252525;color:var(--texto);font:inherit}
+  .barra button{padding:9px 13px;border-radius:9px;border:0;background:var(--acento);color:#1a1a1a;
+        font-weight:600;font:inherit;cursor:pointer}
+  .barra button.sec{background:#333;color:#ddd}
+  .barra button:active{transform:scale(.97)}
+  #panel{max-height:45vh;overflow:auto;background:var(--panel);border-top:1px solid var(--linea);padding:10px 12px}
+  #panel h3{margin:0 0 8px;font-size:14px;color:var(--acento)}
+  .paso{display:flex;gap:10px;padding:7px 0;border-top:1px solid #2a2a2a;align-items:flex-start}
+  .paso:first-child{border-top:0}
+  .paso .ic{width:26px;text-align:center;font-size:17px;flex:none}
+  .paso .tx{flex:1}
+  .paso .m{color:var(--tenue);font-size:12px;font-variant-numeric:tabular-nums;flex:none}
+  .chip{display:inline-block;background:#2a2a2a;border:1px solid #3a3a3a;border-radius:999px;
+        padding:4px 10px;margin:3px 4px 0 0;font-size:13px}
+  .vacio{color:var(--tenue);font-size:13px}
+  .tabs{display:flex;gap:6px;margin-bottom:8px}
+  .tabs button{flex:1;padding:7px;border-radius:9px;border:1px solid #3a3a3a;background:#252525;color:#ccc;font:inherit}
+  #sug{position:absolute;z-index:1200;left:8px;right:8px;top:56px;background:var(--panel);
+       border:1px solid var(--linea);border-radius:12px;overflow:hidden;display:none}
+  #sug.visible{display:block}
+  #sug div{padding:10px 12px;font-size:13px;border-top:1px solid #2a2a2a;cursor:pointer}
+  #sug div:first-child{border-top:0}
+  .sugBox{position:absolute;z-index:1300;background:var(--panel);border:1px solid var(--linea);
+          border-radius:10px;max-height:220px;overflow:auto;display:none;min-width:240px}
+  .sugBox.visible{display:block}
+  .sugBox div{padding:9px 11px;font-size:13px;border-top:1px solid #2a2a2a;cursor:pointer}
+  .sugBox div:first-child{border-top:0}
+  #pois{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
+  #pois button{flex:none;font-size:12px;padding:6px 10px;border-radius:999px}
+  .tabs button.on{background:var(--acento);color:#1a1a1a;border-color:var(--acento);font-weight:600}
+</style>
+</head>
+<body>
+<div class="barra">
+  <input id="buscar" placeholder="Buscar lugar (ej: Puerta del Sol, Madrid)" autocomplete="off">
+  <button id="ir" class="sec">Buscar</button>
+  <button id="aqui">Mi ubicación</button>
+  <button id="micro" title="Hablarle al mapa">🎤</button>
+</div>
+
+<div id="sug"></div>
+<div id="pois"></div>
+
+<div id="mapaWrap">
+  <div id="map"></div>
+  <div id="navFlecha">⬆️</div>
+</div>
+
+<div id="panel">
+  <div class="tabs">
+    <button id="tabRuta" class="on">Ruta</button>
+    <button id="tabTrans">Transporte</button>
+  </div>
+
+  <div id="cajaRuta">
+    <div class="barra" style="padding:0 0 8px;border:0;background:transparent">
+      <input id="desde" placeholder="Desde (o usá mi ubicación)">
+      <input id="hasta" placeholder="Hasta">
+    </div>
+    <div class="barra" style="padding:0 0 8px;border:0;background:transparent">
+      <select id="medio">
+        <option value="walking">A pie</option>
+        <option value="driving">Auto</option>
+        <option value="cycling">Bici</option>
+      </select>
+      <button id="calcular">Calcular</button>
+      <button id="navegar" class="sec">Navegar</button>
+    </div>
+    <div id="resumen" class="vacio">Poné origen y destino.</div>
+    <div id="pasos"></div>
+  </div>
+
+  <div id="cajaTrans" style="display:none">
+    <div class="barra" style="padding:0 0 8px;border:0;background:transparent">
+      <select id="ciudad">
+        <option value="ba">Buenos Aires</option>
+        <option value="madrid">Madrid</option>
+      </select>
+      <input id="linea" placeholder="Línea (opcional)">
+      <button id="verTrans">Ver pases</button>
+      <button id="transAB" class="sec">A → B</button>
+    </div>
+    <div id="trans" class="vacio">Tocá "Ver pases" con el mapa en la zona.</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const mapa = L.map('map', {zoomControl:true}).setView([-34.6037, -58.3816], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {maxZoom:19, attribution:'&copy; OpenStreetMap'}).addTo(mapa);
+
+let marcador = null, lineaRuta = null, yo = null;
+let paradasCapa = null, rutaActual = null, navIdx = 0, navWatch = null, navMarca = null;
+let coordsDesde = null, coordsHasta = null;  // coords de la sugerencia elegida
+
+function ponerMarcador(lat, lon, texto){
+  // El selector de ciudad sigue al mapa: si buscás algo en España, Madrid.
+  const sel = document.getElementById('ciudad');
+  if(sel) sel.value = (lat > 35) ? 'madrid' : 'ba';
+  if(marcador) mapa.removeLayer(marcador);
+  marcador = L.marker([lat, lon]).addTo(mapa).bindPopup(texto || '');
+  mapa.setView([lat, lon], 15);
+}
+
+async function buscar(){
+  const q = $('#buscar').value.trim();
+  if(!q) return;
+  const c = mapa.getCenter();
+  const r = await fetch(`/geo?texto=${encodeURIComponent(q)}&lat=${c.lat}&lon=${c.lng}`);
+  const d = await r.json();
+  if(!d.lat){ $('#resumen').textContent = 'No encontré ese lugar.'; return; }
+  ponerMarcador(d.lat, d.lon, d.nombre || q);
+}
+
+function ubicarme(){
+  if(!navigator.geolocation){ alert('Este navegador no da la ubicación.'); return; }
+  navigator.geolocation.getCurrentPosition(async p => {
+    const lat = p.coords.latitude, lon = p.coords.longitude;
+    yo = {lat, lon};
+    const r = await fetch(`/inversa?lat=${lat}&lon=${lon}`);
+    const d = await r.json();
+    yo.nombre = d.nombre || 'Mi ubicación';
+    ponerMarcador(lat, lon, yo.nombre);
+    $('#desde').value = yo.nombre;
+  }, () => alert('No pude obtener la ubicación (permiso?).'), {enableHighAccuracy:true, timeout:12000});
+}
+
+function icono(tipo, mod){
+  if(tipo === 'arrive') return '🏁';
+  if(tipo === 'depart') return '🚶';
+  if(mod && mod.indexOf('left') >= 0) return '⬅️';
+  if(mod && mod.indexOf('right') >= 0) return '➡️';
+  if(tipo === 'roundabout' || tipo === 'rotary') return '🔄';
+  return '⬆️';
+}
+
+async function calcular(){
+  const desde = $('#desde').value.trim(), hasta = $('#hasta').value.trim();
+  if(!hasta){ $('#resumen').textContent = 'Falta el destino.'; return; }
+  $('#resumen').textContent = 'Calculando…';
+  const medio = $('#medio').value;
+  const partes = ['medio=' + encodeURIComponent(medio)];
+  if(coordsDesde){
+    partes.push(`dlat=${coordsDesde.lat}&dlon=${coordsDesde.lon}`);
+  }else if(yo && desde === yo.nombre){
+    partes.push(`dlat=${yo.lat}&dlon=${yo.lon}&dtexto=${encodeURIComponent(yo.nombre)}`);
+  }else{
+    partes.push('dtexto=' + encodeURIComponent(desde));
+  }
+  if(coordsHasta){
+    partes.push(`hlat=${coordsHasta.lat}&hlon=${coordsHasta.lon}`);
+  }else{
+    partes.push('htexto=' + encodeURIComponent(hasta));
+  }
+  $('#pasos').innerHTML = '';
+  if(capaLinea){ mapa.removeLayer(capaLinea); capaLinea = null; }
+  const r = await fetch('/ruta?' + partes.join('&'));
+  const d = await r.json();
+  if(!d.pasos){
+    // OSRM fallo: igual mostramos el TRANSPORTE (que sale del GTFS)
+    $('#resumen').textContent = (d.error || 'No pude calcular la ruta') +
+      ' — igual te busco el transporte público';
+    const c = mapa.getCenter();
+    let g1 = coordsDesde, g2 = coordsHasta;
+    if(!g1 && desde) g1 = await (await fetch(`/geo?texto=${encodeURIComponent(desde)}&lat=${c.lat}&lon=${c.lng}`)).json();
+    if(!g2 && hasta) g2 = await (await fetch(`/geo?texto=${encodeURIComponent(hasta)}&lat=${c.lat}&lon=${c.lng}`)).json();
+    mostrarTransporte({d: g1, h: g2});
+    return;
+  }
+  $('#resumen').innerHTML = `<b>${d.km} km · ${d.min} min</b> · ${d.pasos.length} pasos`;
+  const lista = $('#pasos'); lista.innerHTML = '';
+  d.pasos.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'paso';
+    div.innerHTML = `<div class="ic">${icono(p.tipo, p.mod)}</div>
+      <div class="tx">${i+1}. ${p.texto}</div>
+      <div class="m">${p.m >= 1000 ? (p.m/1000).toFixed(1)+' km' : p.m+' m'}</div>`;
+    lista.appendChild(div);
+  });
+  rutaActual = d;
+  if(lineaRuta) mapa.removeLayer(lineaRuta);
+  lineaRuta = L.polyline(d.geom, {color:'#cfb755', weight:5, opacity:.9}).addTo(mapa);
+  mapa.fitBounds(lineaRuta.getBounds(), {padding:[30,30]});
+  // TRANSPORTE AUTOMATICO: se muestra solo, debajo de los pasos
+  mostrarTransporte(d.puntos);
+}
+
+function distancia(a, b){
+  const R = 6371000, f = Math.PI/180;
+  const dLat = (b.lat-a.lat)*f, dLon = (b.lon-a.lon)*f;
+  const s = Math.sin(dLat/2)**2 +
+            Math.cos(a.lat*f)*Math.cos(b.lat*f)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+
+function hablar(texto){
+  fetch('/decir?texto=' + encodeURIComponent(texto)).then(()=>{
+    const a = document.createElement('audio');
+    a.src = '/audio?t=' + Date.now();
+    a.play().catch(()=>{});
+  }).catch(()=>{});
+}
+
+function marcarPaso(i){
+  const pasos = document.querySelectorAll('.paso');
+  pasos.forEach((d, j) => d.style.background = (j === i) ? '#2a3a22' : '');
+  if(pasos[i]) pasos[i].scrollIntoView({block:'center', behavior:'smooth'});
+}
+
+/* ---------- NAVEGACION: flecha que gira + voz + recalculando ---------- */
+let navFlecha = null, navPrev = null, navFuera = 0, navRecalculando = false;
+
+function rumboDe(a, b){
+  const dy = b.lat - a.lat;
+  const dx = (b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180);
+  return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+}
+
+function distSegmento(p, a, b){
+  const kx = Math.cos(p.lat * Math.PI / 180);
+  const ax = (a.lon - p.lon) * kx, ay = a.lat - p.lat;
+  const bx = (b.lon - p.lon) * kx, by = b.lat - p.lat;
+  const dx = bx - ax, dy = by - ay;
+  const L2 = dx*dx + dy*dy;
+  let t = L2 ? -(ax*dx + ay*dy) / L2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(ax + t*dx, ay + t*dy) * 111320;
+}
+
+function distALaRuta(p, geom){
+  if(!geom || geom.length < 2) return 0;
+  let min = Infinity;
+  for(let i = 0; i < geom.length - 1; i++){
+    min = Math.min(min, distSegmento(p,
+      {lat: geom[i][0], lon: geom[i][1]},
+      {lat: geom[i+1][0], lon: geom[i+1][1]}));
+  }
+  return min;
+}
+
+function ponerFlecha(lat, lon, rumbo){
+  // SIN giro (quedaba raro): el mapa queda derecho y la flecha fija arriba.
+  const f = document.getElementById('navFlecha');
+  if(f) f.classList.add('visible');
+}
+
+function sacarFlecha(){
+  const f = document.getElementById('navFlecha');
+  if(f) f.classList.remove('visible');
+}
+
+async function recalcular(aqui){
+  if(navRecalculando) return;
+  const dest = (rutaActual && rutaActual.puntos && rutaActual.puntos.h) || coordsHasta;
+  if(!dest) return;
+  navRecalculando = true;
+  hablar('Recalculando.');
+  try{
+    const medio = $('#medio').value;
+    const r = await fetch(`/ruta?medio=${encodeURIComponent(medio)}`
+                        + `&dlat=${aqui.lat}&dlon=${aqui.lon}&dtexto=acá`
+                        + `&hlat=${dest.lat}&hlon=${dest.lon}&htexto=destino`);
+    const d = await r.json();
+    if(d.pasos && d.pasos.length){
+      rutaActual = d;
+      d.puntos = {d: aqui, h: dest};
+      if(lineaRuta) mapa.removeLayer(lineaRuta);
+      lineaRuta = L.polyline(d.geom, {color:'#cfb755', weight:5, opacity:.9}).addTo(mapa);
+      navIdx = 0; navFuera = 0;
+      marcarPaso(0);
+      hablar('Nueva ruta. ' + d.pasos[0].texto);
+      $('#resumen').innerHTML = `<b>${d.km} km · ${d.min} min</b> · recalculada`;
+    }else{
+      hablar('No pude recalcular.');
+    }
+  }catch(e){
+    hablar('No pude recalcular.');
+  }finally{
+    navRecalculando = false;
+  }
+}
+
+function navegar(){
+  if(!rutaActual || !rutaActual.pasos || !rutaActual.pasos.length){
+    $('#resumen').textContent = 'Primero calculá una ruta.';
+    return;
+  }
+  if(navWatch){ navigator.geolocation.clearWatch(navWatch); navWatch = null; }
+  navIdx = 0; navFuera = 0; navPrev = null; navRecalculando = false;
+  marcarPaso(0);
+  hablar('Arrancamos. ' + rutaActual.pasos[0].texto);
+  navWatch = navigator.geolocation.watchPosition(pos => {
+    const aqui = {lat: pos.coords.latitude, lon: pos.coords.longitude};
+    // FLECHA: usa el rumbo del GPS; si no viene, lo saca del movimiento.
+    let rumbo = (typeof pos.coords.heading === 'number' && !isNaN(pos.coords.heading))
+              ? pos.coords.heading : null;
+    if(rumbo === null && navPrev && distancia(navPrev, aqui) > 3){
+      rumbo = rumboDe(navPrev, aqui);
+    }
+    ponerFlecha(aqui.lat, aqui.lon, rumbo);
+    navPrev = aqui;
+    mapa.setView([aqui.lat, aqui.lon], Math.max(mapa.getZoom(), 17));
+    // AVANZAR de paso al llegar (o si el siguiente ya esta a tiro)
+    for(let j = Math.min(navIdx + 1, rutaActual.pasos.length - 1); j > navIdx; j--){
+      const loc = rutaActual.pasos[j].loc;
+      if(loc && distancia(aqui, {lat: loc[0], lon: loc[1]}) < 35){
+        navIdx = j;
+        marcarPaso(navIdx);
+        hablar(rutaActual.pasos[navIdx].texto);
+        break;
+      }
+    }
+    // RECALCULAR si se fue de la ruta (2 lecturas seguidas a mas de 45 m)
+    const fuera = distALaRuta(aqui, rutaActual.geom);
+    if(fuera > 45){
+      navFuera++;
+      if(navFuera >= 2) recalcular(aqui);
+    }else{
+      navFuera = 0;
+    }
+  }, ()=>{}, {enableHighAccuracy:true, maximumAge:1000, timeout:15000});
+  $('#navegar').textContent = 'Cortar';
+  $('#navegar').dataset.on = '1';
+}
+
+$('#navegar').onclick = ()=>{
+  if($('#navegar').dataset.on === '1'){
+    if(navWatch) navigator.geolocation.clearWatch(navWatch);
+    navWatch = null; $('#navegar').dataset.on = '';
+    sacarFlecha();
+    $('#navegar').textContent = 'Navegar';
+    hablar('Navegación cortada.');
+    return;
+  }
+  navegar();
+};
+
+async function mostrarTransporte(puntos){
+  const caja = $('#pasos');
+  const bloque = document.createElement('div');
+  bloque.id = 'bloqueTrans';
+  bloque.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px dashed #3a3a3a';
+  bloque.innerHTML = '<b style="color:#3ddc97">🚌 Transporte público</b><div class="vacio">buscando líneas…</div>';
+  caja.prepend(bloque);   // ARRIBA de los pasos: se ve sin scrollear
+  if(!puntos || !puntos.d || !puntos.h){
+    bloque.querySelector('.vacio').textContent = 'necesito origen y destino';
+    return;
+  }
+  const ciudad = $('#ciudad') ? $('#ciudad').value : 'ba';
+  try{
+    const r = await fetch(`/transporte_ruta?dlat=${puntos.d.lat}&dlon=${puntos.d.lon}`
+                        + `&hlat=${puntos.h.lat}&hlon=${puntos.h.lon}&ciudad=${ciudad}`);
+    const d = await r.json();
+    const cont = bloque.querySelector('.vacio');
+    if(d.error){ cont.textContent = d.error; return; }
+    if(!(d.opciones || []).length){
+      cont.textContent = 'sin línea directa en el GTFS';
+      return;
+    }
+    cont.remove();
+    const ICONO = {subte:'🚇', metro:'🚇', tren:'🚆', crtm:'🚆', emt:'🚌', bus:'🚌', col:'🚌'};
+    (d.opciones || []).slice(0,6).forEach(o => {
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.style.cursor = 'pointer';
+      c.title = 'Tocá para ver la línea en el mapa';
+      c.onclick = () => dibujarLinea(o);
+      const ico = ICONO[o.tipo] || '🚌';
+      const cual = o.combinacion ? `Combinación ${o.linea}` : `Línea ${o.linea}`;
+      const col = colorDe((o.lineas && o.lineas[0]) || o.linea);
+      const donde = o.combinacion
+        ? `${o.desde} → transbordo en ${o.transbordo}`
+        : `${o.desde} → ${o.hasta}`;
+      const punto = `<span style="display:inline-block;width:10px;height:10px;`
+                  + `border-radius:3px;background:${col};margin-right:5px"></span>`;
+      c.innerHTML = punto;
+      c.appendChild(document.createTextNode(`${ico} ${cual} · ${o.sale}→${o.llega} (${o.minutos} min)`
+                    + ` · ${donde}`
+                    + ` · caminar ${o.caminata_origen_m} m / ${o.caminata_destino_m} m`));
+      bloque.appendChild(c);
+    });
+  }catch(e){
+    const cont = bloque.querySelector('.vacio');
+    if(cont) cont.textContent = 'no pude consultar el transporte';
+  }
+}
+
+const COLORES = ['#3ddc97', '#ff6b6b', '#6ba4ff', '#ffd166', '#c77dff',
+                 '#4dd0e1', '#ff9f45', '#8bd450'];
+
+/* Cada linea tiene SU color: las de una combinacion, una por tramo. */
+function colorDe(nombre, i){
+  if(i !== undefined && i !== null) return COLORES[i % COLORES.length];
+  let h = 0;
+  for(const c of String(nombre || 'x')) h = (h * 31 + c.charCodeAt(0)) % 997;
+  return COLORES[h % COLORES.length];
+}
+
+async function dibujarLinea(o){
+  const ciudad = $('#ciudad') ? $('#ciudad').value : 'ba';
+  const tramos = (o.tramos && o.tramos.length) ? o.tramos
+    : [{linea: (o.lineas && o.lineas[0]) || String(o.linea).split(' ')[0],
+        desde: o.sid_desde || '', hasta: o.sid_hasta || ''}];
+  if(capaLinea) mapa.removeLayer(capaLinea);
+  capaLinea = L.layerGroup().addTo(mapa);
+  let dibujadas = 0;
+  const todos = [];   // todos los puntos, para encuadrar bien
+  const nombres = [];
+  for(let i = 0; i < tramos.length; i++){
+    const t = tramos[i];
+    try{
+      const r = await fetch(`/linea?ciudad=${ciudad}`
+                          + `&linea=${encodeURIComponent(t.linea)}`
+                          + `&a=${encodeURIComponent(t.desde)}`
+                          + `&b=${encodeURIComponent(t.hasta)}`);
+      const d = await r.json();
+      if(!d.puntos || d.puntos.length < 2) continue;
+      // combinacion: un color por tramo. Linea suelta: color fijo por linea.
+      const col = colorDe(t.linea, tramos.length > 1 ? i : undefined);
+      nombres.push(`${t.linea} (${col})`);
+      const linea = L.polyline(d.puntos, {color: col, weight: 6, opacity: .95}).addTo(capaLinea);
+      todos.push(...d.puntos);
+      const ini = d.puntos[0], fin = d.puntos[d.puntos.length - 1];
+      L.circleMarker(ini, {radius: 7, color: col, fillColor: col, fillOpacity: 1})
+        .addTo(capaLinea)
+        .bindPopup((i === 0 ? 'Subís acá: ' : 'Transbordo: ') + t.linea
+                   + (i === 0 && o.desde ? '<br>' + o.desde : ''));
+      L.circleMarker(fin, {radius: 7, color: col, fillColor: '#0f1115', fillOpacity: 1})
+        .addTo(capaLinea)
+        .bindPopup((i === tramos.length - 1 ? 'Bajás acá: ' : 'Transbordo: ')
+                   + t.linea + (i === tramos.length - 1 && o.hasta ? '<br>' + o.hasta : ''));
+      dibujadas++;
+    }catch(e){ /* sigue con el otro tramo */ }
+  }
+  if(!dibujadas){
+    $('#resumen').textContent = 'No pude dibujar la línea ' + (tramos[0].linea || '');
+    return;
+  }
+  if(todos.length){
+    const la = todos.map(p => p[0]), lo = todos.map(p => p[1]);
+    const caja2 = [[Math.min(...la), Math.min(...lo)], [Math.max(...la), Math.max(...lo)]];
+    mapa.fitBounds(caja2, {padding: [40, 40]});
+    try{
+      fetch('/reporte?que=linea&ok=' + encodeURIComponent(JSON.stringify({
+        tramos: tramos.length, dibujadas, puntos: todos.length,
+        caja: caja2
+      })));
+    }catch(e){}
+  }
+  const donde = tramos.length > 1
+    ? ` · transbordo en ${o.transbordo || '?'}` : '';
+  $('#resumen').textContent = `Línea(s): ${tramos.map(t => t.linea).join(' → ')}`
+                            + donde + ` · ${dibujadas} tramo(s) dibujado(s)`;
+}
+
+async function verTransporte(){
+  const punto = yo || (marcador ? {lat: marcador.getLatLng().lat, lon: marcador.getLatLng().lng} : null);
+  if(!punto){ $('#trans').textContent = 'Primero ubicá el mapa (mi ubicación o buscar).'; return; }
+  const ciudad = $('#ciudad').value, linea = $('#linea').value.trim();
+  $('#trans').textContent = 'Buscando…';
+  const r = await fetch(`/transporte?lat=${punto.lat}&lon=${punto.lon}&ciudad=${ciudad}`
+    + (linea ? '&linea=' + encodeURIComponent(linea) : ''));
+  const d = await r.json();
+  if(d.error){ $('#trans').textContent = d.error + (d.como ? ' — ' + d.como : ''); return; }
+  if(!d.pases || !d.pases.length){ $('#trans').textContent = 'No hay pases próximos en 600 m.'; return; }
+  if(paradasCapa) mapa.removeLayer(paradasCapa);
+  paradasCapa = L.layerGroup().addTo(mapa);
+  const porParada = {};
+  d.pases.forEach(p => {
+    const k = p.parada + '|' + p.lat + '|' + p.lon;
+    (porParada[k] = porParada[k] || {parada: p.parada, lat: p.lat, lon: p.lon,
+                                     dist: p.dist_m, pases: []}).pases.push(p);
+  });
+  const caja = document.createElement('div');
+  Object.values(porParada).forEach(par => {
+    const lineas = par.pases
+      .sort((a,b) => (a.seg||0) - (b.seg||0))
+      .map(p => `<b>${p.linea}</b> ${p.hora} (${p.minutos ?? Math.round((p.seg||0)/60)} min)`)
+      .join('<br>');
+    if(par.lat && par.lon){
+      L.circleMarker([par.lat, par.lon], {radius:7, color:'#3ddc97', fillOpacity:.7})
+        .addTo(paradasCapa)
+        .bindPopup(`<b>${par.parada}</b><br>${par.dist} m<br>${lineas}`);
+    }
+    const c = document.createElement('span');
+    c.className = 'chip';
+    c.innerHTML = `${par.parada} (${par.dist} m): ` + par.pases
+      .sort((a,b) => (a.seg||0) - (b.seg||0))
+      .slice(0,3).map(p => `${p.linea} ${p.hora}`).join(' · ');
+    if(par.lat && par.lon) c.onclick = () => mapa.setView([par.lat, par.lon], 17);
+    caja.appendChild(c);
+  });
+  $('#trans').innerHTML = '';
+  $('#trans').appendChild(caja);
+}
+
+/* ---- dirigir el mapa por VOZ (con el agente) ---- */
+const Recon = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recon = null, escuchando = false;
+
+function ejecutarAccion(d){
+  if(!d) return;
+  if(d.texto) hablar(d.texto);
+  if(d.accion === 'ruta' && d.ruta){
+    $('#desde').value = d.ruta.origen || $('#desde').value || '';
+    $('#hasta').value = d.ruta.destino || '';
+    rutaActual = d.ruta;
+    if(lineaRuta) mapa.removeLayer(lineaRuta);
+    lineaRuta = L.polyline(d.ruta.geom, {color:'#cfb755', weight:5, opacity:.9}).addTo(mapa);
+    mapa.fitBounds(lineaRuta.getBounds(), {padding:[30,30]});
+    $('#resumen').innerHTML = `<b>${d.ruta.km} km · ${d.ruta.min} min</b> · ${d.ruta.pasos.length} pasos`;
+    const lista = $('#pasos'); lista.innerHTML = '';
+    d.ruta.pasos.forEach((p, i) => {
+      const div = document.createElement('div');
+      div.className = 'paso';
+      div.innerHTML = `<div class="ic">${icono(p.tipo, p.mod)}</div>
+        <div class="tx">${i+1}. ${p.texto}</div>
+        <div class="m">${p.m >= 1000 ? (p.m/1000).toFixed(1)+' km' : p.m+' m'}</div>`;
+      lista.appendChild(div);
+    });
+  } else if(d.accion === 'buscar' && d.destino){
+    $('#buscar').value = d.destino;
+    buscar();
+  } else if(d.accion === 'transporte'){
+    $('#tabTrans').click();
+    setTimeout(verTransporte, 400);
+  }
+}
+
+async function pedirAlMapa(texto){
+  try{
+    const r = await fetch('/mapa/voz?texto=' + encodeURIComponent(texto));
+    ejecutarAccion(await r.json());
+  }catch(e){}
+}
+
+$('#micro').onclick = ()=>{
+  if(!Recon){ alert('Este navegador no tiene dictado.'); return; }
+  if(escuchando){ try{ recon.stop(); }catch(e){} escuchando = false; $('#micro').style.background=''; return; }
+  recon = new Recon();
+  recon.lang = 'es-AR';
+  recon.interimResults = false;
+  recon.onresult = ev => pedirAlMapa(ev.results[0][0].transcript);
+  recon.onerror = ()=>{};
+  recon.onend = ()=>{ escuchando = false; $('#micro').style.background=''; };
+  try{ recon.start(); escuchando = true; $('#micro').style.background='#ff6b6b'; }catch(e){}
+};
+
+/* ---------- autocompletado de lugares ---------- */
+let sugTimer = null;
+$('#buscar').addEventListener('input', () => {
+  clearTimeout(sugTimer);
+  const q = $('#buscar').value.trim();
+  if(q.length < 3){ $('#sug').classList.remove('visible'); return; }
+  sugTimer = setTimeout(async () => {
+    try{
+      const c = mapa.getCenter();
+      const r = await fetch(`/geo?lista=1&texto=${encodeURIComponent(q)}&lat=${c.lat}&lon=${c.lng}`);
+      const d = await r.json();
+      const caja = $('#sug');
+      caja.innerHTML = '';
+      (d.lugares || []).forEach(l => {
+        const it = document.createElement('div');
+        it.textContent = l.nombre;
+        it.onclick = () => {
+          caja.classList.remove('visible');
+          $('#buscar').value = l.nombre;
+          $('#hasta').value = l.nombre;
+          coordsHasta = {lat: l.lat, lon: l.lon};
+          ponerMarcador(l.lat, l.lon, l.nombre);
+        };
+        caja.appendChild(it);
+      });
+      caja.classList.toggle('visible', !!(d.lugares || []).length);
+    }catch(e){}
+  }, 350);
+});
+document.addEventListener('click', e => {
+  if(!e.target.closest('#sug') && e.target.id !== 'buscar') $('#sug').classList.remove('visible');
+});
+
+/* ---------- LISTA DESPLEGABLE en Desde / Hasta ---------- */
+function sugerenciasEn(input, alElegir){
+  const box = document.createElement('div');
+  box.className = 'sugBox';
+  document.body.appendChild(box);
+  let t = null;
+  const cerrar = () => box.classList.remove('visible');
+  input.addEventListener('input', () => {
+    clearTimeout(t);
+    const q = input.value.trim();
+    if(q.length < 3){ cerrar(); return; }
+    t = setTimeout(async () => {
+      const c = mapa.getCenter();
+      const ciudad = $('#ciudad') ? $('#ciudad').value : 'ba';
+      try{
+        const d = await (await fetch(`/geo?lista=1&texto=${encodeURIComponent(q)}`
+                                   + `&lat=${c.lat}&lon=${c.lng}&ciudad=${ciudad}`)).json();
+        box.innerHTML = '';
+        (d.lugares || []).forEach(l => {
+          const it = document.createElement('div');
+          it.textContent = (l.parada ? '🚏 ' : '📍 ') + l.nombre;
+          it.onclick = () => {
+            input.value = l.nombre;
+            cerrar();
+            alElegir(l);
+          };
+          box.appendChild(it);
+        });
+        const r = input.getBoundingClientRect();
+        box.style.left = (r.left + window.scrollX) + 'px';
+        box.style.top = (r.bottom + window.scrollY + 4) + 'px';
+        box.style.width = r.width + 'px';
+        box.classList.toggle('visible', !!(d.lugares || []).length);
+      }catch(e){ cerrar(); }
+    }, 350);
+  });
+  input.addEventListener('blur', () => setTimeout(cerrar, 250));
+  return box;
+}
+
+sugerenciasEn($('#desde'), l => { coordsDesde = {lat: l.lat, lon: l.lon}; });
+sugerenciasEn($('#hasta'), l => { coordsHasta = {lat: l.lat, lon: l.lon}; });
+
+/* ---------- puntos de interes (como Google Maps) ---------- */
+const TIPOS = [['restaurant','🍽️ Restaurantes'],['cafe','☕ Cafés'],
+               ['super','🛒 Súper'],['farmacia','💊 Farmacias'],
+               ['banco','🏦 Bancos'],['cajero','🏧 Cajeros'],
+               ['nafta','⛽ Nafta'],['hotel','🛏️ Hoteles'],
+               ['hospital','🏥 Hospitales'],['bar','🍺 Bares']];
+let capaPois = null, capaLinea = null;
+// PARADAS: salen del GTFS ya descargado en el servidor (sin internet)
+const selCiudad = document.createElement('select');
+selCiudad.id = 'ciudadGtfs';
+selCiudad.style.cssText = 'flex:none;font-size:12px;padding:6px 8px;border-radius:999px';
+selCiudad.innerHTML = '<option value="ba">Buenos Aires</option><option value="madrid">Madrid</option>';
+$('#pois').appendChild(selCiudad);
+const btnFavs = document.createElement('button');
+btnFavs.className = 'sec';
+btnFavs.textContent = '⭐ Favoritos';
+btnFavs.onclick = () => verFavoritos();
+$('#pois').appendChild(btnFavs);
+
+const btnParadas = document.createElement('button');
+btnParadas.className = 'sec';
+btnParadas.textContent = '🚏 Paradas';
+btnParadas.onclick = () => buscarParadas();
+$('#pois').appendChild(btnParadas);
+
+async function buscarParadas(){
+  const punto = yo || (marcador ? {lat: marcador.getLatLng().lat, lon: marcador.getLatLng().lng} : null);
+  if(!punto){ $('#resumen').textContent = 'Primero ubicá el mapa.'; return; }
+  const ciudad = $('#ciudadGtfs').value;
+  $('#resumen').textContent = 'Buscando paradas (' + ciudad + ')…';
+  try{
+    const r = await fetch(`/transporte?lat=${punto.lat}&lon=${punto.lon}&ciudad=${ciudad}`);
+    const d = await r.json();
+    if(d.error){ $('#resumen').textContent = d.error + (d.como ? ' — ' + d.como : ''); return; }
+    if(capaPois) mapa.removeLayer(capaPois);
+    capaPois = L.layerGroup().addTo(mapa);
+    const caja = document.createElement('div');
+    const vistos = {};
+    (d.pases || []).forEach(p => {
+      const k = p.parada + p.lat + p.lon;
+      if(vistos[k]) return;
+      vistos[k] = 1;
+      if(p.lat && p.lon){
+        L.circleMarker([p.lat, p.lon], {radius:6, color:'#3ddc97', fillOpacity:.85})
+          .addTo(capaPois).bindPopup(`<b>${p.parada}</b><br>${p.linea} · ${p.hora || ''}`);
+      }
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = `${p.linea} · ${p.parada} · ${p.hora || ''}`;
+      if(p.lat && p.lon) c.onclick = () => mapa.setView([p.lat, p.lon], 17);
+      caja.appendChild(c);
+    });
+    $('#resumen').textContent = (d.pases || []).length + ' pases cerca';
+    $('#pasos').innerHTML = '';
+    $('#pasos').appendChild(caja);
+  }catch(e){ $('#resumen').textContent = 'No pude leer el GTFS.'; }
+}
+
+TIPOS.forEach(([tipo, texto]) => {
+  const b = document.createElement('button');
+  b.className = 'sec';
+  b.textContent = texto;
+  b.onclick = () => buscarPois(tipo);
+  $('#pois').appendChild(b);
+});
+
+async function buscarPois(tipo){
+  const punto = yo || (marcador ? {lat: marcador.getLatLng().lat, lon: marcador.getLatLng().lng} : null);
+  if(!punto){ $('#resumen').textContent = 'Primero ubicá el mapa (Mi ubicación o buscar).'; return; }
+  $('#resumen').textContent = 'Buscando ' + tipo + '…';
+  try{
+    const r = await fetch(`/pois?lat=${punto.lat}&lon=${punto.lon}&tipo=${tipo}`);
+    const d = await r.json();
+    if(d.error){ $('#resumen').textContent = d.error; return; }
+    if(capaPois) mapa.removeLayer(capaPois);
+    capaPois = L.layerGroup().addTo(mapa);
+    const caja = document.createElement('div');
+    (d.pois || []).forEach(p => {
+      L.circleMarker([p.lat, p.lon], {radius:6, color:'#cfb755', fillOpacity:.85})
+        .addTo(capaPois).bindPopup(`<b>${p.nombre}</b><br>${p.dist} m`);
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = `${p.nombre} (${p.dist} m)`;
+      c.onclick = () => mapa.setView([p.lat, p.lon], 17);
+      caja.appendChild(c);
+    });
+    $('#resumen').textContent = (d.pois || []).length + ' ' + tipo + ' en 1,2 km';
+    $('#pasos').innerHTML = '';
+    $('#pasos').appendChild(caja);
+  }catch(e){ $('#resumen').textContent = 'No pude buscar POIs.'; }
+}
+
+/* ---------- tocar el mapa: qué hay acá ---------- */
+mapa.on('click', async ev => {
+  const {lat, lng} = ev.latlng;
+  try{
+    const r = await fetch(`/inversa?lat=${lat}&lon=${lng}`);
+    const d = await r.json();
+    const nombre = d.nombre || 'Punto en el mapa';
+    const limpio = (nombre || '').replace(/'/g, "");
+    L.popup().setLatLng([lat, lng]).setContent(
+      `<b>${limpio}</b><br>
+       <button onclick="usarComoDestino(${lat},${lng},'${limpio}')">Ir acá</button>
+       <button onclick="guardarFavorito(${lat},${lng},'${limpio}')">⭐ Guardar</button>`).openOn(mapa);
+  }catch(e){}
+});
+
+window.guardarFavorito = async (lat, lon, nombre) => {
+  try{
+    await fetch('/favoritos', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({accion:'agregar', nombre, lat, lon})});
+    $('#resumen').textContent = 'Guardado: ' + nombre;
+  }catch(e){}
+};
+
+async function verFavoritos(){
+  try{
+    const r = await fetch('/favoritos');
+    const d = await r.json();
+    const caja = document.createElement('div');
+    (d.favoritos || []).forEach(f => {
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = '⭐ ' + f.nombre;
+      c.onclick = () => mapa.setView([f.lat, f.lon], 16);
+      caja.appendChild(c);
+    });
+    if(!(d.favoritos || []).length) caja.innerHTML = '<span class="vacio">Sin favoritos. Tocá el mapa y usá ⭐ Guardar.</span>';
+    $('#pasos').innerHTML = '';
+    $('#pasos').appendChild(caja);
+  }catch(e){}
+}
+
+window.usarComoDestino = (lat, lon, nombre) => {
+  coordsHasta = {lat, lon};
+  $('#hasta').value = nombre;
+  $('#desde').value = yo ? (yo.nombre || 'Mi ubicación') : $('#desde').value;
+  calcular();
+};
+
+$('#ir').onclick = buscar;
+$('#buscar').addEventListener('keydown', e => { if(e.key === 'Enter') buscar(); });
+$('#aqui').onclick = ubicarme;
+$('#calcular').onclick = calcular;
+$('#verTrans').onclick = verTransporte;
+
+// TRANSPORTE DE A A B: usa los campos Desde / Hasta de la pestaña Ruta
+async function transporteAB(){
+  const desde = $('#desde').value.trim() || (yo && yo.nombre) || '';
+  const hasta = $('#hasta').value.trim();
+  if(!hasta){ $('#trans').textContent = 'Poné el destino en "Hasta" (pestaña Ruta).'; return; }
+  $('#trans').textContent = 'Buscando combinar…';
+  try{
+    const g1 = yo ? {lat: yo.lat, lon: yo.lon}
+                  : await (await fetch('/geo?texto=' + encodeURIComponent(desde))).json();
+    const g2 = await (await fetch('/geo?texto=' + encodeURIComponent(hasta))).json();
+    if(!g1 || !g1.lat || !g2 || !g2.lat){ $('#trans').textContent = 'No pude ubicar los puntos.'; return; }
+    const ciudad = $('#ciudad').value;
+    const r = await fetch(`/transporte_ruta?dlat=${g1.lat}&dlon=${g1.lon}&hlat=${g2.lat}&hlon=${g2.lon}&ciudad=${ciudad}`);
+    const d = await r.json();
+    if(d.error){ $('#trans').textContent = d.error; return; }
+    const caja = document.createElement('div');
+    (d.opciones || []).forEach(o => {
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = (o.combinacion ? `${o.linea}` : `Línea ${o.linea}`)
+                    + ` · ${o.sale}→${o.llega} (${o.minutos} min)`
+                    + ` · ${o.desde} → ${o.transbordo ? 'transbordo en ' + o.transbordo : o.hasta}`;
+      caja.appendChild(c);
+    });
+    if(!(d.opciones || []).length) caja.innerHTML = '<span class="vacio">No encontré línea directa. Probá puntos más cerca de una avenida.</span>';
+    $('#trans').innerHTML = '';
+    $('#trans').appendChild(caja);
+  }catch(e){ $('#trans').textContent = 'No pude calcular el transporte.'; }
+}
+$('#transAB').onclick = transporteAB;
+$('#tabRuta').onclick = () => { $('#tabRuta').classList.add('on'); $('#tabTrans').classList.remove('on');
+  $('#cajaRuta').style.display='block'; $('#cajaTrans').style.display='none'; };
+$('#tabTrans').onclick = () => { $('#tabTrans').classList.add('on'); $('#tabRuta').classList.remove('on');
+  $('#cajaTrans').style.display='block'; $('#cajaRuta').style.display='none'; };
+</script>
+</body>
+</html>

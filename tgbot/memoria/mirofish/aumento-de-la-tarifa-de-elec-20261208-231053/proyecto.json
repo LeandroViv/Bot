@@ -1,0 +1,29 @@
+{
+ "id": "aumento-de-la-tarifa-de-elec-20261208-231053",
+ "tema": "aumento de la tarifa de electricidad",
+ "pedido": "aumento de la tarifa de electricidad",
+ "creado": 1796771453.1755953,
+ "estado": "corriendo",
+ "fase": "ontologia",
+ "fases": {
+  "ingesta": "ok",
+  "ontologia": "corriendo",
+  "grafo": "pendiente",
+  "personas": "pendiente",
+  "simulacion": "pendiente",
+  "informe": "pendiente"
+ },
+ "config": {
+  "agentes": 2,
+  "rondas": 1,
+  "plataformas": [
+   "twitter",
+   "reddit"
+  ],
+  "modo": "auto",
+  "turnos": null,
+  "llm_por_turno": null
+ },
+ "error": "",
+ "actualizado": 1796771453.1784797
+}

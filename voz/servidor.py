@@ -1930,9 +1930,21 @@ def transcribir_rapido(audio_bytes):
             audio = _decodificar_a_pcm(audio_bytes)
         if audio is None or len(audio) < 1600:
             return None
+        # NORMALIZAR + VAD SUAVE, igual que la transcripcion final (08/12):
+        # sin esto el PARCIAL seguia exigiendo gritar aunque el final estuviera
+        # arreglado (la PWA vive del parcial).
+        try:
+            import numpy as _npr
+            _pk = float(_npr.abs(audio).max()) if len(audio) else 0.0
+            if _pk > 1e-4:
+                audio = audio * min(20.0, 0.9 / _pk)
+        except Exception:  # noqa: BLE001
+            pass
         segs, _ = _whisper_rapido.transcribe(
             audio, language="es", beam_size=1, vad_filter=True,
-            condition_on_previous_text=False, no_speech_threshold=0.6,
+            vad_parameters={"threshold": 0.25,
+                            "min_silence_duration_ms": 500},
+            condition_on_previous_text=False, no_speech_threshold=0.85,
             log_prob_threshold=-1.0)
         texto = " ".join(x.text for x in segs).strip() or None
         return texto
@@ -1997,9 +2009,15 @@ def _whisper_pasada(audio_bytes, beam=5, prompt=True):
             audio,
             language="es",
             beam_size=beam,
-            vad_filter=True,           # filtra silencio -> menos alucinaciones
+            # VAD SUAVE (08/12): Leandro: "tengo que gritar para que me tome lo
+            # que estoy diciendo". Con vad_filter=True + no_speech=0.6 el audio
+            # SUAVE se descartaba como "no es voz". Se filtra el silencio igual
+            # pero con umbral bajo, y "no_speech" se relaja.
+            vad_filter=True,
+            vad_parameters={"threshold": 0.25,
+                            "min_silence_duration_ms": 500},
             condition_on_previous_text=False,  # evita bucles de alucinacion
-            no_speech_threshold=0.6,
+            no_speech_threshold=0.85,
             log_prob_threshold=-1.0,
             initial_prompt=(prompt_txt if prompt else None),
             hotwords=(hot if prompt else None),
