@@ -68,6 +68,14 @@ public class MainActivity extends Activity implements RecognitionListener {
         SharedPreferences pref = getSharedPreferences(PREFS, MODE_PRIVATE);
         url = pref.getString("url", URL_DEF);
 
+        // LINK QUE NOS ABRIO (08/12): si la app se abrio desde Telegram con
+        // `?saluda=1`, hay que cargar ESA url (si no, se ignora el link y se
+        // abre la portada: la llamada no arranca).
+        String delLink = urlDeIntent(getIntent());
+        if (delLink != null) {
+            url = delLink;
+        }
+
         FrameLayout raiz = new FrameLayout(this);
         web = new WebView(this);
         raiz.addView(web, new FrameLayout.LayoutParams(
@@ -112,6 +120,45 @@ public class MainActivity extends Activity implements RecognitionListener {
         super.onSaveInstanceState(salida);
         if (web != null) {
             web.saveState(salida);
+        }
+    }
+
+    /**
+     * La URL que vino en el link, si la app se abrio por un VIEW.
+     *
+     * Devuelve null cuando el arranque fue normal (icono): asi se sigue usando
+     * la `url` guardada y no se rompe nada. Si hay link, se le agrega el
+     * cache-buster de siempre y se usa esa.
+     */
+    private String urlDeIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) {
+            return null;
+        }
+        android.net.Uri datos = intent.getData();
+        if (datos == null) {
+            return null;
+        }
+        String u = datos.toString();
+        if (!u.startsWith("http://") && !u.startsWith("https://")) {
+            return null;
+        }
+        Log.i(TAG, "abierta por link: " + u);
+        return u;
+    }
+
+    /**
+     * Ya abierta (singleTask): si llega otro link, se NAVEGA a esa url en vez
+     * de dejar la pantalla como estaba. Pasa cuando Telegram manda la llamada
+     * y Vera ya estaba abierta.
+     */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String u = urlDeIntent(intent);
+        if (u != null && web != null) {
+            u += (u.contains("?") ? "&" : "?") + "v=" + System.currentTimeMillis();
+            web.loadUrl(u);
         }
     }
 

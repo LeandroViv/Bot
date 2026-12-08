@@ -45,6 +45,13 @@ def _url_llamada():
     return f"{MINIAPP_URL}{sep}saluda=1"
 
 
+def _url_apk():
+    """La APK de Vera, servida por el PROPIO server (no depende de GitHub)."""
+    if not MINIAPP_URL:
+        return ""
+    return MINIAPP_URL.split("?")[0].rstrip("/") + "/vera.apk"
+
+
 def _url_puente_menu():
     """URL de la pagina-PUENTE `/llamar` (para el BOTON DE MENU).
 
@@ -64,16 +71,24 @@ def _url_puente_menu():
 def _teclado():
     # `url` (NO `web_app`): abre en CHROME (Custom Tabs), que RECUERDA el permiso
     # de microfono. El `web_app` abre en el webview de Telegram, que lo re-pide.
-    return InlineKeyboardMarkup([[
-        InlineKeyboardButton("\U0001F4DE Atender llamada de Vera",
-                             url=_url_llamada())
-    ]])
+    # El boton va a `/llamar`, que abre LA APK de Vera (la del oido nativo): si
+    # apuntara a la PWA a secas, se quedaria en Chrome, sin `VeraOido`.
+    fila = [InlineKeyboardButton("\U0001F4DE Atender llamada de Vera",
+                                 url=_url_puente_menu() or _url_llamada())]
+    botones = [fila]
+    # SIN LA APK NO HAY OIDO NATIVO: se ofrece instalarla al lado.
+    if _url_apk():
+        botones.append([InlineKeyboardButton("\u2B07\uFE0F Instalar la app de Vera",
+                                             url=_url_apk())])
+    return InlineKeyboardMarkup(botones)
 
 
 TEXTO = (
     "\U0001F4DE *Vera te está llamando…*\n\n"
     "Tocá *Atender* y te saluda por voz. Una vez en la llamada hablás y te "
-    "contesta sola — no hace falta tocar play ni el micrófono."
+    "contesta sola — no hace falta tocar play ni el micrófono.\n\n"
+    "_Para escuchar sin gritar, usá la app de Vera (el botón Instalar). "
+    "En Chrome el micrófono pide hablar fuerte._"
 )
 
 

@@ -38,6 +38,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- ABRIR LOS LINKS DE VERA (08/12). SIN esto, el `intent://` de
+                 /llamar NO puede abrir esta app (solo declara MAIN/LAUNCHER) y
+                 Chrome se queda con el WebAPK, que es OTRA app y NO tiene el
+                 oido nativo. Con el filtro, el link de Vera abre ESTA app.
+                 El host es comodin a proposito: la URL del sandbox rota
+                 (work-2-<runtime>.prod-runtime.all-hands.dev), asi que filtrar
+                 por host dejaria de andar en el proximo sandbox. La app igual
+                 solo muestra lo que diga su `url` guardada. -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

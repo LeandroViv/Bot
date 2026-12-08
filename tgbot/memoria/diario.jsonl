@@ -1028,3 +1028,5 @@
 {"t": 1796754000.2524905, "canal": "llamada", "usuario": "[llamada de Vera]", "vera": "Es un momento razonable (18:19), no ha pasado mucho tiempo (60 min), y hay un tema concreto y relevante para coordinar (coloquio después de las 18:00) y ofrecer apoyo (técnicas para nervios/agenda). La conversación es funcional, no solo un saludo casual."}
 {"t": 1796770195.3009298, "canal": "voz", "usuario": "por", "vera": "No entiendo nada con \"por\", decime qué querés ver en el mapa para que te ayude."}
 {"t": 1796771519.6455708, "canal": "voz", "usuario": "a ver decime cómo ir desde congreso a retiro mostrame en el mapa el transporte", "vera": "La primera búsqueda tomó un Congreso de Núñez; la corregí por el Congreso de la Nación.\n\nDel Congreso a Retiro son 4.4 km y unos 8 minutos en auto o taxi; a pie son unos 59 minutos. Te abrí el mapa con esa ruta."}
+{"t": 1796773492.112791, "canal": "voz", "usuario": "a ver Me escuchas ahí", "vera": "Sí, te escucho bien. Decime qué necesitás y lo hago."}
+{"t": 1796773549.7632923, "canal": "voz", "usuario": "No.", "vera": "¿Qué te pasa con el coche? contame bien."}

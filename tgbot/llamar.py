@@ -28,14 +28,21 @@ def _chat_id():
 
 
 def _teclado(motivo=None):
-    sep = "&" if "?" in MINIAPP else "?"
-    url = f"{MINIAPP}{sep}saluda=1"
+    # El boton abre `/llamar`, que a su vez abre LA APK de Vera (com.vera.app),
+    # que es la unica con oido nativo (`VeraOido`). Si apuntara derecho a la PWA
+    # se quedaria en Chrome, donde NO existe `VeraOido` y hay que gritar.
+    base = MINIAPP.split("?")[0].rstrip("/")
+    # El `saluda=1` lo agrega la pagina-puente: aca va solo el destino y el
+    # motivo. Se codifica UNA sola vez (el puente lo decodifica al leerlo).
+    destino = base
     if motivo:
-        url += "&motivo=" + urllib.parse.quote(motivo[:200])
+        destino += "?motivo=" + urllib.parse.quote(motivo[:200])
+    puente = base + "/llamar?destino=" + urllib.parse.quote(destino, safe="")
     # `url` (NO `web_app`): abre en CHROME (recuerda el permiso de microfono).
-    return {"inline_keyboard": [[
-        {"text": "\U0001F4DE Atender llamada de Vera",
-         "url": url}]]}
+    filas = [[{"text": "\U0001F4DE Atender llamada de Vera", "url": puente}]]
+    filas.append([{"text": "\u2B07\uFE0F Instalar la app de Vera",
+                   "url": base + "/vera.apk"}])
+    return {"inline_keyboard": filas}
 
 
 def _post(metodo, campos, archivos=None):
