@@ -106,10 +106,10 @@ parchear(
     "        // `searchSongsPage` es la busqueda DEDICADA a canciones (la que usa\n"
     "        // la pantalla de busqueda y la importacion de playlists): devuelve\n"
     "        // `page.items` ya separado del lado de videos.\n"
-    "        val emptyContinuation = String()\n"
+
     "        searchSongs = { query, limit, languageCode ->\n"
     "            runCatching {\n"
-    "                repository.searchSongsPage(query, languageCode, emptyContinuation).items\n"
+    "                repository.searchSongsPage(query, languageCode, String()).items\n"
     "            }.getOrNull()\n"
     "                ?: runCatching { repository.search(query, limit, languageCode) }\n"
     "                    .getOrDefault(emptyList())\n"
