@@ -1949,3 +1949,9 @@
 - (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) La generación de voz sintética en español rioplatense es viable para narraciones y podcasts, aunque la adaptación al público argentino requiere validación.
 - (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Investiga ejemplos auténticos del español rioplatense (podcasts, narraciones) para entrenar o validar cualquier sistema de voz.
 - (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Valida siempre la naturalidad del resultado de la IA con oyentes reales de la región antes de usarlo públicamente.
+
+## 2026-12-08 17:54
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'si', 'y'
+
+## 2026-12-08 17:54
+- (Mi voz/palabra) En pregunta: volumen ~-15.7 dB, ritmo ~5.21 sil/seg, f0 ~146.4 Hz

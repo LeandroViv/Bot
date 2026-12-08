@@ -3,88 +3,6 @@
   "archivo": "oido_perfil.bin",
   "dur": 15.06,
   "db": -34.4,
-  "ritmo_palabras_seg": 0.27,
-  "ritmo_silabas_seg": 0.4,
-  "silabas": 6,
-  "armonicos_hz": [
-   91,
-   102,
-   103,
-   104,
-   107,
-   108,
-   109,
-   110
-  ],
-  "silabas_perfil": [
-   {
-    "silaba": "de",
-    "db": -30.6,
-    "dur_ms": 3012.0,
-    "f0": 116.8
-   },
-   {
-    "silaba": "ve",
-    "db": -129.5,
-    "dur_ms": 3012.0,
-    "f0": 60.4
-   },
-   {
-    "silaba": "rdad",
-    "db": -180.0,
-    "dur_ms": 3012.0,
-    "f0": 0.0
-   },
-   {
-    "silaba": "qe",
-    "db": -33.5,
-    "dur_ms": 3012.0,
-    "f0": 130.1
-   },
-   {
-    "silaba": "onda",
-    "db": -33.2,
-    "dur_ms": 3012.0,
-    "f0": 111.1
-   }
-  ],
-  "palabras_perfil": [
-   {
-    "palabra": "de",
-    "db": -31.5,
-    "dur_ms": 3765.0,
-    "sils": 1,
-    "f0": 116.8
-   },
-   {
-    "palabra": "verdad",
-    "db": -180.0,
-    "dur_ms": 3765.0,
-    "sils": 2,
-    "f0": 0.0
-   },
-   {
-    "palabra": "qué",
-    "db": -40.2,
-    "dur_ms": 3765.0,
-    "sils": 1,
-    "f0": 129.0
-   },
-   {
-    "palabra": "onda",
-    "db": -31.9,
-    "dur_ms": 3765.0,
-    "sils": 2,
-    "f0": 110.3
-   }
-  ],
-  "f0": 108.8,
-  "intencion": "pregunta"
- },
- {
-  "archivo": "oido_perfil.bin",
-  "dur": 15.06,
-  "db": -34.4,
   "ritmo_palabras_seg": 0.46,
   "ritmo_silabas_seg": 0.8,
   "silabas": 12,
@@ -1766,6 +1684,28 @@
   ],
   "palabras_perfil": [],
   "f0": 242.4,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 6.48,
+  "db": -23.4,
+  "ritmo_palabras_seg": 0.0,
+  "ritmo_silabas_seg": 0.0,
+  "silabas": 0,
+  "armonicos_hz": [
+   579,
+   580,
+   581,
+   582,
+   583,
+   584,
+   585,
+   586
+  ],
+  "silabas_perfil": [],
+  "palabras_perfil": [],
+  "f0": 195.1,
   "intencion": "afirmacion"
  }
 ]
