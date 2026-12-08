@@ -5806,17 +5806,34 @@ class Handler(BaseHTTPRequestHandler):
                     # alternativas eran otras (Leandro: *"desde aeropuerto a
                     # museo del Prado dos alternativas y pasos muestra una"*).
                     if not _o and _ds.strip():
-                        # El origen no tiene recuadro (no sabemos donde esta),
-                        # asi que se geocodifica con la ciudad que nombre el
-                        # texto o la del selector.
+                        # PISTA DE CIUDAD OBLIGATORIA (08/12): con "Corrientes
+                        # 1000" y sin pista, Nominatim devuelve **ROSARIO**
+                        # (otra ciudad). Leandro: "le puse desde una direccion y
+                        # falla". La pista sale, en orden: el texto, la ciudad
+                        # del selector, la del GPS, o Buenos Aires.
+                        _pista_o = _mpn.ciudad_del_texto(_ds) or ""
+                        if not _pista_o and _ciudad_q:
+                            _pista_o = {"madrid": "Madrid, España",
+                                        "ba": "Buenos Aires, Argentina"}.get(
+                                            _ciudad_q, "")
+                        if not _pista_o:
+                            try:
+                                _urb0 = _ubicacion_reciente()
+                                if _urb0:
+                                    _pista_o = _mpn.ciudad_de(
+                                        _urb0.get("lat"), _urb0.get("lon")) or ""
+                            except Exception:  # noqa: BLE001
+                                _pista_o = ""
                         try:
-                            _o = _mpn.geocodificar(
-                                _ds,
-                                _mpn.ciudad_del_texto(_ds)
-                                if _ds.strip() else
-                                {"madrid": "Madrid, España",
-                                 "ba": "Buenos Aires, Argentina"}.get(
-                                     _ciudad_q or "", "")) or None
+                            # DIRECCION EXACTA PRIMERO (08/12): `direccion()`
+                            # usa USIG en CABA, que SI resuelve la ALTURA
+                            # ("Corrientes 1000" exacto). `geocodificar` con
+                            # Nominatim devolvia la avenida entera o Rosario.
+                            _o = _mpn.direccion(
+                                _ds, _pista_o or "Buenos Aires, Argentina"
+                            ) or _mpn.geocodificar(
+                                _ds, _pista_o or "Buenos Aires, Argentina"
+                            ) or None
                         except Exception as _ego:  # noqa: BLE001
                             print("  [navegar origen] %r" % (_ego,))
                             _o = None

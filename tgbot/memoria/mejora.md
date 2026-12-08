@@ -1955,3 +1955,84 @@
 
 ## 2026-12-08 17:54
 - (Mi voz/palabra) En pregunta: volumen ~-15.7 dB, ritmo ~5.21 sil/seg, f0 ~146.4 Hz
+
+## 2026-12-08 17:55
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'co', 'los', 'con'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'vi', 'cha'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'insta', 'la'
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'la' (77.6Hz), 'co' (93.4Hz)
+
+## 2026-12-08 17:55
+- (Mi voz/palabra) En afirmacion: volumen ~-17.1 dB, ritmo ~2.56 sil/seg, f0 ~196.4 Hz
+
+## 2026-12-08 18:16
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Mantente atento a las novedades del sector para aprovechar las oportunidades de crecimiento sin prisas.
+
+## 2026-12-08 18:19
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'vi', 'me'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'vi', 'de', 'co'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'insta', 'ncos'
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'co' (93.4Hz), 'vi' (100.5Hz)
+
+## 2026-12-08 18:19
+- (Mi voz/palabra) Digo mas FUERTE: 'de', 'rioplatense', 'buenos'
+- (Mi voz/palabra) En pregunta: volumen ~-16.2 dB, ritmo ~6.75 sil/seg, f0 ~173.2 Hz
+
+## 2026-12-08 18:19
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'vi', 'de'
+
+## 2026-12-08 18:19
+- (Mi voz/palabra) En pregunta: volumen ~-14.8 dB, ritmo ~11.67 sil/seg, f0 ~242.4 Hz
+
+## 2026-12-08 18:20
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'lla' (89.2Hz), 'co' (93.4Hz)
+
+## 2026-12-08 18:20
+- (Mi voz/palabra) Digo mas AGUDO: 'buenos' (288.5Hz), 'aires' (279.3Hz), 'en' (221.1Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-24.4 dB, ritmo ~3.38 sil/seg, f0 ~261.0 Hz
+
+## 2026-12-08 18:20
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'nse', 'de'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'co', 'de', 'nos'
+
+## 2026-12-08 18:20
+- (Mi voz/palabra) Digo mas AGUDO: 'buenos' (288.5Hz), 'aires' (279.3Hz), 'de' (250.7Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-27.8 dB, ritmo ~4.43 sil/seg, f0 ~343.2 Hz
+
+## 2026-12-08 18:21
+- (Mi voz/silaba) Subo el VOLUMEN en: 'co', 'en', 'rio'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'en' (249.9Hz), 'ca' (227.8Hz), 'te' (141.8Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'lla' (65.0Hz), 'pla' (80.2Hz)
+
+## 2026-12-08 18:21
+- (Mi voz/palabra) Digo mas FUERTE: 'en', 'los', 'castellano'
+- (Mi voz/palabra) Digo mas AGUDO: 'en' (249.9Hz), 'rioplatenses' (142.5Hz), 'los' (124.2Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-39.0 dB, ritmo ~5.0 sil/seg, f0 ~390.2 Hz
+
+## 2026-12-08 18:21
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'los', 'con', 'ncos'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'adjo', 'pi'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'usu', 'en', 'a'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'ncos', 'adjo'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'pi' (381.8Hz), 'en' (249.9Hz), 'ca' (227.8Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'adjo' (64.8Hz), 'lla' (65.0Hz)
+
+## 2026-12-08 18:21
+- (Mi voz/palabra) Digo mas FUERTE: 'el', 'usuario', 'en'
+- (Mi voz/palabra) Digo mas AGUDO: 'en' (249.9Hz), 'el' (238.6Hz), 'rioplatenses' (142.5Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-47.1 dB, ritmo ~3.29 sil/seg, f0 ~241.3 Hz
+
+## 2026-12-08 18:21
+- (Mi voz/silaba) Subo el VOLUMEN en: 'en', 'y', 're'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'adjo', 'nses'
+
+## 2026-12-08 18:21
+- (Mi voz/palabra) Digo mas FUERTE: 'en', 'castellano', 'rioplatenses'
+- (Mi voz/palabra) Digo mas BAJO: 'adjo', 'rioplatenses'
+- (Mi voz/palabra) Digo mas RAPIDO: 'en', 'castellano', 'rioplatenses'
+- (Mi voz/palabra) Digo mas AGUDO: 'en' (249.9Hz), 'rioplatenses' (142.5Hz), 'adjo' (137.9Hz)
+
+## 2026-12-08 18:21
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'adjo', 're'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'en', 'a', 'ca'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'adjo', 're'

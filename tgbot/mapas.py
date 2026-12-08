@@ -2497,6 +2497,50 @@ def decir_navegacion(nav, max_pasos=4):
 
 NOMINATIM_REVERSE = "https://nominatim.openstreetmap.org/reverse"
 NOMINATIM_SEARCH = "https://nominatim.openstreetmap.org/search"
+# USIG = normalizador oficial de direcciones de CABA. Es el UNICO que resuelve
+# bien las ALTURAS porteñas: Nominatim devuelve la avenida entera o una ciudad
+# homonima ("Corrientes 1000" -> Rosario o Pueyrredon y Once). Con
+# `geocodificar=true` devuelve coordenadas exactas.
+USIG = "https://servicios.usig.buenosaires.gob.ar/normalizar/"
+
+
+def _usig(texto):
+    """Direccion de CABA por el servicio OFICIAL (USIG). {"lat","lon",...} o None.
+
+    POR QUE: Nominatim NO tiene las alturas de CABA. "Corrientes 1000" cae en
+    Rosario (otra ciudad) o en Pueyrredon y Once (altura 2900). USIG resuelve
+    la altura exacta: devuelve `coordenadas: {x: lon, y: lat}`.
+    """
+    import json as _js
+    t = (texto or "").strip()
+    if not t:
+        return None
+    _ck = "usig:" + t.lower()
+    _c = _cache_leer(_ck)
+    if _c:
+        return _c
+    url = USIG + "?" + urllib.parse.urlencode(
+        {"direccion": t, "geocodificar": "true"})
+    try:
+        _esperar()
+        with urllib.request.urlopen(url, timeout=20) as r:
+            d = _js.loads(r.read().decode("utf-8", "replace") or "{}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [mapas] usig fallo: {exc!r}")
+        return None
+    for x in (d.get("direccionesNormalizadas") or []):
+        if (x.get("nombre_partido") or "").lower() != "caba":
+            continue
+        co = x.get("coordenadas") or {}
+        try:
+            lat, lon = float(co.get("y")), float(co.get("x"))
+        except (TypeError, ValueError):
+            continue
+        out = {"lat": lat, "lon": lon,
+               "nombre": x.get("direccion") or t, "tipo": "calle_altura"}
+        _cache_guardar(_ck, out)
+        return out
+    return None
 
 
 def direccion(texto, ciudad=None):
@@ -2515,6 +2559,13 @@ def direccion(texto, ciudad=None):
     if _c:
         return _c
     _ciudad = ciudad or ciudad_del_texto(t, "")
+    # CABA PRIMERO: el servicio oficial resuelve la ALTURA. Nominatim no.
+    _es_caba = (not ciudad) or ("buenos aires" in (ciudad or "").lower()) \
+        or (ciudad or "").lower() == "ba"
+    if _es_caba:
+        _u = _usig(t)
+        if _u:
+            return _u
     _q = t
     if _ciudad:
         _primera = _ciudad.split(",")[0].strip().lower()
