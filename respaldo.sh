@@ -21,7 +21,10 @@ set -u
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CADA="${RESPALDO_CADA:-900}"        # chequeo: 15 min
 MINUTOS="${RESPALDO_MINUTOS:-120}"  # push real: cada 2 h como minimo
-LOG=/tmp/respaldo.log
+# El log va al PROYECTO, no a /tmp: el reciclado del sandbox se lleva /tmp y
+# entonces no queda rastro de por que dejo de respaldar. `.gitignore` ya
+# excluye *.log, asi que no ensucia el repo.
+LOG="$AQUI/respaldo.log"
 
 PROYECTO="${PROYECTO:-}"
 if [ -z "$PROYECTO" ] && [ -L /workspace/voz ]; then
