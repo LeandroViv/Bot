@@ -75,7 +75,7 @@ jobs:
             levyra/app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt
           grep -n "isOfficialVideo" \
             levyra/app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt
-          grep -n "repository.search(query, limit, languageCode)" \
+          grep -n "searchSongsPage" \
             levyra/app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt
 
       - name: Compilar
