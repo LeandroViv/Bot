@@ -118,7 +118,18 @@ def _resolver_tarea(tarea, intentos=20):
 
 
 def _crear(sandbox_id):
-    """Crea una conversacion NUEVA en el MISMO sandbox. "" si no pudo."""
+    """Crea una conversacion NUEVA en el MISMO sandbox. "" si no pudo.
+
+    CANDADO (08/12): esta funcion es la UNICA que hace `POST /app-conversations`
+    y, si el `sandbox_id` no existe, OpenHands CREA UN SANDBOX NUEVO. Como
+    `arrancar.sh` corre cada 5 min por el /ping, se convirtio en una fabrica de
+    sandboxes que agotaba la cuota de 20/dia.
+    Ahora NO se crea nada salvo que se pida EXPLICITAMENTE con
+    VERA_PERMITIR_SANDBOX_NUEVO=1. Por defecto, no hace nada.
+    """
+    if os.environ.get("VERA_PERMITIR_SANDBOX_NUEVO", "0") != "1":
+        print("  [conv] creacion DESACTIVADA (evita sandboxes nuevos)")
+        return ""
     tok = _token()
     if not (tok and sandbox_id):
         return ""

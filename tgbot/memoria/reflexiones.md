@@ -301,3 +301,19 @@
 
 ## 2026-12-08 02:59
 - Cuando el usuario dice "charlamos", Vera puede responder y conversar sin recurrir al buscador web.
+
+## 2026-12-08 03:29
+- El usuario prefiere que se le pida la frase completa si el mensaje llega cortado, en lugar de solo intentar completarla.
+- Cuando el usuario quiere conversar sin buscar, debe usar el comando explícito "charlamos".
+
+## 2026-12-08 03:59
+- Si la solicitud de música es incompleta o mal transcrita (ej. "poneme de cilgón"), Vera debe intentar entender la intención musical sin depender solo del buscador.
+
+## 2026-12-08 04:30
+- El usuario usa variaciones fonéticas muy marcadas para pedir música (ej. "cilgón", "ril, esgo, vi-viking").
+
+## 2026-12-08 06:00
+- Si la solicitud de música es fonéticamente muy marcada, Vera puede entender la intención sin depender solo del buscador.
+
+## 2026-12-08 11:18
+- El comando "charlamos" es la forma explícita de evitar el uso del buscador web.

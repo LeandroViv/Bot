@@ -36,14 +36,17 @@ if [ -f "$AQUI/renovar_key.sh" ]; then
     bash "$AQUI/renovar_key.sh" || true
 fi
 
-# 0b) CONVERSACION DEL AGENTE: si se le lleno el contexto (limite 1M del
-#     modelo), cada pedido devuelve 400 y Vera "falla en contestar". Se rota
-#     por una nueva en el mismo sandbox. Es idempotente: si hay aire, no hace
-#     nada. OJO: `renovar_key.sh` va ANTES, la rotacion necesita la API.
-if [ -f "$AQUI/tgbot/agente_conv.py" ]; then
-    ( cd "$AQUI/tgbot" && python3 -c "import agente_conv as a; print('  [conv] activa:', a.rotar_si_hace_falta())" ) \
-        >> "$LOG" 2>&1 || true
-fi
+# 0b) ROTACION DE LA CONVERSACION DEL AGENTE: DESACTIVADA (08/12).
+# Leandro: "los automatizados tuyos generan sandboxes, borra automatizacion".
+# Esta llamada hace `POST /app-conversations`, y si el `sandbox_id` no es
+# valido OpenHands CREA UN SANDBOX NUEVO. Como `arrancar.sh` corre cada 5 min
+# por el /ping, era una fabrica de sandboxes (y consume la cuota de 20/dia).
+# Si algun dia se quiere reactivar, tiene que ser A MANO y con el sandbox_id
+# verificado: no automatico.
+# if [ -f "$AQUI/tgbot/agente_conv.py" ]; then
+#     ( cd "$AQUI/tgbot" && python3 -c "import agente_conv as a; print('  [conv] activa:', a.rotar_si_hace_falta())" ) \
+#         >> "$LOG" 2>&1 || true
+# fi
 
 # 1) dependencias que el reciclado se lleva
 python3 -c "import piper" 2>/dev/null || pip install --quiet piper-tts >> "$LOG" 2>&1
