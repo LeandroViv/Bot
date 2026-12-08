@@ -40,10 +40,20 @@ DIR = next((d for d in _DIRS if os.path.isdir(d)), _DIRS[0])
 CIUDADES = {
     "ba": {
         "dir": DIR,
-        "zips": ["colectivos-gtfs.zip"],
-        "urls": ["https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
-                 "transporte-y-obras-publicas/colectivos-gtfs/"
-                 "colectivos-gtfs.zip"],
+        # SUBTE incluido (08/12). Leandro: "descarga gtfs subte y metro".
+        # OJO con la URL: la vieja (`transporte-y-obras-publicas/subte-gtfs/
+        # subte-gtfs-zip.zip`) da **404**. La buena es `sbase/subte-gtfs/...`
+        # (la saque de data.buenosaires.gob.ar/api/3/action/package_show?id=
+        # subte-gtfs). Y el zip trae OTRO zip adentro (`subte_gtfs`): hay que
+        # desanidarlo o el lector no encuentra los .txt.
+        "zips": ["colectivos-gtfs.zip", "subte-gtfs.zip"],
+        "urls": [
+            "https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
+            "transporte-y-obras-publicas/colectivos-gtfs/"
+            "colectivos-gtfs.zip",
+            "https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
+            "sbase/subte-gtfs/subte-gtfs-zip.zip",
+        ],
     },
     "madrid": {
         # OJO: DIR ya es `<proyecto>/gtfs` -> Madrid va en `gtfs/madrid`.
