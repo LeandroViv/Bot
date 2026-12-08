@@ -1,5 +1,21 @@
 # MEMORY — bot de voz "Vera" (proyecto de Leandro)
 
+## RESPALDO AUTOMATICO (08/12): como esta armado y por que
+- **Dos capas**: `respaldo.sh` adentro del sandbox (cada 2 h) y el workflow
+  `.github/workflows/respaldo.yml` en GitHub (cada 6 h, sin OpenHands).
+- **`respaldo.yml` TIENE que estar en `main`**: GitHub solo agenda los `schedule`
+  de la rama DEFAULT. Estuvo solo en `vera-backup` y el cron NUNCA corrio.
+- El workflow **elige el sandbox que tiene el proyecto** (`voz/servidor.py`), no
+  "el primero RUNNING" (hay 5 vivos). Probado: run `48186142869`.
+- `vigilante.sh` tiene `flock` (se apilaba 4-5 copias). Relanza `respaldo.sh`.
+- El log de respaldo va a `respaldo.log` del proyecto (no `/tmp`: se lo lleva el
+  reciclado).
+- **PROYECTO VIVO = `46f8fa06c9da45968718351458471c11`** y ahora tiene TODO:
+  se le sumaron los 336 archivos que solo estaban en el respaldo (politica,
+  convocar, conducta, cuantica, mirofish/, vibecoding, tests...). Las 114
+  versiones que diferian quedaron en `_versiones_respaldo/2026-12-08/`.
+- Detalle completo y trampas: `.openhands/memory/2026-12-08.md`.
+
 ## RESPALDO (04/12): lo que NO hay que volver a romper
 - **El proyecto vivo es `46f8fa06...`** (original completo). `e2f10438...` es la
   reconstruccion del 30/11 y es PEOR, pero tiene los modulos del 03/12
