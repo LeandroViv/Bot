@@ -1614,3 +1614,38 @@
 ## 2026-12-08 00:53
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Investiga las opciones de las startups argentinas antes de adoptar un servicio nuevo.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Mantente informado sobre las publicaciones de la Cámara Argentina Fintech para entender el panorama real.
+
+## 2026-12-08 01:14
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'de'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'de'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'de'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'de'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'de' (117.7Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'de' (117.7Hz)
+
+## 2026-12-08 01:14
+- (Mi voz/palabra) En afirmacion: volumen ~-34.4 dB, ritmo ~0.8 sil/seg, f0 ~108.8 Hz
+
+## 2026-12-08 01:21
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. fintech l) Fintech ha ganado protagonismo en el sistema financiero argentino durante la pandemia.
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. fintech l) La Cámara Argentina Fintech organiza espacios de trabajo colectivo para empresas del sector.
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. fintech l) El sector tecnológico argentino está innovando en fintech, IA, e-learning y blockchain (referencia 2025).
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. fintech l) El crecimiento de la industria fintech en Argentina ha sido vertiginoso en la última década.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. fintech l) Explora aplicaciones fintech locales para simplificar tus pagos diarios.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. fintech l) Asiste a eventos o webinars de la Cámara Argentina Fintech para entender las tendencias.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. fintech l) Mantente informado sobre la evolución de IA y blockchain en servicios cotidianos.
+
+## 2026-12-08 01:28
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'no', 'se', 'esta'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'de', 'qe'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'qe', 'no', 'se'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'de', 'esta'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'qe' (123.8Hz), 'de' (117.7Hz), 'esta' (111.4Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'se' (95.1Hz), 'no' (101.8Hz)
+
+## 2026-12-08 01:28
+- (Mi voz/palabra) Digo mas FUERTE: 'que', 'qué', 'no'
+- (Mi voz/palabra) Digo mas BAJO: 'está', 'no'
+- (Mi voz/palabra) Digo mas RAPIDO: 'no', 'que', 'está'
+- (Mi voz/palabra) Digo mas AGUDO: 'qué' (132.3Hz), 'está' (107.2Hz), 'no' (100.8Hz)
+- (Mi voz/palabra) En pregunta: volumen ~-24.5 dB, ritmo ~1.27 sil/seg, f0 ~100.9 Hz

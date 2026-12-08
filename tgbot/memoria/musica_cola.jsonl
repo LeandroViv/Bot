@@ -1,1 +1,1 @@
-{"t": 1796576072.0134604, "consulta": "thrill is gone de bb king", "titulo": "thrill is gone de bb king", "servicio": "simpmusic", "url": "https://www.youtube.com/watch?v=ZAYrEZ2qmd4", "video_id": "ZAYrEZ2qmd4", "comando": "am start -a android.intent.action.VIEW -d \"simpmusic://watch?v=ZAYrEZ2qmd4\" -p __APP__", "estado": "hecho"}
+{"t": 1796693636.6909385, "consulta": "__pausa__", "titulo": "__pausa__", "servicio": "vlc", "url": "", "video_id": "", "comando": "input keyevent KEYCODE_MEDIA_PAUSE >/dev/null 2>&1; input keyevent 127 >/dev/null 2>&1", "estado": "pendiente"}

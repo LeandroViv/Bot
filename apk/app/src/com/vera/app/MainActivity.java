@@ -59,6 +59,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     private String url;
     private SpeechRecognizer reconocedor;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private int _intentosError = 0;   // reintentos ante 502 sin molestar
 
     @Override
     protected void onCreate(Bundle estado) {
@@ -93,7 +94,34 @@ public class MainActivity extends Activity implements RecognitionListener {
             pedirMicro();
         }
 
-        cargar();
+        // NO RECARGAR SI ANDROID NOS RECREA (08/12): al minimizar, el sistema
+        // puede matar la Activity. Antes, al volver, `onCreate` corria de nuevo
+        // y `cargar()` RECARGABA toda la PWA -> se perdia la charla y parecia
+        // que "hay que reentrar". Con `estado != null` el WebView restaura su
+        // propio estado (historial, scroll, formularios) y NO se recarga.
+        if (estado != null && web.restoreState(estado) != null) {
+            Log.i(TAG, "estado restaurado: no recargo");
+        } else {
+            cargar();
+        }
+    }
+
+    /** Guarda el estado del WebView para que Android lo restaure al volver. */
+    @Override
+    protected void onSaveInstanceState(Bundle salida) {
+        super.onSaveInstanceState(salida);
+        if (web != null) {
+            web.saveState(salida);
+        }
+    }
+
+    /** Al volver del segundo plano: si quedo en blanco, recargar. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null && web.getUrl() == null) {
+            cargar();
+        }
     }
 
     /** Carga con cache-buster: el WebView se queda con el HTML viejo si no. */
@@ -236,11 +264,23 @@ public class MainActivity extends Activity implements RecognitionListener {
         @Override
         public void onPageFinished(WebView v, String u) {
             Log.i(TAG, "cargo: " + u);
+            _intentosError = 0;   // cargo bien: se limpia el contador
         }
 
         @Override
         public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-            if (r != null && r.isForMainFrame()) {
+            if (r == null || !r.isForMainFrame()) return;
+            // NO MOLESTAR AL USUARIO TODAVIA (08/12): cuando el sandbox se
+            // reinicia, la pagina da 502. Antes se abria el dialogo "Revisa la
+            // direccion" -> parecia que habia que reentrar. Ahora se REINTENTA
+            // solo (hasta 6 veces, cada 10 s); el dialogo queda como ultimo
+            // recurso si de verdad no vuelve.
+            final int intento = ++_intentosError;
+            if (intento <= 6) {
+                Log.i(TAG, "error de carga (intento " + intento + "): reintento en 10s");
+                ui.postDelayed(() -> { if (web != null) cargar(); }, 10000);
+            } else {
+                _intentosError = 0;
                 ui.post(() -> pedirUrl("No pude abrir la app. Revisá la dirección:"));
             }
         }
