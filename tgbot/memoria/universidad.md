@@ -2969,3 +2969,14 @@
 - Explora aplicaciones fintech locales para simplificar tus finanzas diarias, aprovechando el crecimiento del sector.
 - Investiga cómo la IA o Blockchain pueden optimizar un área de tu vida (salud, energía, etc.) en Argentina.
 - No te quedes solo con la pandemia; mantente actualizado sobre las nuevas soluciones que las 383 startups están ofreciendo.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-08)
+- Existe un LLM open-source (ia-rioplatense) basado en Llama 3.1 8B que simula un porteño y corre localmente en Apple Silicon.
+- Se han desarrollado sistemas de clonación de voz rioplatense reportados en diciembre de 2023, posicionándose en el estado del arte hispano.
+- Un modelo específico utiliza RAG sobre 319 ejemplos para mejorar la comprensión y generación del dialecto.
+- La generación de voz sintética en español rioplatense es viable para narraciones y podcasts, aunque la adaptación al público argentino requiere validación.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-08)
+- Prueba herramientas de IA locales en tu dispositivo para mayor privacidad y control sobre el dialecto.
+- Investiga ejemplos auténticos del español rioplatense (podcasts, narraciones) para entrenar o validar cualquier sistema de voz.
+- Valida siempre la naturalidad del resultado de la IA con oyentes reales de la región antes de usarlo públicamente.

@@ -205,6 +205,55 @@ def _construir_de_zips(zips, out):
             k = v[0] + "|" + x["stop_id"]
             horarios.setdefault(k, []).append(s)
 
+    # FREQUENCIES (08/12): el SUBTE no trae horarios en stop_times; trae UNA
+    # corrida de ejemplo (todo a las 12:00) y las FRECUENCIAS reales en
+    # frequencies.txt (cada 327 s, 420 s...). Sin esto el subte tenia UN solo
+    # pase falso y "Obelisco -> Retiro" nunca lo ofrecia.
+    # Se expande: para cada trip con frecuencia, se generan los pases entre
+    # start_time y end_time cada headway_secs, y se suman a las paradas de ese
+    # trip (con el desfase de cada parada respecto de la primera).
+    try:
+        with z.open("frequencies.txt") as f:
+            _freq = list(csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")))
+    except (KeyError, OSError):
+        _freq = []
+    if _freq:
+        # trip_id -> [(stop_id, offset_seg)] con el desfase desde la 1ra parada
+        _paradas_de_trip = {}
+        for k, horas in list(horarios.items()):
+            pass
+        with z.open("stop_times.txt") as f:
+            for x in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
+                v = viajes.get(x.get("trip_id"))
+                if not v:
+                    continue
+                _s = _seg(x.get("departure_time") or x.get("arrival_time"))
+                if _s is None:
+                    continue
+                _paradas_de_trip.setdefault(x["trip_id"], []).append(
+                    (x["stop_id"], _s, v[0]))
+        for fr in _freq:
+            _tid = fr.get("trip_id")
+            _ini = _seg(fr.get("start_time"))
+            _fin = _seg(fr.get("end_time"))
+            try:
+                _hw = int(float(fr.get("headway_secs") or 0))
+            except (TypeError, ValueError):
+                _hw = 0
+            if not _tid or _ini is None or _fin is None or _hw <= 0:
+                continue
+            _pl = _paradas_de_trip.get(_tid)
+            if not _pl:
+                continue
+            _base = min(p[1] for p in _pl)   # hora de la 1ra parada del trip
+            _t = _ini
+            while _t <= _fin:
+                for _sid, _s0, _lin in _pl:
+                    _paso = _t + (_s0 - _base)
+                    horarios.setdefault(_lin + "|" + _sid, []).append(_paso)
+                _t += _hw
+
     # Se ordenan y se dejan solo las horas (sin duplicados exactos).
     for k in horarios:
         horarios[k] = sorted(set(horarios[k]))
@@ -269,6 +318,7 @@ def _construir_de_zips(zips, out):
                              float(x["shape_pt_lon"])))
                     except (KeyError, ValueError):
                         continue
+            _st2 = []
             with _z2.open("stop_times.txt") as f:
                 for x in csv.DictReader(io.TextIOWrapper(f,
                                                          encoding="utf-8-sig")):
@@ -278,8 +328,41 @@ def _construir_de_zips(zips, out):
                     _sg = _seg(x.get("departure_time") or x.get("arrival_time"))
                     if _sg is None:
                         continue
+                    _st2.append((x["trip_id"], x["stop_id"], _sg, _lin))
                     horarios.setdefault(_lin + "|" + x["stop_id"],
                                         []).append(_sg)
+            # FREQUENCIES del 2do zip (08/12): el SUBTE de CABA viene aca y
+            # trae UNA corrida de ejemplo en stop_times + las frecuencias
+            # reales en frequencies.txt. Sin expandirlas, el subte tenia UN
+            # solo pase (12:00) y "Obelisto -> Retiro" nunca lo ofrecia.
+            try:
+                with _z2.open("frequencies.txt") as f:
+                    _f2 = list(csv.DictReader(io.TextIOWrapper(
+                        f, encoding="utf-8-sig")))
+            except (KeyError, OSError):
+                _f2 = []
+            if _f2:
+                _por_trip2 = {}
+                for _tid2, _sid2, _sg2, _lin2 in _st2:
+                    _por_trip2.setdefault(_tid2, []).append((_sid2, _sg2, _lin2))
+                for fr in _f2:
+                    _t2 = fr.get("trip_id")
+                    _i2 = _seg(fr.get("start_time"))
+                    _e2 = _seg(fr.get("end_time"))
+                    try:
+                        _hw2 = int(float(fr.get("headway_secs") or 0))
+                    except (TypeError, ValueError):
+                        _hw2 = 0
+                    _pl2 = _por_trip2.get(_t2)
+                    if not _pl2 or _i2 is None or _e2 is None or _hw2 <= 0:
+                        continue
+                    _base2 = min(p[1] for p in _pl2)
+                    _tt = _i2
+                    while _tt <= _e2:
+                        for _sid2, _sg2, _lin2 in _pl2:
+                            horarios.setdefault(_lin2 + "|" + _sid2,
+                                                []).append(_tt + (_sg2 - _base2))
+                        _tt += _hw2
             # BUG (30/11): `_r2` (las rutas del 2do zip) NUNCA se sumaba a
             # `rutas`. Se usaba solo para los viajes, asi que el indice de
             # Madrid quedaba con 13 rutas (solo metro) y 238 lineas en los
@@ -469,10 +552,16 @@ def horarios_en_parada(lat, lon, linea=None, radio_m=400, limite=6,
     # con `limite=6` la parada de la linea buscada quedaba afuera (la 45 esta
     # a 289 m, pero habia 6 paradas mas cerca). Ahora se recorren TODAS las
     # del radio; el `limite` se aplica al final, a los resultados.
+    # OJO (08/12): el SUBTE duplica las paradas con sufijo de sentido
+    # (`1099` y `1099E` en las MISMAS coordenadas), pero los horarios solo
+    # estan bajo el sufijado. `_cerca` devuelve primero `1099` -> la linea C
+    # nunca encontraba horarios y "Obelisco -> Retiro" no ofrecia el subte.
+    # Se acepta la parada exacta O la misma con sufijo E/O.
     for dist, sid, nom in _cerca(lat, lon, radio_m, 999, ciudad):
+        _variantes = (sid, sid + "E", sid + "O", sid + "N", sid + "S")
         for k, horas in ind["horarios"].items():
             lin, sid_k = k.split("|", 1)
-            if sid_k != sid:
+            if sid_k not in _variantes:
                 continue
             if linea and lin != linea:
                 continue
@@ -667,12 +756,24 @@ def lineas_directas(origen, destino, radio_m=700, limite=6, ciudad=None):
     if not o_sids or not d_sids:
         return []
     # Una linea sirve si tiene parada en el origen Y en el destino.
+    # OJO (08/12): el SUBTE guarda las paradas con sufijo de sentido
+    # (`1102E`/`1102O`) y `_cerca` devuelve el id PELADO (`1102`). Comparando
+    # literal, NINGUNA linea de subte matcheaba: "Obelisco -> Retiro" solo
+    # ofrecia colectivos. Se compara sin el sufijo final E/O/N/S.
+    def _sin_sufijo(_sid):
+        if len(_sid) > 1 and _sid[-1] in "EONSeons" and _sid[-2].isdigit():
+            return _sid[:-1]
+        return _sid
+
+    _o_base = {_sin_sufijo(x) for x in o_sids}
+    _d_base = {_sin_sufijo(x) for x in d_sids}
     por_linea = {}
     for k in ind["horarios"]:
         lin, sid = k.split("|", 1)
-        if sid in o_sids:
+        _b = _sin_sufijo(sid)
+        if sid in o_sids or _b in _o_base:
             por_linea.setdefault(lin, set()).add("o")
-        if sid in d_sids:
+        if sid in d_sids or _b in _d_base:
             por_linea.setdefault(lin, set()).add("d")
     out = []
     _rutas = ind.get("rutas") or {}

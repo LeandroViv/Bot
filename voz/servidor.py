@@ -5824,6 +5824,15 @@ class Handler(BaseHTTPRequestHandler):
                     # ciudad. Si no, el recuadro no existe y el destino se
                     # resuelve en CUALQUIER lado ("Museo del Prado" caia en
                     # Prado, Punta Chica, Victoria - un barrio de Tigre).
+                    # GPS PRIMERO (08/12): la PWA reporta la ubicacion en
+                    # /ubicacion y la VOZ ya la usa (`_ubicacion_reciente`),
+                    # pero este endpoint la IGNORABA: sin `desde` ni `ciudad`
+                    # quedaba sin origen -> "no pude resolver el destino".
+                    # Ese era el bug de "Obelisco -> Retiro no muestra subte".
+                    if not _o:
+                        _urb = _ubicacion_reciente()
+                        if _urb:
+                            _o = _urb
                     if not _o and _ciudad_q:
                         _CENTROS = {
                             "madrid": {"lat": 40.4168, "lon": -3.7038,
@@ -5845,8 +5854,23 @@ class Handler(BaseHTTPRequestHandler):
                             except Exception as _eg2:  # noqa: BLE001
                                 print("  [navegar geo] %r" % (_eg2,))
                             if not _d:
+                                # PISTA DE CIUDAD (08/12): sin esto
+                                # `geocodificar("retiro")` devuelve RETIRO DE
+                                # MADRID y el viaje Buenos Aires -> Madrid se
+                                # cancela ("entre ciudades distintas"). Se usa
+                                # la ciudad del ORIGEN (o del destino) como
+                                # pista; `ciudad_del_texto` solo mira el texto
+                                # ("retiro" no dice ciudad).
+                                _pista = ""
+                                try:
+                                    if _o:
+                                        _pista = _mpn.ciudad_de(
+                                            _o.get("lat"), _o.get("lon")) or ""
+                                except Exception:  # noqa: BLE001
+                                    _pista = ""
                                 _d = _mpn.geocodificar(
-                                    _hs, _mpn.ciudad_del_texto(_hs)) or None
+                                    _hs, _pista or _mpn.ciudad_del_texto(_hs)
+                                ) or None
                         if _d and not _d.get("nombre"):
                             _d["nombre"] = _hs
                     if not _d:
