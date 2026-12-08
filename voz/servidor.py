@@ -459,6 +459,9 @@ _YT_PEND = {"id": None, "titulo": None, "directo": None, "ts": 0.0}
 # (el iframe se pausa al minimizar). El sandbox NO puede resolverla: la de
 # googlevideo queda firmada para la IP que la pidio. La resuelve el CELU.
 _DIR_PEDIDO = {"video_id": None, "ts": 0.0}
+# PAUSA/SILENCIO pendiente: lo escribe el pedido de voz y lo levanta
+# la PWA en su vigia (asi no hace falta Termux ni APK nueva).
+_CONTROL_PEND = {"accion": "", "ts": 0.0}
 
 _PWA_VIDA = {"ts": 0.0}
 _PWA_FRESCO = 15.0
@@ -6960,6 +6963,24 @@ class Handler(BaseHTTPRequestHandler):
                                              ensure_ascii=False))
             except Exception as _ea:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ea)[:200]}))
+        elif ruta == "/control":
+            # La PWA pregunta si hay una orden de pausa/silencio pendiente.
+            #   GET /control            -> {"accion": "pausa"|"silencio"|""}
+            #   GET /control?hecho=1    -> la PWA ya la ejecuto, se limpia
+            try:
+                from urllib.parse import urlparse as _uc, parse_qs as _qc
+                _qcc = _qc(_uc(self.path).query)
+                if (_qcc.get("hecho") or [""])[0]:
+                    _CONTROL_PEND.update({"accion": "", "ts": 0.0})
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                import time as _tcc
+                _fresco = (_tcc.time() - float(_CONTROL_PEND.get("ts") or 0)) < 15
+                self._enviar(200, json.dumps({
+                    "accion": _CONTROL_PEND.get("accion") if _fresco else ""
+                }))
+            except Exception as _ec:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ec)[:150]}))
         elif ruta == "/directa_pedido":
             #   POST?no: GET /directa_pedido            -> que hay que resolver
             #            GET /directa_pedido?v=<id>      -> pido que lo resuelvan
@@ -7398,12 +7419,16 @@ class Handler(BaseHTTPRequestHandler):
                 # no puede lanzar intents a otras apps.
                 _fin = {"fin": True, "respuesta": respuesta}
                 try:
-                    # CONTROL (pausa/silencio) desde la app: el server no puede
-                    # tocar otra app, pero la APK SI manda las teclas de media.
+                    # CONTROL (pausa/silencio): se deja PENDIENTE en el server
+                    # y la PWA lo levanta en su vigia (cada 3 s). Asi funciona
+                    # SIN tocar la APK: el server solo avisa, la pagina ejecuta.
                     try:
                         _ctrl = getattr(_EXTRA, "control_pedido", "")
-                        if _origen_app(datos) and _ctrl:
-                            _fin["control"] = _ctrl
+                        if _ctrl:
+                            import time as _tc
+                            _CONTROL_PEND.update({"accion": _ctrl, "ts": _tc.time()})
+                            if _origen_app(datos):
+                                _fin["control"] = _ctrl
                     except Exception:  # noqa: BLE001
                         pass
                     if _origen_app(datos) and _EXTRA.tema_pedido:

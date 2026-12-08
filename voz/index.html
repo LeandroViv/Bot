@@ -2489,6 +2489,27 @@ function ytParar(){
   try{ if(ytPlayer&&ytPlayer.pauseVideo) ytPlayer.pauseVideo(); }catch(e){}
 }
 
+// CONTROL (pausa/silencio) DESDE EL SERVER (08/12): la PWA pregunta cada 2 s
+// si hay una orden y la ejecuta ELLA MISMA. Asi funciona sin Termux y sin
+// instalar otra APK. El server solo deja la orden pendiente.
+setInterval(()=>{
+  fetch("/control").then(r=>r.json()).then(d=>{
+    const a = d && d.accion;
+    if(!a) return;
+    try{
+      if(a === "silencio" || a === "pausa"){
+        ytParar();                    // corta <audio> y el iframe
+        try{ if(auTema) auTema.pause(); }catch(e){}
+        log("control(" + a + "): musica detenida");
+      }else if(a === "reanudar"){
+        reanudarTema();
+        log("control(reanudar): musica reanudada");
+      }
+    }catch(e){ log("control fallo: " + e.message); }
+    fetch("/control?hecho=1").catch(()=>{});
+  }).catch(()=>{});
+}, 2000);
+
 // VIGIA: cada 3 s mira si la voz dejo un tema pendiente.
 setInterval(()=>{
   fetch("/yt?estado=1").then(r=>r.json()).then(d=>{

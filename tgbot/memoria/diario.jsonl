@@ -1007,3 +1007,6 @@
 {"t": 1796694905.5231524, "canal": "voz", "usuario": "silencio", "vera": "Listo, silencio."}
 {"t": 1796694905.9169223, "canal": "voz", "usuario": "pausa", "vera": "Listo, en pausa. Decime \"segui\" y sigo."}
 {"t": 1796694906.3489, "canal": "voz", "usuario": "segui", "vera": "Te mando el play, pero no me confirmo. Si no suena, tocale play."}
+{"t": 1796696996.1321614, "canal": "voz", "usuario": "poneme de free is gone de bb king", "vera": "Dale, ahi va."}
+{"t": 1796697063.7558804, "canal": "voz", "usuario": "¡Pausa!", "vera": "Dale, pauso."}
+{"t": 1796697289.1168365, "canal": "voz", "usuario": "silencio", "vera": "Listo, silencio."}
