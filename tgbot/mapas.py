@@ -1911,6 +1911,10 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
                       "ruta": _w2 or [], "min": _m2})
         viajes.append({"pasos": pasos, "linea": l1 + "+" + l2,
                        "sube": _sube, "baja": _baja,
+                       # TIPOS (08/12): sin esto la prioridad subte+subte de
+                       # `pasos_viaje` no podia ver que era una combinacion
+                       # de subte y la mandaba al final.
+                       "tipo1": t.get("tipo1"), "tipo2": t.get("tipo2"),
                        "espera_min": t.get("espera2_min"),
                        "min_total": t.get("min_total") or 0,
                        "km": 0, "transbordo": _comb["nombre"]})
@@ -2074,6 +2078,19 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
     # la N27 tarda 640 min porque hay que esperar hasta las 23:10: es REAL, no
     # un error de trazado. Leandro: *"si anda quiero que aparezca en los dos
     # lados"*.
+    # SUBTE+SUBTE PRIMERO (08/12): Leandro pidio combinar B con C. El viaje
+    # existe (Carlos Pellegrini -> Diagonal Norte, se combina en el anden) pero
+    # perdia contra 140+C por 1 minuto. Se prioriza por TIPO antes que por
+    # minutos: el subte no tiene trafico.
+    def _tipo_orden(v):
+        _t = str(v.get("tipo1") or "") + "|" + str(v.get("tipo2") or "")
+        _sub = _t.count("subway")
+        if _sub >= 2:
+            return 0
+        if _sub == 1:
+            return 1
+        return 2
+    viajes.sort(key=lambda x: (_tipo_orden(x), x.get("min_total") or 9999))
     _mejor_min = viajes[0].get("min_total") or 0
     if _mejor_min:
         viajes = [v for v in viajes

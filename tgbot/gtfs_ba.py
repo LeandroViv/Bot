@@ -25,6 +25,11 @@ LIMITE: el GTFS trae horarios PROGRAMADOS (no retrasos en vivo). Para tiempo
 real esta `/colectivos/arribos` de la API de CABA (pide client_id gratis).
 """
 import json
+# Distancia maxima CAMINANDO entre estaciones de dos lineas para considerarlas
+# combinables. B->C: Carlos Pellegrini -> Diagonal Norte = 231 m. Antes solo se
+# aceptaba el MISMO nombre de estacion, asi que B y C nunca combinaban
+# (Leandro: "combinar B con C, esa era la que decia").
+TRANSB_CAMINA_M = 600
 import os
 import re
 import zipfile
@@ -897,7 +902,12 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
             if l1 == l2:
                 continue
             p2 = _par(l2)
-            # Estaciones compartidas por NOMBRE (asi se llama el transbordo).
+            # TRANSBORDO: mismo nombre O estaciones CERCANAS.
+            # OJO (08/12): antes solo se aceptaba el MISMO nombre. La B y la C
+            # no comparten ninguna estacion, pero Carlos Pellegrini (B) y
+            # Diagonal Norte (C) estan a 231 m caminando. Leandro:
+            # "combinar B con C, esa era la que decia". Ahora tambien vale
+            # caminar hasta TRANSB_CAMINA_M entre estaciones.
             nombres2 = {}
             for _sid2, _nom2 in p2.items():
                 nombres2.setdefault(_norm_est(_nom2), _sid2)
@@ -905,7 +915,27 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
                       for sid1, nom1 in p1.items()
                       if _norm_est(nom1) in nombres2]
             if not _inter:
-                continue
+                # Cercania: cualquier par de estaciones (una de cada linea)
+                # a menos de TRANSB_CAMINA_M. Se toma la mas cercana.
+                _cercanas = []
+                for sid1 in p1:
+                    _q1 = ind["paradas"].get(sid1)
+                    if not _q1:
+                        continue
+                    for sid2 in p2:
+                        _q2 = ind["paradas"].get(sid2)
+                        if not _q2:
+                            continue
+                        _dm = _dist((_q1[0], _q1[1]), (_q2[0], _q2[1]))
+                        if _dm <= TRANSB_CAMINA_M:
+                            _cercanas.append((_dm, sid1, sid2))
+                if not _cercanas:
+                    continue
+                _cercanas.sort()
+                _inter = [(c[1], c[2]) for c in _cercanas[:2]]
+                _transb_caminando = _cercanas[0][0]
+            else:
+                _transb_caminando = 0
             # La estacion de transbordo mas cercana al destino (menos tramo).
             _mejor = None
             for sid1, sid2 in _inter:
@@ -919,7 +949,16 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
                 continue
             _dd, sid1, sid2, _pp = _mejor
             # Horario del 2do tramo en la estacion de transbordo.
-            _hs2 = ind["horarios"].get(l2 + "|" + sid2) or []
+            # OJO (08/12): se buscaba EXACTO `l2|sid2`. El subte guarda sus
+            # paradas con sufijo (`...E`/`...O`) y el id que devuelve `_cerca`
+            # puede ser el pelado -> no encontraba horario y el viaje se
+            # descartaba o quedaba sin espera. Se prueban las variantes.
+            _hs2 = []
+            for _cut in (sid2, sid2 + "E", sid2 + "O", sid2 + "N",
+                         sid2 + "S", _sin_sufijo(sid2)):
+                _hs2 = ind["horarios"].get(l2 + "|" + _cut) or []
+                if _hs2:
+                    break
             _espera2 = None
             for h in _hs2:
                 if h >= seg_ahora:
@@ -928,8 +967,9 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
             if _espera2 is not None and _espera2 > max_espera_s:
                 continue
             # Minutos: se estiman con la distancia (18 km/h) + caminata.
-            _m1 = int(round(_dist((ind["paradas"][s1][0], ind["paradas"][s1][1]),
-                                  (_pp[0], _pp[1])) / 1000.0 / 18.0 * 60))
+            _q1 = ind["paradas"].get(s1) or _pp
+            _m1 = int(round(_dist((_q1[0], _q1[1]), (_pp[0], _pp[1]))
+                            / 1000.0 / 18.0 * 60))
             _m2 = int(round(_dd / 1000.0 / 18.0 * 60))
             _tot = _m1 + _m2 + ((_espera2 or 0) // 60) + 5  # 5 min de enlace
             out.append({
@@ -940,7 +980,24 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
                 "espera2_min": (None if _espera2 is None else _espera2 // 60),
                 "min_total": _tot,
             })
-    out.sort(key=lambda x: x["min_total"])
+    # ORDEN: primero las combinaciones de SUBTE/METRO, despues el resto.
+    # POR QUE (08/12): Leandro pidio explicitamente combinar B con C. Esa
+    # combinacion EXISTE (Carlos Pellegrini -> Diagonal Norte, 231 m por el
+    # pasillo de la estacion, 26 min), pero quedaba fuera del top-10 porque hay
+    # cientos de pares de colectivos que tardan 20-21 min. El subte no compite
+    # por minutos: se prefiere porque no tiene trafico y combina en el anden.
+    def _subte(x):
+        # 0 = SUBTE + SUBTE (lo mejor: se combina en el anden, sin trafico)
+        # 1 = un tramo en subte
+        # 2 = solo colectivos
+        _t1 = "subway" in (x.get("tipo1") or "")
+        _t2 = "subway" in (x.get("tipo2") or "")
+        if _t1 and _t2:
+            return 0
+        if _t1 or _t2:
+            return 1
+        return 2
+    out.sort(key=lambda x: (_subte(x), x["min_total"]))
     out = out[:limite]
     _cache_guardar(_ck, out)
     return out
