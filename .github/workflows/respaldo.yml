@@ -1,0 +1,142 @@
+name: Respaldo Vera (desde GitHub, sin OpenHands)
+
+# POR QUE EXISTE
+# El respaldo normal (respaldo.sh) corre ADENTRO del sandbox: si el sandbox se
+# pierde, el proceso muere con el y no queda nadie que guarde nada. Este
+# workflow corre en la infraestructura de GITHUB: no necesita que OpenHands ni
+# el sandbox esten vivos. Es la red de seguridad del respaldo.
+#
+# OJO: GitHub SOLO agenda los `schedule` de la rama DEFAULT (`main`). Si este
+# archivo vive solo en `vera-backup`, el cron NO corre nunca. Por eso esta en
+# `main`, y el respaldo se empuja igual a `vera-backup`.
+#
+# QUE HACE
+#   1. Pregunta a la API de OpenHands cuales son los sandboxes RUNNING.
+#   2. Elige el que TIENE EL PROYECTO (voz/servidor.py), no "el primero":
+#      hay varios sandboxes vivos y respaldar el equivocado guardaria basura.
+#   3. Corre guardar_github.sh ADENTRO de ese sandbox (por el agent-server).
+#   4. Si no hay sandbox o ninguno tiene el proyecto, NO inventa un respaldo
+#      vacio: avisa y deja el repo como estaba. El repo NUNCA se toca a la baja.
+#
+# NO GASTA CUOTA: no crea sandboxes. Solo consulta la API y ejecuta bash.
+#
+# CONFIGURACION (una vez, en el repo):
+#   Settings > Secrets and variables > Actions
+#     OPENHANDS_API_KEY -> API key de OpenHands (secret)
+#     GH_TOKEN          -> PAT con permiso de escritura (secret, opcional)
+#     VERA_SANDBOX_ID   -> id del sandbox de Vera (variable, opcional)
+#   Sin GH_TOKEN se usa el GITHUB_TOKEN del propio workflow (`contents: write`),
+#   que alcanza para pushear a este mismo repo.
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'   # cada 6 horas
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: respaldo-vera
+  cancel-in-progress: false
+
+jobs:
+  respaldar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Elegir el sandbox que tiene el proyecto
+        id: sb
+        env:
+          KEY: ${{ secrets.OPENHANDS_API_KEY }}
+          PREFERIDO: ${{ vars.VERA_SANDBOX_ID }}
+        run: |
+          set -eu
+          curl -s -m 30 -H "Authorization: Bearer $KEY" \
+            "https://app.all-hands.dev/api/v1/sandboxes/search?limit=100" -o /tmp/sb.json
+          python3 - <<'PY' > /tmp/candidatos.txt
+          import json, os
+          items = json.load(open("/tmp/sb.json")).get("items", [])
+          vivos = [s for s in items if s.get("status") == "RUNNING"]
+          pref = (os.environ.get("PREFERIDO") or "").strip()
+          # El preferido (si esta vivo) va primero; despues el resto.
+          vivos.sort(key=lambda s: 0 if s.get("id") == pref else 1)
+          for s in vivos:
+              urls = {u.get("name"): u.get("url") for u in (s.get("exposed_urls") or [])}
+              print("|".join([s["id"], urls.get("AGENT_SERVER") or "",
+                              s.get("session_api_key") or ""]))
+          PY
+          if [ ! -s /tmp/candidatos.txt ]; then
+            echo "::warning::No hay sandbox RUNNING: no se respalda (el repo queda intacto)."
+            echo "hay=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "hay=true" >> "$GITHUB_OUTPUT"
+          echo "candidatos=$(wc -l < /tmp/candidatos.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Correr el respaldo adentro del sandbox correcto
+        if: steps.sb.outputs.hay == 'true'
+        env:
+          GHT: ${{ secrets.GH_TOKEN }}
+          GHTOK: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          ENCONTRADO=""
+          while IFS='|' read -r SID AGENT SKEY; do
+            [ -n "$SID" ] || continue
+            if [ -z "$AGENT" ] || [ -z "$SKEY" ]; then
+              echo "::notice::$SID no tiene agent-server o session key, salteo"
+              continue
+            fi
+            # PRUEBA: este sandbox tiene el proyecto? (voz/servidor.py)
+            PROBE="P=\$(dirname \$(readlink -f /workspace/voz 2>/dev/null) 2>/dev/null); \
+                   [ -f \"\$P/voz/servidor.py\" ] && echo \"PROYECTO:\$P\" || echo SIN_PROYECTO"
+            RES=$(curl -s -m 120 -X POST "$AGENT/api/bash/execute_bash_command" \
+              -H "X-Session-API-Key: $SKEY" -H "Content-Type: application/json" \
+              --data-binary "$(python3 -c 'import json,os;print(json.dumps({"command":os.environ["PROBE"],"timeout":60}))')" \
+              | python3 -c 'import json,sys; print((json.load(sys.stdin).get("stdout") or "").strip())' || true)
+            echo "  $SID -> $RES"
+            if echo "$RES" | grep -q '^PROYECTO:'; then
+              ENCONTRADO="$SID|$AGENT|$SKEY"
+              break
+            fi
+          done < /tmp/candidatos.txt
+
+          if [ -z "$ENCONTRADO" ]; then
+            echo "::warning::Ningun sandbox RUNNING tiene el proyecto: no se respalda (repo intacto)."
+            exit 0
+          fi
+          SID="${ENCONTRADO%%|*}"; RESTO="${ENCONTRADO#*|}"
+          AGENT="${RESTO%%|*}"; SKEY="${RESTO#*|}"
+          echo "sandbox elegido: $SID"
+
+          # El token de escritura viaja por ENTORNO al comando (no por URL).
+          # Si GH_TOKEN esta vacio, guardar_github.sh usa GITHUB_TOKEN.
+          CMD="export GH_TOKEN='${GHT}'; export GITHUB_TOKEN='${GHTOK}'; \
+               P=\$(dirname \$(readlink -f /workspace/voz 2>/dev/null) 2>/dev/null); \
+               [ -f \"\$P/voz/servidor.py\" ] || P=\$(ls -d /workspace/project/*/ | head -1); \
+               bash \"\$P/guardar_github.sh\" 2>&1 | tail -25"
+          curl -s -m 600 -X POST "$AGENT/api/bash/execute_bash_command" \
+            -H "X-Session-API-Key: $SKEY" \
+            -H "Content-Type: application/json" \
+            --data-binary "$(python3 -c 'import json,os;print(json.dumps({"command":os.environ["CMD"],"timeout":560}))')" \
+            -o /tmp/out.json -w 'bash -> %{http_code}\n'
+          python3 - <<'PY'
+          import json
+          d = json.load(open("/tmp/out.json"))
+          print(d.get("stdout") or "")
+          err = d.get("stderr") or ""
+          if err:
+              print("STDERR:", err[:800])
+          PY
+          if grep -q 'LISTO:' /tmp/out.json; then
+            echo "::notice::Respaldo OK"
+          else
+            echo "::warning::Revisar la salida: no aparecio LISTO"
+          fi
+
+      - name: Aviso si no habia sandbox
+        if: steps.sb.outputs.hay != 'true'
+        run: |
+          echo "No se respaldo: no hay sandbox vivo."
+          echo "El repo NO se toco (nunca se borra a la baja)."
