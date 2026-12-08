@@ -107,7 +107,9 @@ public class MainActivity extends Activity implements RecognitionListener {
         // y `cargar()` RECARGABA toda la PWA -> se perdia la charla y parecia
         // que "hay que reentrar". Con `estado != null` el WebView restaura su
         // propio estado (historial, scroll, formularios) y NO se recarga.
-        if (estado != null && web.restoreState(estado) != null) {
+        // EXCEPCION: si nos abrieron con un LINK, el link MANDA. Restaurar el
+        // estado dejaria la PWA donde estaba y la llamada no arrancaria.
+        if (delLink == null && estado != null && web.restoreState(estado) != null) {
             Log.i(TAG, "estado restaurado: no recargo");
         } else {
             cargar();

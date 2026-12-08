@@ -1030,3 +1030,5 @@
 {"t": 1796771519.6455708, "canal": "voz", "usuario": "a ver decime cómo ir desde congreso a retiro mostrame en el mapa el transporte", "vera": "La primera búsqueda tomó un Congreso de Núñez; la corregí por el Congreso de la Nación.\n\nDel Congreso a Retiro son 4.4 km y unos 8 minutos en auto o taxi; a pie son unos 59 minutos. Te abrí el mapa con esa ruta."}
 {"t": 1796773492.112791, "canal": "voz", "usuario": "a ver Me escuchas ahí", "vera": "Sí, te escucho bien. Decime qué necesitás y lo hago."}
 {"t": 1796773549.7632923, "canal": "voz", "usuario": "No.", "vera": "¿Qué te pasa con el coche? contame bien."}
+{"t": 1796773880.7934175, "canal": "voz", "usuario": "papá por favor", "vera": "\"Papá por favor\" me llegó solo, sin pedido. Decime qué necesitás y te lo resuelvo."}
+{"t": 1796773902.3306344, "canal": "voz", "usuario": "el mapa por favor", "vera": "Te abrí el mapa del Congreso a Retiro: 4.4 km y unos 8 minutos en auto o taxi. A pie son unos 59 minutos."}
