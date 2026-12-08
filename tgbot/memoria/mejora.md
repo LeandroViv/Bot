@@ -2100,3 +2100,35 @@
 ## 2026-12-08 23:37
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Investiga cómo la IA o Blockchain pueden mejorar un sector que te interesa (salud, energía, etc.).
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Mantente atento a las novedades del ecosistema argentino para aprovechar las innovaciones.
+
+## 2026-12-08 23:53
+- (Mi voz/palabra) En afirmacion: volumen ~-32.0 dB, ritmo ~3.45 sil/seg, f0 ~296.3 Hz
+
+## 2026-12-08 23:53
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'ko', 'ca', 'rio'
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'rio', 'ca'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'rio', 'ca', 'ko'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'ko', 'ca'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'rio' (338.6Hz), 'ko' (226.7Hz), 'ca' (196.3Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'ca' (196.3Hz), 'ko' (226.7Hz)
+
+## 2026-12-08 23:53
+- (Mi voz/palabra) Digo mas FUERTE: 'koca'
+- (Mi voz/palabra) Digo mas BAJO: 'koca'
+- (Mi voz/palabra) Digo mas RAPIDO: 'koca'
+- (Mi voz/palabra) Digo mas AGUDO: 'koca' (207.6Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-32.0 dB, ritmo ~5.65 sil/seg, f0 ~296.3 Hz
+
+## 2026-12-08 23:54
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'co', 'el'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'rio', 'co', 'a'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'ko', 'di'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'ce' (345.4Hz), 'rio' (322.7Hz), 'usu' (281.9Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'di' (178.3Hz), 'co' (183.4Hz)
+
+## 2026-12-08 23:54
+- (Mi voz/palabra) Digo mas FUERTE: 'el', 'usuario', 'dice'
+- (Mi voz/palabra) Digo mas BAJO: 'dice', 'koca'
+- (Mi voz/palabra) Digo mas RAPIDO: 'koca', 'el', 'usuario'
+- (Mi voz/palabra) Digo mas AGUDO: 'dice' (342.9Hz), 'usuario' (338.6Hz), 'el' (272.8Hz)
+- (Mi voz/palabra) En afirmacion: volumen ~-32.0 dB, ritmo ~4.41 sil/seg, f0 ~296.3 Hz
