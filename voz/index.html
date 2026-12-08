@@ -945,26 +945,28 @@ let _fallosRed=0, _paseAServidor=false;
 function oidoNativoDisponible(){
   return !!(window.VeraOido && VeraOido.escuchar);
 }
-function oidoServidorElegido(){
-  // DEFAULT = NAVEGADOR (Web Speech), por pedido de Leandro. Es instantaneo
-  // (se ve el texto mientras hablas) pero necesita hablar fuerte y depende de
-  // los servidores de Google (si la red falla, tira "network").
-  // El del SERVIDOR (Whisper) queda disponible con el boton y es el que hay que
-  // usar si el del navegador falla: va por nuestra conexion y transcribe al 10%
-  // de volumen.
-  try{
-    return localStorage.getItem("oido_motor") === "servidor";
-  }catch(e){ return false; }
+// MOTOR ELEGIDO. Tres motores DISTINTOS, no confundirlos:
+//   "nativo"   -> SpeechRecognizer de Android, dentro de la APK (VeraOido).
+//                 Es el de la APK: no pasa el audio por ninguna red.
+//   "servidor" -> Whisper en el servidor de Vera (MediaRecorder + /oido).
+//                 Es OTRA cosa: manda el audio por internet.
+//   "navegador"-> Web Speech de Chrome (solo sirve fuera de la APK).
+// La clave lleva _v2 a proposito: la version anterior guardaba "servidor"
+// automaticamente, y eso dejaba el celu pegado al oido del servidor para
+// siempre aunque reinstalaras. Con clave nueva, arranca en el motor correcto.
+const _CLAVE_MOTOR = "oido_motor_v2";
+function motorOido(){
+  try{ return localStorage.getItem(_CLAVE_MOTOR) || ""; }catch(e){ return ""; }
 }
-// OIDO NATIVO elegido a mano (boton). En la APK no hay `webkitSpeechRecognition`
-// asi que el nativo es el DEFAULT: es el unico que no depende del VAD de Google
-// del navegador (el que obliga a gritar) y no pasa el audio por nuestra red.
+function fijarOidoMotor(m){
+  try{ localStorage.setItem(_CLAVE_MOTOR, m); }catch(e){}
+}
+function oidoServidorElegido(){ return motorOido() === "servidor"; }
+// En la APK el DEFAULT es el NATIVO. Fuera de la APK nunca hay nativo.
 function oidoNativoElegido(){
-  try{
-    if(!oidoNativoDisponible()) return false;
-    return localStorage.getItem("oido_motor") !== "servidor"
-        && localStorage.getItem("oido_motor") !== "navegador";
-  }catch(e){ return false; }
+  if(!oidoNativoDisponible()) return false;
+  const m = motorOido();
+  return m !== "servidor" && m !== "navegador";
 }
 
 // --- PUENTE DEL OIDO NATIVO (lo llama la APK) ---
@@ -999,19 +1001,18 @@ function _oidoNativoOn(){
     VeraOido.escuchar();
     activoRec=true;
     pill($('pOido'), $('pOidoT'), "oído nativo", "ok");
-    // VIGILANTE: si la APK no tiene permiso de micro, `escuchar()` no llama a
-    // NINGUN callback y el oido quedaria sordo para siempre. Si en 6 s no llego
-    // nada, se cae al oido del SERVIDOR (Whisper), que si funciona.
+    // VIGILANTE: si la APK no contesta (p. ej. falta el permiso de microfono),
+    // `escuchar()` no llama a ningun callback. NO se cambia de motor: se
+    // REINTENTA el nativo, que es el oido de la APK. Cambiar solo al de
+    // Whisper seria cambiar de oido sin que el usuario lo pida.
     clearTimeout(window._natVigia);
     window._natVigia=setTimeout(()=>{
-      if(activoRec && !mudo && activo){
-        log("oido nativo: no contesto en 6 s -> paso al SENSIBLE");
-        _nativoArmando=false;
-        try{ _oidoNativoOff(); }catch(e){}
-        fijarOidoMotor("servidor");
-        try{ $('oidoSens').textContent="oído: sensible"; }catch(e){}
-        pintar("escuchando","oído sensible (el nativo no respondió)");
-        try{ arrancarMicro(); }catch(e){}
+      if(activoRec && !mudo && activo && oidoNativoElegido()){
+        log("oido nativo: no contesto en 6 s -> lo reintento");
+        activoRec=false; _nativoArmando=false;
+        try{ VeraOido.parar && VeraOido.parar(); }catch(e){}
+        pintar("escuchando","oído de la APK: reintentando…","warn");
+        _oidoNativoOn();
       }
     }, 6000);
     return true;
@@ -1021,9 +1022,6 @@ function _oidoNativoOff(){
   clearTimeout(window._natVigia);
   try{ if(oidoNativoDisponible() && VeraOido.parar) VeraOido.parar(); }catch(e){}
   activoRec=false; _nativoArmando=false;
-}
-function fijarOidoMotor(m){
-  try{ localStorage.setItem("oido_motor", m); }catch(e){}
 }
 
 async function arrancarMicro(){
@@ -1419,11 +1417,13 @@ function armarRec(){
       // lo hacia: solo se avisaba. En la llamada real salieron ~80 "oido error:
       // network" seguidos y Vera quedo SORDA -> no tomo el pedido ("me pedido
       // actual sin captarlo"). Ahora a los 5 fallos cambia solo y sigue.
-      if(_fallosRed>=5 && !oidoServidorElegido()){
+      // OJO: esto es SOLO para el oido del NAVEGADOR (Chrome). Dentro de la APK
+      // nunca se llega aca porque no existe `webkitSpeechRecognition`.
+      if(_fallosRed>=5 && !oidoServidorElegido() && !oidoNativoElegido()){
         _fallosRed=0;
         fijarOidoMotor("servidor");
-        try{ $('oidoSens').textContent = "oído: sensible"; }catch(_){}
-        log("oido: el navegador no tiene red -> paso al SENSIBLE automaticamente");
+        try{ $('oidoSens').textContent = "oído: servidor"; }catch(_){}
+        log("oido: el navegador no tiene red -> paso al SERVIDOR automaticamente");
         pintar("escuchando","oído sensible (el del navegador no tenía red)");
         try{ pararOido(); }catch(_){}
         setTimeout(()=>{ try{ if(activo && !mudo) arrancarMicro(); }catch(_){} }, 400);
@@ -2268,26 +2268,32 @@ $('mic').onclick=()=>{
 // El nativo es el que NO depende del VAD de Google del navegador: es el que
 // evita "tener que gritar" sin pasar el audio por nuestra red.
 $('oidoSens').onclick=()=>{
-  const habiaNativo=oidoNativoElegido();
-  const eraServidor=oidoServidorElegido();
-  let nuevo, cartel;
-  if(habiaNativo){ nuevo="servidor"; cartel="oído sensible: hablá normal"; }
-  else if(eraServidor){ nuevo = oidoNativoDisponible() ? "nativo" : "navegador";
-                        cartel = oidoNativoDisponible() ? "oído nativo (no hace falta gritar)"
-                                                        : "oído del navegador: hablá fuerte"; }
-  else { nuevo="servidor"; cartel="oído sensible: hablá normal"; }
+  // Rota entre los motores que EXISTEN en este dispositivo. En la APK son dos:
+  // el de la APK (Android, no usa internet) y el del servidor (Whisper).
+  const enApk = oidoNativoDisponible();
+  let nuevo;
+  if(oidoNativoElegido()){ nuevo="servidor"; }
+  else if(oidoServidorElegido()){ nuevo = enApk ? "nativo" : "navegador"; }
+  else { nuevo = enApk ? "nativo" : "servidor"; }
   fijarOidoMotor(nuevo);
   try{ _oidoNativoOff(); }catch(e){}
   try{ pararOido(); }catch(e){}
   setTimeout(()=>{ try{ if(activo && !mudo) arrancarMicro(); }catch(e){} }, 400);
   log("oido: "+nuevo);
-  pintar("escuchando", cartel);
+  pintar("escuchando", _cartelOido());
+  try{ $('oidoSens').textContent=_textoBotonOido(); }catch(e){}
 };
+function _cartelOido(){
+  if(oidoNativoElegido()) return "oído de la APK (hablá normal)";
+  if(oidoServidorElegido()) return "oído del servidor: Whisper";
+  return "oído del navegador: hablá fuerte";
+}
 // El boton tiene que decir la VERDAD desde que abre la pagina (no esperar a
 // que lo toques para reflejar el oido que esta en uso).
 function _textoBotonOido(){
-  if(oidoNativoElegido()) return "oído: nativo";
-  return oidoServidorElegido() ? "oído: sensible" : "oído: navegador";
+  if(oidoNativoElegido()) return "oído: APK";
+  if(oidoServidorElegido()) return "oído: servidor";
+  return "oído: navegador";
 }
 $('oidoSens').textContent = _textoBotonOido();
 

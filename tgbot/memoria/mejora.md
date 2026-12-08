@@ -2096,3 +2096,7 @@
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Explorá apps financieras locales para simplificar pagos y ahorros diarios.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Investigá cómo la IA o blockchain pueden resolver un problema específico tuyo (ej. seguimiento de alimentos).
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) No te satures; elegí una tecnología emergente y aprendé a usarla en un ámbito pequeño antes de expandirte.
+
+## 2026-12-08 23:37
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Investiga cómo la IA o Blockchain pueden mejorar un sector que te interesa (salud, energía, etc.).
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Mantente atento a las novedades del ecosistema argentino para aprovechar las innovaciones.
