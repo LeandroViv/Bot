@@ -183,6 +183,19 @@ public class MainActivity extends Activity implements RecognitionListener {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-AR");
         i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        // NO GRITAR (08/12): el SpeechRecognizer corta la escucha apenas deja de
+        // detectar voz "fuerte". Con estos extras se le da MAS tiempo y menos
+        // umbral: hablando normal (o bajito) tambien entra.
+        //   SPEECH_INPUT_MINIMUM_LENGTH_MILLIS  -> no corta por frase corta
+        //   SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS -> aguanta pausas al pensar
+        //   SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS -> idem, antes
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
+        // Audio "de llamada" en vez de "de dictado": no aplica el filtro de
+        // voz cercana que descarta lo que llega suave.
+        i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE,
+                android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION);
 
         reconocedor.setRecognitionListener(this);
         try {

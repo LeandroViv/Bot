@@ -4,14 +4,28 @@
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG=/tmp/vigilante.log
 # CANDADO: arrancar.sh lo lanza desde varios lados (el latido, el guardian, un
-# reinicio a mano) y cada uno veia "no hay vigilante" -> se apilaban 4-5 copias
-# y todas hacian pip install a la vez. Con flock, la segunda copia sale sola.
-# El fd 9 se cierra al terminar el script, asi que el lock se libera solo.
-exec 9>/tmp/vigilante.lock
-if ! flock -n 9; then
-  echo "=== $(date) ya hay un vigilante corriendo: salgo ===" >> "$LOG"
-  exit 0
+# reinicio a mano, el propio server) y cada uno veia "no hay vigilante" -> se
+# apilaban 4-5 copias y todas hacian pip install a la vez.
+# OJO: NO sirve `flock` con un fd: los HIJOS heredan el descriptor y el candado
+# queda tomado aunque el script termine (quedaba un vigilante "zombi" esperando).
+# `mkdir` es atomico y no se hereda. Si el duenio murio, el candado se limpia.
+CANDADO=/tmp/vigilante.candado
+if ! mkdir "$CANDADO" 2>/dev/null; then
+  # OJO: el nombre de la variable NO puede llevar Ñ (bash no la acepta como
+  # identificador: `DUEÑO=3757: command not found`).
+  DUENIO="$(cat "$CANDADO/pid" 2>/dev/null)"
+  if [ -n "$DUENIO" ] && [ -d "/proc/$DUENIO" ]; then
+    echo "=== $(date) ya hay un vigilante corriendo (pid $DUENIO): salgo ===" >> "$LOG"
+    exit 0
+  fi
+  # candado viejo (el proceso murio sin limpiar): lo tomo yo.
+  rm -rf "$CANDADO"
+  mkdir "$CANDADO" 2>/dev/null || { echo "=== $(date) no pude tomar el candado: salgo ===" >> "$LOG"; exit 0; }
 fi
+# El pid se escribe ANTES de cualquier otra cosa: si el proceso muere entre el
+# mkdir y esto, el candado quedaria sin duenio y se limpia en la proxima vuelta.
+echo $$ > "$CANDADO/pid"
+trap 'rm -rf "$CANDADO"' EXIT
 echo "=== $(date) ===" >> "$LOG"
 
 # 1) dependencias (el reciclado se las lleva)
