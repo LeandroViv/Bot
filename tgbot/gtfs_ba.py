@@ -980,25 +980,30 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
                 "espera2_min": (None if _espera2 is None else _espera2 // 60),
                 "min_total": _tot,
             })
-    # ORDEN: primero las combinaciones de SUBTE/METRO, despues el resto.
-    # POR QUE (08/12): Leandro pidio explicitamente combinar B con C. Esa
-    # combinacion EXISTE (Carlos Pellegrini -> Diagonal Norte, 231 m por el
-    # pasillo de la estacion, 26 min), pero quedaba fuera del top-10 porque hay
-    # cientos de pares de colectivos que tardan 20-21 min. El subte no compite
-    # por minutos: se prefiere porque no tiene trafico y combina en el anden.
-    def _subte(x):
-        # 0 = SUBTE + SUBTE (lo mejor: se combina en el anden, sin trafico)
-        # 1 = un tramo en subte
-        # 2 = solo colectivos
-        _t1 = "subway" in (x.get("tipo1") or "")
-        _t2 = "subway" in (x.get("tipo2") or "")
-        if _t1 and _t2:
-            return 0
-        if _t1 or _t2:
-            return 1
-        return 2
-    out.sort(key=lambda x: (_subte(x), x["min_total"]))
-    out = out[:limite]
+    # ORDEN POR TIEMPO (como siempre), pero SIN PERDER EL SUBTE.
+    # POR QUE (08/12): con solo colectivos en el top, las combinaciones de
+    # subte nunca entraban. Ejemplo real: "Castillo 15 -> Retiro" tiene B+C en
+    # 25 min, pero hay 25 pares de colectivos de 21-22 min -> quedaba afuera.
+    # Se reservan 2 lugares para los mejores viajes CON SUBTE. El orden dentro
+    # de la lista NO cambia: sigue mandando el tiempo.
+    out.sort(key=lambda x: x["min_total"])
+    def _es_subte(x):
+        return ("subway" in (x.get("tipo1") or "")
+                or "subway" in (x.get("tipo2") or ""))
+    def _dos_subtes(x):
+        return ("subway" in (x.get("tipo1") or "")
+                and "subway" in (x.get("tipo2") or ""))
+    _subs = [x for x in out if _es_subte(x)]
+    # Prioridad de la reserva: primero las de SUBTE+SUBTE (se combinan en el
+    # anden), despues las de un solo tramo en subte.
+    _subs.sort(key=lambda x: (0 if _dos_subtes(x) else 1,
+                              x["min_total"]))
+    _cabeza = out[:limite]
+    for _s in _subs[:3]:
+        if _s not in _cabeza:
+            _cabeza.append(_s)
+    _cabeza.sort(key=lambda x: x["min_total"])
+    out = _cabeza
     _cache_guardar(_ck, out)
     return out
 

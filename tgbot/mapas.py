@@ -595,6 +595,37 @@ def tiempos_transporte(origen, destino):
     return out
 
 
+# VELOCIDAD POR MEDIO (08/12). Antes TODO se calculaba a 18 km/h fijos, asi que
+# el colectivo "tardaba" lo mismo con transito fluido o pesado. Medido:
+# Castillo 15 -> Retiro da **13 km/h** (congestionado). Con 18 la comparacion
+# contra el subte era injusta: el subte no sufre transito.
+#   - bondi: la velocidad REAL del ruteador (transito()), entre 8 y 30 km/h.
+#   - subte: 30 km/h (commercial average con paradas; no hay transito).
+#   - tren: 45 km/h.
+VEL_MEDIO_KMH = {"subway": 30.0, "train": 45.0}
+VEL_BONDI_MIN = 8.0
+VEL_BONDI_MAX = 30.0
+
+
+def vel_del_medio(medio, origen=None, destino=None, kmh_transito=None):
+    """km/h a usar para estimar el tramo, segun el MEDIO.
+
+    El subte/metro no sufre transito: usa su velocidad comercial. El bondi usa
+    la velocidad REAL medida (si se paso) acotada a un rango creible.
+    """
+    m = (medio or "").lower()
+    if m in VEL_MEDIO_KMH:
+        return VEL_MEDIO_KMH[m]
+    if kmh_transito is None and origen and destino:
+        try:
+            kmh_transito = (transito(origen, destino) or {}).get("kmh")
+        except Exception:  # noqa: BLE001
+            kmh_transito = None
+    if kmh_transito:
+        return max(VEL_BONDI_MIN, min(VEL_BONDI_MAX, float(kmh_transito)))
+    return 18.0   # sin dato: el valor de siempre
+
+
 def transito(origen, destino):
     """TRANSITO REAL: velocidad tramo por tramo que calcula el ruteador.
 
@@ -1793,7 +1824,10 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
                         destino.get("nombre") or "")
     _min_bondi = None
     if _rec:
-        _min_bondi = int(round(_rec["km"] / 18.0 * 60))  # 18 km/h con paradas
+        # VELOCIDAD SEGUN EL MEDIO: el subte no sufre transito (30 km/h), el
+        # bondi usa la velocidad REAL medida en la ciudad.
+        _v = vel_del_medio(tipo, origen, destino)
+        _min_bondi = max(1, int(round(_rec["km"] / _v * 60)))
     _txt_bondi = "Tomá %s %s en %s" % (_nombre_medio(tipo, ciudad), linea,
                                        _sube["nombre"])
     # HORA REAL del pase (GTFS, hora de Buenos Aires) + cuanto falta.
@@ -1870,7 +1904,8 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
                 (" a las %s" % _h1) if _h1 else ""))
         _txt1 += " y bajate en %s" % _comb["nombre"]
         _rec1 = _g.recorrido(l1, _sube, _comb, radio_m=radio_m, ciudad=ciudad)
-        _mb1 = int(round((( _rec1 or {}).get("km") or 0) / 18.0 * 60)) or t.get(
+        _v1 = vel_del_medio(t.get("tipo1"), origen, _comb)
+        _mb1 = int(round((( _rec1 or {}).get("km") or 0) / _v1 * 60)) or t.get(
             "min_total", 30) // 2
         if _mb1:
             _txt1 += " (%d min de viaje)" % _mb1
@@ -1891,7 +1926,8 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
         _med2 = _nombre_medio(t.get("tipo2"), ciudad)
         _rec2 = _g.recorrido(l2, _comb, destino, radio_m=radio_m, ciudad=ciudad,
                              nombre_destino=destino.get("nombre") or "")
-        _mb2 = int(round(((_rec2 or {}).get("km") or 0) / 18.0 * 60))
+        _v2 = vel_del_medio(t.get("tipo2"), _comb, destino)
+        _mb2 = int(round(((_rec2 or {}).get("km") or 0) / _v2 * 60))
         _txt2 = "Tomá %s %s en %s y bajate en %s" % (
             _med2, l2, _comb["nombre"], _baja["nombre"])
         if _mb2:
@@ -2003,7 +2039,7 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
         try:
             _trans = _g.lineas_con_transbordo(origen, destino,
                                               radio_m=radio_m,
-                                              ciudad=ciudad, limite=4)
+                                              ciudad=ciudad, limite=25)
         except Exception as _et:  # noqa: BLE001
             print("  [transbordo] %r" % (_et,))
             _trans = []
@@ -2035,8 +2071,12 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
     try:
         _mejor_directo = min((v.get("min_total") or 9999) for v in viajes) \
             if viajes else 9999
+        # LIMITE ALTO (08/12): con 3 se perdian las combinaciones de SUBTE.
+        # "Castillo 15 -> Retiro" con B+C tarda 25 min y hay decenas de pares
+        # de colectivos de 20-24: con limite=3 el subte NUNCA entraba. Se pide
+        # un lote grande y despues se recorta por tiempo (el orden NO cambia).
         _trans2 = _g.lineas_con_transbordo(origen, destino, radio_m=radio_m,
-                                           ciudad=ciudad, limite=3)
+                                           ciudad=ciudad, limite=25)
         # Solo las que MEJORAN a la directa (o si no hay directa).
         _trans2 = [t for t in _trans2
                    if (t.get("min_total") or 9999) < _mejor_directo]
@@ -2078,19 +2118,6 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
     # la N27 tarda 640 min porque hay que esperar hasta las 23:10: es REAL, no
     # un error de trazado. Leandro: *"si anda quiero que aparezca en los dos
     # lados"*.
-    # SUBTE+SUBTE PRIMERO (08/12): Leandro pidio combinar B con C. El viaje
-    # existe (Carlos Pellegrini -> Diagonal Norte, se combina en el anden) pero
-    # perdia contra 140+C por 1 minuto. Se prioriza por TIPO antes que por
-    # minutos: el subte no tiene trafico.
-    def _tipo_orden(v):
-        _t = str(v.get("tipo1") or "") + "|" + str(v.get("tipo2") or "")
-        _sub = _t.count("subway")
-        if _sub >= 2:
-            return 0
-        if _sub == 1:
-            return 1
-        return 2
-    viajes.sort(key=lambda x: (_tipo_orden(x), x.get("min_total") or 9999))
     _mejor_min = viajes[0].get("min_total") or 0
     if _mejor_min:
         viajes = [v for v in viajes
