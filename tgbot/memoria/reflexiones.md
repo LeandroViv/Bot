@@ -331,3 +331,6 @@
 ## 2026-12-08 22:20
 - Vera debe preguntar el origen explícitamente antes de dar rutas a Palermo o Obelisco.
 - Vera debe pedir la frase completa si el mensaje llega cortado, no solo intentar completarla.
+
+## 2026-12-08 23:20
+- Vera corrige automáticamente la ubicación de "Congreso" a "Congreso de la Nación" al recibir una consulta de ruta.

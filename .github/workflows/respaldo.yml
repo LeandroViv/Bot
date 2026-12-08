@@ -91,9 +91,13 @@ jobs:
             # PRUEBA: este sandbox tiene el proyecto? (voz/servidor.py)
             PROBE="P=\$(dirname \$(readlink -f /workspace/voz 2>/dev/null) 2>/dev/null); \
                    [ -f \"\$P/voz/servidor.py\" ] && echo \"PROYECTO:\$P\" || echo SIN_PROYECTO"
+            # OJO: el comando va por ARGUMENTO. Con os.environ["PROBE"] fallaba
+            # (la variable no estaba exportada) y el probe daba vacio -> decia
+            # "ningun sandbox tiene el proyecto" aunque estuviera.
+            CUERPO=$(python3 -c 'import json,sys;print(json.dumps({"command":sys.argv[1],"timeout":60}))' "$PROBE")
             RES=$(curl -s -m 120 -X POST "$AGENT/api/bash/execute_bash_command" \
               -H "X-Session-API-Key: $SKEY" -H "Content-Type: application/json" \
-              --data-binary "$(python3 -c 'import json,os;print(json.dumps({"command":os.environ["PROBE"],"timeout":60}))')" \
+              --data-binary "$CUERPO" \
               | python3 -c 'import json,sys; print((json.load(sys.stdin).get("stdout") or "").strip())' || true)
             echo "  $SID -> $RES"
             if echo "$RES" | grep -q '^PROYECTO:'; then
@@ -116,10 +120,11 @@ jobs:
                P=\$(dirname \$(readlink -f /workspace/voz 2>/dev/null) 2>/dev/null); \
                [ -f \"\$P/voz/servidor.py\" ] || P=\$(ls -d /workspace/project/*/ | head -1); \
                bash \"\$P/guardar_github.sh\" 2>&1 | tail -25"
+          CUERPO=$(python3 -c 'import json,sys;print(json.dumps({"command":sys.argv[1],"timeout":560}))' "$CMD")
           curl -s -m 600 -X POST "$AGENT/api/bash/execute_bash_command" \
             -H "X-Session-API-Key: $SKEY" \
             -H "Content-Type: application/json" \
-            --data-binary "$(python3 -c 'import json,os;print(json.dumps({"command":os.environ["CMD"],"timeout":560}))')" \
+            --data-binary "$CUERPO" \
             -o /tmp/out.json -w 'bash -> %{http_code}\n'
           python3 - <<'PY'
           import json

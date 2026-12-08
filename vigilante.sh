@@ -3,6 +3,15 @@
 # Pensado para correr en loop (o por cron). Idempotente.
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG=/tmp/vigilante.log
+# CANDADO: arrancar.sh lo lanza desde varios lados (el latido, el guardian, un
+# reinicio a mano) y cada uno veia "no hay vigilante" -> se apilaban 4-5 copias
+# y todas hacian pip install a la vez. Con flock, la segunda copia sale sola.
+# El fd 9 se cierra al terminar el script, asi que el lock se libera solo.
+exec 9>/tmp/vigilante.lock
+if ! flock -n 9; then
+  echo "=== $(date) ya hay un vigilante corriendo: salgo ===" >> "$LOG"
+  exit 0
+fi
 echo "=== $(date) ===" >> "$LOG"
 
 # 1) dependencias (el reciclado se las lleva)
