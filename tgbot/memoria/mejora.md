@@ -1812,3 +1812,17 @@
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Investiga aplicaciones locales de IA vocal para ver cómo se adapta a tu contexto diario.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) No esperes a que la tecnología sea perfecta; prueba herramientas de voz existentes para mejorar tu comunicación ahora.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla) Considera cómo la tecnología puede apoyar necesidades específicas (como rehabilitación) en lugar de solo buscar la novedad.
+
+## 2026-12-08 11:24
+- (Mi voz/silaba) Digo mas RAPIDO las silabas: 'los', 'con', 'insta'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'di', 'lo', 'cha'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'mo', 'si'
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'mo' (60.4Hz), 'la' (77.6Hz)
+
+## 2026-12-08 11:24
+- (Mi voz/palabra) Digo mas BAJO: 'instancos', 'con'
+- (Mi voz/palabra) Digo mas RAPIDO: 'los', 'con', 'instancos'
+- (Mi voz/palabra) En pregunta: volumen ~-20.4 dB, ritmo ~4.01 sil/seg, f0 ~137.0 Hz
+
+## 2026-12-08 11:25
+- (Oido) Si el audio suena como 'Enrequín.', en realidad era 'y reiki'.

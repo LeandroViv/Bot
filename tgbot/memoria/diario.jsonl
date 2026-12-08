@@ -1011,3 +1011,8 @@
 {"t": 1796697063.7558804, "canal": "voz", "usuario": "¡Pausa!", "vera": "Dale, pauso."}
 {"t": 1796697289.1168365, "canal": "voz", "usuario": "silencio", "vera": "Listo, silencio."}
 {"t": 1796712404.758123, "canal": "voz", "usuario": "Poneme the thrill Is gone de BB king", "vera": "Dale, ahi va."}
+{"t": 1796729054.6489882, "canal": "voz", "usuario": "Poneme the thrill Is gone de BB king", "vera": "Dale, ahi va."}
+{"t": 1796729122.7203882, "canal": "voz", "usuario": "pausa", "vera": "Listo, en pausa. Decime \"segui\" y sigo."}
+{"t": 1796729138.552211, "canal": "voz", "usuario": "seguí", "vera": "Te mando el play, pero no me confirmo. Si no suena, tocale play."}
+{"t": 1796729451.6371021, "canal": "voz", "usuario": "quiero ver si hay eco simplemente", "vera": "Eso que pedís es \"The Thrill Is Gone\" de B.B. King, y es tema de música: se encola en el celu, no se busca en la web. Ya quedó pedido varias veces, así que si no suena, abrí Termux y arranca solo."}
+{"t": 1796729499.000349, "canal": "voz", "usuario": "abrime el mapa por favor", "vera": "Te abrí el mapa del Obelisco a Palermo: 6.1 km y unos 10 minutos en auto o taxi. A pie son unos 81 minutos."}

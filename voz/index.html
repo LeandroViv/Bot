@@ -530,7 +530,15 @@ let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
 let rec=null, timer=null, audio=null;
 let med={oido:0,cerebro:0,voz:0};
+// PERSISTIDO (08/12): el contexto de la charla sobrevive al cierre de la app.
 let historial=[];
+try{
+  const _h = JSON.parse(localStorage.getItem("vera_hist_v1") || "[]");
+  if(Array.isArray(_h)) historial = _h.filter(x=>x&&x.role&&typeof x.content==="string").slice(-40);
+}catch(e){}
+function _histGuardar(){
+  try{ localStorage.setItem("vera_hist_v1", JSON.stringify(historial.slice(-40))); }catch(e){}
+}
 
 function pintar(cl, txt, tipo=""){
   $('stage').className="card stage "+(cl||"");
@@ -538,12 +546,49 @@ function pintar(cl, txt, tipo=""){
   $('estadoT').textContent=txt;
 }
 function pill(el, txtEl, txt, tipo){ el.className="pill"+(tipo?" "+tipo:""); txtEl.textContent=txt; }
+// PERSISTENCIA DEL CHAT (08/12): antes el historial vivia SOLO en memoria
+// (`let historial=[]`), asi que al minimizar y que Android matara la app se
+// perdia la conversacion entera y habia que "reentrar". Se guarda en
+// localStorage (que el WebView conserva) y se restaura al abrir.
+const _CHAT_KEY = "vera_chat_v1";
+const _CHAT_TOPE = 120;   // burbujas guardadas (para no llenar el storage)
+
+function _chatGuardar(quien, txt){
+  try{
+    const arr = JSON.parse(localStorage.getItem(_CHAT_KEY) || "[]");
+    arr.push([quien, String(txt||"").slice(0,2000)]);
+    while(arr.length > _CHAT_TOPE) arr.shift();
+    localStorage.setItem(_CHAT_KEY, JSON.stringify(arr));
+  }catch(e){}
+}
+
+function _chatRestaurar(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(_CHAT_KEY) || "[]");
+    if(!arr.length) return;
+    const caja = $('chat');
+    for(const par of arr){
+      if(!Array.isArray(par)) continue;
+      const [quien, txt] = par;
+      const d=document.createElement('div');
+      d.className="lin "+(quien==="yo"?"yo":"ag");
+      const q=document.createElement('span'); q.className="quien";
+      q.textContent=quien==="yo"?"Vos":"Vera";
+      d.appendChild(q); d.appendChild(document.createTextNode(txt));
+      caja.appendChild(d);
+    }
+    caja.scrollTop=1e6;
+    log("chat restaurado: " + arr.length + " mensajes");
+  }catch(e){}
+}
+
 function chat(quien, txt){
   const d=document.createElement('div');
   d.className="lin "+(quien==="yo"?"yo":"ag");
   const q=document.createElement('span'); q.className="quien"; q.textContent=quien==="yo"?"Vos":"Vera";
   d.appendChild(q); d.appendChild(document.createTextNode(txt));
   $('chat').appendChild(d); $('chat').scrollTop=1e6;
+  _chatGuardar(quien, txt);
 }
 
 // BURBUJA QUE SE ESCRIBE SOLA: la respuesta de Vera aparece letra por letra,
@@ -1599,7 +1644,7 @@ async function turno(texto){
   // Me acuerdo de lo que DIJISTE: si Vera despues repite tu pedido, no hay que
   // confundir tu proximo pedido igual con eco de ella.
   try{ _anotarDichoUsuario(texto); }catch(e){}
-  historial.push({role:"user",content:texto});
+  historial.push({role:"user",content:texto}); _histGuardar();
   pintar("pensando","pensando…","warn");
 
   // El AVISO de "lo pienso" lo manda el SERVIDOR al principio del stream
@@ -1787,7 +1832,7 @@ async function turno(texto){
     }
 
     if(!resp){ pintar("","no pude pensar, che","err"); return; }
-    historial.push({role:"assistant",content:resp});
+    historial.push({role:"assistant",content:resp}); _histGuardar();
     medir();
   } finally {
     // Al terminar la voz, completo lo que falte (asi nunca queda a medias).
@@ -3146,4 +3191,8 @@ setInterval(()=>{
     fetch("/micro?" + (escuchando ? "seg=6" : "off=1")).catch(()=>{});
   }catch(e){}
 },4000);
+
+// RESTAURAR EL CHAT AL ABRIR (08/12): si Android mato la app al minimizar,
+// al volver la conversacion sigue ahi. Sin esto se perdia todo.
+try{ _chatRestaurar(); }catch(e){}
 </script></body></html>
