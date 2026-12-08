@@ -71,9 +71,9 @@ jobs:
           echo "LEVYRA_VERSION=1.0.0-vera-$SHA" >> "$GITHUB_ENV"
           # Verifica que la busqueda de CATALOGO quedo conectada (no solo el
           # buscador general, que sin sesion no devuelve canciones).
-          grep -n "_soloCanciones" \
+          grep -n "_sinUgc" \
             levyra/app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt
-          grep -n "isArtTrack" \
+          grep -n "isOfficialVideo" \
             levyra/app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt
           grep -n "repository.search(query, limit, languageCode)" \
             levyra/app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt

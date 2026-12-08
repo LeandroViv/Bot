@@ -138,20 +138,26 @@ parchear(
     "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt",
     "        val result = providerRouter.searchEverything(query, languageCode)\n"
     "        val tracks = result.songs.ifEmpty { listOfNotNull(result.topTrack) }",
-    "        // SOLO CANCIONES: se busca en el CATALOGO y se FILTRA por la marca\n"
-    "        // oficial de track (ATV). `repository.search` devuelve canciones Y\n"
-    "        // videos mezclados: sin el filtro se abria el primero, que muchas\n"
-    "        // veces es un video (etiqueta \"Video\").\n"
-    "        //   ATV  -> cancion del catalogo  (isArtTrack)\n"
-    "        //   OMV  -> video oficial        (isVideo)\n"
-    "        //   UGC  -> video subido         (isVideo)\n"
+    "        // FILTRAR LO SUBIDO POR USUARIOS (UGC). Lo que llega sin sesion:\n"
+    "        //   ATV                      -> cancion del catalogo (ideal)\n"
+    "        //   OFFICIAL_SOURCE_MUSIC    -> track del sello (oficial)\n"
+    "        //   OMV                      -> video oficial\n"
+    "        //   UGC                      -> SUBIDO POR UN USUARIO (descartar)\n"
+    "        // Prioridad: ATV -> oficiales -> el resto. Nunca se elige UGC si hay\n"
+    "        // algo oficial, y si SOLO hay UGC se devuelve vacio (el llamador avisa).\n"
     "        val result = providerRouter.searchEverything(query, languageCode)\n"
     "        val _cat = runCatching { searchSongs(query, 30, languageCode) }\n"
     "            .getOrDefault(emptyList())\n"
-    "        val _soloCanciones = _cat.filter {\n"
+    "        val _atv = _cat.filter {\n"
     "            com.luc4n3x.levyra.domain.YoutubeMusicVideoType.isArtTrack(it.videoType)\n"
     "        }\n"
-    "        val tracks = _soloCanciones.ifEmpty { _cat }.ifEmpty { result.songs }",
+    "        val _oficiales = _cat.filter {\n"
+    "            com.luc4n3x.levyra.domain.YoutubeMusicVideoType.isOfficialVideo(it.videoType)\n"
+    "        }\n"
+    "        val _sinUgc = _cat.filterNot {\n"
+    "            com.luc4n3x.levyra.domain.YoutubeMusicVideoType.isVideo(it.videoType)\n"
+    "        }\n"
+    "        val tracks = _atv.ifEmpty { _oficiales }.ifEmpty { _sinUgc }.ifEmpty { result.songs }",
     "(solo canciones, busqueda de catalogo)",
 )
 
