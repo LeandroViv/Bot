@@ -847,12 +847,24 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
     if not o_sids or not d_sids:
         return []
     # Lineas que pasan por el origen y lineas que pasan por el destino.
+    # OJO (08/12): MISMO bug del sufijo E/O que en las otras dos funciones. El
+    # SUBTE guarda `1083S`/`1083N` y `_cerca` devuelve `1083` pelado -> ninguna
+    # linea de subte entraba en el transbordo. "Castillo 15 -> Retiro" no
+    # ofrecia la linea B (Angel Gallardo esta a 297 m del origen).
+    def _sin_sufijo(_sid):
+        if len(_sid) > 1 and _sid[-1] in "EONSeons" and _sid[-2].isdigit():
+            return _sid[:-1]
+        return _sid
+
+    _o_base = {_sin_sufijo(x) for x in o_sids}
+    _d_base = {_sin_sufijo(x) for x in d_sids}
     lin_o, lin_d = {}, {}
     for k in ind["horarios"]:
         lin, sid = k.split("|", 1)
-        if sid in o_sids:
+        _b = _sin_sufijo(sid)
+        if sid in o_sids or _b in _o_base:
             lin_o.setdefault(lin, sid)
-        if sid in d_sids:
+        if sid in d_sids or _b in _d_base:
             lin_d.setdefault(lin, sid)
     # Una misma linea en las dos puntas ya la resuelve `lineas_directas`.
     comunes = set(lin_o) & set(lin_d)

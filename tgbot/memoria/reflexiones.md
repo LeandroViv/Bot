@@ -324,3 +324,6 @@
 
 ## 2026-12-08 12:19
 - Vera prioriza dar la línea 39 como la mejor opción para ir a Palermo en 20 minutos, detallando pasos concretos.
+
+## 2026-12-08 19:50
+- El usuario usa la frase "chí" al iniciar conversaciones.
