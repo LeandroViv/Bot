@@ -298,3 +298,6 @@
 
 ## 2026-12-06 17:30
 - El fallo específico de `mpv` al arrancar con "the thrill is gone" es un detalle nuevo sobre la reproducción musical.
+
+## 2026-12-08 02:59
+- Cuando el usuario dice "charlamos", Vera puede responder y conversar sin recurrir al buscador web.

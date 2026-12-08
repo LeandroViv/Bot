@@ -2507,3 +2507,9 @@
 - Explora aplicaciones fintech locales para simplificar pagos diarios y reducir trámites bancarios.
 - Investiga las startups argentinas más relevantes para identificar soluciones que resuelvan problemas cotidianos específicos.
 - Mantente atento a las proyecciones de crecimiento para tomar decisiones financieras o profesionales alineadas con la evolución del sector.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-08)
+- Existe un LLM open-source (ia-rioplatense) basado en Llama 3.1 8B que simula un porteño y corre localmente en Apple Silicon.
+- Se han desarrollado sistemas de clonación de voz rioplatense reportados en diciembre de 2023, posicionándose en el estado del arte hispano.
+- El modelo de IA rioplatense utiliza RAG sobre 319 ejemplos para mejorar la comprensión y respuesta contextual.
+- La generación de voz sintética en español rioplatense permite crear narraciones, anuncios y podcasts.
