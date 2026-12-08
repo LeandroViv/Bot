@@ -2707,9 +2707,13 @@ def _pide_navegar(texto):
     # gatillo no salto y contesto el LLM con una respuesta inventada.
     # Ahora se aceptan a / al / a la / hasta / hacia / para.
     import re as _re
-    _VERBOS = (r"(?:llevame|lleváme|navega|navegá|guiame|guiáme|"
-               r"indicame como ir|decime como ir|como voy|como llego|"
-               r"como llego|ir)")
+    # OJO (08/12): Leandro dice "NAVEGAME a X", no "navega a X". El regex solo
+    # tenia navega/navegá y el pedido NO se detectaba -> contestaba el modelo
+    # con informacion del lugar en vez de abrir la ruta. Se agregan las formas
+    # con "me" y las que usa en la practica.
+    _VERBOS = (r"(?:llevame|lleváme|navegame|navegáme|navega|navegá|"
+               r"guiame|guiáme|indicame como ir|decime como ir|"
+               r"como voy|como llego|como llega|ir)")
     _PREP = r"(?:a|al|a la|a las|a los|hasta|hacia|para)"
     if _re.search(_VERBOS + r"\s+" + _PREP + r"\s+\S", _p):
         return True
@@ -2752,8 +2756,12 @@ def _navegar_de_paso(texto, canal=None):
         # Destino: lo que sigue al verbo.
         import re as _rn
         _t = (texto or "").strip()
-        _m = _rn.search(r"(?:llevame|lleváme|navega|navegá|guiame|guiáme|"
-                        r"como voy|como llego|ir|quiero ir|me llevas)\s+"
+        # MISMO bug que en _pide_navegar: faltaba "navegame". Si no matchea,
+        # `_dest_txt` queda vacio y la funcion devuelve "" -> el pedido cae al
+        # modelo, que contesta informacion del lugar en vez de la ruta.
+        _m = _rn.search(r"(?:llevame|lleváme|navegame|navegáme|navega|navegá|"
+                        r"guiame|guiáme|como voy|como llego|como llega|ir|"
+                        r"quiero ir|me llevas)\s+"
                         r"(?:a|al|a la|a las|a los|hasta|hacia|para)\s+(.+)$",
                         _t, _rn.I)
         _dest_txt = (_m.group(1).strip(" ,.:;") if _m else "").strip()

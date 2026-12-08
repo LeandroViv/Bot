@@ -317,3 +317,7 @@
 
 ## 2026-12-08 11:18
 - El comando "charlamos" es la forma explícita de evitar el uso del buscador web.
+
+## 2026-12-08 11:49
+- El usuario menciona específicamente "¡Bouser!" como un saludo/mensaje inicial, y Vera debe responder pidiendo clarificación.
+- El usuario prefiere que Vera le indique explícitamente que debe abrir Termux en el celular si la música no suena, en lugar de solo decir que no puede reproducirla.

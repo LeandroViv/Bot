@@ -1826,3 +1826,12 @@
 
 ## 2026-12-08 11:25
 - (Oido) Si el audio suena como 'Enrequín.', en realidad era 'y reiki'.
+
+## 2026-12-08 11:48
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) TTS avanzado busca síntesis de voz natural y expresiva (Tendencia 2025)
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) El TTS evolucionó de sistemas basados en reglas a modelos de IA
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) La aplicación de NLP transforma la interacción humano-máquina
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) ElevenLabs describe el proceso: interpretación del texto y generación por modelo de IA
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Experimenta con herramientas de TTS avanzadas para ver la diferencia con voces robóticas antiguas.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Utiliza NLP para refinar tus instrucciones a asistentes virtuales en lugar de solo comandos simples.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado)) Considera cómo la voz natural puede mejorar la accesibilidad en tu vida diaria (ej. lectura de documentos).

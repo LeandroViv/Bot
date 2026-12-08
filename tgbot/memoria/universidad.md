@@ -2716,3 +2716,14 @@
 - Investiga aplicaciones locales de IA vocal para ver cómo se adapta a tu contexto diario.
 - No esperes a que la tecnología sea perfecta; prueba herramientas de voz existentes para mejorar tu comunicación ahora.
 - Considera cómo la tecnología puede apoyar necesidades específicas (como rehabilitación) en lugar de solo buscar la novedad.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-12-08)
+- TTS avanzado busca síntesis de voz natural y expresiva (Tendencia 2025)
+- El TTS evolucionó de sistemas basados en reglas a modelos de IA
+- La aplicación de NLP transforma la interacción humano-máquina
+- ElevenLabs describe el proceso: interpretación del texto y generación por modelo de IA
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) (2026-12-08)
+- Experimenta con herramientas de TTS avanzadas para ver la diferencia con voces robóticas antiguas.
+- Utiliza NLP para refinar tus instrucciones a asistentes virtuales en lugar de solo comandos simples.
+- Considera cómo la voz natural puede mejorar la accesibilidad en tu vida diaria (ej. lectura de documentos).
