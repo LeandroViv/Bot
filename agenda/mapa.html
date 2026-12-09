@@ -115,20 +115,28 @@
 <div id="barra">
   <div style="display:flex;gap:6px;width:100%">
     <div style="flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:4px">
+      <!-- DESDE: se puede ESCRIBIR o ELEGIR de la lista (08/12). El boton ▾
+           abre un desplegable con TODOS los lugares: antes era un `datalist`,
+           que solo aparecia al empezar a escribir y parecia que no habia lista.
+           Leandro: *"lista desplegable en desde y hacia"*. -->
       <div style="display:flex;gap:4px">
-        <input id="desde" list="desdeLista"
-               placeholder="Desde (o 📍 mi ubicación)" autocomplete="off"
+        <input id="desde" placeholder="Desde (o 📍 mi ubicación)"
+               autocomplete="off"
                style="flex:1;min-width:0;padding:9px 12px;border-radius:9px;
                       border:1px solid #444;background:#252525;color:#eee;
                       font-size:14px">
         <button id="desdePick" class="sec" title="Elegir de la lista"
                 style="padding:9px 10px">▾</button>
       </div>
-      <datalist id="desdeLista"></datalist>
-      <input id="q" list="qLista" placeholder="Hasta: destino" autocomplete="off"
-             style="padding:9px 12px;border-radius:9px;border:1px solid #444;
-                    background:#252525;color:#eee;font-size:15px">
-      <datalist id="qLista"></datalist>
+      <!-- HACIA: igual, con su propio boton de lista. -->
+      <div style="display:flex;gap:4px">
+        <input id="q" placeholder="Hasta: destino" autocomplete="off"
+               style="flex:1;min-width:0;padding:9px 12px;border-radius:9px;
+                      border:1px solid #444;background:#252525;color:#eee;
+                      font-size:15px">
+        <button id="qPick" class="sec" title="Elegir de la lista"
+                style="padding:9px 10px">▾</button>
+      </div>
     </div>
   </div>
   <!-- SEGUNDA FILA: botones + ciudad. Antes el selector quedaba al costado del
@@ -156,19 +164,39 @@
 // LUGARES FRECUENTES POR CIUDAD (para el desplegable de "Desde" y "Hasta").
 // Leandro: *"en desde ponele también lista desplegable"*. Con la ciudad en
 // "Auto" no se sabe cual mostrar, asi que se muestran las dos listas.
+// LISTA DE LUGARES DEL DESPLEGABLE (08/12). Leandro: *"lista desplegable en
+// desde y hacia"*. Antes era un `datalist`, que solo muestra opciones cuando
+// EMPEZAS A ESCRIBIR: parecia que no habia lista. Ahora es un <select> real,
+// que se abre con un toque y muestra TODOS los lugares.
 const _LUGARES = {
   ba: ['Obelisco, Buenos Aires', 'Plaza de Mayo, Buenos Aires',
-       'Retiro, Buenos Aires', 'Palermo, Buenos Aires',
-       'Belgrano, Buenos Aires', 'La Boca, Buenos Aires',
-       'Caballito, Buenos Aires', 'Congreso, Buenos Aires',
+       'Congreso, Buenos Aires', 'Retiro, Buenos Aires',
+       'Palermo, Buenos Aires', 'Belgrano, Buenos Aires',
+       'Recoleta, Buenos Aires', 'La Boca, Buenos Aires',
+       'San Telmo, Buenos Aires', 'Puerto Madero, Buenos Aires',
+       'Caballito, Buenos Aires', 'Flores, Buenos Aires',
+       'Once, Buenos Aires', 'Chacarita, Buenos Aires',
+       'Colegiales, Buenos Aires', 'Núñez, Buenos Aires',
+       'Villa Crespo, Buenos Aires', 'Constitución, Buenos Aires',
+       'Microcentro, Buenos Aires', 'Puente Saavedra, Buenos Aires',
        'Aeroparque, Buenos Aires', 'Ezeiza, Buenos Aires',
+       'Tigre, Buenos Aires', 'San Isidro, Buenos Aires',
+       'Vicente López, Buenos Aires', 'Quilmes, Buenos Aires',
+       'Avellaneda, Buenos Aires', 'Lanús, Buenos Aires',
+       'Morón, Buenos Aires', 'Lomas de Zamora, Buenos Aires',
+       'La Plata, Buenos Aires',
        'Terminal de Ómnibus de Retiro', 'Estadio Monumental'],
   madrid: ['Puerta del Sol, Madrid', 'Plaza Mayor, Madrid',
-           'Atocha, Madrid', 'Gran Vía, Madrid',
+           'Atocha, Madrid', 'Gran Vía, Madrid', 'Callao, Madrid',
            'Santiago Bernabéu, Madrid', 'Nuevos Ministerios, Madrid',
-           'Moncloa, Madrid', 'Chamartín, Madrid',
+           'Chamartín, Madrid', 'Moncloa, Madrid', 'Argüelles, Madrid',
+           'Cuatro Caminos, Madrid', 'Tetuán, Madrid',
+           'AZCA, Madrid', 'Malasaña, Madrid', 'Chueca, Madrid',
+           'Lavapiés, Madrid', 'La Latina, Madrid',
+           'Museo del Prado, Madrid', 'Museo Reina Sofía, Madrid',
+           'Parque del Retiro, Madrid',
            'Aeropuerto Madrid-Barajas T4', 'IFEMA, Madrid',
-           'Plaza de Cibeles, Madrid', 'La Latina, Madrid'],
+           'Plaza de Cibeles, Madrid'],
 };
 
 function _llenarLugares() {
@@ -464,24 +492,83 @@ async function _ubiAlCentro() {
 }
 
 document.getElementById('ubi').onclick = _ubiResolver;
-// Boton "▾" de Desde: enfoca el input y despliega la lista (en el celu el
-// datalist no se abre solo al tocar el campo).
+// ═══ DESPLEGABLE DE LUGARES (08/12) ═══
+// Leandro: *"lista desplegable en desde y hacia"*. El `datalist` de Android no
+// se abre al tocar el campo (solo al escribir) y `showPicker()` no existe en
+// muchos WebView. Este es un panel propio: se abre con el boton ▾ o tocando el
+// campo, lista TODOS los lugares y se cierra al elegir o tocar afuera.
+function _lugaresDeCiudad() {
+  const sel = document.getElementById('ciudad');
+  const c = sel ? (sel.value || '') : '';
+  return c ? (_LUGARES[c] || []) : [..._LUGARES.ba, ..._LUGARES.madrid];
+}
+
+function _abrirListaLugares(idInput, titulo) {
+  const inp = document.getElementById(idInput);
+  if (!inp) return;
+  // Si ya esta abierta para ese input, se cierra (toggle).
+  const prev = document.getElementById('listaFlotante');
+  if (prev) {
+    const mismo = prev.dataset.para === idInput;
+    prev.remove();
+    if (mismo) return;
+  }
+  const lista = _lugaresDeCiudad();
+  const p = document.createElement('div');
+  p.id = 'listaFlotante';
+  p.dataset.para = idInput;
+  p.style.cssText = 'position:fixed;left:8px;right:8px;top:12%;bottom:16%;' +
+    'z-index:9999;background:#1b2029;border:1px solid #cfb755;' +
+    'border-radius:14px;display:flex;flex-direction:column;overflow:hidden;' +
+    'box-shadow:0 12px 40px rgba(0,0,0,.7)';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;' +
+    'background:#232a36;border-bottom:1px solid #333;flex:0 0 auto';
+  const tt = document.createElement('div');
+  tt.textContent = titulo;
+  tt.style.cssText = 'flex:1;font-size:14px;font-weight:700;color:#cfb755';
+  const x = document.createElement('button');
+  x.textContent = '✕';
+  x.style.cssText = 'background:#333;color:#ddd;border:0;border-radius:8px;' +
+    'padding:6px 12px;font-size:14px';
+  x.onclick = () => p.remove();
+  bar.appendChild(tt); bar.appendChild(x);
+  const caja = document.createElement('div');
+  caja.style.cssText = 'flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch';
+  lista.forEach(nombre => {
+    const b = document.createElement('button');
+    b.textContent = nombre;
+    b.style.cssText = 'display:block;width:100%;text-align:left;' +
+      'padding:13px 14px;background:transparent;color:#eef1f6;border:0;' +
+      'border-bottom:1px solid #252b36;font-size:15px;cursor:pointer';
+    b.onclick = () => {
+      inp.value = nombre;
+      p.remove();
+      // Elegir el destino y no el origen -> calcular directo.
+      if (idInput === 'q') { try { navegar(); } catch (e) {} }
+    };
+    caja.appendChild(b);
+  });
+  p.appendChild(bar); p.appendChild(caja);
+  document.body.appendChild(p);
+}
+
 try {
-  document.getElementById('desdePick').onclick = () => {
-    const i = document.getElementById('desde');
-    i.focus();
-    try { i.showPicker(); } catch (e) {
-      // Fallback: alternar un <select> oculto con los mismos lugares.
-      const sel = document.getElementById('ciudad');
-      const c = sel ? (sel.value || '') : '';
-      const lista = c ? (_LUGARES[c] || []) : [..._LUGARES.ba, ..._LUGARES.madrid];
-      mostrarInfo('<b>¿Desde dónde salís?</b><br>' + lista.map(x =>
-        '<button class="chip" onclick="document.getElementById(\'desde\').value=' +
-        JSON.stringify(x) + '">' + x + '</button>').join(''));
-    }
-  };
   const _selC = document.getElementById('ciudad');
   if (_selC) _selC.onchange = _llenarLugares;
+  document.getElementById('desdePick').onclick = () =>
+    _abrirListaLugares('desde', '¿Desde dónde salís?');
+  document.getElementById('qPick').onclick = () =>
+    _abrirListaLugares('q', '¿A dónde vas?');
+  // Tocar el campo tambien abre la lista (en el celu es lo natural), pero solo
+  // si esta VACIO: si ya tiene texto, el usuario quiere editarlo.
+  ['desde', 'q'].forEach(id => {
+    const i = document.getElementById(id);
+    if (!i) return;
+    i.addEventListener('focus', () => {
+      if (!i.value.trim()) _abrirListaLugares(id, id === 'q' ? '¿A dónde vas?' : '¿Desde dónde salís?');
+    });
+  });
 } catch (e) {}
 _llenarLugares();
 // Atajo: "¿dónde estoy?" por parametro (?ubi=1) para abrirlo desde un mensaje.
