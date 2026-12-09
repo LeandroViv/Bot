@@ -61,9 +61,6 @@ public class MainActivity extends Activity implements RecognitionListener {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private int _intentosError = 0;   // reintentos ante 502 sin molestar
     private android.media.AudioManager audioMgr;
-    private android.media.audiofx.AcousticEchoCanceler aec;
-    private android.media.audiofx.NoiseSuppressor ns;
-    private android.media.AudioRecord audioRecAec;
     private int audioModePrevio = -1;
 
     /**
@@ -73,11 +70,13 @@ public class MainActivity extends Activity implements RecognitionListener {
      * MEZCLA ("por aca Vos como andas" = pedazo de Vera + pedazo del usuario).
      * Filtrar por texto no alcanza: hay que sacar el eco del AUDIO.
      *
-     * Android trae cancelacion de eco en el camino de VOZ:
-     *   - modo de audio MODE_IN_COMMUNICATION (o MODE_IN_CALL): el sistema
-     *     activa el AEC de la plataforma;
-     *   - AcousticEchoCanceler + NoiseSuppressor sobre el AudioRecord.
-     * Sin esto la app corre en modo NORMAL y Android NO cancela nada.
+     * Android trae cancelacion de eco en el camino de VOZ: con el modo de audio
+     * en MODE_IN_COMMUNICATION, la plataforma activa su AEC (y el
+     * SpeechRecognizer usa la fuente VOICE_COMMUNICATION, que es la que pasa por
+     * ese camino). Sin esto la app corre en modo NORMAL y Android NO cancela
+     * nada: el micro oye a Vera por el parlante y el ASR mezcla las dos voces.
+     * OJO: NO se abre un AudioRecord propio para "prender el AEC": competiria
+     * por el microfono con el SpeechRecognizer y uno de los dos falla.
      *
      * Se prende al empezar a escuchar y se apaga al cortar (asi no se queda
      * robando el audio focus cuando Vera no escucha).
@@ -98,59 +97,14 @@ public class MainActivity extends Activity implements RecognitionListener {
             try { audioMgr.setStreamVolume(AudioManager.STREAM_VOICE_CALL,
                     Math.max(1, audioMgr.getStreamVolume(AudioManager.STREAM_VOICE_CALL)), 0); }
             catch (Exception ignored) { }
-            // AEC/NR por software, por si el fabricante no los prende solo.
-            try {
-                int sr = AudioRecord.getMinBufferSize(16000,
-                        android.media.AudioFormat.CHANNEL_IN_MONO,
-                        android.media.AudioFormat.ENCODING_PCM_16BIT);
-                if (sr > 0 && audioRecAec == null) {
-                    audioRecAec = new AudioRecord.Builder()
-                            .setAudioSource(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION)
-                            .setAudioFormat(new android.media.AudioFormat.Builder()
-                                    .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
-                                    .setSampleRate(16000)
-                                    .setChannelMask(android.media.AudioFormat.CHANNEL_IN_MONO)
-                                    .build())
-                            .setBufferSizeInBytes(Math.max(sr, 4096))
-                            .build();
-                }
-                int sesion = (audioRecAec != null) ? audioRecAec.getAudioSessionId() : 0;
-                if (sesion != 0) {
-                    if (android.media.audiofx.AcousticEchoCanceler
-                            .isAvailable()) {
-                        if (aec == null) {
-                            aec = android.media.audiofx.AcousticEchoCanceler.create(sesion);
-                        }
-                        if (aec != null) aec.setEnabled(true);
-                    }
-                    if (android.media.audiofx.NoiseSuppressor.isAvailable()) {
-                        if (ns == null) {
-                            ns = android.media.audiofx.NoiseSuppressor.create(sesion);
-                        }
-                        if (ns != null) ns.setEnabled(true);
-                    }
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "AEC/NR no disponibles", e);
-            }
-            Log.i(TAG, "audio de llamada ON (modo=" + audioMgr.getMode()
-                    + " aec=" + (aec != null && aec.getEnabled()) + ")");
+            Log.i(TAG, "audio de llamada ON (modo=" + audioMgr.getMode() + ")");
         } catch (Exception e) {
             Log.w(TAG, "no pude prender el audio de llamada", e);
         }
     }
 
-    /** Apaga el modo de llamada y libera AEC/NR (al cortar el dictado). */
+    /** Apaga el modo de llamada (al cortar el dictado). */
     void apagarAudioLlamada() {
-        try {
-            if (aec != null) { aec.setEnabled(false); aec.release(); aec = null; }
-        } catch (Exception ignored) { }
-        try {
-            if (ns != null) { ns.setEnabled(false); ns.release(); ns = null; }
-        } catch (Exception ignored) { }
-        try {
-            if (audioRecAec != null) { audioRecAec.release(); audioRecAec = null; }
-        } catch (Exception ignored) { }
         try {
             if (audioMgr != null && audioModePrevio >= 0) {
                 audioMgr.setMode(audioModePrevio);
@@ -159,9 +113,16 @@ public class MainActivity extends Activity implements RecognitionListener {
         } catch (Exception ignored) { }
     }
 
-    /** Estado del AEC, para que la PWA lo muestre (diagnostico real). */
+    /** Estado del AEC, para que la PWA lo muestre (diagnostico real).
+     *
+     * El AEC de Android es el del SISTEMA: se activa solo cuando el modo de
+     * audio es de comunicacion. No hay un objeto que consultar, asi que se
+     * informa eso: modo de llamada prendido = el sistema esta cancelando eco.
+     */
     boolean aecAndando() {
-        try { return aec != null && aec.getEnabled(); } catch (Exception e) { return false; }
+        try { return audioMgr != null
+                && audioMgr.getMode() == AudioManager.MODE_IN_COMMUNICATION; }
+        catch (Exception e) { return false; }
     }
 
     @Override
@@ -344,10 +305,16 @@ public class MainActivity extends Activity implements RecognitionListener {
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
-        // Audio "de llamada" en vez de "de dictado": no aplica el filtro de
-        // voz cercana que descarta lo que llega suave.
+        // FUENTE DE AUDIO = VOICE_COMMUNICATION (08/12). Esto es lo que hace
+        // que el eco se cancele DE VERDAD:
+        //   - VOICE_RECOGNITION  -> camino de dictado. NO pasa por el AEC del
+        //     sistema: el micro oye a Vera por el parlante y el ASR mezcla las
+        //     dos voces ("por aca vos como andas" + lo del usuario).
+        //   - VOICE_COMMUNICATION -> camino de LLAMADA: es el unico que usa el
+        //     cancelador de eco de la plataforma (junto con MODE_IN_COMMUNICATION).
+        // Es exactamente lo que hace una app de llamadas, que es lo que es Vera.
         i.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE,
-                android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION);
+                android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION);
 
         reconocedor.setRecognitionListener(this);
         // ACUSTICO: modo de llamada + AEC ANTES de abrir el micro. Sin esto el
