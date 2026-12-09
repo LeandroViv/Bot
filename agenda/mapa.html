@@ -1788,8 +1788,13 @@ const _conOrigen = params.get('olat') && params.get('dlat');
 if(params.get('q')){
   document.getElementById('q').value = params.get('q');
   if(_conOrigen){
-    // Se arma el destino desde las coordenadas del link (ya resueltas por Vera)
-    // y se navega directo.
+    // NAVEGACION desde el link. OJO (08/12): antes se llamaba SOLO a
+    // `/navegar` y se pintaba el PRIMER viaje ("6 min en total (linea 10)"),
+    // sin dibujar la ruta y sin mostrar las otras lineas. Leandro: "le digo
+    // obelisco a retiro y no me muestra el transporte o el trayecto".
+    // AHORA: primero se dibuja el recorrido con `buscar()` (que trae /mapa y
+    // /geo: marcadores + polilinea + km) y despues se agrega el panel de
+    // navegacion con TODAS las lineas.
     const _d = {lat: parseFloat(params.get('dlat')),
                 lon: parseFloat(params.get('dlon')),
                 nombre: params.get('q')};
@@ -1797,14 +1802,16 @@ if(params.get('q')){
                 lon: parseFloat(params.get('olon')), nombre: 'Salida'};
     _yo = _o;
     (async () => {
+      // 1) EL RECORRIDO EN EL MAPA (marcadores + ruta dibujada + km).
+      try { await buscar(); } catch (e) {}
+      // 2) EL PANEL DE VIAJES (todas las lineas, con sus minutos).
       try {
         const r = await fetch('/navegar?desde=' + _o.lat + ',' + _o.lon +
-                              '&hasta=' + encodeURIComponent(params.get('q')) +
+                              '&hasta=' + _d.lat + ',' + _d.lon +
                               _ciudadQS());
         const nav = await r.json();
-        if (nav && nav.pasos) { _pintarNav(nav); return; }
+        if (nav && (nav.viajes || nav.pasos)) { _pintarNav(nav); return; }
       } catch (e) {}
-      buscar();   // si falla, al menos el mapa
     })();
   } else {
     buscar();
