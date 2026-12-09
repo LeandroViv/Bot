@@ -3620,20 +3620,37 @@ def _auditar_respuesta(texto, respuesta):
     # ── 2) HORA / FECHA ──
     _h = _verificar_hora(texto)
     if _h:
-        import re as _rh2
-        # hora real HH:MM en la respuesta
-        _mh = _rh2.findall(r"\b(\d{1,2})[:.]?(\d{2})?\s*(?:hs?|horas?)?\b",
-                           _bajo)
-        _real_h = _h["hora"].replace(":", "")
-        _acierto = False
-        for _a, _b2 in _mh:
-            if _a.zfill(2) + (_b2 or "").zfill(2) == _real_h[:4]:
-                _acierto = True
-                break
-        if not _acierto and _rh2.search(r"\d{1,2}[:.]\d{2}", r):
-            print("  [auditor] la hora no coincide con las %s -> corrijo"
-                  % _h["hora"])
+        # AUDITOR DE HORA (09/12). Leandro: el agente dijo "son las dos y media y
+        # treinta y uno" cuando eran las 17:35. Antes solo se buscaba "HH:MM" y
+        # una hora ESCRITA EN LETRAS pasaba sin control.
+        # Ahora: si la respuesta habla de horas en LETRAS y NO contiene la hora
+        # real, se considera MAL y se corrige con `_hora_ba()`.
+        _real_h = _h["hora"]           # "17:35"
+        _hh = int(_real_h.split(":")[0])
+        # ¿La respuesta menciona la hora real? (17:35, "17", "cinco y 35"...)
+        _min = _real_h.split(":")[1]
+        _menciona = ((":%s" % _min) in r) or ("%d" % _hh in r)
+        # Hora en LETRAS: si hay "y media", "y cuarto", "de la tarde/noche"...
+        _en_letras = any(x in _bajo for x in (
+            "y media", "y cuarto", "menos cuarto", "de la tarde", "de la noche",
+            "de la mañana", "de la madrugada", "en punto"))
+        # Numeros escritos: "las dos", "las tres"...
+        _num_letras = any(("las " + x) in _bajo for x in (
+            "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho",
+            "nueve", "diez", "once", "doce"))
+        if (_en_letras or _num_letras) and not _menciona:
+            print("  [auditor] hora en letras que no coincide con las %s -> corrijo"
+                  % _real_h)
             return _h["ok"], "corregida"
+        # Formato HH:MM: tiene que coincidir exacto.
+        import re as _rh2
+        _mm = _rh2.search(r"\b(\d{1,2})[:.](\d{2})\b", r)
+        if _mm:
+            _dicho = "%s:%s" % (_mm.group(1).zfill(2), _mm.group(2))
+            if _dicho != _real_h:
+                print("  [auditor] dijo %s y son las %s -> corrijo"
+                      % (_dicho, _real_h))
+                return _h["ok"], "corregida"
         return r, "ok"
 
     # ── 3) CUALQUIER OTRO ASUNTO: audita la IA ──
@@ -3840,7 +3857,11 @@ def _amerita_agente(texto):
     ni van al agente: tienen su camino y contestar por el agente sumaria 10-60 s.
     """
     t = (texto or "").strip().lower()
-    if len(t) < 6:
+    # OJO (09/12): antes `len(t) < 6` mandaba las frases cortas a la cascada de
+    # modelos. Leandro: *"el principal tiene que ser el agente openhands con
+    # DeepSeek"*. Ahora solo se exige algo de texto (>=2): "gracias", "dale",
+    # "hola" tambien van al AGENTE, que es el cerebro principal.
+    if len(t) < 2:
         return False
     # TRAMITES: los reconoce la IA (musica, silencio, volumen, hora). Tienen su
     # camino instantaneo y NUNCA van al agente (sumaria 10-60 s). Antes esto era
@@ -3869,10 +3890,15 @@ def _amerita_agente(texto):
         "respondes", "entiendes",
     }
     _con_contenido = [p for p in _palabras if p not in _relleno and len(p) > 2]
-    # CHARLA DE CORTESIA: no va al agente (tarda 5-15 s y contesta peor que una
-    # respuesta directa). Se resuelve en el camino rapido de siempre.
-    if len(t) <= 40 and not _con_contenido:
-        print("  [charla] cortesia: no va al agente")
+    # CHARLA DE CORTESIA (09/12). Leandro: *"el principal tiene que ser el agente
+    # openhands con DeepSeek"*. Antes la cortesia se SALTEABA el agente y la
+    # contestaba la cascada de modelos (NVIDIA/LLM7/Ollama). Ahora:
+    #   - por defecto el AGENTE es el principal para TODO (incluida la cortesia);
+    #   - si se pone CORTESIA_RAPIDA=1, la cortesia va al camino rapido (1.3 s)
+    #     en vez de esperar 5-15 s al agente.
+    if len(t) <= 40 and not _con_contenido \
+       and os.environ.get("CORTESIA_RAPIDA", "0") == "1":
+        print("  [charla] cortesia rapida (CORTESIA_RAPIDA=1): no va al agente")
         return False
     # AGENTE POR DEFECTO (pedido de Leandro: *"Openhands principio de cascada"*).
     # Si no es un tramite ni charla obvia, VA AL AGENTE. El agente decide y, si
@@ -4734,6 +4760,18 @@ def _pensar_crudo(texto, historial=None):
     #    ultra-550b RAZONA y tarda ~5.4s -> sacado de la CHARLA (solo queda como
     #    respaldo del AGENTE). Timeouts cortos: si un cerebro se cuelga, no
     #    arrastra el turno (antes 40/20/60s).
+    # TOPE GLOBAL DEL TURNO (09/12). Leandro: *"cuelga pensando hasta para decir
+    # gracias"*. Los timeouts por cerebro se SUMAN: NVIDIA 15s + LLM7 8s +
+    # Ollama + OpenRouter 20s x modelos = mas de 1 minuto mudo. Ahora, si el
+    # turno ya paso del tope, NO se prueba el proveedor siguiente: se devuelve lo
+    # que haya (o una respuesta corta) en vez de seguir esperando.
+    import time as _tt
+    _t0_turno = _tt.time()
+    _TOPE_TURNO = float(os.environ.get("TOPE_TURNO_SEG", "12"))
+
+    def _sin_tiempo():
+        return (_tt.time() - _t0_turno) > _TOPE_TURNO
+
     if NVIDIA_KEY:
         for modelo in ("nvidia/nemotron-3.5-bolt-e4b",):
             r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, texto, historial,
@@ -4748,6 +4786,9 @@ def _pensar_crudo(texto, historial=None):
         if r: return r
     # LLM7 solo si NVIDIA no esta o fallo; con timeout corto (el modelo viejo
     # daba 400 al instante, pero el anonimo se satura con 429 y hay que cortarlo).
+    if _sin_tiempo():
+        print("  [cascada] paso el tope de %ss: corto aca" % _TOPE_TURNO)
+        return None
     r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=8)
     if r:
         return _respuesta_es_herramienta(r) or r
@@ -4755,10 +4796,18 @@ def _pensar_crudo(texto, historial=None):
     if r: return r
     if not OPENROUTER_KEY: return None
     for modelo in MODELOS:
+        if _sin_tiempo():
+            print("  [cascada] paso el tope: no pruebo mas modelos")
+            break
         r = _pedir(f"{OPENROUTER_BASE}/chat/completions", modelo, texto, historial,
-                   headers={"Authorization": f"Bearer {OPENROUTER_KEY}"}, timeout=20)
+                   headers={"Authorization": f"Bearer {OPENROUTER_KEY}"}, timeout=10)
         if r: return r
-    return None
+    # NUNCA MUDO (09/12): si ningun cerebro contesto (todos topados o el tope de
+    # tiempo se paso), se devuelve una frase corta en vez de None. Antes el turno
+    # quedaba en silencio y el usuario pensaba que "se colgo".
+    print("  [cascada] ningun cerebro contesto: respuesta de cortesia")
+    return ("Uy, me quede sin cabeza un segundo. Decime de nuevo, "
+            "porfa.")
 
 
 def _interpretar(texto, historial=None):
