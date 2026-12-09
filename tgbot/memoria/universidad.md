@@ -3541,3 +3541,36 @@
 - Explora las billeteras virtuales disponibles para simplificar tus transacciones diarias.
 - Practica el uso de códigos QR en comercios locales para agilizar pagos.
 - Mantente informado sobre las actualizaciones del Banco Central para aprovechar nuevos medios de pago.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-09)
+- Sistemas de clonación de voz rioplatense se implementaron en diciembre de 2023 para asistencia comunicacional.
+- Se desarrolló una voz masculina neutra en español rioplatense a partir de texto escrito en Argentina.
+- Existen herramientas de Texto a Voz con acento rioplatense que soportan el voseo y el sheísmo (ll/y → /ʃ/).
+- El desarrollo involucró a fonoaudiólogos, informáticos y expertos en sonido.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-09)
+- Prueba herramientas de Texto a Voz con acento rioplatense para ver cómo manejan el voseo y el sheísmo.
+- Considera la colaboración interdisciplinaria (fonoaudiólogos e informáticos) si tu proyecto requiere autenticidad lingüística.
+- Evalúa la disponibilidad de sistemas de clonación de voz específicos para el español rioplatense en el mercado actual.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-09)
+- Existe un LLM open-source (ia-rioplatense) que simula un porteño, basado en Llama 3.1 8B.
+- El sistema de clonación de voz rioplatense fue documentado en diciembre de 2023, situándolo en el estado del arte hispano.
+- La implementación de este sistema permite el funcionamiento local en Apple Silicon.
+- El modelo RAG asociado a ia-rioplatense utiliza 319 ejemplos para su entrenamiento.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-09)
+- Prueba modelos open-source locales para experimentar con acentos regionales sin depender de servicios en la nube.
+- Enfócate en recopilar ejemplos contextuales específicos (como los 319) para mejorar la precisión de cualquier modelo de lenguaje.
+- Investiga las capacidades de hardware (ej. Apple Silicon) para optimizar la ejecución de IA en dispositivos personales.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla (2026-12-09)
+- TTS avanzado utiliza deep learning y NLP para personalización de voz.
+- NLP transforma la interacción humano-máquina en aplicaciones como asistentes y soporte.
+- La industria financiera aplica tecnologías de voz para detección de fraudes analizando patrones de habla.
+- Tendencias de NLP incluyen avances y aplicaciones clave proyectadas hasta 2025.
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la voz (NLP, TTS avanzado) en contexto riopla (2026-12-09)
+- Experimenta con asistentes de voz para ver cómo la personalización mejora la experiencia diaria.
+- Utiliza herramientas de análisis de voz en contextos sensibles (como finanzas) para identificar patrones anómalos.
+- Mantente actualizado sobre las proyecciones de NLP para integrar nuevas funcionalidades en tus herramientas digitales antes de 2025.
