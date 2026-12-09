@@ -700,6 +700,17 @@ def recorrido(linea, origen, destino, radio_m=1200, ciudad=None,
                               ciudad)
     baja = parada_mas_cercana(destino["lat"], destino["lon"], linea, radio_m,
                               ciudad, nombre_destino)
+    # SEGUNDO INTENTO CON MAS RADIO (08/12). Leandro: *"que dibuje si o si"*.
+    # La parada de subida salia None (a mas de 700 m del punto que devolvio el
+    # paso) -> `recorrido` devolvia None -> el tramo quedaba SIN geometria y el
+    # mapa no dibujaba nada. Con 3 km de radio SIEMPRE encuentra la parada de
+    # esa linea, y el shape se dibuja igual.
+    if not sube:
+        sube = parada_mas_cercana(origen["lat"], origen["lon"], linea,
+                                  max(radio_m, 3000), ciudad)
+    if not baja:
+        baja = parada_mas_cercana(destino["lat"], destino["lon"], linea,
+                                  max(radio_m, 3000), ciudad, nombre_destino)
     if not sube or not baja or sube["stop_id"] == baja["stop_id"]:
         return None
     # Se elige el sentido cuyo shape pase mas cerca de las dos puntas.
@@ -718,7 +729,21 @@ def recorrido(linea, origen, destino, radio_m=1200, ciudad=None,
     i_s = _idx_min(pts, sube)
     i_b = _idx_min(pts, baja)
     if i_s == i_b:
-        return None
+        # MISMO PUNTO DEL SHAPE (08/12). Leandro: *"revisa el dibujo de la
+        # linea"*. Cuando las dos paradas caian en el mismo indice, esto
+        # devolvia None -> el paso quedaba SIN geometria y el mapa dibujaba una
+        # RECTA entre las paradas (el "trayecto ridiculo"). Ahora se busca el
+        # segundo punto mas cercano y se recorta aunque sea corto: mejor un
+        # tramo corto real que una recta inventada.
+        if len(pts) > 2:
+            _orden = sorted(range(len(pts)),
+                            key=lambda i: _dist(pts[i], (baja["lat"], baja["lon"])))
+            for _i in _orden:
+                if _i != i_s:
+                    i_b = _i
+                    break
+        if i_s == i_b:
+            return None
     a, b = (i_s, i_b) if i_s < i_b else (i_b, i_s)
     trozo = pts[a:b + 1]
     if i_s > i_b:

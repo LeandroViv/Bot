@@ -256,6 +256,11 @@ CONOCIDOS = {
     # OJO: NO poner aca "obelisco"/"retiro": ya resuelven bien solos, y al
     # agregarles direccion + ciudad duplicada se iban a la PATAGONIA
     # ("Avenida 9 de Julio 100, Buenos Aires Buenos Aires" -> Gdor. Gregores).
+    # PUENTE SAAVEDRA mal geocodificado (08/12): Nominatim lo pone en NUNEZ
+    # (-34.5383,-58.4761), 3 km al SUR del puente real, que esta junto a la
+    # estacion Juramento del subte D (Belgrano). Por eso no ofrecia el subte.
+    "puente saavedra": "Avenida Cabildo 4700, Buenos Aires, Argentina",
+    "saavedra": "Avenida Cabildo 4700, Buenos Aires, Argentina",
     "congreso": "Avenida Rivadavia 1864, Buenos Aires, Argentina",
     "congreso nacional": "Avenida Rivadavia 1864, Buenos Aires, Argentina",
     "el congreso": "Avenida Rivadavia 1864, Buenos Aires, Argentina",
@@ -1830,6 +1835,27 @@ def _caminata(origen, destino, max_osrm_m=1200):
     return puntos_ruta(origen, destino, "foot")
 
 
+def _geo_tramo(rec, sube, baja):
+    """Geometria para dibujar el tramo en el mapa. DIBUJA SIEMPRE.
+
+    Orden: (1) el shape REAL del GTFS recortado entre las paradas; (2) si no
+    hay shape, la recta entre las paradas REALES del viaje (que ya son las
+    correctas). Leandro: *"que dibuje si o si"*: antes, cuando faltaba el
+    shape, el tramo quedaba sin linea y parecia que el viaje no existia.
+    """
+    pts = (rec or {}).get("puntos") or []
+    if len(pts) > 1:
+        return pts
+    # Sin shape: al menos la recta entre las dos paradas del viaje.
+    try:
+        if sube and baja:
+            return [[float(sube["lat"]), float(sube["lon"])],
+                    [float(baja["lat"]), float(baja["lon"])]]
+    except Exception:  # noqa: BLE001
+        pass
+    return []
+
+
 def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
                     tipo="bus"):
     """Los 3 pasos (caminar / bondi / caminar) de UNA linea. None si no sirve."""
@@ -1866,11 +1892,31 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
                                     radio_m=500, limite=1, ciudad=ciudad)
     _espera = None
     _hora = ""
+    _fuera_servicio = False
     if _hs:
         _espera = _hs[0]["seg"] // 60
         _hora = _hs[0]["hora"]
+        # FUERA DE SERVICIO (08/12). Leandro: *"pasa en 87 minutos"* en la
+        # linea 57 a las 3 de la mañana: el primer pase es el de MAÑANA. Un
+        # numero asi no es informacion util. Se marca y el texto avisa.
+        if _espera > 90:
+            _fuera_servicio = True
     _rec = _g.recorrido(linea, origen, destino, radio_m, ciudad,
                         destino.get("nombre") or "")
+    # PARADA REAL DEL RECORRIDO (08/12). `recorrido` puede haber tenido que
+    # buscar la parada con MAS radio; si el paso usa la de antes, la distancia
+    # caminando queda mal (decia "Caminá 130 m" con la parada a 1261 m: el
+    # "trayecto ridiculo" de la linea 57). Se sincroniza con la del recorrido.
+    if _rec and _rec.get("sube"):
+        _sube = dict(_sube or {}, **{
+            "lat": _rec["sube"]["lat"], "lon": _rec["sube"]["lon"],
+            "nombre": _rec["sube"]["nombre"],
+            "dist_m": _rec["sube"].get("dist_m") or _sube.get("dist_m")})
+    if _rec and _rec.get("baja"):
+        _baja = dict(_baja or {}, **{
+            "lat": _rec["baja"]["lat"], "lon": _rec["baja"]["lon"],
+            "nombre": _rec["baja"]["nombre"],
+            "dist_m": _rec["baja"].get("dist_m") or _baja.get("dist_m")})
     _min_bondi = None
     # DISTANCIA DEL TRAMO: la del recorrido del GTFS, PERO saneada.
     # OJO (08/12): `recorrido` a veces empareja mal las paradas y devuelve un
@@ -1913,7 +1959,7 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
                   "linea": linea, "medio": tipo,
                   "espera_min": _espera, "hora": _hora,
                   "lat": _sube["lat"], "lon": _sube["lon"],
-                  "ruta": (_rec or {}).get("puntos") or [],
+                  "ruta": _geo_tramo(_rec, _sube, _baja),
                   "min": _min_bondi})
     # 3) CAMINAR DESDE LA PARADA AL DESTINO.
     _w2 = _caminata(_baja, destino)
@@ -1989,7 +2035,7 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
         pasos.append({"tipo": "bondi", "texto": _txt1, "linea": l1,
                       "medio": t.get("tipo1"),
                       "lat": _sube["lat"], "lon": _sube["lon"],
-                      "ruta": (_rec1 or {}).get("puntos") or [], "min": _mb1})
+                      "ruta": _geo_tramo(_rec1, _sube, _comb), "min": _mb1})
         # 3) EL TRANSBORDO: aca esta lo que Leandro pidio.
         _txt_c = "Hacé COMBINACIÓN en %s: tomá %s %s" % (
             _comb["nombre"], _nombre_medio(t.get("tipo2"), ciudad), l2)
@@ -2024,10 +2070,19 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
         pasos.append({"tipo": "bondi", "texto": _txt2, "linea": l2,
                       "medio": t.get("tipo2"),
                       "lat": _comb["lat"], "lon": _comb["lon"],
-                      "ruta": (_rec2 or {}).get("puntos") or [], "min": _mb2})
+                      "ruta": _geo_tramo(_rec2, _comb, _baja), "min": _mb2})
         # 5) caminar al destino
         _w2 = _caminata(_baja, destino)
-        _m2 = max(1, int(round(_dist_km(_baja, destino) / 5.0 * 60)))
+        _dist_final = _dist_km(_baja, destino)
+        _m2 = max(1, int(round(_dist_final / 5.0 * 60)))
+        # CAMINATA FINAL ABSURDA (08/12). Leandro: *"hay un bondi que hace un
+        # trayecto ridiculo"*. La linea 57 te dejaba en "Av. Gral Paz y
+        # Zufriategui" y despues habia que caminar 3268 m (39 min): la parada se
+        # elegia por cercania al destino SIN mirar si la linea llega cerca.
+        # Si hay que caminar mas de 1.2 km, el viaje se DESCARTA (no es una
+        # opcion real, es un error de emparejamiento de paradas).
+        if _dist_final > 1.2:
+            return None
         pasos.append({"tipo": "caminar",
                       "texto": "Caminá %d m desde %s hasta el destino (%d min "
                                "a pie)" % (_baja["dist_m"], _baja["nombre"], _m2),
@@ -2115,9 +2170,15 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
     if linea:
         lineas = [linea]
     else:
+        # TOPE ALTO + SUBTE PRIMERO (08/12). Antes se pedian solo `limite`
+        # lineas (8): en un trayecto con 17 directas, el SUBTE quedaba afuera.
+        # "Congreso de Tucuman -> Puente Saavedra" tiene la D directa (6 min) y
+        # el usuario veia solo colectivos. Ahora se piden todas y se ordenan
+        # poniendo el SUBTE/METRO adelante (es el que conviene).
         _d = _g.lineas_directas(origen, destino, radio_m=radio_m,
-                                limite=max(1, limite), ciudad=ciudad)
-        lineas = [x["linea"] for x in _d]
+                                limite=60, ciudad=ciudad)
+        _d.sort(key=lambda x: (0 if (x.get("tipo") or "") == "subway" else 1))
+        lineas = [x["linea"] for x in _d][:max(12, limite)]
         _tipos = {x["linea"]: (x.get("tipo") or "bus") for x in _d}
     if not lineas:
         # SIN LINEA DIRECTA: se busca un viaje con TRASBORDO (30/11).
