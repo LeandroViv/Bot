@@ -2945,6 +2945,77 @@ def _universidad_de_paso(texto, canal=None):
         return ""
 
 
+def _sacar_eco_del_pedido(pedido, respuesta):
+    """Corta la respuesta si EMPIEZA repitiendo el pedido del usuario.
+
+    POR QUE (08/12): *"tiene eco, me copia el agente por momentos parte de lo
+    que digo"*. Con un modelo chico, el agente a veces devuelve el pedido como
+    si fuera la respuesta ("me pedis que te busque un hotel en Madrid...").
+    El usuario se escucha a si mismo por la voz de Vera.
+
+    Solo se toca el COMIENZO y solo si es una copia REAL (la mayoria de las
+    palabras de la primera frase ya estaban en el pedido). Si no queda nada
+    util, devuelve "" y el que llama sigue con la cascada normal.
+    """
+    p = " ".join((pedido or "").split())
+    r = (respuesta or "").strip()
+    if not p or not r:
+        return r
+    import unicodedata as _ud
+
+    def _palabras(t):
+        plano = "".join(c for c in _ud.normalize("NFD", t.lower())
+                        if _ud.category(c) != "Mn")
+        return [w for w in "".join(ch if ch.isalnum() else " "
+                                   for ch in plano).split() if len(w) > 2]
+
+    wp = set(_palabras(p))
+    if not wp:
+        return r
+    # RAIZ de cada palabra (5 letras): "buscame" y "busque" son la MISMA cosa
+    # dicha de otra forma; con comparacion exacta no se detectaba la copia.
+    # Con 6 no alcanza: "buscam" != "busque".
+    def _raiz(w):
+        return w[:5]
+    rp = {_raiz(w) for w in wp}
+    # Contenido REAL del pedido: palabras largas (no "che", "que", "para").
+    contenido_pedido = {_raiz(w) for w in wp if len(w) >= 5}
+    # Corto la primera frase (o el primer tramo antes de : ; . ? !).
+    corte = len(r)
+    for i, ch in enumerate(r):
+        if ch in ".?!;:\n":
+            corte = i
+            break
+    primera = r[:corte].strip()
+    if not primera:
+        return r
+    wprim = _palabras(primera)
+    if len(wprim) < 3:
+        return r
+    # DATO NUEVO: palabra LARGA de la primera frase que NO es del pedido. Si
+    # hay 2 o mas, la frase aporta informacion -> no se toca.
+    largas = [w for w in wprim if len(w) >= 5]
+    nuevas = [w for w in largas if _raiz(w) not in rp]
+    # COPIA: cuantas palabras CON CONTENIDO del pedido aparecen en la frase.
+    # Se mide sobre el pedido (no sobre la frase): asi "Me pedis que te busque
+    # un hotel barato en Madrid" cuenta como copia aunque diga "pedis".
+    copiadas = sum(1 for w in contenido_pedido
+                   if any(_raiz(x) == w for x in largas))
+    cobertura_pedido = (copiadas / len(contenido_pedido)) if contenido_pedido else 0
+    # Corta SOLO si copia casi todo el pedido Y no agrega datos nuevos.
+    if cobertura_pedido >= 0.7 and len(nuevas) <= 2:
+        resto = r[corte:].lstrip(".?!;: \n")
+        resto = resto.strip()
+        # Si lo que queda arranca en minuscula o con un numero suelto, la frase
+        # original era una respuesta BUENA que empieza nombrando el pedido
+        # ("Como llegas de Obelisco a Retiro: toma la linea C" /
+        #  "Que colectivo te lleva: el 130"). Recortarla deja un cabo suelto.
+        if resto and (resto[0].islower() or resto[0].isdigit()):
+            return r
+        return resto
+    return r
+
+
 def _agente_general(texto, canal=None, corto=True, espera=45):
     """IA PRINCIPAL: manda el pedido al AGENTE GENERAL (mismo mecanismo que la
     agenda). El agente CORRE comandos y contesta con datos reales.
@@ -2962,6 +3033,16 @@ def _agente_general(texto, canal=None, corto=True, espera=45):
         # su propia conversacion en OpenHands. La PWA da solo la respuesta.
         _r = _ag.resolver(texto, canal=canal, corto=corto, espera=espera)
         if _r:
+            # Si arranco repitiendo el pedido, se le saca ese arranque: es lo
+            # que el usuario escuchaba como "eco" en su propia voz.
+            _antes = _r
+            _r = _sacar_eco_del_pedido(texto, _r)
+            if _r != _antes:
+                print("  [agente-general] le saque el eco del pedido (%d -> %d chars)"
+                      % (len(_antes), len(_r)))
+            if not _r:
+                print("  [agente-general] era solo el pedido repetido -> cascada")
+                return ""
             # El agente YA publico el turno en SU chat (`resolver` -> `mandar`
             # postea el pedido y su respuesta). Marcar para que /texto no lo
             # publique de nuevo.
@@ -3750,9 +3831,17 @@ def frase_pensando(texto=None):
         "CORTA (maximo 8 palabras) para AVISAR que lo vas a pensar, como una "
         "persona que dice 'bueno, ahi lo pienso'. NADA de la respuesta todavia. "
         "Rioplatense, calida, sin listas ni emojis. Responde SOLO la frase, sin "
-        f"comillas. Esta vez: {random.choice(estilos)}."
+        "comillas. Esta vez: " + random.choice(estilos) + ". "
+        # NO COPIAR EL PEDIDO (fallo real: con un modelo chico, al pasarle el
+        # pedido entero contestaba repitiendolo, y el usuario escuchaba lo que
+        # el mismo acababa de decir).
+        "PROHIBIDO repetir, citar o resumir lo que dijo el usuario. No uses sus "
+        "palabras: es solo un aviso de que lo vas a pensar."
     )
-    pedido = (f"El usuario dijo: {texto}" if texto else "El usuario pidio algo.")
+    # El pedido NO se le pasa entero (invita a copiarlo). Alcanza con el tema.
+    tema = " ".join((texto or "").split())[:60]
+    pedido = (f"Tema (no lo repitas): {tema}" if tema
+              else "El usuario pidio algo que hay que pensar.")
     r = None
     if NVIDIA_KEY:
         r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",

@@ -980,9 +980,20 @@ window.veraOidoResultado = function(texto){
   if(!t){ rearmarNativo(300); return; }
   // ECO: el SpeechRecognizer de Android NO tiene cancelacion de eco y oye a
   // Vera por el parlante. Se filtra con las MISMAS funciones que el navegador.
-  if(hablando || pensando || _vozSonando() || _esEco(t)){ log("nativo: eco, lo ignoro"); rearmarNativo(400); return; }
-  log("oido nativo: "+t);
-  try{ turno(t); }catch(e){ log("turno fallo: "+e.message); }
+  // OJO: no alcanza con DESCARTAR todo. Si el ASR pega el eco ADELANTE del
+  // pedido ("hola que tal decime poneme musica"), tirar el turno completo hace
+  // que Vera "no escuche". Se RECORTA el eco del comienzo y se sigue con el
+  // resto (es la misma logica que usa el oido del navegador).
+  if(hablando || pensando || _vozSonando()){ log("nativo: eco (Vera hablando), lo ignoro"); rearmarNativo(400); return; }
+  let _t = t;
+  const _sinEco = _sacarEcoInicial(_t);
+  if(_sinEco && _sinEco !== _t){
+    log("nativo: recorto eco al comienzo, queda: " + _sinEco);
+    _t = _sinEco;
+  }
+  if(_esEco(_t)){ log("nativo: eco, lo ignoro"); rearmarNativo(400); return; }
+  log("oido nativo: "+_t);
+  try{ turno(_t); }catch(e){ log("turno fallo: "+e.message); }
 };
 window.veraOidoError = function(codigo){
   activoRec=false; _nativoArmando=false;

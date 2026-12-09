@@ -396,9 +396,10 @@ def _encargo(mensaje, canal=None, corto=False):
         nota = "Usa lo que devuelve el comando."
 
     return (
-        # PRIMERO el pedido TAL CUAL lo dijo el usuario: es lo que se ve en el
-        # chat del agente. Antes se veia solo el encargo tecnico ("Corre
-        # EXACTAMENTE este comando...") y el usuario no reconocia su charla.
+        # El pedido va UNA sola vez. Antes aparecia ARRIBA ("PEDIDO DEL
+        # USUARIO: ...") y OTRA VEZ al final ("PEDIDO: ..."): con un modelo
+        # chico eso lo empujaba a devolver el pedido repetido como respuesta, y
+        # el usuario escuchaba de vuelta lo que acababa de decir.
         f"PEDIDO DEL USUARIO: {mensaje}\n\n"
         f"Corre EXACTAMENTE este comando (reemplaza <CIUDAD> o <el pedido> por "
         f"lo que pide el usuario) y contesta con su salida. Hoy es {hoy}.\n\n"
@@ -419,10 +420,13 @@ def _encargo(mensaje, canal=None, corto=False):
         f"- Al final, la respuesta completa (2-3 frases).\n"
         f"Si el comando devuelve vacio o error, reformula la consulta y reintenta "
         f"UNA vez; si sigue vacio, decilo.\n"
+        # NO COPIAR EL PEDIDO: el usuario ya sabe lo que pidio (lo acaba de
+        # decir). Si lo repetis, se escucha a si mismo por la voz de Vera.
+        f"NUNCA empieces repitiendo el pedido ni lo resumas antes de contestar: "
+        f"anda directo al dato. Nada de 'me pedis que...' ni 'vos queres que...'.\n"
         f"- {nota}\n"
         f"- {estilo}\n"
-        f"- {('Canal: ' + canal + '.') if canal else ''}\n\n"
-        f"PEDIDO: {mensaje}")
+        f"- {('Canal: ' + canal + '.') if canal else ''}")
 
 
 def resolver(mensaje, canal=None, corto=False, espera=200, progreso=None):

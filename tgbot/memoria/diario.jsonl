@@ -1035,3 +1035,11 @@
 {"t": 1796774391.6810358, "canal": "voz", "usuario": "Quiero ver si me escuchas", "vera": "Te contesto derecho: sí, te escucho bien. Repetime una frase larga y te digo si llega completa."}
 {"t": 1796774414.2295835, "canal": "voz", "usuario": "ahí me escuchas", "vera": "Sí, te escucho perfecto sin problemas."}
 {"t": 1796774425.235026, "canal": "voz", "usuario": "gracias", "vera": "De nada, cualquier cosa decime."}
+{"t": 1796778680.468081, "canal": "voz", "usuario": "mostrame el mapa", "vera": "Te abrí el mapa del Congreso a Retiro: 4.4 km y unos 8 minutos en auto o taxi. A pie son unos 59 minutos."}
+{"t": 1796778698.4247606, "canal": "voz", "usuario": "159 minutos", "vera": "\"159 minutos\" me llegó suelto, sin decirme de qué. Si es por la ruta anterior, el mapa dice que a pie son unos 59 minutos, no 159; en auto son 8."}
+{"t": 1796778972.8092966, "canal": "test", "usuario": "che poneme musica de los beatles un ratito", "vera": "Te lo deje en la cola, pero no veo Termux. Abri Termux en el celular y arranca solo."}
+{"t": 1796778978.6261988, "canal": "test", "usuario": "que hora es", "vera": "Son las 22:16 de Buenos Aires, martes 8 de diciembre."}
+{"t": 1796778983.2207885, "canal": "test", "usuario": "contame algo copado de la vida", "vera": "Te tiro dos: el pulpo tiene tres corazones y sangre azul, y la miel bien guardada no se vence — encontraron tarros de tumbas egipcias que todavía se podían comer."}
+{"t": 1796778986.2937965, "canal": "test", "usuario": "me llamo leandro y vivo en caballito", "vera": "Te contesto derecho, sin buscar.\n\nUn gusto, Leandro; anotado: vivís en Caballito. La próxima que pidas una ruta, tomo Caballito como punto de partida."}
+{"t": 1796779244.6546173, "canal": "test", "usuario": "buscame un hotel barato en madrid para el finde", "vera": "La búsqueda trae solo comparadores, así que elijo yo uno: el Ibis Budget Madrid Calle Alcalá, en San Blas-Canillejas, que es de los más baratos (desde unos 23 € la noche en comparadores). Decime las fechas exactas del finde y te confirmo disponibilidad."}
+{"t": 1796779258.7341506, "canal": "test", "usuario": "decime como llego de obelisco a retiro che", "vera": "Del Obelisco a Retiro son 2.9 km y unos 5 minutos en auto o taxi. A pie son unos 39 minutos, y ya te abrí el mapa con la ruta."}

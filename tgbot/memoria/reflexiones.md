@@ -334,3 +334,6 @@
 
 ## 2026-12-08 23:20
 - Vera corrige automáticamente la ubicación de "Congreso" a "Congreso de la Nación" al recibir una consulta de ruta.
+
+## 2026-12-09 01:20
+- Leandro se identifica como Leandro y vive en Caballito, lo cual debe ser considerado como punto de partida para futuras rutas.
