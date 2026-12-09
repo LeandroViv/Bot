@@ -353,3 +353,6 @@
 
 ## 2026-12-09 17:22
 - El usuario agradece a Vera usando el nombre "Doris" en una interacción.
+
+## 2026-12-09 17:52
+- Leandro mencionó que su punto de partida es Caballito.
