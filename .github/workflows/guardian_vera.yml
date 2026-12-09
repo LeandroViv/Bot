@@ -8,8 +8,19 @@ name: Guardian Vera (revive el server sin crear sandboxes)
 # despertar/verificar el que YA existe.
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    # Cada 5 min: el pod se reinicia sin aviso y hasta la proxima corrida el
+    # 502 sigue. GitHub puede atrasar el cron con carga, pero 5 min acota la
+    # espera. NO gasta cuota (no crea sandboxes).
+    - cron: '*/5 * * * *'
   workflow_dispatch:
+  # CADENA DE AUTO-DISPARO (09/12). MEDIDO: el `schedule` de GitHub se atrasa
+  # MUCHO con carga. En 24 h corrio solo 3 veces (02:33, 17:02, 05:20) con un
+  # cron cada 5 min -> el server estuvo 11 h caido. GitHub NO garantiza la
+  # frecuencia de los schedule.
+  # SOLUCION: al terminar, el propio workflow se vuelve a disparar via API
+  # (`workflow_dispatch`) y asi se mantiene la cadencia de ~10 min sin depender
+  # del scheduler de GitHub. El `schedule` queda como red por si la cadena se
+  # corta (por ejemplo, si GitHub limita los dispatch).
 
 permissions:
   contents: read
@@ -35,4 +46,30 @@ jobs:
           OPENHANDS_CLOUD_API_URL: https://app.all-hands.dev
           SANDBOX_ID: ${{ vars.VERA_SANDBOX_ID }}
           TARGET_CONVERSATION_ID: ${{ vars.VERA_CONVERSATION_ID }}
+          # GH_TOKEN permite al guardian CORREGIR el VERA_SANDBOX_ID cuando
+          # apunta a un sandbox muerto (si no, queda mal para siempre).
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: python3 guardia_externa.py
+
+      - name: Re-dispararme en 10 min (no depender del cron de GitHub)
+        # POR QUE: el `schedule` de GitHub corre 3 veces por dia aunque pidas
+        # cada 5 min (medido el 09/12: 11 h sin correr). Este paso encadena la
+        # proxima corrida por API. NO gasta cuota de OpenHands: solo programa
+        # un workflow de GitHub.
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          set -eu
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::warning::Sin GH_TOKEN no puedo re-dispararme; depende del schedule."
+            exit 0
+          fi
+          # Se espera ~9 min y se dispara (el job tiene timeout de 10 min, asi
+          # que se dispara y se termina). `|| true`: si falla, el schedule
+          # sigue como respaldo.
+          sleep 540 || true
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/guardian_vera.yml/dispatches" \
+            -d '{"ref":"main"}' -w 're-dispatch: %{http_code}\n' || true
