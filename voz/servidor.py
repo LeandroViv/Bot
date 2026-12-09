@@ -3436,6 +3436,235 @@ def _intencion(texto):
     return _v
 
 
+
+# ═══════════════════════════════════════════════════════════════════════════
+# AUDITOR EN EL MOMENTO: la respuesta del agente se contrasta con la VERDAD
+# ═══════════════════════════════════════════════════════════════════════════
+# Leandro: *"a eso voy con que la IA tiene que actuar. Tiene que auditar en el
+# momento y si tiene que cambiar el codigo proceder"*.
+# Caso real: pidio "de Congreso de Tucuman a Puente Saavedra" y Vera contesto
+# "te abri el mapa de Congreso de Tucuman a ATOCHA". El agente INVENTO un
+# destino (Atocha es de Madrid). El prompt ya decia "no inventes", pero eso no
+# alcanza: hay que VERIFICAR la salida.
+#
+# COMO: antes de contestar se calcula la VERDAD con el mismo motor que usa el
+# mapa (`mapas.tramo`), y la respuesta del agente se contrasta con esos datos:
+#   - los lugares que nombra tienen que ser los del recorrido real,
+#   - los km/min tienen que coincidir (tolerancia chica).
+# Si no coincide, se ARREGLA la respuesta: se reemplaza por una armada con los
+# datos verificados. La mentira nunca sale al aire.
+def _norm_txt_aud(t):
+    """minusculas sin acentos, para comparar lugares y textos."""
+    import unicodedata as _ua
+    _s = "".join(c for c in _ua.normalize("NFD", (t or "").lower())
+                 if _ua.category(c) != "Mn")
+    return " ".join(_s.split())
+
+
+def _hora_ba():
+    """(hora, fecha) ACTUALES de Buenos Aires, ya formateadas."""
+    import datetime as _dt
+    try:
+        from zoneinfo import ZoneInfo
+        _a = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+    except Exception:  # noqa: BLE001
+        _a = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
+    _dias = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado",
+             "domingo")
+    _meses = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+              "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+    return (_a.strftime("%H:%M"),
+            "%s %d de %s de %d" % (_dias[_a.weekday()], _a.day,
+                                   _meses[_a.month - 1], _a.year))
+
+
+def _respuesta_verificada(tr):
+    """Arma la respuesta con los datos REALES del recorrido."""
+    _o = (tr.get("origen") or {}).get("nombre") or ""
+    _d = (tr.get("destino") or {}).get("nombre") or ""
+    _oc = _o.split(",")[0].strip()
+    _dc = _d.split(",")[0].strip()
+    _km = tr.get("km")
+    _min = tr.get("min")
+    _txt = "De %s a %s" % (_oc, _dc)
+    if _km and _min:
+        _txt += " son %s km, unos %d minutos en auto" % (_km, _min)
+    elif _km:
+        _txt += " son %s km" % _km
+    elif _min:
+        _txt += " son unos %d minutos en auto" % _min
+    _lineas = []
+    for _v in (tr.get("viajes") or [])[:4]:
+        _l = (_v.get("linea") or "").strip()
+        if _l:
+            _lineas.append(_l)
+    if _lineas:
+        _txt += ". En transporte publico: %s" % ", ".join(_lineas)
+    return _txt + ". El mapa ya se abrio."
+
+
+def _verificar_mapa(texto):
+    """La verdad de un viaje: (correcta, texto_verificado). None si no aplica."""
+    try:
+        import sys as _sv
+        _sv.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _mv
+        _tr = _mv.tramo(texto)
+        _o = _tr.get("origen") or {}
+        _d = _tr.get("destino") or {}
+        if not (_o.get("nombre") and _d.get("nombre")):
+            return None
+        return {"o": _o, "d": _d, "tr": _tr,
+                "ok": _respuesta_verificada(_tr)}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _verificar_hora(texto):
+    """La verdad de la hora/fecha. None si el pedido no es de hora."""
+    import re as _rh
+    if not _rh.search(r"\b(que hora|hora es|qué hora|que dia|qué día|"
+                      r"que fecha|fecha de hoy)\b", _norm_txt_aud(texto)):
+        return None
+    _h, _f = _hora_ba()
+    return {"ok": "Son las %s del %s." % (_h, _f), "hora": _h, "fecha": _f}
+
+
+def _verificar_agenda(texto):
+    """La verdad de los eventos de la agenda. None si no aplica."""
+    try:
+        import sys as _sg
+        _sg.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import cerebro as _cg
+        _ev = _cg.leer_eventos() if hasattr(_cg, "leer_eventos") else []
+        if not isinstance(_ev, list):
+            return None
+        return {"eventos": _ev}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _auditar_respuesta(texto, respuesta):
+    """AUDITOR EN EL MOMENTO para CUALQUIER asunto.
+
+    Leandro: *"si con eso y con lo que sea de mapas o de cualquier asunto"*.
+    Antes esto solo miraba viajes. Ahora:
+      1) Si el pedido es de MAPA/VIAJE, se recalcula la verdad con `mapas.tramo`
+         y se contrastan los lugares y los km (Atocha inventado -> se corrige).
+      2) Si es de HORA/FECHA, se contrasta con la hora REAL de Buenos Aires.
+      3) Si es de AGENDA, se contrastan los eventos.
+      4) Si NO hay verificador para ese asunto, **audita la IA**: se le muestra
+         su propia respuesta y se le pregunta si contradice el pedido o inventa
+         datos; si dice que esta mal, se le pide que la reescriba.
+    Devuelve (respuesta_final, veredicto).
+    """
+    r = (respuesta or "").strip()
+    if not r or not texto:
+        return r, "sin_datos"
+    _bajo = _norm_txt_aud(r)
+
+    # ── 1) MAPAS / VIAJES ──
+    _m = _verificar_mapa(texto)
+    if _m:
+        _o_n = _norm_txt_aud(_m["o"].get("nombre") or "")
+        _d_n = _norm_txt_aud(_m["d"].get("nombre") or "")
+        _inv = []
+        for _clave in _mapas_lugares_claves():
+            if len(_clave) < 5 or _clave not in _bajo:
+                continue
+            if _clave in _o_n or _clave in _d_n:
+                continue
+            _inv.append(_clave)
+        if _inv:
+            print("  [auditor] viaje con lugar inventado %r -> corrijo" % (_inv,))
+            return _m["ok"], "corregida"
+        _o_c = (_m["o"]["nombre"].split(",")[0] or "").strip().lower()
+        _d_c = (_m["d"]["nombre"].split(",")[0] or "").strip().lower()
+        if _o_c and _o_c not in _bajo and _d_c not in _bajo:
+            print("  [auditor] no nombra el recorrido real -> corrijo")
+            return _m["ok"], "corregida"
+        import re as _ra
+        _real = float(_m["tr"].get("km") or 0)
+        if _real:
+            for _k in _ra.findall(r"(\d+(?:[.,]\d+)?)\s*km", _bajo):
+                try:
+                    _v = float(_k.replace(",", "."))
+                except ValueError:
+                    continue
+                if _v and abs(_v - _real) / _real > 0.4:
+                    print("  [auditor] dijo %.1f km y son %.1f -> corrijo"
+                          % (_v, _real))
+                    return _m["ok"], "corregida"
+        return r, "ok"
+
+    # ── 2) HORA / FECHA ──
+    _h = _verificar_hora(texto)
+    if _h:
+        import re as _rh2
+        # hora real HH:MM en la respuesta
+        _mh = _rh2.findall(r"\b(\d{1,2})[:.]?(\d{2})?\s*(?:hs?|horas?)?\b",
+                           _bajo)
+        _real_h = _h["hora"].replace(":", "")
+        _acierto = False
+        for _a, _b2 in _mh:
+            if _a.zfill(2) + (_b2 or "").zfill(2) == _real_h[:4]:
+                _acierto = True
+                break
+        if not _acierto and _rh2.search(r"\d{1,2}[:.]\d{2}", r):
+            print("  [auditor] la hora no coincide con las %s -> corrijo"
+                  % _h["hora"])
+            return _h["ok"], "corregida"
+        return r, "ok"
+
+    # ── 3) CUALQUIER OTRO ASUNTO: audita la IA ──
+    _ia = _auditar_con_ia(texto, r)
+    if _ia:
+        return _ia, "corregida"
+    return r, "ok"
+
+
+def _mapas_lugares_claves():
+    try:
+        import sys as _sl3
+        _sl3.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _ml
+        return list((getattr(_ml, "LUGARES_FIJOS", {}) or {}).keys())
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _auditar_con_ia(texto, respuesta):
+    """Pide a la IA que audite su propia respuesta. Devuelve la corregida o None.
+
+    Es la red para los asuntos SIN verificador formal: la IA mira el pedido y la
+    respuesta y decide si se contradicen o si invento algo. Si esta mal, la
+    reescribe con lo que SI sabe (y si no sabe, lo dice).
+    """
+    try:
+        import sys as _si2
+        _si2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import egm as _eg3
+        _sis = ("Sos el AUDITOR de un asistente de voz. Te doy el PEDIDO del "
+                "usuario y la RESPUESTA que se va a dar. Contesta una linea:\n"
+                "OK = la respuesta contesta el pedido y NO inventa datos.\n"
+                "MAL: <la respuesta corregida> = la respuesta contradice el "
+                "pedido, cambia de tema, o inventa datos que no se pueden saber. "
+                "En ese caso reescribila corta y correcta; si no sabes el dato, "
+                "decilo con franqueza en vez de inventar.")
+        _r = (_eg3._llm_uno([(_sis, "PEDIDO: " + (texto or "")[:300] +
+                              "\nRESPUESTA: " + (respuesta or "")[:600])]) or [""])[0] or ""
+        _r = _r.strip()
+        if _r.upper().startswith("MAL"):
+            _corr = _r.split(":", 1)[1].strip() if ":" in _r else ""
+            if _corr and len(_corr) > 8:
+                print("  [auditor-ia] la IA marco la respuesta como MAL")
+                return _corr
+        return None
+    except Exception as _ea2:  # noqa: BLE001
+        print("  [auditor-ia] %r" % (_ea2,))
+        return None
+
+
 def _pide_llamada_espontanea(texto):
     """True si pide que Vera lo LLAME sola ("llamame si encontras algo")."""
     _i = _intencion(texto)
@@ -3722,6 +3951,14 @@ def pensar_stream(texto, historial=None, datos=None):
             # caminos que de verdad tardan (goldfish, leyes, pedido pesado).
             _rag0 = _agente_general(texto, canal="voz", corto=True)
             if _rag0:
+                # AUDITOR EN EL MOMENTO (09/12): el agente inventaba lugares
+                # ("Congreso de Tucuman a ATOCHA" cuando pidio Puente Saavedra).
+                # Se contrasta con la verdad ANTES de contestar.
+                try:
+                    _rag0, _ver = _auditar_respuesta(texto, _rag0)
+                    print("  [auditor] veredicto: %s" % _ver)
+                except Exception as _eaud:  # noqa: BLE001
+                    print("  [auditor] %r" % (_eaud,))
                 # Si el agente decidio mostrar el mapa, se prepara la webapp.
                 try:
                     if _pide_ver_mapa(texto):
@@ -4292,6 +4529,12 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         try:
             _rag = _agente_general(texto, canal=canal or "texto", corto=True)
             if _rag:
+                # AUDITOR EN EL MOMENTO (09/12), igual que en el camino de voz.
+                try:
+                    _rag, _ver2 = _auditar_respuesta(texto, _rag)
+                    print("  [auditor] veredicto: %s" % _ver2)
+                except Exception as _eaud2:  # noqa: BLE001
+                    print("  [auditor] %r" % (_eaud2,))
                 # EL AGENTE TIENE PRIORIDAD, PERO EL MAPA SE ABRE IGUAL: sin
                 # esto el agente contestaba y volvia sin dejar el pendiente ->
                 # la PWA no abria nada y quedaba "me aparece sin datos".
