@@ -62,6 +62,16 @@ def _conv_clasificador():
     Se guarda en `memoria/agente_conv.json` bajo la clave `clasificador`. Si no
     existe, se usa la principal (peor, pero funciona).
     """
+    # ROTACION AUTOMATICA (09/12): el clasificador se lleno a 1M tokens y quedo
+    # en `error`. Ahora, si paso el tope, se crea una conversacion nueva EN EL
+    # MISMO SANDBOX (no gasta cuota) y se guarda en el JSON.
+    try:
+        import agente_conv as _ac
+        _conv = _ac.rotar_clasificador_si_hace_falta()
+        if _conv:
+            return _conv
+    except Exception as _erc:  # noqa: BLE001
+        print("  [conv] rotacion del clasificador: %r" % (_erc,))
     try:
         import json as _j
         ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)),

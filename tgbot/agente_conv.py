@@ -32,6 +32,8 @@ TOPE_TOKENS = int(os.environ.get("AGENTE_TOPE_TOKENS", "600000"))
 TTL_CHEQUEO = int(os.environ.get("AGENTE_TTL_CHEQUEO", "300"))
 _ULT_CHEQUEO = 0.0
 _ULT_CONV = ""
+_ULT_CHEQUEO_CLAS = 0.0
+_ULT_CONV_CLAS = ""
 
 API = "https://app.all-hands.dev/api/v1/app-conversations"
 _API_TAREA = "https://app.all-hands.dev/api/v1/app-conversations/start-tasks/search"
@@ -156,6 +158,117 @@ def _crear(sandbox_id):
         return ""
     print("  [conv] tarea %s creada; espero la conversacion..." % tarea[:12])
     return _resolver_tarea(tarea)
+
+
+def rotar_clasificador_si_hace_falta(forzar=False):
+    """Rota la conversacion del CLASIFICADOR si se llena (09/12).
+
+    POR QUE: el clasificador tiene su PROPIA conversacion (para no competir con
+    la del agente) y se lleno a 1.002.135 tokens sobre 1.048.576 -> quedo en
+    `error` y todas las clasificaciones empezaron a fallar.
+    La rotacion normal (`rotar_si_hace_falta`) NO sirve aca porque esta
+    bloqueada por el candado que evita crear SANDBOXES nuevos. Pero crear una
+    CONVERSACION dentro de un sandbox que YA existe no gasta cuota: solo hay que
+    pasar un `sandbox_id` valido, y OpenHands no crea nada.
+    Devuelve el id del clasificador a usar.
+    """
+    import json as _j
+    try:
+        with open(_ARCHIVO, encoding="utf-8") as f:
+            cfg = _j.load(f)
+    except (OSError, ValueError):
+        cfg = {}
+    conv = (cfg.get("clasificador") or "").strip()
+    if not conv:
+        return ""
+    global _ULT_CHEQUEO_CLAS, _ULT_CONV_CLAS
+    ahora = time.time()
+    if (not forzar and _ULT_CONV_CLAS == conv
+            and ahora - _ULT_CHEQUEO_CLAS < TTL_CHEQUEO):
+        return conv
+    _meta_sb, tokens = _meta(conv)
+    _ULT_CHEQUEO_CLAS, _ULT_CONV_CLAS = ahora, conv
+    if not forzar and tokens and tokens < TOPE_TOKENS:
+        return conv
+    if not tokens and not forzar:
+        # No se pudo leer el uso: no se toca (puede ser un hipo de red).
+        return conv
+    # El sandbox: el que usa la conversacion del AGENTE (vivo y verificado).
+    sb, _ = _meta(actual())
+    if not sb:
+        print("  [conv] clasificador lleno pero no se el sandbox; no roto")
+        return conv
+    print("  [conv] clasificador %s con %d tokens: roto (mismo sandbox %s)"
+          % (conv[:12], tokens, sb[:10]))
+    nueva = _crear_en(sb)
+    if not nueva:
+        return conv
+    cfg["clasificador_anterior"] = conv
+    cfg["clasificador"] = nueva
+    cfg["clasificador_rotado"] = time.strftime("%Y-%m-%d %H:%M")
+    _guardar_cfg(cfg)
+    _ULT_CHEQUEO_CLAS, _ULT_CONV_CLAS = time.time(), nueva
+    print("  [conv] clasificador nuevo: %s" % nueva[:12])
+    return nueva
+
+
+def _guardar_cfg(cfg):
+    try:
+        tmp = _ARCHIVO + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, _ARCHIVO)
+    except OSError as exc:
+        print("  [conv] no pude guardar: %r" % (exc,))
+
+
+def _crear_en(sandbox_id):
+    """Crea una conversacion en un sandbox EXISTENTE (sin candado).
+
+    Es distinto de `_crear`: ahi el riesgo es que OpenHands cree un SANDBOX si el
+    id no existe. Aca se verifica PRIMERO que el sandbox este en la lista de
+    vivos, asi que nunca se crea uno.
+    """
+    tok = _token()
+    if not (tok and sandbox_id):
+        return ""
+    if not _sandbox_vivo(sandbox_id):
+        print("  [conv] %s no esta vivo: no creo la conversacion" % sandbox_id[:10])
+        return ""
+    cuerpo = json.dumps({
+        "sandbox_id": sandbox_id,
+        "initial_message": {"role": "user", "content": [{"type": "text", "text":
+                          "Clasificador de Vera: respondes pedidos internos en "
+                          "una linea, sin herramientas."}]},
+    }).encode()
+    try:
+        r = urllib.request.Request(API, data=cuerpo, method="POST",
+                                   headers={"Authorization": "Bearer " + tok,
+                                            "Content-Type": "application/json"})
+        with urllib.request.urlopen(r, timeout=90) as resp:
+            d = json.loads(resp.read().decode("utf-8", "replace") or "{}")
+        tarea = (d.get("id") or "").strip()
+    except Exception as exc:  # noqa: BLE001
+        print("  [conv] no pude crear la conversacion: %r" % (exc,))
+        return ""
+    return _resolver_tarea(tarea) if tarea else ""
+
+
+def _sandbox_vivo(sandbox_id):
+    """True si el sandbox figura RUNNING en la API."""
+    tok = _token()
+    if not tok:
+        return False
+    try:
+        r = urllib.request.Request(
+            "https://app.all-hands.dev/api/v1/sandboxes/search?limit=100",
+            headers={"Authorization": "Bearer " + tok})
+        with urllib.request.urlopen(r, timeout=25) as resp:
+            d = json.loads(resp.read().decode("utf-8", "replace") or "{}")
+        return any(s.get("id") == sandbox_id and s.get("status") == "RUNNING"
+                   for s in (d.get("items") or []))
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def rotar_si_hace_falta(forzar=False):
