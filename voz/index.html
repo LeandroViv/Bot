@@ -1123,9 +1123,14 @@ function rearmarNativo(ms){
     }catch(e){}
   }, ms||400);
 }
+// ANTI-TIC: no reabrir el micro si se cerro hace menos de 1.2 s. El sistema
+// hace sonar el aviso en cada apertura, y habia caminos que lo abrian dos veces
+// seguidas (rearme + vigia). Con esta guarda se abre UNA sola vez por turno.
+let _ultimoCierreMs = 0;
 function _oidoNativoOn(){
   if(mudo || activoRec || _nativoArmando) return false;
   if(!oidoNativoDisponible()) return false;
+  if(Date.now() - _ultimoCierreMs < 1200){ return false; }
   // Si Vera esta sonando, el micro captaria SU voz: no se abre.
   if(hablando || pensando || _vozSonando()){ return false; }
   _nativoArmando=true;
@@ -1154,6 +1159,7 @@ function _oidoNativoOn(){
   }catch(e){ activoRec=false; _nativoArmando=false; return false; }
 }
 function _oidoNativoOff(){
+  _ultimoCierreMs = Date.now();
   clearTimeout(window._natVigia);
   try{ if(_vigiaSonido){ clearInterval(_vigiaSonido); _vigiaSonido=null; } }catch(e){}
   try{ if(oidoNativoDisponible() && VeraOido.parar) VeraOido.parar(); }catch(e){}
@@ -1870,7 +1876,15 @@ async function turno(texto){
   if(pensando) return;
   pensando=true; pensandoDesde=Date.now();
   _interrumpido=false;
-  pararOido();
+  // RUIDITO DEL MICROFONO (08/12). Leandro: *"sácame el ruidito de que se abre
+  // y cierra micrófono, me tiene harto"*. Cada cierre/apertura del
+  // SpeechRecognizer hace sonar el aviso del sistema (ese "tic"). Antes se
+  // CERRABA el oido al empezar el turno y se REABRIA al terminar: dos tics por
+  // turno. Si NO hay musica sonando, se deja el reconocedor ABIERTO (no hace
+  // falta liberar el audio focus) y se evita el tic. Con musica SI se cierra,
+  // porque si no la musica se pausa.
+  if(_musicaSonando){ try{ pararOido(); }catch(e){} }
+  else { try{ _silencioSonidoMs=0; _sonidoHuboVoz=false; }catch(e){} }
   chat("yo", texto);
   // Me acuerdo de lo que DIJISTE: si Vera despues repite tu pedido, no hay que
   // confundir tu proximo pedido igual con eco de ella.

@@ -2549,7 +2549,13 @@ def _pedido_pesado(texto):
               "evalua", "evaluá", "resumi", "resumí", "estudia", "estudiá",
               "investiga", "investigá", "convoca", "congreso", "debate", "mundo",
               "universidad", "teorema", "demostra", "demostrá", "razona", "razoná",
-              "refutá", "refuta", "descubri", "descubrí")
+              "refutá", "refuta", "descubri", "descubrí",
+              # MAPAS (08/12): resolver un trayecto tarda 8-15 s (geocoding +
+              # GTFS + ruta). Sin aviso, el usuario se queda en silencio y cree
+              # que "no escucha" / "me tala la frase".
+              "mapa", "trayecto", "como llego", "como voy", "colectivo",
+              "subte", "bondi", "recorrido", "cuanto tardo", "distancia",
+              "de obelisco", "a retiro")
     return any(m in t for m in marcas)
 
 
@@ -3333,8 +3339,13 @@ def _abrir_mapa(texto):
                 _q = "%s a %s" % (_ocorto, _dnombre)
             # Se pasan las coordenadas YA resueltas: re-geocodificar el nombre
             # en el mapa daba otro punto (y otro km) que el que dijo Vera.
-            _coords = "&olat=%.6f&olon=%.6f&dlat=%.6f&dlon=%.6f" % (
-                _o["lat"], _o["lon"], _d["lat"], _d["lon"])
+            # Y los NOMBRES de cada punta (08/12): sin esto el mapa abria con el
+            # campo "Desde" VACIO y el "Hasta" con la frase entera del usuario.
+            from urllib.parse import quote as _q2
+            _coords = ("&olat=%.6f&olon=%.6f&dlat=%.6f&dlon=%.6f"
+                       "&oNombre=%s&dNombre=%s") % (
+                _o["lat"], _o["lon"], _d["lat"], _d["lon"],
+                _q2(_ocorto or ""), _q2(_dnombre or ""))
         else:
             # Un SOLO lugar ("abrime el mapa del aeropuerto de ezeiza"): se
             # muestra ESE punto, sin inventar una ruta al centro.

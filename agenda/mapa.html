@@ -1793,8 +1793,17 @@ document.getElementById('barra').appendChild(_btnNav);
 // PERO si trae origen Y destino (olat/olon/dlat/dlon) es una NAVEGACION: se abre
 // con los pasos, el panel minimizado y la flecha -> no con `buscar()`.
 const _conOrigen = params.get('olat') && params.get('dlat');
+// NOMBRES LEGIBLES DE ORIGEN Y DESTINO (08/12). Antes solo se llenaba el campo
+// "Hasta" y el "Desde" quedaba VACIO, aunque el link traia las coordenadas del
+// origen: Leandro veia el mapa sin saber de donde salia. Ahora se completan los
+// DOS campos con el nombre real del lugar (lo manda el servidor en oNombre /
+// dNombre; si no viene, se usa el texto del link).
+const _oNom = params.get('oNombre') || params.get('q') || '';
+const _dNom = params.get('dNombre') || params.get('q') || '';
 if(params.get('q')){
-  document.getElementById('q').value = params.get('q');
+  const _desdeEl = document.getElementById('desde');
+  if(_desdeEl && params.get('olat')){ _desdeEl.value = _oNom; }
+  document.getElementById('q').value = _dNom;
   if(_conOrigen){
     // NAVEGACION desde el link. OJO (08/12): antes se llamaba SOLO a
     // `/navegar` y se pintaba el PRIMER viaje ("6 min en total (linea 10)"),
