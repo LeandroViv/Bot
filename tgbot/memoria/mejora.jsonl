@@ -138,3 +138,5 @@
 {"t": 1796778978.6250606, "canal": "voz", "pedido": "que hora es", "respuesta": "Son las 22:16 de Buenos Aires, martes 8 de diciembre.", "corregido": false}
 {"t": 1796783745.8569636, "canal": "voz", "pedido": "qué tal estás ahí", "respuesta": "Estoy bien che gracias por preguntar.", "corregido": false}
 {"t": 1796783746.8426292, "canal": "voz", "pedido": "gracias", "respuesta": "De nada che cualquier cosa decime", "corregido": false}
+{"t": 1796837065.7854834, "canal": "voz", "pedido": "gracias", "respuesta": "De nada, hablamos luego.", "corregido": false}
+{"t": 1796837107.8633661, "canal": "voz", "pedido": "gracias", "respuesta": "De nada, cualquier cosa decime.", "corregido": false}

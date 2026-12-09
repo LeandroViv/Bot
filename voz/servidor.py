@@ -3402,6 +3402,26 @@ def _intencion(texto):
         return _INTENCION_ULT["v"]
     if t[:200] in _INTENCION_CACHE:
         return _INTENCION_CACHE[t[:200]]
+    # ATAJO POR ESTRUCTURA (09/12): Leandro: *"cuelga pensando hasta para decir
+    # gracias"*. Clasificar CADA frase con el modelo cuesta 2-3 s. Si el pedido
+    # es MUY CORTO y no tiene forma de pedido (no hay verbo de accion, no hay
+    # "de X a Y", no hay cifras), es charla: se responde al toque sin modelo.
+    # No es una lista de palabras gatillo: se mira la FORMA (largo y verbos).
+    _ta = _norm_txt_aud(t)
+    _pal = _ta.split()
+    if len(_pal) <= 3 and not any(c.isdigit() for c in t):
+        # Verbos/imperativos de pedido: si aparecen, SI se consulta al modelo.
+        if not any(v in _ta for v in (
+                "pon", "paus", "cort", "sub", "baj", "mostr", "abri", "abre",
+                "dibuj", "traz", "pasam", "mand", "decim", "decime", "busca",
+                "busc", "averigu", "consegu", "resolv", "hac", "llam", "avis",
+                "anot", "agend", "estudi", "investig", "calcul", "compar",
+                "explic", "opina", "convien", "cuanto", "cuant", "como",
+                "donde", "cuando", "que ", "ir ", "voy", "lleva", "tard")):
+            print("  [intencion] corto y sin pedido: charla (sin modelo)")
+            _INTENCION_ULT["txt"], _INTENCION_ULT["v"] = t, "charla"
+            _INTENCION_CACHE[t[:200]] = "charla"
+            return "charla"
     _v = None
     try:
         import sys as _si
