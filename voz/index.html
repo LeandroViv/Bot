@@ -461,11 +461,12 @@ function _sacarEcoInicial(t){
   if(!n || !d || !_recienteVoz()) return "";
   const w = n.split(" ").filter(Boolean);
   const dw = d.split(" ").filter(Boolean);
+  // LITERAL, no "similar" (08/12). Con `_ecoSimilar` y 3 palabras, un pedido
+  // que empezaba parecido a lo de Vera perdia su comienzo. Ahora exige 5
+  // palabras EXACTAS iguales: eso si es su voz pegada al principio.
   let k = 0;
-  while(k < w.length && k < dw.length &&
-        (w[k] === dw[k] || _ecoSimilar(w[k], dw[k]))) k++;
-  // 3+ palabras del comienzo son de Vera, y queda algo despues
-  if(k >= 3 && k < w.length) return w.slice(k).join(" ");
+  while(k < w.length && k < dw.length && w[k] === dw[k]) k++;
+  if(k >= 5 && k < w.length) return w.slice(k).join(" ");
   return "";
 }
 
@@ -526,6 +527,31 @@ function _esEcoResto(resto){
   if(_normTxt(resto).split(" ").filter(Boolean).length <= 1) return false;
   if(_ecoEsUsuario(resto)) return false;
   return _pEco(resto) > 0.62;
+}
+
+// ECO CONSERVADOR (08/12). Leandro: *"me sigue frenando las frases que escriba
+// literal lo que digo"*. El filtro viejo comparaba por PALABRAS SIMILARES: si
+// decias algo que compartia 3 palabras con lo ultimo de Vera, te borraba la
+// frase ENTERA. Ahora solo se descarta si es CASI IDENTICO (85%+ de las
+// palabras, en el mismo orden) a lo que Vera acaba de decir: eso es eco de
+// verdad. Cualquier frase distinta PASA, aunque comparta palabras.
+function _esEcoEstricto(t){
+  const n = _normTxt(t);
+  const d = _normTxt(_dichoReciente);
+  if(!n || !d) return false;
+  if(!_recienteVoz()) return false;
+  const w = n.split(" ").filter(Boolean);
+  if(w.length < 3) return false;
+  const dw = d.split(" ").filter(Boolean);
+  // Todas las palabras de `t` estan en lo que dijo Vera (match exacto) y ademas
+  // aparecen en el mismo orden relativo -> es SU voz repetida.
+  let j = 0, hits = 0;
+  for(const x of w){
+    for(let k = j; k < dw.length; k++){
+      if(dw[k] === x){ hits++; j = k + 1; break; }
+    }
+  }
+  return hits / w.length >= 0.85;
 }
 
 function _esEco(t){
@@ -1522,6 +1548,9 @@ function armarRec(){
     // queda "decime"). Eso NO se muestra como turno del usuario: se DESCARTA.
     // (Era el bug: Vera decia "Hola, ¿que tal? Decime." y aparecia una burbuja
     // DEL USUARIO con "hola que tal decime", que el usuario NUNCA dijo.)
+    // RECORTE DE ECO: SOLO si el comienzo es LITERALMENTE lo que dijo Vera
+    // (5+ palabras iguales seguidas). Antes recortaba con 3 palabras
+    // "similares" y se comia pedazos del pedido.
     const _sinEco = _sacarEcoInicial(_todo);
     if(_sinEco && _sinEco !== _todo){
       const _pal = _sinEco.split(" ").filter(Boolean).length;
@@ -1642,8 +1671,9 @@ function cerrarTurno(){
   }
   let txt=(dichoAcum||"").trim();
   dichoAcum="";
-  // ULTIMA RED: si lo que quedo es eco de lo que dije, lo tiro.
-  if(txt && _esEco(txt)){ _ecoIgnorados++; log("(eco al cerrar, lo descarto)"); txt=""; }
+  // NO se descarta el turno al cerrar (08/12): si el usuario hablo, su frase
+  // se manda. El eco se cancela en el AUDIO (AEC), no borrando texto.
+  if(txt && _esEcoEstricto(txt)){ _ecoIgnorados++; log("(era la voz de Vera repetida)"); txt=""; }
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
   _turnoUsuarioDesde=0;
   // GUARDA DE CONTINUACION (el bug de ANDROID: la MISMA frase crece y cierra el
@@ -1792,7 +1822,7 @@ async function _enVivoPaso(){
     // ECO POR TEXTO: si lo transcripto coincide con lo que Vera ACABA de decir,
     // es su propia voz -> lo descarto. (Antes se usaba `ultimaVera`/`_ecoDeVera`,
     // que NUNCA se definieron -> el filtro no hacia nada y pasaba el eco.)
-    if(txt && _esEco(txt)){ _ecoIgnorados++; _vivoBusy=false; return; }
+    if(txt && _esEcoEstricto(txt)){ _ecoIgnorados++; _vivoBusy=false; return; }
     if(txt && !_basura(txt)){
       vivo(txt);
       if(txt !== _ultimoTxt){ _ultimoTxt=txt; _ultimoCambio=Date.now(); }
@@ -1844,7 +1874,7 @@ async function procesarTurno(){
       const txt=(d.texto||'').trim();
       log("oido: "+(txt||"(nada)"));
       // ECO POR TEXTO: si lo transcripto es lo que Vera acaba de decir, lo tiro.
-      if(txt && _esEco(txt)){ _ecoIgnorados++; log("(eco, lo descarto)"); empezarGrabacion(); return; }
+      if(txt && _esEcoEstricto(txt)){ _ecoIgnorados++; log("(era la voz de Vera repetida)"); empezarGrabacion(); return; }
       if(txt && !pensando){ turno(txt); return; }
       empezarGrabacion();
       return;

@@ -2963,34 +2963,87 @@ def que_hay_en(lat, lon):
         return ""
 
 
-def buscar_direcciones(consulta, ciudad=None, n=5):
-    """VARIAS coincidencias para una direccion (para desambiguar).
+def buscar_direcciones(consulta, ciudad=None, n=5, cerca=None):
+    """VARIAS coincidencias, ACOTADAS a la zona del usuario (tipo Google Maps).
 
-    Devuelve lista de {"lat","lon","nombre","tipo"}. Util cuando "Calle Alcalá"
-    existe en varias ciudades: se muestran las opciones en vez de elegir mal.
+    Leandro: *"igual que Google Maps que sea"*. Antes, sin ciudad en el texto,
+    buscaba en TODO EL PLANETA: escribir "obel" devolvia Obel de UGANDA, de
+    BULGARIA y de BELFAST. Ahora:
+      1) si viene `cerca` (lat/lon del usuario), se usa un `viewbox` + `bounded`
+         alrededor suyo: solo devuelve lo que esta en su zona;
+      2) si no, se usa la ciudad como pista;
+      3) los resultados se ORDENAN por cercania al usuario.
     """
     t = (consulta or "").strip()
-    if len(t) < 4:
+    if len(t) < 3:
         return []
     _ciudad = ciudad or ciudad_del_texto(t, "")
+    # CIUDAD DEDUCIDA DEL GPS (08/12): si el texto no nombra ciudad, se saca de
+    # la lat/lon del usuario (`ciudad_de`). Sin esto, buscar "puer" en Madrid
+    # devolvia VACIO: la consulta salia sin ciudad y el recuadro solo no
+    # alcanzaba para Nominatim.
+    if not _ciudad and cerca:
+        try:
+            _ciudad = ciudad_de(cerca.get("lat"), cerca.get("lon")) or ""
+        except Exception:  # noqa: BLE001
+            _ciudad = ""
     _q = t
     if _ciudad:
         _primera = _ciudad.split(",")[0].strip().lower()
         if _primera and _primera not in t.lower():
-            _q = f"{t}, {_ciudad}"
-    url = NOMINATIM_SEARCH + "?" + urllib.parse.urlencode(
-        {"q": _q, "format": "json", "limit": n, "addressdetails": 1})
+            _q = f"{t}, {_primera}"
+    _params = {"q": _q, "format": "json", "limit": max(n * 3, 12),
+               "addressdetails": 1}
+    # RECUADRO alrededor del usuario (~40 km): es lo que hace que "obel" no
+    # devuelva Uganda. `bounded=1` prohibe resultados fuera del recuadro.
+    if cerca:
+        try:
+            _la = float(cerca.get("lat"))
+            _lo = float(cerca.get("lon"))
+            import math as _mm2
+            _d = 0.45  # ~50 km de latitud
+            _dlon = _d / max(0.2, _mm2.cos(_mm2.radians(_la)))
+            _params.update({
+                "viewbox": "%f,%f,%f,%f" % (_lo - _dlon, _la + _d,
+                                            _lo + _dlon, _la - _d),
+                "bounded": 1})
+        except (TypeError, ValueError):
+            pass
+    url = NOMINATIM_SEARCH + "?" + urllib.parse.urlencode(_params)
     try:
         _esperar()
         res = _get(url)
     except Exception:  # noqa: BLE001
-        return []
+        res = []
+    # SI EL ACOTADO DA POCO, se repite con la ciudad como texto (sin recuadro):
+    # con `bounded=1` a veces devuelve 1 solo resultado (o ninguno) porque el
+    # lugar no esta mapeado con ese nombre exacto. Se mantiene la zona via
+    # "lugar, ciudad", nunca se abre al planeta.
+    if len(res or []) < 2 and _ciudad:
+        try:
+            _esperar()
+            res2 = _get(NOMINATIM_SEARCH + "?" + urllib.parse.urlencode(
+                {"q": _q, "format": "json", "limit": max(n * 2, 10),
+                 "addressdetails": 1}))
+            if res2:
+                res = res2
+        except Exception:  # noqa: BLE001
+            pass
     salida = []
     for r in res or []:
         salida.append({"lat": float(r["lat"]), "lon": float(r["lon"]),
                        "nombre": str(r.get("display_name") or "")[:180],
                        "tipo": r.get("type") or ""})
-    return salida
+    # ORDEN POR CERCANIA al usuario (lo mas util primero, como Google).
+    if cerca:
+        try:
+            _la = float(cerca.get("lat"))
+            _lo = float(cerca.get("lon"))
+            salida.sort(key=lambda x: _dist_km(
+                {"lat": _la, "lon": _lo}, x))
+        except (TypeError, ValueError):
+            pass
+    return salida[:n]
 
 
 def ruta_entre_direcciones(origen_txt, destino_txt, ciudad=None):
@@ -3567,8 +3620,21 @@ def _partir_con_ia(texto):
     if _c is not None:
         return (_c.get("o") or ""), (_c.get("d") or "")
     _sistema = (
-        "Sos un extractor de lugares de un pedido de viaje en Argentina. "
-        "Responde EXACTAMENTE en una linea: ORIGEN=<lugar>|DESTINO=<lugar>. "
+        "Sos un extractor de lugares de un pedido de viaje (Argentina o "
+        "Espana/Madrid). Responde EXACTAMENTE en una linea: "
+        "ORIGEN=<lugar>|DESTINO=<lugar>. "
+        # ORDEN EXPLICITO (08/12): Leandro: *"en lo que es interpretar, la ia
+        # tiene que actuar libre"*. Se le explica la direccion de la frase
+        # porque invertia "de sol a prado" (decia origen=Prado). La IA decide
+        # el CONTENIDO; esto solo le aclara que "de X a Y" va X -> Y.
+        "La frase 'de X a Y', 'desde X hasta Y' o 'X a Y' significa que se "
+        "SALE de X y se VA a Y: X es el ORIGEN e Y el DESTINO. NUNCA los "
+        "inviertas. "
+        # EJEMPLO CON EL MISMO PATRON (08/12): sin esto, el modelo chico leia
+        # "de sol a prado" y devolvia ORIGEN=prado. El ejemplo es de OTRO tema
+        # a proposito (no copia los lugares del pedido).
+        "Ejemplo: 'de villa urquiza a flores' -> "
+        "ORIGEN=villa urquiza|DESTINO=flores. "
         "Si el pedido dice 'estoy en X' o 'salgo de X', ese es el ORIGEN. "
         "Si no dice de donde sale, ORIGEN=. "
         "Si no pide ir a ningun lado, DESTINO=. "

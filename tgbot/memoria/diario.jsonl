@@ -1084,3 +1084,5 @@
 {"t": 1796798424.2513876, "canal": "voz", "usuario": "mostrame", "vera": "Decime qué querés ver —un lugar, una ruta o un dato— y te lo muestro."}
 {"t": 1796798442.2028182, "canal": "voz", "usuario": "de la línea de tucumán hasta puente saavedra", "vera": "A Puente Saavedra llegás con el 133, el 151 y el 60, entre otros; también con el subte D. Desde Tucumán, el 151 y el 60 te sirven."}
 {"t": 1796798486.1358328, "canal": "voz", "usuario": "mostramelo en el mapa pelotudo", "vera": "De Tucumán a Puente Saavedra son 14.1 km y unos 17 minutos en auto o taxi. En transporte público: colectivos 57, 60, 68 y 71; el mapa ya se abrió."}
+{"t": 1796799940.6240804, "canal": "test", "usuario": "sos un pelotudo", "vera": "Y bueno, si la pifié en algo decime en qué y lo arreglo. Si querés la ruta de nuevo, decime desde dónde salís y te la paso bien."}
+{"t": 1796799981.597781, "canal": "test", "usuario": "de obelisco a retiro", "vera": "Del Obelisco a Retiro son 3.1 km y unos 5 minutos en auto o taxi. En transporte público: subte C y colectivos 5, 6, 7 y 9; el mapa ya se abrió."}

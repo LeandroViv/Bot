@@ -3184,11 +3184,14 @@ def _ia_decide_mapa(texto):
         _r = _eg._llm(
             "Sos el clasificador de pedidos de un asistente de voz. "
             "Responde SOLO una palabra: SI o NO.\n"
-            "SI = el usuario quiere VER un mapa, una ruta o un recorrido en "
-            "pantalla (aunque lo diga con otras palabras: 'pasame el plano', "
-            "'dibujame como llegar', 'eso en un mapa').\n"
-            "NO = solo pregunta datos (cuanto tardo, que distancia, como voy) "
-            "SIN pedir que se lo muestres, o es de otro tema (musica, agenda).",
+            "SI = el usuario pide un VIAJE o TRAYECTO: ir de un lugar a otro, "
+            "como llegar, que colectivo/subte tomar, cuanto tarda un viaje, o "
+            "que se lo muestres en un mapa ('de X a Y', 'mostrame el mapa', "
+            "'pasame el plano', 'dibujame como llegar').\n"
+            "NO = cualquier otra cosa: insultos, charla, musica, agenda, "
+            "preguntas sueltas, un lugar solo ('donde queda X' sin querer ir).\n"
+            "EJEMPLOS: 'de obelisco a retiro' = SI. 'sos un pelotudo' = NO. "
+            "'que colectivo me lleva a palermo' = SI. 'poneme musica' = NO.",
             "PEDIDO: " + t[:300], max_tokens=12)
         _u = (_r or "").strip().upper()
         if "SI" in _u and "NO" not in _u:
@@ -3202,57 +3205,36 @@ def _ia_decide_mapa(texto):
 
 
 def _pide_ver_mapa(texto):
-    """True si pide VER el mapa ("mostrame el mapa", "abrime el mapa").
+    """True si el pedido es un VIAJE o pide el mapa. LO DECIDE LA IA.
 
-    Se exige un VERBO de mostrar/abrir + un SUSTANTIVO de mapa. Antes era una
-    lista de frases exactas y fallaba con acentos o gerundios reales:
-    "ábreme el mapa por favor mostrándome ese recorrido" no matcheaba ninguna.
+    Leandro: *"en lo que es interpretar, la ia tiene que actuar libre"*.
+    Antes esto era un harness: listas de verbos ("mostra", "abri"...) y
+    sustantivos ("mapa", "ruta"...), mas el patron "de X a Y". Cualquier forma
+    que no estuviera en las listas se perdia, y frases sin sentido pasaban.
+    Ahora la IA lee el pedido y decide. El harness queda SOLO como respaldo
+    para cuando no hay modelo (sin clave, timeout): ahi si se usan las listas.
     """
-    t = (texto or "").lower()
-    # Sin acentos para comparar: "abrí" y "abri" son lo mismo escrito a mano.
+    t = (texto or "").strip()
+    if not t:
+        return False
+    # 1) LA INTENCION (una sola clasificacion para todo el turno).
+    _i = _intencion(t)
+    if _i is not None:
+        _si = _i in ("viaje", "mapa")
+        print("  [intencion] %r -> %s (mapa=%s)" % (t[:32], _i, _si))
+        return _si
+    # 2) RESPALDO sin modelo: lo minimo indispensable.
+    import re as _re_pv
     import unicodedata as _ud
-
-    def _sinac(x):
-        return "".join(c for c in _ud.normalize("NFD", x)
-                       if _ud.category(c) != "Mn")
-    t = _sinac(t)
-    verbos = ("mostra", "muestra", "mostr", "abri", "abre", "abrem", "pasame",
-              "quiero ver", "dibuja", "traza", "manda", "tirame", "tirarme",
-              "enseniame", "enseniame", "mira", "ver")
-    sustantivos = ("mapa", "recorrido", "ruta", "camino", "trayecto", "plano",
-                   "itinerario")
-    # PEDIDOS QUE SON UN MAPA SIN DECIR "MAPA": los que preguntan COMO LLEGAR o
-    # QUE COLECTIVO TOMAR. Leandro (29/11): *"el mapa se tiene que poder llamar
-    # por escrito tambien"*. Antes habia que escribir "mostrame el mapa".
-    _como_llegar = any(x in t for x in (
-        "como llego", "como ir", "como voy", "como llegar", "que colectivo",
-        "que bondi", "cual colectivo", "cual bondi", "como me voy",
-        "que linea me lleva", "como viajo"))
-    # "mapa" SOLO o "mapa de X a Y": cuando la palabra arranca el pedido, es un
-    # pedido de mapa aunque no haya verbo ("mapa de obelisco a aeroparque").
-    _t0 = t.strip(" .,!?")
-    _solo_mapa = (_t0 in ("mapa", "el mapa", "mapa che", "un mapa", "mapita")
-                  or _t0.startswith("mapa ")
-                  or _t0.startswith("el mapa ")
-                  # "necesito/quero el mapa": pedido explicito sin verbo de la
-                  # lista. Se exige la palabra "mapa" para no abrir el mapa en
-                  # cualquier charla ("necesito plata").
-                  or any(x in t for x in ("necesito el mapa", "quiero el mapa",
-                                          "queria el mapa", "preciso el mapa")))
-    # LA IA TIENE LA ULTIMA PALABRA: si el harness no lo detecta pero el pedido
-    # MENCIONA un mapa/ruta/recorrido, se le pregunta al modelo (no se descarta
-    # por regla fija). Asi no se pierde una forma de pedirlo que no anticipamos.
-    if _solo_mapa or _como_llegar:
+    _p = "".join(c for c in _ud.normalize("NFD", t.lower())
+                 if _ud.category(c) != "Mn")
+    if _re_pv.search(r"(\bde|\bdesde)\s+\S.{1,60}?\s+(a|al|hasta|hacia)\s+"
+                     r"(el|la|los|las|un|una)?\s*\S", _p):
         return True
-    _menciona = any(x in t for x in sustantivos)
-    if _menciona and not any(v in t for v in verbos):
-        _ia = _ia_decide_mapa(texto)
-        if _ia is not None:
-            print("  [mapa-ia] el modelo dice: %s" % ("SI" if _ia else "NO"))
-            return bool(_ia)
-    return (any(v in t for v in verbos)
-            and any(s in t for s in sustantivos))
-
+    return (any(v in _p for v in ("mostra", "abri", "abre", "dibuja", "traza",
+                                  "pasame", "como llego", "como voy",
+                                  "que colectivo", "que bondi"))
+            and any(x in _p for x in ("mapa", "ruta", "recorrido", "trayecto")))
 
 
 def _rotular_aeropuerto(pedido, nombre):
@@ -3375,39 +3357,151 @@ def _abrir_mapa(texto):
 
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# CLASIFICADOR DE INTENCION — LO DECIDE LA IA, SIN LISTAS DE PALABRAS
+# ═══════════════════════════════════════════════════════════════════════════
+# Leandro: *"sin hardcodear palabras específicas de trigger. Que intérprete el
+# sentido y punto"*. Antes cada accion tenia su lista de frases ("poneme",
+# "mostrame", "corregite"...): cualquier forma que no estuviera en la lista se
+# perdia, y frases que SI la contenian por casualidad disparaban cosas raras
+# (le dijo "pelotudo" y busco "pelotudo" en el mapa).
+# Ahora hay UN pedido al modelo que devuelve la INTENCION del pedido, y las
+# funciones de abajo solo LEEN esa intencion. Las listas viejas quedan como
+# respaldo para cuando no hay modelo (sin clave/timeout), nunca como regla.
+_INTENCION_CACHE = {}
+_INTENCION_ULT = {"txt": None, "v": None}
+
+_INTENCIONES = (
+    "viaje",        # ir de un lugar a otro / como llego / que colectivo
+    "mapa",         # mostrar un mapa o un punto en el mapa
+    "musica",       # poner, pausar, cortar musica
+    "silencio",     # silenciar / parar el audio
+    "volumen",      # subir o bajar el volumen
+    "hora",         # que hora / que dia es
+    "agenda",       # eventos, recordatorios, anotar algo
+    "estudiar",     # que investiguen / aprendan / estudien un tema
+    "llamada",      # que la llame despues / avisarme llamandome
+    "lugar",        # dice DONDE esta ("estoy en X")
+    "autocodigo",   # que Vera se cambie su propio codigo
+    "charla",       # saludo, insulto, charla suelta, opinion
+    "pedido",       # cualquier otra cosa que haya que resolver
+)
+
+
+def _intencion(texto):
+    """LA INTENCION del pedido, decidida por la IA. Devuelve una de _INTENCIONES.
+
+    Una sola llamada por texto (cacheada). Es el UNICO lugar donde se decide
+    que quiere el usuario: las demas funciones leen esto en vez de buscar
+    palabras. Devuelve None si no hay modelo, y ahi cada funcion usa su respaldo.
+    """
+    t = (texto or "").strip()
+    if not t:
+        return "charla"
+    if _INTENCION_ULT.get("txt") == t:
+        return _INTENCION_ULT["v"]
+    if t[:200] in _INTENCION_CACHE:
+        return _INTENCION_CACHE[t[:200]]
+    _v = None
+    try:
+        import sys as _si
+        _si.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import egm as _eg
+        _sis = (
+            "Clasifica el pedido de un asistente de voz. Contesta SOLO con UNA "
+            "de estas etiquetas, la que mejor describa QUE QUIERE el usuario "
+            "(por el SENTIDO, no por palabras sueltas):\n"
+            + "\n".join("- " + x for x in _INTENCIONES) +
+            "\nReglas: si insulta o charla sin pedir nada, es 'charla'. Si "
+            "nombra dos lugares para ir de uno a otro, es 'viaje'. Si pide ver "
+            "algo en pantalla, es 'mapa'. Si pide que VOS cambies TU PROPIO "
+            "codigo o te corrijas sola, es 'autocodigo'. Ante la duda, "
+            "'pedido'. Contesta solo la etiqueta."
+        )
+        _r = (_eg._llm_uno([(_sis, t[:400])]) or [""])[0] or ""
+        _a = _r.strip().lower()
+        for x in _INTENCIONES:
+            if x in _a:
+                _v = x
+                break
+        print("  [intencion-ia] %r -> %s" % (t[:40], _v or "(no entendi)"))
+    except Exception as _ei:  # noqa: BLE001
+        print("  [intencion-ia] no pude: %r" % (_ei,))
+        _v = None
+    _INTENCION_ULT["txt"], _INTENCION_ULT["v"] = t, _v
+    if _v:
+        _INTENCION_CACHE[t[:200]] = _v
+        if len(_INTENCION_CACHE) > 400:
+            _INTENCION_CACHE.clear()
+    return _v
+
+
 def _pide_llamada_espontanea(texto):
     """True si pide que Vera lo LLAME sola ("llamame si encontras algo")."""
+    _i = _intencion(texto)
+    if _i is not None:
+        return _i == "llamada"
+    # RESPALDO sin modelo (nunca es la regla principal).
     t = (texto or "").lower()
     return any(k in t for k in (
         "llamame si", "llamáme si", "llamame cuando", "llamáme cuando",
-        "llamame espontaneamente", "llamáme espontáneamente",
-        "llamame vos", "llamáme vos", "que me llames", "avisame y llamame",
-        "llamada espontanea", "llamada espontánea",
+        "llamame vos", "llamáme vos", "que me llames",
+    ))
+
+
+def _pide_autoprogramarse(texto):
+    """True si el usuario pide que VERA SE CAMBIE EL CODIGO a si misma."""
+    _i = _intencion(texto)
+    if _i is not None:
+        return _i == "autocodigo"
+    # RESPALDO sin modelo.
+    t = (texto or "").lower()
+    return any(k in t for k in (
+        "corregite", "corregíte", "arreglate", "arregláte", "programate",
+        "programáte", "cambiate el codigo", "cambiá tu codigo",
+        "modificate", "modificáte",
     ))
 
 
 def _guarda_lugar_si_dice(texto):
     """Si el texto dice DONDE esta ("estoy en Edimburgo"), lo guarda.
 
-    Es lo que habilita la llamada espontanea: Vera sabe donde estas y busca
-    algo para ese lugar. Devuelve el lugar o "".
+    La intencion la decide la IA ('lugar'). El lugar se extrae con el modelo
+    (no con una lista de verbos): si la IA dice que esta diciendo donde esta,
+    se le pide el nombre del lugar.
     """
-    import re as _re
-    t = (texto or "").strip()
-    m = _re.search(r"\b(?:estoy en|estoy por|me quedo en|ando por|"
-                   r"llegue a|llegué a|estoy de viaje en)\s+"
-                   r"([A-Za-zÁÉÍÓÚÑáéíóúñ' -]{3,40})", t, _re.I)
-    if not m:
+    _i = _intencion(texto)
+    if _i is not None and _i != "lugar":
         return ""
-    lugar = m.group(1).strip(" .,;!?")
-    # saco coletillas que se comen el lugar
-    for corte in (" y ", " para ", " que ", " hasta ", ",", " este ", " esta "):
-        lugar = lugar.split(corte)[0].strip()
+    lugar = ""
+    try:
+        import sys as _sl2
+        _sl2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import egm as _eg2
+        _r = (_eg2._llm_uno([(
+            "Del pedido, extrae SOLO el NOMBRE DEL LUGAR donde dice que esta "
+            "el usuario. Si no dice donde esta, contesta NADA. Sin comillas ni "
+            "explicaciones.", (texto or "")[:300])]) or [""])[0] or ""
+        lugar = (_r or "").strip().strip('"').strip("'").strip(" .")
+        if lugar.upper() in ("NADA", "NO", "NINGUNO", ""):
+            lugar = ""
+    except Exception:  # noqa: BLE001
+        lugar = ""
+    if not lugar:
+        # RESPALDO sin modelo: el regex de siempre.
+        import re as _re3
+        _m = _re3.search(r"\b(?:estoy en|estoy por|me quedo en|ando por|"
+                         r"llegue a|llegué a|estoy de viaje en)\s+"
+                         r"([A-Za-zÁÉÍÓÚÑáéíóúñ' -]{3,40})",
+                         (texto or ""), _re3.I)
+        if not _m:
+            return ""
+        lugar = _m.group(1).strip(" .,;!?")
+        for _corte in (" y ", " para ", " que ", " hasta ", ",", " este "):
+            lugar = lugar.split(_corte)[0].strip()
     if len(lugar) < 3:
         return ""
     try:
-        import sys as _sl
-        _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import llamada_espontanea as _le
         if _le.guardar_lugar(lugar):
             print("  [espontanea] lugar guardado: %s" % lugar)
@@ -3415,25 +3509,6 @@ def _guarda_lugar_si_dice(texto):
     except Exception as _el:  # noqa: BLE001
         print("  [espontanea] %r" % (_el,))
     return ""
-
-
-def _pide_autoprogramarse(texto):
-    """True si el usuario pide que VERA SE CAMBIE EL CODIGO a si misma.
-
-    "corregite al vuelo", "arreglate eso vos", "programate", "cambiá tu codigo".
-    Esto NO es una charla: hay que lanzar un agente que edite los archivos.
-    """
-    t = (texto or "").lower()
-    return any(k in t for k in (
-        "corregite", "corregíte", "corregi vos", "corregí vos",
-        "arreglate", "arregláte", "arreglalo vos", "arreglá eso vos",
-        "programate", "programáte", "autoprogramate", "auto programate",
-        "cambiate el codigo", "cambiá tu codigo", "cambia tu codigo",
-        "modificate", "modificáte", "modifica tu codigo",
-        "al vuelo", "corregi al vuelo", "corregí al vuelo",
-        "mejorate el codigo", "mejorá tu codigo",
-        "hacete el cambio", "hacé el cambio en tu codigo",
-    ))
 
 
 def _autoprogramar(pedido):
@@ -3518,10 +3593,12 @@ def _amerita_agente(texto):
     t = (texto or "").strip().lower()
     if len(t) < 6:
         return False
-    # Tramites: camino instantaneo propio, nunca al agente.
-    if any(k in t for k in ("poneme ", "poné ", "silencio", "parala", "cortala",
-                            "reanudar", "pausa", "volumen", "que hora",
-                            "qué hora", "que dia", "qué día")):
+    # TRAMITES: los reconoce la IA (musica, silencio, volumen, hora). Tienen su
+    # camino instantaneo y NUNCA van al agente (sumaria 10-60 s). Antes esto era
+    # una lista de frases: "poneme", "silencio", "que hora"... Leandro:
+    # *"sin hardcodear palabras específicas de trigger"*.
+    _i_tra = _intencion(texto)
+    if _i_tra in ("musica", "silencio", "volumen", "hora"):
         return False
     # CHARLA CORTA OBVIA: no gasta un pedido al modelo (con NVIDIA en 429 cada
     # clasificacion cuesta el timeout entero: se midieron 58 s por un "hola").
@@ -5915,11 +5992,39 @@ class Handler(BaseHTTPRequestHandler):
                     import mapas as _mps
                     _txt_s = (_q.get("q") or _q.get("texto") or [""])[0].strip()
                     _ciudad_s = (_q.get("ciudad") or [""])[0] or None
-                    if len(_txt_s) < 3:
+                    if len(_txt_s) < 2:
                         _r = {"sugerencias": []}
                     else:
+                        # COMO GOOGLE MAPS (08/12): se busca en la ZONA del
+                        # usuario, no en el planeta. Antes "obel" devolvia
+                        # Obel de UGANDA/BULGARIA/BELFAST. Orden de la zona:
+                        #   1) lat/lon que manda la PWA (GPS del celu),
+                        #   2) la ultima ubicacion reportada a /ubicacion,
+                        #   3) el centro de la ciudad elegida,
+                        #   4) Buenos Aires (donde vive Leandro).
+                        _cerca = None
                         try:
-                            _sg = _mps.buscar_direcciones(_txt_s, _ciudad_s, n=6)
+                            _la_s = float((_q.get("lat") or [""])[0])
+                            _lo_s = float((_q.get("lon") or [""])[0])
+                            _cerca = {"lat": _la_s, "lon": _lo_s}
+                        except (TypeError, ValueError):
+                            _cerca = None
+                        if not _cerca:
+                            try:
+                                _cerca = _ubicacion_reciente()
+                            except Exception:  # noqa: BLE001
+                                _cerca = None
+                        if not _cerca:
+                            _centros = {
+                                "madrid": {"lat": 40.4168, "lon": -3.7038},
+                                "ba": {"lat": -34.6037, "lon": -58.3816},
+                            }
+                            _cerca = _centros.get((_ciudad_s or "").lower(),
+                                                  {"lat": -34.6037,
+                                                   "lon": -58.3816})
+                        try:
+                            _sg = _mps.buscar_direcciones(
+                                _txt_s, _ciudad_s, n=8, cerca=_cerca)
                         except Exception:  # noqa: BLE001
                             _sg = []
                         _r = {"sugerencias": _sg or []}
