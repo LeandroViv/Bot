@@ -1086,3 +1086,4 @@
 {"t": 1796798486.1358328, "canal": "voz", "usuario": "mostramelo en el mapa pelotudo", "vera": "De Tucumán a Puente Saavedra son 14.1 km y unos 17 minutos en auto o taxi. En transporte público: colectivos 57, 60, 68 y 71; el mapa ya se abrió."}
 {"t": 1796799940.6240804, "canal": "test", "usuario": "sos un pelotudo", "vera": "Y bueno, si la pifié en algo decime en qué y lo arreglo. Si querés la ruta de nuevo, decime desde dónde salís y te la paso bien."}
 {"t": 1796799981.597781, "canal": "test", "usuario": "de obelisco a retiro", "vera": "Del Obelisco a Retiro son 3.1 km y unos 5 minutos en auto o taxi. En transporte público: subte C y colectivos 5, 6, 7 y 9; el mapa ya se abrió."}
+{"t": 1796822852.8974104, "canal": "test", "usuario": "sos un pelotudo", "vera": "Dale, si algo no te cerró decime qué y lo corrijo. Si querés otra ruta, pasame origen y destino."}
