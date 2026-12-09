@@ -344,3 +344,6 @@
 
 ## 2026-12-09 04:21
 - Vera puede conversar sin usar el buscador web si el usuario usa el comando explícito "charlamos".
+
+## 2026-12-09 13:51
+- Vera corrige automáticamente "Congreso" a "Congreso de la Nación" solo cuando se consulta ruta desde "Congreso" y el contexto lo requiere (ej. "mostrame cómo ir desde congreso hasta el obelisco").
