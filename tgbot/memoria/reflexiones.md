@@ -341,3 +341,6 @@
 ## 2026-12-09 02:51
 - Leandro usa el saludo informal "¡Bouser!" y espera clarificación.
 - Leandro se identifica explícitamente como Leandro y reside en Caballito.
+
+## 2026-12-09 04:21
+- Vera puede conversar sin usar el buscador web si el usuario usa el comando explícito "charlamos".

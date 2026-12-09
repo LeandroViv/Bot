@@ -2177,3 +2177,11 @@
 ## 2026-12-09 02:54
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Investiga las startups argentinas más relevantes en tu sector de interés antes de adoptar una solución.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Mantente atento a las proyecciones de crecimiento para decidir cuándo es el mejor momento para integrar nuevas herramientas financieras.
+
+## 2026-12-09 04:34
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Se han desarrollado sistemas de clonación de voz rioplatense posicionados en el estado del arte en modelos de lengua hispana (ej. Dec 1, 2023).
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Un proyecto de GitHub utiliza RAG sobre 319 ejemplos para mejorar la comprensión y generación de voz porteña.
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) La generación de voz sintética en español rioplatense es viable para narraciones y podcasts, aunque la adaptación al público argentino requiere consideración.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Prueba herramientas locales como ia-rioplatense para experimentar con acentos sin depender de internet.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Investiga repositorios de GitHub con RAG para ver cómo se adaptan modelos a dialectos específicos con pocos datos.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Antes de usar voz sintética en contenido público, valida la naturalidad del acento con un público argentino real.

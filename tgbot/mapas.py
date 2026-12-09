@@ -329,7 +329,11 @@ def resolver_lugar(texto, contexto_ciudad=None):
             if _r:
                 return _r
     # Si el texto nombra una ciudad, esa gana sobre la pista.
-    ciudad = ciudad_del_texto(texto, contexto_ciudad or "Cordoba, Argentina")
+    # DEFECTO = Buenos Aires (08/12). Antes decia "Cordoba, Argentina": cuando
+    # el agente llamaba sin contexto de ciudad, CUALQUIER lugar se geocodificaba
+    # contra Cordoba -> "obelisco a retiro" abria el mapa de CORDOBA (bug real
+    # que reporto Leandro). Leandro vive y viaja en Buenos Aires.
+    ciudad = ciudad_del_texto(texto, contexto_ciudad or "Buenos Aires, Argentina")
     # "centro" a secas es AMBIGUO: Nominatim devolvio "Centro" de San Nicolas
     # de los Arroyos para Buenos Aires (258 km de ruta, absurdo). Cuando el
     # lugar es el centro, se usa LA CIUDAD como destino.

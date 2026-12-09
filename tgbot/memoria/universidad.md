@@ -3376,3 +3376,14 @@
 - Explora aplicaciones fintech locales para simplificar pagos o inversiones diarias.
 - Investiga qué servicios fintech se adaptan a tu rutina sin necesidad de aprender tecnología compleja.
 - Mantente atento a las novedades del sector para aprovechar las proyecciones de crecimiento sin arriesgarte.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-09)
+- Existe un LLM open-source (ia-rioplatense) basado en Llama 3.1 8B que simula un porteño y corre localmente en Apple Silicon.
+- Se han desarrollado sistemas de clonación de voz rioplatense posicionados en el estado del arte en modelos de lengua hispana (ej. Dec 1, 2023).
+- Un proyecto de GitHub utiliza RAG sobre 319 ejemplos para mejorar la comprensión y generación de voz porteña.
+- La generación de voz sintética en español rioplatense es viable para narraciones y podcasts, aunque la adaptación al público argentino requiere consideración.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-09)
+- Prueba herramientas locales como ia-rioplatense para experimentar con acentos sin depender de internet.
+- Investiga repositorios de GitHub con RAG para ver cómo se adaptan modelos a dialectos específicos con pocos datos.
+- Antes de usar voz sintética en contenido público, valida la naturalidad del acento con un público argentino real.

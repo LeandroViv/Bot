@@ -2326,12 +2326,108 @@ def _pedir(url, modelo, texto, historial, headers=None, timeout=25, herramientas
 # Mapa pedido por voz: la PWA lo consulta y abre la webapp.
 _MAP_PEND = {"url": "", "q": "", "ts": 0.0}
 
-# Pasos del agente (lo que va viendo) para mostrarlos en el chat.
-_PASOS_AGENTE = []
-_PASOS_LOCK = __import__("threading").Lock()
 
-_ECO_CACHE = {}
-_ECO_CACHE_LOCK = __import__("threading").Lock()
+def _datos_mapa(texto, coords=None):
+    """Los DATOS del mapa: origen, destino, km/min y transporte publico.
+
+    Lo usan IGUAL el GET /mapa (la PWA) y el POST /mapa (el agente). Antes el
+    POST usaba `pistas()` (texto generico) y el agente contestaba sin km ni
+    transporte mientras el GET funcionaba: dos caminos, dos respuestas.
+
+    `coords`: dict opcional con olat/olon/dlat/dlon/plat/plon ya resueltos.
+    """
+    import mapas as _mp
+    _txt = (texto or "").strip()
+    _c = coords or {}
+    def _f(n):
+        try:
+            return float(_c.get(n))
+        except (TypeError, ValueError):
+            return None
+    _la = [_f("olat"), _f("olon"), _f("dlat"), _f("dlon")]
+    _pa = [_f("plat"), _f("plon")]
+    if None not in _pa:
+        _nom = _mp.que_hay_en(_pa[0], _pa[1]) or _txt
+        return "PUNTO: %s\n(%s)" % (_nom, _txt)
+    if None not in _la:
+        _oo = {"lat": _la[0], "lon": _la[1], "nombre": _txt}
+        _dd = {"lat": _la[2], "lon": _la[3], "nombre": _txt}
+        _rr = _mp.ruta(_oo, _dd, "driving")
+        _no = _rotular_aeropuerto(_txt, _mp.que_hay_en(_la[0], _la[1]) or _txt)
+        _nd = _mp.que_hay_en(_la[2], _la[3]) or _txt
+        out = "ORIGEN: %s\nDESTINO: %s" % (_no, _nd)
+        if _rr:
+            out += "\nEN AUTO/TAXI: %s (verificado)" % _rr["resumen"]
+        _tp = _transporte_para_mapa(
+            {"lat": _la[0], "lon": _la[1], "nombre": _no},
+            {"lat": _la[2], "lon": _la[3], "nombre": _nd})
+        if _tp:
+            out += "\n" + _tp
+        return out
+    # Sin coordenadas: se resuelve con el MISMO motor que usa Vera.
+    _trm = _mp.tramo(_txt)
+    _om = _trm.get("origen")
+    _dm = _trm.get("destino")
+    if _om and _dm:
+        _rr = _mp.ruta(_om, _dm, "driving")
+        out = "ORIGEN: %s\nDESTINO: %s" % (
+            _rotular_aeropuerto(_txt, _om.get("nombre") or ""),
+            _dm.get("nombre") or "")
+        if _rr:
+            out += "\nEN AUTO/TAXI: %s (verificado)" % _rr["resumen"]
+        _tp = _transporte_para_mapa(_om, _dm)
+        if _tp:
+            out += "\n" + _tp
+        return out
+    if _om or _dm:
+        _solo = _om or _dm
+        return "PUNTO: %s\n(%s)" % (
+            (_solo.get("nombre") or _txt).split(",")[0],
+            _solo.get("nombre") or _txt)
+    return _mp.pistas(_txt) or ""
+
+
+def _transporte_para_mapa(origen, destino, tope=6.0):
+    """Lineas de subte/colectivo/tren para el mapa, RAPIDO y con tope.
+
+    POR QUE (08/12): Leandro pidio "de obelisco a retiro" y el mapa mostraba
+    solo "EN AUTO/TAXI". `pasos_viaje` (el que arma el recorrido completo) tarda
+    ~34 s: demasiado para el mapa. `gtfs_ba.lineas_directas` sale del GTFS local
+    y responde en ~2 s la primera vez y 0.00 s despues (cache en disco).
+    Ademas se corre en un hilo con tope: si el GTFS no esta, el mapa sale igual.
+    """
+    import threading as _th
+    caja = {}
+
+    def _correr():
+        try:
+            import sys as _sm
+            if os.path.join(BASE_PROYECTO, "tgbot") not in _sm.path:
+                _sm.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import gtfs_ba as _gt
+            caja["r"] = _gt.lineas_directas(origen, destino, limite=5) or []
+        except Exception as _ex:  # noqa: BLE001
+            print("  [mapa transporte] %r" % (_ex,))
+
+    h = _th.Thread(target=_correr, daemon=True)
+    h.start()
+    h.join(tope)
+    if h.is_alive() or not caja.get("r"):
+        return ""
+    subte, bondi = [], []
+    for v in caja["r"]:
+        _l = (v.get("linea") or "").strip()
+        if not _l:
+            continue
+        (subte if v.get("tipo") == "subway" else bondi).append(_l)
+    partes = []
+    if subte:
+        partes.append("subte " + ", ".join(subte[:3]))
+    if bondi:
+        partes.append("colectivo " + ", ".join(bondi[:4]))
+    if not partes:
+        return ""
+    return "EN TRANSPORTE PUBLICO: " + " / ".join(partes)
 
 
 def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
@@ -5467,61 +5563,16 @@ class Handler(BaseHTTPRequestHandler):
                     import universidad as _ung
                     _r = {"apuntes": _ung.apuntes_para(_txt or "general")[:8]}
                 elif ruta == "/mapa":
-                    import mapas as _mpg
-                    # Si el link trae coordenadas ya resueltas (las manda la
-                    # voz), se calcula la ruta con ESAS: si no, re-geocodificar
-                    # el texto daba otro punto y otro km que el que dijo Vera.
-                    def _c2(n):
-                        try:
-                            return float((_q.get(n) or [""])[0])
-                        except (TypeError, ValueError):
-                            return None
-                    _la = [_c2("olat"), _c2("olon"), _c2("dlat"), _c2("dlon")]
-                    _pa = [_c2("plat"), _c2("plon")]
-                    if None not in _pa:
-                        # UN solo lugar: no hay recorrido que describir.
-                        _nom = _mpg.que_hay_en(_pa[0], _pa[1]) or _txt
-                        _r = {"datos": "PUNTO: %s\n(%s)" % (_nom, _txt)}
-                    elif None not in _la:
-                        _oo = {"lat": _la[0], "lon": _la[1], "nombre": _txt}
-                        _dd = {"lat": _la[2], "lon": _la[3], "nombre": _txt}
-                        _rr = _mpg.ruta(_oo, _dd, "driving")
-                        # Los nombres salen de las COORDENADAS (geocoding
-                        # inverso), no del pedido: si no, el mapa rotulaba los
-                        # marcadores con la frase entera del usuario.
-                        _no = _mpg.que_hay_en(_la[0], _la[1]) or _txt
-                        _nd = _mpg.que_hay_en(_la[2], _la[3]) or _txt
-                        # El inverso de una coordenada de aeropuerto devuelve la
-                        # calle de acceso ("M-111"): si el pedido hablaba de un
-                        # aeropuerto, se rotula como tal.
-                        _no = _rotular_aeropuerto(_txt, _no)
-                        _txt2 = ("ORIGEN: %s\nDESTINO: %s" % (_no, _nd))
-                        if _rr:
-                            _txt2 += "\nEN AUTO/TAXI: %s (verificado)" % _rr["resumen"]
-                        _r = {"datos": _txt2}
-                    else:
-                        # SIN coordenadas en el link: se resuelve ACA con el
-                        # mismo motor que usa Vera (tramo). Antes caia en
-                        # pistas(), que devuelve solo la cabecera generica ->
-                        # el mapa mostraba "sin datos" aunque el lugar existia.
-                        _trm = _mpg.tramo(_txt)
-                        _om = _trm.get("origen")
-                        _dm = _trm.get("destino")
-                        if _om and _dm:
-                            _rr = _mpg.ruta(_om, _dm, "driving")
-                            _txt2 = ("ORIGEN: %s\nDESTINO: %s" % (
-                                _rotular_aeropuerto(_txt, (_om.get("nombre") or "")),
-                                (_dm.get("nombre") or "")))
-                            if _rr:
-                                _txt2 += "\nEN AUTO/TAXI: %s (verificado)" % _rr["resumen"]
-                            _r = {"datos": _txt2}
-                        elif _om or _dm:
-                            _solo = _om or _dm
-                            _r = {"datos": "PUNTO: %s\n(%s)" % (
-                                (_solo.get("nombre") or _txt).split(",")[0],
-                                _solo.get("nombre") or _txt)}
-                        else:
-                            _r = {"datos": _mpg.pistas(_txt) or ""}
+                    # UN SOLO CAMINO (08/12): la misma funcion que usa el POST.
+                    # Antes esto era una copia larga y el POST usaba `pistas()`;
+                    # cualquier arreglo en uno dejaba al otro roto.
+                    _r = {"datos": _datos_mapa(_txt, {
+                        "olat": (_q.get("olat") or [""])[0],
+                        "olon": (_q.get("olon") or [""])[0],
+                        "dlat": (_q.get("dlat") or [""])[0],
+                        "dlon": (_q.get("dlon") or [""])[0],
+                        "plat": (_q.get("plat") or [""])[0],
+                        "plon": (_q.get("plon") or [""])[0]})}
                 elif ruta == "/quehacer":
                     import mapas as _mpg2
                     _r = {"datos": _mpg2.que_hacer(_txt) or ""}
@@ -7337,9 +7388,14 @@ class Handler(BaseHTTPRequestHandler):
                 _sh.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
                 _r = {}
                 if ruta == "/mapa":
+                    # MISMO CAMINO QUE EL GET (08/12). Antes el POST usaba
+                    # `pistas()`, que devuelve un texto generico: SIN km, SIN
+                    # auto y SIN transporte publico. El agente llama por POST,
+                    # asi que contestaba "no devolvio lineas de subte" con el
+                    # GET funcionando perfecto (bug real: "obelisco a retiro").
                     import mapas as _mp
                     _t = (datos.get("texto") or "").strip()
-                    _r = {"datos": _mp.pistas(_t) or ""}
+                    _r = {"datos": _datos_mapa(_t)}
                 elif ruta == "/quehacer":
                     import mapas as _mp
                     _t = (datos.get("texto") or "").strip()

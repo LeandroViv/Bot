@@ -317,6 +317,54 @@ def mandar(texto, espera=200, progreso=None, vigilar=True):
     return ""
 
 
+def _pide_viaje(t):
+    """True si el texto pide un TRAYECTO aunque no diga "como llego".
+
+    POR QUE (08/12): Leandro dijo "obelisco a retiro" y el agente lo mando a
+    /buscar (busqueda web generica): le abrio el mapa de CORDOBA y no le mostro
+    ni el transporte ni el trayecto. La frase no tenia ninguna de las palabras
+    que miraba la lista (ruta, mapa, colectivo...), asi que caia en el `else`.
+
+    Detecta:
+      - "de X a Y" / "desde X hasta Y" (el patron mas comun),
+      - "X a Y" con lugares reconocibles de CABA,
+      - "llevame/andá/ir a Y".
+    NO dispara con un simple "de que se trata" ni con "a las 5".
+    """
+    t = " " + (t or "").lower().strip() + " "
+    if " de " in t and " a " in t:
+        i = t.find(" de ")
+        j = t.find(" a ", i + 4)
+        if j > 0:
+            origen = t[i + 4:j].strip()
+            destino = t[j + 3:].strip(" .!?")
+            # Los dos lados tienen que tener algo: "de a poco" no es un viaje.
+            if len(origen) >= 3 and len(destino) >= 3:
+                return True
+    if " desde " in t and (" hasta " in t or " a " in t):
+        return True
+    # "llevame a X", "andá a X", "ir a X"
+    if any(v in t for v in ("llevame a ", "llevame hasta ", "andá a ",
+                            "anda a ", "ir a ", "voy a ")):
+        return True
+    # "X a Y" con dos lugares de CABA ("obelisco retiro" suelto tambien).
+    _lugares = [k for k in _LUGARES_CABA if k in t]
+    if len(_lugares) >= 2:
+        return True
+    return False
+
+
+# Lugares de CABA que, si aparecen DOS en la frase, es un viaje.
+_LUGARES_CABA = ("obelisco", "retiro", "palermo", "recoleta", "belgrano",
+                 "caballito", "flores", "once", "congreso", "la boca",
+                 "san telmo", "microcentro", "puerto madero", "chacarita",
+                 "colegiales", "devoto", "liniers", "mataderos", "barracas",
+                 "constitución", "constitucion", "avenida de mayo",
+                 "plaza de mayo", "aeroparque", "ezeiza", "tigre", "san isidro",
+                 "vicente lópez", "vicente lopez", "quilmes", "avellaneda",
+                 "lanús", "lanus", "morón", "moron")
+
+
 def _encargo(mensaje, canal=None, corto=False):
     """El texto que se le manda al agente: UN comando concreto + el pedido.
 
@@ -339,16 +387,19 @@ def _encargo(mensaje, canal=None, corto=False):
 
     # UN SOLO comando, el que corresponde (no una lista para elegir).
     t = (mensaje or "").lower()
+    # El pedido listo para meter en el JSON del comando (escapado).
+    import json as _json
+    _ped = _json.dumps((mensaje or "").strip(), ensure_ascii=False)
     if any(k in t for k in ("hotel", "hostel", "alojamiento", "donde dormir",
                             "donde quedarme", "hospedaje", "hostal")):
         cmd = (f"curl -s -X POST {V}/buscar -H 'Content-Type: application/json' "
-               f"-d '{{\"q\":\"hoteles baratos <CIUDAD>\"}}'")
+               f"-d '{{\"q\":{_ped}}}'")
         nota = ("ELEGI VOS UNO de los que devuelve y decime el nombre y la zona. "
                 "No pidas que el usuario elija.")
     elif any(k in t for k in ("que visitar", "que hacer", "que ver",
                               "lugares", "imperdible")):
         cmd = (f"curl -s -X POST {V}/quehacer -H 'Content-Type: application/json' "
-               f"-d '{{\"texto\":\"<el pedido>\"}}'")
+               f"-d '{{\"texto\":{_ped}}}'")
         nota = "Nombra 2 o 3 lugares CONCRETOS de los que salen."
     elif any(k in t for k in ("esta activa", "está activa", "estado de la "
                               "universidad", "sabes la universidad",
@@ -362,7 +413,7 @@ def _encargo(mensaje, canal=None, corto=False):
                               "aprendan", "investiga", "averigua",
                               "universidad", "facultad", "goldfish")):
         cmd = (f"curl -s -X POST {V}/estudiar -H 'Content-Type: application/json' "
-               f"-d '{{\"tema\":\"<EL PEDIDO COMPLETO DEL USUARIO>\"}}'")
+               f"-d '{{\"tema\":{_ped}}}'")
         nota = ("El comando ya devuelve `respuesta` ARMADA por la facultad que "
                 "corresponde (mira tambien `facultad`). Contala TAL CUAL, en 2-3 "
                 "frases: NO la reescribas ni agregues datos que no esten ahi.")
@@ -378,21 +429,34 @@ def _encargo(mensaje, canal=None, corto=False):
                               "cuanto tardo", "distancia", "ruta", "uber",
                               "taxi", "colectivo", "bus", "tren", "mapa")):
         cmd = (f"curl -s -X POST {V}/mapa -H 'Content-Type: application/json' "
-               f"-d '{{\"texto\":\"<el pedido>\"}}'")
+               f"-d '{{\"texto\":{_ped}}}'")
         # OJO: el mapa YA se abre solo (el servidor deja el pedido pendiente y
         # la PWA lo dibuja). Antes la nota decia "deci mostrame el mapa" incluso
         # cuando el usuario lo acababa de pedir -> Vera le pedia al usuario que
         # repitiera lo que ya habia pedido.
-        nota = ("Da los km y minutos EXACTOS que devuelve el comando. El mapa YA "
-                "se le esta abriendo al usuario: NO le pidas que lo pida de "
-                "nuevo, solo decile que se lo abriste.")
+        nota = ("Da los km y minutos EXACTOS que devuelve el comando Y, si la "
+                "salida trae 'EN TRANSPORTE PUBLICO', NOMBRA ESAS LINEAS "
+                "(subte/colectivo) con los minutos. El mapa YA se le esta "
+                "abriendo al usuario: NO le pidas que lo pida de nuevo, solo "
+                "decile que se lo abriste.")
+    elif _pide_viaje(t):
+        # VIAJE SIN VERBO ("de obelisco a retiro", "obelisco a retiro",
+        # "llevame a retiro"). Antes estas frases caian en /buscar (busqueda web
+        # generica) y el agente contestaba cualquier cosa: Leandro pidio
+        # "obelisco a retiro" y le abrio el mapa de CORDOBA sin trayecto.
+        cmd = (f"curl -s -X POST {V}/mapa -H 'Content-Type: application/json' "
+               f"-d '{{\"texto\":{_ped}}}'")
+        nota = ("Da los km y minutos EXACTOS del comando. Si la salida trae "
+                "'EN TRANSPORTE PUBLICO', NOMBRA ESAS LINEAS (subte/colectivo) "
+                "con los minutos: eso es lo que el usuario quiere saber. El mapa "
+                "YA se abre solo: NO le pidas que lo pida de nuevo.")
     elif any(k in t for k in ("agenda", "agendame", "anotame", "que tengo",
                               "mis eventos", "turno")):
         cmd = f"curl -s {A}/api/eventos"
         nota = "Contesta con lo que devuelve."
     else:
         cmd = (f"curl -s -X POST {V}/buscar -H 'Content-Type: application/json' "
-               f"-d '{{\"q\":\"<el pedido>\"}}'")
+               f"-d '{{\"q\":{_ped}}}'")
         nota = "Usa lo que devuelve el comando."
 
     return (
@@ -401,8 +465,8 @@ def _encargo(mensaje, canal=None, corto=False):
         # chico eso lo empujaba a devolver el pedido repetido como respuesta, y
         # el usuario escuchaba de vuelta lo que acababa de decir.
         f"PEDIDO DEL USUARIO: {mensaje}\n\n"
-        f"Corre EXACTAMENTE este comando (reemplaza <CIUDAD> o <el pedido> por "
-        f"lo que pide el usuario) y contesta con su salida. Hoy es {hoy}.\n\n"
+        f"Corre EXACTAMENTE este comando (ya tiene el pedido del usuario "
+        f"adentro: NO lo cambies) y contesta con su salida. Hoy es {hoy}.\n\n"
         f"COMANDO:\n{cmd}\n\n"
         f"PROHIBIDO: explorar el repo (grep/find/cat/ls), leer archivos, mirar "
         f"la agenda si no te lo piden, o correr otros comandos. UNO solo.\n"
