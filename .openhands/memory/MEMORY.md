@@ -1,5 +1,75 @@
 # MEMORY — bot de voz "Vera" (proyecto de Leandro)
 
+## ▓▓ ESTADO AL 09/12 — LEER ESTO PRIMERO ▓▓
+**Proyecto vivo**: `/workspace/project/46f8fa06c9da45968718351458471c11`
+(symlinks: `/workspace/voz`, `/workspace/agenda`, `/workspace/tgbot`).
+**Levantar todo**: `bash arrancar.sh` (~5 min, instala deps). Verificar:
+`curl 127.0.0.1:12001/salud` y `:12000/salud` (los dos 200).
+**Detalle del dia**: `.openhands/memory/2026-12-08.md` (813 lineas, todo el 08
+y 09 de diciembre).
+
+### REGLA DE ORO: LA APK NO SE RECOMPILA PARA CAMBIOS DE PWA/SERVIDOR
+La APK es solo el WebView y recarga siempre (`LOAD_NO_CACHE` + cache-buster).
+Cambios en `voz/index.html`, `agenda/mapa.html`, `tgbot/*.py` o `voz/servidor.py`
+se aplican SOLOS. Recompilar la APK **solo** por cambios en `apk/` (Java o
+manifiesto). El boton "Instalar la app de Vera" del bot entrega `/vera.apk`.
+
+### QUE SE HIZO EL 08-09/12 (todo verificado en vivo)
+1. **Union de todo**: 336 archivos que solo estaban en el respaldo se copiaron
+   al vivo; 114 versiones que diferian quedaron en `_versiones_respaldo/`.
+2. **Respaldo automatico REAL**: `respaldo.yml` en `main` (GitHub solo agenda
+   los schedule de la rama default), elige el sandbox que TIENE el proyecto,
+   y `GH_PAT` (no `GH_TOKEN`, que no existe). Guardian con **auto-disparo cada
+   9 min** porque el `schedule` de GitHub corrio 3 veces en 24 h (11 h caido).
+3. **Oido**: la APK usa `VOICE_COMMUNICATION` + `MODE_IN_COMMUNICATION` (AEC del
+   sistema) y `recrearReconocedor()` ante error 11. El tic del micro se silencia
+   con `STREAM_SYSTEM=0` mientras escucha.
+4. **Eco**: `_esEcoEstricto` (85% de palabras identicas) reemplazo el filtro por
+   palabras "similares" que borraba frases del usuario. `_sacarEcoInicial` exige
+   5 palabras LITERALES. Cierre por SONIDO (`onRmsChanged` -> `veraOidoNivel`),
+   2200 ms de silencio real.
+5. **Intencion por IA**: `_intencion(texto)` en `voz/servidor.py` (viaje, mapa,
+   musica, silencio, volumen, hora, agenda, estudiar, llamada, lugar,
+   autocodigo, charla, pedido). Reemplaza las listas de triggers: *"sos un
+   pelotudo"* -> charla (NO abre mapa). Las listas viejas son respaldo.
+6. **Auditor de respuestas**: `_auditar_respuesta()` antes de contestar, en los
+   DOS caminos del agente. Mapas -> contrasta con `mapas.tramo` (Atocha
+   inventado se corrige); hora -> `_hora_ba()`; cualquier otro asunto -> la IA
+   audita su propia salida.
+7. **Mapas**: `LUGARES_FIJOS` (coordenadas exactas, ~45 de BA + ~25 de Madrid)
+   aplicado en `geocodificar()` (la base de TODO). "Congreso" = de la Nacion;
+   "Congreso de Tucuman" = Belgrano; "Avenida Congreso" = la calle.
+8. **Dibujo del recorrido**: `gtfs_ba.recorrido` solo acepta shapes que pasen
+   a <=150 m de las DOS paradas; `_geo_tramo` audita puntas (<=700 m) y largo
+   (<=3x la recta). La 57 tenia el shape de otro ramal (pasaba a 4523 m) y
+   dibujaba un rodeo por Villa Crespo.
+9. **Transporte en el mapa**: `EN TRANSPORTE PUBLICO` con `gtfs_ba.lineas_directas`
+   (2 s la 1ra, 0.00 s con cache). NO usar `pasos_viaje` para eso (34 s).
+   "Abre a las 05:30" cuando la linea esta fuera de servicio.
+10. **Mapa web**: centro CABA (era CORDOBA), panel de navegacion ABIERTO,
+    campos Desde/Hasta con **autocompletado mientras escribis** (los dos),
+    buscador acotado a la zona (Nominatim NO hace prefijos: se resuelve por
+    prefijo contra `LUGARES_FIJOS`).
+11. **GET y POST de `/mapa` usan la MISMA funcion** (`_datos_mapa`).
+12. **APK + Telegram**: el boton Atender abre la APK (`com.vera.app`) por el
+    filtro VIEW; la APK lee el link (`urlDeIntent`, `onNewIntent`).
+
+### TRAMPAS QUE YA ME COSTARON TIEMPO (no repetir)
+- **`tgbot/memoria/mapas.jsonl` es CACHE**: despues de tocar mapas/geocoding hay
+  que purgar `dir:`, `transb:`, `gtfsdir:`, `pasos:`, `geo:`, `pts:`,
+  `geocerca:`, `partiria:` o el servidor sigue devolviendo lo viejo.
+- **Arreglar el endpoint NO alcanza**: hay que abrir `mapa.html` con Chromium
+  (CDP), esperar ~15 s y leer `#info.innerText` + `map.getCenter()`.
+  `curl` al endpoint miente sobre lo que el usuario ve.
+- **`ast.parse` no alcanza**: al mover funciones grandes se pierden helpers y el
+  `NameError` sale recien al ejecutar. Probar la LLAMADA.
+- **`ciudad_de()` devuelve la CLAVE del GTFS** (`"ba"`), no un nombre de ciudad.
+- **`_pedido_pesado`** decide si avisa "lo pienso": mapas tarda 8-15 s, asi que
+  las marcas de mapa estan incluidas.
+- **Nombrar el archivo de la conversacion**: los sandboxes se reciclan; el
+  codigo vive en `/workspace/project/<id>` y se respalda en `vera-backup`.
+
+
 ## RESPALDO AUTOMATICO (08/12): como esta armado y por que
 - **Dos capas**: `respaldo.sh` adentro del sandbox (cada 2 h) y el workflow
   `.github/workflows/respaldo.yml` en GitHub (cada 6 h, sin OpenHands).

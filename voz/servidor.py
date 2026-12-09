@@ -7946,6 +7946,17 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     _w = (sintetizar_edge(trozo) if os.environ.get("VOZ_MOTOR", "edge") == "edge"
                           else sintetizar(trozo))
+                    if _w:
+                        # FUENTE DEL AUDIO (09/12): se MARCA que Vera va a
+                        # hablar durante el largo de este wav. La PWA consulta
+                        # /audio -> `hablando` y con eso sabe que el audio que
+                        # entra por el micro es ECO (fuente = agente) y no el
+                        # usuario. Antes solo se marcaba al sintetizar a archivo,
+                        # no en el STREAM, asi que en la llamada nunca se sabia.
+                        try:
+                            _marcar_hablando(len(_w) / 44100.0 + 0.6)
+                        except Exception:  # noqa: BLE001
+                            pass
                     return _b64.b64encode(_w).decode("ascii") if _w else ""
                 except Exception:  # noqa: BLE001
                     return ""

@@ -881,9 +881,44 @@ function _pedirVoz(txt){
 // vivos van en `_vozFuentes` (para poder cortarlos todos con callar()).
 let _vozFin=0;               // ctx.currentTime en que TERMINA lo agendado
 const _vozFuentes=[];
+// ═══ FUENTE DEL AUDIO: ¿es Vera o el micrófono? ═══
+// Leandro: *"el eco que lo detecte por fuente, que distinga voz de agente de
+// micrófono"*. Dos fuentes posibles, y ahora se consultan LAS DOS:
+//   1) LOCAL (`vozCtx`): el buffer que este dispositivo está reproduciendo.
+//   2) SERVIDOR (`/audio` -> `hablando`): la verdad autoritativa. El servidor
+//      marca `_marcar_hablando()` cada vez que manda audio a sintetizar, asi que
+//      sabe si Vera esta sonando aunque el buffer local ya haya terminado (cola,
+//      red, otro dispositivo).
+// Si CUALQUIERA dice que Vera habla, el audio que entra es ECO y se descarta.
+let _srvHablandoHasta = 0;   // timestamp (ms) hasta cuando el server dice que habla
+let _srvHablandoUltimo = 0;  // ultima vez que se consulto
+
 function _vozSonando(){
-  try{ const c=vozCtx; return !!c && c.currentTime < _vozFin - 0.02; }catch(e){ return false; }
+  try{
+    const c = vozCtx;
+    if(c && c.currentTime < _vozFin - 0.02) return true;
+  }catch(e){}
+  // Fuente del SERVIDOR (con 300 ms de gracia: el audio tarda en viajar).
+  return Date.now() < _srvHablandoHasta + 300;
 }
+
+// Consulta la fuente del servidor. Va liviano (1 pedido cada ~800 ms como
+// maximo) y solo mientras hay llamada activa.
+async function _estadoAudioServidor(){
+  if(!activo) return;
+  const ahora = Date.now();
+  if(ahora - _srvHablandoUltimo < 700) return;
+  _srvHablandoUltimo = ahora;
+  try{
+    const r = await fetch("/audio");
+    const d = await r.json();
+    if(d && d.hablando){
+      const ms = Math.max(300, Number(d.falta || 0) * 1000);
+      _srvHablandoHasta = Math.max(_srvHablandoHasta, Date.now() + ms);
+    }
+  }catch(e){}
+}
+setInterval(()=>{ try{ _estadoAudioServidor(); }catch(e){} }, 900);
 function _reproducirBuffer(buf){
   try{
     const ctx=desbloquearVoz();
