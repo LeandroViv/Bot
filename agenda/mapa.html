@@ -193,7 +193,12 @@ const _capaGiro = document.createElement('div');
 _capaGiro.id = 'giroCapa';
 const _contMapa = document.getElementById('map');
 _contMapa.appendChild(_capaGiro);
-const map = L.map(_capaGiro, {zoomControl:true}).setView([-31.42,-64.18], 12);
+// CENTRO INICIAL = CABA (08/12). Antes decia `[-31.42, -64.18]`, que es
+// CORDOBA CAPITAL: si por cualquier motivo no se llegaba a dibujar la ruta, el
+// usuario veia el mapa abierto en CORDOBA (Leandro: "se sigue abriendo en
+// Cordoba"). Ahora arranca donde vive y viaja, y si la ruta se dibuja, se
+// reencuadra igual.
+const map = L.map(_capaGiro, {zoomControl:true}).setView([-34.6037,-58.3816], 12);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© OpenStreetMap'
 }).addTo(map);
@@ -1136,10 +1141,13 @@ function _pintarNav(nav) {
     });
     _navMarcas.push(_mkPaso);
   });
-  // MINIMIZABLE (pedido de Leandro: *"los pasos tapan el mapa"*).
-  // Arranca MINIMIZADO: una linea con el resumen y el boton de expandir.
-  // Expandido muestra la lista, pero con tope 30vh y scroll.
-  _navMin = true;
+  // ARRANCA ABIERTO (08/12). Antes arrancaba MINIMIZADO en una sola linea
+  // ("10 min en total (linea 10+106)") y eso era TODO lo que se veia: Leandro
+  // pedia "obelisco a retiro" y creia que el mapa no le mostraba nada, cuando
+  // el panel SI tenia todas las lineas (subte C, colectivos 5, 6, 7, 9, 23...)
+  // y sus pasos. Ahora se abre mostrando las lineas; el ▼ sigue ahi para
+  // achicarlo si tapa el mapa.
+  _navMin = false;
   _navResumen = nav.resumen || '';
   // El punto azul en TODA navegacion (si ya hay ubicacion conocida).
   if (_yo) _puntoYoPintar(_yo.lat, _yo.lon);
