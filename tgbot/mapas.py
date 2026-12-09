@@ -3042,7 +3042,14 @@ def buscar_direcciones(consulta, ciudad=None, n=5, cerca=None):
     # alcanzaba para Nominatim.
     if not _ciudad and cerca:
         try:
-            _ciudad = ciudad_de(cerca.get("lat"), cerca.get("lon")) or ""
+            _clave = ciudad_de(cerca.get("lat"), cerca.get("lon")) or ""
+            # OJO (09/12): `ciudad_de` devuelve la CLAVE del GTFS ("ba"/"madrid"),
+            # no un nombre de ciudad. Poner "ba" en la consulta hacia que
+            # Nominatim buscara "puer, ba" -> devolvia PUER (China). Se traduce.
+            _ciudad = {"ba": "Buenos Aires, Argentina",
+                       "madrid": "Madrid, España",
+                       "cordoba": "Cordoba, Argentina"}.get(
+                           (_clave or "").lower(), _clave) or ""
         except Exception:  # noqa: BLE001
             _ciudad = ""
     _q = t
@@ -3059,7 +3066,9 @@ def buscar_direcciones(consulta, ciudad=None, n=5, cerca=None):
             _la = float(cerca.get("lat"))
             _lo = float(cerca.get("lon"))
             import math as _mm2
-            _d = 0.45  # ~50 km de latitud
+            # ~90 km de latitud: cubre CABA + GBA + La Plata enteros. Con 50 km
+            # se quedaba corto y una busqueda de 3 letras volvia vacia.
+            _d = 0.8
             _dlon = _d / max(0.2, _mm2.cos(_mm2.radians(_la)))
             _params.update({
                 "viewbox": "%f,%f,%f,%f" % (_lo - _dlon, _la + _d,
@@ -3080,13 +3089,43 @@ def buscar_direcciones(consulta, ciudad=None, n=5, cerca=None):
     if len(res or []) < 2 and _ciudad:
         try:
             _esperar()
+            # "lugar, CIUDAD" (nombre completo, no la clave del GTFS).
+            _q2 = "%s, %s" % (t, _ciudad.split(",")[0].strip())
             res2 = _get(NOMINATIM_SEARCH + "?" + urllib.parse.urlencode(
-                {"q": _q, "format": "json", "limit": max(n * 2, 10),
+                {"q": _q2, "format": "json", "limit": max(n * 2, 10),
                  "addressdetails": 1}))
             if res2:
                 res = res2
         except Exception:  # noqa: BLE001
             pass
+    # COINCIDENCIA PARCIAL (09/12). Nominatim NO hace prefijos: escribir "puer"
+    # o "congre" devuelve 0. Google Maps SI sugiere con las primeras letras.
+    # Si no hubo nada, se prueban los NOMBRES CONOCIDOS de la zona que empiecen
+    # con lo tipeado, y despues se completa con Nominatim usando la 1ra palabra.
+    if not res:
+        _t_low = _norm_txt_aud(t) if "_norm_txt_aud" in globals() else t.lower()
+        _cand = []
+        try:
+            import sys as _slp
+            _slp.path.insert(0, os.path.join(os.path.dirname(
+                os.path.abspath(__file__)), ""))
+            for _clave in (LUGARES_FIJOS or {}):
+                if _clave.startswith(_t_low) and len(_clave) >= 3:
+                    _lat, _lon, _nom, _ciu = LUGARES_FIJOS[_clave]
+                    if cerca and _dist_km(
+                            {"lat": float(cerca.get("lat")),
+                             "lon": float(cerca.get("lon"))},
+                            {"lat": _lat, "lon": _lon}) > 120:
+                        continue
+                    _cand.append({"lat": _lat, "lon": _lon,
+                                  "nombre": "%s, %s" % (_nom, _ciu),
+                                  "tipo": "lugar"})
+        except Exception:  # noqa: BLE001
+            pass
+        if _cand:
+            res = [{"lat": c["lat"], "lon": c["lon"],
+                    "display_name": c["nombre"], "type": "lugar"}
+                   for c in _cand[:max(n, 5)]]
     salida = []
     for r in res or []:
         salida.append({"lat": float(r["lat"]), "lon": float(r["lon"]),

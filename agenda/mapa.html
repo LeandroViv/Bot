@@ -564,16 +564,8 @@ try {
     _abrirBuscador('desde', '¿Desde dónde salís?');
   document.getElementById('qPick').onclick = () =>
     _abrirBuscador('q', '¿A dónde vas?');
-  // Tocar el campo tambien abre la lista (en el celu es lo natural), pero solo
-  // si esta VACIO: si ya tiene texto, el usuario quiere editarlo.
-  ['desde', 'q'].forEach(id => {
-    const i = document.getElementById(id);
-    if (!i) return;
-    i.addEventListener('focus', () => {
-      if (!i.value.trim()) _abrirBuscador(id, id === 'q' ? '¿A dónde vas?' : '¿Desde dónde salís?');
-    });
-  });
 } catch (e) {}
+
 // Atajo: "¿dónde estoy?" por parametro (?ubi=1) para abrirlo desde un mensaje.
 if (new URLSearchParams(location.search).get('ubi')) _ubiResolver();
 // PUNTO MOVIL SIEMPRE: apenas abre el mapa se empieza a seguir el GPS (si el
@@ -951,7 +943,11 @@ _barraG.appendChild(_btnGi); _barraG.appendChild(_btnUp); _barraG.appendChild(_b
 // coincidencias a /sugerir y se despliega una lista; al tocar una, se elige.
 // Tambien se puede dictar: el boton 🎤 usa el reconocimiento del navegador y
 // llena el buscador como si hubieras escrito.
-let _sugTimer = null, _sugActual = [];
+// ═══ AUTOCOMPLETADO EN LOS DOS CAMPOS (09/12) ═══
+// Leandro: *"a medida que escribo en desde y hasta se tienen que desplegar los
+// lugares"*. El autocompletado viejo solo estaba en "Hasta" (`q`), no en
+// "Desde", y ademas no acotaba a la zona (devolvia Obel de Uganda).
+let _sugTimer = null, _sugActual = [], _sugCampo = 'q';
 
 function _sugCerrar() {
   const d = document.getElementById('sugerencias');
@@ -960,55 +956,81 @@ function _sugCerrar() {
 }
 
 function _sugElegir(s) {
+  const idC = _sugCampo || 'q';
   _sugCerrar();
-  document.getElementById('q').value = s.nombre || '';
+  document.getElementById(idC).value = s.nombre || '';
+  // En DESDE solo se completa el campo; en HASTA ademas se muestra el lugar.
+  if (idC === 'desde') return;
   limpiar();
   marcador(s.lat, s.lon, '<b>' + (s.nombre || '').split(',')[0] + '</b>', '#cfb755');
   map.setView([s.lat, s.lon], 16);
   _ficha({lat: s.lat, lon: s.lon, nombre: s.nombre});
 }
 
-function _sugPintar(lista) {
+function _sugPintar(lista, idInput) {
   _sugCerrar();
   if (!lista || !lista.length) return;
   _sugActual = lista;
-  const inp = document.getElementById('q');
+  _sugCampo = idInput || 'q';
+  const inp = document.getElementById(_sugCampo);
+  const r0 = inp.getBoundingClientRect();
   const d = document.createElement('div');
   d.id = 'sugerencias';
-  // Se pega debajo del buscador.
-  d.style.cssText = 'position:absolute;z-index:1200;left:10px;right:10px;' +
-    'top:' + (inp.getBoundingClientRect().bottom + 2) + 'px;background:#1b2029;' +
-    'border:1px solid #3a3a3a;border-radius:10px;overflow:hidden;' +
-    'box-shadow:0 10px 30px rgba(0,0,0,.6);max-height:45vh;overflow-y:auto';
-  lista.forEach((s, i) => {
+  // PEGADA AL CAMPO (fixed + coordenadas reales). Antes era `absolute` contra
+  // el body y con el layout en columnas quedaba en otro lado.
+  d.style.cssText = 'position:fixed;z-index:9999;' +
+    'left:' + Math.max(6, r0.left) + 'px;' +
+    'top:' + Math.round(r0.bottom + 2) + 'px;' +
+    'width:' + Math.round(r0.width) + 'px;max-height:40vh;overflow-y:auto;' +
+    'background:#1b2029;border:1px solid #cfb755;border-radius:10px;' +
+    'box-shadow:0 10px 30px rgba(0,0,0,.65)';
+  lista.forEach((s) => {
     const row = document.createElement('div');
     const corto = (s.nombre || '').split(',')[0];
     const resto = (s.nombre || '').split(',').slice(1).join(',').trim();
     row.innerHTML = '<div style="padding:10px 12px;border-bottom:1px solid #252b36;' +
-      'cursor:pointer"><b style="font-size:14px">📍 ' + corto + '</b>' +
+      'cursor:pointer"><b style="font-size:14px">📍 ' +
+      corto.replace(/</g, '&lt;') + '</b>' +
       '<div style="font-size:11.5px;color:#8b93a1;margin-top:2px">' +
-      resto.slice(0, 90) + '</div></div>';
-    row.onclick = () => _sugElegir(s);
+      resto.slice(0, 80).replace(/</g, '&lt;') + '</div></div>';
+    // mousedown: el click se pierde porque el input dispara blur antes.
+    row.addEventListener('mousedown', (ev) => { ev.preventDefault(); _sugElegir(s); });
     d.appendChild(row);
   });
   document.body.appendChild(d);
 }
 
-async function _sugBuscar(txt) {
-  if (txt.trim().length < 3) return _sugCerrar();
+async function _sugBuscar(txt, idInput) {
+  if ((txt || '').trim().length < 2) return _sugCerrar();
+  // ZONA: GPS del mapa o la ciudad elegida (igual que el buscador grande).
+  const sel = document.getElementById('ciudad');
+  const c = sel ? (sel.value || '') : '';
+  let extra = '&ciudad=' + encodeURIComponent(c);
   try {
-    const u = '/sugerir?q=' + encodeURIComponent(txt);
-    const r = await fetch(u);
+    if (_yo && _yo.lat) { extra += '&lat=' + _yo.lat + '&lon=' + _yo.lon; }
+    else { const ct = map.getCenter(); extra += '&lat=' + ct.lat + '&lon=' + ct.lng; }
+  } catch (e) {}
+  try {
+    const r = await fetch('/sugerir?q=' + encodeURIComponent(txt) + extra);
     const d = await r.json();
-    _sugPintar(d.sugerencias || []);
+    // Si mientras llegaba la respuesta el usuario ya escribio otra cosa, se tira.
+    const inpAhora = document.getElementById(idInput || 'q');
+    if (!inpAhora || (inpAhora.value || '').trim() !== (txt || '').trim()) return;
+    _sugPintar(d.sugerencias || [], idInput);
   } catch (e) { _sugCerrar(); }
 }
 
-// Se engancha al input: 350 ms de espera para no pedir en cada tecla.
-document.getElementById('q').addEventListener('input', (e) => {
-  const v = e.target.value;
-  if (_sugTimer) clearTimeout(_sugTimer);
-  _sugTimer = setTimeout(() => _sugBuscar(v), 350);
+// Se engancha a LOS DOS campos: 320 ms de espera para no pedir en cada tecla.
+['desde', 'q'].forEach((id) => {
+  const i = document.getElementById(id);
+  if (!i) return;
+  i.addEventListener('input', (e) => {
+    const v = e.target.value;
+    if (_sugTimer) clearTimeout(_sugTimer);
+    _sugTimer = setTimeout(() => _sugBuscar(v, id), 320);
+  });
+  i.addEventListener('keydown', (e) => { if (e.key === 'Escape') _sugCerrar(); });
+  i.addEventListener('blur', () => setTimeout(_sugCerrar, 220));
 });
 // Enter: si hay sugerencias, elige la primera (como Google).
 document.getElementById('desde').addEventListener('keydown', (e) => {
