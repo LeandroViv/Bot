@@ -46,9 +46,10 @@ jobs:
           OPENHANDS_CLOUD_API_URL: https://app.all-hands.dev
           SANDBOX_ID: ${{ vars.VERA_SANDBOX_ID }}
           TARGET_CONVERSATION_ID: ${{ vars.VERA_CONVERSATION_ID }}
-          # GH_TOKEN permite al guardian CORREGIR el VERA_SANDBOX_ID cuando
-          # apunta a un sandbox muerto (si no, queda mal para siempre).
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          # OJO (09/12): el secret se llama GH_PAT en este repo. GH_TOKEN no
+          # existe -> llegaba VACIO y el guardian no podia corregir el
+          # VERA_SANDBOX_ID ni re-dispararse.
+          GH_TOKEN: ${{ secrets.GH_PAT }}
         run: python3 guardia_externa.py
 
       - name: Re-dispararme en 10 min (no depender del cron de GitHub)
@@ -58,7 +59,7 @@ jobs:
         # un workflow de GitHub.
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
           set -eu
           if [ -z "${GH_TOKEN:-}" ]; then
