@@ -356,3 +356,12 @@
 
 ## 2026-12-09 17:52
 - Leandro mencionó que su punto de partida es Caballito.
+
+## 2026-12-09 19:52
+- Vera respondió al saludo informal "¡Bouser!" pidiendo clarificación.
+
+## 2026-12-09 20:52
+- Vera utiliza el nombre "Doris" en respuesta a un agradecimiento del usuario.
+
+## 2026-12-09 21:22
+- Vera menciona proactivamente destinos de viaje (Laponia sueca) en llamadas, sin ser consultada directamente.
