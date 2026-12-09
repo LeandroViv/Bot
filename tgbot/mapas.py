@@ -104,11 +104,59 @@ def _cache_guardar(clave, valor):
         pass
 
 
+def _lugar_fijo(lugar, pista=""):
+    """Coordenada EXACTA de un lugar conocido, si lo es. None si no.
+
+    Se aplica en `geocodificar()` (la base de TODO: voz, mapa, navegar,
+    transporte) para que el arreglo valga en cualquier trayecto de Buenos Aires
+    o Madrid. Leandro: *"que aplique a todo lo que corregís"*.
+
+    Si la pista pide OTRA ciudad (p.ej. "retiro" con pista Madrid), NO se usa la
+    ficha de Buenos Aires: se deja resolver a Nominatim con esa ciudad.
+    """
+    t = (lugar or "").strip().lower()
+    t = re.sub(r"^(el|la|los|las|al|del)\s+", "", t).strip(" .!?,")
+    # CLAVE COMPUESTA "lugar, ciudad" (08/12). Muchos caminos llaman
+    # `geocodificar("Congreso, Buenos Aires, Argentina")`: con la clave exacta
+    # "congreso" NO matcheaba y se volvia a preguntar a Nominatim (que devuelve
+    # Congreso, Belgrano). Se prueba la clave sola, quitando la ciudad.
+    _pista_l = (pista or "").lower() or t
+    if t not in LUGARES_FIJOS and "," in t:
+        _solo = t.split(",")[0].strip()
+        if _solo in LUGARES_FIJOS:
+            # La ciudad que viene en el texto manda para desambiguar.
+            _pista_l = t
+            t = _solo
+    # "retiro" es ambiguo entre CIUDADES: en Buenos Aires es la estacion, en
+    # Madrid es el PARQUE. Se resuelve por la pista de ciudad.
+    if t == "retiro" and "madrid" in _pista_l:
+        t = "parque del retiro"
+    if t not in LUGARES_FIJOS:
+        return None
+    lat, lon, nombre, ciudad = LUGARES_FIJOS[t]
+    # Respeto de ciudad: si la pista nombra otra ciudad distinta, no aplico.
+    _p = (pista or "").lower()
+    if _p:
+        _otra = False
+        for _c in ("madrid", "barcelona", "buenos aires", "cordoba", "rosario"):
+            if _c in _p and _c not in ciudad.lower():
+                _otra = True
+                break
+        if _otra:
+            return None
+    return {"lat": lat, "lon": lon, "nombre": nombre + ", " + ciudad}
+
+
 def geocodificar(lugar, pista=""):
     """Lugar -> {"lat","lon","nombre"} o None. Usa cache (los lugares no cambian)."""
     lugar = (lugar or "").strip()
     if len(lugar) < 3:
         return None
+    # LUGAR CONOCIDO: coordenada FIJA, sin consultar a Nominatim. Evita TODOS
+    # los homonimos (Congreso->Belgrano, Saavedra->Nunez, Congreso->Tucuman).
+    _fijo = _lugar_fijo(lugar, pista)
+    if _fijo:
+        return _fijo
     clave = "geo:" + (lugar + "|" + pista).lower()
     cacheado = _cache_leer(clave)
     if cacheado:
@@ -242,6 +290,105 @@ AEROPUERTOS = {
     "barajas madrid": ("aeropuerto barajas", "Madrid, España"),
     "ezeiza buenos aires": ("aeropuerto ezeiza", "Buenos Aires, Argentina"),
 }
+
+
+# ═══ LUGARES CON COORDENADA FIJA ═══
+# POR QUE (08/12): Nominatim se equivoca con varios lugares conocidos y el
+# error se propaga a TODOS los caminos (voz, mapa, navegar, transporte):
+#   - "Congreso" -> Congreso, BELGRANO (una calle, 9 km al norte)
+#   - "Puente Saavedra" -> NUNEZ (3 km al sur del puente real)
+#   - "Palacio del Congreso de la Nacion, Buenos Aires" -> SAN MIGUEL DE TUCUMAN
+# Leandro: *"que aplique a todo lo que corregis, a cualquier trayecto de Buenos
+# Aires o Madrid"*. Por eso la tabla se aplica en `geocodificar()`, que es la
+# BASE que usan todas las funciones (resolver_lugar, direccion,
+# geocodificar_cerca, tramo, navegacion...). Con la coordenada fija NO hay
+# ambiguedad posible, ni siquiera con homonimos de otro pais.
+# Formato: clave -> (lat, lon, nombre para mostrar, ciudad a la que pertenece)
+LUGARES_FIJOS = {
+    # ── BUENOS AIRES ──
+    "congreso": (-34.60978, -58.39248, "Congreso de la Nación", "Buenos Aires"),
+    "congreso nacional": (-34.60978, -58.39248, "Congreso de la Nación", "Buenos Aires"),
+    "el congreso": (-34.60978, -58.39248, "Congreso de la Nación", "Buenos Aires"),
+    "puente saavedra": (-34.5417, -58.4739, "Puente Saavedra", "Buenos Aires"),
+    "saavedra": (-34.5417, -58.4739, "Puente Saavedra", "Buenos Aires"),
+    "obelisco": (-34.60371, -58.38157, "Obelisco", "Buenos Aires"),
+    "retiro": (-34.59115, -58.37468, "Retiro", "Buenos Aires"),
+    "plaza de mayo": (-34.60826, -58.37128, "Plaza de Mayo", "Buenos Aires"),
+    "cabildo": (-34.60853, -58.37361, "Cabildo de Buenos Aires", "Buenos Aires"),
+    "la boca": (-34.63424, -58.36362, "La Boca", "Buenos Aires"),
+    "caminito": (-34.63806, -58.36278, "Caminito", "Buenos Aires"),
+    "recoleta": (-34.58742, -58.39324, "Recoleta", "Buenos Aires"),
+    "palermo": (-34.57935, -58.42471, "Palermo", "Buenos Aires"),
+    "belgrano": (-34.56269, -58.45829, "Belgrano", "Buenos Aires"),
+    "san telmo": (-34.62126, -58.37328, "San Telmo", "Buenos Aires"),
+    "puerto madero": (-34.61185, -58.36261, "Puerto Madero", "Buenos Aires"),
+    "once": (-34.60872, -58.41067, "Once", "Buenos Aires"),
+    "flores": (-34.62785, -58.46319, "Flores", "Buenos Aires"),
+    "caballito": (-34.61870, -58.44221, "Caballito", "Buenos Aires"),
+    "chacarita": (-34.58779, -58.45575, "Chacarita", "Buenos Aires"),
+    "colegiales": (-34.57079, -58.44917, "Colegiales", "Buenos Aires"),
+    "nuñez": (-34.54930, -58.46476, "Núñez", "Buenos Aires"),
+    "nunez": (-34.54930, -58.46476, "Núñez", "Buenos Aires"),
+    "villa crespo": (-34.59618, -58.43972, "Villa Crespo", "Buenos Aires"),
+    "constitución": (-34.62756, -58.38140, "Constitución", "Buenos Aires"),
+    "constitucion": (-34.62756, -58.38140, "Constitución", "Buenos Aires"),
+    "microcentro": (-34.60608, -58.37850, "Microcentro", "Buenos Aires"),
+    "ezeiza": (-34.82222, -58.53583, "Aeropuerto de Ezeiza", "Buenos Aires"),
+    "aeropuerto de ezeiza": (-34.82222, -58.53583, "Aeropuerto de Ezeiza", "Buenos Aires"),
+    "aeroparque": (-34.55917, -58.41556, "Aeroparque Jorge Newbery", "Buenos Aires"),
+    "aeroparque jorge newbery": (-34.55917, -58.41556, "Aeroparque Jorge Newbery", "Buenos Aires"),
+    "tigre": (-34.42603, -58.57962, "Tigre", "Buenos Aires"),
+    "san isidro": (-34.47077, -58.51253, "San Isidro", "Buenos Aires"),
+    "vicente lopez": (-34.52631, -58.47825, "Vicente López", "Buenos Aires"),
+    "vicente lópez": (-34.52631, -58.47825, "Vicente López", "Buenos Aires"),
+    "quilmes": (-34.72056, -58.25472, "Quilmes", "Buenos Aires"),
+    "avellaneda": (-34.66255, -58.36735, "Avellaneda", "Buenos Aires"),
+    "lanus": (-34.70361, -58.39639, "Lanús", "Buenos Aires"),
+    "lanús": (-34.70361, -58.39639, "Lanús", "Buenos Aires"),
+    "moron": (-34.65083, -58.61972, "Morón", "Buenos Aires"),
+    "morón": (-34.65083, -58.61972, "Morón", "Buenos Aires"),
+    "lomas de zamora": (-34.76000, -58.40333, "Lomas de Zamora", "Buenos Aires"),
+    "la plata": (-34.92145, -57.95453, "La Plata", "La Plata"),
+    # ── MADRID ──
+    "sol": (40.41678, -3.70379, "Puerta del Sol", "Madrid"),
+    "puerta del sol": (40.41678, -3.70379, "Puerta del Sol", "Madrid"),
+    "atocha": (40.40657, -3.68964, "Atocha", "Madrid"),
+    "callao": (40.41996, -3.70577, "Callao", "Madrid"),
+    "gran via": (40.42016, -3.70666, "Gran Vía", "Madrid"),
+    "gran vía": (40.42016, -3.70666, "Gran Vía", "Madrid"),
+    "plaza mayor": (40.41551, -3.70740, "Plaza Mayor", "Madrid"),
+    "plaza españa": (40.42389, -3.71222, "Plaza de España", "Madrid"),
+    "plaza de españa": (40.42389, -3.71222, "Plaza de España", "Madrid"),
+    "retiro madrid": (40.42028, -3.68972, "Parque del Retiro", "Madrid"),
+    "el retiro": (40.42028, -3.68972, "Parque del Retiro", "Madrid"),
+    "parque del retiro": (40.42028, -3.68972, "Parque del Retiro", "Madrid"),
+    "prado": (40.41378, -3.69213, "Museo del Prado", "Madrid"),
+    "museo del prado": (40.41378, -3.69213, "Museo del Prado", "Madrid"),
+    "reina sofia": (40.40889, -3.69472, "Museo Reina Sofía", "Madrid"),
+    "reina sofía": (40.40889, -3.69472, "Museo Reina Sofía", "Madrid"),
+    "santiago bernabeu": (40.45306, -3.68835, "Santiago Bernabéu", "Madrid"),
+    "bernabeu": (40.45306, -3.68835, "Santiago Bernabéu", "Madrid"),
+    "barajas": (40.47193, -3.56264, "Aeropuerto de Barajas", "Madrid"),
+    "aeropuerto de barajas": (40.47193, -3.56264, "Aeropuerto de Barajas", "Madrid"),
+    "aeropuerto madrid": (40.47193, -3.56264, "Aeropuerto de Barajas", "Madrid"),
+    "nuevos ministerios": (40.44631, -3.69329, "Nuevos Ministerios", "Madrid"),
+    "chamartin": (40.47222, -3.68278, "Chamartín", "Madrid"),
+    "chamartín": (40.47222, -3.68278, "Chamartín", "Madrid"),
+    "azca": (40.44944, -3.69278, "AZCA", "Madrid"),
+    "cuatro caminos": (40.44694, -3.70389, "Cuatro Caminos", "Madrid"),
+    "moncloa": (40.43528, -3.71889, "Moncloa", "Madrid"),
+    "arguelles": (40.42833, -3.71750, "Argüelles", "Madrid"),
+    "argüelles": (40.42833, -3.71750, "Argüelles", "Madrid"),
+    "malasaña": (40.42667, -3.70333, "Malasaña", "Madrid"),
+    "malasana": (40.42667, -3.70333, "Malasaña", "Madrid"),
+    "chueca": (40.42278, -3.69722, "Chueca", "Madrid"),
+    "lavapies": (40.40917, -3.70111, "Lavapiés", "Madrid"),
+    "lavapiés": (40.40917, -3.70111, "Lavapiés", "Madrid"),
+    "la latina": (40.41028, -3.71028, "La Latina", "Madrid"),
+    "tetuan": (40.45944, -3.69722, "Tetuán", "Madrid"),
+    "tetuán": (40.45944, -3.69722, "Tetuán", "Madrid"),
+}
+
 
 CONOCIDOS = {
     # LUGARES DE CABA QUE NOMINATIM CONFUNDE (08/12). "Congreso" resolvia a
@@ -3025,6 +3172,16 @@ def geocodificar_cerca(lugar, centro, radio_km=60):
     lugar = (lugar or "").strip()
     if not lugar or not centro:
         return None
+    # LUGAR CONOCIDO PRIMERO (08/12). `geocodificar_cerca` es el que usa
+    # /navegar para el DESTINO, y "Puente Saavedra" caia en NUNEZ (3 km al sur
+    # del puente real): la caminata final serpenteaba por Belgrano y Villa
+    # Crespo. Los CONOCIDOS ya tienen la direccion exacta y se usan tal cual.
+    _tl = re.sub(r"^(el|la|los|las|al|del)\s+", "",
+                 lugar.lower()).strip(" .!?,")
+    if _tl in CONOCIDOS:
+        _r = resolver_lugar(lugar, "Buenos Aires, Argentina")
+        if _r:
+            return _r
     try:
         _la, _lo = float(centro["lat"]), float(centro["lon"])
     except (KeyError, TypeError, ValueError):
