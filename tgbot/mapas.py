@@ -244,6 +244,21 @@ AEROPUERTOS = {
 }
 
 CONOCIDOS = {
+    # LUGARES DE CABA QUE NOMINATIM CONFUNDE (08/12). "Congreso" resolvia a
+    # "Congreso, Belgrano" (una CALLE del barrio de Belgrano, a 9 km) en vez del
+    # CONGRESO NACIONAL, que es donde esta la estacion de subte. Leandro:
+    # "subte de congreso a obelisco" le daba un viaje por Belgrano.
+    # Se resuelve con la DIRECCION real para que no haya ambiguedad.
+    # CONGRESO es el UNICO ambiguo de verdad: "Congreso" resuelve a
+    # "Congreso, Belgrano" (una calle del barrio de Belgrano, a 9 km) y
+    # "Palacio del Congreso de la Nacion, Buenos Aires" se iba a SAN MIGUEL DE
+    # TUCUMAN. La direccion exacta no deja dudas.
+    # OJO: NO poner aca "obelisco"/"retiro": ya resuelven bien solos, y al
+    # agregarles direccion + ciudad duplicada se iban a la PATAGONIA
+    # ("Avenida 9 de Julio 100, Buenos Aires Buenos Aires" -> Gdor. Gregores).
+    "congreso": "Avenida Rivadavia 1864, Buenos Aires, Argentina",
+    "congreso nacional": "Avenida Rivadavia 1864, Buenos Aires, Argentina",
+    "el congreso": "Avenida Rivadavia 1864, Buenos Aires, Argentina",
     "aeropuerto": "aeropuerto internacional",
     "barajas": "aeropuerto barajas",
     "aeropuerto de barajas": "aeropuerto barajas",
@@ -319,6 +334,20 @@ def ciudad_del_texto(texto, defecto="Buenos Aires, Argentina"):
     return defecto
 
 
+def _en_caba(r, ciudad=""):
+    """True si el resultado cae en la zona de la ciudad pedida (o si no se pudo
+    verificar). Evita mandar a la Patagonia por un geocoding ambiguo."""
+    try:
+        if "buenos aires" not in (ciudad or "").lower():
+            return True
+        lat = float(r.get("lat"))
+        lon = float(r.get("lon"))
+        # CABA + GBA: caja generosa.
+        return (-35.2 <= lat <= -34.2) and (-59.2 <= lon <= -58.0)
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def resolver_lugar(texto, contexto_ciudad=None):
     """Resuelve un lugar nombrado en lenguaje natural."""
     t = (texto or "").strip().lower()
@@ -339,11 +368,27 @@ def resolver_lugar(texto, contexto_ciudad=None):
     # lugar es el centro, se usa LA CIUDAD como destino.
     if t.strip() in ("centro", "el centro", "microcentro"):
         return geocodificar(ciudad, "") or geocodificar(texto, ciudad)
+    # COINCIDENCIA EXACTA PRIMERO (08/12). Con `if k in t` (substring), al
+    # agregar "congreso" la clave matcheaba dentro de CUALQUIER frase y ademas
+    # "congreso de tucuman" resolvia a San Miguel de Tucuman.
+    # 1) el texto ES la clave (o la clave con "el/la/los/las" adelante).
+    _limpio = re.sub(r"^(el|la|los|las|al|del)\s+", "", t.strip()).strip(" .!?,")
+    if _limpio in CONOCIDOS:
+        _v = CONOCIDOS[_limpio]
+        # Si la clave YA trae la ciudad en la consulta, no se la vuelve a pegar
+        # (quedaba "..., Buenos Aires Buenos Aires" y se iba a la Patagonia).
+        _cons = _v if ("buenos aires" in _v.lower() or "," in _v) else \
+            f"{_v} {ciudad.split(',')[0]}"
+        r = geocodificar(_cons, ciudad if "buenos aires" not in _cons.lower() else "")
+        if r and _en_caba(r, ciudad):
+            return r
+        r2 = geocodificar(_v, ciudad)
+        if r2 and _en_caba(r2, ciudad):
+            return r2
+    # 2) si no, substring SOLO para las claves GENERICAS (aeropuerto, terminal):
+    #    son las que necesitan que la ciudad desambigue.
     for k, v in CONOCIDOS.items():
-        if k in t:
-            # Los lugares GENERICOS (terminal, aeropuerto) necesitan la ciudad
-            # en la consulta: sin eso Nominatim devuelve el homonimo de un
-            # pueblo (medido: "terminal de omnibus" -> Tio Pujio, 135 km).
+        if len(k) >= 8 and k in t:
             r = geocodificar(f"{v} {ciudad.split(',')[0]}", "")
             if r:
                 return r
@@ -1827,11 +1872,24 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
     _rec = _g.recorrido(linea, origen, destino, radio_m, ciudad,
                         destino.get("nombre") or "")
     _min_bondi = None
-    if _rec:
+    # DISTANCIA DEL TRAMO: la del recorrido del GTFS, PERO saneada.
+    # OJO (08/12): `recorrido` a veces empareja mal las paradas y devuelve un
+    # km enorme (o el viaje entero). Leandro: *"confunde metros con minutos"*:
+    # veia "38 min de viaje" en un tramo de 2 km. El km del tramo no puede ser
+    # mas grande que la distancia en linea recta entre subida y bajada por un
+    # factor absurdo: si lo supera, se usa la recta.
+    _km_tramo = (_rec or {}).get("km") or 0
+    try:
+        _recta = _dist_km(_sube, _baja)
+    except Exception:  # noqa: BLE001
+        _recta = 0
+    if _recta and (_km_tramo <= 0 or _km_tramo > _recta * 2.5 + 0.5):
+        _km_tramo = _recta
+    if _km_tramo:
         # VELOCIDAD SEGUN EL MEDIO: el subte no sufre transito (30 km/h), el
         # bondi usa la velocidad REAL medida en la ciudad.
         _v = vel_del_medio(tipo, origen, destino)
-        _min_bondi = max(1, int(round(_rec["km"] / _v * 60)))
+        _min_bondi = max(1, int(round(_km_tramo / _v * 60)))
     _txt_bondi = "Tomá %s %s en %s" % (_nombre_medio(tipo, ciudad), linea,
                                        _sube["nombre"])
     # HORA REAL del pase (GTFS, hora de Buenos Aires) + cuanto falta.
@@ -1842,6 +1900,10 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
             _txt_bondi += " · pasa ahora%s" % _hora_txt
         elif _espera == 1:
             _txt_bondi += " · pasa en 1 minuto%s" % _hora_txt
+        elif _espera > 90:
+            # FUERA DE SERVICIO (08/12): el primer pase es el de mañana. Decir
+            # "pasa en 197 minutos" es peor que no decir nada.
+            _txt_bondi += " · fuera de servicio ahora"
         else:
             _txt_bondi += " · pasa en %d minutos%s" % (_espera, _hora_txt)
     _txt_bondi += " y bajate en %s" % _baja["nombre"]
@@ -1909,8 +1971,19 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
         _txt1 += " y bajate en %s" % _comb["nombre"]
         _rec1 = _g.recorrido(l1, _sube, _comb, radio_m=radio_m, ciudad=ciudad)
         _v1 = vel_del_medio(t.get("tipo1"), origen, _comb)
-        _mb1 = int(round((( _rec1 or {}).get("km") or 0) / _v1 * 60)) or t.get(
-            "min_total", 30) // 2
+        # OJO (08/12): antes el fallback era `min_total // 2`, o sea LA MITAD
+        # DEL VIAJE ENTERO puesto como duracion de UN TRAMO: el usuario veia
+        # "35 min de viaje" en un bondi y el viaje completo eran 35 min.
+        # Leandro: *"confunde metros con minutos"*. Si no hay geometria, se
+        # estima con la DISTANCIA entre subida y combinacion (nunca con el
+        # total del viaje).
+        _km1 = (_rec1 or {}).get("km")
+        if not _km1:
+            try:
+                _km1 = _dist_km(_sube, _comb)
+            except Exception:  # noqa: BLE001
+                _km1 = 0
+        _mb1 = max(1, int(round((_km1 or 0) / _v1 * 60)))
         if _mb1:
             _txt1 += " (%d min de viaje)" % _mb1
         pasos.append({"tipo": "bondi", "texto": _txt1, "linea": l1,
@@ -2606,6 +2679,16 @@ def direccion(texto, ciudad=None):
     _c = _cache_leer(_ck)
     if _c:
         return _c
+    # LUGAR CONOCIDO PRIMERO (08/12). `/navegar` llama `direccion()` ANTES que
+    # `resolver_lugar()`, y para "Congreso" Nominatim devolvia "Congreso,
+    # BELGRANO" (una calle, 9 km al norte): el viaje salia de Belgrano y daba
+    # 38 min donde son 6. Leandro: *"subte de congreso a obelisco confunde
+    # metros con minutos"*. Los CONOCIDOS ya tienen la direccion exacta.
+    _tl = re.sub(r"^(el|la|los|las|al|del)\s+", "", t.lower()).strip(" .!?,")
+    if _tl in CONOCIDOS:
+        _r = resolver_lugar(t, ciudad or "Buenos Aires, Argentina")
+        if _r:
+            return _r
     _ciudad = ciudad or ciudad_del_texto(t, "")
     # CABA PRIMERO: el servicio oficial resuelve la ALTURA. Nominatim no.
     _es_caba = (not ciudad) or ("buenos aires" in (ciudad or "").lower()) \

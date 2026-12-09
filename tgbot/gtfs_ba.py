@@ -571,10 +571,19 @@ def horarios_en_parada(lat, lon, linea=None, radio_m=400, limite=6,
             if linea and lin != linea:
                 continue
             # el proximo pase despues de ahora
+            # OJO (08/12): si la linea YA NO CIRCULA hoy (subte a las 2 de la
+            # mañana), el primer pase es el de MAÑANA y la resta daba 197-198
+            # minutos. Leandro: *"confunde metros con minutos"*. Eso no es una
+            # espera util: se DESCARTA (mejor no ofrecer esa linea que decir un
+            # numero absurdo). Tope: 90 min, que cubre frecuencias nocturnas
+            # reales de colectivo.
             for h in horas:
                 if h >= seg_ahora:
+                    _espera = h - seg_ahora
+                    if _espera > 90 * 60:
+                        break
                     out.append({"parada": nom, "dist_m": int(dist),
-                                "linea": lin, "seg": h - seg_ahora,
+                                "linea": lin, "seg": _espera,
                                 "hora": "%02d:%02d" % (h // 3600 % 24,
                                                        (h % 3600) // 60)})
                     break
