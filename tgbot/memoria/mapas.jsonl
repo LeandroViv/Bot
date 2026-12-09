@@ -240,3 +240,4 @@
 {"k": "trans:-34.6037,-58.3816->40.5839,-3.1653", "v": {"auto": {"km": 832.8, "min": 578, "tiempo": "9 h 38 min"}, "pie": {"km": 802.6, "min": 10808, "tiempo": "180 h 8 min"}, "bici": {"km": 801.0, "min": 3114, "tiempo": "51 h 54 min"}}, "t": 1796773953.7139728}
 {"k": "transito:-34.6037,-58.3816->40.5839,-3.1653", "v": {"km": 832.8, "min": 578, "kmh": 23, "nivel": "normal", "detalle": "trafico normal", "tramos": 8582, "lentos": 203}, "t": 1796773954.5932715}
 {"k": "dir:obelisco", "v": {"lat": -34.6037093, "lon": -58.3816296, "nombre": "Obelisco, Avenida Corrientes, Microcentro, San Nicolás, Buenos Aires, Comuna 1, Ciudad Autónoma de Buenos Aires, C1043AAJ, Argentina", "tipo": "attraction", "clase": "tourism"}, "t": 1796773960.3188043}
+{"k": "partiria:obelisco a retiro", "v": {"o": "", "d": "retiro"}, "t": 1796778479.5556726}

@@ -3118,6 +3118,14 @@ function _mapaBoton(url, consulta){
     });
     bar.addEventListener('pointermove', e=>{
       if(!_moviendo) return;
+      // Si estaba a pantalla completa y lo arrastran, vuelve a ser ventana:
+      // si no, el "mover" no se ve (esta pegado a los 4 bordes).
+      if(p.dataset.grande === "1"){
+        p.dataset.grande = "";
+        p.style.width = ""; p.style.height = "";
+        p.style.right = "auto"; p.style.bottom = "auto";
+        p.style.borderRadius = "16px";
+      }
       const nl = Math.max(0, Math.min(window.innerWidth - 80, _dx + e.clientX - _x0));
       const nt = Math.max(0, Math.min(window.innerHeight - 80, _dy + e.clientY - _y0));
       p.style.left = nl + 'px'; p.style.top = nt + 'px';
@@ -3126,6 +3134,14 @@ function _mapaBoton(url, consulta){
     const soltar = ()=>{ _moviendo = false; };
     bar.addEventListener('pointerup', soltar);
     bar.addEventListener('pointercancel', soltar);
+    // ASA VISIBLE (08/12). Leandro: *"todas las ventanas del mapa tengan asas
+    // y sean movibles"*. La barra ya arrastraba, pero no se VEIA que se podia:
+    // ahora tiene el ⠿ de asa adelante.
+    const asa = document.createElement('div');
+    asa.textContent = '⠿';
+    asa.title = 'Arrastrá para mover';
+    asa.style.cssText = "flex:0 0 auto;font-size:17px;color:#cfb755;" +
+      "cursor:move;line-height:1;padding:0 2px";
     const t = document.createElement('div');
     t.textContent = '🗺️ ' + (consulta || 'Mapa');
     t.style.cssText = "flex:1;font-size:13px;color:#eef1f6;white-space:nowrap;" +
@@ -3185,7 +3201,7 @@ function _mapaBoton(url, consulta){
     x.style.cssText = "background:#333;color:#ddd;border:0;border-radius:9px;" +
       "padding:7px 12px;font-size:15px";
     x.onclick = ()=>{ try{ p.remove(); }catch(e){} _panelMapa = null; };
-    bar.appendChild(t); bar.appendChild(pip); bar.appendChild(pip2); bar.appendChild(x);
+    bar.appendChild(asa); bar.appendChild(t); bar.appendChild(pip); bar.appendChild(pip2); bar.appendChild(x);
     const f = document.createElement('iframe');
     f.src = url;
     f.style.cssText = "border:0;width:100%;flex:1 1 auto;background:#181818";

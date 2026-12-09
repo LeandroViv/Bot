@@ -265,6 +265,40 @@ function _puntoYoSeguir() {
 function mostrarInfo(html){
   const el = document.getElementById('info');
   el.innerHTML = html; el.style.display = 'block';
+  // TODAS las ventanas del mapa tienen asa y se mueven (08/12). Antes el asa
+  // se agregaba a mano SOLO en el panel de transporte y en el de navegacion;
+  // todo lo que usa mostrarInfo() directo (ficha, ruta, street view, pasos,
+  // errores...) quedaba clavado en el rincon sin poder moverlo.
+  try { _infoAsegurarAsa(el); } catch (e) {}
+}
+
+// Le pone un asa a CUALQUIER panel que no la tenga. Los paneles que ya traen
+// la suya (`#asaFlotante`, `#navAsa`) se respetan: no se duplica.
+function _infoAsegurarAsa(el) {
+  if (!el) return;
+  const propia = el.querySelector('#asaFlotante, #navAsa, .asaMapa');
+  if (propia) {
+    // Ya tiene cabecera propia: solo se engancha el arrastre (idempotente).
+    _panelArrastrable(propia);
+    _panelPinza(el);
+    return;
+  }
+  const asa = document.createElement('div');
+  asa.className = 'asaMapa';
+  asa.style.cssText = 'display:flex;align-items:center;gap:6px;margin:-4px 0 8px;' +
+    'padding:2px 0;cursor:move;touch-action:none;user-select:none;' +
+    'border-bottom:1px solid #2b3140;padding-bottom:6px';
+  asa.innerHTML =
+    '<span style="font-size:15px;color:#cfb755">⠿</span>' +
+    '<span style="flex:1;min-width:0;font-size:11.5px;color:#8b93a1;' +
+    'white-space:nowrap;overflow:hidden;text-overflow:ellipsis">arrastrá para mover</span>' +
+    '<span style="font-size:11.5px;color:#8b93a1">⌖</span>';
+  el.insertBefore(asa, el.firstChild);
+  _panelArrastrable(asa);
+  _panelPinza(el);
+  // Doble toque en el asa = volver al lugar de siempre (por si la pierde).
+  asa.addEventListener('dblclick', () => { _panelPos = null; _panelAplicar(); _panelGuardar(); });
+  _panelAplicar();
 }
 
 // Pide al servidor el dato REAL (no inventa nada: es el mismo motor que usa Vera)
@@ -1141,6 +1175,19 @@ function _panelGuardar() {
 function _panelAplicar() {
   const el = document.getElementById('info');
   if (!el) return;
+  // ESCRITORIO: el panel es una COLUMNA al costado (CSS `position:static`), no
+  // flota sobre el mapa. Ahi no hay que tocar posicion ni alto: si se le pone
+  // `max-height` o `left/top` inline, se rompe la grilla y la columna se achica.
+  // OJO: en el celu el panel flota con `position:absolute` (no `fixed`); en
+  // escritorio la media query lo deja `static` (columna). Comparar contra
+  // 'fixed' daba FALSO en el celu y no se movia nunca (bug medido en Chromium).
+  const flotante = getComputedStyle(el).position !== 'static';
+  if (!flotante) {
+    el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = '';
+    el.style.maxHeight = '';
+    el.style.transform = '';
+    return;
+  }
   // El panel escala desde su esquina inferior izquierda para no salirse.
   el.style.transformOrigin = 'left bottom';
   el.style.transform = _panelEsc === 1 ? '' : 'scale(' + _panelEsc.toFixed(2) + ')';
@@ -1200,7 +1247,11 @@ function _panelArrastrable(el) {
   el.style.cursor = 'move';
   el.style.touchAction = 'none';
   el.addEventListener('pointerdown', (e) => {
-    if (e.target.tagName === 'BUTTON') return;
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
+    // ESCRITORIO: el panel es una columna al costado, no flota: arrastrarlo no
+    // tiene sentido y ademas romperia la grilla. Se deja scrollear nomas.
+    const caja = document.getElementById('info');
+    if (caja && getComputedStyle(caja).position === 'static') return;
     const r = el.getBoundingClientRect();
     _x0 = e.clientX; _y0 = e.clientY; _l = r.left; _t = r.top; _mov = true;
     try { el.setPointerCapture(e.pointerId); } catch (err) {}

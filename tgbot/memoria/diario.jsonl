@@ -1032,3 +1032,6 @@
 {"t": 1796773549.7632923, "canal": "voz", "usuario": "No.", "vera": "¿Qué te pasa con el coche? contame bien."}
 {"t": 1796773880.7934175, "canal": "voz", "usuario": "papá por favor", "vera": "\"Papá por favor\" me llegó solo, sin pedido. Decime qué necesitás y te lo resuelvo."}
 {"t": 1796773902.3306344, "canal": "voz", "usuario": "el mapa por favor", "vera": "Te abrí el mapa del Congreso a Retiro: 4.4 km y unos 8 minutos en auto o taxi. A pie son unos 59 minutos."}
+{"t": 1796774391.6810358, "canal": "voz", "usuario": "Quiero ver si me escuchas", "vera": "Te contesto derecho: sí, te escucho bien. Repetime una frase larga y te digo si llega completa."}
+{"t": 1796774414.2295835, "canal": "voz", "usuario": "ahí me escuchas", "vera": "Sí, te escucho perfecto sin problemas."}
+{"t": 1796774425.235026, "canal": "voz", "usuario": "gracias", "vera": "De nada, cualquier cosa decime."}

@@ -3255,3 +3255,36 @@
 - Explora aplicaciones fintech locales para simplificar tus finanzas diarias.
 - Investiga cómo la IA o Blockchain pueden mejorar un sector que te interesa (salud, energía, etc.).
 - Mantente atento a las novedades del ecosistema argentino para aprovechar las innovaciones.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-08)
+- Existe un LLM open-source (ia-rioplatense) que simula un porteño usando Llama 3.1 8B con RAG sobre 319 ejemplos.
+- Se han desarrollado sistemas de clonación de voz rioplatense reportados en diciembre de 2023.
+- Estos sistemas se posicionan dentro del estado del arte en modelos de clonación de voz hispana y rioplatense.
+- La generación de voz sintética en español rioplatense es viable para narraciones y podcasts, aunque la disponibilidad específica en Argentina no está detallada.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-08)
+- Prueba herramientas de IA open-source especializadas en acentos locales para contenido específico.
+- Investiga activamente plataformas o comunidades argentinas para encontrar recursos de clonación de voz locales.
+- Considera usar la voz sintética para borradores o pruebas de contenido antes de invertir en producción final.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca (2026-12-09)
+- Crecimiento interanual del 11,7% en el ecosistema Fintech argentino en 2024
+- 383 startups activas en el ecosistema Fintech argentino (dato de Oct 16, 2024)
+- Blockchain e Inteligencia Artificial están transformando salud, alimentos, energía y medio ambiente en Argentina
+- Fintech ha ganado protagonismo inédito en el sistema financiero argentino durante la pandemia
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca (2026-12-09)
+- Explora aplicaciones fintech locales para simplificar pagos o inversiones diarias.
+- Investiga cómo la IA o Blockchain están siendo usadas en sectores argentinos cercanos a ti (ej. alimentos).
+- No te asustes por la velocidad; empieza probando una herramienta nueva cada mes.
+
+## [Idiomas y Rioplatense] Tecnología de voz y procesamiento de lenguaje natural (NLP) aplicado al español  (2026-12-09)
+- NLP permite a las computadoras interpretar, manipular y comprender el lenguaje humano.
+- El reconocimiento de voz transforma audios analógicos en texto para posterior procesamiento.
+- Las aplicaciones incluyen traducción de idiomas y análisis semántico.
+- Las tecnologías de voz y NLP transforman la interacción humano-máquina.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y procesamiento de lenguaje natural (NLP) aplicado al español  (2026-12-09)
+- Practica dictar notas o mensajes en lugar de escribirlos para aprovechar el reconocimiento de voz.
+- No confíes ciegamente en la transcripción automática; siempre revisa el texto generado por voz.
+- Explora herramientas de traducción automática en español para facilitar la comunicación intercultural.

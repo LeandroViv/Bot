@@ -1,28 +1,6 @@
 [
  {
   "archivo": "oido_perfil.bin",
-  "dur": 5.22,
-  "db": -33.1,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   585,
-   586,
-   587,
-   588,
-   1171,
-   1172,
-   1173,
-   1174
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 296.3,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
   "dur": 13.62,
   "db": -50.7,
   "ritmo_palabras_seg": 0.0,
@@ -1061,6 +1039,268 @@
    }
   ],
   "f0": 296.3,
+  "intencion": "afirmacion"
+ },
+ {
+  "archivo": "oido_perfil.bin",
+  "dur": 3.24,
+  "db": -20.4,
+  "ritmo_palabras_seg": 4.94,
+  "ritmo_silabas_seg": 6.48,
+  "silabas": 21,
+  "armonicos_hz": [
+   519,
+   520,
+   521,
+   522,
+   523,
+   524,
+   528,
+   529
+  ],
+  "silabas_perfil": [
+   {
+    "silaba": "el",
+    "db": -180.0,
+    "dur_ms": 154.2,
+    "f0": 0.0
+   },
+   {
+    "silaba": "usu",
+    "db": -87.9,
+    "dur_ms": 154.2,
+    "f0": 100.0
+   },
+   {
+    "silaba": "a",
+    "db": -87.8,
+    "dur_ms": 154.2,
+    "f0": 97.6
+   },
+   {
+    "silaba": "rio",
+    "db": -85.6,
+    "dur_ms": 154.2,
+    "f0": 97.0
+   },
+   {
+    "silaba": "di",
+    "db": -92.3,
+    "dur_ms": 154.2,
+    "f0": 101.3
+   },
+   {
+    "silaba": "ce",
+    "db": -11.9,
+    "dur_ms": 154.2,
+    "f0": 271.2
+   },
+   {
+    "silaba": "co",
+    "db": -9.1,
+    "dur_ms": 154.2,
+    "f0": 290.9
+   },
+   {
+    "silaba": "sas",
+    "db": -28.3,
+    "dur_ms": 154.2,
+    "f0": 290.9
+   },
+   {
+    "silaba": "co",
+    "db": -60.9,
+    "dur_ms": 154.2,
+    "f0": 60.6
+   },
+   {
+    "silaba": "mo",
+    "db": -75.6,
+    "dur_ms": 154.2,
+    "f0": 97.6
+   },
+   {
+    "silaba": "con",
+    "db": -73.2,
+    "dur_ms": 154.2,
+    "f0": 103.9
+   },
+   {
+    "silaba": "un",
+    "db": -77.5,
+    "dur_ms": 154.2,
+    "f0": 102.6
+   },
+   {
+    "silaba": "un",
+    "db": -27.6,
+    "dur_ms": 154.2,
+    "f0": 400.0
+   },
+   {
+    "silaba": "un",
+    "db": -28.1,
+    "dur_ms": 154.2,
+    "f0": 400.0
+   },
+   {
+    "silaba": "un",
+    "db": -39.4,
+    "dur_ms": 154.2,
+    "f0": 400.0
+   },
+   {
+    "silaba": "un",
+    "db": -50.8,
+    "dur_ms": 154.2,
+    "f0": 390.2
+   },
+   {
+    "silaba": "un",
+    "db": -65.1,
+    "dur_ms": 154.2,
+    "f0": 115.9
+   },
+   {
+    "silaba": "un",
+    "db": -59.3,
+    "dur_ms": 154.2,
+    "f0": 65.6
+   },
+   {
+    "silaba": "un",
+    "db": -70.6,
+    "dur_ms": 154.2,
+    "f0": 65.6
+   },
+   {
+    "silaba": "un",
+    "db": -82.8,
+    "dur_ms": 154.2,
+    "f0": 62.3
+   },
+   {
+    "silaba": "un",
+    "db": -84.0,
+    "dur_ms": 155.0,
+    "f0": 66.7
+   }
+  ],
+  "palabras_perfil": [
+   {
+    "palabra": "el",
+    "db": -96.7,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 93.6
+   },
+   {
+    "palabra": "usuario",
+    "db": -87.3,
+    "dur_ms": 202.5,
+    "sils": 3,
+    "f0": 97.0
+   },
+   {
+    "palabra": "dice",
+    "db": -86.0,
+    "dur_ms": 202.5,
+    "sils": 2,
+    "f0": 100.0
+   },
+   {
+    "palabra": "cosas",
+    "db": -85.0,
+    "dur_ms": 202.5,
+    "sils": 2,
+    "f0": 158.4
+   },
+   {
+    "palabra": "como",
+    "db": -9.2,
+    "dur_ms": 202.5,
+    "sils": 2,
+    "f0": 65.3
+   },
+   {
+    "palabra": "con",
+    "db": -16.5,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 290.9
+   },
+   {
+    "palabra": "un",
+    "db": -60.7,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 64.5
+   },
+   {
+    "palabra": "un",
+    "db": -74.8,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 107.4
+   },
+   {
+    "palabra": "un",
+    "db": -75.8,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 97.0
+   },
+   {
+    "palabra": "un",
+    "db": -27.7,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 400.0
+   },
+   {
+    "palabra": "un",
+    "db": -30.4,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 400.0
+   },
+   {
+    "palabra": "un",
+    "db": -45.0,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 400.0
+   },
+   {
+    "palabra": "un",
+    "db": -65.4,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 363.6
+   },
+   {
+    "palabra": "un",
+    "db": -60.2,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 65.3
+   },
+   {
+    "palabra": "un",
+    "db": -81.7,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 68.4
+   },
+   {
+    "palabra": "un",
+    "db": -83.5,
+    "dur_ms": 202.5,
+    "sils": 1,
+    "f0": 67.2
+   }
+  ],
+  "f0": 65.3,
   "intencion": "afirmacion"
  }
 ]
