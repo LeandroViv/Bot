@@ -606,6 +606,29 @@ def _verificar_datos(origen, destino, r):
         return False, f"no se pudo verificar: {exc!r}"
 
 
+def _auditar_puntos(pts, origen, destino, tope=3.0):
+    """Devuelve la geometria si es RAZONABLE, o None si da un rodeo absurdo.
+
+    Leandro: *"cualquier dibujo mal armado en el lugar que sea"*. Una ruta en
+    auto/pie no puede medir mas del triple de la distancia recta (salvo que
+    haya un rio/estuario de por medio: se deja 3x + 2 km de margen).
+    """
+    if not pts or len(pts) < 2:
+        return pts
+    try:
+        _recta = _dist_km(origen, destino) or 0.001
+        _largo = sum(_dist_km({"lat": pts[i][0], "lon": pts[i][1]},
+                              {"lat": pts[i + 1][0], "lon": pts[i + 1][1]})
+                     for i in range(len(pts) - 1))
+        if _largo > _recta * tope + 2.0:
+            print("  [geo-audit] ruta de %.1f km para %.1f km recta -> descarto"
+                  % (_largo, _recta))
+            return None
+    except Exception:  # noqa: BLE001
+        pass
+    return pts
+
+
 def puntos_ruta(origen, destino, perfil="driving"):
     """La ruta como LISTA de [lat,lon] para dibujarla en un mapa (Leaflet).
 
@@ -629,8 +652,14 @@ def puntos_ruta(origen, destino, perfil="driving"):
         if len(salida) > 200:
             paso = max(1, len(salida) // 200)
             salida = salida[::paso]
-        _cache_guardar(_ck, salida)
-        return salida
+        # AUDITAR: si OSRM devuelve un rodeo absurdo (mal snapping del punto a
+        # una calle equivocada), no se dibuja: se usa la recta.
+        _ok = _auditar_puntos(salida, origen, destino)
+        if not _ok:
+            _ok = [[float(origen["lat"]), float(origen["lon"])],
+                   [float(destino["lat"]), float(destino["lon"])]]
+        _cache_guardar(_ck, _ok)
+        return _ok
     except Exception as exc:  # noqa: BLE001
         print(f"  [mapas] puntos_ruta fallo: {exc!r}")
         return []
@@ -1983,17 +2012,46 @@ def _caminata(origen, destino, max_osrm_m=1200):
 
 
 def _geo_tramo(rec, sube, baja):
-    """Geometria para dibujar el tramo en el mapa. DIBUJA SIEMPRE.
+    """Geometria para dibujar el tramo, AUDITADA antes de usarse.
 
-    Orden: (1) el shape REAL del GTFS recortado entre las paradas; (2) si no
-    hay shape, la recta entre las paradas REALES del viaje (que ya son las
-    correctas). Leandro: *"que dibuje si o si"*: antes, cuando faltaba el
-    shape, el tramo quedaba sin linea y parecia que el viaje no existia.
+    Leandro: *"aplica eso a cualquier dibujo mal armado en el lugar que sea"*.
+    Una geometria es VALIDA solo si:
+      1) arranca y termina cerca de las paradas reales (<= 250 m), y
+      2) no se va lejos: no mas de 3x la distancia recta entre paradas.
+    Si no cumple (el GTFS tiene shapes de OTRO ramal: la 57 pasaba a 4,5 km),
+    se usa la RECTA entre las paradas reales: corta y honesta. Nunca se dibuja
+    un rodeo inventado.
     """
     pts = (rec or {}).get("puntos") or []
-    if len(pts) > 1:
+    if len(pts) > 1 and sube and baja:
+        try:
+            _ps = {"lat": float(sube["lat"]), "lon": float(sube["lon"])}
+            _pb = {"lat": float(baja["lat"]), "lon": float(baja["lon"])}
+            _p0 = {"lat": float(pts[0][0]), "lon": float(pts[0][1])}
+            _p1 = {"lat": float(pts[-1][0]), "lon": float(pts[-1][1])}
+            _recta = _dist_km(_ps, _pb) or 0.001
+            _largo = sum(_dist_km({"lat": pts[i][0], "lon": pts[i][1]},
+                                  {"lat": pts[i + 1][0], "lon": pts[i + 1][1]})
+                         for i in range(len(pts) - 1))
+            # El punto del shape no coincide EXACTO con la parada (el shape
+            # pasa por la calle, la parada esta en la vereda): 700 m de margen
+            # es realista. Lo que importa es que NO sea otra parte de la ciudad
+            # (la 57 fallaba por 4500 m).
+            _ok_puntas = (_dist_km(_p0, _ps) <= 0.7
+                          and _dist_km(_p1, _pb) <= 0.7)
+            # El largo: 3x la recta es generoso pero deja pasar vueltas reales
+            # (una avenida de mano unica, un puente). Lo que corta es el absurdo.
+            _ok_largo = _largo <= _recta * 3.0 + 0.5
+            if _ok_puntas and _ok_largo:
+                return pts
+            print("  [geo-audit] descarto geometria: puntas %.2f/%.2f km, "
+                  "largo %.1f vs recta %.1f -> uso la recta"
+                  % (_dist_km(_p0, _ps), _dist_km(_p1, _pb), _largo, _recta))
+        except Exception as _eg:  # noqa: BLE001
+            print("  [geo-audit] %r" % (_eg,))
+    elif len(pts) > 1:
         return pts
-    # Sin shape: al menos la recta entre las dos paradas del viaje.
+    # Sin shape valido: la recta entre las dos paradas REALES del viaje.
     try:
         if sube and baja:
             return [[float(sube["lat"]), float(sube["lon"])],

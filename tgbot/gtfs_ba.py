@@ -714,15 +714,30 @@ def recorrido(linea, origen, destino, radio_m=1200, ciudad=None,
     if not sube or not baja or sube["stop_id"] == baja["stop_id"]:
         return None
     # Se elige el sentido cuyo shape pase mas cerca de las dos puntas.
+    # OJO (09/12): el shape tiene que PASAR POR LAS PARADAS. En el GTFS hay
+    # lineas con el shape de OTRO ramal: la 57 tiene shapes que pasan a 4,5 km
+    # de sus propias paradas. Antes se usaba igual -> el mapa dibujaba un
+    # "recorrido" que daba una vuelta rara por Villa Crespo/Flores, lejisimos
+    # del viaje real (Leandro: *"da un rodeo rarisimo en el dibujo"*).
+    # Si NINGUN shape pasa cerca (150 m) de las dos paradas, se devuelve None:
+    # el mapa NO dibuja el tramo (mejor sin linea que con una mentira).
     mejor = None
     for _dirn, sh in fd.items():
         pts = (ind.get("formas") or {}).get(sh)
         if not pts or len(pts) < 10:
             continue
-        _d = (_dist_min(pts, sube) + _dist_min(pts, baja))
+        _ds = _dist_min(pts, sube)
+        _db = _dist_min(pts, baja)
+        if _ds > 150 or _db > 150:
+            continue
+        _d = _ds + _db
         if mejor is None or _d < mejor[0]:
             mejor = (_d, pts)
     if not mejor:
+        print("  [gtfs] shape de %s no pasa por las paradas (%.0f/%.0f m): "
+              "no dibujo el tramo" % (linea,
+                                      _dist_min_mejor(fd, ind, sube),
+                                      _dist_min_mejor(fd, ind, baja)))
         return None
     pts = mejor[1]
     # Recortar entre las dos paradas.
@@ -761,6 +776,16 @@ def recorrido(linea, origen, destino, radio_m=1200, ciudad=None,
             "baja": {"lat": baja["lat"], "lon": baja["lon"],
                      "dist_m": baja["dist_m"], "nombre": baja["nombre"],
                      "donde": baja["nombre"]}}
+
+
+def _dist_min_mejor(fd, ind, p):
+    """La menor distancia entre una parada y CUALQUIER shape de la linea."""
+    _m = 9e9
+    for _sh in (fd or {}).values():
+        _pts = (ind.get("formas") or {}).get(_sh)
+        if _pts:
+            _m = min(_m, _dist_min(_pts, p))
+    return _m
 
 
 def _idx_min(pts, p):
