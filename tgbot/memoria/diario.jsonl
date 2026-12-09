@@ -1052,3 +1052,5 @@
 {"t": 1796783746.8437939, "canal": "test", "usuario": "gracias", "vera": "De nada che cualquier cosa decime"}
 {"t": 1796785123.9110384, "canal": "voz", "usuario": "qué tal estás ahí", "vera": "Todo bien por acá, ¿vos cómo andás?"}
 {"t": 1796785135.4247808, "canal": "voz", "usuario": "por acá Vos cómo andás Yo acá viendo si hay eco y eso", "vera": "Todo bien por acá, gracias. Del lado mío no hay eco: te llega limpio, así que si escuchás doble es el altavoz del celu."}
+{"t": 1796789276.1168523, "canal": "voz", "usuario": "me escucha", "vera": "Sí, te escucho perfecto. Decime qué necesitás."}
+{"t": 1796789288.0493262, "canal": "voz", "usuario": "a ver si ahí me", "vera": "Sí, te escucho bien, aunque la frase me llegó cortada en \"a ver si ahí me\". Decime el resto y te lo resuelvo."}

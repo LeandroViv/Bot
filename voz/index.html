@@ -1025,6 +1025,18 @@ function oidoNativoElegido(){
 // la PWA tiene que REARMARLO sola: si no, el oido queda sordo tras la 1ra frase.
 // `_nativoArmando` evita que dos rearmes se pisen (el nativo tarda en arrancar).
 let _nativoArmando=false;
+// NIVEL DE SONIDO que manda la APK (`onRmsChanged` de Android). Se usa para
+// CERRAR EL TURNO POR SONIDO: cuando de verdad dejaste de hablar, no cuando
+// vence un reloj fijo (eso "talaba frases" a la mitad).
+let _nivelSonido=-2, _nivelCuando=0;
+window.veraOidoNivel = function(n){
+  _nivelSonido = (typeof n === "number") ? n : -2;
+  _nivelCuando = Date.now();
+  // Se refleja en la pildora: se VE que te esta escuchando.
+  try{
+    if(_nivelSonido >= 2){ pill($('pOido'), $('pOidoT'), "oído: te escucho", "ok"); }
+  }catch(e){}
+};
 window.veraOidoResultado = function(texto){
   activoRec=false; _nativoArmando=false;
   const t=(texto||"").trim();
@@ -1036,18 +1048,46 @@ window.veraOidoResultado = function(texto){
   // que Vera "no escuche". Se RECORTA el eco del comienzo y se sigue con el
   // resto (es la misma logica que usa el oido del navegador).
   if(hablando || pensando || _vozSonando()){ log("nativo: eco (Vera hablando), lo ignoro"); rearmarNativo(400); return; }
-  let _t = t;
-  const _sinEco = _sacarEcoInicial(_t);
-  if(_sinEco && _sinEco !== _t){
-    log("nativo: recorto eco al comienzo, queda: " + _sinEco);
-    _t = _sinEco;
-  }
-  if(_esEco(_t)){ log("nativo: eco, lo ignoro"); rearmarNativo(400); return; }
-  // Si llego texto, el reconocedor anda: se resetea el backoff de errores.
+  // NO SE RECORTA NADA DEL TEXTO (08/12). Leandro: *"me tala frases"*.
+  // Antes aca se aplicaban `_sacarEcoInicial` y `_sacarEcoEnMedio`, que BORRABAN
+  // pedazos del pedido cuando compartian palabras con lo que dijo Vera.
+  // El eco ahora se saca por AUDIO (AEC del sistema con VOICE_COMMUNICATION +
+  // MODE_IN_COMMUNICATION), no recortando el texto. Se manda TAL CUAL.
   _fallosNativo=0;
-  log("oido nativo: "+_t);
-  try{ turno(_t); }catch(e){ log("turno fallo: "+e.message); }
+  log("oido nativo: "+t);
+  try{ turno(t); }catch(e){ log("turno fallo: "+e.message); }
 };
+
+// CIERRE POR SONIDO (08/12). Mientras el nativo escucha, se mira el NIVEL real
+// que manda Android: si hubo voz y despues hay SILENCIO sostenido, se cierra el
+// turno. Asi no se corta por reloj (que "talaba frases") ni se espera de mas.
+let _vigiaSonido=null;
+function _arrancarVigiaSonido(){
+  if(_vigiaSonido) clearInterval(_vigiaSonido);
+  _vigiaSonido=setInterval(()=>{
+    try{
+      if(!activo || mudo || !activoRec || !oidoNativoDisponible()) return;
+      // Solo si la APK sabe medir (si no manda nivel, no se hace nada).
+      if(!_nivelCuando) return;
+      const hace = Date.now() - _nivelCuando;
+      // Sin datos frescos o con voz: no se toca.
+      if(hace > 1500) return;
+      if(_nivelSonido >= 2) { _sonidoHuboVoz = true; return; }
+      // Nivel bajo: si ANTES hubo voz y el silencio se sostiene, cerrar.
+      if(_sonidoHuboVoz && _nivelSonido < 1){
+        _silencioSonidoMs = (_silencioSonidoMs||0) + 250;
+        if(_silencioSonidoMs >= 1200){
+          log("cierre por sonido: "+_silencioSonidoMs+" ms de silencio real");
+          _sonidoHuboVoz=false; _silencioSonidoMs=0;
+          clearInterval(_vigiaSonido); _vigiaSonido=null;
+          try{ _oidoNativoOff(); }catch(e){}
+          rearmarNativo(250);
+        }
+      }
+    }catch(e){}
+  }, 250);
+}
+let _sonidoHuboVoz=false, _silencioSonidoMs=0;
 window.veraOidoError = function(codigo){
   activoRec=false; _nativoArmando=false;
   log("oido nativo error: "+codigo);
@@ -1093,6 +1133,9 @@ function _oidoNativoOn(){
     VeraOido.escuchar();
     activoRec=true;
     pill($('pOido'), $('pOidoT'), "oído nativo", "ok");
+    // Cierre por SONIDO: mira el nivel real que manda Android.
+    _sonidoHuboVoz=false; _silencioSonidoMs=0;
+    try{ _arrancarVigiaSonido(); }catch(e){}
     // VIGILANTE: si la APK no contesta (p. ej. falta el permiso de microfono),
     // `escuchar()` no llama a ningun callback. NO se cambia de motor: se
     // REINTENTA el nativo, que es el oido de la APK. Cambiar solo al de
@@ -1112,6 +1155,7 @@ function _oidoNativoOn(){
 }
 function _oidoNativoOff(){
   clearTimeout(window._natVigia);
+  try{ if(_vigiaSonido){ clearInterval(_vigiaSonido); _vigiaSonido=null; } }catch(e){}
   try{ if(oidoNativoDisponible() && VeraOido.parar) VeraOido.parar(); }catch(e){}
   activoRec=false; _nativoArmando=false;
 }
@@ -1494,9 +1538,12 @@ function armarRec(){
     vivo(_conInterino(dichoAcum, _inter));
     if(silencioTimer) clearTimeout(silencioTimer);
     // 1400 ms cortaba la frase cuando haces una pausa para pensar ("poneme
-    // silencio... [pausa] ...poneme otro"). 2600 ms deja respirar sin que se
-    // sienta lento. La pausa LARGA se sigue detectando igual.
-    silencioTimer = setTimeout(cerrarTurno, 2600);
+    // silencio... [pausa] ...poneme otro"). Con 2600 TODAVIA tala frases:
+    // Leandro: *"me tala frases que van"*. Una pausa natural al hablar (respirar,
+    // buscar la palabra) pasa de 2 s. Ahora 3500 ms: se siente un toque mas
+    // lento, pero NO corta a la mitad. El corte real lo decide el SONIDO cuando
+    // el oido es el de la APK.
+    silencioTimer = setTimeout(cerrarTurno, 3500);
   };
   r.onerror=(e)=>{
     if(e.error==="no-speech"||e.error==="aborted") return;

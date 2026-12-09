@@ -331,7 +331,39 @@ public class MainActivity extends Activity implements RecognitionListener {
     //     que era lo que rompía al compilar con d8) ---
     @Override public void onReadyForSpeech(Bundle b) { }
     @Override public void onBeginningOfSpeech() { }
-    @Override public void onRmsChanged(float r) { }
+    // ── DETECCION POR SONIDO (08/12) ──
+    // `onRmsChanged` es el NIVEL DE SONIDO que mide Android. Estaba VACIO: se
+    // tiraba el dato. Con esto el turno se puede cortar por SONIDO (dejaste de
+    // hablar), no por un reloj fijo que "talaba frases" a la mitad.
+    private static final float RMS_SILENCIO = 2.0f;
+    private long ultimaVozMs = 0;
+    private long ultimoAvisoRms = 0;
+    private boolean huboVoz = false;
+
+    @Override
+    public void onRmsChanged(float r) {
+        long ahora = System.currentTimeMillis();
+        if (r >= RMS_SILENCIO) {
+            huboVoz = true;
+            ultimaVozMs = ahora;
+        }
+        // Se le pasa el nivel al JS: la PWA lo usa para saber si hay voz.
+        if (ahora - ultimoAvisoRms > 100) {
+            ultimoAvisoRms = ahora;
+            final float nivel = r;
+            ui.post(() -> {
+                try {
+                    web.evaluateJavascript(
+                        "window.veraOidoNivel && window.veraOidoNivel(" + nivel + ")", null);
+                } catch (Exception ignored) { }
+            });
+        }
+    }
+
+    /** true si hace mas de `ms` que no se detecta voz (por SONIDO). */
+    boolean silencioHace(long ms) {
+        return huboVoz && (System.currentTimeMillis() - ultimaVozMs) > ms;
+    }
     @Override public void onBufferReceived(byte[] b) { }
     @Override public void onEndOfSpeech() { }
     @Override public void onPartialResults(Bundle b) { }
@@ -676,6 +708,16 @@ public class MainActivity extends Activity implements RecognitionListener {
         @JavascriptInterface
         public boolean aec() {
             return aecAndando();
+        }
+
+        /**
+         * DETECCION POR SONIDO: true si hace `ms` que Android no mide voz.
+         * La PWA lo consulta para cerrar el turno cuando de verdad dejaste de
+         * hablar, en vez de cortar por un reloj fijo.
+         */
+        @JavascriptInterface
+        public boolean silencio(long ms) {
+            return silencioHace(ms);
         }
 
         @JavascriptInterface
