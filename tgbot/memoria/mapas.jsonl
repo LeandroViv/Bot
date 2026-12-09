@@ -310,3 +310,6 @@
 {"k": "rev:-34.60202,-58.38174", "v": "Obelisco Norte, Metrobús 9 de Julio (Norte), Microcentro, San Nicolás, Buenos Aires, Comuna 1, Ciudad Autónoma de Buenos Aires, 1009, Argentina", "t": 1796791843.437169}
 {"k": "transito:-34.6032,-58.3726->-34.5911,-58.3747", "v": {"km": 2.3, "min": 4, "kmh": 13, "nivel": "congestionado", "detalle": "trafico pesado", "tramos": 108, "lentos": 7}, "t": 1796791843.4605129}
 {"k": "transito:-34.5962,-58.3883->-34.5911,-58.3747", "v": {"km": 2.6, "min": 4, "kmh": 13, "nivel": "congestionado", "detalle": "trafico pesado", "tramos": 169, "lentos": 9}, "t": 1796791846.3320098}
+{"k": "transito:-34.6009,-58.3732->-34.5911,-58.3747", "v": {"km": 2.2, "min": 5, "kmh": 12, "nivel": "congestionado", "detalle": "trafico pesado", "tramos": 103, "lentos": 24}, "t": 1796791852.99335}
+{"k": "transito:-34.5982,-58.3696->-34.5911,-58.3747", "v": {"km": 1.7, "min": 3, "kmh": 13, "nivel": "congestionado", "detalle": "trafico pesado", "tramos": 87, "lentos": 6}, "t": 1796791856.802369}
+{"k": "transito:-34.5975,-58.3695->-34.5911,-58.3747", "v": {"km": 1.8, "min": 3, "kmh": 12, "nivel": "congestionado", "detalle": "trafico pesado", "tramos": 96, "lentos": 14}, "t": 1796791858.258079}
