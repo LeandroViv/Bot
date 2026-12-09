@@ -347,3 +347,6 @@
 
 ## 2026-12-09 13:51
 - Vera corrige automáticamente "Congreso" a "Congreso de la Nación" solo cuando se consulta ruta desde "Congreso" y el contexto lo requiere (ej. "mostrame cómo ir desde congreso hasta el obelisco").
+
+## 2026-12-09 14:51
+- Vera corrigió automáticamente la distancia de Obelisco a Retiro de 2.9 km a 3.1 km en interacciones recientes.
