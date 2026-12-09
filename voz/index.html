@@ -992,13 +992,32 @@ window.veraOidoResultado = function(texto){
     _t = _sinEco;
   }
   if(_esEco(_t)){ log("nativo: eco, lo ignoro"); rearmarNativo(400); return; }
+  // Si llego texto, el reconocedor anda: se resetea el backoff de errores.
+  _fallosNativo=0;
   log("oido nativo: "+_t);
   try{ turno(_t); }catch(e){ log("turno fallo: "+e.message); }
 };
 window.veraOidoError = function(codigo){
   activoRec=false; _nativoArmando=false;
   log("oido nativo error: "+codigo);
-  // "no-match"/"speech-timeout" son normales (nadie hablo). Se rearma igual.
+  // LA APK YA RECREA EL RECONOCEDOR cuando el servicio se cae (error_11
+  // = SERVER_DISCONNECTED). Aca solo hay que ESPERAR MAS: el servicio tarda un
+  // par de segundos en levantar. Si se reintenta a los 500 ms, se pisa el
+  // arranque y vuelve el mismo error en bucle (visto en una llamada real:
+  // decenas de error_11 seguidos y la app quedaba sorda).
+  // OJO: NO se cambia al oido del servidor. El oido es el de la APK.
+  const _roto = (codigo === "error_11" || codigo === "error_8"
+                 || codigo === "error_4");
+  if(_roto){
+    _fallosNativo=(_fallosNativo||0)+1;
+    // 1.2s, 2.4s, 3.6s... con tope de 6s: le damos tiempo al servicio.
+    const espera=Math.min(6000, 1200*_fallosNativo);
+    log("oido nativo: servicio caido, reintento en "+espera+" ms");
+    rearmarNativo(espera);
+    return;
+  }
+  // error_5 (CLIENT) y error_7 (NO_MATCH) son normales: Vera hablando o nadie
+  // hablo. Se reintenta enseguida.
   rearmarNativo(500);
 };
 function rearmarNativo(ms){

@@ -266,7 +266,48 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     @Override
     public void onError(int codigo) {
+        // RECREAR EL RECONOCEDOR CUANDO SE ROMPE (08/12). Con
+        // ERROR_SERVER_DISCONNECTED (11) el servicio de Google se desconecta y
+        // el objeto NO vuelve a andar: cada reintento daba 11 otra vez y la app
+        // quedaba SORDA hasta cerrar la llamada (visto en una llamada real:
+        // decenas de "oido nativo error: error_11" seguidos).
+        // Si el objeto esta roto, se TIRA y se crea uno nuevo: es lo unico que
+        // lo revive. ERROR_CLIENT (5) y ERROR_NO_MATCH (7) son normales (Vera
+        // hablando, o nadie hablo): esos NO se recrean.
+        if (codigo == SpeechRecognizer.ERROR_SERVER_DISCONNECTED
+                || codigo == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+                || codigo == SpeechRecognizer.ERROR_SERVER) {
+            Log.w(TAG, "reconocedor roto (error " + codigo + "): lo recreo");
+            recrearReconocedor();
+        }
         devolverError("error_" + codigo);
+    }
+
+    /**
+     * Tira el SpeechRecognizer y crea uno NUEVO.
+     *
+     * POR QUE: cuando el servicio se desconecta, el objeto queda en un estado
+     * muerto y `startListening` falla siempre. `destroy()` + crear de nuevo es
+     * lo unico que lo revive. La PWA se encarga de volver a llamar `escuchar()`.
+     */
+    void recrearReconocedor() {
+        try {
+            if (reconocedor != null) {
+                reconocedor.setRecognitionListener(null);
+                reconocedor.cancel();
+                reconocedor.destroy();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "destroy del reconocedor", e);
+        }
+        reconocedor = null;
+        try {
+            reconocedor = SpeechRecognizer.createSpeechRecognizer(this);
+            reconocedor.setRecognitionListener(this);
+            Log.i(TAG, "reconocedor recreado");
+        } catch (Exception e) {
+            Log.w(TAG, "no pude recrear el reconocedor", e);
+        }
     }
 
     @Override

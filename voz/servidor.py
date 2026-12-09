@@ -2438,7 +2438,12 @@ def _pedido_pesado(texto):
     """True si el pedido va a tardar (tools, goldfish, analisis). Lo decide el
     SERVIDOR: asi el cliente no adivina con heuristicas."""
     t = (texto or "").lower()
-    if len(t) >= 60:
+    # OJO (08/12): ANTES alcanzaba con `len(t) >= 60` para avisar "lo pienso".
+    # En una llamada real eso hizo que Vera dijera "Dale, te pienso un toque" en
+    # CASI TODOS los turnos (una frase normal de 60 caracteres ya avisaba).
+    # Ahora el largo NO alcanza: hace falta una marca de pedido que TARDA, o un
+    # pedido claramente largo (140+), que es donde si conviene avisar.
+    if len(t) >= 140:
         return True
     # SOLO lo que TARDA de verdad. Los tools instantaneos (agenda, reglas) NO
     # van aca: si avisara, diria "lo pienso" y contestaria en 0.05s.
@@ -3527,7 +3532,10 @@ def pensar_stream(texto, historial=None, datos=None):
     # Las herramientas quedan como RESPALDO (si el agente no contesta).
     if _amerita_agente(texto):
         try:
-            yield AVISO_PENSAR
+            # SIN AVISO "lo pienso" ACA (08/12): el agente contesta en ~5 s y el
+            # aviso salia en CASI TODOS los turnos ("Dale, te pienso un toque",
+            # "A ver lo pienso un toque"...). El aviso queda solo para los
+            # caminos que de verdad tardan (goldfish, leyes, pedido pesado).
             _rag0 = _agente_general(texto, canal="voz", corto=True)
             if _rag0:
                 # Si el agente decidio mostrar el mapa, se prepara la webapp.
