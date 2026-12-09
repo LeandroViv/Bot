@@ -1994,7 +1994,19 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
         _txt_c = "Hacé COMBINACIÓN en %s: tomá %s %s" % (
             _comb["nombre"], _nombre_medio(t.get("tipo2"), ciudad), l2)
         if t.get("espera2_min") is not None:
-            _txt_c += " (pasa en %d min)" % t["espera2_min"]
+            # FUERA DE SERVICIO (08/12): a las 2:30 el subte C no circula y el
+            # primer pase es el de MAÑANA -> decia "pasa en 163 min". Se avisa
+            # que esta fuera de servicio en vez de tirar un numero absurdo.
+            if t.get("fuera_servicio") or t["espera2_min"] > 90:
+                # AVISAR CUANDO ABRE (08/12): Leandro: *"que avise cuando abre
+                # la linea de subte"*. Si el GTFS dice la hora del primer
+                # servicio, se dice esa; si no, "fuera de servicio".
+                if t.get("abre"):
+                    _txt_c += " (abre a las %s)" % t["abre"]
+                else:
+                    _txt_c += " (fuera de servicio ahora)"
+            else:
+                _txt_c += " (pasa en %d min)" % t["espera2_min"]
         pasos.append({"tipo": "combinar", "texto": _txt_c, "linea": l2,
                       "medio": t.get("tipo2"),
                       "lat": _comb["lat"], "lon": _comb["lon"],

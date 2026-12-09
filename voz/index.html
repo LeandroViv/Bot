@@ -1076,7 +1076,11 @@ function _arrancarVigiaSonido(){
       // Nivel bajo: si ANTES hubo voz y el silencio se sostiene, cerrar.
       if(_sonidoHuboVoz && _nivelSonido < 1){
         _silencioSonidoMs = (_silencioSonidoMs||0) + 250;
-        if(_silencioSonidoMs >= 1200){
+        // 1200 ms TALABA FRASES (08/12): Leandro: *"me tala las frases"*. Una
+        // pausa natural al hablar (respirar, buscar la palabra) pasa de 1,2 s y
+        // cortaba a la mitad. 2200 ms deja terminar la idea. El cierre por
+        // SONIDO sigue siendo el que manda: no es un reloj fijo.
+        if(_silencioSonidoMs >= 2200){
           log("cierre por sonido: "+_silencioSonidoMs+" ms de silencio real");
           _sonidoHuboVoz=false; _silencioSonidoMs=0;
           clearInterval(_vigiaSonido); _vigiaSonido=null;
@@ -3055,6 +3059,18 @@ function _mapaAviso(url, consulta){
     d.appendChild(t); d.appendChild(b); d.appendChild(x);
     document.body.appendChild(d);
     log("mapa: aviso con boton (no se abre solo)");
+    // AVISAR POR VOZ (08/12). Leandro: *"avisá cuando abre"*. Antes solo
+    // aparecia el cartelito y si estabas escuchando (o con el celu lejos) no te
+    // enterabas. Ahora Vera lo dice: "te abrí el mapa" + el trayecto.
+    try{
+      if(activo && !mudo){
+        const _f = consulta ? ("Te abrí el mapa de " + consulta + ". Ahí lo tenés.")
+                            : "Te abrí el mapa. Ahí lo tenés.";
+        chat("ag", _f);
+        historial.push({role:"assistant", content:_f});
+        decir(_f);
+      }
+    }catch(e){}
   }catch(e){}
 }
 

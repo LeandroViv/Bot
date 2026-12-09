@@ -980,13 +980,41 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
             _m1 = int(round(_dist((_q1[0], _q1[1]), (_pp[0], _pp[1]))
                             / 1000.0 / 18.0 * 60))
             _m2 = int(round(_dd / 1000.0 / 18.0 * 60))
-            _tot = _m1 + _m2 + ((_espera2 or 0) // 60) + 5  # 5 min de enlace
+            # ESPERA DEL SEGUNDO TRAMO (08/12). OJO: si la linea NO CIRCULA
+            # ahora (subte a las 2:30), el primer pase es el de MAÑANA y la
+            # espera daba 167-198 min. Eso inflaba `min_total` a 180 y la
+            # combinacion se caia del filtro "mejor que la directa": Leandro
+            # pedia Congreso->Retiro y NUNCA veia combinar A con C.
+            # Si la espera es absurda, se usa la FRECUENCIA TIPICA (6 min) para
+            # estimar el viaje; el texto aparte avisa que esta fuera de servicio.
+            _espera_min = (None if _espera2 is None else _espera2 // 60)
+            _fuera_servicio = _espera_min is not None and _espera_min > 90
+            # HORA EN QUE ABRE (08/12): Leandro: *"que avise cuando abre la
+            # linea de subte"*. Si esta fuera de servicio, se calcula a que hora
+            # arranca el primer servicio (GTFS: 05:30) y se muestra eso en vez
+            # de un numero de minutos absurdo.
+            _abre = ""
+            if _fuera_servicio:
+                try:
+                    _primeros = []
+                    for _kk, _hh in ind["horarios"].items():
+                        if _kk.split("|", 1)[0] == l2 and _hh:
+                            _primeros.append(min(_hh))
+                    if _primeros:
+                        _p = min(_primeros)
+                        _abre = "%02d:%02d" % (_p // 3600 % 24, (_p % 3600) // 60)
+                except Exception:  # noqa: BLE001
+                    _abre = ""
+            _espera_para_total = 6 if _fuera_servicio else (_espera_min or 0)
+            _tot = _m1 + _m2 + _espera_para_total + 5  # 5 min de enlace
             out.append({
                 "linea1": l1, "linea2": l2,
                 "tipo1": _tipo_de(l1), "tipo2": _tipo_de(l2),
                 "transbordo": _pp[2],
                 "transbordo_lat": _pp[0], "transbordo_lon": _pp[1],
-                "espera2_min": (None if _espera2 is None else _espera2 // 60),
+                "espera2_min": _espera_min,
+                "fuera_servicio": _fuera_servicio,
+                "abre": _abre,
                 "min_total": _tot,
             })
     # ORDEN POR TIEMPO (como siempre), pero SIN PERDER EL SUBTE.

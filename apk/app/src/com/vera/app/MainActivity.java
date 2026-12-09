@@ -62,6 +62,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     private int _intentosError = 0;   // reintentos ante 502 sin molestar
     private android.media.AudioManager audioMgr;
     private int audioModePrevio = -1;
+    private int silencioPrevioSistema = -1;
 
     /**
      * MODO DE AUDIO DE LLAMADA + CANCELACION DE ECO ACUSTICA (08/12).
@@ -91,6 +92,21 @@ public class MainActivity extends Activity implements RecognitionListener {
                 audioModePrevio = audioMgr.getMode();
             }
             audioMgr.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            // SILENCIAR EL "TIC" DEL RECONOCEDOR (08/12). Leandro: *"sácale
+            // completamente el ruidito de permiso de micrófono, me tiene
+            // harto"*. Android hace sonar un aviso del sistema (STREAM_SYSTEM)
+            // cada vez que arranca el SpeechRecognizer. Silenciando ESE stream
+            // mientras escuchamos, el tic desaparece; el resto de los sonidos
+            // del telefono no se tocan porque se restaura al cortar.
+            try {
+                if (silencioPrevioSistema < 0) {
+                    silencioPrevioSistema = audioMgr.getStreamVolume(
+                            AudioManager.STREAM_SYSTEM);
+                }
+                audioMgr.setStreamVolume(AudioManager.STREAM_SYSTEM, 0, 0);
+            } catch (Exception e) {
+                Log.w(TAG, "no pude silenciar STREAM_SYSTEM", e);
+            }
             // El AEC del sistema va por el camino de voz; el altavoz lo
             // configuramos "de llamada" para que el volumen no reviente el micro.
             audioMgr.setSpeakerphoneOn(true);
@@ -105,6 +121,15 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     /** Apaga el modo de llamada (al cortar el dictado). */
     void apagarAudioLlamada() {
+        // Se DEVUELVE el volumen de los sonidos del sistema (si no, el telefono
+        // queda mudo para los avisos).
+        try {
+            if (audioMgr != null && silencioPrevioSistema >= 0) {
+                audioMgr.setStreamVolume(AudioManager.STREAM_SYSTEM,
+                        silencioPrevioSistema, 0);
+                silencioPrevioSistema = -1;
+            }
+        } catch (Exception ignored) { }
         try {
             if (audioMgr != null && audioModePrevio >= 0) {
                 audioMgr.setMode(audioModePrevio);
