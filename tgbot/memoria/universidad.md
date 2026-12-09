@@ -3508,3 +3508,36 @@
 - Investiga aplicaciones fintech locales para simplificar pagos o inversiones diarias.
 - No te precipites a adoptar todas las nuevas herramientas sin leer reseñas o entender su funcionamiento.
 - Mantente informado a través de fuentes confiables como la Cámara Argentina Fintech para tomar decisiones informadas.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca (2026-12-09)
+- Uso de billeteras virtuales como Mercado Pago para pagos diarios en Argentina
+- Implementación de sistemas de crédito digital locales en fintech argentinas
+- Aplicación de IA en plataformas de delivery locales para optimización de rutas
+- Regulación cambiaria local que afecta la adopción de criptomonedas en el día a día
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca (2026-12-09)
+- Utiliza billeteras virtuales locales para simplificar tus gastos diarios y evitar efectivo.
+- Investiga las opciones de crédito digital ofrecidas por fintech argentinas antes de comprometerte financieramente.
+- Considera cómo la regulación cambiaria afecta tus decisiones de inversión en criptomonedas, priorizando soluciones locales estables.
+
+## [Idiomas y Rioplatense] Tecnología de voz y NLP aplicado al español rioplatense (2026-12-09)
+- Existe un LLM open-source (ia-rioplatense) que simula el habla y comprensión de un porteño, basado en Llama 3.1 8B.
+- El sistema de clonación de voz rioplatense fue documentado en diciembre de 2023, situándolo en el estado del arte hispano.
+- El proyecto ia-rioplatense utiliza RAG sobre 319 ejemplos para su funcionalidad de chat por voz.
+- La implementación de este LLM permite correr localmente en Apple Silicon.
+
+## [Idiomas y Rioplatense] Consejos sobre Tecnología de voz y NLP aplicado al español rioplatense (2026-12-09)
+- Prueba modelos open-source locales para experimentar con acentos regionales sin depender de APIs externas.
+- Enfócate en recopilar datos contextuales específicos (como los 319 ejemplos) para mejorar la precisión del entendimiento en un dialecto concreto.
+- Investiga cómo optimizar el rendimiento de modelos LLM en hardware accesible como Apple Silicon para implementaciones personales.
+
+## [Tecnologia y Software] Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. billetera (2026-12-09)
+- El Banco Central impulsa nuevos medios de pago instantáneos
+- La adopción de pagos con códigos QR mediante teléfonos celulares está avanzando rápidamente
+- Dos billeteras virtuales dominan el segmento de pagos digitales en Argentina
+- Argentina es líder regional en adopción de pagos digitales y uso de QR
+
+## [Tecnologia y Software] Consejos sobre Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. billetera (2026-12-09)
+- Explora las billeteras virtuales disponibles para simplificar tus transacciones diarias.
+- Practica el uso de códigos QR en comercios locales para agilizar pagos.
+- Mantente informado sobre las actualizaciones del Banco Central para aprovechar nuevos medios de pago.

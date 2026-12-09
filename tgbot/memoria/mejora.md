@@ -2225,3 +2225,25 @@
 - (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) La Cámara Argentina Fintech publicó un relevamiento integral sobre la actividad del sector
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) No te precipites a adoptar todas las nuevas herramientas sin leer reseñas o entender su funcionamiento.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Mantente informado a través de fuentes confiables como la Cámara Argentina Fintech para tomar decisiones informadas.
+
+## 2026-12-09 09:28
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Regulación cambiaria local que afecta la adopción de criptomonedas en el día a día
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Utiliza billeteras virtuales locales para simplificar tus gastos diarios y evitar efectivo.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Investiga las opciones de crédito digital ofrecidas por fintech argentinas antes de comprometerte financieramente.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Considera cómo la regulación cambiaria afecta tus decisiones de inversión en criptomonedas, priorizando soluciones locales estables.
+
+## 2026-12-09 09:53
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Existe un LLM open-source (ia-rioplatense) que simula el habla y comprensión de un porteño, basado en Llama 3.1 8B.
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) El proyecto ia-rioplatense utiliza RAG sobre 319 ejemplos para su funcionalidad de chat por voz.
+- (Universidad/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) La implementación de este LLM permite correr localmente en Apple Silicon.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Enfócate en recopilar datos contextuales específicos (como los 319 ejemplos) para mejorar la precisión del entendimiento en un dialecto concreto.
+- (Consejo/Idiomas y Rioplatense: Tecnología de voz y NLP aplicado al español rioplatense) Investiga cómo optimizar el rendimiento de modelos LLM en hardware accesible como Apple Silicon para implementaciones personales.
+
+## 2026-12-09 10:18
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. billetera) El Banco Central impulsa nuevos medios de pago instantáneos
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. billetera) La adopción de pagos con códigos QR mediante teléfonos celulares está avanzando rápidamente
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. billetera) Dos billeteras virtuales dominan el segmento de pagos digitales en Argentina
+- (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. billetera) Argentina es líder regional en adopción de pagos digitales y uso de QR
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. billetera) Explora las billeteras virtuales disponibles para simplificar tus transacciones diarias.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. billetera) Practica el uso de códigos QR en comercios locales para agilizar pagos.
+- (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana en Argentina (ej. billetera) Mantente informado sobre las actualizaciones del Banco Central para aprovechar nuevos medios de pago.
