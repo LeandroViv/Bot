@@ -337,3 +337,7 @@
 
 ## 2026-12-09 01:20
 - Leandro se identifica como Leandro y vive en Caballito, lo cual debe ser considerado como punto de partida para futuras rutas.
+
+## 2026-12-09 02:51
+- Leandro usa el saludo informal "¡Bouser!" y espera clarificación.
+- Leandro se identifica explícitamente como Leandro y reside en Caballito.

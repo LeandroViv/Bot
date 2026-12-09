@@ -1050,3 +1050,5 @@
 {"t": 1796783744.579393, "canal": "test", "usuario": "Quiero ver si me escuchas", "vera": "Sí, te escucho bien y claro. Probá con una frase larga si querés confirmar que llega completa."}
 {"t": 1796783745.8580713, "canal": "test", "usuario": "qué tal estás ahí", "vera": "Estoy bien che gracias por preguntar."}
 {"t": 1796783746.8437939, "canal": "test", "usuario": "gracias", "vera": "De nada che cualquier cosa decime"}
+{"t": 1796785123.9110384, "canal": "voz", "usuario": "qué tal estás ahí", "vera": "Todo bien por acá, ¿vos cómo andás?"}
+{"t": 1796785135.4247808, "canal": "voz", "usuario": "por acá Vos cómo andás Yo acá viendo si hay eco y eso", "vera": "Todo bien por acá, gracias. Del lado mío no hay eco: te llega limpio, así que si escuchás doble es el altavoz del celu."}

@@ -469,6 +469,57 @@ function _sacarEcoInicial(t){
   return "";
 }
 
+// SACA EL ECO DE CUALQUIER POSICION (08/12). El caso real que lo motivo:
+//   Vera dijo "Todo bien por aca, vos como andas"
+//   el ASR entrego  "por aca Vos como andas Yo aca viendo si hay eco"
+// El eco ("por aca vos como andas") esta EN EL MEDIO: `_sacarEcoInicial` solo
+// mira el comienzo y no lo saca. Aca se busca el TRAMO MAS LARGO de palabras
+// que ya dijo Vera y se lo quita, dejando lo que es del usuario.
+function _sacarEcoEnMedio(t){
+  const n = _normTxt(t);
+  const d = _normTxt(_dichoReciente);
+  if(!n || !d || !_recienteVoz()) return "";
+  const w = n.split(" ").filter(Boolean);
+  const dw = d.split(" ").filter(Boolean);
+  if(w.length < 3 || !dw.length) return "";
+  // Para cada posicion, cuantas palabras SEGUIDAS de `w` aparecen en `d`
+  // (en el mismo orden, con match difuso). Se marca el tramo mas largo.
+  let mejorLargo = 0, mejorDesde = -1;
+  for(let i = 0; i < w.length; i++){
+    // busco el mejor arranque de `d` para esta posicion
+    for(let j = 0; j < dw.length; j++){
+      let k = 0;
+      while(i + k < w.length && j + k < dw.length &&
+            (w[i+k] === dw[j+k] || _ecoSimilar(w[i+k], dw[j+k]))) k++;
+      if(k > mejorLargo){ mejorLargo = k; mejorDesde = i; }
+    }
+  }
+  // Menos de 3 palabras seguidas no es "eco": puede ser casualidad.
+  if(mejorLargo < 3) return "";
+  // DOS CONDICIONES para cortar (si no, borra pedidos buenos):
+  //  a) el tramo tiene que tener CONTENIDO propio: 2+ palabras de 4+ letras.
+  //     Medido: "quiero saber si me ESCUCHAS BIEN CLARO" contra "todo BIEN por
+  //     aca" daba 3 seguidas ("si me bien") y borraba el pedido entero.
+  //  b) el eco tiene que estar PEGADO a una punta (arranca la frase o la
+  //     termina). Un tramo en el MEDIO de la frase del usuario suele ser
+  //     casualidad ("...escuchas BIEN CLARO..."), no eco.
+  // OJO: NO se exige que el eco sea "mayor" que el resto. El caso real era
+  // "por aca vos como andas" (5) + "yo aca viendo si hay eco y eso" (8): el eco
+  // es MINORIA y aun asi hay que sacarlo.
+  const tramo = w.slice(mejorDesde, mejorDesde + mejorLargo);
+  const conContenido = tramo.filter(x => x.length >= 4).length;
+  if(conContenido < 2) return "";
+  const tocaPunta = (mejorDesde === 0) ||
+                    (mejorDesde + mejorLargo === w.length);
+  if(!tocaPunta) return "";
+  const queda = w.slice(0, mejorDesde).concat(w.slice(mejorDesde + mejorLargo));
+  const texto = queda.join(" ").trim();
+  // Si lo que queda es MUY corto, era casi todo eco: se descarta entero.
+  const pal = texto.split(" ").filter(Boolean).length;
+  if(pal <= 1) return "";
+  return texto;
+}
+
 // Evalua SOLO el resto de una frase que arranco con eco (sin recursion).
 function _esEcoResto(resto){
   if(_loDijoElUsuario(resto)) return false;
@@ -1021,11 +1072,22 @@ window.veraOidoError = function(codigo){
   rearmarNativo(500);
 };
 function rearmarNativo(ms){
-  setTimeout(()=>{ try{ if(activo && !mudo) _oidoNativoOn(); }catch(e){} }, ms||400);
+  // NO se abre el micro mientras Vera habla: ahi es JUSTO cuando el microfono
+  // la capta y el ASR mezcla su voz con la del usuario (el "por aca" pegado).
+  // Si esta hablando, se espera a que termine (_hablandoOff rearma).
+  setTimeout(()=>{
+    try{
+      if(!activo || mudo) return;
+      if(hablando || pensando || _vozSonando()){ log("nativo: Vera hablando, no rearmo"); return; }
+      _oidoNativoOn();
+    }catch(e){}
+  }, ms||400);
 }
 function _oidoNativoOn(){
   if(mudo || activoRec || _nativoArmando) return false;
   if(!oidoNativoDisponible()) return false;
+  // Si Vera esta sonando, el micro captaria SU voz: no se abre.
+  if(hablando || pensando || _vozSonando()){ return false; }
   _nativoArmando=true;
   try{
     VeraOido.escuchar();
@@ -1419,6 +1481,15 @@ function armarRec(){
       dichoAcum = _sinEco;
     }
     if(_esEco(_todo)){ _ecoIgnorados++; return; }
+    // ECO EN EL MEDIO: si el ASR pego la voz de Vera ADENTRO de tu frase
+    // ("por aca vos como andas + Yo aca viendo"), se saca ese tramo.
+    const _sinMedio = _sacarEcoEnMedio(_todo);
+    if(_sinMedio && _sinMedio !== _todo){
+      log("eco sacado del medio; queda: " + _sinMedio);
+      _ecoIgnorados++;
+      _todo = _sinMedio;
+      dichoAcum = _sinMedio;
+    }
     if(!_turnoUsuarioDesde) _turnoUsuarioDesde=Date.now();   // arrancaste a hablar
     vivo(_conInterino(dichoAcum, _inter));
     if(silencioTimer) clearTimeout(silencioTimer);
