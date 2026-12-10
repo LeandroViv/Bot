@@ -1,6 +1,8 @@
 {
- "id": "cca82c822b3f41ee943ed4acb4541813",
- "clasificador": "bd3eb75212654c678cbd58e693fdf04c",
- "creado": "2026-12-01",
- "nota": "Creadas de cero el 01/12 porque las viejas (f7a22f37 agente, 7bf4ef3c clasificador) pasaron el millon de tokens y ademas vivian en el sandbox muerto 35CpDXuFyw."
+ "id": "f7a22f3721e9434dbe57b2e9de210e1a",
+ "anterior": "74c7db6ba84548a0baa38ff00b861c9b",
+ "tokens_previos": 66198,
+ "clasificador": "2d820b4787034298927837a9007000d4",
+ "clasificador_anterior": "7bf4ef3c08c245b6acbe989cb7777aca",
+ "clasificador_rotado": "2026-12-09"
 }

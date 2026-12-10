@@ -42,13 +42,17 @@ URL="https://${TOKEN}@github.com/${REPO}.git"
 # Copia limpia: nada de ollama2 (6.9 GB), apks, GTFS, audios ni .git.
 # Se usa tar con exclusiones explicitas; rsync puede no estar y el fallback de
 # cp no respetaba los excludes (subia un zip de 199 MB y GitHub lo rechazaba).
+# Las APK pesadas NO van; la de Vera (19 KB, la que sirve /vera.apk) SI.
 copiar() {  # copiar <destino>
   tar -C "$AQUI" -cf - \
     --exclude=.git --exclude=__pycache__ --exclude='*.pyc' \
     --exclude=ollama2 --exclude=_otros --exclude=Bot/muestras_voz \
     --exclude=tgbot/gtfs --exclude=tgbot/gtfs_madrid --exclude=charlas \
     --exclude='*.zip' --exclude='*.mp3' --exclude='*.ogg' --exclude='*.wav' \
-    --exclude='*.onnx' --exclude='*.apk' --exclude='*.AppImage' \
+    --exclude='*.onnx' \
+    --exclude='apk/levyra-vera.apk' --exclude='apk/riplay-foss.apk' \
+    --exclude='apk/termux-x11*.apk' --exclude='voz/*.apk' \
+    --exclude='*.AppImage' \
     --exclude='.env' --exclude='.env.*' --exclude='.env.voz' \
     --exclude='token.txt' --exclude='agente.key' \
     . | tar -C "$1" -xf -
