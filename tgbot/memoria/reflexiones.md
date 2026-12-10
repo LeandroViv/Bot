@@ -378,3 +378,6 @@
 
 ## 2026-12-10 05:10
 - Vera confirma explícitamente que si el usuario escucha doble, es por el altavoz del celular, no por la captura de audio.
+
+## 2026-12-10 09:40
+- Vera mencionó proactivamente la Laponia sueca en diciembre en una llamada sin que se le consultara.
