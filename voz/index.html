@@ -252,6 +252,11 @@ const log=m=>{
 };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
+// VENTANA DE SORDERA (09/12). `sordoHasta` se escribia en 8 lugares y NO SE
+// LEIA EN NINGUNO. Es justo el hueco del eco: Vera TERMINA de hablar, pero su
+// audio sigue viajando (300-800 ms por la red y el buffer) y el micro lo capta.
+// Mientras siga la ventana, lo que entra por el micro es la voz de Vera.
+function _sordo(){ return Date.now() < sordoHasta; }
 let _ecoIgnorados=0;   // diagnostico: cuantos resultados ignoramos por eco
 let _ultimoTurnoTexto="", _ultimoTurnoTs=0;   // guarda anti-replica de turnos
 let _streamCtl=null;   // AbortController del stream EN CURSO (para el barge-in)
@@ -798,7 +803,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; sordoHasta=Date.now()+2000; med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; sordoHasta=Date.now()+2500; med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -977,7 +982,7 @@ function _decirPiperEntera(txt, t, res){
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
     if(terminado) return; terminado=true; decirFin=null;
-    hablando=false; sordoHasta=Date.now()+2000; med.voz=(ahora()-t)/1000; medir(); res();
+    hablando=false; sordoHasta=Date.now()+2500; med.voz=(ahora()-t)/1000; medir(); res();
   };
   _pedirVoz(txt)
     .then(async buf=>{
@@ -1126,7 +1131,14 @@ window.veraOidoResultado = function(texto){
   // pedido ("hola que tal decime poneme musica"), tirar el turno completo hace
   // que Vera "no escuche". Se RECORTA el eco del comienzo y se sigue con el
   // resto (es la misma logica que usa el oido del navegador).
-  if(hablando || pensando || _vozSonando()){ log("nativo: eco (Vera hablando), lo ignoro"); rearmarNativo(400); return; }
+  // GUARDA DE FUENTE (09/12): se descarta si Vera esta hablando, pensando,
+  // sonando, **o si todavia dura la ventana de sordera** (su audio en camino).
+  // Antes faltaba `_sordo()` y su ultima frase entraba como si fuera del
+  // usuario (Leandro: *"no hay eco de mi lado..."* -> lo anoto como suyo).
+  if(hablando || pensando || _vozSonando() || _sordo()){
+    log("nativo: eco (fuente=Vera: hablando/pensando/sonando/sordo), lo ignoro");
+    rearmarNativo(400); return;
+  }
   // NO SE RECORTA NADA DEL TEXTO (08/12). Leandro: *"me tala frases"*.
   // Antes aca se aplicaban `_sacarEcoInicial` y `_sacarEcoEnMedio`, que BORRABAN
   // pedazos del pedido cuando compartian palabras con lo que dijo Vera.
@@ -1848,8 +1860,12 @@ async function _enVivoPaso(){
     // ECO POR TEXTO: si lo transcripto coincide con lo que Vera ACABA de decir,
     // es su propia voz -> lo descarto. (Antes se usaba `ultimaVera`/`_ecoDeVera`,
     // que NUNCA se definieron -> el filtro no hacia nada y pasaba el eco.)
-    // SIN FILTRO POR TEXTO (09/12): la fuente manda (arriba ya se descarto si
-    // Vera estaba hablando). Lo transcripto se usa tal cual.
+    // GUARDA DE FUENTE (09/12): si Vera habla o dura la sordera, el parcial es
+    // su voz (el audio tarda en volver). Se ignora.
+    if(txt && (hablando || pensando || _vozSonando() || _sordo())){
+      log("oido vivo: fuente=Vera, ignoro el parcial");
+      _vivoBusy=false; return;
+    }
     if(txt && !_basura(txt)){
       vivo(txt);
       if(txt !== _ultimoTxt){ _ultimoTxt=txt; _ultimoCambio=Date.now(); }
@@ -1900,9 +1916,14 @@ async function procesarTurno(){
       med.oido=(ahora()-t)/1000;
       const txt=(d.texto||'').trim();
       log("oido: "+(txt||"(nada)"));
-      // ECO POR TEXTO: si lo transcripto es lo que Vera acaba de decir, lo tiro.
-      // SIN FILTRO POR TEXTO (09/12): la guarda de fuente esta arriba
-      // (`hablando || pensando`). Lo transcripto va tal cual.
+      // GUARDA DE FUENTE, RE-CHEQUEADA (09/12): entre que se mando el audio y
+      // volvio la transcripcion pasaron 1-3 s. En ese rato Vera pudo EMPEZAR a
+      // hablar, o todavia dura su ventana de sordera. Si es asi, el texto es
+      // eco de su voz y se descarta.
+      if(txt && (hablando || pensando || _vozSonando() || _sordo())){
+        log("oido servidor: la fuente es Vera (llego tarde), lo ignoro");
+        empezarGrabacion(); return;
+      }
       if(txt && !pensando){ turno(txt); return; }
       empezarGrabacion();
       return;
@@ -2046,6 +2067,14 @@ async function turno(texto){
             // suena": antes el texto salia 1s antes que la voz.
             if(primeraBurbuja){ chat("ag", ""); primeraBurbuja=false; }
             const _ult=$('chat').lastElementChild;
+            // MARCO "HABLANDO" APENAS LLEGA EL TEXTO (09/12). Leandro: la
+            // ultima frase de Vera entraba como suya. Causa: `_hablandoOn()`
+            // se llamaba al EMPEZAR A REPRODUCIR, pero el texto (y el audio)
+            // ya habia llegado por la red. En ese hueco Vera no estaba marcada
+            // como "hablando" y el micro captaba su propia voz.
+            // Adelantarlo aca cierra el hueco: si el modelo escribio algo, Vera
+            // va a hablar.
+            if(!hablando){ try{ _hablandoOn(); }catch(e){} }
             if(_ult) _ult.appendChild(document.createTextNode(d.delta));
             $('chat').scrollTop=1e6;
             // VOZ JUNTO AL TEXTO: el servidor manda el audio ya sintetizado en
@@ -2113,7 +2142,7 @@ async function turno(texto){
     const _ini=ahora();
     while((diciendo||cola.length||diciendoVoz||colaVoz.length||_vozSonando()) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,50)); }
     callar();
-    sordoHasta=Math.max(sordoHasta, Date.now()+600);   // margen anti-eco corto al cerrar
+    sordoHasta=Math.max(sordoHasta, Date.now()+1200);   // margen anti-eco al cerrar
 
     // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a
     // revisar. Si lo corrigen, aviso y digo la version corregida.
@@ -2278,7 +2307,7 @@ async function iniciarLlamada(saludar){
     chat("ag", saludo);
     historial.push({role:"assistant", content:saludo});
     _anotarDicho(saludo);
-    try{ await decir(saludo); }finally{ _hablandoOff(); sordoHasta=Date.now()+600; }
+    try{ await decir(saludo); }finally{ _hablandoOff(); sordoHasta=Date.now()+1200; }
     if(activo){ pintar("escuchando","te escucho…"); }
   }
 }
