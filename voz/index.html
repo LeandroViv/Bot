@@ -1072,7 +1072,7 @@ function callar(){
   if(vozActual){ try{ vozActual.onended=null; vozActual.stop(); }catch(e){} vozActual=null; }
   // corto TODOS los audios agendados (gapless agenda varios) y reseteo el reloj.
   try{ _vozFuentes.forEach(f=>{ try{ f.onended=null; f.stop(); }catch(e){} }); _vozFuentes.length=0; }catch(e){}
-  _vozFin=0;
+  _vozFin=0; _pendAudio=0;
   if(vozAudio){ try{ vozAudio.pause(); }catch(e){} vozAudio=null; }
   if(audio){ try{audio.pause();}catch(e){} audio=null; }
   hablando=false;
