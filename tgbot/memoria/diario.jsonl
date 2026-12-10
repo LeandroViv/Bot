@@ -1134,3 +1134,6 @@
 {"t": 1796868859.2918417, "canal": "voz", "usuario": "y quiero ver si hay eco", "vera": "Del lado mío no hay eco: la frase llegó completa y limpia. Si escuchás doble, viene del altavoz del celu."}
 {"t": 1796868902.1626663, "canal": "voz", "usuario": "qué tal Quiero ver si hay eco", "vera": "Todo bien por acá. Del lado mío no hay eco: si escuchás doble, es el altavoz del celu."}
 {"t": 1796868938.2640967, "canal": "voz", "usuario": "ver si hay eco", "vera": "No hay eco de mi lado: me llega limpio. Si del celu se escucha doble, es el altavoz."}
+{"t": 1796869488.1696322, "canal": "voz", "usuario": "qué tal Quiero ver si hay eco", "vera": "Todo bien por acá. Del lado mío no hay eco: la frase llega limpia."}
+{"t": 1796869529.1477315, "canal": "voz", "usuario": "Che Qué clase de", "vera": "\"Che qué clase de\" me llegó cortado, así que no sé qué querés preguntar. Completame la frase y te contesto."}
+{"t": 1796869554.8911219, "canal": "voz", "usuario": "cortado así que no sé qué querés preguntar completame la frase y te contesto", "vera": "Eso es lo que te estaba diciendo: la frase me llegó cortada. Repetime el pedido completo y lo resuelvo."}

@@ -1165,8 +1165,9 @@ window.veraOidoResultado = function(texto){
   // que arranco esta escucha, el audio se capturo antes o durante su voz -> eco.
   // `stopListening()` NO descarta lo que Android ya tiene en el buffer: el
   // resultado llega DESPUES, cuando `hablando` ya volvio a false.
-  const _genEste=_genRec; _genRec=-1;
-  const _generacionCambio=(_genEste>=0 && _genEste!==_genVoz);
+  _sesionViva=false;
+  const _genEste = _genPend.length ? _genPend.shift() : -1;
+  const _generacionCambio=(_genEste<0 || _genEste!==_genVoz);
   if(hablando || pensando || _vozSonando() || _sordo() || _generacionCambio){
     log("nativo: eco (fuente=Vera: hablando/pensando/sonando/sordo/gen), lo ignoro");
     rearmarNativo(400); return;
@@ -1216,7 +1217,9 @@ function _arrancarVigiaSonido(){
 }
 let _sonidoHuboVoz=false, _silencioSonidoMs=0;
 window.veraOidoError = function(codigo){
-  activoRec=false; _nativoArmando=false; _genRec=-1;
+  activoRec=false; _nativoArmando=false;
+  _sesionViva=false;
+  if(_genPend.length) _genPend.shift();   // esa sesion termino (sin texto)
   log("oido nativo error: "+codigo);
   // LA APK YA RECREA EL RECONOCEDOR cuando el servicio se cae (error_11
   // = SERVER_DISCONNECTED). Aca solo hay que ESPERAR MAS: el servicio tarda un
@@ -1238,6 +1241,31 @@ window.veraOidoError = function(codigo){
   // hablo. Se reintenta enseguida.
   rearmarNativo(500);
 };
+// ¿Se puede abrir el micro ANTES de que termine el audio? Solo si el AEC del
+// sistema esta andando (si no, captaria la voz de Vera) y esta por terminar la
+// ULTIMA frase de la respuesta.
+function _prearmePosible(){
+  try{
+    if(!(window.VeraOido && VeraOido.aec && VeraOido.aec())) return false;
+    if(!_finStream || _pendAudio>0) return false;
+    const c=vozCtx; if(!c) return false;
+    const faltaMs=Math.max(0,(_vozFin-c.currentTime))*1000;
+    return faltaMs>0 && faltaMs<=PREARME_MS;
+  }catch(e){ return false; }
+}
+// TICK DEL PRE-ARME (10/12). Mientras Vera habla nadie rearmaba el oido, asi
+// que el micro abria recien DESPUES del silencio y el arranque del
+// SpeechRecognizer (~200 ms) se comia la primera palabra del pedido. Este tick
+// mira si falta poquito de la ULTIMA frase: si el AEC del sistema esta activo,
+// abre el micro ahi. Si el AEC no esta (otro telefono, navegador), no hace nada.
+setInterval(()=>{
+  try{
+    if(!activo || mudo || activoRec || _sesionViva || _nativoArmando) return;
+    if(!oidoNativoElegido() || !_prearmePosible()) return;
+    _oidoNativoOn();
+  }catch(e){}
+}, 100);
+
 function rearmarNativo(ms, intento){
   // NO se abre el micro mientras Vera habla: ahi es JUSTO cuando el microfono
   // la capta y el ASR mezcla su voz con la del usuario (el "por aca" pegado).
@@ -1248,32 +1276,52 @@ function rearmarNativo(ms, intento){
     try{
       if(!activo || mudo) return;
       if(hablando || pensando || _vozSonando()){
-        if(intento>=25){ log("nativo: no rearmo (Vera sigue sonando)"); return; }
-        rearmarNativo(300, intento+1); return;
+        // PRE-ARME: falta poquito y el AEC esta activo -> abro ya (si no, el
+        // arranque del reconocedor se come la primera palabra del pedido).
+        if(!_prearmePosible()){
+          if(intento>=25){ log("nativo: no rearmo (Vera sigue sonando)"); return; }
+          rearmarNativo(300, intento+1); return;
+        }
+        log("nativo: pre-arme (" + Math.round(Math.max(0,(_vozFin-(vozCtx?vozCtx.currentTime:0)))*1000) + " ms de audio)");
       }
-      _oidoNativoOn();
+      const ok = _oidoNativoOn();
+      // Si no abrio por una guarda transitoria (anti-tic, sesion anterior sin
+      // contestar, cola de audio), se reintenta: antes se abandonaba y el oido
+      // quedaba cerrado hasta que el usuario tocara el micro.
+      if(!ok && activo && !mudo && intento<25){ rearmarNativo(150, intento+1); }
     }catch(e){}
-  }, ms||400);
+  }, ms||0);
 }
-// ANTI-TIC: no reabrir el micro si se cerro hace menos de 1.2 s. El sistema
-// hace sonar el aviso en cada apertura, y habia caminos que lo abrian dos veces
-// seguidas (rearme + vigia). Con esta guarda se abre UNA sola vez por turno.
+// ANTI-TIC: no reabrir el micro si se cerro hace menos de 40 ms (ver guarda
+// abajo). Antes eran 1200 ms y era una de las esperas que "talaba" la primera
+// palabra del pedido.
 let _ultimoCierreMs = 0;
 function _oidoNativoOn(){
   if(mudo || activoRec || _nativoArmando) return false;
+  if(_sesionViva) return false;   // la anterior todavia no contesto
   if(!oidoNativoDisponible()) return false;
-  // ANTI-TIC (bajado de 1200 a 120 ms el 10/12): con 1.2 s el micro se abria
-  // TARDE y se comia la primera palabra del pedido ("que tal quiero ver si hay
-  // eco" -> "quiero ver si hay eco"). `activoRec`/`_nativoArmando` ya impiden la
-  // doble apertura, asi que 120 ms alcanza para no repetir el aviso del sistema.
-  if(Date.now() - _ultimoCierreMs < 120){ return false; }
-  // Si Vera esta sonando, el micro captaria SU voz: no se abre.
-  if(hablando || pensando || _vozSonando()){ return false; }
+  // ANTI-TIC (1200 -> 40 ms el 10/12): con 1.2 s el micro se abria TARDE y se
+  // comia la primera palabra del pedido ("que tal quiero ver si hay eco" ->
+  // "quiero ver si hay eco"). La doble apertura ya la impiden `activoRec`,
+  // `_nativoArmando` y `_sesionViva`; 40 ms alcanza para el aviso del sistema.
+  if(Date.now() - _ultimoCierreMs < 40){ return false; }
+  // Si Vera esta sonando, el micro captaria SU voz: no se abre. Se usa
+  // `_vozSonando()` (FIN REAL del audio), NO `_sordo()`: la ventana de sordera
+  // tiene 400 ms de margen para ACEPTAR resultados y esperarla para ABRIR era
+  // justo lo que se comia la primera palabra del pedido.
+  // Excepcion: PRE-ARME (AEC activo + ultima frase por terminar).
+  if(!_prearmePosible() && (hablando || pensando || _vozSonando())){ return false; }
   _nativoArmando=true;
   try{
     VeraOido.escuchar();
     activoRec=true;
-    _genRec=_genVoz;   // el audio de esta escucha es de esta generacion
+    _genPend.push(_genVoz);   // esta escucha es de esta generacion
+    _sesionViva=true;
+    clearTimeout(window._sesVivaT);
+    window._sesVivaT=setTimeout(()=>{ if(_sesionViva){ _sesionViva=false; log("oido: la sesion no contesto en 4 s"); } }, 4000);
+    // Si el APK se comio un callback, la cola se desincroniza: se recorta y
+    // queda la mas nueva (mejor perder un turno que aceptar eco para siempre).
+    if(_genPend.length > 4){ _genPend.splice(0, _genPend.length-1); log("oido: cola de sesiones desincronizada, la recorto"); }
     try{ log("nativo: micro abierto (gen="+_genVoz+", espera="+(Date.now()-_ultimoCierreMs)+"ms)"); }catch(e){}
     pill($('pOido'), $('pOidoT'), "oído nativo", "ok");
     // Cierre por SONIDO: mira el nivel real que manda Android.
@@ -1287,7 +1335,7 @@ function _oidoNativoOn(){
     window._natVigia=setTimeout(()=>{
       if(activoRec && !mudo && activo && oidoNativoElegido()){
         log("oido nativo: no contesto en 6 s -> lo reintento");
-        activoRec=false; _nativoArmando=false;
+        activoRec=false; _nativoArmando=false; _sesionViva=false;
         try{ VeraOido.parar && VeraOido.parar(); }catch(e){}
         pintar("escuchando","oído de la APK: reintentando…","warn");
         _oidoNativoOn();
@@ -1339,8 +1387,17 @@ async function arrancarMicro(){
 // Por que hace falta: `stopListening()` NO descarta lo que Android ya tiene en
 // el buffer. El resultado llega DESPUES de apagar el micro, cuando `hablando`
 // ya esta en false, y entraba como turno del usuario.
+let _sesionViva = false;  // hay una escucha abierta esperando resultado/error
+let _finStream = false;   // ya llego el `fin` del stream de esta respuesta
+let _pendAudio = 0;       // frases de esta respuesta que todavia no sonaron
+const PREARME_MS = 300;   // cuanto antes del fin se abre el micro (AEC mediante)
 let _genVoz = 0;    // sube cada vez que Vera EMPIEZA a hablar
-let _genRec = -1;   // generacion con la que arranco el reconocedor nativo
+// COLA DE SESIONES (10/12). El APK entrega UN resultado por cada `escuchar()`,
+// pero no dice de que sesion es. Con un solo `_genRec` global, el resultado
+// ATRASADO de una sesion vieja se comparaba contra la generacion de la sesion
+// NUEVA y pasaba como bueno (era justo el eco que se colaba). Ahora cada
+// `escuchar()` encola su generacion y cada resultado desencola la mas vieja.
+const _genPend = [];
 function _hablandoOn(){
   if(hablando) return;
   hablando=true; pintar("hablando","hablando…");
@@ -1362,7 +1419,7 @@ function _hablandoOff(){
   _dichoMarca = Date.now();
   // Reabrir el oido NATIVO recien cuando termino de hablar (si no, se oye a si
   // misma). Se espera un toque para que no agarre la cola del audio.
-  try{ if(oidoNativoElegido()) rearmarNativo(150); }catch(e){}
+  try{ if(oidoNativoElegido()) rearmarNativo(0); }catch(e){}
 }
 // ---- BARGE-IN ----
 // OJO (error repetido): NO se puede pedir `getUserMedia` APARTE para medir
@@ -2038,6 +2095,7 @@ async function turno(texto){
     // STREAMING: pido la respuesta por TROZOS y la VOY DICIENDO a medida que
     // llega (pensar y decir juntos), en vez de esperar toda la respuesta.
     let primera=true, primeraBurbuja=true, _acumVoz="", _revisarAlFinal=false;
+    _finStream=false; _pendAudio=0;
     const cola=[];        // frases a decir
     let diciendo=false;
     // COLA DE AUDIO (buffers WAV que ya vienen del servidor) + su reproduccion.
@@ -2046,7 +2104,7 @@ async function turno(texto){
       if(diciendoVoz) return;
       diciendoVoz=true;
       while(colaVoz.length){
-        const buf=colaVoz.shift();
+        const buf=colaVoz.shift(); _pendAudio=Math.max(0,_pendAudio-1);
         try{ await _reproducirBuffer(buf); }catch(e){}
       }
       diciendoVoz=false;
@@ -2062,7 +2120,7 @@ async function turno(texto){
       if(diciendo) return;
       diciendo=true;
       while(cola.length){
-        const fr=cola.shift();
+        const fr=cola.shift(); _pendAudio=Math.max(0,_pendAudio-1);
         const limpio=_paraVoz(fr);
         if(!limpio) continue;
         // PREFETCH: pido YA el audio de la proxima frase (si hay) mientras suena
@@ -2139,7 +2197,7 @@ async function turno(texto){
               try{
                 const bin=atob(d.wav); const u8=new Uint8Array(bin.length);
                 for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
-                colaVoz.push(u8.buffer); bombearVoz();
+                colaVoz.push(u8.buffer); _pendAudio++; bombearVoz();
               }catch(e){ log("wav decode fallo: "+e.message); }
               _acumVoz="";
             }else{
@@ -2153,10 +2211,10 @@ async function turno(texto){
                 const _sp=_acumVoz.lastIndexOf(" ");
                 if(_sp>=12){ _trozo=_acumVoz.slice(0,_sp+1); _acumVoz=_acumVoz.slice(_sp+1); }
               }
-              if(_trozo){ cola.push(_trozo); bombear(); }
+              if(_trozo){ cola.push(_trozo); _pendAudio++; bombear(); }
             }
           }
-          if(d.fin){
+          if(d.fin){ _finStream=true;
             resp=(d.respuesta||resp).trim();
             // MUSICA EN LA PROPIA APP (06/12): la pagina busca la CANCION
             // con la sesion del telefono y la reproduce con su <audio>.
@@ -2252,7 +2310,7 @@ async function turno(texto){
       // NADIE lo volvia a abrir -> quedaba sordo tras el primer turno. Se rearma
       // con reintento hasta que Vera termine de sonar.
       else if(oidoNativoElegido() && !mudo && !_interrumpido){
-        rearmarNativo(150);
+        rearmarNativo(0);
       }
       else if(SR && !mudo && !_interrumpido){
         // Vera CALLO: paro el medidor de barge-in y reabro el reconocimiento.
@@ -2369,7 +2427,10 @@ async function iniciarLlamada(saludar){
     chat("ag", saludo);
     historial.push({role:"assistant", content:saludo});
     _anotarDicho(saludo);
-    try{ await decir(saludo); }finally{ _hablandoOff(); sordoHasta=Date.now()+400; }
+    // `_finStream` = "no viene mas audio": el saludo es una sola frase, asi
+    // que el pre-arme (AEC) puede abrir el micro en sus ultimos ms.
+    _finStream=true; _pendAudio=0;
+    try{ await decir(saludo); }finally{ _finStream=false; _hablandoOff(); sordoHasta=Date.now()+400; }
     if(activo){ pintar("escuchando","te escucho…"); }
   }
 }
