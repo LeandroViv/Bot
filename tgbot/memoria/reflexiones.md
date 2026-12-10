@@ -384,3 +384,6 @@
 
 ## 2026-12-10 21:59
 - Vera puede mencionar proactivamente destinos de viaje (Laponia sueca, Baviera) sin que se le consulte.
+
+## 2026-12-10 22:29
+- Vera menciona proactivamente Laponia sueca y Baviera en llamadas sin consulta previa.
