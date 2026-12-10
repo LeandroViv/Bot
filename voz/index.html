@@ -490,13 +490,26 @@ function _sacarEcoEnMedio(t){
     // busco el mejor arranque de `d` para esta posicion
     for(let j = 0; j < dw.length; j++){
       let k = 0;
-      while(i + k < w.length && j + k < dw.length &&
-            (w[i+k] === dw[j+k] || _ecoSimilar(w[i+k], dw[j+k]))) k++;
+      // LITERAL, no `_ecoSimilar` (09/12). Leandro: *"me saca palabras: dije
+      // 'que tal quiero ver si hay eco' y anoto 'que tal quiero ver si hay'"*.
+      // El match difuso hacia que "que tal" (comun en cualquier charla) contara
+      // como eco y borraba el final de la frase. El eco de verdad es LITERAL.
+      while(i + k < w.length && j + k < dw.length && w[i+k] === dw[j+k]) k++;
       if(k > mejorLargo){ mejorLargo = k; mejorDesde = i; }
     }
   }
-  // Menos de 3 palabras seguidas no es "eco": puede ser casualidad.
-  if(mejorLargo < 3) return "";
+  // 4+ palabras EXACTAS seguidas: menos que eso es casualidad entre dos frases
+  // que hablan de lo mismo (antes 3, y "que tal quiero" ya daba 3).
+  if(mejorLargo < 4) return "";
+  // EL ECO TIENE QUE DOMINAR (09/12). Calibrado con los dos casos reales:
+  //   a) "hola que tal decime" vs "que tal quiero ver si hay eco"  -> 2 seguidas
+  //      (no llega a 4: NO se toca).
+  //   b) "todo bien por aca vos como andas" vs "por aca vos como andas yo aca
+  //      viendo si hay eco" -> 5 seguidas de 8 (el eco es minoria pero pesa).
+  // Se exige que el tramo sea al menos 40% de la frase Y 4+ palabras: asi una
+  // coincidencia corta al principio ("que tal") no borra nada, y el eco de
+  // verdad (5 de 8) si se saca.
+  if(mejorLargo * 100 < w.length * 40) return "";
   // DOS CONDICIONES para cortar (si no, borra pedidos buenos):
   //  a) el tramo tiene que tener CONTENIDO propio: 2+ palabras de 4+ letras.
   //     Medido: "quiero saber si me ESCUCHAS BIEN CLARO" contra "todo BIEN por
@@ -508,6 +521,8 @@ function _sacarEcoEnMedio(t){
   // "por aca vos como andas" (5) + "yo aca viendo si hay eco y eso" (8): el eco
   // es MINORIA y aun asi hay que sacarlo.
   const tramo = w.slice(mejorDesde, mejorDesde + mejorLargo);
+  // 2+ palabras de contenido (>=4 letras) dentro del tramo: evita que un tramo
+  // armado solo con "que tal", "si hay" o "y eso" borre parte de la frase.
   const conContenido = tramo.filter(x => x.length >= 4).length;
   if(conContenido < 2) return "";
   const tocaPunta = (mejorDesde === 0) ||
@@ -526,7 +541,10 @@ function _esEcoResto(resto){
   if(_loDijoElUsuario(resto)) return false;
   if(_normTxt(resto).split(" ").filter(Boolean).length <= 1) return false;
   if(_ecoEsUsuario(resto)) return false;
-  return _pEco(resto) > 0.62;
+  // 0.45 (09/12): el caso "dale gracias DE NADA LEANDRO" (eco del final de una
+  // despedida) daba pEco=0.50 y con 0.62 se escapaba; el caso bueno
+  // ("que tal quiero ver si hay eco") da 0.00, asi que 0.45 los separa bien.
+  return _pEco(resto) > 0.45;
 }
 
 // ECO CONSERVADOR (08/12). Leandro: *"me sigue frenando las frases que escriba
@@ -1527,16 +1545,13 @@ function armarRec(){
     // separarlo: el pedido arrastraba el eco.
     // AHORA: cada trozo FINAL se limpia ANTES de acumular. Si es eco de Vera se
     // descarta ahi mismo; lo unico que entra a `dichoAcum` es lo del usuario.
-    const _finLimpios = [];
-    for(const _f of _fin){
-      let _t = _f;
-      // 1) eco al comienzo de ESTE trozo (Vera + pedido pegados)
-      const _s = _sacarEcoInicial(_t);
-      if(_s && _s !== _t){ _t = _s; log("trozo: recorto eco, queda: " + _t); }
-      // 2) el trozo ENTERO es eco de Vera -> no entra nunca
-      if(_esEco(_t)){ _ecoIgnorados++; log("trozo descartado (eco): " + _f); continue; }
-      _finLimpios.push(_t);
-    }
+    // SIN FILTRO POR TEXTO (09/12). Leandro: *"igual dijimos de sacar el filtro
+    // por texto"*. El eco se detecta por FUENTE: si Vera esta sonando
+    // (`_vozSonando()`, que consulta /audio del servidor), el audio es suyo.
+    // Comparar palabras borraba partes del pedido ("que tal quiero ver si hay"
+    // -> perdia "eco"). Ahora los trozos entran TAL CUAL: si llego a haber eco
+    // en la mezcla, `_esEcoEstricto` lo atrapa abajo (solo si es ~identico).
+    const _finLimpios = _fin.slice();
     // ACUMULO (no reconstruyo): junto lo ya dicho con los finales NUEVOS. Asi cada
     // final entra UNA vez y el cierre del turno NO se vuelve a armar.
     dichoAcum = _unirFinales([dichoAcum].concat(_finLimpios));
@@ -1547,7 +1562,9 @@ function armarRec(){
     const _todo=_conInterino(_oigo, _inter);
     // EN TURNO (Vera habla/piensa): el SR esta ABIERTO para detectar INTERRUPCION.
     if(hablando || pensando || _vozSonando()){
-      if(_esEco(_todo)) return;               // eco de Vera -> ignoro
+      // La FUENTE manda: mientras Vera suena, solo cuenta como interrupcion lo
+      // que aporta palabras que ella NO dijo (eso lo decide `_soloPalabrasDichas`,
+      // mas abajo). No se borra nada por comparacion de texto.
       // ===== RAIZ DEL ECO EN EL BARGE-IN (medido) =====
       // `_esEco` depende de la VENTANA DE ECO (6 s). Si Vera habla MAS de 6 s
       // (cualquier frase larga), la ventana vence MIENTRAS todavia esta sonando
@@ -1576,38 +1593,11 @@ function armarRec(){
     // toda la frase ya dicha si UNA parte parecia eco ("poneme silencio ...
     // poneme": la segunda parte matcheaba y se perdia la primera). Si es eco se
     // ignora ESTE evento y listo: lo acumulado queda.
-    // ECO PEGADO AL PEDIDO: se recorta el comienzo eco y se sigue con el resto.
-    // ECO PEGADO AL PEDIDO: se recorta el comienzo y sigue el resto.
-    // OJO: si el RESTO es muy corto (1-2 palabras) es sospechoso: casi siempre
-    // es el eco pegado al final de la frase de Vera ("hola que tal DECIME" ->
-    // queda "decime"). Eso NO se muestra como turno del usuario: se DESCARTA.
-    // (Era el bug: Vera decia "Hola, ¿que tal? Decime." y aparecia una burbuja
-    // DEL USUARIO con "hola que tal decime", que el usuario NUNCA dijo.)
-    // RECORTE DE ECO: SOLO si el comienzo es LITERALMENTE lo que dijo Vera
-    // (5+ palabras iguales seguidas). Antes recortaba con 3 palabras
-    // "similares" y se comia pedazos del pedido.
-    const _sinEco = _sacarEcoInicial(_todo);
-    if(_sinEco && _sinEco !== _todo){
-      const _pal = _sinEco.split(" ").filter(Boolean).length;
-      if(_pal <= 2 && _sinEco.length < 15){
-        log("eco recortado y descartado (queda muy corto): " + _sinEco);
-        _ecoIgnorados++;
-        return;
-      }
-      log("eco recortado al comienzo; queda: " + _sinEco);
-      _todo = _sinEco;
-      dichoAcum = _sinEco;
-    }
-    if(_esEco(_todo)){ _ecoIgnorados++; return; }
-    // ECO EN EL MEDIO: si el ASR pego la voz de Vera ADENTRO de tu frase
-    // ("por aca vos como andas + Yo aca viendo"), se saca ese tramo.
-    const _sinMedio = _sacarEcoEnMedio(_todo);
-    if(_sinMedio && _sinMedio !== _todo){
-      log("eco sacado del medio; queda: " + _sinMedio);
-      _ecoIgnorados++;
-      _todo = _sinMedio;
-      dichoAcum = _sinMedio;
-    }
+    // SIN RECORTES NI DESCARTES POR TEXTO (09/12). Leandro: *"igual dijimos de
+    // sacar el filtro por texto"* y *"me saca palabras"*. La frase del usuario
+    // se manda COMPLETA y tal cual. El eco se evita en la FUENTE: no se abre el
+    // micro mientras Vera suena (`_vozSonando()` consulta /audio del servidor)
+    // y el AEC del sistema cancela el resto.
     if(!_turnoUsuarioDesde) _turnoUsuarioDesde=Date.now();   // arrancaste a hablar
     vivo(_conInterino(dichoAcum, _inter));
     if(silencioTimer) clearTimeout(silencioTimer);
@@ -1706,9 +1696,10 @@ function cerrarTurno(){
   }
   let txt=(dichoAcum||"").trim();
   dichoAcum="";
-  // NO se descarta el turno al cerrar (08/12): si el usuario hablo, su frase
-  // se manda. El eco se cancela en el AUDIO (AEC), no borrando texto.
-  if(txt && _esEcoEstricto(txt)){ _ecoIgnorados++; log("(era la voz de Vera repetida)"); txt=""; }
+  // SIN FILTRO POR TEXTO (09/12): si el usuario hablo, su frase se manda
+  // COMPLETA. El eco se evita en la FUENTE (no se abre el micro mientras Vera
+  // suena y el AEC del sistema cancela el resto). Comparar palabras borraba
+  // partes del pedido.
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
   _turnoUsuarioDesde=0;
   // GUARDA DE CONTINUACION (el bug de ANDROID: la MISMA frase crece y cierra el
@@ -1857,7 +1848,8 @@ async function _enVivoPaso(){
     // ECO POR TEXTO: si lo transcripto coincide con lo que Vera ACABA de decir,
     // es su propia voz -> lo descarto. (Antes se usaba `ultimaVera`/`_ecoDeVera`,
     // que NUNCA se definieron -> el filtro no hacia nada y pasaba el eco.)
-    if(txt && _esEcoEstricto(txt)){ _ecoIgnorados++; _vivoBusy=false; return; }
+    // SIN FILTRO POR TEXTO (09/12): la fuente manda (arriba ya se descarto si
+    // Vera estaba hablando). Lo transcripto se usa tal cual.
     if(txt && !_basura(txt)){
       vivo(txt);
       if(txt !== _ultimoTxt){ _ultimoTxt=txt; _ultimoCambio=Date.now(); }
@@ -1909,7 +1901,8 @@ async function procesarTurno(){
       const txt=(d.texto||'').trim();
       log("oido: "+(txt||"(nada)"));
       // ECO POR TEXTO: si lo transcripto es lo que Vera acaba de decir, lo tiro.
-      if(txt && _esEcoEstricto(txt)){ _ecoIgnorados++; log("(era la voz de Vera repetida)"); empezarGrabacion(); return; }
+      // SIN FILTRO POR TEXTO (09/12): la guarda de fuente esta arriba
+      // (`hablando || pensando`). Lo transcripto va tal cual.
       if(txt && !pensando){ turno(txt); return; }
       empezarGrabacion();
       return;
