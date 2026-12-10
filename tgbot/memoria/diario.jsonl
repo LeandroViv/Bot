@@ -1130,3 +1130,7 @@
 {"t": 1796867160.0297298, "canal": "voz", "usuario": "gracias", "vera": "De nada, cualquier cosa decime."}
 {"t": 1796867200.997661, "canal": "voz", "usuario": "mostrame cómo ir de congreso de tucumán a puente saavedra", "vera": "De Congreso de Tucumán a Puente Saavedra son 2.3 km, unos 4 minutos en auto. El mapa ya se abrio."}
 {"t": 1796867234.2904668, "canal": "voz", "usuario": "el mapa del congreso", "vera": "Te abrí el mapa del Congreso, en Avenida Rivadavia 1864, Balvanera. Es un punto solo, así que no hay km ni minutos; si querés una ruta, decime desde dónde salís."}
+{"t": 1796868804.1342165, "canal": "voz", "usuario": "Quiero ver si hay eco", "vera": "No hay eco de mi lado: me llega limpio. Si del celu se escucha doble, es el altavoz o el micro tomando la salida."}
+{"t": 1796868859.2918417, "canal": "voz", "usuario": "y quiero ver si hay eco", "vera": "Del lado mío no hay eco: la frase llegó completa y limpia. Si escuchás doble, viene del altavoz del celu."}
+{"t": 1796868902.1626663, "canal": "voz", "usuario": "qué tal Quiero ver si hay eco", "vera": "Todo bien por acá. Del lado mío no hay eco: si escuchás doble, es el altavoz del celu."}
+{"t": 1796868938.2640967, "canal": "voz", "usuario": "ver si hay eco", "vera": "No hay eco de mi lado: me llega limpio. Si del celu se escucha doble, es el altavoz."}

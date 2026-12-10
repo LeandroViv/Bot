@@ -264,6 +264,10 @@ function _sordo(){
     // Fuente que YA paso su fin y sigue en la lista = `onended` que no llego.
     // No puede seguir bloqueando el micro para siempre.
     if(vozCtx && _vozFuentes.length && _vozFin < vozCtx.currentTime) _vozFuentes.length=0;
+    // VOZ DEL NAVEGADOR: `speechSynthesis.speaking` es el fin REAL (antes se
+    // estimaba con `2500 + largo*90` y la estimacion larga se comia el arranque
+    // del pedido del usuario).
+    if(window.speechSynthesis && speechSynthesis.speaking) return true;
   }catch(e){}
   return Date.now() < sordoHasta || _vozFuentes.length > 0;
 }
@@ -813,7 +817,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; sordoHasta=Date.now()+2500; med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; sordoHasta=Date.now()+400; med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -828,7 +832,10 @@ function decir(txt){
         // micro captaba su final -> eco.
         try{
           const _ms=Math.min(60000, 2500 + txt.length*90);
-          sordoHasta=Math.max(sordoHasta, Date.now()+_ms);
+          // La sordera REAL la da `speechSynthesis.speaking` (ver _sordo). Aca
+          // solo dejo la cola corta: con la estimacion larga, lo que decias
+          // justo despues de que Vera terminaba se descartaba entero.
+          sordoHasta=Math.max(sordoHasta, Date.now()+400);
           _dichoMarca=Math.max(_dichoMarca, Date.now()+_ms);
         }catch(e){}
       };
@@ -997,7 +1004,7 @@ function _decirPiperEntera(txt, t, res){
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
     if(terminado) return; terminado=true; decirFin=null;
-    hablando=false; sordoHasta=Date.now()+2500; med.voz=(ahora()-t)/1000; medir(); res();
+    hablando=false; sordoHasta=Date.now()+400; med.voz=(ahora()-t)/1000; medir(); res();
   };
   _pedirVoz(txt)
     .then(async buf=>{
@@ -1255,7 +1262,11 @@ let _ultimoCierreMs = 0;
 function _oidoNativoOn(){
   if(mudo || activoRec || _nativoArmando) return false;
   if(!oidoNativoDisponible()) return false;
-  if(Date.now() - _ultimoCierreMs < 1200){ return false; }
+  // ANTI-TIC (bajado de 1200 a 120 ms el 10/12): con 1.2 s el micro se abria
+  // TARDE y se comia la primera palabra del pedido ("que tal quiero ver si hay
+  // eco" -> "quiero ver si hay eco"). `activoRec`/`_nativoArmando` ya impiden la
+  // doble apertura, asi que 120 ms alcanza para no repetir el aviso del sistema.
+  if(Date.now() - _ultimoCierreMs < 120){ return false; }
   // Si Vera esta sonando, el micro captaria SU voz: no se abre.
   if(hablando || pensando || _vozSonando()){ return false; }
   _nativoArmando=true;
@@ -1263,6 +1274,7 @@ function _oidoNativoOn(){
     VeraOido.escuchar();
     activoRec=true;
     _genRec=_genVoz;   // el audio de esta escucha es de esta generacion
+    try{ log("nativo: micro abierto (gen="+_genVoz+", espera="+(Date.now()-_ultimoCierreMs)+"ms)"); }catch(e){}
     pill($('pOido'), $('pOidoT'), "oído nativo", "ok");
     // Cierre por SONIDO: mira el nivel real que manda Android.
     _sonidoHuboVoz=false; _silencioSonidoMs=0;
@@ -1350,7 +1362,7 @@ function _hablandoOff(){
   _dichoMarca = Date.now();
   // Reabrir el oido NATIVO recien cuando termino de hablar (si no, se oye a si
   // misma). Se espera un toque para que no agarre la cola del audio.
-  try{ if(oidoNativoElegido()) rearmarNativo(600); }catch(e){}
+  try{ if(oidoNativoElegido()) rearmarNativo(150); }catch(e){}
 }
 // ---- BARGE-IN ----
 // OJO (error repetido): NO se puede pedir `getUserMedia` APARTE para medir
@@ -2184,7 +2196,7 @@ async function turno(texto){
     const _ini=ahora();
     while((diciendo||cola.length||diciendoVoz||colaVoz.length||_vozSonando()) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,50)); }
     callar();
-    sordoHasta=Math.max(sordoHasta, Date.now()+1200);   // margen anti-eco al cerrar
+    sordoHasta=Math.max(sordoHasta, Date.now()+400);   // cola del audio (el fin REAL ya lo cubre _sordo)
 
     // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a
     // revisar. Si lo corrigen, aviso y digo la version corregida.
@@ -2240,7 +2252,7 @@ async function turno(texto){
       // NADIE lo volvia a abrir -> quedaba sordo tras el primer turno. Se rearma
       // con reintento hasta que Vera termine de sonar.
       else if(oidoNativoElegido() && !mudo && !_interrumpido){
-        rearmarNativo(600);
+        rearmarNativo(150);
       }
       else if(SR && !mudo && !_interrumpido){
         // Vera CALLO: paro el medidor de barge-in y reabro el reconocimiento.
@@ -2357,7 +2369,7 @@ async function iniciarLlamada(saludar){
     chat("ag", saludo);
     historial.push({role:"assistant", content:saludo});
     _anotarDicho(saludo);
-    try{ await decir(saludo); }finally{ _hablandoOff(); sordoHasta=Date.now()+1200; }
+    try{ await decir(saludo); }finally{ _hablandoOff(); sordoHasta=Date.now()+400; }
     if(activo){ pintar("escuchando","te escucho…"); }
   }
 }
