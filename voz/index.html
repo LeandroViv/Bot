@@ -1177,7 +1177,13 @@ window.veraOidoResultado = function(texto){
   _sesionViva=false;
   const _genEste = _genPend.length ? _genPend.shift() : -1;
   const _generacionCambio=(_genEste<0 || _genEste!==_genVoz);
-  if(hablando || pensando || _vozSonando() || _sordo() || _generacionCambio){
+  // ECO POR INICIO DE HABLA (10/12): la APK dice el instante exacto en que el
+  // usuario empezo a hablar. Si ese instante cae mientras Vera sonaba, lo que
+  // se capturo es SU voz (aunque el resultado llegue despues, cuando ya no
+  // suena). No depende de flags ni de estimaciones.
+  const _ecoPorInicio = !!(_hablaInicio && _vozSonandoEn(_hablaInicio));
+  _hablaInicio = 0;
+  if(hablando || pensando || _vozSonando() || _sordo() || _generacionCambio || _ecoPorInicio){
     log("nativo: eco (fuente=Vera: hablando/pensando/sonando/sordo/gen), lo ignoro");
     rearmarNativo(400); return;
   }
@@ -1227,7 +1233,7 @@ function _arrancarVigiaSonido(){
 let _sonidoHuboVoz=false, _silencioSonidoMs=0;
 window.veraOidoError = function(codigo){
   activoRec=false; _nativoArmando=false;
-  _sesionViva=false;
+  _sesionViva=false; _hablaInicio=0;
   if(_genPend.length) _genPend.shift();   // esa sesion termino (sin texto)
   log("oido nativo error: "+codigo);
   // LA APK YA RECREA EL RECONOCEDOR cuando el servicio se cae (error_11
@@ -1350,6 +1356,7 @@ function _oidoNativoOn(){
     _ultimoEscucharMs=Date.now();
     activoRec=true;
     _genPend.push(_genVoz);   // esta escucha es de esta generacion
+    _hablaInicio=0;           // el aviso de la APK es por sesion
     _sesionViva=true;
     clearTimeout(window._sesVivaT);
     window._sesVivaT=setTimeout(()=>{ if(_sesionViva){ _sesionViva=false; log("oido: la sesion no contesto en 2 s"); } }, 2000);
@@ -1424,6 +1431,25 @@ async function arrancarMicro(){
 // ya esta en false, y entraba como turno del usuario.
 let _sesionViva = false;  // hay una escucha abierta esperando resultado/error
 let _ultimoEscucharMs = 0;   // ultima vez que se llamo a VeraOido.escuchar()
+let _hablaInicio = 0;        // instante en que el usuario EMPEZO a hablar (lo manda la APK)
+
+// ¿Vera estaba sonando en el instante `t` (ms absolutos)? Se compara contra el
+// fin REAL del audio agendado, no contra el momento de llegada del resultado.
+function _vozSonandoEn(t){
+  try{
+    const c=vozCtx;
+    if(c && _vozFin){
+      const finAbs=Date.now()+(_vozFin-c.currentTime)*1000;
+      if(t < finAbs+80) return true;
+    }
+  }catch(e){}
+  return t < _srvHablandoHasta + 300;
+}
+
+// La APK avisa cuando el usuario empieza a hablar (onBeginningOfSpeech).
+window.veraOidoHablo = function(ts){
+  try{ _hablaInicio = Number(ts) || Date.now(); }catch(e){}
+};
 let _finStream = false;   // ya llego el `fin` del stream de esta respuesta
 let _pendAudio = 0;       // frases de esta respuesta que todavia no sonaron
 const PREARME_MS = 0;     // 0 = pre-arme APAGADO (ver nota en _prearmePosible)

@@ -355,7 +355,16 @@ public class MainActivity extends Activity implements RecognitionListener {
     // --- RecognitionListener (implementado en la Activity: menos clases internas,
     //     que era lo que rompía al compilar con d8) ---
     @Override public void onReadyForSpeech(Bundle b) { }
-    @Override public void onBeginningOfSpeech() { }
+    /**
+     * AVISO A LA PWA (10/12): cuando EMPEZO a hablar el usuario.
+     *
+     * POR QUE: el eco se detectaba por FLAGS y por tiempos estimados. Si el
+     * reconocedor ya estaba capturando cuando Vera hablaba, el resultado traia
+     * SU voz y entraba como pedido del usuario. Con este aviso la PWA sabe en
+     * que instante arranco el habla y puede descartar el resultado si ese
+     * instante cae mientras Vera estaba sonando. No depende de estimaciones.
+     */
+    @Override public void onBeginningOfSpeech() { devolverHablo(System.currentTimeMillis()); }
     // ── DETECCION POR SONIDO (08/12) ──
     // `onRmsChanged` es el NIVEL DE SONIDO que mide Android. Estaba VACIO: se
     // tiraba el dato. Con esto el turno se puede cortar por SONIDO (dejaste de
@@ -462,6 +471,16 @@ public class MainActivity extends Activity implements RecognitionListener {
         // Se apaga el modo de llamada: si quedara prendido, la musica y el
         // audio de otras apps sonarian distinto.
         apagarAudioLlamada();
+    }
+
+    /** Le avisa a la PWA el instante en que empezo a hablar el usuario. */
+    void devolverHablo(final long ts) {
+        ui.post(() -> {
+            try {
+                web.evaluateJavascript(
+                        "window.veraOidoHablo && window.veraOidoHablo(" + ts + ")", null);
+            } catch (Exception ignored) { }
+        });
     }
 
     void devolverTexto(final String texto) {
