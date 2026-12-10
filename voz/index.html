@@ -1113,7 +1113,7 @@ window.veraOidoNivel = function(n){
   _nivelCuando = Date.now();
   // Se refleja en la pildora: se VE que te esta escuchando.
   try{
-    if(_nivelSonido >= 2){ pill($('pOido'), $('pOidoT'), "oído: te escucho", "ok"); }
+    if(_nivelSonido >= 1){ pill($('pOido'), $('pOidoT'), "oído: te escucho", "ok"); }
   }catch(e){}
 };
 window.veraOidoResultado = function(texto){
@@ -1151,9 +1151,9 @@ function _arrancarVigiaSonido(){
       const hace = Date.now() - _nivelCuando;
       // Sin datos frescos o con voz: no se toca.
       if(hace > 1500) return;
-      if(_nivelSonido >= 2) { _sonidoHuboVoz = true; return; }
+      if(_nivelSonido >= 1) { _sonidoHuboVoz = true; return; }
       // Nivel bajo: si ANTES hubo voz y el silencio se sostiene, cerrar.
-      if(_sonidoHuboVoz && _nivelSonido < 1){
+      if(_sonidoHuboVoz && _nivelSonido < 0.5){
         _silencioSonidoMs = (_silencioSonidoMs||0) + 250;
         // 1200 ms TALABA FRASES (08/12): Leandro: *"me tala las frases"*. Una
         // pausa natural al hablar (respirar, buscar la palabra) pasa de 1,2 s y

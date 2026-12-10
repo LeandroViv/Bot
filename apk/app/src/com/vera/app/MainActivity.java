@@ -360,7 +360,12 @@ public class MainActivity extends Activity implements RecognitionListener {
     // `onRmsChanged` es el NIVEL DE SONIDO que mide Android. Estaba VACIO: se
     // tiraba el dato. Con esto el turno se puede cortar por SONIDO (dejaste de
     // hablar), no por un reloj fijo que "talaba frases" a la mitad.
-    private static final float RMS_SILENCIO = 2.0f;
+    // UMBRAL DE VOZ, BAJADO (09/12). Leandro: *"por ahi hacer que escuche con
+    // menos umbral el oido de la apk"*. Con 2.0 dB(el valor de onRmsChanged)
+    // una voz suave o el celu lejos no contaba como "hay voz" y el turno nunca
+    // se abria/cerraba bien. 1.0 es mas sensible; el ruido de fondo tipico de
+    // un cuarto queda por debajo.
+    private static final float RMS_SILENCIO = 1.0f;
     private long ultimaVozMs = 0;
     private long ultimoAvisoRms = 0;
     private boolean huboVoz = false;
