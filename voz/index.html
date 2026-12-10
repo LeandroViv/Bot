@@ -826,7 +826,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; sordoHasta=Date.now()+400; med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; sordoHasta=Date.now()+_colaEcoMs(); med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -841,10 +841,11 @@ function decir(txt){
         // micro captaba su final -> eco.
         try{
           const _ms=Math.min(60000, 2500 + txt.length*90);
+          _durVozMs=_ms;
           // La sordera REAL la da `speechSynthesis.speaking` (ver _sordo). Aca
           // solo dejo la cola corta: con la estimacion larga, lo que decias
           // justo despues de que Vera terminaba se descartaba entero.
-          sordoHasta=Math.max(sordoHasta, Date.now()+400);
+          sordoHasta=Math.max(sordoHasta, Date.now()+_colaEcoMs());
           _dichoMarca=Math.max(_dichoMarca, Date.now()+_ms);
         }catch(e){}
       };
@@ -980,6 +981,7 @@ function _reproducirBuffer(buf){
     const t0=Math.max(ctx.currentTime+0.02, _vozFin||0);
     src.start(t0);
     _vozFin=t0+ab.duration;
+    _durVozMs=ab.duration*1000;
     // SORDERA hasta que TERMINE el audio agendado + un margen CORTO (350ms) que
     // solo cubre el RETRASO del reconocimiento. OJO: si el margen es largo, lo
     // que decis JUSTO DESPUES de que Vera termina se pierde entero ("hablo y no
@@ -1013,7 +1015,7 @@ function _decirPiperEntera(txt, t, res){
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
     if(terminado) return; terminado=true; decirFin=null;
-    hablando=false; sordoHasta=Date.now()+400; med.voz=(ahora()-t)/1000; medir(); res();
+    hablando=false; sordoHasta=Date.now()+_colaEcoMs(); med.voz=(ahora()-t)/1000; medir(); res();
   };
   _pedirVoz(txt)
     .then(async buf=>{
@@ -1031,6 +1033,7 @@ function _decirPiperEntera(txt, t, res){
             src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); terminar(); };
             _vozFuentes.push(src);
             _vozFin=Math.max(_vozFin, ctx.currentTime+ab.duration);
+            _durVozMs=ab.duration*1000;
             vozActual=src;                    // <-- para poder CORTARLO al interrumpir
             _hablandoOn();
             // ECO DEL PRINCIPIO (era el bug del saludo en Android): extiendo la
@@ -1061,6 +1064,7 @@ function _decirPiperEntera(txt, t, res){
             const c=vozCtx;
             const dur=(isFinite(a.duration) && a.duration>0) ? a.duration : Math.min(60, txt.length*0.09);
             if(c) _vozFin=Math.max(_vozFin, c.currentTime+dur);
+            _durVozMs=dur*1000;
           }catch(e){}
         };
         a.onended=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
@@ -1110,6 +1114,7 @@ const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
 let hayVoz=false, silencioDesde=0, usandoServidor=false, _grabDesde=0, _piso=0;
+let _vozInterrupDesde=0;   // desde cuando hay voz sostenida mientras Vera habla
 // Fallos de RED del Web Speech (transcribe en los servidores de Google) y marca
 // de "ya me pase al oido del servidor" para no hacerlo dos veces.
 let _fallosRed=0, _paseAServidor=false;
@@ -1449,6 +1454,19 @@ async function arrancarMicro(){
 let _sesionViva = false;  // hay una escucha abierta esperando resultado/error
 let _ultimoEscucharMs = 0;   // ultima vez que se llamo a VeraOido.escuchar()
 let _hablaInicio = 0;        // instante en que el usuario EMPEZO a hablar (lo manda la APK)
+let _durVozMs = 0;           // cuanto duro la ultima locucion (para la cola de eco)
+let _inicioVozMs = 0;        // cuando arranco ESTA locucion (grace period)
+
+// COLA DE ECO ADAPTATIVA (10/12, patron de los agentes de voz open source:
+// Pipecat/LiveKit/Vapi resuelven el eco en capas). La ultima capa es la ventana
+// de sordera DESPUES de hablar. Fija en 400 ms fallaba en los dos extremos:
+//   - respuesta LARGA: la reverberacion del parlante dura mas -> eco.
+//   - respuesta CORTA: la ventana se comia la primera palabra del usuario.
+// Se usa 10% de lo que hablo, acotado entre 300 y 1000 ms.
+function _colaEcoMs(){
+  const d = Math.max(0, Number(_durVozMs) || 0);
+  return Math.max(300, Math.min(1000, Math.round(d * 0.10)));
+}
 
 // ¿Vera estaba sonando en el instante `t` (ms absolutos)? Se compara contra el
 // fin REAL del audio agendado, no contra el momento de llegada del resultado.
@@ -1480,6 +1498,7 @@ const _genPend = [];
 function _hablandoOn(){
   const yaHablaba = hablando;
   hablando = true;
+  if(!yaHablaba) _inicioVozMs = Date.now();   // arranque de la locucion
   if(!yaHablaba) pintar("hablando","hablando…");
   // SIEMPRE (aunque ya estuviera hablando): cada frase nueva invalida lo que el
   // reconocedor tenga en vuelo. Si no, el resultado de una escucha abierta al
@@ -1518,7 +1537,8 @@ function _interrumpir(){
   try{ callar(); }catch(e){}
   try{ if(_streamCtl){ _streamCtl.abort(); _streamCtl=null; } }catch(e){}
   pensando=false;
-  sordoHasta=0;
+  sordoHasta=0;              // reset DURO del estado de eco al interrumpir
+  _durVozMs=0; _inicioVozMs=0; _vozInterrupDesde=0;
   if(activo && !mudo && !activoRec){ _oidoOn(); }
   silencioTimer = setTimeout(cerrarTurno, 1400);
   pintar("escuchando","te escucho…","");
@@ -2002,8 +2022,22 @@ async function arrancarMicroServidor(){
     if(rms>umbral){
       hayVoz=true; silencioDesde=0;
       if(!_grabDesde) _grabDesde=ahoraMs;
-      if(hablando){ callar(); log("barge-in"); }
+      if(hablando){
+        // GRACE PERIOD (LiveKit `aec_warmup_duration`): los primeros 500 ms de
+        // su voz no cuentan como interrupcion: ahi esta el golpe del parlante.
+        if(ahoraMs - _inicioVozMs < 500){ _vozInterrupDesde=0; }
+        else{
+          if(!_vozInterrupDesde) _vozInterrupDesde=ahoraMs;
+          // MINIMO DE HABLA (LiveKit `min_duration` 0.5 s, Pipecat
+          // `MinWordsUserTurnStartStrategy`): un cuadro de reverberacion no la corta.
+          if(ahoraMs - _vozInterrupDesde >= 500){
+            callar(); log("barge-in ("+Math.round(ahoraMs-_vozInterrupDesde)+" ms de voz)");
+            _vozInterrupDesde=0;
+          }
+        }
+      }
     }else if(hayVoz){
+      _vozInterrupDesde=0;
       if(!silencioDesde) silencioDesde=ahoraMs;
       if(ahoraMs-silencioDesde>silencioMin){ hayVoz=false; silencioDesde=0; cortarGrabacion(); }
     }
@@ -2337,7 +2371,7 @@ async function turno(texto){
     const _ini=ahora();
     while((diciendo||cola.length||diciendoVoz||colaVoz.length||_vozSonando()) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,50)); }
     callar();
-    sordoHasta=Math.max(sordoHasta, Date.now()+400);   // cola del audio (el fin REAL ya lo cubre _sordo)
+    sordoHasta=Math.max(sordoHasta, Date.now()+_colaEcoMs());   // cola adaptativa (el fin REAL ya lo cubre _sordo)
 
     // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a
     // revisar. Si lo corrigen, aviso y digo la version corregida.
@@ -2518,7 +2552,7 @@ async function iniciarLlamada(saludar){
     // `_finStream` = "no viene mas audio": el saludo es una sola frase, asi
     // que el pre-arme (AEC) puede abrir el micro en sus ultimos ms.
     _finStream=true; _pendAudio=0;
-    try{ await decir(saludo); }finally{ _finStream=false; _hablandoOff(); sordoHasta=Date.now()+400; }
+    try{ await decir(saludo); }finally{ _finStream=false; _hablandoOff(); sordoHasta=Date.now()+_colaEcoMs(); }
     if(activo){ pintar("escuchando","te escucho…"); }
   }
 }

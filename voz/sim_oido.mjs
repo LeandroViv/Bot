@@ -119,7 +119,7 @@ export function crearMundo(cfg){
 
   // ───────────────────────── PWA (codigo real) ─────────────────────────
   const cuerpo = [
-    'let activo=true, mudo=false, hablando=false, pensando=false, sordoHasta=0, pensandoDesde=0, _finStream=false, _pendAudio=0, _sesionViva=false, _ultimoEscucharMs=0, _hablaInicio=0; const PREARME_MS=0;',
+    'let activo=true, mudo=false, hablando=false, pensando=false, sordoHasta=0, pensandoDesde=0, _finStream=false, _pendAudio=0, _sesionViva=false, _ultimoEscucharMs=0, _hablaInicio=0, _durVozMs=0, _inicioVozMs=0; const PREARME_MS=0;',
     'let _vozFuentes=[], _vozFin=0, _srvHablandoHasta=0, _genVoz=0; const _genPend=[]; const vozCtx=ctxFake;',
     'let activoRec=false, _nativoArmando=false, _ultimoCierreMs=0, _ultimoArmado=0;',
     'let decirFin=null, vozActual=null, vozAudio=null, audio=null;',
@@ -153,6 +153,7 @@ export function crearMundo(cfg){
     extraer('function _oidoNativoOff('),
     extraer('function _prearmePosible('),
     extraer('function _vozSonandoEn('),
+    extraer('function _colaEcoMs('),
     // el TICK del pre-arme es una sentencia suelta en la pagina: se copia tal cual
     SRC.slice(SRC.indexOf('setInterval(()=>{\n  try{\n    if(!activo || mudo || activoRec || _sesionViva'),
               SRC.indexOf('}, 100);', SRC.indexOf('setInterval(()=>{\n  try{\n    if(!activo || mudo || activoRec || _sesionViva'))+8),
