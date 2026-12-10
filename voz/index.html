@@ -1321,7 +1321,7 @@ function rearmarNativo(ms, intento){
       // Si no abrio por una guarda transitoria (anti-tic, sesion anterior sin
       // contestar, cola de audio), se reintenta: antes se abandonaba y el oido
       // quedaba cerrado hasta que el usuario tocara el micro.
-      if(!ok && activo && !mudo && intento<25){ rearmarNativo(150, intento+1); }
+      if(!ok && activo && !mudo && intento<60){ rearmarNativo(120, intento+1); }
     }catch(e){}
   }, ms||0);
 }
@@ -1368,7 +1368,7 @@ function _oidoNativoOn(){
     _hablaInicio=0;           // el aviso de la APK es por sesion
     _sesionViva=true;
     clearTimeout(window._sesVivaT);
-    window._sesVivaT=setTimeout(()=>{ if(_sesionViva){ _sesionViva=false; log("oido: la sesion no contesto en 2 s"); } }, 2000);
+    window._sesVivaT=setTimeout(()=>{ if(_sesionViva){ _sesionViva=false; log("oido: la sesion no contesto en 3 s"); } }, 3000);
     // Si el APK se comio un callback, la cola se desincroniza: se recorta y
     // queda la mas nueva (mejor perder un turno que aceptar eco para siempre).
     if(_genPend.length > 4){ _genPend.splice(0, _genPend.length-1); log("oido: cola de sesiones desincronizada, la recorto"); }
@@ -1397,6 +1397,14 @@ function _oidoNativoOn(){
 function _oidoNativoOff(motivo){
   _ultimoCierreMs = Date.now();
   try{ if(motivo) log("nativo: cierro el micro ("+motivo+")"); }catch(e){}
+  // `stopListening()` ENTREGA un resultado: hasta que llegue, el reconocedor
+  // esta cerrandose y abrir otra sesion da error_5 -> bucle -> el oido queda
+  // sordo varios segundos (log real: 7 s sin escuchar). Se espera el callback.
+  if(activoRec){
+    _sesionViva = true;
+    clearTimeout(window._sesVivaT);
+    window._sesVivaT=setTimeout(()=>{ if(_sesionViva){ _sesionViva=false; log("oido: la sesion no contesto en 3 s"); } }, 3000);
+  }
   clearTimeout(window._natVigia);
   try{ if(_vigiaSonido){ clearInterval(_vigiaSonido); _vigiaSonido=null; } }catch(e){}
   try{ if(oidoNativoDisponible() && VeraOido.parar) VeraOido.parar(); }catch(e){}
