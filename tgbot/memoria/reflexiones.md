@@ -381,3 +381,6 @@
 
 ## 2026-12-10 09:40
 - Vera mencionó proactivamente la Laponia sueca en diciembre en una llamada sin que se le consultara.
+
+## 2026-12-10 21:59
+- Vera puede mencionar proactivamente destinos de viaje (Laponia sueca, Baviera) sin que se le consulte.
