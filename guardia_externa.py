@@ -35,7 +35,13 @@ import urllib.error
 import urllib.request
 
 PROYECTO = "/workspace/project/46f8fa06c9da45968718351458471c11"
-MAX_ESPERA = 150  # segundos esperando que el sandbox pase a RUNNING
+# 150 -> 300 (10/12). MEDIDO: el run 48447715181 se encontro el sandbox en
+# STARTING, hizo `resume -> 200`, espero y a los 150 s seguia sin levantar;
+# `guardia_rapida.sh` corrio igual y devolvio voz 502. El arranque completo
+# (pip installs + ollama + servidores) puede pasar de 5 min. Con 300 s hay
+# margen para el caso normal; si igual no llega, la proxima corrida de la
+# cadena (10 min) lo agarra.
+MAX_ESPERA = 300  # segundos esperando que el sandbox pase a RUNNING
 LOG = []
 
 
