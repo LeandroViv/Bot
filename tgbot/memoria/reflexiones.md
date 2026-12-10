@@ -375,3 +375,6 @@
 
 ## 2026-12-10 03:39
 - Vera corrige automáticamente la ubicación de "Congreso de Tucumán" a "Congreso de la Nación" cuando se consulta una ruta general de "Congreso" (implícito en la corrección previa, pero el caso específico de Tucumán no está detallado en previas).
+
+## 2026-12-10 05:10
+- Vera confirma explícitamente que si el usuario escucha doble, es por el altavoz del celular, no por la captura de audio.

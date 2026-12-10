@@ -652,6 +652,15 @@ try{
 }catch(e){}
 function _histGuardar(){
   try{ localStorage.setItem("vera_hist_v1", JSON.stringify(historial.slice(-40))); }catch(e){}
+  // MARCA DE ACTIVIDAD: sirve para decidir si corresponde saludar al arrancar.
+  try{ localStorage.setItem("vera_ultimo_ms", String(Date.now())); }catch(e){}
+}
+// ¿Hace rato que no hablamos? (o es la primera vez). Lo usa el saludo.
+function _haceRatoSinHablar(ms){
+  try{
+    const t = Number(localStorage.getItem("vera_ultimo_ms") || 0);
+    return !t || (Date.now() - t) > (ms || 120000);
+  }catch(e){ return true; }
 }
 
 function pintar(cl, txt, tipo=""){
@@ -2480,7 +2489,11 @@ async function iniciarLlamada(saludar){
     const s=Math.floor((Date.now()-ini)/1000);
     $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0');
   },500);
-  if(saludar && !historial.length){
+  // SALUDO AL ARRANCAR (10/12, pedido de Leandro: "que arranque saludandome o
+  // diciendome lo que sea"): antes solo saludaba si `historial` estaba VACIO;
+  // con el chat restaurado (localStorage) no saludaba nunca. Ahora saluda si
+  // hace mas de 2 minutos que no hablamos, tenga o no historial.
+  if(saludar && (!historial.length || _haceRatoSinHablar(120000))){
     pintar("hablando","hola…");
     // Saludo FRESCO: lo decide el modelo (no hay texto fijo).
     let saludo = "Hola, ¿qué tal?";
@@ -2492,6 +2505,7 @@ async function iniciarLlamada(saludar){
     }catch(e){ log("no pude traer el saludo: "+e.message); }
     chat("ag", saludo);
     historial.push({role:"assistant", content:saludo});
+    _histGuardar();          // deja la marca de actividad (para no repetir el saludo)
     _anotarDicho(saludo);
     // `_finStream` = "no viene mas audio": el saludo es una sola frase, asi
     // que el pre-arme (AEC) puede abrir el micro en sus ultimos ms.
@@ -2798,7 +2812,9 @@ async function _autoArranque(){
   // devuelve "prompt" AUNQUE el permiso este dado -> nunca arrancaba sola.
   asegurarCtx();
   try{
-    await iniciarLlamada(QS.has("saluda"));
+    // SIEMPRE pide saludo: el que decide si conviene es `iniciarLlamada`
+    // (historial vacio o hace rato que no hablamos).
+    await iniciarLlamada(true);
     log("arranque automatico: escuchando");
     return true;
   }catch(e){
