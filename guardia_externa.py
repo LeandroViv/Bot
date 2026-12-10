@@ -35,7 +35,13 @@ import urllib.error
 import urllib.request
 
 PROYECTO = "/workspace/project/46f8fa06c9da45968718351458471c11"
-MAX_ESPERA = 150  # segundos esperando que el sandbox pase a RUNNING
+# 150 -> 300 (10/12). MEDIDO: el run 48447715181 se encontro el sandbox en
+# STARTING, hizo `resume -> 200`, espero y a los 150 s seguia sin levantar;
+# `guardia_rapida.sh` corrio igual y devolvio voz 502. El arranque completo
+# (pip installs + ollama + servidores) puede pasar de 5 min. Con 300 s hay
+# margen para el caso normal; si igual no llega, la proxima corrida de la
+# cadena (10 min) lo agarra.
+MAX_ESPERA = 300  # segundos esperando que el sandbox pase a RUNNING
 LOG = []
 
 
@@ -125,6 +131,25 @@ def main():
     sid = sb.get("id")
     log(f"uso {sid} ({origen}), estado {sb.get('status')}")
 
+    # VARIABLES VIEJAS: si VERA_SANDBOX_ID apunta a un sandbox que ya no existe,
+    # el guardian encontraba el bueno por el fallback pero la variable quedaba
+    # mal para siempre (asi estuvimos 2 dias apuntando a 4KCd5G, muerto).
+    # Se avisa fuerte para que se corrija: el repo no puede escribir sus propias
+    # variables sin un token con permiso de "variables" (GH_TOKEN).
+    _fijo = os.environ.get("SANDBOX_ID", "").strip()
+    if _fijo and _fijo != sid:
+        log(f"OJO: VERA_SANDBOX_ID={_fijo} esta MUERTO; el bueno es {sid}.")
+        log(f"     Corregilo: gh variable set VERA_SANDBOX_ID --body {sid}")
+        _ght = os.environ.get("GH_TOKEN", "").strip()
+        _repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+        if _ght and _repo:
+            _c, _ = http_json(
+                f"https://api.github.com/repos/{_repo}/actions/variables/VERA_SANDBOX_ID",
+                "PATCH", {"name": "VERA_SANDBOX_ID", "value": sid},
+                {"Authorization": f"Bearer {_ght}",
+                 "Accept": "application/vnd.github+json"}, timeout=30)
+            log(f"     variable corregida sola -> {_c}")
+
     if sb.get("status") != "RUNNING":
         code, _ = http_json(f"{base}/api/v1/sandboxes/{sid}/resume", "POST", {}, headers=auth)
         log(f"resume -> {code}")
@@ -151,18 +176,9 @@ def main():
     aqui = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(aqui, "guardia_rapida.sh"), "rb") as fh:
         b64 = base64.b64encode(fh.read()).decode()
-    # El checkout puede cambiar de nombre si el sandbox se recrea: se busca el
-    # que tenga arrancar.sh en vez de confiar en el path fijo.
-    buscar = (
-        f"P={PROYECTO}; "
-        "[ -f \"$P/arrancar.sh\" ] || "
-        "P=$(ls -d /workspace/project/*/ 2>/dev/null | while read -r d; do "
-        "[ -f \"$d/arrancar.sh\" ] && echo \"${d%/}\" && break; done); "
-        '[ -n "$P" ] || { echo "sin checkout"; exit 9; }; cd "$P" || exit 9; '
-    )
     cmd = (
-        buscar
-        + "umask 077; printf '%s' '" + sk + "' > agenda/agente.key; "
+        f"cd {PROYECTO} 2>/dev/null || exit 9; "
+        f"umask 077; printf '%s' '{sk}' > agenda/agente.key; "
         f"echo {b64} | base64 -d > /tmp/guardia_rapida.sh; "
         "bash /tmp/guardia_rapida.sh"
     )
@@ -176,22 +192,21 @@ def main():
     salida = (data.get("stdout") if isinstance(data, dict) else "") or ""
     log(f"guardia (http {code}): {salida.strip()[:300]}")
 
-    # DESTRUIR LOS ANTERIORES: sandboxes PAUSED o MISSING creados ANTES del de
-    # Vera. Los RUNNING no se tocan (pueden ser otra conversacion en uso) y los
-    # mas nuevos tampoco (pueden ser un reciclado en curso).
+    # DESTRUIR SOBRANTES: apagado por defecto (04/12).
+    # Estaba en "1": cada corrida del guardian (cada 10 min en GitHub Actions)
+    # borraba los sandboxes PAUSED/MISSING. Un sandbox pausado NO es basura:
+    # adentro esta el /workspace del proyecto. Borrarlo es perder el trabajo, y
+    # asi se perdieron los sandboxes con todo el laburo. Para borrar hay que
+    # pedirlo a mano: MATAR_SOBRANTES=1.
     matar = os.environ.get("MATAR_SOBRANTES", "0") == "1"
-    nacimiento = sb.get("created_at") or ""
     for x in items:
         if not matar or x.get("id") == sid:
             continue
-        if x.get("status") not in ("PAUSED", "MISSING"):
-            continue
-        if nacimiento and (x.get("created_at") or "") >= nacimiento:
-            continue
-        code, _ = http_json(
-            f"{base}/api/v1/sandboxes/{x.get('id')}", "DELETE", None, auth, timeout=60
-        )
-        log(f"anterior {x.get('id')} ({x.get('status')}) -> DELETE {code}")
+        if x.get("status") in ("PAUSED", "MISSING"):
+            code, _ = http_json(
+                f"{base}/api/v1/sandboxes/{x.get('id')}", "DELETE", None, auth, timeout=60
+            )
+            log(f"sobrante {x.get('id')} ({x.get('status')}) -> DELETE {code}")
 
     # VERIFICACION: `arrancar.sh` se lanzo desprendido, asi que aca todavia
     # puede estar arrancando (medido: /salud pasa a 200 a los ~50 s). Se
