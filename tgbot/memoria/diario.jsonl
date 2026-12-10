@@ -1122,3 +1122,5 @@
 {"t": 1796837530.6124554, "canal": "test", "usuario": "que hora es", "vera": "Son las trece y treinta y dos de la tarde hora de Buenos Aires."}
 {"t": 1796837536.8460736, "canal": "test", "usuario": "gracias", "vera": "De nada, cualquier cosa decime."}
 {"t": 1796863059.940522, "canal": "voz", "usuario": "qué tal Quiero ver si hay", "vera": "Todo bien por acá. Si querés probar el eco, mandame una frase larga y te digo si llega completa; del lado mío viene limpio."}
+{"t": 1796863514.4183283, "canal": "voz", "usuario": "qué tal quiero ver si hay eco", "vera": "No hay eco de mi lado: la frase llegó entera y limpia. Si escuchás doble, es el altavoz del celu, no la captura."}
+{"t": 1796863543.898932, "canal": "voz", "usuario": "llegó entera y limpia si escuchás doble es el altavoz del celu no la captura", "vera": "Exacto: la captura anda bien, así que lo que suena doble viene del altavoz. Probá con auriculares o bajá el volumen y fijate si desaparece."}
