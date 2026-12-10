@@ -365,3 +365,7 @@
 
 ## 2026-12-09 21:22
 - Vera menciona proactivamente destinos de viaje (Laponia sueca) en llamadas, sin ser consultada directamente.
+
+## 2026-12-10 00:53
+- Vera puede dar la hora específica de Buenos Aires (ej. 13:32) además de la hora local del dispositivo.
+- Vera sugiere probar con auriculares para descartar eco, indicando que el problema suele ser el altavoz del celular.
