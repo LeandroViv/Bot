@@ -112,3 +112,8 @@
 {"k": "partiria:el mapa del congreso de la nacion", "v": {"o": "congreso de la nacion", "d": ""}, "t": 1796867223.8741727}
 {"k": "rev:-34.60935,-58.39288", "v": "Congreso de la Nación Argentina, 51, Avenida Entre Ríos, Balvanera, Buenos Aires, Comuna 3, Ciudad Autónoma de Buenos Aires, C1033AAH, Argentina", "t": 1796867253.598441}
 {"k": "geo:celu|buenos aires, argentina", "v": {"lat": -34.6345656, "lon": -58.4842067, "nombre": "Club del Celu, 8564, Avenida Rivadavia, Vélez Sarsfield, Buenos Aires, Comuna 10, Ciudad Autónoma de Buenos Aires, C1407DYV, Argentina"}, "t": 1796875053.5289626}
+{"k": "geo:eco|buenos aires, argentina", "v": {"lat": -34.7729468, "lon": -58.3237397, "nombre": "Eco, Avenida General San Martín, Rafael Calzada, Partido de Almirante Brown, Buenos Aires, 1881, Argentina"}, "t": 1796875789.6074638}
+{"k": "partiria:bueno vamos a ver si es como", "v": {"o": "", "d": "ver si es como"}, "t": 1796875823.0037882}
+{"k": "geo:ver si es|", "v": {"lat": 40.4287224, "lon": -2.6444533, "nombre": "Santa Ver, Cañaveruelas, Cuenca, Castilla-La Mancha, España"}, "t": 1796875825.5894647}
+{"k": "geo:ver si es como, buenos aires, argentina|", "v": {"lat": 40.4287224, "lon": -2.6444533, "nombre": "Santa Ver, Cañaveruelas, Cuenca, Castilla-La Mancha, España"}, "t": 1796875825.5895526}
+{"k": "geo:ver si es como|", "v": {"lat": 40.4287224, "lon": -2.6444533, "nombre": "Santa Ver, Cañaveruelas, Cuenca, Castilla-La Mancha, España"}, "t": 1796875826.7400775}

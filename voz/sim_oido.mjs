@@ -330,6 +330,35 @@ async function main(){
     await m.pwa._reproducirBuffer({txt:'Completame la frase y te contesto.', duration:3.0});
     await avanzar(m, 6000);
   });
+
+  // ── 8) TALADO: cuantas palabras se pierden segun CUANDO arrancas a hablar ──
+  console.log('\n== 8) TALADO: "bueno vamos a ver si es como me decis" arrancando a hablar');
+  console.log('   (ms despues de que termina el saludo | sin AEC | con pre-arme)');
+  const FRASE = 'bueno vamos a ver si es como me decis';
+  async function talado(demoraMs, conf){
+    const m = crearMundo(cfg(conf));
+    m.pwa._oidoNativoOn();
+    await m.esperar(m.pwa.saludar('Hola, ¿qué tal?'));
+    if(demoraMs) await avanzar(m, demoraMs);
+    m.hablarUsuario(FRASE, FRASE.split(/\s+/).length*330);
+    await avanzar(m, 9000);
+    const t = (m.turnos[0]||{}).texto || '';
+    const dichas = FRASE.split(/\s+/);
+    const capt = t.split(/\s+/).filter(Boolean);
+    // cuantas palabras del principio se perdieron: busco donde arranca lo capturado
+    let perdidas = dichas.length;
+    if(capt.length){
+      const i = dichas.findIndex(w => w.toLowerCase() === capt[0].toLowerCase());
+      perdidas = i >= 0 ? i : dichas.length;
+    }
+    return {t, perdidas};
+  }
+  for(const d of [0, 100, 250, 500, 1000, 2000]){
+    const a = await talado(d, {aec:false});
+    const b = await talado(d, {aec:true});
+    console.log(`   ${String(d).padStart(4)} ms | ${a.perdidas} palabra(s) | ${b.perdidas} palabra(s)`);
+    ok(b.perdidas === 0, `con pre-arme no se pierde ninguna palabra (${d} ms)`);
+  }
   console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTODO OK');
   process.exit(fallas?1:0);
 }
