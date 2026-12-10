@@ -369,3 +369,9 @@
 ## 2026-12-10 00:53
 - Vera puede dar la hora específica de Buenos Aires (ej. 13:32) además de la hora local del dispositivo.
 - Vera sugiere probar con auriculares para descartar eco, indicando que el problema suele ser el altavoz del celular.
+
+## 2026-12-10 02:39
+- Vera puede identificar que el eco que escucha el usuario proviene del altavoz del celular, no de la captura de audio.
+
+## 2026-12-10 03:39
+- Vera corrige automáticamente la ubicación de "Congreso de Tucumán" a "Congreso de la Nación" cuando se consulta una ruta general de "Congreso" (implícito en la corrección previa, pero el caso específico de Tucumán no está detallado en previas).
