@@ -22,6 +22,8 @@ tgbot/memoria/agente_conv.json
 ollama2/
 apk/*.AppImage
 apk/*.apk
+# La APK de Vera (19 KB) SI va: es la que sirve /vera.apk. Las pesadas no.
+!apk/vera.apk
 
 # CREDENCIALES (29/11): estaban VERSIONADAS y el repo de respaldo es PUBLICO.
 # Los archivos siguen en disco; git ya no los sigue.

@@ -119,7 +119,7 @@ export function crearMundo(cfg){
 
   // ───────────────────────── PWA (codigo real) ─────────────────────────
   const cuerpo = [
-    'let activo=true, mudo=false, hablando=false, pensando=false, sordoHasta=0, pensandoDesde=0, _finStream=false, _pendAudio=0, _sesionViva=false, _ultimoEscucharMs=0; const PREARME_MS=0;',
+    'let activo=true, mudo=false, hablando=false, pensando=false, sordoHasta=0, pensandoDesde=0, _finStream=false, _pendAudio=0, _sesionViva=false, _ultimoEscucharMs=0, _hablaInicio=0; const PREARME_MS=0;',
     'let _vozFuentes=[], _vozFin=0, _srvHablandoHasta=0, _genVoz=0; const _genPend=[]; const vozCtx=ctxFake;',
     'let activoRec=false, _nativoArmando=false, _ultimoCierreMs=0, _ultimoArmado=0;',
     'let decirFin=null, vozActual=null, vozAudio=null, audio=null;',
@@ -152,6 +152,7 @@ export function crearMundo(cfg){
     extraer('function _oidoNativoOn('),
     extraer('function _oidoNativoOff('),
     extraer('function _prearmePosible('),
+    extraer('function _vozSonandoEn('),
     // el TICK del pre-arme es una sentencia suelta en la pagina: se copia tal cual
     SRC.slice(SRC.indexOf('setInterval(()=>{\n  try{\n    if(!activo || mudo || activoRec || _sesionViva'),
               SRC.indexOf('}, 100);', SRC.indexOf('setInterval(()=>{\n  try{\n    if(!activo || mudo || activoRec || _sesionViva'))+8),
@@ -179,7 +180,7 @@ export function crearMundo(cfg){
        _finStream=true; _pendAudio=0;
        try{ await decir(txt); }finally{ _finStream=false; _hablandoOff(); sordoHasta=Date.now()+400; }
      }`,
-    'return {get resultado(){return window.veraOidoResultado},get error(){return window.veraOidoError},get hablando(){return hablando},get pensando(){return pensando},get activoRec(){return activoRec},get _genVoz(){return _genVoz},get _genPend(){return _genPend},get _finStream(){return _finStream},get _pendAudio(){return _pendAudio},get _vozFin2(){return _vozFin},get sordoHasta(){return sordoHasta},get _vozFin(){return _vozFin},get _vozFuentes(){return _vozFuentes},set pensando(v){pensando=v},_hablandoOn,_hablandoOff,_prearmePosible,_reproducirBuffer,setFinStream(v){_finStream=v},setPendAudio(v){_pendAudio=v},_sordo,_vozSonando,_oidoNativoOn,_oidoNativoOff,rearmarNativo,decir,callar,turno,saludar};',
+    'return {get resultado(){return window.veraOidoResultado},get error(){return window.veraOidoError},get hablando(){return hablando},get pensando(){return pensando},get activoRec(){return activoRec},get _genVoz(){return _genVoz},get _genPend(){return _genPend},get _finStream(){return _finStream},get _pendAudio(){return _pendAudio},get _vozFin2(){return _vozFin},get sordoHasta(){return sordoHasta},get _vozFin(){return _vozFin},get _vozFuentes(){return _vozFuentes},set pensando(v){pensando=v},_hablandoOn,_hablandoOff,_prearmePosible,hablo(ts){ _hablaInicio=ts; },_reproducirBuffer,setFinStream(v){_finStream=v},setPendAudio(v){_pendAudio=v},_sordo,_vozSonando,_oidoNativoOn,_oidoNativoOff,rearmarNativo,decir,callar,turno,saludar};',
   ].join('\n');
 
   const ctxFake = {
@@ -359,6 +360,17 @@ async function main(){
     console.log(`   ${String(d).padStart(4)} ms | ${a.perdidas} palabra(s) | ${b.perdidas} palabra(s)`);
     ok(a.perdidas <= 1 && b.perdidas <= 1, `se pierde a lo sumo la primera palabra (${d} ms)`);
   }
+
+  await caso('9) la APK avisa que el habla arranco DURANTE la voz de Vera', cfg({}), async m=>{
+    m.pwa._oidoNativoOn();
+    await m.esperar(m.pwa.saludar('Hola, ¿qué tal?'));
+    m.hablarUsuario('Che que clase de cosa es esto', 1800);
+    await avanzar(m, 3600);              // Vera contestando
+    // el reconocedor (mal abierto) avisa que empezo a hablar AHORA, con Vera sonando
+    try{ m.pwa._oidoNativoOn(); }catch(e){}
+    m.pwa.hablo(m.NOW() + 1796869000000);
+    await avanzar(m, 6000);
+  });
   console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTODO OK');
   process.exit(fallas?1:0);
 }
