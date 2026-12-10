@@ -1044,7 +1044,16 @@ function _decirPiperEntera(txt, t, res){
         const url=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
         const a=new Audio(url);
         vozAudio=a;                          // <-- para cortarlo tambien
-        a.onplay=()=>{ _hablandoOn(); };
+        a.onplay=()=>{
+          _hablandoOn();
+          // RELOJ DE AUDIO tambien en este camino: sin esto la guarda dura de
+          // `_oidoNativoOn` no tenia contra que comparar.
+          try{
+            const c=vozCtx;
+            const dur=(isFinite(a.duration) && a.duration>0) ? a.duration : Math.min(60, txt.length*0.09);
+            if(c) _vozFin=Math.max(_vozFin, c.currentTime+dur);
+          }catch(e){}
+        };
         a.onended=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
         a.onerror=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
         const p=a.play();
@@ -1417,7 +1426,7 @@ let _sesionViva = false;  // hay una escucha abierta esperando resultado/error
 let _ultimoEscucharMs = 0;   // ultima vez que se llamo a VeraOido.escuchar()
 let _finStream = false;   // ya llego el `fin` del stream de esta respuesta
 let _pendAudio = 0;       // frases de esta respuesta que todavia no sonaron
-const PREARME_MS = 300;   // cuanto antes del fin se abre el micro (AEC mediante)
+const PREARME_MS = 0;     // 0 = pre-arme APAGADO (ver nota en _prearmePosible)
 let _genVoz = 0;    // sube cada vez que Vera EMPIEZA a hablar
 // COLA DE SESIONES (10/12). El APK entrega UN resultado por cada `escuchar()`,
 // pero no dice de que sesion es. Con un solo `_genRec` global, el resultado

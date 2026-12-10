@@ -119,7 +119,7 @@ export function crearMundo(cfg){
 
   // ───────────────────────── PWA (codigo real) ─────────────────────────
   const cuerpo = [
-    'let activo=true, mudo=false, hablando=false, pensando=false, sordoHasta=0, pensandoDesde=0, _finStream=false, _pendAudio=0, _sesionViva=false, _ultimoEscucharMs=0; const PREARME_MS=300;',
+    'let activo=true, mudo=false, hablando=false, pensando=false, sordoHasta=0, pensandoDesde=0, _finStream=false, _pendAudio=0, _sesionViva=false, _ultimoEscucharMs=0; const PREARME_MS=0;',
     'let _vozFuentes=[], _vozFin=0, _srvHablandoHasta=0, _genVoz=0; const _genPend=[]; const vozCtx=ctxFake;',
     'let activoRec=false, _nativoArmando=false, _ultimoCierreMs=0, _ultimoArmado=0;',
     'let decirFin=null, vozActual=null, vozAudio=null, audio=null;',
@@ -271,7 +271,7 @@ async function main(){
                       ['AEC miente (no cancela)', {aecDice:true, aecReal:false}]]){
     const r = await palabrasPerdidas(cfg(c));
     console.log(`  ${n} -> "${r.t}"  (palabras perdidas: ${r.perdidas})`);
-    ok(r.perdidas === 0 || c.aec !== true, n.trim()+': sin AEC se pierde a lo sumo 1 palabra');
+    ok(r.perdidas <= 1, n.trim()+': se pierde a lo sumo la primera palabra');
   }
 
   await caso('2) micro abierto durante la respuesta (bucle error_5)', cfg({}), async m=>{
@@ -333,7 +333,7 @@ async function main(){
 
   // ── 8) TALADO: cuantas palabras se pierden segun CUANDO arrancas a hablar ──
   console.log('\n== 8) TALADO: "bueno vamos a ver si es como me decis" arrancando a hablar');
-  console.log('   (ms despues de que termina el saludo | sin AEC | con pre-arme)');
+  console.log('   (ms despues de que termina el saludo | palabras perdidas | eco)');
   const FRASE = 'bueno vamos a ver si es como me decis';
   async function talado(demoraMs, conf){
     const m = crearMundo(cfg(conf));
@@ -357,7 +357,7 @@ async function main(){
     const a = await talado(d, {aec:false});
     const b = await talado(d, {aec:true});
     console.log(`   ${String(d).padStart(4)} ms | ${a.perdidas} palabra(s) | ${b.perdidas} palabra(s)`);
-    ok(b.perdidas === 0, `con pre-arme no se pierde ninguna palabra (${d} ms)`);
+    ok(a.perdidas <= 1 && b.perdidas <= 1, `se pierde a lo sumo la primera palabra (${d} ms)`);
   }
   console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTODO OK');
   process.exit(fallas?1:0);
