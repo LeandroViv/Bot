@@ -2330,3 +2330,17 @@
 - (Universidad/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) El sector fintech local es dinámico, impulsado por la alta penetración de smartphones y restricciones cambiarias
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Mantente informado sobre cómo la IA y blockchain impactan tu sector o finanzas personales.
 - (Consejo/Tecnologia y Software: Tecnologías emergentes aplicadas a la vida cotidiana argentina (ej. fintech loca) Aprovecha la alta penetración de smartphones para adoptar soluciones financieras digitales argentinas.
+
+## 2026-12-10 01:53
+- (Goldfish) [Ingeniero de Audio/Acústica] Hay un riesgo de latencia y complejidad computacional al procesar PCM crudo en tiempo real.
+- (Goldfish) [Desarrollador Android Senior] HAY, `AudioRecord` añade complejidad de procesamiento de señales que `SpeechRecognizer` abstrae, no es más práctico sin un pipeline de audio completo.
+- (Goldfish) [Especialista en Sistemas de Voz (Vera)] Hay un problema porque el material web no aborda la detección de eco por fuente en Android.
+- (Goldfish) [Esceptico de Implementación] HAY, implementar Coherencia Cruzada en PCM crudo es excesivo si se pueden usar métricas de actividad de voz (_hablandoOn) para aislar la fuente antes de procesar la señal.
+- (Goldfish) [Verificador de Datos/API] HAY, SpeechRecognizer no aísla la fuente, requiere `AudioRecord` y procesamiento de señales para la defensa por fuente.
+- (Goldfish) [UX/Diseñador de Interacción] El cambio a `AudioRecord` y Coherencia Cruzada es complejo de implementar y puede aumentar la latencia.
+- (Goldfish) [debate] [Ingeniero de Audio/Acústica] Hay un riesgo de latencia y complejidad computacional al procesar PCM crudo en tiempo real.
+- (Goldfish) [debate] [Especialista en Sistemas de Voz (Vera)] Hay un problema porque el material web no aborda la detección de eco por fuente en Android.
+- (Goldfish) [debate] [Esceptico de Implementación] HAY, implementar Coherencia Cruzada en PCM crudo es excesivo si se pueden usar métricas de actividad de voz (_hablandoOn) para aislar la fuente antes de procesar la señal
+- (Goldfish) [debate] [Verificador de Datos/API] HAY, SpeechRecognizer no aísla la fuente, requiere `AudioRecord` y procesamiento de señales para la defensa por fuente.
+- (Goldfish) [debate] La complejidad computacional debe sopesarse contra la precisión requerida para la defensa por fuente; si la precisión es crítica, el costo es aceptable.
+- (Goldfish) [consenso del panel] El panel coincide en que `SpeechRecognizer` no aísla la fuente y que se requiere procesamiento de señales (como `AudioRecord` y Coherencia Cruzada) para una solución de raíz. **Hay que corregir** priorizando el uso de los estados de Vera ($\_hablandoOn$, etc.) como filtro de contexto *antes* de apli

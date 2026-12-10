@@ -256,7 +256,17 @@ let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
 // LEIA EN NINGUNO. Es justo el hueco del eco: Vera TERMINA de hablar, pero su
 // audio sigue viajando (300-800 ms por la red y el buffer) y el micro lo capta.
 // Mientras siga la ventana, lo que entra por el micro es la voz de Vera.
-function _sordo(){ return Date.now() < sordoHasta; }
+function _sordo(){
+  // ANCORADA AL FIN REAL (10/12, paneles de goldfish). `sordoHasta` es una
+  // ESTIMACION (fin agendado + margen). Si el audio real sigue sonando cuando
+  // vence la estimacion (buffer, red, cola), igual es la voz de Vera.
+  try{
+    // Fuente que YA paso su fin y sigue en la lista = `onended` que no llego.
+    // No puede seguir bloqueando el micro para siempre.
+    if(vozCtx && _vozFuentes.length && _vozFin < vozCtx.currentTime) _vozFuentes.length=0;
+  }catch(e){}
+  return Date.now() < sordoHasta || _vozFuentes.length > 0;
+}
 let _ecoIgnorados=0;   // diagnostico: cuantos resultados ignoramos por eco
 let _ultimoTurnoTexto="", _ultimoTurnoTs=0;   // guarda anti-replica de turnos
 let _streamCtl=null;   // AbortController del stream EN CURSO (para el barge-in)
@@ -967,7 +977,12 @@ function _reproducirBuffer(buf){
       _dichoMarca=Math.max(_dichoMarca, Date.now()+_restoMs+400);
     }catch(e){}
     _vozFuentes.push(src);
-    src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); };
+    src.onended=()=>{
+      const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1);
+      // FIN REAL del audio: la ventana de sordera arranca aca, no en el
+      // fin estimado (el panel: "no solo el fin del buffer").
+      if(!_vozFuentes.length) sordoHasta=Math.max(sordoHasta, Date.now()+350);
+    };
     vozActual=src;
     _hablandoOn();   // marca "hablando". El SR queda ABIERTO (para el barge-in).
   }catch(e){ log("reproducirBuffer fallo: "+e.message); }
@@ -995,7 +1010,11 @@ function _decirPiperEntera(txt, t, res){
           try{
             const src=ctx.createBufferSource();
             src.buffer=ab; src.connect(ctx.destination);
-            src.onended=terminar;
+            // FIN REAL: mientras la fuente viva, Vera esta sonando (aunque la
+            // estimacion de `terminar` ya haya vencido).
+            src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); terminar(); };
+            _vozFuentes.push(src);
+            _vozFin=Math.max(_vozFin, ctx.currentTime+ab.duration);
             vozActual=src;                    // <-- para poder CORTARLO al interrumpir
             _hablandoOn();
             // ECO DEL PRINCIPIO (era el bug del saludo en Android): extiendo la
@@ -1135,8 +1154,14 @@ window.veraOidoResultado = function(texto){
   // sonando, **o si todavia dura la ventana de sordera** (su audio en camino).
   // Antes faltaba `_sordo()` y su ultima frase entraba como si fuera del
   // usuario (Leandro: *"no hay eco de mi lado..."* -> lo anoto como suyo).
-  if(hablando || pensando || _vozSonando() || _sordo()){
-    log("nativo: eco (fuente=Vera: hablando/pensando/sonando/sordo), lo ignoro");
+  // GENERACION (10/12, paneles de goldfish): si Vera EMPEZO a hablar despues de
+  // que arranco esta escucha, el audio se capturo antes o durante su voz -> eco.
+  // `stopListening()` NO descarta lo que Android ya tiene en el buffer: el
+  // resultado llega DESPUES, cuando `hablando` ya volvio a false.
+  const _genEste=_genRec; _genRec=-1;
+  const _generacionCambio=(_genEste>=0 && _genEste!==_genVoz);
+  if(hablando || pensando || _vozSonando() || _sordo() || _generacionCambio){
+    log("nativo: eco (fuente=Vera: hablando/pensando/sonando/sordo/gen), lo ignoro");
     rearmarNativo(400); return;
   }
   // NO SE RECORTA NADA DEL TEXTO (08/12). Leandro: *"me tala frases"*.
@@ -1184,7 +1209,7 @@ function _arrancarVigiaSonido(){
 }
 let _sonidoHuboVoz=false, _silencioSonidoMs=0;
 window.veraOidoError = function(codigo){
-  activoRec=false; _nativoArmando=false;
+  activoRec=false; _nativoArmando=false; _genRec=-1;
   log("oido nativo error: "+codigo);
   // LA APK YA RECREA EL RECONOCEDOR cuando el servicio se cae (error_11
   // = SERVER_DISCONNECTED). Aca solo hay que ESPERAR MAS: el servicio tarda un
@@ -1206,14 +1231,19 @@ window.veraOidoError = function(codigo){
   // hablo. Se reintenta enseguida.
   rearmarNativo(500);
 };
-function rearmarNativo(ms){
+function rearmarNativo(ms, intento){
   // NO se abre el micro mientras Vera habla: ahi es JUSTO cuando el microfono
   // la capta y el ASR mezcla su voz con la del usuario (el "por aca" pegado).
-  // Si esta hablando, se espera a que termine (_hablandoOff rearma).
+  // Si esta hablando, se REINTENTA (controlado): antes se abandonaba y el oido
+  // quedaba cerrado para siempre si el rearme caia mientras sonaba la cola.
+  intento = intento || 0;
   setTimeout(()=>{
     try{
       if(!activo || mudo) return;
-      if(hablando || pensando || _vozSonando()){ log("nativo: Vera hablando, no rearmo"); return; }
+      if(hablando || pensando || _vozSonando()){
+        if(intento>=25){ log("nativo: no rearmo (Vera sigue sonando)"); return; }
+        rearmarNativo(300, intento+1); return;
+      }
       _oidoNativoOn();
     }catch(e){}
   }, ms||400);
@@ -1232,6 +1262,7 @@ function _oidoNativoOn(){
   try{
     VeraOido.escuchar();
     activoRec=true;
+    _genRec=_genVoz;   // el audio de esta escucha es de esta generacion
     pill($('pOido'), $('pOidoT'), "oído nativo", "ok");
     // Cierre por SONIDO: mira el nivel real que manda Android.
     _sonidoHuboVoz=false; _silencioSonidoMs=0;
@@ -1289,9 +1320,20 @@ async function arrancarMicro(){
 // (era el bug: el saludo iba por otro lado y no cerraba el SR).
 // UNICO lugar que marca "Vera hablando". NO cierra el SR: el oido tiene que
 // quedar ABIERTO para poder detectar tu INTERRUPCION (barge-in por texto).
+// CONTADOR DE GENERACION (10/12, lo pidieron los paneles de goldfish).
+// Cada vez que Vera EMPIEZA a hablar sube `_genVoz`. El reconocedor recuerda con
+// que generacion arranco; si al volver el resultado la generacion cambio, ese
+// audio se capturo antes o durante la voz de Vera -> ES ECO, se descarta.
+// Por que hace falta: `stopListening()` NO descarta lo que Android ya tiene en
+// el buffer. El resultado llega DESPUES de apagar el micro, cuando `hablando`
+// ya esta en false, y entraba como turno del usuario.
+let _genVoz = 0;    // sube cada vez que Vera EMPIEZA a hablar
+let _genRec = -1;   // generacion con la que arranco el reconocedor nativo
 function _hablandoOn(){
   if(hablando) return;
   hablando=true; pintar("hablando","hablando…");
+  _genVoz++;      // invalida todo lo que el reconocedor tenga en vuelo
+  try{ log("fuente: Vera empieza a hablar (gen=" + _genVoz + ")"); }catch(e){}
   // OIDO NATIVO: se APAGA mientras Vera habla. El SpeechRecognizer de Android
   // no tiene cancelacion de eco: si queda abierto, transcribe la voz de Vera
   // por el parlante. El barge-in por texto sigue andando con el navegador.
@@ -2194,6 +2236,12 @@ async function turno(texto){
       // OIDO NAVEGADOR: rearmo, pero ESPERANDO a que Vera termine de sonar (si
       // arranco mientras suena, captura SU voz -> ECO). Reintento hasta que el
       // audio termina y recien ahi escucho. Asi no pierdo tus palabras.
+      // OIDO NATIVO (APK): `_hablandoOn()` lo apago para no oirse a si misma y
+      // NADIE lo volvia a abrir -> quedaba sordo tras el primer turno. Se rearma
+      // con reintento hasta que Vera termine de sonar.
+      else if(oidoNativoElegido() && !mudo && !_interrumpido){
+        rearmarNativo(600);
+      }
       else if(SR && !mudo && !_interrumpido){
         // Vera CALLO: paro el medidor de barge-in y reabro el reconocimiento.
         const _rearmar=()=>{
@@ -2256,7 +2304,9 @@ setInterval(()=>{
   if(Date.now()-_ultimaSenal > 2500){
     log("watchdog oido: rearmo (no habia reconocimiento vivo)");
     _ultimaSenal=Date.now();
-    _oidoOn();
+    // En la APK el motor es el NATIVO: `_oidoOn()` es Web Speech y ahi no
+    // existe (quedaba sin rearmar nunca).
+    if(oidoNativoElegido()){ _oidoNativoOn(); } else { _oidoOn(); }
   }
 }, 1500);
 

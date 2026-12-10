@@ -8,3 +8,7 @@
   - (v1) - Se debe solicitar el punto de origen si se va a proporcionar una estimación de precio, una ruta general o si la respuesta requiere información geográfica.
   - REFUTADA por: Falta avisar que los billetes UK se v -> critica del panel al agente
 
+## [agente] (v2) NO HAY
+  - (v1) {"accion":"aceptar"}
+  - REFUTADA por: {"accion":"aceptar"} -> autocritica de convocar
+

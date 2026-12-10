@@ -8,6 +8,12 @@
 **Detalle del dia**: `.openhands/memory/2026-12-08.md` (813 lineas, todo el 08
 y 09 de diciembre).
 
+**10/12 — ECO POR FUENTE, ronda 3 (generacion + fin real)**: detalle en
+`.openhands/memory/2026-12-10.md`. En `voz/index.html`: `_genVoz`/`_genRec`
+(descarta el resultado de una escucha anterior a que Vera hable), `_sordo()`
+ancorada a `_vozFuentes` (fin REAL del audio, no la estimacion), rearme del oido
+nativo con reintento controlado y watchdog que respeta el motor NATIVO.
+
 ### REGLA DE ORO: LA APK NO SE RECOMPILA PARA CAMBIOS DE PWA/SERVIDOR
 La APK es solo el WebView y recarga siempre (`LOAD_NO_CACHE` + cache-buster).
 Cambios en `voz/index.html`, `agenda/mapa.html`, `tgbot/*.py` o `voz/servidor.py`

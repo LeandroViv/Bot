@@ -1,0 +1,330 @@
+[
+ {
+  "nombre": "Grichue Gesin",
+  "edad": 55,
+  "genero": "mujer",
+  "pais": "Argentina",
+  "ciudad": "Barrio Plavid",
+  "profesion": "vecino/a de Barrio Cludma",
+  "mbti": "TIAS",
+  "bio": "vecino/a de Barrio Cludma. cuestiona lo que pasa en Barrio Cludma.",
+  "persona": "vecino/a de Barrio Cludma. cuestiona lo que pasa en Barrio Cludma. Habla habla de lo cotidiano.",
+  "sesgo": "cuestiona lo que pasa en Barrio Cludma",
+  "intereses": [
+   "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+  ],
+  "actividad": 0.57,
+  "influencia": 0.08,
+  "postura": "",
+  "sentimiento_base": -0.73,
+  "comunidad": "Paraje Fliolchuen",
+  "plataforma_preferida": "twitter",
+  "es_referente": false,
+  "perfiles": {
+   "twitter": {
+    "usuario": "@grichuegesin",
+    "bio": "vecino/a de Barrio Cludma. cuestiona lo que pasa en Barrio Cludma.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/grichuegesin",
+    "bio": "vecino/a de Barrio Cludma. cuestiona lo que pasa en Barrio Cludma.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+ },
+ {
+  "nombre": "Fuadpruas Giero",
+  "edad": 52,
+  "genero": "mujer",
+  "pais": "Argentina",
+  "ciudad": "Villa Pebrias",
+  "profesion": "vecino/a de Paraje Tuecia",
+  "mbti": "TUSC",
+  "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+  "persona": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia. Habla habla de lo cotidiano.",
+  "sesgo": "defiende lo que pasa en Paraje Tuecia",
+  "intereses": [
+   "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+  ],
+  "actividad": 0.57,
+  "influencia": 0.09,
+  "postura": "",
+  "sentimiento_base": 0.59,
+  "comunidad": "Villa Gavil",
+  "plataforma_preferida": "twitter",
+  "es_referente": false,
+  "perfiles": {
+   "twitter": {
+    "usuario": "@fuadpruasgiero",
+    "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/fuadpruasgiero",
+    "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+ },
+ {
+  "nombre": "Fluassutu Falas",
+  "edad": 58,
+  "genero": "otro",
+  "pais": "Argentina",
+  "ciudad": "Paraje Niadcan",
+  "profesion": "vecino/a de Paraje Suprad",
+  "mbti": "CIGR",
+  "bio": "vecino/a de Paraje Suprad. mira el tema desde lo que pasa en Paraje Suprad.",
+  "persona": "vecino/a de Paraje Suprad. mira el tema desde lo que pasa en Paraje Suprad. Habla habla de lo cotidiano.",
+  "sesgo": "mira el tema desde lo que pasa en Paraje Suprad",
+  "intereses": [
+   "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+  ],
+  "actividad": 0.33,
+  "influencia": 0.06,
+  "postura": "",
+  "sentimiento_base": -0.66,
+  "comunidad": "Paraje Guarllal",
+  "plataforma_preferida": "twitter",
+  "es_referente": false,
+  "perfiles": {
+   "twitter": {
+    "usuario": "@fluassutufalas",
+    "bio": "vecino/a de Paraje Suprad. mira el tema desde lo que pasa en Paraje Suprad.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/fluassutufalas",
+    "bio": "vecino/a de Paraje Suprad. mira el tema desde lo que pasa en Paraje Suprad.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+ },
+ {
+  "nombre": "Carplonior Lluerari",
+  "edad": 24,
+  "genero": "otro",
+  "pais": "Argentina",
+  "ciudad": "Zona Fruadjapro",
+  "profesion": "vecino/a de Paraje Tuecia",
+  "mbti": "NALC",
+  "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+  "persona": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia. Habla habla de lo cotidiano.",
+  "sesgo": "defiende lo que pasa en Paraje Tuecia",
+  "intereses": [
+   "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+  ],
+  "actividad": 0.74,
+  "influencia": 0.07,
+  "postura": "",
+  "sentimiento_base": 0.81,
+  "comunidad": "Paraje Clacliache",
+  "plataforma_preferida": "reddit",
+  "es_referente": false,
+  "perfiles": {
+   "twitter": {
+    "usuario": "@carploniorllue",
+    "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/carploniorllue",
+    "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+ },
+ {
+  "nombre": "Drusllol Pladero",
+  "edad": 24,
+  "genero": "mujer",
+  "pais": "Argentina",
+  "ciudad": "Paraje Boplio",
+  "profesion": "vecino/a de Villa Cludar",
+  "mbti": "BUSA",
+  "bio": "vecino/a de Villa Cludar. cuestiona lo que pasa en Villa Cludar.",
+  "persona": "vecino/a de Villa Cludar. cuestiona lo que pasa en Villa Cludar. Habla habla de lo cotidiano.",
+  "sesgo": "cuestiona lo que pasa en Villa Cludar",
+  "intereses": [
+   "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+  ],
+  "actividad": 0.78,
+  "influencia": 0.1,
+  "postura": "",
+  "sentimiento_base": 0.31,
+  "comunidad": "Villa Buensue",
+  "plataforma_preferida": "twitter",
+  "es_referente": false,
+  "perfiles": {
+   "twitter": {
+    "usuario": "@drusllolplader",
+    "bio": "vecino/a de Villa Cludar. cuestiona lo que pasa en Villa Cludar.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/drusllolplader",
+    "bio": "vecino/a de Villa Cludar. cuestiona lo que pasa en Villa Cludar.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+ },
+ {
+  "nombre": "Buamas Druanan",
+  "edad": 27,
+  "genero": "mujer",
+  "pais": "Argentina",
+  "ciudad": "Barrio Priofiera",
+  "profesion": "vecino/a de Paraje Tuecia",
+  "mbti": "SIER",
+  "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+  "persona": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia. Habla habla de lo cotidiano.",
+  "sesgo": "defiende lo que pasa en Paraje Tuecia",
+  "intereses": [
+   "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+  ],
+  "actividad": 0.75,
+  "influencia": 0.05,
+  "postura": "",
+  "sentimiento_base": 0.77,
+  "comunidad": "Zona Jiofril",
+  "plataforma_preferida": "reddit",
+  "es_referente": false,
+  "perfiles": {
+   "twitter": {
+    "usuario": "@buamasdruanan",
+    "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/buamasdruanan",
+    "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+ },
+ {
+  "nombre": "Tetro Biedos",
+  "edad": 39,
+  "genero": "mujer",
+  "pais": "Argentina",
+  "ciudad": "Villa Lliasid",
+  "profesion": "vecino/a de Paraje Tuecia",
+  "mbti": "PURG",
+  "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+  "persona": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia. Habla habla de lo cotidiano.",
+  "sesgo": "defiende lo que pasa en Paraje Tuecia",
+  "intereses": [
+   "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+  ],
+  "actividad": 0.4,
+  "influencia": 0.06,
+  "postura": "",
+  "sentimiento_base": 0.47,
+  "comunidad": "Paraje Clofe",
+  "plataforma_preferida": "reddit",
+  "es_referente": false,
+  "perfiles": {
+   "twitter": {
+    "usuario": "@tetrobiedos",
+    "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/tetrobiedos",
+    "bio": "vecino/a de Paraje Tuecia. defiende lo que pasa en Paraje Tuecia.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+ },
+ {
+  "nombre": "Piacue Lleretti",
+  "edad": 58,
+  "genero": "otro",
+  "pais": "Argentina",
+  "ciudad": "Zona Tuedren",
+  "profesion": "vecino/a de Barrio Chietatol",
+  "mbti": "NUAD",
+  "bio": "vecino/a de Barrio Chietatol. mira el tema desde lo que pasa en Barrio Chietatol.",
+  "persona": "vecino/a de Barrio Chietatol. mira el tema desde lo que pasa en Barrio Chietatol. Habla habla de lo cotidiano.",
+  "sesgo": "mira el tema desde lo que pasa en Barrio Chietatol",
+  "intereses": [
+   "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+  ],
+  "actividad": 0.22,
+  "influencia": 0.06,
+  "postura": "",
+  "sentimiento_base": -0.17,
+  "comunidad": "Paraje Fliasbion",
+  "plataforma_preferida": "reddit",
+  "es_referente": false,
+  "perfiles": {
+   "twitter": {
+    "usuario": "@piacuelleretti",
+    "bio": "vecino/a de Barrio Chietatol. mira el tema desde lo que pasa en Barrio Chietatol.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/piacuelleretti",
+    "bio": "vecino/a de Barrio Chietatol. mira el tema desde lo que pasa en Barrio Chietatol.",
+    "intereses": [
+     "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario"
+ }
+]

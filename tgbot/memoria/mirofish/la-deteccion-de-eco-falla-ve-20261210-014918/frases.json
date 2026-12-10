@@ -1,0 +1,13 @@
+{
+ "pro": [
+  "A favor: Contexto tecnico real del sistema:\n- La PWA detecta eco por FUENTE: _hablandoOn() (Vera va a hablar), _vozSonando() (suena ahora), _sordo() (su audio sigue en camino).",
+  "Coincido: - Problema reportado: Vera dijo 'Te abri el mapa de Congreso de Tucuman a Puente Saavedra' y el sistema lo tomo como frase del USUARIO ('el mapa del congreso')."
+ ],
+ "contra": [
+  "No me cierra: - El oido es el SpeechRecognizer nativo de Android (puente VeraOido), NO el del navegador.",
+  "En contra: - Se sacaron todos los filtros por TEXTO; el eco debe evitarse por FUENTE."
+ ],
+ "neutro": [
+  "Duda: - El servidor tiene /audio -> {hablando, falta} y _marcar_hablando() en sintetizar_edge."
+ ]
+}

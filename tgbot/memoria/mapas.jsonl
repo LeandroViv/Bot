@@ -108,3 +108,6 @@
 {"k": "partiria:de obelisco a retiro", "v": {"o": "obelisco", "d": "retiro"}, "t": 1796836629.2279582}
 {"k": "ruta:driving:-34.6037,-58.3816->-34.5911,-58.3747", "v": {"km": 3.1, "min": 5, "resumen": "3.1 km, ~5 min"}, "t": 1796836629.6402419}
 {"k": "gtfsdir:ba:-34.604,-58.382->-34.591,-58.375", "v": [{"linea": "5", "tipo": "bus", "nombre": "Linea 5", "ramal": ""}, {"linea": "6", "tipo": "bus", "nombre": "Linea 6", "ramal": ""}, {"linea": "7", "tipo": "bus", "nombre": "Linea 7", "ramal": ""}, {"linea": "9", "tipo": "bus", "nombre": "Linea 9", "ramal": ""}, {"linea": "C", "tipo": "subway", "nombre": "Linea C", "ramal": ""}], "t": 1796836631.9266825}
+{"k": "partiria:mostrame cómo ir de congreso de tucumán a puente saavedra", "v": {"o": "congreso de tucumán", "d": "puente saavedra"}, "t": 1796867193.6736615}
+{"k": "partiria:el mapa del congreso de la nacion", "v": {"o": "congreso de la nacion", "d": ""}, "t": 1796867223.8741727}
+{"k": "rev:-34.60935,-58.39288", "v": "Congreso de la Nación Argentina, 51, Avenida Entre Ríos, Balvanera, Buenos Aires, Comuna 3, Ciudad Autónoma de Buenos Aires, C1033AAH, Argentina", "t": 1796867253.598441}

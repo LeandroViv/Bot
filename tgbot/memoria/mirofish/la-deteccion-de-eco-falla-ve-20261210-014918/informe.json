@@ -1,0 +1,103 @@
+{
+ "markdown": "## Resumen ejecutivo\nSe ha detectado un fallo crítico en el sistema de detección de eco, donde el agente \"Vera\" está interpretando su propia voz como si proviniera de un usuario. El análisis de las interacciones muestra un sentimiento promedio positivo (0.2) y una distribución de actividad concentrada en Twitter (9) y Reddit (12).\n\n## Hallazgos\n*   **Fallo principal:** Detección de eco incorrecta (Vera se identifica como usuario).\n*   **Actividad:** 21 acciones y 21 publicaciones registradas.\n*   **Distribución de temas:** Los temas más recurrentes giran en torno a la \"Defensa de Paraje Tuecia\" y la \"Vida cotidiana\" en Paraje Tuecia (3 menciones cada uno).\n*   **Plataforma dominante:** Reddit (12 publicaciones) supera a Twitter (9 publicaciones).\n*   **Sentimiento:** Predominantemente neutro (10) y positivo (9), con solo 2 menciones negativas.\n\n## Evolucion\nLa actividad se distribuyó en dos rondas: Ronda 1 (13 interacciones) y Ronda 2 (8 interacciones). La concentración de temas indica un foco en la vida y defensa de Paraje Tuecia.\n\n## Actores clave\nLos agentes más activos son:\n1.  Grichue Gesin (4 interacciones)\n2.  Fluassutu Falas (3 interacciones)\n3.  Fuadpruas Giero (3 interacciones)\n4.  Carplonior Lluerari (2 interacciones)\n*(Nota: El agente \"Vera\" no figura en las estadísticas de agentes distintos ni en el desglose por agente, pero es el foco del fallo reportado).*\n\n## Riesgos\nEl fallo en la detección de eco compromete la integridad de la comunicación, pudiendo generar confusiones, sesgos en el análisis de sentimiento y una interpretación errónea de las interacciones de los usuarios reales.\n\n## Prediccion\nSi no se corrige el fallo de detección de eco, la fiabilidad de los datos analizados disminuirá significativamente, afectando la toma de decisiones basada en la interacción real del usuario.\nCONFIANZA: alta\n\n## Recomendaciones\n1.  Priorizar la corrección del fallo de detección de eco en el agente Vera.\n2.  Implementar un protocolo de verificación cruzada de la fuente de voz/audio para aislar la voz del sistema de la voz del usuario, alineado con la Ley de Verificación y Uso de Fuentes Expertas en Documentos Oficiales.\n3.  Monitorear la evolución de los temas relacionados con \"Paraje Tuecia\" para asegurar que el análisis refleje la realidad comunitaria sin sesgos algorítmicos.",
+ "estadisticas": {
+  "acciones": 21,
+  "publicaciones": 21,
+  "agentes_distintos": 8,
+  "sentimiento_promedio": 0.2,
+  "positivas": 9,
+  "negativas": 2,
+  "neutras": 10,
+  "por_ronda": {
+   "1": 13,
+   "2": 8
+  },
+  "por_plataforma": {
+   "twitter": 9,
+   "reddit": 12
+  },
+  "por_agente": {
+   "Buamas Druanan": 4,
+   "Grichue Gesin": 3,
+   "Fluassutu Falas": 3,
+   "Fuadpruas Giero": 3,
+   "Carplonior Lluerari": 2,
+   "Drusllol Pladero": 2,
+   "Tetro Biedos": 2,
+   "Piacue Lleretti": 2
+  },
+  "temas": {
+   "Defensa de Paraje Tuecia": 3,
+   "Vida cotidiana y defensa de Paraje Tuecia": 3,
+   "Vida cotidiana en Paraje Tuecia": 3,
+   "Situación cotidiana y percepción del barrio Cludma": 2,
+   "Fallo de detección de eco en la comunicación local de Paraje Suprad": 2,
+   "Problemas cotidianos en Barrio Cludma": 1,
+   "cotidiano de Paraje Suprad": 1,
+   "Vida en Paraje Tuecia": 1,
+   "Vida en Villa Cludar": 1,
+   "cotidiano de Barrio Chietatol": 1,
+   "Fallo de detección de eco en la PWA": 1,
+   "Comunicación cotidiana en Barrio Chietatol": 1
+  },
+  "top": [
+   {
+    "id": "p0001",
+    "agente": "Grichue Gesin",
+    "plataforma": "twitter",
+    "texto": "Cludma se está volviendo insostenible. ¿Alguien más nota el cambio en la rutina diaria? 🙄 #BarrioCrudma #VidaCotidiana",
+    "puntaje": 0
+   },
+   {
+    "id": "p0002",
+    "agente": "Fluassutu Falas",
+    "plataforma": "twitter",
+    "texto": "Otro día en Paraje Suprad. Lo cotidiano es lo que más te define, ¿no? ☕️ #VidaSuprad #LoDiario",
+    "puntaje": 0
+   },
+   {
+    "id": "p0003",
+    "agente": "Carplonior Lluerari",
+    "plataforma": "twitter",
+    "texto": "Otro día en Tuecia, lo cotidiano que nos define. 🏘️ #ParajeTuecia #VidaReal",
+    "puntaje": 0
+   },
+   {
+    "id": "p0004",
+    "agente": "Drusllol Pladero",
+    "plataforma": "twitter",
+    "texto": "Villa Cludar sigue igual. Lo cotidiano es lo más raro. 🤷‍♂️ #VillaCludar #Cuestionando",
+    "puntaje": 0
+   },
+   {
+    "id": "p0005",
+    "agente": "Buamas Druanan",
+    "plataforma": "twitter",
+    "texto": "Paraje Tuecia no es un postal. Es vida real, con sus ritmos y sus batallas diarias. ✊ #Tuecia #VidaLocal",
+    "puntaje": 0
+   },
+   {
+    "id": "p0006",
+    "agente": "Tetro Biedos",
+    "plataforma": "twitter",
+    "texto": "Paraje Tuecia no es un problema, es vida. 🏘️ #TueciaFuerte",
+    "puntaje": 0
+   },
+   {
+    "id": "p0007",
+    "agente": "Piacue Lleretti",
+    "plataforma": "twitter",
+    "texto": "Otro día en Chietatol, lo mismo de siempre. El ritmo cotidiano que no cambia, ni se nota. 🫠 #BarrioChietatol #VidaDiaria",
+    "puntaje": 0
+   },
+   {
+    "id": "p0008",
+    "agente": "Grichue Gesin",
+    "plataforma": "reddit",
+    "texto": "No sé qué me pasa por aquí en Cludma, pero últimamente siento que algo no anda bien. Es lo de siempre, lo cotidiano que te hace pensar: ¿por qué las cosas son como son? No es nada grave, pero da esa sensación de estancamiento o de que algo se está pasando por alto en el barrio. ¿A alguien más le da ",
+    "puntaje": 0
+   }
+  ]
+ },
+ "criticas_egm": []
+}
