@@ -1663,6 +1663,7 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                       230 if _t.endswith(".") else
                       95 if _t.endswith((",", ";", ":")) else 130)
             a = _recortar_silencio_final(a, 22050, dejar_ms=_dejar)
+            a = _recortar_silencio_inicial(a, 22050, dejar_ms=30)
         except Exception as exc:  # noqa: BLE001
             print(f"  [recorte] fallo: {exc!r}")
         # AVISO AL CELU: mientras este wav suene, Vera tiene el audio focus.
@@ -1691,6 +1692,36 @@ def sintetizar_edge(texto, voz=None, aj_override=None):
                 os.remove(_mp3)
             except OSError:
                 pass
+
+
+def _recortar_silencio_inicial(a, sr, dejar_ms=30, umbral_rel=0.03, piso=0.01):
+    """Saca el silencio del PRINCIPIO de la frase (edge-tts deja ~150-200 ms).
+
+    POR QUE (10/12, pedido de Leandro: "tenes que sacar el silencio inicial"):
+    - Vera tarda en arrancar a hablar lo que dura ese silencio.
+    - El "esta hablando" del cliente arranca antes de que suene la primera
+      silaba, asi que el micro queda cerrado de mas (y se come la primera
+      palabra del pedido cuando contesta).
+    Se dejan `dejar_ms` para no comerse el ataque de la primera consonante.
+    """
+    import numpy as _np3
+    n = len(a)
+    if n < sr // 10:
+        return a
+    paso = max(1, sr // 200)                  # miro cada 5 ms (vectorizado)
+    v = _np3.abs(_np3.asarray(a[::paso]).astype(_np3.float32))
+    tope = float(v.max()) if v.size else 0.0
+    if tope <= 0:
+        return a
+    escala = 32768.0 if tope > 1.5 else 1.0   # float (-1..1) o int16
+    umbral = max(piso * escala, tope * umbral_rel)
+    idx = _np3.flatnonzero(v > umbral)
+    if not idx.size:
+        return a
+    ini = max(0, int(idx[0]) * paso - int(sr * dejar_ms / 1000.0))
+    if n - ini < sr * 0.05:                   # si queda ridiculamente corto, no toco
+        return a
+    return a[ini:]
 
 
 def _recortar_silencio_final(a, sr, dejar_ms=120, umbral=0.012):
@@ -1825,6 +1856,14 @@ def sintetizar(texto, ronco=None):
         pcm = a.astype(_np.int16).tobytes()
     except Exception as exc:  # noqa: BLE001
         print(f"  [cadencia] fallo: {exc!r}")
+    # SILENCIO INICIAL tambien en Piper (deja ~100-200 ms antes de hablar).
+    try:
+        import numpy as _np
+        _a = _np.frombuffer(pcm, dtype=_np.int16)
+        _a = _recortar_silencio_inicial(_a, sr, dejar_ms=30)
+        pcm = _a.astype(_np.int16).tobytes()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [recorte ini] fallo: {exc!r}")
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)
