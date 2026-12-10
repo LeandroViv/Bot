@@ -74,6 +74,7 @@ export function crearMundo(cfg){
 
   const VeraOido = {
     aec(){ return !!(cfg.aecDice !== undefined ? cfg.aecDice : cfg.aec); },
+    plataforma(){ return cfg.android ? 'android' : 'web'; },
     escuchar(){
       if(sesionViva && !sesionViva.parada){
         // Android: startListening sobre un reconocedor que ya escucha -> error 5/8
@@ -118,7 +119,7 @@ export function crearMundo(cfg){
 
   // ───────────────────────── PWA (codigo real) ─────────────────────────
   const cuerpo = [
-    'let activo=true, mudo=false, hablando=false, pensando=false, sordoHasta=0, pensandoDesde=0, _finStream=false, _pendAudio=0, _sesionViva=false; const PREARME_MS=300;',
+    'let activo=true, mudo=false, hablando=false, pensando=false, sordoHasta=0, pensandoDesde=0, _finStream=false, _pendAudio=0, _sesionViva=false, _ultimoEscucharMs=0; const PREARME_MS=300;',
     'let _vozFuentes=[], _vozFin=0, _srvHablandoHasta=0, _genVoz=0; const _genPend=[]; const vozCtx=ctxFake;',
     'let activoRec=false, _nativoArmando=false, _ultimoCierreMs=0, _ultimoArmado=0;',
     'let decirFin=null, vozActual=null, vozAudio=null, audio=null;',
@@ -145,6 +146,7 @@ export function crearMundo(cfg){
     extraer('function decir('),
     extraer('function decirPiper('),
     extraer('function _decirPiperEntera('),
+    extraer('function _reproducirBuffer('),
     extraer('function _hablandoOn('),
     variante(extraer('function _hablandoOff('), cfg),
     extraer('function _oidoNativoOn('),
@@ -177,7 +179,7 @@ export function crearMundo(cfg){
        _finStream=true; _pendAudio=0;
        try{ await decir(txt); }finally{ _finStream=false; _hablandoOff(); sordoHasta=Date.now()+400; }
      }`,
-    'return {get resultado(){return window.veraOidoResultado},get error(){return window.veraOidoError},get hablando(){return hablando},get pensando(){return pensando},get activoRec(){return activoRec},get _genVoz(){return _genVoz},get _genPend(){return _genPend},get _finStream(){return _finStream},get _pendAudio(){return _pendAudio},get _vozFin2(){return _vozFin},get sordoHasta(){return sordoHasta},get _vozFin(){return _vozFin},get _vozFuentes(){return _vozFuentes},set pensando(v){pensando=v},_hablandoOn,_hablandoOff,_prearmePosible,_sordo,_vozSonando,_oidoNativoOn,_oidoNativoOff,rearmarNativo,decir,callar,turno,saludar};',
+    'return {get resultado(){return window.veraOidoResultado},get error(){return window.veraOidoError},get hablando(){return hablando},get pensando(){return pensando},get activoRec(){return activoRec},get _genVoz(){return _genVoz},get _genPend(){return _genPend},get _finStream(){return _finStream},get _pendAudio(){return _pendAudio},get _vozFin2(){return _vozFin},get sordoHasta(){return sordoHasta},get _vozFin(){return _vozFin},get _vozFuentes(){return _vozFuentes},set pensando(v){pensando=v},_hablandoOn,_hablandoOff,_prearmePosible,_reproducirBuffer,setFinStream(v){_finStream=v},setPendAudio(v){_pendAudio=v},_sordo,_vozSonando,_oidoNativoOn,_oidoNativoOff,rearmarNativo,decir,callar,turno,saludar};',
   ].join('\n');
 
   const ctxFake = {
@@ -240,7 +242,7 @@ const ok = (c, m) => { console.log((c?'  OK   ':'  FALLA')+' · '+m); if(!c) fal
 
 async function palabrasPerdidas(c){
   const m = crearMundo(c);
-  m.VeraOido.escuchar();
+  m.pwa._oidoNativoOn();
   await m.esperar(m.pwa.saludar(c.saludo.join(' ')));
   const frase = 'Che que clase de cosa es esto';
   m.hablarUsuario(frase, frase.split(/\s+/).length*350);
@@ -273,7 +275,7 @@ async function main(){
   }
 
   await caso('2) micro abierto durante la respuesta (bucle error_5)', cfg({}), async m=>{
-    m.VeraOido.escuchar();
+    m.pwa._oidoNativoOn();
     await m.esperar(m.pwa.saludar('Hola, ¿qué tal?'));
     m.hablarUsuario('Che que clase de cosa es esto', 1800);
     await avanzar(m, 4000);
@@ -282,14 +284,14 @@ async function main(){
   });
 
   await caso('3) resultado atrasado de la sesion anterior', cfg({retardoResultado:2600}), async m=>{
-    m.VeraOido.escuchar();
+    m.pwa._oidoNativoOn();
     await m.esperar(m.pwa.saludar('Hola, ¿qué tal?'));
     m.hablarUsuario('Che que clase de cosa es esto', 1800);
     await avanzar(m, 12000);
   });
 
   await caso('4) usuario habla encima de la cola de Vera', cfg({}), async m=>{
-    m.VeraOido.escuchar();
+    m.pwa._oidoNativoOn();
     await m.esperar(m.pwa.saludar('Hola, ¿qué tal?'));
     m.hablarUsuario('Che que clase de cosa es esto', 1800);
     await avanzar(m, 3000);
@@ -298,7 +300,7 @@ async function main(){
   });
 
   await caso('5) usuario contesta ni bien termina la respuesta', cfg({}), async m=>{
-    m.VeraOido.escuchar();
+    m.pwa._oidoNativoOn();
     await m.esperar(m.pwa.saludar('Hola, ¿qué tal?'));
     m.hablarUsuario('Che que clase de cosa es esto', 1800);
     await avanzar(m, 4600);
@@ -306,6 +308,28 @@ async function main(){
     await avanzar(m, 9000);
   });
 
+
+  await caso('6) alguien abre el micro MIENTRAS Vera habla (watchdog/vigia)', cfg({aec:true}), async m=>{
+    m.pwa._oidoNativoOn();
+    await m.esperar(m.pwa.saludar('Hola, ¿qué tal?'));
+    m.hablarUsuario('Che que clase de cosa es esto', 1800);
+    await avanzar(m, 3600);          // Vera ya esta contestando
+    // el peor caso: alguien (vigia/watchdog) llama a _oidoNativoOn en plena voz
+    for(let k=0;k<12;k++){ try{ m.pwa._oidoNativoOn(); }catch(e){} await avanzar(m, 200); }
+    await avanzar(m, 6000);
+  });
+
+  await caso('7) dos frases SIN hueco (gapless) con pre-arme', cfg({aec:true}), async m=>{
+    m.pwa._oidoNativoOn();
+    await m.esperar(m.pwa.saludar('Hola, ¿qué tal?'));
+    m.hablarUsuario('Che que clase de cosa es esto', 1800);
+    await avanzar(m, 3000);
+    m.pwa.setFinStream(true); m.pwa.setPendAudio(0);
+    await m.pwa._reproducirBuffer({txt:'Me llegó cortado, así que no sé qué querés preguntar.', duration:3.5});
+    await avanzar(m, 3600);          // hueco de red antes de la 2da frase
+    await m.pwa._reproducirBuffer({txt:'Completame la frase y te contesto.', duration:3.0});
+    await avanzar(m, 6000);
+  });
   console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTODO OK');
   process.exit(fallas?1:0);
 }
