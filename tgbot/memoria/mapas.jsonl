@@ -147,3 +147,13 @@
 {"k": "geo:españa, buenos aires, argentina|", "v": {"lat": -34.8684556, "lon": -61.513933, "nombre": "España, Lincoln, Partido de Lincoln, Buenos Aires, B6070, Argentina"}, "t": 1796960041.1284451}
 {"k": "geo:calle de enero, buenos aires, argentina|", "v": {"lat": -34.5655755, "lon": -58.8113569, "nombre": "Curso Calle Lastra, 5 de Enero, Cuartel V, Partido de Moreno, Buenos Aires, 1743, Argentina"}, "t": 1796960041.9508736}
 {"k": "ruta:driving:-34.8685,-61.5139->-34.5656,-58.8114", "v": {"km": 284.7, "min": 209, "resumen": "284.7 km, ~209 min"}, "t": 1796960042.6463182}
+{"k": "geo:7 de enero|", "v": {"lat": 18.8244339, "lon": -97.152141, "nombre": "7 de Enero, Huiloapan de Cuauhtémoc, Veracruz, 94730, México"}, "t": 1796962525.2243454}
+{"k": "geo:7 de buenos aires enero|", "v": {"lat": -34.7178728, "lon": -58.552869, "nombre": "28 de Octubre, 22 de Enero, Ciudad Evita, Partido de La Matanza, Buenos Aires, 1778, Argentina"}, "t": 1796962526.3803477}
+{"k": "geo:7 de enero buenos aires|", "v": {"lat": -34.702161, "lon": -58.3600733, "nombre": "7 De Enero, Gerli, Partido de Avellaneda, Buenos Aires, B1874BEO, Argentina"}, "t": 1796962527.4443269}
+{"k": "geo:hotel 7 enero buenos aires|", "v": {"lat": -6.7672466, "lon": -79.8369274, "nombre": "Ejecutivos Hotel, Calle 7 de Enero, Chiclayo, Lambayeque, 14001, Perú"}, "t": 1796962529.5255322}
+{"k": "geo:hotel 7 de enero buenos aires|", "v": {"lat": -6.7672466, "lon": -79.8369274, "nombre": "Ejecutivos Hotel, Calle 7 de Enero, Chiclayo, Lambayeque, 14001, Perú"}, "t": 1796962529.5256348}
+{"k": "geoen:7 de enero|buenos aires|35", "v": {"lat": -34.702161, "lon": -58.3600733, "nombre": "7 De Enero, Gerli, Partido de Avellaneda, Buenos Aires, B1874BEO, Argentina"}, "t": 1796962529.525731}
+{"k": "partiria:quiero que de acá al 7 de enero", "v": {"o": "acá", "d": "7 de enero"}, "t": 1796962531.608495}
+{"k": "geo:acá, buenos aires, argentina|", "v": {"lat": -34.5600639, "lon": -58.722538, "nombre": "ACA, Parque San Ignacio, Santa María, Partido de San Miguel, Buenos Aires, Argentina"}, "t": 1796962531.8747916}
+{"k": "geo:7 de enero, buenos aires, argentina|", "v": {"lat": -34.702161, "lon": -58.3600733, "nombre": "7 De Enero, Gerli, Partido de Avellaneda, Buenos Aires, B1874BEO, Argentina"}, "t": 1796962532.9908562}
+{"k": "ruta:driving:-34.5601,-58.7225->-34.7022,-58.3601", "v": {"km": 51.9, "min": 53, "resumen": "51.9 km, ~53 min"}, "t": 1796962533.422017}

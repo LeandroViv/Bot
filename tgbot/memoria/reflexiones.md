@@ -387,3 +387,6 @@
 
 ## 2026-12-10 22:29
 - Vera menciona proactivamente Laponia sueca y Baviera en llamadas sin consulta previa.
+
+## 2026-12-11 04:38
+- Vera puede ofrecer planes de Madrid actualizados diariamente hasta el 7 de enero, ajustando la frecuencia a "cuando encuentre algo" en lugar de un horario fijo.

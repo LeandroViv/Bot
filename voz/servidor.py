@@ -6837,6 +6837,32 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, f.read(), "text/x-python; charset=utf-8")
             except OSError:
                 self._enviar(404, "no encontre el script")
+        elif ruta in ("/radio.mp3", "/radio"):
+            # RADIO CONTINUA (SUB/WAVE). El sandbox solo publica 12000 y 12001,
+            # asi que el stream de Icecast (127.0.0.1:7700/stream.mp3) sale por
+            # aca: abris esta URL en VLC/Chrome del celu y escuchas la radio
+            # (musica + el DJ hablando entre temas) sin instalar nada.
+            try:
+                import urllib.request as _urr
+                _up = _urr.urlopen("http://127.0.0.1:7700/stream.mp3", timeout=15)
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/mpeg")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                while True:
+                    _b = _up.read(8192)
+                    if not _b:
+                        break
+                    self.wfile.write(_b)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass          # el cliente corto: normal en un stream
+            except Exception as _er:
+                try:
+                    self._enviar(503, json.dumps({"error": "radio: " + str(_er)[:120]}))
+                except Exception:
+                    pass
         elif ruta == "/musica.sh":
             # El script bash (sin python) para bajar en Termux.
             try:
