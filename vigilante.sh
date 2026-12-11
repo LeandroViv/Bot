@@ -44,10 +44,30 @@ fi
 # OJO con los puertos: los publicos son 12000 (work-1) y 12001 (work-2).
 # La agenda escucha en 12010 (INTERNO). En 12000 ahora esta Caddy de
 # SUB/WAVE, que le pasa /salud a la agenda para que work-1 siga dando 200.
-if ! curl -s -m 3 http://127.0.0.1:12000/salud >/dev/null 2>&1; then
+if ! curl -s -m 3 http://127.0.0.1:12010/salud >/dev/null 2>&1; then
   echo "levanto agenda" >> "$LOG"
   (cd /workspace/agenda && setsid env PUERTO=12010 python3 servidor.py >> "$LOG" 2>&1 < /dev/null &)
 fi
+
+# 3b) RADIO (SUB/WAVE) en work-1: si el daemon de Docker o los contenedores
+#     no estan (el reciclado del sandbox se los lleva), los levanta.
+#     Docker NO arranca solo: hay que `sudo dockerd` y liberar el socket.
+_radio() {
+  if ! docker info >/dev/null 2>&1; then
+    echo "levanto dockerd" >> "$LOG"
+    sudo -n rm -f /var/run/docker.pid 2>/dev/null
+    (sudo -n setsid dockerd > /tmp/dockerd.log 2>&1 < /dev/null &)
+    sleep 12
+    sudo -n chmod 666 /var/run/docker.sock 2>/dev/null
+  fi
+  if ! docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^sub-wave-caddy$'; then
+    echo "levanto SUB/WAVE" >> "$LOG"
+    ( cd /workspace/subwave && docker compose \
+        -f docker-compose.yml -f docker-compose.navidrome.yml up -d \
+        >> /tmp/subwave-up.log 2>&1 )
+  fi
+}
+_radio &
 
 # 4) Voz (12001) — via SUPERVISOR, que la revive sola si se cae.
 if ! curl -s -m 3 http://127.0.0.1:12001/salud >/dev/null 2>&1; then
