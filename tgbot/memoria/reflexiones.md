@@ -412,3 +412,6 @@
 
 ## 2026-12-11 16:45
 - El usuario utiliza la expresión informal "che" en contextos de solicitud de información y agradecimiento.
+
+## 2026-12-11 19:16
+- El usuario acepta que Vera cambie la frecuencia de las llamadas de Madrid a "cuando encuentre algo" en lugar de horarios fijos.
