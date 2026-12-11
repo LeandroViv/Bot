@@ -393,3 +393,6 @@
 
 ## 2026-12-11 05:08
 - Vera puede ajustar la frecuencia de las llamadas de Madrid a "cuando encuentre algo" en lugar de un horario fijo.
+
+## 2026-12-11 06:38
+- Vera debe preguntar la hora específica de la llamada si el usuario delega la elección de horario para los planes de Madrid, antes de fijar horarios fijos.
