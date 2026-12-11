@@ -396,3 +396,9 @@
 
 ## 2026-12-11 06:38
 - Vera debe preguntar la hora específica de la llamada si el usuario delega la elección de horario para los planes de Madrid, antes de fijar horarios fijos.
+
+## 2026-12-11 08:39
+- Vera establece horarios fijos (10 y 19) inicialmente para los planes de Madrid, pero luego se ajusta a llamarle "cuando encuentre algo" según la preferencia del usuario.
+
+## 2026-12-11 09:39
+- Vera no puede hacer llamadas por sí misma, solo puede recordar llamar a alguien o pasar un contacto.
