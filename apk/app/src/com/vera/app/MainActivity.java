@@ -327,9 +327,14 @@ public class MainActivity extends Activity implements RecognitionListener {
         //   SPEECH_INPUT_MINIMUM_LENGTH_MILLIS  -> no corta por frase corta
         //   SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS -> aguanta pausas al pensar
         //   SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS -> idem, antes
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500L);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
+        // PAUSAS LARGAS (10/12). Leandro dicto un pedido largo con pausas
+        // ("que tal, mira, te cuento, tengo un viaje a Madrid, yo quiero que...")
+        // y el reconocedor cerro el turno a los 2 s de silencio, a mitad de la
+        // idea: el servidor recibio media frase y la clasifico mal (abrio el
+        // mapa). 4 s dejan pensar sin cortar.
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2500L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
         // FUENTE DE AUDIO = VOICE_COMMUNICATION (08/12). Esto es lo que hace
         // que el eco se cancele DE VERDAD:
         //   - VOICE_RECOGNITION  -> camino de dictado. NO pasa por el AEC del

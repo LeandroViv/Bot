@@ -1150,3 +1150,6 @@
 {"t": 1796893736.0266907, "canal": "llamada", "usuario": "[llamada de Vera]", "vera": "Estuve pensando en tu viaje y encontré que la Laponia sueca en diciembre es ideal para cazar auroras boreales."}
 {"t": 1796909311.5343554, "canal": "llamada", "usuario": "[llamada de Vera]", "vera": "Estuve pensando en tu viaje y encontré que en Laponia sueca, en diciembre, podés perseguir auroras boreales."}
 {"t": 1796916518.9804363, "canal": "llamada", "usuario": "[llamada de Vera]", "vera": "Estuve pensando en tu viaje y encontré que en diciembre los mercadillos navideños de Baviera son una gran opción."}
+{"t": 1796959825.0993917, "canal": "voz", "usuario": "quiero que ya desde", "vera": "Otra vez me llegó cortado: \"quiero que ya desde\". Decime el pedido completo de una vez y te lo resuelvo."}
+{"t": 1796959856.4614017, "canal": "voz", "usuario": "quiero que me llames por teléfono", "vera": "No puedo hacer llamadas yo mismo; si querés, te recuerdo llamar a alguien o te paso el contacto."}
+{"t": 1796960007.9946578, "canal": "voz", "usuario": "Quiero que desde acá al 7 de enero en distintos momentos del día me llames contándome cosas que puedo hacer en Madrid actualizando según el día che", "vera": "De Biblioteca Nacional de España a Calle de Enero son 12.8 km, unos 14 minutos en auto. El mapa ya se abrio."}

@@ -1229,11 +1229,12 @@ function _arrancarVigiaSonido(){
       // Nivel bajo: si ANTES hubo voz y el silencio se sostiene, cerrar.
       if(_sonidoHuboVoz && _nivelSonido < 0.5){
         _silencioSonidoMs = (_silencioSonidoMs||0) + 250;
-        // 1200 ms TALABA FRASES (08/12): Leandro: *"me tala las frases"*. Una
-        // pausa natural al hablar (respirar, buscar la palabra) pasa de 1,2 s y
-        // cortaba a la mitad. 2200 ms deja terminar la idea. El cierre por
-        // SONIDO sigue siendo el que manda: no es un reloj fijo.
-        if(_silencioSonidoMs >= 2200){
+        // 1200 ms TALABA FRASES (08/12). 2200 ms TAMBIEN (10/12): Leandro dictó
+        // "qué tal, mirá, te cuento, tengo un viaje a Madrid, yo quiero que..."
+        // y el turno se cerró en la pausa, a mitad de la idea; con media frase
+        // el clasificador entendio "viaje" y abrio el mapa. 3500 ms deja pensar.
+        // El cierre por SONIDO sigue mandando: no es un reloj fijo.
+        if(_silencioSonidoMs >= 3500){
           log("cierre por sonido: "+_silencioSonidoMs+" ms de silencio real");
           _sonidoHuboVoz=false; _silencioSonidoMs=0;
           clearInterval(_vigiaSonido); _vigiaSonido=null;
