@@ -2220,32 +2220,6 @@ def _sacar_muletilla(resp):
     import re as _re
     import unicodedata
 
-    def _plano(s):
-        return "".join(c for c in unicodedata.normalize("NFD", s.lower())
-                       if unicodedata.category(c) != "Mn")
-
-    plana = _plano(t)
-    if not any(_plano(m) in plana for m in _MULETILLAS):
-        return t
-    # Parto en oraciones y saco las que son (o contienen) una muletilla.
-    partes = _re.split(r"(?<=[.?!])\s+", t)
-    quedan = []
-    for p in partes:
-        p_plano = _plano(p)
-        if any(_plano(m) in p_plano for m in _MULETILLAS):
-            # Intento salvar el resto de ESTA oracion (ej: "De nada, ¿en que
-            # puedo ayudarte?" -> "De nada"). Corto en la coma si hay.
-            resto = _re.split(r",|¿|\?", p)[0].strip(" ,.;:¿?¡!")
-            if resto and len(resto) > 2 and not any(_plano(m) in _plano(resto)
-                                                   for m in _MULETILLAS):
-                quedan.append(resto + ".")
-            continue
-        if p.strip():
-            quedan.append(p.strip())
-    nuevo = " ".join(quedan).strip()
-    return nuevo if nuevo else "¿Qué necesitás, che?"
-
-
 def _respuesta_es_herramienta(resp):
     """Si el cerebro contesta con una herramienta, la ejecuto y devuelvo su salida.
 
@@ -3271,52 +3245,10 @@ def _frase_cortada(t):
     return palabras[-1] in _CONECTORES_FIN
 
 
-def _pide_llamadas(t):
-    """True si pide LLAMADAS/avisos: es agenda/agente, no un viaje."""
-    import unicodedata as _ud3
-    plano = "".join(c for c in _ud3.normalize("NFD", (t or "").lower())
-                    if _ud3.category(c) != "Mn")
-    plano = " ".join(plano.split())
-    return any(k in plano for k in (
-        "llamame", "llamame por telefono", "me llamas", "me llamas por",
-        "me llames", "me llames por", "llames", "me podes llamar",
-        "me podes llamar", "avisame", "me avisas", "me avises",
-        "recordame", "recordatorio", "acordate de llamarme", "me tenes que llamar",
-        "me llamas contandome", "me llames contandome", "llamarme"))
-
-
 def _plano(t):
     import unicodedata as _udx
     return " ".join("".join(c for c in _udx.normalize("NFD", (t or "").lower())
                             if _udx.category(c) != "Mn").split())
-
-
-def _es_pedido_de_hora(t):
-    """Pide la hora o el dia: NUNCA es un mapa (el modelo chico se equivoca)."""
-    p = _plano(t)
-    return any(k in p for k in ("que hora", "hora es", "a que hora", "que dia",
-                                "que fecha", "cuantos son", "que dia es hoy"))
-
-
-def _es_ruta_explicita(t):
-    """Pedido de recorrido por su FORMA: "de X a Y", "como llego/voy", bondi.
-
-    No depende del clasificador (que con frases como "como llego de Congreso a
-    Retiro" contestaba "agenda" y no abria el mapa).
-    """
-    import re as _rex
-    p = _plano(t)
-    # "mapa" dicho de cualquier forma es un pedido de mapa.
-    if "mapa" in p:
-        return True
-    if _rex.search(r"(\bde|\bdesde)\s+\S.{1,70}?\s+(a|al|hasta|hacia)\s+"
-                   r"(el|la|los|las|un|una)?\s*\S", p):
-        return True
-    if any(k in p for k in ("como llego", "como voy", "que colectivo",
-                            "que bondi", "que subte", "que tren", "cuanto tardo",
-                            "cuanto se tarda", "distancia hasta")):
-        return True
-    return False
 
 
 def _pide_ver_mapa(texto):
@@ -3332,22 +3264,13 @@ def _pide_ver_mapa(texto):
     t = (texto or "").strip()
     if not t:
         return False
-    # 0) GUARDAS: frase cortada por el ASR o pedido de llamadas -> NUNCA mapa.
+    # SIN HARNESS (11/12, pedido explicito de Leandro): el pedido lo interpreta
+    # la IA, no listas de palabras. Lo unico que se mira antes es que la frase
+    # no venga CORTADA por el ASR (con media frase cualquier clasificador se
+    # equivoca, y ahi si conviene no ejecutar nada).
     if _frase_cortada(t):
-        print("  [mapa] frase cortada por el ASR -> no abro el mapa")
+        print("  [mapa] frase cortada por el ASR -> no ejecuto")
         return False
-    if _pide_llamadas(t):
-        print("  [mapa] es un pedido de llamadas -> no abro el mapa")
-        return False
-    # 0b) ATAJOS POR FORMA (el clasificador chico se equivoca en las dos
-    # direcciones: "como llego de Congreso a Retiro" -> agenda; "que hora es"
-    # -> mapa). La forma manda sobre el modelo.
-    if _es_pedido_de_hora(t):
-        print("  [mapa] pide la hora -> no abro el mapa")
-        return False
-    if _es_ruta_explicita(t):
-        print("  [mapa] pedido de recorrido por su forma -> abro el mapa")
-        return True
     # 1) LA INTENCION (una sola clasificacion para todo el turno).
     _i = _intencion(t)
     if _i is not None:

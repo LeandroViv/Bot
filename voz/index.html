@@ -2184,8 +2184,32 @@ async function avisarQuePiensa(texto){
   }catch(e){ /* si falla, sigue derecho: no traba el turno */ }
 }
 
+// FILTRO DE REALIMENTACION (Vapi/Deepgram lo llaman asi; LiveKit/Pipecat lo
+// resuelven en el cliente con AEC). NO recorta ni toca lo que dice el usuario:
+// solo descarta un turno cuando ES (>=90%) la respuesta que Vera acaba de decir.
+// Es la red que ataja el eco cuando el resto de las capas no llego.
+function _esMiRespuesta(txt){
+  try{
+    let ult=null;
+    for(let i=historial.length-1;i>=0;i--){ if(historial[i].role==="assistant"){ ult=historial[i]; break; } }
+    if(!ult || !ult.content) return false;
+    const norm = s => (s||"").toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+        .replace(/[^a-z0-9ñ ]/g," ").split(/\s+/).filter(w=>w.length>3);
+    const a = norm(txt), b = new Set(norm(ult.content));
+    if(a.length < 3) return false;
+    const dentro = a.filter(w=>b.has(w)).length;
+    return (dentro/a.length) >= 0.8;
+  }catch(e){ return false; }
+}
+
 async function turno(texto){
   if(pensando) return;
+  try{ log("turno (" + (texto||"").slice(0,60) + ")"); }catch(e){}
+  if(_esMiRespuesta(texto)){
+    log("eco: es mi propia respuesta (" + (texto||"").slice(0,40) + "), lo ignoro");
+    return;
+  }
   pensando=true; pensandoDesde=Date.now();
   _interrumpido=false;
   // RUIDITO DEL MICROFONO (08/12). Leandro: *"sácame el ruidito de que se abre
