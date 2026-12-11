@@ -9,7 +9,7 @@ CADA="${VIGILAR_CADA:-20}"
 code() { curl -s -m 4 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$1/salud" 2>/dev/null; }
 
 levantar_agenda() {
-  ( cd "$AQUI/agenda" && setsid env PUERTO=12000 python3 servidor.py \
+  ( cd "$AQUI/agenda" && setsid env PUERTO=12010 python3 servidor.py \
       >> /tmp/agenda.log 2>&1 < /dev/null & )
 }
 

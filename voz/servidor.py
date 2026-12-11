@@ -6839,12 +6839,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(404, "no encontre el script")
         elif ruta in ("/radio.mp3", "/radio"):
             # RADIO CONTINUA (SUB/WAVE). El sandbox solo publica 12000 y 12001,
-            # asi que el stream de Icecast (127.0.0.1:7700/stream.mp3) sale por
+            # asi que el stream de Icecast (127.0.0.1:12000/stream.mp3, Caddy) sale por
             # aca: abris esta URL en VLC/Chrome del celu y escuchas la radio
             # (musica + el DJ hablando entre temas) sin instalar nada.
             try:
                 import urllib.request as _urr
-                _up = _urr.urlopen("http://127.0.0.1:7700/stream.mp3", timeout=15)
+                _up = _urr.urlopen("http://127.0.0.1:12000/stream.mp3", timeout=15)
                 self.send_response(200)
                 self.send_header("Content-Type", "audio/mpeg")
                 self.send_header("Cache-Control", "no-store")

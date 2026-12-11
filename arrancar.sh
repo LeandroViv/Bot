@@ -67,7 +67,7 @@ fi
 # 3) Agenda (12000)
 if ! curl -s -m 3 http://127.0.0.1:12000/salud >/dev/null 2>&1; then
   echo "levantando agenda…" >> "$LOG"
-  (cd /workspace/agenda && setsid python3 servidor.py >> "$LOG" 2>&1 < /dev/null &)
+  (cd /workspace/agenda && setsid env PUERTO=12010 python3 servidor.py >> "$LOG" 2>&1 < /dev/null &)
 fi
 
 # 4) Voz (12001) — via SUPERVISOR, que la revive sola si se cae.

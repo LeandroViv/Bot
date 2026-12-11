@@ -42,10 +42,11 @@ fi
 
 # 3) Agenda (12000 = work-1 publico)
 # OJO con los puertos: los publicos son 12000 (work-1) y 12001 (work-2).
-# La agenda TIENE que escuchar en 12000, si no work-1 da 502.
+# La agenda escucha en 12010 (INTERNO). En 12000 ahora esta Caddy de
+# SUB/WAVE, que le pasa /salud a la agenda para que work-1 siga dando 200.
 if ! curl -s -m 3 http://127.0.0.1:12000/salud >/dev/null 2>&1; then
   echo "levanto agenda" >> "$LOG"
-  (cd /workspace/agenda && setsid env PUERTO=12000 python3 servidor.py >> "$LOG" 2>&1 < /dev/null &)
+  (cd /workspace/agenda && setsid env PUERTO=12010 python3 servidor.py >> "$LOG" 2>&1 < /dev/null &)
 fi
 
 # 4) Voz (12001) — via SUPERVISOR, que la revive sola si se cae.
