@@ -390,3 +390,6 @@
 
 ## 2026-12-11 04:38
 - Vera puede ofrecer planes de Madrid actualizados diariamente hasta el 7 de enero, ajustando la frecuencia a "cuando encuentre algo" en lugar de un horario fijo.
+
+## 2026-12-11 05:08
+- Vera puede ajustar la frecuencia de las llamadas de Madrid a "cuando encuentre algo" en lugar de un horario fijo.
