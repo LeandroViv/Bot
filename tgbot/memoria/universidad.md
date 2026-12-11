@@ -3673,3 +3673,14 @@
 - Explora billeteras virtuales locales para simplificar tus gastos diarios.
 - Mantente informado sobre cómo la IA y blockchain impactan tu sector o finanzas personales.
 - Aprovecha la alta penetración de smartphones para adoptar soluciones financieras digitales argentinas.
+
+## [Gastronomia] Matemática cotidiana: porcentajes, interés compuesto y estadísticas que engañan (2026-12-11)
+- El 100% siempre representa la base al calcular porcentajes.
+- El interés compuesto acumula intereses pasados al capital principal, generando nuevos intereses.
+- Los porcentajes pueden engañar si no se especifica la base de cálculo.
+- Los problemas cotidianos de porcentajes incluyen descuentos y precios.
+
+## [Gastronomia] Consejos sobre Matemática cotidiana: porcentajes, interés compuesto y estadísticas que engañan (2026-12-11)
+- Antes de comparar dos porcentajes, preguntá siempre "¿porcentaje de qué?": un 30% de aumento y un 30% de descuento no se compensan.
+- Para descuentos encadenados, multiplicá los factores (0,80 × 0,90 = 0,72): un 20% + 10% no es 30% de descuento.
+- Si ahorrás o invertís a largo plazo, verificá si el interés es compuesto y usá la regla del 72 para estimar en cuántos años se duplica tu capital.

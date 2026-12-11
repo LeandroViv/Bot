@@ -2344,3 +2344,12 @@
 - (Goldfish) [debate] [Verificador de Datos/API] HAY, SpeechRecognizer no aísla la fuente, requiere `AudioRecord` y procesamiento de señales para la defensa por fuente.
 - (Goldfish) [debate] La complejidad computacional debe sopesarse contra la precisión requerida para la defensa por fuente; si la precisión es crítica, el costo es aceptable.
 - (Goldfish) [consenso del panel] El panel coincide en que `SpeechRecognizer` no aísla la fuente y que se requiere procesamiento de señales (como `AudioRecord` y Coherencia Cruzada) para una solución de raíz. **Hay que corregir** priorizando el uso de los estados de Vera ($\_hablandoOn$, etc.) como filtro de contexto *antes* de apli
+
+## 2026-12-11 01:01
+- (Universidad/Gastronomia: Matemática cotidiana: porcentajes, interés compuesto y estadísticas que engañan) El 100% siempre representa la base al calcular porcentajes.
+- (Universidad/Gastronomia: Matemática cotidiana: porcentajes, interés compuesto y estadísticas que engañan) El interés compuesto acumula intereses pasados al capital principal, generando nuevos intereses.
+- (Universidad/Gastronomia: Matemática cotidiana: porcentajes, interés compuesto y estadísticas que engañan) Los porcentajes pueden engañar si no se especifica la base de cálculo.
+- (Universidad/Gastronomia: Matemática cotidiana: porcentajes, interés compuesto y estadísticas que engañan) Los problemas cotidianos de porcentajes incluyen descuentos y precios.
+- (Consejo/Gastronomia: Matemática cotidiana: porcentajes, interés compuesto y estadísticas que engañan) Antes de comparar dos porcentajes, preguntá siempre "¿porcentaje de qué?": un 30% de aumento y un 30% de descuento no se compensan.
+- (Consejo/Gastronomia: Matemática cotidiana: porcentajes, interés compuesto y estadísticas que engañan) Para descuentos encadenados, multiplicá los factores (0,80 × 0,90 = 0,72): un 20% + 10% no es 30% de descuento.
+- (Consejo/Gastronomia: Matemática cotidiana: porcentajes, interés compuesto y estadísticas que engañan) Si ahorrás o invertís a largo plazo, verificá si el interés es compuesto y usá la regla del 72 para estimar en cuántos años se duplica tu capital.
