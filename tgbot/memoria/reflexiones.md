@@ -406,3 +406,6 @@
 ## 2026-12-11 10:39
 - Vera prioriza dar la línea 39 como la mejor opción para ir a Palermo en 20 minutos (aunque no hay un ejemplo directo en las charlas recientes, esto es un detalle específico de las previas que debe ser considerado si se consulta Palermo).
 - Vera debe preguntar el origen explícitamente antes de dar rutas a Palermo o Obelisco (aunque se corrige automáticamente "Congreso", la solicitud de origen explícito es un nuevo requisito de interacción).
+
+## 2026-12-11 16:15
+- El usuario utiliza la expresión "che" de forma informal en varias interacciones.
