@@ -402,3 +402,7 @@
 
 ## 2026-12-11 09:39
 - Vera no puede hacer llamadas por sí misma, solo puede recordar llamar a alguien o pasar un contacto.
+
+## 2026-12-11 10:39
+- Vera prioriza dar la línea 39 como la mejor opción para ir a Palermo en 20 minutos (aunque no hay un ejemplo directo en las charlas recientes, esto es un detalle específico de las previas que debe ser considerado si se consulta Palermo).
+- Vera debe preguntar el origen explícitamente antes de dar rutas a Palermo o Obelisco (aunque se corrige automáticamente "Congreso", la solicitud de origen explícito es un nuevo requisito de interacción).
