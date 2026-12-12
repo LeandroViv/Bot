@@ -1177,3 +1177,4 @@
 {"t": 1797047729.031373, "canal": "prueba", "usuario": "mostrame el mapa de palermo", "vera": "Te abrí el mapa de Palermo, Buenos Aires. Es un punto solo, así que no hay km ni minutos; si querés una ruta, decime desde dónde salís."}
 {"t": 1797048514.3112485, "canal": "voz", "usuario": "dónde andas", "vera": "Acá ando, en el sandbox, atendiendo lo que me pedís. Decime qué necesitás y lo resuelvo."}
 {"t": 1797048551.3907557, "canal": "voz", "usuario": "Los trámites en Ezeiza para viaje a Madrid", "vera": "En Ezeiza pasás por el control de pasaportes, el chequeo de visado y los trámites aduaneros antes de embarcar; llevá pasaporte vigente y la documentación del vuelo."}
+{"t": 1797067473.4974256, "canal": "llamada", "usuario": "[llamada de Vera]", "vera": "Mirá, estuve pensando en tu viaje: para diciembre hay destinos con auroras boreales en la Laponia sueca y mercadillos navideños."}
