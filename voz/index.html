@@ -1432,13 +1432,21 @@ function _oidoNativoOn(){
     clearTimeout(window._natVigia);
     window._natVigia=setTimeout(()=>{
       if(activoRec && !mudo && activo && oidoNativoElegido()){
-        log("oido nativo: no contesto en 6 s -> lo reintento");
+        // SI HUBO VOZ, NO SE TOCA: el reconocedor esta capturando una frase
+        // larga. Antes se reiniciaba a los 6 s y TE CORTABA LA FRASE (era el
+        // "me frena"). Solo se reintenta si nunca entro sonido.
+        const _huboVoz = _sonidoHuboVoz || (Date.now() - _nivelCuando < 2500);
+        if(_huboVoz){
+          log("oido nativo: sigue capturando (hubo voz), no lo reinicio");
+          return;
+        }
+        log("oido nativo: no contesto en 20 s y no hubo voz -> lo reintento");
         activoRec=false; _nativoArmando=false; _sesionViva=false;
         try{ VeraOido.parar && VeraOido.parar(); }catch(e){}
         pintar("escuchando","oído de la APK: reintentando…","warn");
         _oidoNativoOn();
       }
-    }, 6000);
+    }, 20000);
     return true;
   }catch(e){ activoRec=false; _nativoArmando=false; return false; }
 }

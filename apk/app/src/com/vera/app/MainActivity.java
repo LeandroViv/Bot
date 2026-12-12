@@ -332,9 +332,11 @@ public class MainActivity extends Activity implements RecognitionListener {
         // y el reconocedor cerro el turno a los 2 s de silencio, a mitad de la
         // idea: el servidor recibio media frase y la clasifico mal (abrio el
         // mapa). 4 s dejan pensar sin cortar.
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2500L);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
+        // SIN TOPES (12/12): 4 s de silencio cerraban el turno en una pausa
+        // normal y "frenaban" al usuario. 7 s deja pensar sin cortar.
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 3000L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 7000L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 7000L);
         // FUENTE DE AUDIO = VOICE_COMMUNICATION (08/12). Esto es lo que hace
         // que el eco se cancele DE VERDAD:
         //   - VOICE_RECOGNITION  -> camino de dictado. NO pasa por el AEC del

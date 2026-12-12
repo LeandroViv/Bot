@@ -165,3 +165,4 @@
 {"k": "geo:aeropuerto|", "v": {"lat": 19.4198663, "lon": -99.0963172, "nombre": "Boulevard Puerto Aéreo, Circuito Interior Boulevard Puerto Aéreo, General Ignacio Zaragoza, Ciudad de México, Venustiano Carranza, Ciudad de México, 15000, México"}, "t": 1797039766.0564942}
 {"k": "partiria:qué tal che lo que te iba a decir es que me habías dicho que me ibas a llamar con lo de", "v": {"o": "", "d": "llamar con lo de"}, "t": 1797043370.0325613}
 {"k": "geo:sin lugar|", "v": {"lat": 22.1962941, "lon": 113.5397969, "nombre": "城中滙 O Lugar Absoluto, 38-40, 關前正街 Rua dos Ervanários, 沙梨頭 Patane, 花王堂區 Santo António, 澳門 Macau, 519020, 中国"}, "t": 1797043378.2253723}
+{"k": "partiria:che me dijiste que me ibas a llamar con las cosas de madrid", "v": {"o": "Madrid", "d": "Che"}, "t": 1797043977.8459735}
