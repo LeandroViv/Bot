@@ -418,3 +418,9 @@
 
 ## 2026-12-12 01:49
 - El usuario usa la expresión "che" tanto en solicitudes de información como en agradecimientos.
+
+## 2026-12-12 21:30
+- Leandro acepta proactivamente recibir llamadas sobre planes de Madrid ajustando la frecuencia a "cuando encuentre algo" en lugar de horarios fijos.
+
+## 2026-12-12 22:00
+- El usuario prefiere que Vera mencione proactivamente destinos de viaje (Laponia sueca, Baviera) en llamadas, incluso sin consulta directa.
