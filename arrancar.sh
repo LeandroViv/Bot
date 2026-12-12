@@ -9,7 +9,8 @@
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 for _n in agenda tgbot voz vigilante.sh latido.sh supervisor_voz.sh arrancar.sh \
           urls.sh podar_charlas.sh reiniciar_voz.sh ver_resolver.py vera_musica.js \
-          termux_musica2.sh ollama2 ver_audio_url.py descargar.sh; do
+          termux_musica2.sh ollama2 ver_audio_url.py descargar.sh \
+          radio_vibe.py radio_vibe_loop.py radio_vibe.sh; do
   if [ -e "$AQUI/$_n" ] && [ ! -e "/workspace/$_n" ]; then
     ln -s "$AQUI/$_n" "/workspace/$_n" 2>/dev/null
   fi
@@ -121,6 +122,13 @@ fi
 if ! pgrep -f 'latido.sh' >/dev/null; then
   echo "levantando latido…" >> "$LOG"
   setsid bash /workspace/latido.sh >> "$LOG" 2>&1 < /dev/null &
+fi
+
+# 5e) GENERADOR CONTINUO DE MUSICA IA (cada 5 min, sin presets).
+#     Si el sandbox se recicla, los procesos mueren: el latido vuelve a correr
+#     arrancar.sh y esto lo levanta. `radio_vibe.sh start` es idempotente.
+if [ -f /workspace/radio_vibe.sh ]; then
+  bash /workspace/radio_vibe.sh start >> "$LOG" 2>&1 || true
 fi
 
 sleep 8
