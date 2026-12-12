@@ -2162,3 +2162,6 @@ ARREGLO PENSADO: usar el `video_id` de la cola si viene; si no, resolver.
 - En el celu cada `python3 -c` es CARO: juntar todo en UNA llamada.
 - No anidar heredocs `<<'PY'` dentro de `python3 - <<'PY'`.
 - El servidor NO espera a Overpass: GTFS primero (0,05 s).
+
+## 12/12: "me frena" y APK 7 s
+El vigilante nativo cortaba a los 6 s aunque hubiera voz -> ahora 20 s y solo sin voz. APK: silencio 4 s -> 7 s (build 48922020101). Detalle: .openhands/memory/2026-12-12.md
