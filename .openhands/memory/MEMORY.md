@@ -1,5 +1,15 @@
 # MEMORY — bot de voz "Vera" (proyecto de Leandro)
 
+## ▓▓ RADIO (SUB/WAVE) — leer RADIO.md ▓▓
+Hay una **radio continua con DJ de IA** (SUB/WAVE en Docker) publicada en
+**work-1** (12000). Vera sigue en **work-2** (12001); la agenda se movio al
+**12010 interno**. Todo el detalle operativo (plugins de musica, voz, LLM,
+comandos y trampas) esta en **`RADIO.md`** en la raiz del proyecto.
+Resumen: `docker` no arranca solo (usar `setsid dockerd`); el vigilante ya lo
+levanta; fuentes `ccmixter` y `audius` (sin descargar) o `navidrome` (su musica);
+voz `es_AR-daniela-high`; LLM = Ollama local `llama3.2:1b` en 172.18.0.1:11434.
+
+
 ## ▓▓ ESTADO AL 09/12 — LEER ESTO PRIMERO ▓▓
 **Proyecto vivo**: `/workspace/project/46f8fa06c9da45968718351458471c11`
 (symlinks: `/workspace/voz`, `/workspace/agenda`, `/workspace/tgbot`).
