@@ -3684,3 +3684,14 @@
 - Antes de comparar dos porcentajes, preguntá siempre "¿porcentaje de qué?": un 30% de aumento y un 30% de descuento no se compensan.
 - Para descuentos encadenados, multiplicá los factores (0,80 × 0,90 = 0,72): un 20% + 10% no es 30% de descuento.
 - Si ahorrás o invertís a largo plazo, verificá si el interés es compuesto y usá la regla del 72 para estimar en cuántos años se duplica tu capital.
+
+## [Estudios Generales] Consejos sobre Orientación vocacional y elección de carrera: test, oficios y sal (2026-12-12)
+- Consultar a orientadores vocacionales, docentes y profesionales del área de interés
+- Autoanalizarse pensando en actividades que generan entusiasmo
+- Utilizar tests vocacionales para validar habilidades y elegir carrera
+- Considerar el descarte de actividades en las que no se identifica el interés
+
+## [Estudios Generales] Consejos sobre Consejos sobre Orientación vocacional y elección de carrera: test, oficios y sal (2026-12-12)
+- Antes de elegir carrera, hacé una lista de las actividades que te entusiasman y otra de las que descartás, y contrastalas con la malla curricular real de cada carrera, no con el nombre del título.
+- Hablá con al menos tres personas que ya trabajen en el área (no solo orientadores) y preguntá por el día a día, la salida laboral y el rango salarial real.
+- Usá los tests vocacionales como punto de partida para conversar, nunca como veredicto: lo que decide es tu experiencia concreta haciendo la tarea, así que probá un curso corto o un voluntariado antes de inscribirte.
