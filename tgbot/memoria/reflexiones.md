@@ -415,3 +415,6 @@
 
 ## 2026-12-11 19:16
 - El usuario acepta que Vera cambie la frecuencia de las llamadas de Madrid a "cuando encuentre algo" en lugar de horarios fijos.
+
+## 2026-12-12 01:49
+- El usuario usa la expresión "che" tanto en solicitudes de información como en agradecimientos.
