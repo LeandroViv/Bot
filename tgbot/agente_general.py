@@ -365,7 +365,7 @@ _LUGARES_CABA = ("obelisco", "retiro", "palermo", "recoleta", "belgrano",
                  "lanús", "lanus", "morón", "moron")
 
 
-def _encargo(mensaje, canal=None, corto=False):
+def _encargo(mensaje, canal=None, corto=False, intencion=None):
     """El texto que se le manda al agente: UN comando concreto + el pedido.
 
     POR QUE ASI (fallo real medido): antes le pasaba SEIS bloques de comandos
@@ -390,14 +390,20 @@ def _encargo(mensaje, canal=None, corto=False):
     # El pedido listo para meter en el JSON del comando (escapado).
     import json as _json
     _ped = _json.dumps((mensaje or "").strip(), ensure_ascii=False)
-    if any(k in t for k in ("hotel", "hostel", "alojamiento", "donde dormir",
-                            "donde quedarme", "hospedaje", "hostal")):
+    # LA INTENCION la decide la IA (voz/servidor._intencion, cacheada). Las
+    # listas de palabras quedan SOLO como respaldo si no hubo modelo. Antes las
+    # listas decididaban: "tramites ... en ezeiza ... viaje a Madrid" caia en
+    # el comando /mapa y abria una ruta que nadie habia pedido.
+    _i = intencion
+    if _i == "hotel" or (_i is None and any(k in t for k in (
+            "hotel", "hostel", "alojamiento", "donde dormir",
+            "donde quedarme", "hospedaje", "hostal"))):
         cmd = (f"curl -s -X POST {V}/buscar -H 'Content-Type: application/json' "
                f"-d '{{\"q\":{_ped}}}'")
         nota = ("ELEGI VOS UNO de los que devuelve y decime el nombre y la zona. "
                 "No pidas que el usuario elija.")
-    elif any(k in t for k in ("que visitar", "que hacer", "que ver",
-                              "lugares", "imperdible")):
+    elif _i == "quehacer" or (_i is None and any(k in t for k in (
+            "que visitar", "que hacer", "que ver", "lugares", "imperdible"))):
         cmd = (f"curl -s -X POST {V}/quehacer -H 'Content-Type: application/json' "
                f"-d '{{\"texto\":{_ped}}}'")
         nota = "Nombra 2 o 3 lugares CONCRETOS de los que salen."
@@ -409,25 +415,27 @@ def _encargo(mensaje, canal=None, corto=False):
         cmd = f"curl -s {V}/salud"
         nota = ("Mira el campo `universidad` de la salida y contesta: si esta "
                 "ACTIVA, cuantos temas estudio y cuantos departamentos tiene.")
-    elif any(k in t for k in ("estudia", "estudiá", "estudien", "aprende",
-                              "aprendan", "investiga", "averigua",
-                              "universidad", "facultad", "goldfish")):
+    elif _i == "estudiar" or (_i is None and any(k in t for k in (
+            "estudia", "estudiá", "estudien", "aprende", "aprendan",
+            "investiga", "averigua", "universidad", "facultad", "goldfish"))):
         cmd = (f"curl -s -X POST {V}/estudiar -H 'Content-Type: application/json' "
                f"-d '{{\"tema\":{_ped}}}'")
         nota = ("El comando ya devuelve `respuesta` ARMADA por la facultad que "
                 "corresponde (mira tambien `facultad`). Contala TAL CUAL, en 2-3 "
                 "frases: NO la reescribas ni agregues datos que no esten ahi.")
-    elif any(k in t for k in ("calle", "avenida", "avda", "direccion",
-                              "dirección", "ruta_dir")):
+    elif _i == "direccion" or (_i is None and any(k in t for k in (
+            "calle", "avenida", "avda", "direccion", "dirección",
+            "ruta_dir"))):
         # DIRECCION EXACTA: ruta entre dos direcciones (calle + numero).
         cmd = (f"curl -s -G {V}/ruta_dir "
                f"--data-urlencode 'desde=<ORIGEN>' "
                f"--data-urlencode 'hasta=<DESTINO>'")
         nota = ("Da los km y minutos EXACTOS. Si no sabes una de las dos "
                 "direcciones, primero buscala con {V}/direccion?texto=...")
-    elif any(k in t for k in ("aeropuerto", "como llego", "como voy",
-                              "cuanto tardo", "distancia", "ruta", "uber",
-                              "taxi", "colectivo", "bus", "tren", "mapa")):
+    elif _i in ("viaje", "mapa") or (_i is None and any(k in t for k in (
+            "aeropuerto", "como llego", "como voy", "cuanto tardo",
+            "distancia", "ruta", "uber", "taxi", "colectivo", "bus", "tren",
+            "mapa"))):
         cmd = (f"curl -s -X POST {V}/mapa -H 'Content-Type: application/json' "
                f"-d '{{\"texto\":{_ped}}}'")
         # OJO: el mapa YA se abre solo (el servidor deja el pedido pendiente y
@@ -439,7 +447,7 @@ def _encargo(mensaje, canal=None, corto=False):
                 "(subte/colectivo) con los minutos. El mapa YA se le esta "
                 "abriendo al usuario: NO le pidas que lo pida de nuevo, solo "
                 "decile que se lo abriste.")
-    elif _pide_viaje(t):
+    elif _i is None and _pide_viaje(t):
         # VIAJE SIN VERBO ("de obelisco a retiro", "obelisco a retiro",
         # "llevame a retiro"). Antes estas frases caian en /buscar (busqueda web
         # generica) y el agente contestaba cualquier cosa: Leandro pidio
@@ -450,8 +458,9 @@ def _encargo(mensaje, canal=None, corto=False):
                 "'EN TRANSPORTE PUBLICO', NOMBRA ESAS LINEAS (subte/colectivo) "
                 "con los minutos: eso es lo que el usuario quiere saber. El mapa "
                 "YA se abre solo: NO le pidas que lo pida de nuevo.")
-    elif any(k in t for k in ("agenda", "agendame", "anotame", "que tengo",
-                              "mis eventos", "turno")):
+    elif _i == "agenda" or (_i is None and any(k in t for k in (
+            "agenda", "agendame", "anotame", "que tengo", "mis eventos",
+            "turno"))):
         cmd = f"curl -s {A}/api/eventos"
         nota = "Contesta con lo que devuelve."
     else:
@@ -493,7 +502,29 @@ def _encargo(mensaje, canal=None, corto=False):
         f"- {('Canal: ' + canal + '.') if canal else ''}")
 
 
-def resolver(mensaje, canal=None, corto=False, espera=200, progreso=None):
+def _encargo_codigo(mensaje, canal=None, corto=False):
+    """Encargo para que el AGENTE EDITE EL CODIGO del proyecto (voz o texto).
+
+    El agente general vive en OTRO workspace (`/workspace/project/<conv>`), asi
+    que se le da la ruta ABSOLUTA del repo real. Tiene terminal y file_editor.
+    """
+    return (
+        f"PEDIDO DEL USUARIO: {mensaje}\n\n"
+        "SOS EL PROGRAMADOR DE VERA. Cumpli el pedido EDITANDO EL CODIGO del "
+        "proyecto; no contestes de memoria ni pidas permiso.\n"
+        "REPO REAL: /workspace/project/46f8fa06c9da45968718351458471c11 "
+        "(/workspace/voz es un symlink a voz/). Tu workspace es otro: usa "
+        "SIEMPRE la ruta absoluta del repo.\n"
+        "Usa terminal y file_editor: ubica el archivo, hace el cambio MINIMO, "
+        "verifica (python3 -m py_compile para .py; node --check al JS de "
+        "index.html) y contesta en 1-2 frases que cambiaste. NO reinicies "
+        "servicios.\n"
+        f"- {'Canal: ' + canal + '.' if canal else ''}"
+    )
+
+
+def resolver(mensaje, canal=None, corto=False, espera=200, progreso=None,
+             intencion=None):
     """Resuelve el pedido con el agente y se AUTO-CORRIGE si el harness lo encorseto.
 
     Pedido de Leandro: "que la ia evalue automaticamente el harness en cada
@@ -510,7 +541,13 @@ def resolver(mensaje, canal=None, corto=False, espera=200, progreso=None):
     """
     if os.environ.get("AGENTE_AGENTE", "1") != "1":
         return ""
-    encargo = _encargo(mensaje, canal, corto)
+    # AUTO-CODIGO: el agente EDITA el codigo (terminal/file_editor). No pasa por
+    # el harness: "no explorar el repo" es correcto para una consulta, pero aca
+    # el pedido ES tocar el repo.
+    if intencion == "autocodigo":
+        return mandar(_encargo_codigo(mensaje, canal, corto),
+                      espera=max(espera, 240), progreso=progreso)
+    encargo = _encargo(mensaje, canal, corto, intencion)
     r1 = mandar(encargo, espera=espera, progreso=progreso)
     try:
         import harness as _hn

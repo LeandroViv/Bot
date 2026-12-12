@@ -166,3 +166,8 @@
 {"k": "partiria:qué tal che lo que te iba a decir es que me habías dicho que me ibas a llamar con lo de", "v": {"o": "", "d": "llamar con lo de"}, "t": 1797043370.0325613}
 {"k": "geo:sin lugar|", "v": {"lat": 22.1962941, "lon": 113.5397969, "nombre": "城中滙 O Lugar Absoluto, 38-40, 關前正街 Rua dos Ervanários, 沙梨頭 Patane, 花王堂區 Santo António, 澳門 Macau, 519020, 中国"}, "t": 1797043378.2253723}
 {"k": "partiria:che me dijiste que me ibas a llamar con las cosas de madrid", "v": {"o": "Madrid", "d": "Che"}, "t": 1797043977.8459735}
+{"k": "geo:aeropuerto ezeiza|buenos aires, argentina", "v": {"lat": -34.8168141, "lon": -58.5474234, "nombre": "Aeropuerto Internacional Ministro Pistarini, La Horqueta, Aeropuerto Internacional Ezeiza, Partido de Ezeiza, Buenos Aires, 1802, Argentina"}, "t": 1797046775.109431}
+{"k": "partiria:bueno quiero que me cuentes cuáles son los trámites que tengo que hacer en ezeiza para mi viaje a madrid gracias", "v": {"o": "", "d": "madrid gracias"}, "t": 1797046777.2823114}
+{"k": "geo:madrid gracias|", "v": {"lat": 40.4222185, "lon": -3.6972722, "nombre": "Gracias Padre, 37, Calle de Augusto Figueroa, Chueca, Justicia, Centro, Madrid, Comunidad de Madrid, 28004, España"}, "t": 1797046779.548171}
+{"k": "ruta:driving:-34.8168,-58.5474->40.4168,-3.7035", "v": {"km": 781.1, "min": 542, "resumen": "781.1 km, ~542 min"}, "t": 1797046785.3646307}
+{"k": "partiria:bueno quiero que me cuentes cuales son los tramites que tengo que hacer en ezeiza para mi viaje a madrid gracias", "v": {"o": "", "d": "madrid gracias"}, "t": 1797047220.0542917}

@@ -3163,7 +3163,8 @@ def _agente_general(texto, canal=None, corto=True, espera=45):
             return ""
         # Los pasos (comandos + salidas) se ven en EL CHAT DEL AGENTE, que es
         # su propia conversacion en OpenHands. La PWA da solo la respuesta.
-        _r = _ag.resolver(texto, canal=canal, corto=corto, espera=espera)
+        _r = _ag.resolver(texto, canal=canal, corto=corto, espera=espera,
+                          intencion=_intencion(texto))
         if _r:
             # Si arranco repitiendo el pedido, se le saca ese arranque: es lo
             # que el usuario escuchaba como "eco" en su propia voz.
@@ -3282,23 +3283,23 @@ def _pide_ver_mapa(texto):
     # la IA, no listas de palabras. Lo unico que se mira antes es que la frase
     # no venga CORTADA por el ASR (con media frase cualquier clasificador se
     # equivoca, y ahi si conviene no ejecutar nada).
-    # 1) LA INTENCION (una sola clasificacion para todo el turno).
+    # LA INTENCION la decide la IA (una sola clasificacion, cacheada).
     _i = _intencion(t)
     if _i is not None:
-        _si = _i in ("viaje", "mapa")
+        # SOLO "mapa" (pedido EXPLICITO de ver el mapa). Antes "viaje" tambien
+        # abria el mapa: una pregunta por los TRAMITES de un viaje (que nombra
+        # dos lugares) se clasificaba "viaje" y abria una ruta que nadie pidio.
+        # El mapa de una ruta lo abre la HERRAMIENTA /mapa cuando el agente la
+        # usa; aca solo queda el pedido explicito.
+        _si = _i == "mapa"
         print("  [intencion] %r -> %s (mapa=%s)" % (t[:32], _i, _si))
         return _si
-    # 2) RESPALDO sin modelo: lo minimo indispensable.
-    import re as _re_pv
+    # RESPALDO sin modelo: pedido explicito de mapa.
     import unicodedata as _ud
     _p = "".join(c for c in _ud.normalize("NFD", t.lower())
                  if _ud.category(c) != "Mn")
-    if _re_pv.search(r"(\bde|\bdesde)\s+\S.{1,60}?\s+(a|al|hasta|hacia)\s+"
-                     r"(el|la|los|las|un|una)?\s*\S", _p):
-        return True
     return (any(v in _p for v in ("mostra", "abri", "abre", "dibuja", "traza",
-                                  "pasame", "como llego", "como voy",
-                                  "que colectivo", "que bondi"))
+                                  "pasame"))
             and any(x in _p for x in ("mapa", "ruta", "recorrido", "trayecto")))
 
 
@@ -3437,8 +3438,11 @@ _INTENCION_CACHE = {}
 _INTENCION_ULT = {"txt": None, "v": None}
 
 _INTENCIONES = (
-    "viaje",        # ir de un lugar a otro / como llego / que colectivo
+    "viaje",        # TRASLADARSE o como llegar de un lugar a otro
     "mapa",         # mostrar un mapa o un punto en el mapa
+    "hotel",        # buscar alojamiento / donde dormir
+    "quehacer",     # que visitar / que hacer en un lugar
+    "direccion",    # ruta entre dos direcciones (calle + numero)
     "musica",       # poner, pausar, cortar musica
     "silencio",     # silenciar / parar el audio
     "volumen",      # subir o bajar el volumen
@@ -3497,11 +3501,15 @@ def _intencion(texto):
             "de estas etiquetas, la que mejor describa QUE QUIERE el usuario "
             "(por el SENTIDO, no por palabras sueltas):\n"
             + "\n".join("- " + x for x in _INTENCIONES) +
-            "\nReglas: si insulta o charla sin pedir nada, es 'charla'. Si "
-            "nombra dos lugares para ir de uno a otro, es 'viaje'. Si pide ver "
-            "algo en pantalla, es 'mapa'. Si pide que VOS cambies TU PROPIO "
-            "codigo o te corrijas sola, es 'autocodigo'. Ante la duda, "
-            "'pedido'. Contesta solo la etiqueta."
+            "\nReglas: si insulta o charla sin pedir nada, es 'charla'. Es "
+            "'viaje' SOLO si pide TRASLADARSE o saber COMO LLEGAR de un lugar "
+            "a otro; si pregunta tramites, requisitos, documentacion, que "
+            "llevar o cualquier dato de un viaje, es 'pedido'. Es 'mapa' solo "
+            "si pide VER un mapa. 'hotel' si busca donde dormir; 'quehacer' si "
+            "pregunta que visitar o hacer; 'direccion' si da dos calles con "
+            "altura. Si pide que VOS cambies TU PROPIO codigo o te corrijas "
+            "sola, es 'autocodigo'. Ante la duda, 'pedido'. Contesta solo la "
+            "etiqueta."
         )
         _r = (_eg._llm_uno([(_sis, t[:400])]) or [""])[0] or ""
         _a = _r.strip().lower()
@@ -4060,6 +4068,7 @@ def pensar_stream(texto, historial=None, datos=None):
             # aviso salia en CASI TODOS los turnos ("Dale, te pienso un toque",
             # "A ver lo pienso un toque"...). El aviso queda solo para los
             # caminos que de verdad tardan (goldfish, leyes, pedido pesado).
+            _mapa_antes = _MAP_PEND.get("ts", 0.0)
             _rag0 = _agente_general(texto, canal="voz", corto=True)
             if _rag0:
                 # AUDITOR EN EL MOMENTO (09/12): el agente inventaba lugares
@@ -4072,7 +4081,8 @@ def pensar_stream(texto, historial=None, datos=None):
                     print("  [auditor] %r" % (_eaud,))
                 # Si el agente decidio mostrar el mapa, se prepara la webapp.
                 try:
-                    if _pide_ver_mapa(texto):
+                    if (_MAP_PEND.get("ts", 0.0) == _mapa_antes
+                            and _pide_ver_mapa(texto)):
                         _u0, _c0 = _abrir_mapa(texto)
                         if _u0:
                             _MAP_PEND.update({"url": _u0, "q": _c0,
@@ -4638,6 +4648,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     # CASCADA: si no contesta o falla, sigue el cerebro de abajo. Nunca corta.
     if _amerita_agente(texto):
         try:
+            _mapa_antes_t = _MAP_PEND.get("ts", 0.0)
             _rag = _agente_general(texto, canal=canal or "texto", corto=True)
             if _rag:
                 # AUDITOR EN EL MOMENTO (09/12), igual que en el camino de voz.
@@ -4651,7 +4662,8 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
                 # la PWA no abria nada y quedaba "me aparece sin datos".
                 # (pensar_stream ya lo hacia; este camino NO.)
                 try:
-                    if _pide_ver_mapa(texto):
+                    if (_MAP_PEND.get("ts", 0.0) == _mapa_antes_t
+                            and _pide_ver_mapa(texto)):
                         _u0t, _c0t = _abrir_mapa(texto)
                         if _u0t:
                             _MAP_PEND.update({"url": _u0t, "q": _c0t,
@@ -4807,7 +4819,8 @@ def _pensar_crudo(texto, historial=None):
     if _amerita_agente(texto):
         try:
             import agente_general as _agc
-            _rc = _agc.resolver(texto, canal="voz", corto=True, espera=45)
+            _rc = _agc.resolver(texto, canal="voz", corto=True, espera=45,
+                                intencion=_intencion(texto))
             if _rc:
                 _EXTRA.es_herramienta = True
                 return _rc
@@ -7915,6 +7928,16 @@ class Handler(BaseHTTPRequestHandler):
                     import mapas as _mp
                     _t = (datos.get("texto") or "").strip()
                     _r = {"datos": _datos_mapa(_t)}
+                    # LA HERRAMIENTA ABRE EL MAPA: el agente decidio calcular
+                    # una ruta, asi que el pedido queda pendiente para la PWA.
+                    # Antes lo abria una REGLA de palabras en el servidor.
+                    try:
+                        _u_m, _c_m = _abrir_mapa(_t)
+                        if _u_m:
+                            _MAP_PEND.update({"url": _u_m, "q": _c_m,
+                                              "ts": time.time()})
+                    except Exception:  # noqa: BLE001
+                        pass
                 elif ruta == "/quehacer":
                     import mapas as _mp
                     _t = (datos.get("texto") or "").strip()
