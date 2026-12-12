@@ -210,6 +210,12 @@
   <button id="enviar">Enviar</button>
 </div>
 
+<div class="escribir" style="margin-top:2px">
+  <input id="promptMusica" placeholder="pedile un tema a la IA (ej: cumbia espacial para el mate)…" autocomplete="off">
+  <button id="generarMusica">Generar tema</button>
+</div>
+<div class="nota" id="musicaEstado" style="min-height:16px"></div>
+
 <div class="nota">
   El <b>oído</b> usa el reconocimiento del navegador (instantáneo y gratis; es lo que
   permite el <b>barge-in</b>). La <b>voz</b> la genera Piper en el servidor. El cerebro
@@ -648,10 +654,10 @@ let med={oido:0,cerebro:0,voz:0};
 let historial=[];
 try{
   const _h = JSON.parse(localStorage.getItem("vera_hist_v1") || "[]");
-  if(Array.isArray(_h)) historial = _h.filter(x=>x&&x.role&&typeof x.content==="string").slice(-40);
+  if(Array.isArray(_h)) historial = _h.filter(x=>x&&x.role&&typeof x.content==="string");
 }catch(e){}
 function _histGuardar(){
-  try{ localStorage.setItem("vera_hist_v1", JSON.stringify(historial.slice(-40))); }catch(e){}
+  try{ localStorage.setItem("vera_hist_v1", JSON.stringify(historial)); }catch(e){}
   // MARCA DE ACTIVIDAD: sirve para decidir si corresponde saludar al arrancar.
   try{ localStorage.setItem("vera_ultimo_ms", String(Date.now())); }catch(e){}
 }
@@ -674,13 +680,12 @@ function pill(el, txtEl, txt, tipo){ el.className="pill"+(tipo?" "+tipo:""); txt
 // perdia la conversacion entera y habia que "reentrar". Se guarda en
 // localStorage (que el WebView conserva) y se restaura al abrir.
 const _CHAT_KEY = "vera_chat_v1";
-const _CHAT_TOPE = 120;   // burbujas guardadas (para no llenar el storage)
 
 function _chatGuardar(quien, txt){
   try{
     const arr = JSON.parse(localStorage.getItem(_CHAT_KEY) || "[]");
-    arr.push([quien, String(txt||"").slice(0,2000)]);
-    while(arr.length > _CHAT_TOPE) arr.shift();
+    // SIN TOPE (pedido de Leandro): se guardan TODAS las frases del agente.
+    arr.push([quien, String(txt||"")]);
     localStorage.setItem(_CHAT_KEY, JSON.stringify(arr));
   }catch(e){}
 }
@@ -2860,6 +2865,23 @@ $('cortar').onclick=()=>{ callar(); log("cortaste la voz de Vera"); };
 $('colgar').onclick=()=>{ terminarLlamada(); log("colgaste la llamada"); };
 $('enviar').onclick=()=>{ const t=$('texto').value.trim(); if(!t) return; $('texto').value=""; turno(t); };
 $('texto').addEventListener('keydown',e=>{ if(e.key==="Enter") $('enviar').click(); });
+
+// PROMPT DE MUSICA: la IA compone un tema nuevo y lo deja en la radio.
+async function _generarTema(){
+  const t=($('promptMusica').value||"").trim(); if(!t) return;
+  const est=$('musicaEstado'), b=$('generarMusica');
+  est.textContent="generando… la IA escribe la receta (puede tardar unos segundos)";
+  b.disabled=true;
+  try{
+    const r=await fetch("/generar_tema",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:t})});
+    const d=await r.json();
+    if(d.ok){ est.textContent="Listo: "+d.titulo+". Ya entra a la radio."; $('promptMusica').value=""; }
+    else { est.textContent="No pude: "+(d.error||"error"); }
+  }catch(e){ est.textContent="No pude: "+e.message; }
+  b.disabled=false;
+}
+$('generarMusica').onclick=_generarTema;
+$('promptMusica').addEventListener('keydown',e=>{ if(e.key==="Enter") _generarTema(); });
 
 // ---------------- arranque ----------------
 pintar("","tocá Hablar para empezar","dim");

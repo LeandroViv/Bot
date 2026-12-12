@@ -73,16 +73,24 @@ sintetiza musica con numpy — sin modelos ni APIs — a partir de un prompt:
   built-in default` y suena una voz de relleno.
 
 ## Cerebro del DJ (LLM)
-- Hoy: **Ollama local** (`llama3.2:1b`) en `http://172.18.0.1:11434`, porque
+- Hoy: **Ollama local** (`qwen2.5:1.5b`) en `http://172.18.0.1:11434`, porque
   NVIDIA da connect timeout desde el contenedor y el llm-proxy de OpenHands
   rechaza la clave (`token_not_found_in_db`).
 - Ollama tiene que escuchar en **0.0.0.0** (si arranca en 127.0.0.1 los
-  contenedores no lo ven). El `vigilante.sh` lo arranca en 127.0.0.1: corregir.
-- Con `llama3.2:3b` tardaba 25-90 s por segmento y el scheduler los descartaba;
-  con **1b** ~7 s (el primero ~160 s por cold start).
+  contenedores no lo ven). `arrancar.sh` y `vigilante.sh` YA lo arrancan en
+  0.0.0.0:11434 (12/12). Verificar desde el contenedor:
+  `docker exec sub-wave-controller node -e 'fetch("http://172.18.0.1:11434/api/version").then(r=>r.text()).then(console.log)'`
+- Modelos medidos (12/12): `llama3.2:1b` ~14 s pero contesta una palabra o
+  mezcla ingles; `qwen2.5:1.5b` ~24 s y contesta en castellano; `llama3.2:3b`
+  ~21 s (mejor prosa) pero con cold start se iba a 25-90 s y el scheduler lo
+  descartaba. Hoy: **qwen2.5:1.5b**.
 - Idioma: el `locale` de la app solo acepta en-GB/en-US; el castellano se logra
   con `personas[].soul` y `djPrompt` en `state/settings.json` (editado a mano y
-  controller reiniciado).
+  controller reiniciado). El prompt pide "SOLO la frase, sin comillas, sin
+  preambulos, sin ingles" (los modelos chicos agregan meta-texto si no).
+- La persona activa tiene que tener `djMode: true` (si no, es un selector
+  callado y casi no habla). Verificado 12/12: Marlowe con djMode true genera
+  `intro`/`link`/`station-id` y suena (`state/voice-playing.json`).
 
 ## Comandos útiles
 - Estado: `curl -u leandro:PASS http://127.0.0.1:12000/api/state`

@@ -7980,6 +7980,29 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps(_r, ensure_ascii=False))
             except Exception as _exc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_exc)[:300]}))
+        elif ruta == "/generar_tema":
+            # PROMPT DESDE LA PAGINA: la IA compone un tema nuevo con el pedido
+            # del usuario y lo deja en la biblioteca de la radio.
+            try:
+                _texto = (datos.get("texto") or datos.get("prompt") or "").strip()
+                if not _texto:
+                    self._enviar(400, json.dumps({"error": "falta el prompt"}))
+                    return
+                import sys as _sgm
+                _sgm.path.insert(0, "/workspace")
+                import radio_vibe as _rvm
+                _rec = _rvm.receta_ia(_texto)
+                if not _rec:
+                    _rec = _rvm.receta_random()
+                    _rec["titulo"] = _texto[:60]
+                _arch = _rvm.guardar(_rec, "/workspace/subwave/musica")
+                _okr = _rvm.rescan()
+                self._enviar(200, json.dumps({
+                    "ok": True, "titulo": _rec.get("titulo"),
+                    "archivo": os.path.basename(_arch), "rescan": _okr,
+                }, ensure_ascii=False))
+            except Exception as _egt:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_egt)[:300]}))
         elif ruta == "/eco":
             # ARBITRO DE ECO CON IA. El cliente lo llama cuando su heuristico
             # duda (eco deformado por el ASR). Ver arbitrar_eco().

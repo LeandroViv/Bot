@@ -37,7 +37,7 @@ python3 -c "import telegram" 2>/dev/null || pip install --quiet python-telegram-
 # 2) Ollama
 if ! curl -s -m 3 http://127.0.0.1:11434/api/version >/dev/null 2>&1; then
   echo "levanto ollama" >> "$LOG"
-  (cd /workspace/ollama2 && setsid env OLLAMA_MODELS=/workspace/ollama2/models OLLAMA_HOST=127.0.0.1:11434 ./bin/ollama serve >> "$LOG" 2>&1 < /dev/null &)
+  (cd /workspace/ollama2 && setsid env OLLAMA_MODELS=/workspace/ollama2/models OLLAMA_HOST=0.0.0.0:11434 ./bin/ollama serve >> "$LOG" 2>&1 < /dev/null &)
 fi
 
 # 3) Agenda (12000 = work-1 publico)

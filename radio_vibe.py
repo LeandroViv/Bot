@@ -390,7 +390,7 @@ def normalizar(rec):
     return out
 
 
-def receta_ia():
+def receta_ia(prompt=None):
     try:
         sys.path.insert(0, "/workspace/project/46f8fa06c9da45968718351458471c11/tgbot")
         import egm
@@ -418,7 +418,9 @@ def receta_ia():
             "Se creativo: modos raros, polirritmias, grids irregulares, "
             "silencios. El titulo va en minusculas, rioplatense."
         )
-        pedido = "Inventa el proximo tema de la radio. Semilla: %d" % random.randint(1, 10**9)
+        pedido = (
+            ("PEDIDO DEL OYENTE: %s\n" % prompt.strip()) if prompt else ""
+        ) + "Inventa el proximo tema de la radio. Semilla: %d" % random.randint(1, 10**9)
         r = egm._llm(sis, pedido, max_tokens=700, _reintentos=2) or ""
         i, j = r.find("{"), r.rfind("}")
         if i < 0 or j <= i:
@@ -426,7 +428,10 @@ def receta_ia():
         rec = json.loads(r[i:j + 1])
         if not isinstance(rec, dict):
             return None
-        return normalizar(rec)
+        rec = normalizar(rec)
+        if prompt and not rec.get("titulo"):
+            rec["titulo"] = prompt.strip()[:60]
+        return rec
     except Exception as exc:  # noqa: BLE001
         print("  [receta-ia] %r" % (exc,), flush=True)
         return None
