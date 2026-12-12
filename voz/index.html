@@ -2607,7 +2607,11 @@ async function iniciarLlamada(saludar){
     let saludo = "Hola, ¿qué tal?";
     try{
       const motivo = QS.get("motivo") || "";
-      const r = await fetch("/saludo" + (motivo ? "?motivo=" + encodeURIComponent(motivo) : ""));
+      const motivoId = QS.get("motivo_id") || "";
+      const _qsMotivo = motivoId
+        ? "?motivo_id=" + encodeURIComponent(motivoId)
+        : (motivo ? "?motivo=" + encodeURIComponent(motivo) : "");
+      const r = await fetch("/saludo" + _qsMotivo);
       const d = await r.json();
       if(d && d.saludo) saludo = d.saludo;
     }catch(e){ log("no pude traer el saludo: "+e.message); }

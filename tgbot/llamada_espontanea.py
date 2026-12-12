@@ -104,7 +104,7 @@ def _anotar_llamada(motivo, lugar):
         with open(ARCH_LLAMADAS, "a", encoding="utf-8") as f:
             f.write(json.dumps({"t": time.time(),
                                 "dia": time.strftime("%Y-%m-%d"),
-                                "lugar": lugar, "motivo": motivo[:200]},
+                                "lugar": lugar, "motivo": motivo},
                                ensure_ascii=False) + "\n")
     except OSError:
         pass

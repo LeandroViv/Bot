@@ -4193,7 +4193,7 @@ def pensar_stream(texto, historial=None, datos=None):
         if _ults:
             _lins = []
             for _t2 in _ults[-10:]:
-                _u2 = str(_t2.get("usuario") or "").strip()[:180]
+                _u2 = str(_t2.get("usuario") or "").strip()
                 if _u2:
                     _lins.append("- [%s] el usuario dijo: %s"
                                  % (_t2.get("canal", "?"), _u2))
@@ -4595,8 +4595,8 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         if _ult:
             _lin = []
             for _t in _ult[-10:]:
-                _u = str(_t.get("usuario") or "").strip()[:180]
-                _v = str(_t.get("vera") or "").strip()[:120]
+                _u = str(_t.get("usuario") or "").strip()
+                _v = str(_t.get("vera") or "").strip()
                 _c = _t.get("canal", "?")
                 if _u:
                     _lin.append("- [%s] el usuario dijo: %s" % (_c, _u))
@@ -5657,8 +5657,8 @@ def _usar_herramienta(texto, historial=None):
             import sys as _sys
             _sys.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import recordatorios as _rec
-            _rec.agregar(cuando, tema=texto[:200], info=info,
-                         motivo=resumen or f"Me pediste que te llame por: {texto[:120]}")
+            _rec.agregar(cuando, tema=texto, info=info,
+                         motivo=resumen or f"Me pediste que te llame por: {texto}")
         except Exception as exc:  # noqa: BLE001
             log(f"   [recordatorio] fallo: {exc!r}")
             return "No pude agendar la llamada, che."
@@ -7525,6 +7525,14 @@ class Handler(BaseHTTPRequestHandler):
             from urllib.parse import urlparse, parse_qs
             q = parse_qs(urlparse(self.path).query)
             motivo = (q.get("motivo") or [""])[0].strip()
+            _mid = (q.get("motivo_id") or [""])[0].strip()
+            if not motivo and _mid:
+                try:
+                    _dm = json.load(open("/workspace/.motivos_llamada.json",
+                                         encoding="utf-8"))
+                    motivo = str((_dm.get(_mid) or {}).get("motivo") or "").strip()
+                except (OSError, ValueError):
+                    motivo = ""
             # Si vino motivo (lo que ya le anunciamos en Telegram), usamos ESE
             # mismo texto: asi lo que dice al atender coincide con el mensaje.
             s = motivo if motivo else saludo_dinamico(motivo)

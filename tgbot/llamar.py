@@ -27,6 +27,32 @@ def _chat_id():
     raise SystemExit("No se tu chat_id. Pasalo: python3 llamar.py <chat_id>")
 
 
+def _guardar_motivo(motivo):
+    """Guarda el motivo COMPLETO en un archivo y devuelve un id corto.
+
+    El motivo viaja en la URL del boton de Telegram; meterlo entero limita el
+    largo (antes se cortaba a 200 chars y "talaba" la frase). Con un id, la
+    frase viaja sin tope por archivo y el server la lee al saludar.
+    """
+    import time, uuid
+    ruta = "/workspace/.motivos_llamada.json"
+    try:
+        try:
+            d = json.load(open(ruta, encoding="utf-8"))
+        except (OSError, ValueError):
+            d = {}
+        ahora = time.time()
+        d = {k: v for k, v in d.items()
+             if ahora - float((v or {}).get("t") or 0) < 86400}
+        mid = uuid.uuid4().hex[:12]
+        d[mid] = {"motivo": motivo, "t": ahora}
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False)
+        return mid
+    except OSError:
+        return ""
+
+
 def _teclado(motivo=None):
     # El boton abre `/llamar`, que a su vez abre LA APK de Vera (com.vera.app),
     # que es la unica con oido nativo (`VeraOido`). Si apuntara derecho a la PWA
@@ -36,7 +62,11 @@ def _teclado(motivo=None):
     # motivo. Se codifica UNA sola vez (el puente lo decodifica al leerlo).
     destino = base
     if motivo:
-        destino += "?motivo=" + urllib.parse.quote(motivo[:200])
+        _mid = _guardar_motivo(motivo)
+        if _mid:
+            destino += "?motivo_id=" + _mid
+        else:
+            destino += "?motivo=" + urllib.parse.quote(motivo)
     puente = base + "/llamar?destino=" + urllib.parse.quote(destino, safe="")
     # `url` (NO `web_app`): abre en CHROME (recuerda el permiso de microfono).
     filas = [[{"text": "\U0001F4DE Atender llamada de Vera", "url": puente}]]
