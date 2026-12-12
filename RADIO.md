@@ -47,6 +47,24 @@ Antes de cambiar: `POST /api/settings/music-source/rescan`.
 (El cambio dispara un reconcile; el tema que suena termina y el siguiente ya
 sale de la fuente nueva.)
 
+## Musica GENERADA por IA (sintetizada con codigo, gratis)
+`radio_ia.py` (en la raiz del proyecto, copia en `/workspace/radio_ia.py`)
+sintetiza musica con numpy — sin modelos ni APIs — a partir de un prompt:
+
+    python3 radio_ia.py "cumbia electronica para el mate" -o /workspace/subwave/musica
+    python3 radio_ia.py --lista      # presets: lofi, ambient, techno, cumbia, funk
+
+- El prompt elige el PRESET por palabras clave (cumbia/lofi/techno/ambient/funk/
+  estudiar/mate/relax...) y una SEMILLA (mismo prompt = mismo tema).
+- Genera 2-3 min en **3-4 segundos** (44.1 kHz estereo), convierte a MP3 con
+  ffmpeg (si no hay ffmpeg en el PATH usa el de `imageio-ffmpeg`; si tampoco,
+  guarda WAV).
+- Sale con tags (artist "Vera IA", album "Generado por IA", genre = preset) para
+  que Navidrome lo muestre lindo.
+- Para que la radio lo pase: `bash /workspace/radio_fuente.sh navidrome` y
+  Navidrome escanea la carpeta cada 1 min.
+- Es instrumental (sin voz); suena a lofi/ambient/techno/cumbia/funk de sintetizador.
+
 ## Voz del DJ
 - Motor **piper**. Las voces van en `state/voices/` como `<nombre>.onnx` +
   `.onnx.json`. Instalada: **es_AR-daniela-high**, hardlinkeada a los nombres que
