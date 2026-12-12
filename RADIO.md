@@ -38,6 +38,15 @@ sources:[{plugin:"audius", config:{}}]}` (admin) o Admin -> **System -> Music
 source** -> "Where is your music?" -> tarjeta -> **Switch to …**.
 Antes de cambiar: `POST /api/settings/music-source/rescan`.
 
+## Cambiar de fuente en un toque
+`bash /workspace/radio_fuente.sh`            -> muestra cual esta activa
+`bash /workspace/radio_fuente.sh audius`     -> artistas independientes
+`bash /workspace/radio_fuente.sh ccmixter`   -> Creative Commons
+`bash /workspace/radio_fuente.sh navidrome`  -> tu carpeta de musica
+`bash /workspace/radio_fuente.sh mock`       -> demo
+(El cambio dispara un reconcile; el tema que suena termina y el siguiente ya
+sale de la fuente nueva.)
+
 ## Voz del DJ
 - Motor **piper**. Las voces van en `state/voices/` como `<nombre>.onnx` +
   `.onnx.json`. Instalada: **es_AR-daniela-high**, hardlinkeada a los nombres que
