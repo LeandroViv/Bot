@@ -2467,6 +2467,10 @@ def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
         print(f"  [stream] fallo: {exc!r}")
 
 
+# cache del arbitro de eco (par dicho_ia/oido -> veredicto)
+_ECO_CACHE = {}
+_ECO_CACHE_LOCK = threading.Lock()
+
 # ---- ARBITRO DE ECO CON IA ----
 # El heurístico de texto (recortar, pEco, cobertura) falla en un caso real:
 # Vera dice "hola como estas hoy viernes" y el ASR entrega "aca andamos me
@@ -2479,18 +2483,26 @@ def _pedir_stream(url, modelo, mensajes, headers=None, timeout=60):
 #   "usuario" -> es el usuario: procesar el turno
 #   "duda"    -> no se pudo decidir (sin modelo, timeout): que decida el cliente
 _ECOREGLAS = (
-    "Sos un detector de ECO en una llamada de voz. Recibis DOS textos:\n"
-    "A) LO QUE DIJO LA IA (su voz, que el microfono puede volver a captar)\n"
-    "B) LO QUE TRANSCRIBIO EL RECONOCIMIENTO (puede ser eco de A, el usuario, o mezcla)\n"
-    "Responde SOLO una palabra:\n"
-    "- ECO: si B es (o casi todo) lo que dijo A, aunque este deformado, "
-    "reordenado, cortado o con palabras cambiadas por el ASR.\n"
-    "- USUARIO: si B aporta un pedido, pregunta, respuesta o dato NUEVO que A no dijo.\n"
-    "Reglas: una respuesta corta del usuario (si, no, dale, bueno, listo) es USUARIO. "
-    "Si B mezcla eco y algo nuevo del usuario, es USUARIO. "
-    "Ante la duda real, responde USUARIO (es peor perder un pedido que colar un eco).\n"
+    "Sos un detector de ECO en una llamada de voz. A = lo que dijo el asistente "
+    "(Vera). B = lo que transcribio el microfono.\n"
+    "Contesta SOLO una palabra: ECO o USUARIO.\n"
+    "ECO: B es un pedazo de A (puede faltarle el principio o el final, estar "
+    "deformado o con palabras cambiadas por el ASR). El que habla es Vera.\n"
+    "USUARIO: B dice algo que NO esta en A: un pedido, una pregunta, un dato "
+    "nuevo, o una respuesta corta (si, no, dale, bueno, listo).\n"
+    "Ejemplos:\n"
+    'A: "De Biblioteca Nacional a Calle de Enero son 12.8 km, unos 14 minutos en auto. El mapa ya se abrio."\n'
+    'B: "kilometros unos 14 minutos en auto el mapa ya se abrio"\n-> ECO\n'
+    'A: "Te escucho perfecto, decime que necesitas."\n'
+    'B: "te escucho perfecto decime que necesitas"\n-> ECO\n'
+    'A: "De Biblioteca Nacional a Calle de Enero son 12.8 km. El mapa ya se abrio."\n'
+    'B: "che queria ver si me escuchabas"\n-> USUARIO\n'
+    'A: "De Biblioteca Nacional a Calle de Enero son 12.8 km. El mapa ya se abrio."\n'
+    'B: "dale poneme algo de funk"\n-> USUARIO\n'
+    'A: "Son las tres de la tarde."\nB: "son las tres"\n-> ECO\n'
     "No expliques. Solo ECO o USUARIO."
 )
+
 
 
 def arbitrar_eco(dicho_ia, oido, timeout=6):
@@ -2512,15 +2524,15 @@ def arbitrar_eco(dicho_ia, oido, timeout=6):
             {"role": "user", "content": "A) %s\nB) %s" % (dicho_ia, oido)},
         ]
         try:
-            trozos = []
-            for t in _pedir_stream(f"{NVIDIA_BASE}/chat/completions",
-                                   "nvidia/nemotron-3.5-bolt-e4b", mensajes,
-                                   {"Authorization": f"Bearer {NVIDIA_KEY}"},
-                                   timeout=timeout):
-                trozos.append(t)
-                if len("".join(trozos)) > 40:
-                    break
-            r = ("".join(trozos) or "").strip().upper()
+            # NO streaming: para una palabra alcanza y el stream fallaba
+            # (devolvia vacio -> "duda" siempre).
+            _r = _pedir(f"{NVIDIA_BASE}/chat/completions",
+                        "nvidia/nemotron-3.5-bolt-e4b",
+                        "A) %s\nB) %s" % (dicho_ia, oido), None,
+                        headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
+                        timeout=max(10, timeout), herramientas=False,
+                        temperature=0.0, sistema=_ECOREGLAS)
+            r = (_r or "").strip().upper()
             if "ECO" in r and "USUARIO" not in r:
                 veredicto = "eco"
             elif "USUARIO" in r:
@@ -3156,7 +3168,9 @@ def _agente_general(texto, canal=None, corto=True, espera=45):
             # Si arranco repitiendo el pedido, se le saca ese arranque: es lo
             # que el usuario escuchaba como "eco" en su propia voz.
             _antes = _r
-            _r = _sacar_eco_del_pedido(texto, _r)
+            # SIN RECORTE POR TEXTO (pedido explicito de Leandro): la respuesta
+            # se manda tal cual la genero el agente.
+            _r = _r
             if _r != _antes:
                 print("  [agente-general] le saque el eco del pedido (%d -> %d chars)"
                       % (len(_antes), len(_r)))
@@ -3268,9 +3282,6 @@ def _pide_ver_mapa(texto):
     # la IA, no listas de palabras. Lo unico que se mira antes es que la frase
     # no venga CORTADA por el ASR (con media frase cualquier clasificador se
     # equivoca, y ahi si conviene no ejecutar nada).
-    if _frase_cortada(t):
-        print("  [mapa] frase cortada por el ASR -> no ejecuto")
-        return False
     # 1) LA INTENCION (una sola clasificacion para todo el turno).
     _i = _intencion(t)
     if _i is not None:

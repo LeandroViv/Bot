@@ -1170,6 +1170,38 @@ window.veraOidoNivel = function(n){
     if(_nivelSonido >= 1){ pill($('pOido'), $('pOidoT'), "oído: te escucho", "ok"); }
   }catch(e){}
 };
+// CONSULTA DE ECO A LA IA: manda lo que transcribio el micro y la ultima
+// respuesta de Vera; el servidor contesta "eco" o "usuario". Si la consulta
+// falla (sin red, server caido) se TOMA IGUAL: nunca se pierde una frase.
+async function _consultarEco(t){
+  let ultima = "";
+  try{
+    for(let i=historial.length-1;i>=0;i--){
+      if(historial[i].role==="assistant"){ ultima = historial[i].content || ""; break; }
+    }
+  }catch(e){}
+  let decision = "usuario";
+  try{
+    // El servidor ya tenia el arbitro (arbitrar_eco): recibe `dicho_ia`/`oido`
+    // y contesta {"veredicto": "eco"|"usuario"|"duda"}. "duda" = se toma.
+    const r = await fetch("/eco", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({dicho_ia: ultima.slice(0,500), oido: t})});
+    const d = await r.json();
+    decision = (d && d.veredicto) || "usuario";
+  }catch(e){
+    log("eco: no pude consultar (" + e.message + "), tomo la frase igual");
+    decision = "usuario";
+  }
+  if(decision === "eco"){
+    log("eco: la IA dice que es eco, lo ignoro");
+    return;
+  }
+  log("eco: la IA dice que es del usuario, lo tomo");
+  _fallosNativo = 0;
+  log("oido nativo: " + t);
+  try{ turno(t); }catch(e){ log("turno fallo: " + e.message); }
+}
+
 window.veraOidoResultado = function(texto){
   activoRec=false; _nativoArmando=false;
   const t=(texto||"").trim();
@@ -1197,8 +1229,18 @@ window.veraOidoResultado = function(texto){
   // suena). No depende de flags ni de estimaciones.
   const _ecoPorInicio = !!(_hablaInicio && _vozSonandoEn(_hablaInicio));
   _hablaInicio = 0;
-  if(hablando || pensando || _vozSonando() || _sordo() || _generacionCambio || _ecoPorInicio){
-    log("nativo: eco (fuente=Vera: hablando/pensando/sonando/sordo/gen), lo ignoro");
+  // LA IA DECIDE (pedido de Leandro: *"que la IA interprete si hay eco, sin
+  // reglas"*). Si alguna senal de fuente dice "posible eco", NO se tira la
+  // frase: se le pregunta al servidor (texto del micro + ultima respuesta de
+  // Vera). Si la IA contesta USUARIO, la frase entra igual.
+  // `pensando` es distinto: hay un turno en curso y `turno()` la ignoraria.
+  if(pensando){
+    log("nativo: hay un turno en curso, lo ignoro");
+    rearmarNativo(400); return;
+  }
+  if(hablando || _vozSonando() || _sordo() || _generacionCambio || _ecoPorInicio){
+    log("nativo: posible eco, consulto a la IA: " + t.slice(0,40));
+    try{ _consultarEco(t); }catch(e){}
     rearmarNativo(400); return;
   }
   // NO SE RECORTA NADA DEL TEXTO (08/12). Leandro: *"me tala frases"*.
@@ -2184,32 +2226,10 @@ async function avisarQuePiensa(texto){
   }catch(e){ /* si falla, sigue derecho: no traba el turno */ }
 }
 
-// FILTRO DE REALIMENTACION (Vapi/Deepgram lo llaman asi; LiveKit/Pipecat lo
-// resuelven en el cliente con AEC). NO recorta ni toca lo que dice el usuario:
-// solo descarta un turno cuando ES (>=90%) la respuesta que Vera acaba de decir.
-// Es la red que ataja el eco cuando el resto de las capas no llego.
-function _esMiRespuesta(txt){
-  try{
-    let ult=null;
-    for(let i=historial.length-1;i>=0;i--){ if(historial[i].role==="assistant"){ ult=historial[i]; break; } }
-    if(!ult || !ult.content) return false;
-    const norm = s => (s||"").toLowerCase()
-        .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
-        .replace(/[^a-z0-9ñ ]/g," ").split(/\s+/).filter(w=>w.length>3);
-    const a = norm(txt), b = new Set(norm(ult.content));
-    if(a.length < 3) return false;
-    const dentro = a.filter(w=>b.has(w)).length;
-    return (dentro/a.length) >= 0.8;
-  }catch(e){ return false; }
-}
 
 async function turno(texto){
   if(pensando) return;
   try{ log("turno (" + (texto||"").slice(0,60) + ")"); }catch(e){}
-  if(_esMiRespuesta(texto)){
-    log("eco: es mi propia respuesta (" + (texto||"").slice(0,40) + "), lo ignoro");
-    return;
-  }
   pensando=true; pensandoDesde=Date.now();
   _interrumpido=false;
   // RUIDITO DEL MICROFONO (08/12). Leandro: *"sácame el ruidito de que se abre
