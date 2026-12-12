@@ -366,13 +366,13 @@ _LUGARES_CABA = ("obelisco", "retiro", "palermo", "recoleta", "belgrano",
 
 
 def _encargo(mensaje, canal=None, corto=False, intencion=None):
-    """El texto que se le manda al agente: UN comando concreto + el pedido.
+    """El texto que se le manda al agente: el pedido + un CATALOGO de herramientas.
 
-    POR QUE ASI (fallo real medido): antes le pasaba SEIS bloques de comandos
-    (mapas, web, universidad, agenda, musica, memoria). El agente se ponia a
-    EXPLORAR el repo y la agenda (grep, cat, plan_lectura...) y se colgaba
-    minutos sin contestar. Ahora se le da UN SOLO comando, el que corresponde
-    al pedido, y se le prohibe explorar.
+    LA HERRAMIENTA LA ELIGE EL AGENTE (la IA), no una lista de palabras. Antes
+    el servidor elegia el comando con `if "hotel" in texto`, `if "mapa" in
+    texto`... y una pregunta por los TRAMITES de un viaje (que nombraba dos
+    lugares) terminaba abriendo una ruta Ezeiza-Madrid que nadie habia pedido.
+    El catalogo deja que el agente lea el SENTIDO y elija.
     """
     import datetime as _dt
     try:
@@ -382,125 +382,64 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None):
         hoy = (_dt.datetime.utcnow() - _dt.timedelta(hours=3)).date()
     estilo = ("Contesta en 1-2 frases CORTAS: esto se dice por voz." if corto
               else "Contesta en 2-3 frases, rioplatense, diciendo que hiciste.")
-    V = VOZ_PUB
-    A = AGENDA_PUB
-
-    # UN SOLO comando, el que corresponde (no una lista para elegir).
-    t = (mensaje or "").lower()
-    # El pedido listo para meter en el JSON del comando (escapado).
     import json as _json
     _ped = _json.dumps((mensaje or "").strip(), ensure_ascii=False)
-    # LA INTENCION la decide la IA (voz/servidor._intencion, cacheada). Las
-    # listas de palabras quedan SOLO como respaldo si no hubo modelo. Antes las
-    # listas decididaban: "tramites ... en ezeiza ... viaje a Madrid" caia en
-    # el comando /mapa y abria una ruta que nadie habia pedido.
-    _i = intencion
-    if _i == "hotel" or (_i is None and any(k in t for k in (
-            "hotel", "hostel", "alojamiento", "donde dormir",
-            "donde quedarme", "hospedaje", "hostal"))):
-        cmd = (f"curl -s -X POST {V}/buscar -H 'Content-Type: application/json' "
-               f"-d '{{\"q\":{_ped}}}'")
-        nota = ("ELEGI VOS UNO de los que devuelve y decime el nombre y la zona. "
-                "No pidas que el usuario elija.")
-    elif _i == "quehacer" or (_i is None and any(k in t for k in (
-            "que visitar", "que hacer", "que ver", "lugares", "imperdible"))):
-        cmd = (f"curl -s -X POST {V}/quehacer -H 'Content-Type: application/json' "
-               f"-d '{{\"texto\":{_ped}}}'")
-        nota = "Nombra 2 o 3 lugares CONCRETOS de los que salen."
-    elif any(k in t for k in ("esta activa", "está activa", "estado de la "
-                              "universidad", "sabes la universidad",
-                              "cuantos temas estudio", "cuántos temas estudió")):
-        # ESTADO: el agente tiene que DAR CUENTA (pedido de Leandro: *"la ia
-        # tiene que dar cuenta de eso"*). /salud ya publica `universidad`.
-        cmd = f"curl -s {V}/salud"
-        nota = ("Mira el campo `universidad` de la salida y contesta: si esta "
-                "ACTIVA, cuantos temas estudio y cuantos departamentos tiene.")
-    elif _i == "estudiar" or (_i is None and any(k in t for k in (
-            "estudia", "estudiá", "estudien", "aprende", "aprendan",
-            "investiga", "averigua", "universidad", "facultad", "goldfish"))):
-        cmd = (f"curl -s -X POST {V}/estudiar -H 'Content-Type: application/json' "
-               f"-d '{{\"tema\":{_ped}}}'")
-        nota = ("El comando ya devuelve `respuesta` ARMADA por la facultad que "
-                "corresponde (mira tambien `facultad`). Contala TAL CUAL, en 2-3 "
-                "frases: NO la reescribas ni agregues datos que no esten ahi.")
-    elif _i == "direccion" or (_i is None and any(k in t for k in (
-            "calle", "avenida", "avda", "direccion", "dirección",
-            "ruta_dir"))):
-        # DIRECCION EXACTA: ruta entre dos direcciones (calle + numero).
-        cmd = (f"curl -s -G {V}/ruta_dir "
-               f"--data-urlencode 'desde=<ORIGEN>' "
-               f"--data-urlencode 'hasta=<DESTINO>'")
-        nota = ("Da los km y minutos EXACTOS. Si no sabes una de las dos "
-                "direcciones, primero buscala con {V}/direccion?texto=...")
-    elif _i in ("viaje", "mapa") or (_i is None and any(k in t for k in (
-            "aeropuerto", "como llego", "como voy", "cuanto tardo",
-            "distancia", "ruta", "uber", "taxi", "colectivo", "bus", "tren",
-            "mapa"))):
-        cmd = (f"curl -s -X POST {V}/mapa -H 'Content-Type: application/json' "
-               f"-d '{{\"texto\":{_ped}}}'")
-        # OJO: el mapa YA se abre solo (el servidor deja el pedido pendiente y
-        # la PWA lo dibuja). Antes la nota decia "deci mostrame el mapa" incluso
-        # cuando el usuario lo acababa de pedir -> Vera le pedia al usuario que
-        # repitiera lo que ya habia pedido.
-        nota = ("Da los km y minutos EXACTOS que devuelve el comando Y, si la "
-                "salida trae 'EN TRANSPORTE PUBLICO', NOMBRA ESAS LINEAS "
-                "(subte/colectivo) con los minutos. El mapa YA se le esta "
-                "abriendo al usuario: NO le pidas que lo pida de nuevo, solo "
-                "decile que se lo abriste.")
-    elif _i is None and _pide_viaje(t):
-        # VIAJE SIN VERBO ("de obelisco a retiro", "obelisco a retiro",
-        # "llevame a retiro"). Antes estas frases caian en /buscar (busqueda web
-        # generica) y el agente contestaba cualquier cosa: Leandro pidio
-        # "obelisco a retiro" y le abrio el mapa de CORDOBA sin trayecto.
-        cmd = (f"curl -s -X POST {V}/mapa -H 'Content-Type: application/json' "
-               f"-d '{{\"texto\":{_ped}}}'")
-        nota = ("Da los km y minutos EXACTOS del comando. Si la salida trae "
-                "'EN TRANSPORTE PUBLICO', NOMBRA ESAS LINEAS (subte/colectivo) "
-                "con los minutos: eso es lo que el usuario quiere saber. El mapa "
-                "YA se abre solo: NO le pidas que lo pida de nuevo.")
-    elif _i == "agenda" or (_i is None and any(k in t for k in (
-            "agenda", "agendame", "anotame", "que tengo", "mis eventos",
-            "turno"))):
-        cmd = f"curl -s {A}/api/eventos"
-        nota = "Contesta con lo que devuelve."
-    else:
-        cmd = (f"curl -s -X POST {V}/buscar -H 'Content-Type: application/json' "
-               f"-d '{{\"q\":{_ped}}}'")
-        nota = "Usa lo que devuelve el comando."
-
+    V = VOZ_PUB
+    A = AGENDA_PUB
     return (
-        # El pedido va UNA sola vez. Antes aparecia ARRIBA ("PEDIDO DEL
-        # USUARIO: ...") y OTRA VEZ al final ("PEDIDO: ..."): con un modelo
-        # chico eso lo empujaba a devolver el pedido repetido como respuesta, y
-        # el usuario escuchaba de vuelta lo que acababa de decir.
         f"PEDIDO DEL USUARIO: {mensaje}\n\n"
-        f"Corre EXACTAMENTE este comando (ya tiene el pedido del usuario "
-        f"adentro: NO lo cambies) y contesta con su salida. Hoy es {hoy}.\n\n"
-        f"COMANDO:\n{cmd}\n\n"
-        f"PROHIBIDO: explorar el repo (grep/find/cat/ls), leer archivos, mirar "
-        f"la agenda si no te lo piden, o correr otros comandos. UNO solo.\n"
-        # COMENTARIOS EN VIVO: lo que Leandro ve mientras el agente trabaja.
-        # Sin esto el chat muestra solo el curl y el JSON crudo; con esto se ve
-        # el razonamiento, igual que cuando el agente grande narra sus pasos.
-        f"NARRACION OBLIGATORIA (es lo que el usuario LEE mientras trabajas):\n"
-        f"- ANTES de correr el comando, escribi UNA linea corta (maximo 12 "
-        f"palabras) diciendo QUE vas a hacer. Ej: 'Busco hoteles baratos en "
-        f"Madrid'.\n"
-        f"- DESPUES de ver el resultado, si cambia el plan o encontraste algo, "
-        f"comenta UNA linea. Ej: 'Encontre 3, calculo la ruta al mas barato'.\n"
-        f"- Escribi esas lineas como TEXTO NORMAL (no en el comando), porque el "
-        f"usuario las ve aparecer en el chat mientras vos trabajas.\n"
-        f"- Al final, la respuesta completa (2-3 frases).\n"
-        f"Si el comando devuelve vacio o error, reformula la consulta y reintenta "
-        f"UNA vez; si sigue vacio, decilo.\n"
-        # NO COPIAR EL PEDIDO: el usuario ya sabe lo que pidio (lo acaba de
-        # decir). Si lo repetis, se escucha a si mismo por la voz de Vera.
-        f"NUNCA empieces repitiendo el pedido ni lo resumas antes de contestar: "
-        f"anda directo al dato. Nada de 'me pedis que...' ni 'vos queres que...'.\n"
-        f"- {nota}\n"
+        "Sos Vera (asistente de voz, rioplatense). Elegi VOS la herramienta que "
+        "corresponde al pedido y corre SOLO ese comando. Hoy es " + str(hoy) +
+        ".\n\n"
+        "CATALOGO (elegi UNO; los comandos ya traen el pedido adentro):\n"
+        "1) RUTA/MAPA: SOLO si pide TRASLADARSE o saber como ir de un lugar a "
+        "otro.\n"
+        f"   curl -s -X POST {V}/mapa -H 'Content-Type: application/json' "
+        f"-d '{{\"texto\":{_ped}}}'\n"
+        "   Nota: da los km y minutos EXACTOS y, si la salida trae 'EN "
+        "TRANSPORTE PUBLICO', nombra esas lineas. El mapa ya se abre solo: NO "
+        "le pidas que lo pida de nuevo.\n"
+        "2) INFORMACION: cualquier consulta o dato (tramites, requisitos, "
+        "documentos, precios, vuelos, que llevar, noticias, definiciones).\n"
+        f"   curl -s -X POST {V}/buscar -H 'Content-Type: application/json' "
+        f"-d '{{\"q\":{_ped}}}'\n"
+        "   Nota: contesta con el dato; si viene vacio, reformula una vez.\n"
+        "3) HOTEL: si busca donde dormir. Mismo comando que INFORMACION y "
+        "ELEGI VOS uno de los que devuelve (no pidas que el usuario elija).\n"
+        "4) QUE HACER: si pregunta que visitar o hacer en un lugar.\n"
+        f"   curl -s -X POST {V}/quehacer -H 'Content-Type: application/json' "
+        f"-d '{{\"texto\":{_ped}}}'\n"
+        "   Nota: nombra 2 o 3 lugares CONCRETOS de los que salen.\n"
+        "5) ESTUDIAR: si pide investigar o aprender un tema a fondo.\n"
+        f"   curl -s -X POST {V}/estudiar -H 'Content-Type: application/json' "
+        f"-d '{{\"tema\":{_ped}}}'\n"
+        "   Nota: la salida trae `respuesta` armada; contala TAL CUAL, 2-3 "
+        "frases.\n"
+        "6) DIRECCION EXACTA: si da dos calles con altura.\n"
+        f"   curl -s -G {V}/ruta_dir --data-urlencode 'desde=<ORIGEN>' "
+        f"--data-urlencode 'hasta=<DESTINO>'\n"
+        "7) AGENDA: si pide ver o anotar eventos.\n"
+        f"   curl -s {A}/api/eventos\n"
+        "8) UNIVERSIDAD: si pregunta como esta la universidad o cuantos temas "
+        "estudio.\n"
+        f"   curl -s {V}/salud  (mira el campo `universidad`)\n"
+        "9) CODIGO: SOLO si pide que TE CORRIJAS o CAMBIES TU PROPIO codigo. "
+        "Edita el archivo con file_editor o terminal en "
+        "/workspace/project/46f8fa06c9da45968718351458471c11, verifica "
+        "(py_compile / node --check) y conta que cambiaste. NO reinicies "
+        "servicios.\n\n"
+        "PROHIBIDO: explorar el repo, leer archivos (salvo el caso 9), correr "
+        "mas de un comando, o inventar datos que el comando no devolvio.\n"
+        "NARRACION OBLIGATORIA (es lo que el usuario LEE mientras trabajas):\n"
+        "- ANTES de correr el comando, escribi UNA linea corta (maximo 12 "
+        "palabras) diciendo QUE vas a hacer.\n"
+        "- DESPUES, si cambia el plan, comenta UNA linea.\n"
+        "- Al final, la respuesta completa.\n"
+        "NUNCA empieces repitiendo el pedido ni lo resumas antes de contestar: "
+        "anda directo al dato. Nada de 'me pedis que...' ni 'vos queres que...'.\n"
         f"- {estilo}\n"
-        f"- {('Canal: ' + canal + '.') if canal else ''}")
-
+        f"- {('Canal: ' + canal + '.') if canal else ''}"
+    )
 
 def _encargo_codigo(mensaje, canal=None, corto=False):
     """Encargo para que el AGENTE EDITE EL CODIGO del proyecto (voz o texto).

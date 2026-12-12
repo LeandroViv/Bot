@@ -171,3 +171,4 @@
 {"k": "geo:madrid gracias|", "v": {"lat": 40.4222185, "lon": -3.6972722, "nombre": "Gracias Padre, 37, Calle de Augusto Figueroa, Chueca, Justicia, Centro, Madrid, Comunidad de Madrid, 28004, España"}, "t": 1797046779.548171}
 {"k": "ruta:driving:-34.8168,-58.5474->40.4168,-3.7035", "v": {"km": 781.1, "min": 542, "resumen": "781.1 km, ~542 min"}, "t": 1797046785.3646307}
 {"k": "partiria:bueno quiero que me cuentes cuales son los tramites que tengo que hacer en ezeiza para mi viaje a madrid gracias", "v": {"o": "", "d": "madrid gracias"}, "t": 1797047220.0542917}
+{"k": "partiria:mostrame el mapa de palermo", "v": {"o": "Palermo", "d": ""}, "t": 1797047722.28175}

@@ -3283,18 +3283,12 @@ def _pide_ver_mapa(texto):
     # la IA, no listas de palabras. Lo unico que se mira antes es que la frase
     # no venga CORTADA por el ASR (con media frase cualquier clasificador se
     # equivoca, y ahi si conviene no ejecutar nada).
-    # LA INTENCION la decide la IA (una sola clasificacion, cacheada).
-    _i = _intencion(t)
-    if _i is not None:
-        # SOLO "mapa" (pedido EXPLICITO de ver el mapa). Antes "viaje" tambien
-        # abria el mapa: una pregunta por los TRAMITES de un viaje (que nombra
-        # dos lugares) se clasificaba "viaje" y abria una ruta que nadie pidio.
-        # El mapa de una ruta lo abre la HERRAMIENTA /mapa cuando el agente la
-        # usa; aca solo queda el pedido explicito.
-        _si = _i == "mapa"
-        print("  [intencion] %r -> %s (mapa=%s)" % (t[:32], _i, _si))
-        return _si
-    # RESPALDO sin modelo: pedido explicito de mapa.
+    # ESTO ES SOLO EL RESPALDO: el mapa lo abre la HERRAMIENTA /mapa cuando el
+    # AGENTE decide que el pedido es una ruta. Aca solo queda el pedido LITERAL
+    # de ver el mapa ("mostrame el mapa"), para cuando el agente no contesta.
+    # OJO: antes se consultaba al clasificador chico; etiquetaba "mapa" a
+    # preguntas de informacion ("que documentos necesito para viajar") y abria
+    # el mapa sin que nadie lo pidiera. Un pedido literal no necesita modelo.
     import unicodedata as _ud
     _p = "".join(c for c in _ud.normalize("NFD", t.lower())
                  if _ud.category(c) != "Mn")
@@ -3657,7 +3651,14 @@ def _auditar_respuesta(texto, respuesta):
     _bajo = _norm_txt_aud(r)
 
     # ── 1) MAPAS / VIAJES ──
-    _m = _verificar_mapa(texto)
+    # SOLO si la RESPUESTA es de una ruta. Antes se disparaba por el TEXTO del
+    # pedido: "tramites ... en ezeiza ... viaje a Madrid" nombra dos lugares,
+    # `mapas.tramo` arma una ruta y el auditor reemplazaba la respuesta correcta
+    # por "De Aeropuerto ... a Madrid. El mapa ya se abrio."
+    _parece_ruta = any(x in _bajo for x in (
+        " km", "kilometr", "mapa", "en auto", "en taxi", "subte",
+        "colectivo", "bondi", "transporte publico"))
+    _m = _verificar_mapa(texto) if _parece_ruta else None
     if _m:
         _o_n = _norm_txt_aud(_m["o"].get("nombre") or "")
         _d_n = _norm_txt_aud(_m["d"].get("nombre") or "")
@@ -3789,11 +3790,13 @@ def _pide_llamada_espontanea(texto):
 
 
 def _pide_autoprogramarse(texto):
-    """True si el usuario pide que VERA SE CAMBIE EL CODIGO a si misma."""
-    _i = _intencion(texto)
-    if _i is not None:
-        return _i == "autocodigo"
-    # RESPALDO sin modelo.
+    """True si pide LITERALMENTE que Vera se cambie el codigo.
+
+    El caso 9 del catalogo (`_encargo`) deja que el AGENTE decida por sentido;
+    esto es solo el atajo para las frases explicitas. Antes se consultaba al
+    clasificador chico y podia disparar un agente de codigo por una pregunta
+    normal.
+    """
     t = (texto or "").lower()
     return any(k in t for k in (
         "corregite", "corregíte", "arreglate", "arregláte", "programate",
