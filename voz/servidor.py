@@ -2867,6 +2867,13 @@ def _pide_navegar(texto):
     _PREP = r"(?:a|al|a la|a las|a los|hasta|hacia|para)"
     if _re.search(_VERBOS + r"\s+" + _PREP + r"\s+\S", _p):
         return True
+    # "como ir DESDE X HASTA Y": el verbo va seguido de "desde" (origen), no
+    # de "a" (destino). Antes no matcheaba y el pedido caia al modelo.
+    if _re.search(r"(?:como ir|como voy|decime como ir|dime como ir|"
+                  r"indicame como ir|ir|voy)\s+desde\s+\S", _p):
+        return True
+    if _re.search(r"\bdesde\s+\S.+\s+(?:hasta|a|al)\s+\S", _p):
+        return True
     return any(k in _p for k in (
         "arranca el navegador", "modo navegacion", "empeza a navegar",
         "quiero ir a", "quiero ir al", "quiero ir a la",
@@ -2915,8 +2922,6 @@ def _navegar_de_paso(texto, canal=None):
                         r"(?:a|al|a la|a las|a los|hasta|hacia|para)\s+(.+)$",
                         _t, _rn.I)
         _dest_txt = (_m.group(1).strip(" ,.:;") if _m else "").strip()
-        if not _dest_txt:
-            return ""
         # CONTEXTO GUARDADO: la ciudad actual (ubicacion reciente). Se le pasa
         # a `tramo`/IA para que "Toledo" no caiga en Parque Avellaneda (BA).
         _ciudad_actual = ""
@@ -2951,6 +2956,8 @@ def _navegar_de_paso(texto, canal=None):
         _org = _tr_full.get("origen")
         _dest = _tr_full.get("destino")
         if not (_org and _dest):
+            if not _dest_txt:
+                return ""
             # ORIGEN PRIMERO (30/11): antes se geocodificaba el destino con
             # `_org` ANTES de calcularlo (era None) -> el recuadro nunca se
             # aplicaba y "Palermo" volvia a caer en Sicilia.

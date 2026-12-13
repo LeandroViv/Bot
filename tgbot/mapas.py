@@ -3737,9 +3737,10 @@ def _partir_con_ia(texto, ciudad=""):
         # 13/12: "estacion de tren para ir a Toledo" -> el DESTINO es la
         # estacion de tren de la ciudad actual (Atocha/Chamartin), NO Toledo
         # (Toledo es el destino FINAL del viaje, no de este tramo).
-        "Si dice 'estacion de tren para ir a X', 'estacion para viajar a X' o "
-        "'tren a X', el DESTINO es la estacion de tren de la ciudad actual "
-        "(en Madrid: Atocha), NO X. "
+        "Si dice 'estacion de tren para ir a X', 'estacion para viajar a X', "
+        "'tren a X', 'la estacion de Madrid que sale a X', 'la estacion que "
+        "me lleva a X' o 'la estacion para ir a X', el DESTINO es la estacion "
+        "de tren de la ciudad actual (en Madrid: Atocha), NO X. "
         "Si no dice de donde sale, ORIGEN=. "
         "Si no pide ir a ningun lado, DESTINO=. "
         "Pone SOLO el nombre del lugar (calle, barrio, ciudad o lugar "
@@ -4025,8 +4026,12 @@ def tramo(texto, ciudad=None):
     # destino es la estacion principal de la ciudad actual (Atocha), NO
     # "Puerta de Toledo" ni Toledo (son el motivo/destino final del viaje).
     _tn = _sin_acentos_txt(t)
-    if ("estacion de tren" in _tn or "estacion de trenes" in _tn
-            or "estacion de ferrocarril" in _tn):
+    _es_estacion = ("estacion de tren" in _tn or "estacion de trenes" in _tn
+                    or "estacion de ferrocarril" in _tn)
+    _estacion_a = any(k in _tn for k in (
+        "que sale a", "que va a", "que me lleva", "que lleva a",
+        "para ir a", "para viajar a", "que me deja"))
+    if _es_estacion or ("estacion" in _tn and _estacion_a):
         _ck = (_ciudad or "").lower()
         if "madrid" in _ck or "madrid" in _tn:
             destino = {"lat": 40.4069759, "lon": -3.6881053,
