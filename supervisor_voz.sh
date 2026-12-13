@@ -42,14 +42,32 @@ python3 -c "import edge_tts" 2>/dev/null || pip install --quiet edge-tts >> "$LO
 # con que lo lanzas tambien contiene el nombre) -> la guarda mataba al propio
 # supervisor y la voz no arrancaba NUNCA. Se compara por el PID del padre real:
 # un supervisor VIVO ya tiene un hijo `voz/servidor.py` corriendo.
+# UN SOLO SUPERVISOR: PID file. Antes se miraba si habia un `voz/servidor.py`
+# vivo, pero eso hacia que el supervisor NUEVO saliera cuando el server ya
+# estaba arriba -> quedaba SIN supervisor (y si el server moria, nadie lo
+# levantaba). Ahora el PID file es del SUPERVISOR, no del server.
 _MI_PID=$$
-_OTROS=$(pgrep -f "voz/servidor.py" 2>/dev/null | head -1)
-if [ -n "$_OTROS" ]; then
-  echo "=== supervisor: ya hay un servidor vivo (PID $_OTROS); salgo ===" >> "$LOG"
-  exit 0
+_PIDFILE=/tmp/supervisor_voz.pid
+if [ -f "$_PIDFILE" ]; then
+  _OTRO=$(cat "$_PIDFILE" 2>/dev/null)
+  if [ -n "$_OTRO" ] && kill -0 "$_OTRO" 2>/dev/null; then
+    echo "=== supervisor: ya hay otro supervisor vivo (PID $_OTRO); salgo ===" >> "$LOG"
+    exit 0
+  fi
 fi
+echo "$_MI_PID" > "$_PIDFILE"
+trap 'rm -f "$_PIDFILE"' EXIT
 
 while true; do
+  # Si el server YA CONTESTA, solo vigilo (no arranco un duplicado). Se mira
+  # el PUERTO y no el nombre del proceso: el server puede haberse lanzado como
+  # `python3 servidor.py` (cwd voz) y `pgrep -f voz/servidor.py` no lo veia ->
+  # arrancaba un duplicado, fallaba el bind y "limpiaba huerfanos" matando el
+  # server bueno.
+  if curl -s -m 2 -o /dev/null http://127.0.0.1:12001/salud; then
+    sleep 5
+    continue
+  fi
   echo "=== supervisor: arrancando voz $(date) ===" >> "$LOG"
   python3 /workspace/voz/servidor.py >> "$LOG" 2>&1
   _rc=$?

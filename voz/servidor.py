@@ -3148,7 +3148,7 @@ def _sacar_eco_del_pedido(pedido, respuesta):
     return r
 
 
-def _agente_general(texto, canal=None, corto=True, espera=45):
+def _agente_general(texto, canal=None, corto=True, espera=90):
     """IA PRINCIPAL: manda el pedido al AGENTE GENERAL (mismo mecanismo que la
     agenda). El agente CORRE comandos y contesta con datos reales.
 
@@ -3631,7 +3631,7 @@ def _verificar_agenda(texto):
         return None
 
 
-def _auditar_respuesta(texto, respuesta):
+def _auditar_respuesta(texto, respuesta, datos_verificados=False):
     """AUDITOR EN EL MOMENTO para CUALQUIER asunto.
 
     Leandro: *"si con eso y con lo que sea de mapas o de cualquier asunto"*.
@@ -3728,6 +3728,12 @@ def _auditar_respuesta(texto, respuesta):
         return r, "ok"
 
     # ── 3) CUALQUIER OTRO ASUNTO: audita la IA ──
+    if datos_verificados:
+        # La respuesta vino del AGENTE con una herramienta (web/mapa): los
+        # datos ya estan verificados. El auditor chico marcaba como "inventado"
+        # cualquier nombre real ("Focacciamo") y la reemplazaba por una negativa
+        # ("no puedo confirmar..."). Ese era el "no me responde" y el corte.
+        return r, "ok_datos"
     _ia = _auditar_con_ia(texto, r)
     if _ia:
         return _ia, "corregida"
@@ -4078,7 +4084,8 @@ def pensar_stream(texto, historial=None, datos=None):
                 # ("Congreso de Tucuman a ATOCHA" cuando pidio Puente Saavedra).
                 # Se contrasta con la verdad ANTES de contestar.
                 try:
-                    _rag0, _ver = _auditar_respuesta(texto, _rag0)
+                    _rag0, _ver = _auditar_respuesta(texto, _rag0,
+                                                     datos_verificados=True)
                     print("  [auditor] veredicto: %s" % _ver)
                 except Exception as _eaud:  # noqa: BLE001
                     print("  [auditor] %r" % (_eaud,))
@@ -4656,7 +4663,8 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             if _rag:
                 # AUDITOR EN EL MOMENTO (09/12), igual que en el camino de voz.
                 try:
-                    _rag, _ver2 = _auditar_respuesta(texto, _rag)
+                    _rag, _ver2 = _auditar_respuesta(texto, _rag,
+                                                     datos_verificados=True)
                     print("  [auditor] veredicto: %s" % _ver2)
                 except Exception as _eaud2:  # noqa: BLE001
                     print("  [auditor] %r" % (_eaud2,))
@@ -4822,7 +4830,7 @@ def _pensar_crudo(texto, historial=None):
     if _amerita_agente(texto):
         try:
             import agente_general as _agc
-            _rc = _agc.resolver(texto, canal="voz", corto=True, espera=45,
+            _rc = _agc.resolver(texto, canal="voz", corto=True, espera=90,
                                 intencion=_intencion(texto))
             if _rc:
                 _EXTRA.es_herramienta = True

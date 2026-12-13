@@ -74,7 +74,7 @@ def _key():
     return os.environ.get("AGENTE_KEY", "").strip()
 
 
-def _esperar_libre(k, tope=80, url=None):
+def _esperar_libre(k, tope=120, url=None):
     """Espera a que el agente no este corriendo otro turno.
 
     Si esta ocupado, el mensaje se ENCOLA y el turno arranca SIN herramientas
@@ -380,8 +380,11 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None):
         hoy = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
     except Exception:  # noqa: BLE001
         hoy = (_dt.datetime.utcnow() - _dt.timedelta(hours=3)).date()
-    estilo = ("Contesta en 1-2 frases CORTAS: esto se dice por voz." if corto
-              else "Contesta en 2-3 frases, rioplatense, diciendo que hiciste.")
+    estilo = ("Contesta en 2-4 frases, rioplatense, SIN limite de palabras: "
+              "si hay varios lugares o datos utiles, nombralos TODOS."
+              if corto else
+              "Contesta en 2-4 frases, rioplatense, diciendo que hiciste, SIN "
+              "limite de palabras.")
     import json as _json
     _ped = _json.dumps((mensaje or "").strip(), ensure_ascii=False)
     V = VOZ_PUB
@@ -468,7 +471,7 @@ def _encargo_codigo(mensaje, canal=None, corto=False):
     )
 
 
-def resolver(mensaje, canal=None, corto=False, espera=200, progreso=None,
+def resolver(mensaje, canal=None, corto=False, espera=120, progreso=None,
              intencion=None):
     """Resuelve el pedido con el agente y se AUTO-CORRIGE si el harness lo encorseto.
 
