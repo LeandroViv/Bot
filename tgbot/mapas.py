@@ -3698,7 +3698,7 @@ def _llm_txt(sistema, usuario, max_tokens=60):
         return ""
 
 
-def _partir_con_ia(texto):
+def _partir_con_ia(texto, ciudad=""):
     """LA IA PARTE LA FRASE en origen y destino. Devuelve (origen, destino).
 
     POR QUE (29/11): la deteccion de lugares era una LISTA de 9 claves
@@ -3712,7 +3712,7 @@ def _partir_con_ia(texto):
     _t = (texto or "").strip()
     if len(_t) < 6:
         return "", ""
-    _ck = "partiria:" + _t[:120].lower()
+    _ck = "partiria:" + (ciudad or "")[:40].lower() + "|" + _t[:120].lower()
     _c = _cache_leer(_ck)
     if _c is not None:
         return (_c.get("o") or ""), (_c.get("d") or "")
@@ -3732,7 +3732,14 @@ def _partir_con_ia(texto):
         # a proposito (no copia los lugares del pedido).
         "Ejemplo: 'de villa urquiza a flores' -> "
         "ORIGEN=villa urquiza|DESTINO=flores. "
-        "Si el pedido dice 'estoy en X' o 'salgo de X', ese es el ORIGEN. "
+        + (("El usuario esta en %s. " % ciudad) if ciudad else "")
+        + "Si el pedido dice 'estoy en X' o 'salgo de X', ese es el ORIGEN. "
+        # 13/12: "estacion de tren para ir a Toledo" -> el DESTINO es la
+        # estacion de tren de la ciudad actual (Atocha/Chamartin), NO Toledo
+        # (Toledo es el destino FINAL del viaje, no de este tramo).
+        "Si dice 'estacion de tren para ir a X', 'estacion para viajar a X' o "
+        "'tren a X', el DESTINO es la estacion de tren de la ciudad actual "
+        "(en Madrid: Atocha), NO X. "
         "Si no dice de donde sale, ORIGEN=. "
         "Si no pide ir a ningun lado, DESTINO=. "
         "Pone SOLO el nombre del lugar (calle, barrio, ciudad o lugar "
@@ -3987,7 +3994,7 @@ def tramo(texto, ciudad=None):
         r"(\bde|\bdesde)\s+\S.{1,60}?\s+(a|al|hasta|hacia)\s+(el|la|los|las|"
         r"un|una)?\s*\S", t))
     if _hay_xy or not (origen and destino):
-        _o_txt, _d_txt = _partir_con_ia(texto)
+        _o_txt, _d_txt = _partir_con_ia(texto, _ciudad or "")
         # Con "de X a Y" explicito se PISA lo que haya dicho la lista: es mas
         # confiable que las claves conocidas.
         if _hay_xy and _o_txt:
@@ -4000,6 +4007,10 @@ def tramo(texto, ciudad=None):
                 origen = _l
                 print("  [mapas] origen por IA: %s"
                       % (_l.get("nombre") or "")[:50])
+        _d_norm = _sin_acentos_txt(_d_txt or "")
+        if _d_txt and "estacion" in _d_norm and ("tren" in _d_norm or "trenes" in _d_norm):
+            if "madrid" in ((_ciudad or "") + " " + t).lower():
+                _d_txt = "Estación de Atocha Madrid"
         if _d_txt and not destino:
             _l = _geocodificar_entendiendo(_d_txt, _ciudad or "")
             if _l:
@@ -4009,6 +4020,20 @@ def tramo(texto, ciudad=None):
         # Si el origen quedo igual al destino, el origen es la ubicacion real.
         if origen and destino and _dist_km(origen, destino) < 0.3:
             origen = None
+
+    # ESTACION DE TREN (13/12): "estacion de tren para ir a Toledo" -> el
+    # destino es la estacion principal de la ciudad actual (Atocha), NO
+    # "Puerta de Toledo" ni Toledo (son el motivo/destino final del viaje).
+    _tn = _sin_acentos_txt(t)
+    if ("estacion de tren" in _tn or "estacion de trenes" in _tn
+            or "estacion de ferrocarril" in _tn):
+        _ck = (_ciudad or "").lower()
+        if "madrid" in _ck or "madrid" in _tn:
+            destino = {"lat": 40.4069759, "lon": -3.6881053,
+                       "nombre": "Estación de Atocha, Madrid"}
+        elif "buenos aires" in _ck or not _ck:
+            destino = {"lat": -34.5895, "lon": -58.3743,
+                       "nombre": "Retiro, Buenos Aires"}
 
     out = {}
     if origen:

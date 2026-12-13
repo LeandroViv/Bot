@@ -2917,33 +2917,62 @@ def _navegar_de_paso(texto, canal=None):
         _dest_txt = (_m.group(1).strip(" ,.:;") if _m else "").strip()
         if not _dest_txt:
             return ""
-        # ORIGEN PRIMERO (30/11): antes se geocodificaba el destino con `_org`
-        # ANTES de calcularlo (era None) -> el recuadro nunca se aplicaba y
-        # "Palermo" volvia a caer en Sicilia. Ahora el origen se resuelve antes.
-        _org = _ubicacion_reciente()
-        if not _org:
-            _tr1 = _mn.tramo(_dest_txt)
-            _org = _tr1.get("origen")
-        # GEOCODIFICAR CON LA CIUDAD DEL ORIGEN: sin pista, "Palermo" caia en
-        # SICILIA (Nominatim devuelve el pueblo italiano). Con la ciudad de
-        # donde estas, resuelve el barrio de al lado.
-        _ciudad = _mn.ciudad_del_texto(_dest_txt)
-        _dest = None
-        # 1) RECUADRO alrededor de donde estas: es lo unico que evita los
-        #    homonimos ("Palermo" -> Sicilia). Medido: con bounded=1 devuelve
-        #    Palermo de CABA; en Madrid, la calle Palermo de Madrid.
-        try:
-            if _org:
-                _dest = _mn.geocodificar_cerca(_dest_txt, _org, radio_km=60)
-        except Exception as _eg:  # noqa: BLE001
-            print("  [navegar geo] %r" % (_eg,))
-        # 2) Si no esta cerca (viaje de verdad a otra ciudad), la ciudad del
-        #    texto o la de siempre.
-        if not _dest:
-            _dest = _mn.geocodificar(_dest_txt, _ciudad) or None
-        if not _dest:
-            _tr0 = _mn.tramo(_dest_txt)
-            _dest = _tr0.get("destino") or _tr0.get("origen")
+        # CONTEXTO GUARDADO: la ciudad actual (ubicacion reciente). Se le pasa
+        # a `tramo`/IA para que "Toledo" no caiga en Parque Avellaneda (BA).
+        _ciudad_actual = ""
+        _u_act = _ubicacion_reciente()
+        if _u_act:
+            _c_act = _mn.ciudad_de(_u_act["lat"], _u_act["lon"]) or ""
+            _ciudad_actual = {"madrid": "Madrid, España",
+                              "ba": "Buenos Aires, Argentina"}.get(_c_act, "")
+        # CONTEXTO GUARDADO (diario): si el GPS no reporto, se usa lo ultimo
+        # que se hablo ("estoy en Madrid", "hotel Sterling", "Atocha").
+        if not _ciudad_actual:
+            try:
+                import sys as _scx
+                _scx.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import cerebro as _cerx
+                for _tx in reversed(_cerx.leer_diario(10)):
+                    _blob = ((_tx.get("usuario") or "") + " "
+                             + (_tx.get("vera") or "")).lower()
+                    if any(k in _blob for k in ("madrid", "atocha",
+                                                "hotel sterling")):
+                        _ciudad_actual = "Madrid, España"
+                        break
+                    if "buenos aires" in _blob:
+                        _ciudad_actual = "Buenos Aires, Argentina"
+                        break
+            except Exception:  # noqa: BLE001
+                pass
+        # SI LA FRASE TRAE ORIGEN Y DESTINO ("desde X hasta Y"), manda `tramo`
+        # (IA + contexto). El regex de arriba se queda con el "ir a Toledo"
+        # (el MOTIVO del viaje) e iria a Toledo en vez de a la estacion.
+        _tr_full = _mn.tramo(_t, _ciudad_actual or None)
+        _org = _tr_full.get("origen")
+        _dest = _tr_full.get("destino")
+        if not (_org and _dest):
+            # ORIGEN PRIMERO (30/11): antes se geocodificaba el destino con
+            # `_org` ANTES de calcularlo (era None) -> el recuadro nunca se
+            # aplicaba y "Palermo" volvia a caer en Sicilia.
+            _org = _org or _ubicacion_reciente()
+            if not _org:
+                _tr1 = _mn.tramo(_dest_txt)
+                _org = _tr1.get("origen")
+            _ciudad = _mn.ciudad_del_texto(_dest_txt)
+            _dest = None
+            # 1) RECUADRO alrededor de donde estas: es lo unico que evita los
+            #    homonimos ("Palermo" -> Sicilia).
+            try:
+                if _org:
+                    _dest = _mn.geocodificar_cerca(_dest_txt, _org, radio_km=60)
+            except Exception as _eg:  # noqa: BLE001
+                print("  [navegar geo] %r" % (_eg,))
+            # 2) Si no esta cerca, la ciudad del texto o la de siempre.
+            if not _dest:
+                _dest = _mn.geocodificar(_dest_txt, _ciudad) or None
+            if not _dest:
+                _tr0 = _mn.tramo(_dest_txt)
+                _dest = _tr0.get("destino") or _tr0.get("origen")
         if not _dest:
             return ("No encontre '%s' para navegar, che." % _dest_txt[:40])
         if not _org:
