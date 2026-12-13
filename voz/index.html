@@ -1403,6 +1403,7 @@ function _oidoNativoOn(){
   // palabra", pero capturaba la COLA de su voz -> eco. Ahora se espera al
   // fin real.
   if(hablando || pensando || _vozSonando()){ return false; }
+  const _pre = false;   // sin PRE-ARME (13/12): no se abre antes del fin real
   // GUARDA DURA (10/12): ademas de los flags, se mira el RELOJ DE AUDIO. Si
   // `_vozFin` dice que todavia suena (o sono hace menos de 150 ms), no se abre
   // aunque los flags digan cualquier cosa. Es el unico dato que no miente.
