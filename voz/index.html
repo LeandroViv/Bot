@@ -1561,10 +1561,16 @@ function _hablandoOn(){
   // final de la frase anterior se aceptaba como pedido del usuario.
   _genVoz++;
   try{ log("fuente: Vera " + (yaHablaba?"sigue":"empieza") + " hablando (gen=" + _genVoz + ")"); }catch(e){}
-  // OIDO NATIVO: se APAGA mientras Vera habla (y si el PRE-ARME lo habia
-  // abierto al final de la frase anterior). Se mira `activoRec` para no tocar
-  // el reconocedor cuando no hay nada abierto.
-  if(activoRec){ try{ if(oidoNativoElegido()) _oidoNativoOff("hablando"); }catch(e){} }
+  // MIC CERRADO MIENTRAS VERA HABLA (pedido de Leandro, 13/12): el ASR seguia
+  // escuchando y capturaba SU PROPIA VOZ; la pegaba al pedido del usuario
+  // ("necesitas cerca de plaza españa y te oriento..." + el pedido real).
+  // Antes se dejaba abierto para barge-in; ahora se cierra y se rearma recien
+  // cuando termina. El barge-in queda desactivado mientras habla (trade-off
+  // pedido: mejor que no se mezcle el eco).
+  try{ if(oidoNativoElegido()) _oidoNativoOff("hablando"); }catch(e){}
+  try{ _oidoOff(); }catch(e){}
+  try{ if(_vigiaSonido){ clearInterval(_vigiaSonido); _vigiaSonido=null; } }catch(e){}
+  try{ if(medRec && medRec.state==="recording"){ medRec.stop(); } }catch(e){}
 }
 function _hablandoOff(){
   hablando=false;
@@ -1575,9 +1581,15 @@ function _hablandoOff(){
   // (Sin esto, el eco del saludo "hola que tal" se colaba: llegaba fuera de la
   // ventana de 4+2 s porque el saludo tarda en decirse.)
   _dichoMarca = Date.now();
-  // Reabrir el oido NATIVO recien cuando termino de hablar (si no, se oye a si
+  // Reabrir el oido recien cuando termino de hablar (si no, se oye a si
   // misma). Se espera un toque para que no agarre la cola del audio.
-  try{ if(oidoNativoElegido()) rearmarNativo(0); }catch(e){}
+  try{
+    if(oidoNativoElegido()){
+      rearmarNativo(0);
+    } else if(SR && !mudo && activo && !pensando){
+      setTimeout(()=>{ if(!hablando && !pensando) _oidoOn(); }, 300);
+    }
+  }catch(e){}
 }
 // ---- BARGE-IN ----
 // OJO (error repetido): NO se puede pedir `getUserMedia` APARTE para medir

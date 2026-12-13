@@ -623,7 +623,7 @@ def _buscar_web(consulta):
             try:
                 res = list(DDGS().text(consulta, max_results=4, backend=backend))
                 if res:
-                    partes = [f"- {r.get('title','')}: {r.get('body','')[:200]}"
+                    partes = [f"- {r.get('title','')}: {r.get('body','')[:400]}"
                               for r in res]
                     return "\n".join(partes)
             except Exception:  # noqa: BLE001

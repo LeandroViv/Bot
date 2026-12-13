@@ -310,7 +310,7 @@ def buscar_web(consulta):
                 continue
             res = _utiles
             print(f"  [web] {len(res)} resultados (backend={backend})")
-            _txt = "\n".join(f"- {r.get('title','')}: {r.get('body','')[:180]}"
+            _txt = "\n".join(f"- {r.get('title','')}: {r.get('body','')[:400]}"
                               for r in res)
             try:
                 _web_cache_put(_ck, _txt)
