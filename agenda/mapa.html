@@ -1218,6 +1218,16 @@ function _pintarNav(nav) {
     capaRuta = L.polyline(pts, {color:'#cfb755', weight:6, opacity:.9}).addTo(map);
     map.fitBounds(capaRuta.getBounds(), {padding:[50,90]});
   }
+  // TRAMOS A PIE: punteados, para que se vean distintos del tramo en
+  // metro/bondi (hasta la parada y desde la parada al destino).
+  _navPasos.forEach((p) => {
+    const rp = p.ruta || [];
+    if (rp.length < 2) return;
+    if (p.tipo === 'caminar' || p.tipo === 'walk' || p.tipo === 'walking') {
+      L.polyline(rp, {color:'#8b93a1', weight:5, opacity:.95,
+                      dashArray:'7,7'}).addTo(map);
+    }
+  });
   // Punto de salida y destino.
   if (pts.length) {
     const _mO = marcador(pts[0][0], pts[0][1], '<b>Salís de acá</b>', '#7ee787');
@@ -1655,18 +1665,16 @@ function _navElegirViaje(i) {
 }
 
 function _navDecir(cuantos) {
-  if (!('speechSynthesis' in window)) return;
   const partes = _navPasos.slice(0, cuantos || 4)
     .map((p, i) => (i + 1) + '. ' + p.texto + (p.dist ? ', ' + p.dist : ''));
-  const u = new SpeechSynthesisUtterance(partes.join('. '));
-  u.lang = 'es-AR';
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+  _navTTS(partes.join('. '));
 }
 
 function _navEmpezarVoz() {
   // Navegacion por voz: sigue tu posicion y va diciendo el paso que toca.
-  if (!('speechSynthesis' in window)) return;
+  // OJO: NO se exige `speechSynthesis`: el WebView de Android lo tiene pero
+  // queda MUDO. La voz la sintetiza el servidor (`/decir`) y la reproduce
+  // `_navTTS` (Web Audio).
   if (!navigator.geolocation) return mostrarInfo('Sin GPS no puedo navegar.');
   _navVoz = true;
   try {
@@ -1824,14 +1832,48 @@ function _flechaQuitar() {
 let _navUltimoAviso = "";
 let _navAvisado = {};
 
+// VOZ DE LA NAVEGACION: la sintetiza el SERVIDOR (Piper/edge) y se reproduce
+// con Web Audio. El `speechSynthesis` del WebView de Android suele quedar
+// MUDO; por eso la navegacion "no hablaba". Fallback: speechSynthesis.
+let _navAudioCtx = null, _navAudioEl = null;
+async function _navTTS(txt){
+  if(!txt) return;
+  try{
+    if(!_navAudioCtx && window.AudioContext) _navAudioCtx = new AudioContext();
+    if(_navAudioCtx && _navAudioCtx.state === 'suspended'){ await _navAudioCtx.resume(); }
+    const r = await fetch('/decir', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({texto: txt})});
+    if(r.ok){
+      const buf = await r.arrayBuffer();
+      if(_navAudioCtx){
+        const ab = await _navAudioCtx.decodeAudioData(buf.slice(0));
+        const src = _navAudioCtx.createBufferSource();
+        src.buffer = ab; src.connect(_navAudioCtx.destination); src.start();
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([buf], {type:'audio/wav'}));
+      if(_navAudioEl){ try{ _navAudioEl.pause(); }catch(e){} }
+      _navAudioEl = new Audio(url);
+      _navAudioEl.play();
+      return;
+    }
+  }catch(e){}
+  try{
+    if('speechSynthesis' in window){
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'es-AR'; u.rate = 1.02;
+      speechSynthesis.speak(u);
+    }
+  }catch(e){}
+}
+
 function _navHablar(txt) {
-  if (!txt || !('speechSynthesis' in window)) return;
+  if (!txt) return;
   if (txt === _navUltimoAviso) return;     // no repetir
   _navUltimoAviso = txt;
-  const u = new SpeechSynthesisUtterance(txt);
-  u.lang = 'es-AR';
-  u.rate = 1.02;
-  try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  _navTTS(txt);
 }
 
 function _navDecirPaso(p) {

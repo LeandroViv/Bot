@@ -2367,6 +2367,22 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
         return None
     elif _ciudades:
         ciudad = _ciudades.pop()
+    # FUENTE METRO MADRID LINEA 3: el GTFS del CRTM no trae los viajes de la
+    # linea 3 (0 trips en trips.txt). Si origen y destino estan cerca de
+    # estaciones de la L3, se arma el viaje con la lista real (Plaza España
+    # <-> Sol, etc.). Sin esto el navegador mandaba a caminar a Noviciado.
+    if ciudad == "madrid":
+        try:
+            import metro_madrid as _mm3
+            _l3 = _mm3.tramo_l3(origen, destino)
+            if _l3:
+                try:
+                    _cache_guardar(_ckv, _l3)
+                except Exception:  # noqa: BLE001
+                    pass
+                return _l3
+        except Exception as _el3:  # noqa: BLE001
+            print("  [metro_madrid] %r" % (_el3,))
     if not _g.hay_datos(ciudad):
         # Sin GTFS de esa ciudad: NO se cae al de Buenos Aires.
         return None
