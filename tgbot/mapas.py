@@ -2314,8 +2314,8 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
             "transbordo": mejor.get("transbordo") or ""}
 
 
-def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
-                ciudad=None):
+def _pasos_viaje_sin_l3(origen, destino, linea=None, radio_m=700, limite=8,
+                       ciudad=None):
     """PASOS COMPLETOS del viaje: caminar a la parada, el bondi y caminar al final.
 
     Pedido de Leandro (30/11): *"en pasos agrega ir hacia las paradas y caminar
@@ -2367,22 +2367,6 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
         return None
     elif _ciudades:
         ciudad = _ciudades.pop()
-    # FUENTE METRO MADRID LINEA 3: el GTFS del CRTM no trae los viajes de la
-    # linea 3 (0 trips en trips.txt). Si origen y destino estan cerca de
-    # estaciones de la L3, se arma el viaje con la lista real (Plaza España
-    # <-> Sol, etc.). Sin esto el navegador mandaba a caminar a Noviciado.
-    if ciudad == "madrid":
-        try:
-            import metro_madrid as _mm3
-            _l3 = _mm3.tramo_l3(origen, destino)
-            if _l3:
-                try:
-                    _cache_guardar(_ckv, _l3)
-                except Exception:  # noqa: BLE001
-                    pass
-                return _l3
-        except Exception as _el3:  # noqa: BLE001
-            print("  [metro_madrid] %r" % (_el3,))
     if not _g.hay_datos(ciudad):
         # Sin GTFS de esa ciudad: NO se cae al de Buenos Aires.
         return None
@@ -4116,3 +4100,37 @@ def pistas(texto):
             "calculados sobre calles reales (OpenStreetMap + OSRM). Si agregas "
             "otra opcion (bus, metro), aclara que el numero de arriba es el del "
             "auto.\n" + "\n".join(partes) + "\n=== FIN DATOS DE MAPAS ===")
+
+
+def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
+                ciudad=None):
+    """Viaje en transporte publico, mezclando el GTFS con la fuente L3.
+
+    El GTFS del CRTM no trae la linea 3: `_pasos_viaje_sin_l3` calcula lo que
+    hay; si los extremos estan cerca de la L3, `metro_madrid.tramo_l3` agrega
+    esa alternativa. Se elige la de MENOR tiempo total. Antes la L3 se
+    devolvia siempre y ganaba aunque fuera peor: Hotel Sterling -> Atocha
+    daba 22 min por L3 (Palos de la Frontera + 676 m a pie) en vez de 14 min
+    por L1 desde Gran Via.
+    """
+    _v = _pasos_viaje_sin_l3(origen, destino, linea=linea, radio_m=radio_m,
+                             limite=limite, ciudad=ciudad)
+    try:
+        import metro_madrid as _mm3
+        _l3 = _mm3.tramo_l3(origen, destino)
+    except Exception:  # noqa: BLE001
+        _l3 = None
+    if not _l3:
+        return _v
+    if not _v:
+        return _l3
+    _vs = list(_v.get("viajes") or [])
+    _vs.append(_l3["viajes"][0])
+    _vs.sort(key=lambda x: (x.get("min_total") or x.get("min") or 9999))
+    _v["viajes"] = _vs
+    _mejor = _vs[0]
+    if (_mejor.get("linea") == "3"
+            and (_mejor.get("min_total") or 0) == _l3["min_total"]):
+        for _k in ("pasos", "linea", "min_total", "resumen", "ruta", "km"):
+            _v[_k] = _l3.get(_k)
+    return _v

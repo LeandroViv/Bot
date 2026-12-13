@@ -1266,6 +1266,7 @@ function _arrancarVigiaSonido(){
   if(_vigiaSonido) clearInterval(_vigiaSonido);
   _vigiaSonido=setInterval(()=>{
     try{
+      if(hablando) return;   // MIC CERRADO MIENTRAS VERA HABLA
       if(!activo || mudo || !activoRec || !oidoNativoDisponible()) return;
       // Solo si la APK sabe medir (si no manda nivel, no se hace nada).
       if(!_nivelCuando) return;
@@ -1362,13 +1363,10 @@ function rearmarNativo(ms, intento){
     try{
       if(!activo || mudo) return;
       if(hablando || pensando || _vozSonando()){
-        // PRE-ARME: falta poquito y el AEC esta activo -> abro ya (si no, el
-        // arranque del reconocedor se come la primera palabra del pedido).
-        if(!_prearmePosible()){
-          if(intento>=25){ log("nativo: no rearmo (Vera sigue sonando)"); return; }
-          rearmarNativo(300, intento+1); return;
-        }
-        log("nativo: pre-arme (" + Math.round(Math.max(0,(_vozFin-(vozCtx?vozCtx.currentTime:0)))*1000) + " ms de audio)");
+        // SIN PRE-ARME (13/12): abrir el micro antes de que termine su audio
+        // capturaba la COLA de su voz -> eco. Se espera al fin real.
+        if(intento>=25){ log("nativo: no rearmo (Vera sigue sonando)"); return; }
+        rearmarNativo(300, intento+1); return;
       }
       const ok = _oidoNativoOn();
       // Si no abrio por una guarda transitoria (anti-tic, sesion anterior sin
@@ -1400,8 +1398,11 @@ function _oidoNativoOn(){
   // tiene 400 ms de margen para ACEPTAR resultados y esperarla para ABRIR era
   // justo lo que se comia la primera palabra del pedido.
   // Excepcion: PRE-ARME (AEC activo + ultima frase por terminar).
-  const _pre = _prearmePosible();
-  if(!_pre && (hablando || pensando || _vozSonando())){ return false; }
+  // MIC CERRADO MIENTRAS VERA HABLA (13/12): se saco el PRE-ARME. Abria el
+  // micro antes de que terminara su audio para "no comerse la primera
+  // palabra", pero capturaba la COLA de su voz -> eco. Ahora se espera al
+  // fin real.
+  if(hablando || pensando || _vozSonando()){ return false; }
   // GUARDA DURA (10/12): ademas de los flags, se mira el RELOJ DE AUDIO. Si
   // `_vozFin` dice que todavia suena (o sono hace menos de 150 ms), no se abre
   // aunque los flags digan cualquier cosa. Es el unico dato que no miente.
@@ -1786,6 +1787,7 @@ function _oidoOn(){
   // quedar ABIERTO mientras Vera habla, si no NO puedo detectar tu INTERRUPCION
   // (barge-in). El eco de ella se filtra por TEXTO (`_esEco`).
   if(!SR || activoRec || mudo) return false;
+  if(hablando || _sordo()) return false;   // MIC CERRADO MIENTRAS VERA HABLA
   // OJO: NO se bloquea por musica. Antes lo bloqueaba y el oido del navegador
   // quedaba SORDO (el SR se cierra solo y no habia quien lo reabra). Ahora se
   // rearma siempre; el micro se suelta solo en cada `onend`. Con musica el
@@ -2050,6 +2052,8 @@ function _oidoOff(){
 
 // --- Oido por MediaRecorder -> Whisper LOCAL del servidor (Android) ---
 async function arrancarMicroServidor(){
+  // MIC CERRADO MIENTRAS VERA HABLA: no se abre el oido del servidor.
+  if(hablando || _vozSonando()){ return; }
   usandoServidor=true;
   // Reusa el stream persistente si ya esta (no re-pide permiso).
   streamMicro = streamPerm;
