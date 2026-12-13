@@ -1844,6 +1844,11 @@ function armarRec(){
     const _todo=_conInterino(_oigo, _inter);
     // EN TURNO (Vera habla/piensa): el SR esta ABIERTO para detectar INTERRUPCION.
     if(hablando || pensando || _vozSonando()){
+      // MIENTRAS PIENSA (todavia no hay voz) NO se puede cancelar por texto:
+      // el micro abierto transcribia musica/ruido ("por que esta jesus") y
+      // abortaba la respuesta pendiente -> "pregunto y no contesta". Solo se
+      // interrumpe cuando Vera YA esta hablando (o su audio esta sonando).
+      const _puedeCortar = hablando || _vozSonando();
       // La FUENTE manda: mientras Vera suena, solo cuenta como interrupcion lo
       // que aporta palabras que ella NO dijo (eso lo decide `_soloPalabrasDichas`,
       // mas abajo). No se borra nada por comparacion de texto.
@@ -1860,9 +1865,10 @@ function armarRec(){
       // sea su propia voz -> exijo MAS palabras (5) y un pEco BAJO. Solo interrumpo
       // de verdad si Vera ya CALLO o si el texto es claramente del usuario.
       const _ecoProbable = _vozSonando();
-      const _minPalabras = _ecoProbable ? 5 : 4;
+      const _minPalabras = _ecoProbable ? 6 : 5;
       const _pEcoTxt = (typeof _pEco==="function") ? _pEco(_todo) : 0;
-      if(_w.length>=_minPalabras && _pEcoTxt < 0.45 && !_interrumpido){
+      if(_puedeCortar && _w.length>=_minPalabras && _pEcoTxt < 0.35
+         && !_interrumpido){
         log("barge-in: te escucho, me callo (pal="+_w.length+" pEco="+_pEcoTxt.toFixed(2)+")");
         _interrumpido=true;
         setTimeout(()=>_interrumpir(), 0);
@@ -2084,12 +2090,12 @@ async function arrancarMicroServidor(){
       if(hablando){
         // GRACE PERIOD (LiveKit `aec_warmup_duration`): los primeros 500 ms de
         // su voz no cuentan como interrupcion: ahi esta el golpe del parlante.
-        if(ahoraMs - _inicioVozMs < 500){ _vozInterrupDesde=0; }
+        if(ahoraMs - _inicioVozMs < 900){ _vozInterrupDesde=0; }
         else{
           if(!_vozInterrupDesde) _vozInterrupDesde=ahoraMs;
           // MINIMO DE HABLA (LiveKit `min_duration` 0.5 s, Pipecat
           // `MinWordsUserTurnStartStrategy`): un cuadro de reverberacion no la corta.
-          if(ahoraMs - _vozInterrupDesde >= 500){
+          if(ahoraMs - _vozInterrupDesde >= 900){
             callar(); log("barge-in ("+Math.round(ahoraMs-_vozInterrupDesde)+" ms de voz)");
             _vozInterrupDesde=0;
           }
