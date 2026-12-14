@@ -3709,3 +3709,51 @@
 - Efectos: pérdida de poder adquisitivo, "impuesto silencioso" a los ahorros en pesos, distorsión de precios relativos y mayor incertidumbre para invertir; los activos reales y los ajustables (CER, dólar, plazos fijos UVA) suelen usarse como cobertura.
 - Herramientas de análisis: IPC vs. inflación núcleo, inflación mensual anualizada vs. interanual, salario real, tipo de cambio real y brecha cambiaria; en Argentina revisar INDEC, REM del BCRA y expectativas del mercado.
 - Regla práctica para decisiones: comparar la tasa nominal de un instrumento contra la inflación esperada para obtener la tasa real (Fisher: (1+i)/(1+π)−1); si es negativa, el ahorro en pesos pierde valor.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-14)
+- Núcleo argentino bajó de 3,2% (marzo 2026) a 1,5% (octubre 2026): usá ese dato para separar tendencia de los tarifazos regulados, que son el componente que mantiene alto el IPC general.
+- Convertí siempre la inflación mensual a anual compuesta: 1,5% mensual ≈ 19,6% anual y 3,2% mensual ≈ 45,9% anual; comparar mal esas cifras distorsiona cualquier cálculo de salario real o rentabilidad.
+- En EEUU el IPC subió 0,4% de septiembre a octubre de 2026: la desinflación global no está cerrada, así que no des por seguro que la tasa de interés internacional baje y encarezca el crédito local.
+- Para fijar precios de venta, actualizá por costo propio (energía, logística, salarios) y no por un índice general: con bienes básicos comprimidos y tarifas en alza, un ajuste único por IPC te deja margen negativo en servicios.
+- Como inversor, exigí tasa real positiva con Fisher ((1+i)/(1+π)−1) usando expectativas REM; con inflación esperada cerca del 20% anual, un plazo fijo tradicional al 15% nominal destruye poder de compra y conviene CER/UVA.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-14)
+- Antes de aceptar cualquier tasa o aumento, pasá el número mensual a anual compuesto y compará peras con peras; si no sabés hacerlo, pedí la cifra anual directamente.
+- Revisá tus gastos fijos por separado de los variables: tarifas y servicios suelen subir más que los bienes básicos, así que ajustá el presupuesto por categoría y no con un solo porcentaje.
+- Si tenés plata guardada, exigí que la tasa supere tu inflación esperada (usá CER/UVA si es a plazo) y evitá endeudarte en cuotas largas de tasa fija si esperás que los precios sigan subiendo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-14)
+- Núcleo argentino: bajó de 3,2% (marzo 2026) a 1,5% (octubre 2026), pero los tarifazos regulados mantienen alto el IPC general: separá núcleo de regulados antes de concluir que la inflación cede | - Pasá siempre lo mensual a anual compuesto: 1,5% mensual ≈ 19,6% anual y 3,2% mensual ≈ 45,9% anual, para no comparar cifras engañosas en salario real o tasas | - EEUU: IPC +0,4% de septiembre a octubre de 2026 (Departamento de Trabajo), señal de que la desinflación global no está cerrada y el crédito externo puede seguir caro | - Para precios de venta, ajustá por costo propio (energía, logística, salarios) y no por IPC general: con bienes básicos comprimidos y tarifas en alza, un ajuste único te deja margen negativo | - Como ahorrista, exigí tasa real positiva con Fisher ((1+i)/(1+π)−1) usando expectativas REM: con inflación esperada ~20% anual, un plazo fijo al 15% nominal pierde poder de compra y conviene CER/UVA.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-14)
+- Separá en tu presupuesto los gastos con tarifa regulada (luz, gas, transporte) de los de precio libre, y ajustá cada grupo con su propio aumento en vez de aplicar un porcentaje único.
+- Antes de firmar un plan de pago o un aumento de alquiler, pedí que el ajuste sea por índice oficial publicado (IPC o CER) y no por un porcentaje fijo pactado de antemano.
+- Si tenés plata para guardar, no la dejes en tasa fija sin revisar cada mes: compará la tasa ofrecida contra la inflación esperada y movela a instrumentos ajustables cuando la real sea negativa.
+
+## [Tecnologia y Software] Inteligencia artificial en la vida cotidiana y el trabajo: usos prácticos, límit (2026-12-14)
+- Usos cotidianos con retorno real: borradores de texto, resúmenes de documentos largos, listas de compras/agenda, explicaciones simples y traducción (OSPAT, ENTIA, Lenovo); un pedido por vez da mejores resultados que "ayudame con todo".
+- Nunca delegues decisiones irreversibles (salud, dinero, legal, contratos) en la IA: usala para preparar preguntas y opciones, y validá con fuente o profesional antes de actuar.
+- En el trabajo, tratá la salida como borrador: exigí verificación de datos y citas, porque los modelos inventan con seguridad; pedí que muestre supuestos y fuentes.
+- Seguridad (OWASP LLM Top 10): no pegues credenciales, datos de clientes ni información confidencial en chats públicos; asumí que lo que cargás puede registrarse y usarse para entrenar.
+- Arquitectura: no armes procesos críticos sobre una sola API sin fallback, timeout, límite de costo y registro de auditoría; versioná prompts y evaluá con casos reales antes de producción.
+
+## [Tecnologia y Software] Consejos sobre Inteligencia artificial en la vida cotidiana y el trabajo: usos prácticos, límit (2026-12-14)
+- Pedile una cosa a la vez y con contexto: en vez de "resolveme esto", dale el objetivo, el formato y un ejemplo; así obtenés respuestas usables sin reescribir todo.
+- Antes de usar cualquier dato, nombre o cita que te dé la IA, buscá la fuente original y confirmá; si no la encontrás, no lo uses ni lo repitas.
+- Tratá todo chat con IA como público: no pegues contraseñas, documentos de clientes ni datos personales, y usá las versiones con privacidad o cuentas corporativas cuando el trabajo lo exija.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-14)
+- Núcleo argentino: 3,2% (marzo 2026) → 1,5% (octubre 2026), mientras los tarifazos regulados sostienen el IPC general: separá núcleo de regulados antes de concluir desinflación | - Anualizá en compuesto: 1,5% mensual ≈ 19,6% anual y 3,2% mensual ≈ 45,9% anual, no ×12 | - EEUU: IPC +0,4% septiembre-octubre 2026 (Depto. de Trabajo), señal de desinflación global incompleta y crédito externo aún caro | - Contador: ajustá por costo propio (energía, logística, salarios), no por IPC general; un ajuste único deja margen negativo en servicios | - Inversor: exigí tasa real positiva con Fisher ((1+i)/(1+π)−1) y expectativas REM; con inflación esperada ~20% anual, tasa fija al 15% nominal pierde poder de compra y conviene CER/UVA.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-14)
+- Antes de firmar cualquier cuota o contrato, pedí que el ajuste sea por índice oficial (IPC o CER) y calculá el total anual, no el valor de la primera cuota.
+- Separá en tu presupuesto los gastos con tarifa regulada de los de precio libre y actualizá cada grupo con su propio aumento.
+- Si tenés ahorros, revisá cada mes si tu tasa le gana a la inflación esperada; si no, movelos a instrumentos ajustables en vez de dejar tasa fija.
+
+## [Arte y Cultura] Música argentina: tango, folclore y rock nacional — historia, artistas clave y c (2026-12-14)
+- Tango: Carlos Gardel es el máximo ícono nacional y mundial, lo globalizó en los años 20-30; Astor Piazzolla lo reinventó como nuevo tango en los 50, así que escuchá "Mi noche triste"/"El día que me quieras" y luego "Adiós Nonino" para entender esa ruptura | - Rock nacional: surge a mediados/fines de los 60 como una de las primeras encarnaciones del rock en español; en los 80 Charly García y Fito Páez se vuelven íconos (Wikipedia, The Music Studio), con Luis Alberto Spinetta como eslabón clave de los 70 | - Folclore y Nuevo Cancionero: el movimiento de los 60 fusionó raíz folclórica con compromiso social; Mercedes Sosa es la intérprete central y Atahualpa Yupanqui la referencia de autor | - Clásica: Martha Argerich (piano, conciertos en el CCK) es la figura argentina de mayor proyección internacional; sirve como puerta de entrada a Chopin, Liszt y Prokófiev | - Ruta de escucha sugerida: Gardel → Piazzolla → Spinetta → Charly García → Fito Páez, y en paralelo Mercedes Sosa, para ver cómo el tango, el folclore y el rock se cruzan en el siglo XX argentino.
+
+## [Arte y Cultura] Consejos sobre Música argentina: tango, folclore y rock nacional — historia, artistas clave y c (2026-12-14)
+- Armá una playlist en orden cronológico y escuchá un disco por semana anotando qué cambia en el sonido; así entendés la evolución sin depender de resúmenes ajenos.
+- Andá a ver música en vivo barata: milongas y clases de tango en clubes, peñas folclóricas y recitales de bandas locales; la escena en vivo enseña más que cualquier lista.
+- Aprendé a tocar o cantar una sola pieza de cada género (un tango, una chacarera, un tema de rock) para entender ritmo y forma desde adentro.
