@@ -377,6 +377,37 @@ def contexto():
 
 
 # ---------------- RAZONAR ENCADENADO ----------------
+def _motivo_corto(t):
+    """Motivo breve y natural para la llamada (no la frase literal)."""
+    import re as _rem
+    t = (t or "").strip()
+    for _pre in ("me pediste que te llame por: ", "me pediste que te llame por ",
+                 "quiero que me llames para ", "quiero que me llames y ",
+                 "que me llames para ", "que me llames y ",
+                 "llamame para ", "llámame para ", "llamame y ", "llámame y ",
+                 "llamame ", "llámame "):
+        if t.lower().startswith(_pre):
+            t = t[len(_pre):]
+            break
+    # QUEDARSE CON EL TEMA: lo que viene ANTES de "quiero que me cuentes..."
+    for _k in ("quiero que me cuentes", "que me cuentes", "contame",
+               "contarme"):
+        _i = t.lower().find(_k)
+        if _i > 0:
+            t = t[:_i]
+            break
+    # Sacar verbos de arranque ("me voy a tomar ...", "contarme ...").
+    t = _rem.sub(r"^(me voy a tomar|voy a|quiero|me gustaria|necesito)\s+",
+                 "", t, flags=_rem.I)
+    t = _rem.sub(r"^(contame|contarme|contarte)\s+", "", t, flags=_rem.I)
+    t = _rem.sub(r"\bcontarme\b", "contarte", t, flags=_rem.I)
+    t = _rem.sub(r"\bcontame\b", "contarte", t, flags=_rem.I)
+    t = _rem.sub(r"\b(gracias|che)\b", " ", t, flags=_rem.I)
+    t = " ".join(t.split()).strip(" ,.;")
+    t = _rem.split(r"[.;]", t)[0].strip()
+    return (t[:140] or "lo que me pediste")
+
+
 def razonar_llamada():
     """Encadena pasos para decidir si llamar y con que motivo.
 
@@ -406,9 +437,11 @@ def razonar_llamada():
                 _ul = _u.lower()
                 if not _u:
                     continue
+                # SOLO si pide que la LLAMEN ("llamame para..."). Un simple
+                # "quiero que me cuentes X" NO es consigna de llamada.
                 if any(k in _ul for k in (
-                        "llamame", "llámame", "que me llames", "que me llame",
-                        "quiero que me cuentes", "que me cuentes", "contame")):
+                        "llamame", "llámame", "que me llames",
+                        "que me llame", "quiero que me llames")):
                     consignas = "- " + _u[:220]
                     break
         except Exception:  # noqa: BLE001
@@ -498,7 +531,8 @@ def razonar_llamada():
                 _hm = 12
             if (time.time() - _ult > 3 * 3600) and 9 <= _hm < 22:
                 llamar_si = True
-                motivo = consignas.splitlines()[0].lstrip("- ").strip()
+                motivo = _motivo_corto(
+                    consignas.splitlines()[0].lstrip("- ").strip())
                 cadena.append("DECIDIR (consigna): llamar")
         # SIN MODELO pero CON CONSIGNA: si no pudo razonar y hay una consigna
         # pendiente, se llama con ESA (respetar la consigna manda). Se exige
@@ -510,7 +544,8 @@ def razonar_llamada():
                 _ult = 0.0
             if time.time() - _ult > 3 * 3600:
                 llamar_si = True
-                motivo = consignas.splitlines()[0].lstrip("- ").strip()
+                motivo = _motivo_corto(
+                    consignas.splitlines()[0].lstrip("- ").strip())
                 cadena.append("DECIDIR (sin modelo): llamar con la consigna")
         cadena.append(f"DECIDIR: {'llamar' if llamar_si else 'no llamar'} | {motivo}")
 

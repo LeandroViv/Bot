@@ -65,6 +65,13 @@ def disparar_vencidos(seco=False):
     for r in vencidos():
         try:
             texto = r.get("motivo") or r.get("tema") or "Recordatorio"
+            # MOTIVO CORTO: no copiar la frase literal del usuario en el
+            # mensaje de la llamada ("llamame para..." -> "contarte ...").
+            try:
+                from cerebro import _motivo_corto
+                texto = _motivo_corto(texto)
+            except Exception:  # noqa: BLE001
+                pass
             L.llamar(motivo=texto, seco=seco)
             marcar_hecho(r["cuando"])
             print(f"  recordatorio {'(SECO) ' if seco else ''}disparado: {r['tema']}", flush=True)
