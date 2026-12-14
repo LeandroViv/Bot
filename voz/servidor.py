@@ -3861,16 +3861,34 @@ def _pide_llamada_espontanea(texto):
     ))
 
 
+def _pide_llamada_durante_el_dia(texto):
+    """True si pide que la llames DURANTE EL DIA con cosas interesantes."""
+    t = (texto or "").lower()
+    if not any(k in t for k in ("llamame", "llamáme", "llámame")):
+        return False
+    return any(k in t for k in (
+        "durante el dia", "durante el día", "en el dia", "en el día",
+        "todo el dia", "todo el día", "a lo largo del dia",
+        "a lo largo del día", "cada tanto", "de vez en cuando",
+        "cuando tengas", "cuando haya"))
+
+
 def _pide_llamada_ahora(texto):
     """True si pide que la llames AHORA ("llamame", "llamame ya")."""
     t = (texto or "").lower()
-    # NO es "ahora" si es condicional o programada.
+    # NO es "ahora" si es condicional, programada o "durante el dia".
     if any(k in t for k in (
-            "llamame si", "llamáme si", "llamame cuando", "llamáme cuando",
-            "llamame en ", "llamame dentro", "llamame a las")):
+            "llamame si", "llamáme si", "llámame si",
+            "llamame cuando", "llamáme cuando", "llámame cuando",
+            "llamame en ", "llamame dentro", "llamame a las",
+            "durante el dia", "durante el día", "en el dia", "en el día",
+            "todo el dia", "todo el día", "a lo largo del dia",
+            "a lo largo del día", "cada tanto", "de vez en cuando",
+            "cuando tengas", "cuando haya")):
         return False
     return any(k in t for k in (
-        "llamame", "llamáme", "haceme una llamada", "haceme la llamada",
+        "llamame", "llamáme", "llámame", "haceme una llamada",
+        "haceme la llamada",
         "quiero que me llames", "llamame ahora", "llamame ya",
         "llamame por telefono", "llamame al celu"))
 
@@ -3886,7 +3904,7 @@ def _llamar_ahora(texto):
             import cerebro as _C
             _m = _C._motivo_corto(texto)
             if _m and _m.lower() not in (
-                    "llamame", "llamame ahora", "llamame ya",
+                    "llamame", "llamame ahora", "llamame ya", "ahora", "ya",
                     "haceme una llamada", "lo que me pediste"):
                 _mot = _m
         except Exception:  # noqa: BLE001
@@ -4153,6 +4171,15 @@ def pensar_stream(texto, historial=None, datos=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
+    # CONSIGNA "DURANTE EL DIA": se confirma; el llamador la usa en el dia.
+    try:
+        if _pide_llamada_durante_el_dia(texto):
+            yield ("Dale, tomo nota: durante el día te llamo cuando tenga algo "
+                   "interesante de Madrid.")
+            return
+    except Exception as _eld2:  # noqa: BLE001
+        print("  [llamada durante el dia stream] %r" % (_eld2,))
+
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
         if _pide_llamada_ahora(texto):
@@ -4728,6 +4755,14 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
                 sistema_extra = (sistema_extra or "") + _bloque
     except Exception as _emd:  # noqa: BLE001
         print("  [memoria compartida] %r" % (_emd,))
+
+    # CONSIGNA "DURANTE EL DIA": se confirma; el llamador la usa en el dia.
+    try:
+        if _pide_llamada_durante_el_dia(texto):
+            return ("Dale, tomo nota: durante el día te llamo cuando tenga algo "
+                    "interesante de Madrid.")
+    except Exception as _eld:  # noqa: BLE001
+        print("  [llamada durante el dia] %r" % (_eld,))
 
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:

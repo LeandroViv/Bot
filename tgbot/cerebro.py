@@ -389,6 +389,18 @@ def _motivo_corto(t):
         if t.lower().startswith(_pre):
             t = t[len(_pre):]
             break
+    for _fr in ("llamame durante el dia", "llamame durante el día",
+                "llámame durante el dia", "llámame durante el día",
+                "llamáme durante el dia", "llamáme durante el día",
+                "y contame"):
+        t = t.replace(_fr, " ")
+    t = t.strip()
+    for _pre2 in ("cuando tengas ", "cuando haya ", "durante el dia ",
+                  "durante el día ", "todo el dia ", "todo el día "):
+        if t.lower().startswith(_pre2):
+            t = t[len(_pre2):]
+            break
+
     # QUEDARSE CON EL TEMA: lo que viene ANTES de "quiero que me cuentes..."
     for _k in ("quiero que me cuentes", "que me cuentes", "contame",
                "contarme"):
@@ -440,7 +452,7 @@ def razonar_llamada():
                 # SOLO si pide que la LLAMEN ("llamame para..."). Un simple
                 # "quiero que me cuentes X" NO es consigna de llamada.
                 if any(k in _ul for k in (
-                        "llamame", "llámame", "que me llames",
+                        "llamame", "llamáme", "llámame", "que me llames",
                         "que me llame", "quiero que me llames")):
                     consignas = "- " + _u[:220]
                     break
