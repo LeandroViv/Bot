@@ -4075,6 +4075,15 @@ def tramo(texto, ciudad=None):
     elif "chamartin" in _tn:
         destino = {"lat": 40.47224, "lon": -3.68261,
                    "nombre": "Estación de Chamartín, Madrid"}
+    # HOTEL STERLING / PRADO (13/12): son lugares conocidos y el geocoder
+    # elegia homonimos de otros paises (Portugal, Mexico, Cuba). Se fijan.
+    if "hotel sterling" in _tn:
+        origen = {"lat": 40.4230383, "lon": -3.707669,
+                  "nombre": "Hotel Sterling, Madrid"}
+    if ("museo del prado" in _tn or "palacio del prado" in _tn
+            or "paseo del prado" in _tn):
+        destino = {"lat": 40.41378, "lon": -3.69213,
+                   "nombre": "Museo del Prado, Madrid"}
 
     out = {}
     if origen:

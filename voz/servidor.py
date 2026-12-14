@@ -2961,6 +2961,20 @@ def _navegar_de_paso(texto, canal=None):
         _tr_full = _mn.tramo(_t, _ciudad_actual or None)
         _org = _tr_full.get("origen")
         _dest = _tr_full.get("destino")
+        # CIUDAD DESDE EL ORIGEN: si no hubo GPS/diario, pero el origen
+        # resuelto es de Madrid (Hotel Sterling), se usa ESA ciudad para el
+        # destino. Sin esto "Palacio del Prado" caia en otro pais (755 km).
+        if _org:
+            _nom_o = (_org.get("nombre") or "").lower()
+            _c_o = ("Madrid, España" if "madrid" in _nom_o else
+                    ("Buenos Aires, Argentina" if "buenos aires" in _nom_o
+                     else ""))
+            # EL ORIGEN MANDA: si el hotel resolvio en Madrid, el destino se
+            # busca en Madrid aunque el diario viejo diga Buenos Aires.
+            if _c_o and _c_o != _ciudad_actual:
+                _ciudad_actual = _c_o
+                _tr_full = _mn.tramo(_t, _ciudad_actual)
+                _dest = _tr_full.get("destino") or _dest
         if not (_org and _dest):
             if not _dest_txt:
                 return ""
