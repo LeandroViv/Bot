@@ -506,9 +506,11 @@ def razonar_llamada():
         "{\"llamar\": true/false, \"motivo\": \"...\"}",
         f"Contexto: {ctx}\nObservacion: {p1 or ''}\nDatos de web: {web or '(ninguno)'}\n"
         f"CONSIGNAS PENDIENTES (lo que Leandro te pidio):\n{consignas}\n"
-        "REGLA: si hay una consigna pendiente, el motivo de la llamada TIENE "
-        "que ser ESA consigna, textual. NO llames para hablar de otro tema "
-        "del diario (ej. inflacion) si hay una consigna de Madrid.",
+        "REGLA: si hay una consigna pendiente (ej. 'durante el dia'), el tema "
+        "de la llamada ES esa consigna. Si tenes algo interesante para "
+        "contarle, LLAMALO durante el dia; vos decidis el momento (mira la "
+        "hora, la ultima llamada y si vale la pena). No esperes a que sea "
+        "urgente ni uses otro tema del diario (ej. inflacion).",
         max_tokens=300, temperatura=0.4)
     llamar_si, motivo = False, ""
     if p3:
@@ -527,38 +529,11 @@ def razonar_llamada():
             _primera = consignas.splitlines()[0].lstrip("- ").strip()
             if _primera:
                 motivo = _primera
-        # CONSIGNA PENDIENTE MANDA: si Leandro pidio que lo llames para
-        # contarle algo, se llama con ESA consigna (aunque el modelo dude),
-        # si la ultima llamada fue > 3 h y es horario razonable en Madrid.
-        if consignas != "(ninguna)":
-            try:
-                _ult = float(open(ULTIMO_LLAMADO).read().strip())
-            except (OSError, ValueError):
-                _ult = 0.0
-            try:
-                import datetime as _dtc
-                from zoneinfo import ZoneInfo as _ZI
-                _hm = _dtc.datetime.now(_ZI("Europe/Madrid")).hour
-            except Exception:  # noqa: BLE001
-                _hm = 12
-            if (time.time() - _ult > 3 * 3600) and 9 <= _hm < 22:
-                llamar_si = True
-                motivo = _motivo_corto(
-                    consignas.splitlines()[0].lstrip("- ").strip())
-                cadena.append("DECIDIR (consigna): llamar")
-        # SIN MODELO pero CON CONSIGNA: si no pudo razonar y hay una consigna
-        # pendiente, se llama con ESA (respetar la consigna manda). Se exige
-        # que la ultima llamada haya sido hace > 3 h para no spamear.
-        if not p3 and consignas != "(ninguna)":
-            try:
-                _ult = float(open(ULTIMO_LLAMADO).read().strip())
-            except (OSError, ValueError):
-                _ult = 0.0
-            if time.time() - _ult > 3 * 3600:
-                llamar_si = True
-                motivo = _motivo_corto(
-                    consignas.splitlines()[0].lstrip("- ").strip())
-                cadena.append("DECIDIR (sin modelo): llamar con la consigna")
+        # SIN REGLAS DE HORARIO: el MODELO decide cuando llamar. La consigna
+        # ("durante el dia", "cuando tengas algo interesante") va en el prompt;
+        # el agente considera la hora, la ultima llamada y el material.
+        if motivo:
+            motivo = _motivo_corto(motivo)
         cadena.append(f"DECIDIR: {'llamar' if llamar_si else 'no llamar'} | {motivo}")
 
     # guardo la cadena (asi el razonamiento queda encadenado entre corridas)

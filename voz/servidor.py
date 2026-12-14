@@ -4171,15 +4171,6 @@ def pensar_stream(texto, historial=None, datos=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
-    # CONSIGNA "DURANTE EL DIA": se confirma; el llamador la usa en el dia.
-    try:
-        if _pide_llamada_durante_el_dia(texto):
-            yield ("Dale, tomo nota: durante el día te llamo cuando tenga algo "
-                   "interesante de Madrid.")
-            return
-    except Exception as _eld2:  # noqa: BLE001
-        print("  [llamada durante el dia stream] %r" % (_eld2,))
-
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
         if _pide_llamada_ahora(texto):
@@ -4755,14 +4746,6 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
                 sistema_extra = (sistema_extra or "") + _bloque
     except Exception as _emd:  # noqa: BLE001
         print("  [memoria compartida] %r" % (_emd,))
-
-    # CONSIGNA "DURANTE EL DIA": se confirma; el llamador la usa en el dia.
-    try:
-        if _pide_llamada_durante_el_dia(texto):
-            return ("Dale, tomo nota: durante el día te llamo cuando tenga algo "
-                    "interesante de Madrid.")
-    except Exception as _eld:  # noqa: BLE001
-        print("  [llamada durante el dia] %r" % (_eld,))
 
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
