@@ -57,10 +57,13 @@ def main():
                     help="ademas, corre la secuencia de automejora")
     a = ap.parse_args()
     if a.loop:
-        print(f"razonando cada {a.loop} min")
+        print(f"razonando: el AGENTE decide el proximo momento (base {a.loop} min)")
         while True:
             una_vez(a.reflexion, a.automejora)
-            time.sleep(a.loop * 60)
+            _espera = cerebro.espera_min() or a.loop
+            print(f"proximo chequeo en {_espera} min (lo decidio el agente)",
+                  flush=True)
+            time.sleep(_espera * 60)
     else:
         una_vez(a.reflexion, a.automejora)
 

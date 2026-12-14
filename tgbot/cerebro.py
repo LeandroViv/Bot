@@ -377,6 +377,14 @@ def contexto():
 
 
 # ---------------- RAZONAR ENCADENADO ----------------
+_ESPERA_MIN = 0
+
+
+def espera_min():
+    """Cuantos minutos dijo el MODELO que hay que esperar para revisar."""
+    return _ESPERA_MIN
+
+
 def _motivo_corto(t):
     """Motivo breve y natural para la llamada (no la frase literal)."""
     import re as _rem
@@ -503,7 +511,10 @@ def razonar_llamada():
         "verdad tenes algo que valga la pena decirle. Lo que aprendiste de el "
         "te ayuda a juzgar (esta en tus reflexiones). Ante la duda, mejor no "
         "molestar. Piensa un paso y responde al final SOLO un JSON: "
-        "{\"llamar\": true/false, \"motivo\": \"...\"}",
+        "{\"llamar\": true/false, \"motivo\": \"...\", \"espera_min\": N}. "
+        "`espera_min` = en cuantos minutos volver a revisar (5 a 360), segun "
+        "la consigna, la hora y lo que tenga sentido. VOS decidis el momento; "
+        "no uses un numero fijo.",
         f"Contexto: {ctx}\nObservacion: {p1 or ''}\nDatos de web: {web or '(ninguno)'}\n"
         f"CONSIGNAS PENDIENTES (lo que Leandro te pidio):\n{consignas}\n"
         "REGLA: si hay una consigna pendiente (ej. 'durante el dia'), el tema "
@@ -524,6 +535,13 @@ def razonar_llamada():
                 d = json.loads(m.group(0))
                 llamar_si = bool(d.get("llamar"))
                 motivo = str(d.get("motivo", "")).strip()
+                try:
+                    _e = int(d.get("espera_min") or 0)
+                except (TypeError, ValueError):
+                    _e = 0
+                if 5 <= _e <= 360:
+                    global _ESPERA_MIN
+                    _ESPERA_MIN = _e
             except ValueError:
                 pass
         # CONSIGNA MANDA: si hay una pendiente, el motivo ES esa (el modelo
