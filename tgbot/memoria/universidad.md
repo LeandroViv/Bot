@@ -3695,3 +3695,17 @@
 - Antes de elegir carrera, hacé una lista de las actividades que te entusiasman y otra de las que descartás, y contrastalas con la malla curricular real de cada carrera, no con el nombre del título.
 - Hablá con al menos tres personas que ya trabajen en el área (no solo orientadores) y preguntá por el día a día, la salida laboral y el rango salarial real.
 - Usá los tests vocacionales como punto de partida para conversar, nunca como veredicto: lo que decide es tu experiencia concreta haciendo la tarea, así que probá un curso corto o un voluntariado antes de inscribirte.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-14)
+- Inflación = aumento sostenido y generalizado de precios; se mide con IPC (canasta representativa) y su tasa se anualiza comparando mes contra mismo mes del año previo; el Banco Central la controla con tasa de interés (subirla encarece el crédito y frena demanda) y con metas de inflación.
+- Causas: monetaria (emisión sin respaldo de producción → demanda agregada > oferta, como advierte Banxico), de demanda, de costos (salarios, energía, tipo de cambio) e inercial (indexación y expectativas).
+- Efectos: pérdida de poder adquisitivo, "impuesto silencioso" a los ahorros en pesos, distorsión de precios relativos y mayor incertidumbre para invertir; los activos reales y los ajustables (CER, dólar, plazos fijos UVA) suelen usarse como cobertura.
+- Herramientas de análisis: IPC vs. inflación núcleo, inflación mensual anualizada vs. interanual, salario real, tipo de cambio real y brecha cambiaria; en Argentina revisar INDEC, REM del BCRA y expectativas del mercado.
+- Regla práctica para decisiones: comparar la tasa nominal de un instrumento contra la inflación esperada para obtener la tasa real (Fisher: (1+i)/(1+π)−1); si es negativa, el ahorro en pesos pierde valor.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-14)
+- Inflación = aumento sostenido y generalizado de precios; se mide con IPC (canasta representativa) y su tasa se anualiza comparando mes contra mismo mes del año previo; el Banco Central la controla con tasa de interés (subirla encarece el crédito y frena demanda) y con metas de inflación.
+- Causas: monetaria (emisión sin respaldo de producción → demanda agregada > oferta, como advierte Banxico), de demanda, de costos (salarios, energía, tipo de cambio) e inercial (indexación y expectativas).
+- Efectos: pérdida de poder adquisitivo, "impuesto silencioso" a los ahorros en pesos, distorsión de precios relativos y mayor incertidumbre para invertir; los activos reales y los ajustables (CER, dólar, plazos fijos UVA) suelen usarse como cobertura.
+- Herramientas de análisis: IPC vs. inflación núcleo, inflación mensual anualizada vs. interanual, salario real, tipo de cambio real y brecha cambiaria; en Argentina revisar INDEC, REM del BCRA y expectativas del mercado.
+- Regla práctica para decisiones: comparar la tasa nominal de un instrumento contra la inflación esperada para obtener la tasa real (Fisher: (1+i)/(1+π)−1); si es negativa, el ahorro en pesos pierde valor.
