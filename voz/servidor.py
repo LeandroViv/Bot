@@ -3072,8 +3072,11 @@ def _navegar_de_paso(texto, canal=None):
                 "MAPA_PUB",
                 "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
             _u = ("%s/mapa.html?q=%s&olat=%.6f&olon=%.6f&dlat=%.6f&dlon=%.6f"
+                  "%s"
                   % (_base, _q(_dest.get("nombre") or _dest_txt),
-                     _org["lat"], _org["lon"], _dest["lat"], _dest["lon"]))
+                     _org["lat"], _org["lon"], _dest["lat"], _dest["lon"],
+                     (("&perfil=" + str(_nav.get("perfil")))
+                      if _nav.get("perfil") else "")))
             _MAP_PEND.update({"url": _u, "q": _dest.get("nombre") or _dest_txt,
                               "ts": time.time()})
         except Exception:  # noqa: BLE001

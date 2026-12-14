@@ -1992,14 +1992,20 @@ if(params.get('q')){
     const _o = {lat: parseFloat(params.get('olat')),
                 lon: parseFloat(params.get('olon')), nombre: 'Salida'};
     _yo = _o;
+    const _perfilQS = params.get('perfil')
+      ? ('&perfil=' + encodeURIComponent(params.get('perfil'))) : '';
     (async () => {
       // 1) EL RECORRIDO EN EL MAPA (marcadores + ruta dibujada + km).
-      try { await buscar(); } catch (e) {}
+      // A PIE: NO se dibuja la ruta en auto de `buscar()`; la dibuja el
+      // /navegar con perfil=foot (punteada).
+      if(params.get('perfil') !== 'foot'){
+        try { await buscar(); } catch (e) {}
+      }
       // 2) EL PANEL DE VIAJES (todas las lineas, con sus minutos).
       try {
         const r = await fetch('/navegar?desde=' + _o.lat + ',' + _o.lon +
                               '&hasta=' + _d.lat + ',' + _d.lon +
-                              _ciudadQS());
+                              _ciudadQS() + _perfilQS);
         const nav = await r.json();
         if (nav && (nav.viajes || nav.pasos)) { _pintarNav(nav); return; }
       } catch (e) {}
