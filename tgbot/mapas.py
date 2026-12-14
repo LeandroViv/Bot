@@ -2726,7 +2726,7 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
     return "\n".join(out)
 
 
-def navegacion(origen, destino, max_pasos=25):
+def navegacion(origen, destino, max_pasos=25, perfil="driving"):
     """Instrucciones de giro entre dos puntos. Devuelve dict o None.
 
     {"km", "min", "pasos": [{"n", "texto", "dist", "lat", "lon"}],
@@ -2737,21 +2737,39 @@ def navegacion(origen, destino, max_pasos=25):
     """
     if not origen or not destino:
         return None
-    _ck = "nav:%.4f,%.4f->%.4f,%.4f" % (origen["lat"], origen["lon"],
-                                        destino["lat"], destino["lon"])
+    _ck = "nav:%s:%.4f,%.4f->%.4f,%.4f" % (
+        perfil, origen["lat"], origen["lon"], destino["lat"], destino["lon"])
     _c = _cache_leer(_ck)
     if _c:
         return _c
-    url = ("%s/driving/%s,%s;%s,%s?overview=full&geometries=geojson"
-           "&steps=true&annotations=false"
-           % (OSRM, origen["lon"], origen["lat"], destino["lon"],
-              destino["lat"]))
-    _espejo = ("https://routing.openstreetmap.de/routed-car/route/v1/driving/"
-               "%s,%s;%s,%s?overview=full&geometries=geojson&steps=true"
-               % (origen["lon"], origen["lat"], destino["lon"],
-                  destino["lat"]))
+    _perfil = (perfil or "driving").lower()
+    if _perfil in ("foot", "pie", "a pie", "caminando", "walking"):
+        _modo = "foot"
+        _urls = (
+            "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"
+            "%s,%s;%s,%s?overview=full&geometries=geojson&steps=true"
+            % (origen["lon"], origen["lat"], destino["lon"], destino["lat"]),
+        )
+    elif _perfil in ("bike", "bici"):
+        _modo = "bike"
+        _urls = (
+            "https://routing.openstreetmap.de/routed-bike/route/v1/bike/"
+            "%s,%s;%s,%s?overview=full&geometries=geojson&steps=true"
+            % (origen["lon"], origen["lat"], destino["lon"], destino["lat"]),
+        )
+    else:
+        _modo = "driving"
+        _urls = (
+            "%s/driving/%s,%s;%s,%s?overview=full&geometries=geojson"
+            "&steps=true&annotations=false"
+            % (OSRM, origen["lon"], origen["lat"], destino["lon"],
+               destino["lat"]),
+            "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
+            "%s,%s;%s,%s?overview=full&geometries=geojson&steps=true"
+            % (origen["lon"], origen["lat"], destino["lon"], destino["lat"]),
+        )
     d = None
-    for _u in (url, _espejo):
+    for _u in _urls:
         try:
             d = _get(_u)
             if d and d.get("routes"):
@@ -2789,11 +2807,15 @@ def navegacion(origen, destino, max_pasos=25):
         agrupados = agrupados[:max_pasos]
         for i, p in enumerate(agrupados, 1):
             p["n"] = i
+        _geo = ((r0.get("geometry") or {}).get("coordinates") or [])
+        _ruta = [[c[1], c[0]] for c in _geo if len(c) >= 2]
         out = {
             "km": km, "min": minutos,
             "resumen": "%s km, %s" % (str(km).replace(".", ","),
                                       _fmt_tiempo(minutos * 60)),
             "pasos": agrupados,
+            "ruta": _ruta,
+            "perfil": _modo,
             "destino": {"lat": destino["lat"], "lon": destino["lon"],
                         "nombre": destino.get("nombre") or ""},
         }
@@ -4044,6 +4066,15 @@ def tramo(texto, ciudad=None):
         elif "buenos aires" in _ck or not _ck:
             destino = {"lat": -34.5895, "lon": -58.3743,
                        "nombre": "Retiro, Buenos Aires"}
+
+    # ATOCHA / CHAMARTIN (13/12): el extractor a veces corta "Atocha" a
+    # "Tocha" y lo geocodifica en Portugal. Son estaciones conocidas: se fijan.
+    if "atocha" in _tn:
+        destino = {"lat": 40.4069759, "lon": -3.6881053,
+                   "nombre": "Estación de Atocha, Madrid"}
+    elif "chamartin" in _tn:
+        destino = {"lat": 40.47224, "lon": -3.68261,
+                   "nombre": "Estación de Chamartín, Madrid"}
 
     out = {}
     if origen:

@@ -1215,7 +1215,10 @@ function _pintarNav(nav) {
   _navDestino = nav.destino || null;
   const pts = nav.ruta || [];
   if (pts.length > 1) {
-    capaRuta = L.polyline(pts, {color:'#cfb755', weight:6, opacity:.9}).addTo(map);
+    const _esPie = (nav.perfil === 'foot' || nav.fuente === 'pie');
+    capaRuta = L.polyline(pts, {color: _esPie ? '#8b93a1' : '#cfb755',
+                                weight:6, opacity:.9,
+                                dashArray: _esPie ? '7,7' : null}).addTo(map);
     map.fitBounds(capaRuta.getBounds(), {padding:[50,90]});
   }
   // TRAMOS A PIE: punteados, para que se vean distintos del tramo en
@@ -1598,6 +1601,7 @@ function _navPintarPanel() {
   html += '</div>';
   html += '<button id="navEscuchar" class="chip">🔊 Escuchar</button>' +
           '<button id="navVozBtn" class="chip">🚗 Navegar con voz</button>' +
+          '<button id="navPieBtn" class="chip">🚶 A pie</button>' +
           '<button id="navParar" class="chip" style="display:none">⏹ Parar</button>';
   mostrarInfo(html);
   _panelAplicar();
@@ -1623,6 +1627,7 @@ function _navPintarPanel() {
   if (_bTodas) _bTodas.onclick = () => { _navTodas = !_navTodas; _navPintarPanel(); };
   document.getElementById('navEscuchar').onclick = () => _navDecir(_navPasos.length);
   document.getElementById('navVozBtn').onclick = _navEmpezarVoz;
+  document.getElementById('navPieBtn').onclick = _navModoPie;
   document.getElementById('navParar').onclick = _navPararVoz;
 }
 
@@ -1669,6 +1674,21 @@ function _navDecir(cuantos) {
     .map((p, i) => 'Paso ' + (i + 1) + ': ' + p.texto +
          (p.dist ? ', ' + p.dist : ''));
   _navTTS(partes.join('. '));
+}
+
+async function _navModoPie(){
+  if(!_navDestino) return;
+  const _o = _yo || (_navRuta && _navRuta.length
+    ? {lat:_navRuta[0][0], lon:_navRuta[0][1]} : null);
+  if(!_o) return mostrarInfo('Necesito el origen para la ruta a pie.');
+  try{
+    const r = await fetch('/navegar?desde=' + _o.lat + ',' + _o.lon +
+                          '&hasta=' + _navDestino.lat + ',' + _navDestino.lon +
+                          '&perfil=foot' + _ciudadQS());
+    const d = await r.json();
+    if(d && d.pasos){ _pintarNav(d); _navEmpezarVoz(); }
+    else mostrarInfo('No pude calcular la ruta a pie.');
+  }catch(e){ mostrarInfo('Error: ' + e.message); }
 }
 
 function _navEmpezarVoz() {

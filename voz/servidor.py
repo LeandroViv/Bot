@@ -2992,8 +2992,15 @@ def _navegar_de_paso(texto, canal=None):
         # los pasos del viaje (caminar -> bondi -> caminar) y abre el mapa con
         # el mismo recorrido; la ruta en auto queda de respaldo.
         _nav = None
+        # "A PIE": ruteo peatonal (OSRM foot), no transporte publico.
+        _pie = any(k in (texto or "").lower() for k in (
+            "a pie", "caminando", "caminar", "walking"))
+        if _pie:
+            _nav = _mn.navegacion(_org, _dest, perfil="foot")
+            if _nav:
+                _nav["viajes"] = []
         try:
-            _pg = _mn.pasos_viaje(_org, _dest)
+            _pg = None if _nav else _mn.pasos_viaje(_org, _dest)
             if _pg and _pg.get("pasos"):
                 _nav = {
                     "pasos": [
@@ -6617,6 +6624,26 @@ class Handler(BaseHTTPRequestHandler):
                     if not (_o and _d):
                         _r = {"error": "no pude resolver el destino"}
                     else:
+                        # A PIE / BICI: ruteo peatonal de OSRM, sin GTFS.
+                        _perfil = (_q.get("perfil") or [""])[0].strip().lower()
+                        if _perfil in ("foot", "pie", "a pie", "caminando",
+                                       "walking"):
+                            _navp = _mpn.navegacion(_o, _d, perfil="foot")
+                            if _navp:
+                                _r = {
+                                    "pasos": _navp.get("pasos") or [],
+                                    "ruta": _navp.get("ruta") or [],
+                                    "km": _navp.get("km"),
+                                    "min": _navp.get("min"),
+                                    "resumen": _navp.get("resumen"),
+                                    "destino": _d,
+                                    "origen": _o,
+                                    "fuente": "pie",
+                                    "perfil": "foot",
+                                }
+                                self._enviar(200, json.dumps(
+                                    _r, ensure_ascii=False))
+                                return
                         # PASOS CON CAMINATA + HORARIO DEL GTFS (30/11):
                         # Leandro: *"en pasos agrega ir hacia las paradas y
                         # caminar desde las paradas"* y *"en cuantos minutos
