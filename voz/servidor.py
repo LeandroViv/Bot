@@ -3861,6 +3861,46 @@ def _pide_llamada_espontanea(texto):
     ))
 
 
+def _pide_llamada_ahora(texto):
+    """True si pide que la llames AHORA ("llamame", "llamame ya")."""
+    t = (texto or "").lower()
+    # NO es "ahora" si es condicional o programada.
+    if any(k in t for k in (
+            "llamame si", "llamáme si", "llamame cuando", "llamáme cuando",
+            "llamame en ", "llamame dentro", "llamame a las")):
+        return False
+    return any(k in t for k in (
+        "llamame", "llamáme", "haceme una llamada", "haceme la llamada",
+        "quiero que me llames", "llamame ahora", "llamame ya",
+        "llamame por telefono", "llamame al celu"))
+
+
+def _llamar_ahora(texto):
+    """Manda la llamada (ring + Atender) y avisa que la esta llamando."""
+    try:
+        import sys as _sl
+        _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import llamar as _L
+        _mot = "Me pediste que te llame"
+        try:
+            import cerebro as _C
+            _m = _C._motivo_corto(texto)
+            if _m and _m.lower() not in (
+                    "llamame", "llamame ahora", "llamame ya",
+                    "haceme una llamada", "lo que me pediste"):
+                _mot = _m
+        except Exception:  # noqa: BLE001
+            pass
+        _ok = _L.llamar(motivo=_mot)
+        if _ok:
+            return ("Dale, te estoy llamando ahora. Tocá Atender y te saludo.")
+        return ("No pude mandar la llamada, che. Fijate que el bot de llamada "
+                "esté arriba.")
+    except Exception as exc:  # noqa: BLE001
+        print("  [llamar ahora] %r" % (exc,))
+        return ("Quise llamarte pero no pude: %s" % str(exc)[:80])
+
+
 def _pide_autoprogramarse(texto):
     """True si pide LITERALMENTE que Vera se cambie el codigo.
 
@@ -4113,6 +4153,14 @@ def pensar_stream(texto, historial=None, datos=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
+    # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
+    try:
+        if _pide_llamada_ahora(texto):
+            yield _llamar_ahora(texto)
+            return
+    except Exception as _ela2:  # noqa: BLE001
+        print("  [llamar ahora stream] %r" % (_ela2,))
+
     # TRANSPORTE por voz: tiempos, transito y lineas.
     try:
         _trv = _transporte_de_paso(texto, canal="voz")
@@ -4680,6 +4728,13 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
                 sistema_extra = (sistema_extra or "") + _bloque
     except Exception as _emd:  # noqa: BLE001
         print("  [memoria compartida] %r" % (_emd,))
+
+    # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
+    try:
+        if _pide_llamada_ahora(texto):
+            return _llamar_ahora(texto)
+    except Exception as _ela:  # noqa: BLE001
+        print("  [llamar ahora] %r" % (_ela,))
 
     # LLAMADA ESPONTANEA: si dice donde esta, se guarda (Vera despues lo llama
     # sola cuando encuentra algo en la web). Si pide que lo llame, se confirma.

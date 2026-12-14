@@ -2165,3 +2165,6 @@ ARREGLO PENSADO: usar el `video_id` de la cola si viene; si no, resolver.
 
 ## 12/12: "me frena" y APK 7 s
 El vigilante nativo cortaba a los 6 s aunque hubiera voz -> ahora 20 s y solo sin voz. APK: silencio 4 s -> 7 s (build 48922020101). Detalle: .openhands/memory/2026-12-12.md
+
+## 2026-12-14: estado y pedidos (ver 2026-12-14.md)
+Voz sin topes, mic off al hablar, IA con contexto, mapas a pie/transporte, radio IA continua, llamadas solo a pedido con motivo corto.
