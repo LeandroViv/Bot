@@ -3861,3 +3861,11 @@
 - Antes de renovar un plazo fijo, restá la inflación esperada a la tasa ofrecida y decidí con ese resultado real.
 - En un negocio, fijá precios con tus propios costos de energía, sueldos y logística, sin copiar el índice general.
 - Armá un fondo chico para imprevistos y revisalo cada mes, así una suba de precios no te obliga a endeudarte.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-14)
+- Definición y medición: inflación es el aumento sostenido y generalizado de precios de una canasta de bienes y servicios durante un período prolongado (Wikipedia, BBVA México); se mide por variación % del IPC y se anualiza en compuesto con (1+i)^12−1, nunca ×12 | - Referencia internacional: Wikipedia publica tasas globales de octubre de 2025 entre los miembros del FMI y compara el G5, útil para ver si un país está relativamente caro | - Causa monetaria: si se emite dinero sin aumento correspondiente de la producción, la demanda agregada supera la oferta y presiona los precios al alza; Banxico lo llama inflación monetaria y advierte que erosiona el poder adquisitivo | - Control: política monetaria con tasa de interés (subirla encarece el crédito y frena demanda) y metas de inflación; la núcleo excluye alimentos y energía por su volatilidad y es la que mira el banco central (Economipedia) | - Práctica: el contador ajusta precios por costo propio y no por IPC general; el inversor exige tasa real positiva con Fisher ((1+i)/(1+π)−1) y prefiere CER/UVA sobre tasa fija cuando da negativa.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-14)
+- Antes de renovar un plazo fijo, restá la inflación esperada a la tasa ofrecida y decidí con ese resultado real.
+- En un negocio, fijá precios con tus propios costos de energía, sueldos y logística, sin copiar el índice general.
+- Armá un fondo chico para imprevistos y revisalo cada mes, así una suba de precios no te obliga a endeudarte.
