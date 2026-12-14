@@ -424,3 +424,10 @@
 
 ## 2026-12-12 22:00
 - El usuario prefiere que Vera mencione proactivamente destinos de viaje (Laponia sueca, Baviera) en llamadas, incluso sin consulta directa.
+
+## 2026-12-14 23:35
+- Vos: decime como ir a pie desde el hotel Sterling hasta el Palacio del Prado
+
+## 2026-12-14 23:48
+- Leandro está alojado en el Hotel Sterling (San Bernardo 29, Malasaña, Madrid) y planea ir a Toledo: la estación que le sirve es Atocha, no "estación de Madrid" genérica.
+- Quiere aprovechar el Madrid City Tour hop-on hop-off con tarifa de día, y repite el pedido cuando una ruta sale mal (el "Palacio del Prado" es el Museo del Prado): conviene corregirle el destino sin que insista.

@@ -103,7 +103,11 @@ def preguntar(sistema, consulta, max_tokens=200):
         # CONVERSACION DEDICADA (segunda, solo para clasificar). Asi no compite
         # con la que resuelve pedidos: antes, usar la misma saturaba la cola y
         # salian "turno interrumpido (se colgo)" en cadena.
-        conv = _conv_clasificador()
+        # EL CHAT DEL AGENTE PRINCIPAL (DeepSeek): lo pidio Leandro.
+        try:
+            conv = _ag._conv()
+        except Exception:  # noqa: BLE001
+            conv = _conv_clasificador()
         ev = ("%s/api/conversations/%s/events"
               % (_ag.BASE, conv or _ag.CONV))
         cuerpo_txt = (

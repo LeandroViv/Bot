@@ -7999,7 +7999,7 @@ class Handler(BaseHTTPRequestHandler):
                 _agente_conv = ""
             self._enviar(200, json.dumps({
                 "ok": True,
-                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "nvidia->llm7->ollama->openrouter",
+                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "openhands(deepseek)->nvidia->llm7->ollama->openrouter",
                 # El flag tiene que reflejar el motor REAL: con VOZ_MOTOR=edge
                 # (el default) la voz sale de edge-tts y NO necesita el .onnx de
                 # Piper. Mirar solo VOZ_PATH hacia que la PWA dijera "sin voz"

@@ -223,10 +223,12 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     # agente que resuelve satura su cola -> "turno interrumpido (se colgo)" en
     # cadena y el turno real queda sin respuesta. Se deja el codigo para usarlo
     # cuando haya una segunda conversacion dedicada (OPENHANDS_LLM=1).
-    if os.environ.get("OPENHANDS_LLM", "1") == "1" and len(user) < 1600:
+    if os.environ.get("OPENHANDS_LLM", "1") == "1":
         try:
-            sys_ag = ("Contesta en UNA linea, sin explicar: "
-                      + sistema.strip()[:300])
+            # El system NO se recorta: si recortamos, el esquema JSON y el
+            # campo `espera_min` se pierden y el agente no los devuelve.
+            sys_ag = ("Segui estas instrucciones al pie de la letra (si piden "
+                      "JSON, responde SOLO el JSON): " + sistema.strip())
             _r = _agente_llm(sys_ag, user, max_tokens)
             if _r:
                 return _guardar(_r)

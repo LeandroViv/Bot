@@ -60,9 +60,14 @@ def main():
         print(f"razonando: el AGENTE decide el proximo momento (base {a.loop} min)")
         while True:
             una_vez(a.reflexion, a.automejora)
-            _espera = cerebro.espera_min() or a.loop
-            print(f"proximo chequeo en {_espera} min (lo decidio el agente)",
-                  flush=True)
+            _espera = cerebro.espera_min()
+            if _espera:
+                print(f"proximo chequeo en {_espera} min (lo decidio el agente)",
+                      flush=True)
+            else:
+                _espera = a.loop
+                print(f"proximo chequeo en {_espera} min (base: el agente no "
+                      f"dijo cuando)", flush=True)
             time.sleep(_espera * 60)
     else:
         una_vez(a.reflexion, a.automejora)
