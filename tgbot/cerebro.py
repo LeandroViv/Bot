@@ -510,7 +510,10 @@ def razonar_llamada():
         "de la llamada ES esa consigna. Si tenes algo interesante para "
         "contarle, LLAMALO durante el dia; vos decidis el momento (mira la "
         "hora, la ultima llamada y si vale la pena). No esperes a que sea "
-        "urgente ni uses otro tema del diario (ej. inflacion).",
+        "urgente ni uses otro tema del diario (ej. inflacion). "
+        "El 'motivo' del JSON tiene que ser CORTO y CONCRETO: si el tema es "
+        "amplio (ej. 'cosas de Madrid'), nombra 2 cosas concretas que le vas a "
+        "contar (ej. 'el Prado y el Palacio Real'), NO repitas el tema.",
         max_tokens=300, temperatura=0.4)
     llamar_si, motivo = False, ""
     if p3:

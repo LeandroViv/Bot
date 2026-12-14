@@ -4423,17 +4423,29 @@ def _contexto():
     Junta la hora/dia y los eventos de la agenda de hoy/mañana.
     """
     import datetime as _dt
-    # OJO: el server corre en UTC. Leandro esta en Buenos Aires (UTC-3).
-    # Uso la zona real para que la hora que diga sea LA SUYA.
+    # El server corre en UTC. La hora que diga tiene que ser la del LUGAR
+    # donde esta Leandro (por defecto Madrid; si el GPS/diario dice Buenos
+    # Aires, se usa esa).
+    _tz = "Europe/Madrid"
+    _lbl = "hora de Madrid, España"
+    try:
+        _u = _ubicacion_reciente()
+        if _u:
+            import mapas as _m
+            _c = (_m.ciudad_de(_u["lat"], _u["lon"]) or "").lower()
+            if _c and "madrid" not in _c:
+                _tz = "America/Argentina/Buenos_Aires"
+                _lbl = "hora de Buenos Aires, Argentina"
+    except Exception:  # noqa: BLE001
+        pass
     try:
         from zoneinfo import ZoneInfo
-        ahora = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+        ahora = _dt.datetime.now(ZoneInfo(_tz))
     except Exception:  # noqa: BLE001
-        ahora = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
+        ahora = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=1)))
     dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
     partes = [f"Ahora es {dias[ahora.weekday()]} {ahora.day}/{ahora.month} "
-              f"a las {ahora.hour}:{ahora.minute:02d} "
-              f"(hora de Buenos Aires, Argentina)."]
+              f"a las {ahora.hour}:{ahora.minute:02d} ({_lbl})."]
     # Eventos de la agenda (si esta).
     ruta = os.path.join(BASE_PROYECTO, "agenda", "eventos.json")
     try:
@@ -4473,20 +4485,42 @@ def saludo_dinamico(motivo=None):
         "arranca con 'Ey' y pregunta en que andas",
     )
     if motivo:
-        # Si hay motivo, el saludo DEBE mencionarlo (es la razon de la llamada).
-        estilo = f"saluda y menciona el motivo ({motivo}) de forma natural"
+        # El motivo YA trae el contenido concreto (ej. 'el Prado y el Palacio
+        # Real'): el saludo lo dice natural, no lo reemplaza por una generalidad.
+        estilo = (f"saluda y contale esto de forma natural, sin copiarlo "
+                  f"literal: {motivo}")
     else:
         estilo = random.choice(estilos)
     sistema = (
         "Sos Vera, una asistente argentina que atiende por telefono. Hablas en "
-        "rioplatense, calida y directa. Estas por ATENDER una llamada: saluda en "
-        "UNA sola frase CORTA (maximo 12 palabras), como si levantaras el tubo. "
-        "Podes mencionar la hora o un evento cercano si viene al caso, sin "
-        "inventar. No te presentes por nombre ni digas que sos una IA. Nada de "
-        "listas ni emojis. Responde SOLO el saludo, una frase, sin comillas. "
+        "rioplatense, calida y directa. Estas por ATENDER una llamada: saluda y "
+        "conta el motivo en UNA o DOS frases (maximo 30 palabras). Si el motivo "
+        "es un TEMA (ej. 'cosas interesantes de Madrid'), NO repitas el motivo: "
+        "contale 2 o 3 cosas CONCRETAS y utiles de ese tema, como si ya las "
+        "hubieras averiguado. No inventes datos verificables. No te presentes "
+        "por nombre ni digas que sos una IA. Nada de listas ni emojis. Responde "
+        "SOLO el saludo, sin comillas. "
         f"Esta vez: {estilo}."
     )
     pedido = f"Contexto: {contexto}"
+    # OLLAMA LOCAL PRIMERO: rapido y confiable (los cloud dan 400/429).
+    try:
+        import json as _j
+        import urllib.request as _u
+        _body = {"model": os.environ.get("OLLAMA_SALUDO", "llama3.2:3b"),
+                 "messages": [{"role": "system", "content": sistema},
+                              {"role": "user", "content": pedido}],
+                 "stream": False, "options": {"num_predict": 90}}
+        _req = _u.Request("http://127.0.0.1:11434/api/chat",
+                          data=_j.dumps(_body).encode(),
+                          headers={"Content-Type": "application/json"})
+        with _u.urlopen(_req, timeout=60) as _r:
+            _d = _j.loads(_r.read().decode())
+            _c = ((_d.get("message") or {}).get("content") or "").strip()
+            if _c:
+                return _limpiar_saludo(_c)
+    except Exception:  # noqa: BLE001
+        pass
     if NVIDIA_KEY:
         for modelo in ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b"):
             r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, pedido, None,
@@ -4498,6 +4532,14 @@ def saludo_dinamico(motivo=None):
                herramientas=False, temperature=1.0, sistema=sistema)
     if r:
         return _limpiar_saludo(r)
+    # RESPALDO: la cascada de cerebro (incluye Ollama local).
+    try:
+        import cerebro as _C
+        r = _C._llm(sistema, pedido, max_tokens=90, temperatura=0.8)
+        if r:
+            return _limpiar_saludo(r)
+    except Exception:  # noqa: BLE001
+        pass
     return None
 
 
@@ -7700,9 +7742,14 @@ class Handler(BaseHTTPRequestHandler):
                     motivo = str((_dm.get(_mid) or {}).get("motivo") or "").strip()
                 except (OSError, ValueError):
                     motivo = ""
-            # Si vino motivo (lo que ya le anunciamos en Telegram), usamos ESE
-            # mismo texto: asi lo que dice al atender coincide con el mensaje.
-            s = motivo if motivo else saludo_dinamico(motivo)
+            # El motivo ya trae el CONTENIDO concreto (el llamador lo armo con
+            # 2 cosas); el saludo lo presenta, no lo reemplaza por una
+            # generalidad ni lo copia como si fuera un tema.
+            if motivo:
+                _mot = motivo.strip().rstrip(".")
+                s = ("Hola, ¿cómo estás? Te llamo para contarte: %s." % _mot)
+            else:
+                s = saludo_dinamico(motivo) or "Hola, ¿qué tal? Decime."
             self._enviar(200, json.dumps({
                 "saludo": s or "Hola, ¿qué tal? Decime.",
                 "contexto": _contexto(),
