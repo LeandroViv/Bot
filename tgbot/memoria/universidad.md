@@ -3922,3 +3922,26 @@
 - Al leer historia política, separá siempre "quién votaba" de "quién gobernaba": fijate en las leyes electorales y en quién quedaba excluido, no solo en los discursos.
 - Antes de aceptar un relato de "progreso", buscá los números detrás: quién financió, quién trabajó y quién no tuvo derechos (inmigrantes, mujeres, pueblos originarios).
 - Cuando estudies un período, ordená los hechos por ley, economía y sociedad en columnas: así distinguís causas de consecuencias y evitás memorizar fechas sueltas.
+
+## [Arte y Cultura] Literatura argentina: Borges, Cortázar y el cuento fantástico rioplatense (2026-12-14)
+- El fantástico rioplatense (años 40 en adelante) se define por situar lo insólito en lo cotidiano urbano y de clase media (departamentos, oficinas, colectivos), no en castillos ni tierras lejanas.
+- Según Yurkievich (1983), el paso de Borges a Cortázar implica un desplazamiento de lo teológico a lo teratológico, de lo universal a lo singular y de lo simbólico a lo perceptivo.
+- Borges aborda lo fantástico desde cuestiones metafísicas y epistemológicas; Cortázar lo hace explorando emociones humanas y tensiones psicológicas.
+- Ambos autores reinventan el género mediante una "fisura idiomática" entre el español rioplatense y otras semiotizaciones de lo real (plurilingüismo/traducción).
+
+## [Arte y Cultura] Consejos sobre Literatura argentina: Borges, Cortázar y el cuento fantástico rioplatense (2026-12-14)
+- Cuando leas un cuento fantástico rioplatense, buscá primero el detalle cotidiano (el colectivo, la oficina, el departamento): ahí está la bisagra donde entra lo insólito.
+- Distinguí el tipo de inquietud: si el cuento te hace dudar de la realidad, es Borges (metafísica); si te incomoda o te angustia, es Cortázar (psicológico) — te ayuda a elegir qué leer según tu ánimo.
+- Evitá leerlos como "fantasía de evasión": preguntate qué dice el cuento sobre cómo conocemos o sentimos, y anotá una frase que te haya descolocado; es la mejor forma de entrenar la lectura del género.
+
+## [Arte y Cultura] Música clásica: cómo escuchar una sinfonía — instrumentos, forma sonata y qué se (2026-12-14)
+- La sinfonía clásica estándar tiene cuatro movimientos con caracteres contrastantes: rápido (sonata), lento, minueto/scherzo (ternario) y final rápido (sonata o rondó).
+- La forma sonata (usada en el 1.er y a menudo en el 4.º movimiento) se articula en exposición (dos temas contrastantes, tónica y dominante), desarrollo (reelaboración armónica) y recapitulación (ambos temas en tónica).
+- La orquesta clásica (Haydn, Mozart) se organiza en cuatro familias: cuerdas (violines I/II, violas, cellos, contrabajos), maderas (flautas, oboes, clarinetes, fagotes), metales (trompas, trompetas) y percusión (timbales).
+- En la exposición de una sonata, el puente modula al dominante (mayor) o al relativo mayor (menor); escuchar ese cambio de tonalidad marca el límite entre primer y segundo tema.
+- El tercer movimiento (minueto o scherzo) sigue una forma ternaria A–B–A: sección principal (minueto), trío (contraste de textura/tonalidad) y repetición del minueto (a menudo sin repeticiones internas).
+
+## [Arte y Cultura] Consejos sobre Música clásica: cómo escuchar una sinfonía — instrumentos, forma sonata y qué se (2026-12-14)
+- Empezá por identificar los dos temas de la exposición y escuchá el momento en que la música "cambia de color" (la modulación): ese es el puente, y te ubica en la estructura.
+- No intentes seguir todo a la vez: elegí una familia de instrumentos por pasada (primero cuerdas, después maderas) y notá cuándo entra cada una.
+- Aprovechá el minueto/scherzo para descansar la atención: es A–B–A, así que reconocer el regreso del tema principal te confirma que estás siguiendo bien la forma.

@@ -680,3 +680,11 @@
 {"t": 1797271683.8399336, "cadena": ["OBSERVAR: (nada)", "BUSCAR WEB: no hizo falta"], "llamar": false, "motivo": ""}
 {"t": 1797273484.3619359, "cadena": ["OBSERVAR: (nada)", "BUSCAR WEB: no hizo falta"], "llamar": false, "motivo": ""}
 {"t": 1797275284.8755722, "cadena": ["OBSERVAR: (nada)", "BUSCAR WEB: no hizo falta"], "llamar": false, "motivo": ""}
+{"t": 1797277085.3738296, "cadena": ["OBSERVAR: (nada)", "BUSCAR WEB: no hizo falta"], "llamar": false, "motivo": ""}
+{"t": 1797278885.9241972, "cadena": ["OBSERVAR: (nada)", "BUSCAR WEB: no hizo falta"], "llamar": false, "motivo": ""}
+{"t": 1797280518.0586271, "cadena": ["OBSERVAR: Quedo abierto lo de la inflacion.", "BUSCAR WEB: no hizo falta", "DECIDIR: llamar | contarte cosas de Madrid para tu viaje"], "llamar": true, "motivo": "contarte cosas de Madrid para tu viaje"}
+{"t": 1797280543.0379765, "cadena": ["OBSERVAR: Quedo abierto lo de la inflacion.", "BUSCAR WEB: no hizo falta", "DECIDIR: llamar | quiero que me cuentes cosas de Madrid para mi viaje"], "llamar": true, "motivo": "quiero que me cuentes cosas de Madrid para mi viaje"}
+{"t": 1797280559.7009652, "cadena": ["OBSERVAR: (nada)", "BUSCAR WEB: no hizo falta"], "llamar": false, "motivo": ""}
+{"t": 1797280575.9031162, "cadena": ["OBSERVAR: (nada)", "BUSCAR WEB: no hizo falta"], "llamar": false, "motivo": ""}
+{"t": 1797280638.7739105, "cadena": ["OBSERVAR: (nada)", "BUSCAR WEB: no hizo falta", "DECIDIR: no llamar | "], "llamar": false, "motivo": ""}
+{"t": 1797280811.505766, "cadena": ["OBSERVAR: Te voy a dar los primeros pasos para ir a pie desde el hotel Sterling hasta el Palacio del Prado:\n\n  Paso 1: Salí por Calle de San Bernardo y seguí 150 m\n  Paso 2: Girá cerrado a la izquierda y seguí 30 m\n  Paso 3: En la bifurcación  leve a la derecha y seguí 90 m\n  Paso 4: Girá a la derecha y seguí 140 m\n\nLos otros 18 pasos estan en el mapa.\n\nY, si lo deseas, podés tomar el Madrid City Tour y disfrutar de las 30 paradas.", "BUSCAR WEB: no hizo falta", "DECIDIR: no llamar | "], "llamar": false, "motivo": ""}

@@ -47,7 +47,37 @@ def _key():
 
 
 def _llm(sistema, user, max_tokens=400, temperatura=0.4):
-    """Un pedido al cerebro (NVIDIA gemma). Devuelve texto o None."""
+    """Un pedido al cerebro. Usa la CASCADA de `egm` (NVIDIA/LLM7/Ollama/
+    OpenRouter): el NVIDIA directo (`nemotron-bolt`) devolvia HTTP 400 el
+    13/12 y el llamador no podia razonar (no llamaba nunca)."""
+    try:
+        import egm as _eg
+        r = _eg._llm(sistema, user, max_tokens=max_tokens, _reintentos=1)
+        if r:
+            return r.strip()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [cerebro] egm fallo: {exc!r}")
+    # OLLAMA LOCAL: la voz lo usa y no da 400/429. Es el respaldo confiable
+    # cuando NVIDIA/LLM7/OpenRouter estan caidos o rate-limitados.
+    try:
+        import json as _json
+        _body = {"model": os.environ.get("OLLAMA_RAZONA", "llama3.2:3b"),
+                 "messages": [{"role": "system", "content": sistema},
+                              {"role": "user", "content": user}],
+                 "stream": False,
+                 "options": {"num_predict": max_tokens}}
+        _req = urllib.request.Request(
+            "http://127.0.0.1:11434/api/chat",
+            data=_json.dumps(_body).encode(),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(_req, timeout=150) as _r:
+            _d = _json.loads(_r.read().decode())
+            _c = ((_d.get("message") or {}).get("content") or "").strip()
+            if _c:
+                return _c
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [cerebro] ollama fallo: {exc!r}")
+    # Respaldo: NVIDIA directo (por si la cascada no esta disponible).
     body = {"model": NV_MODELO, "messages": [
         {"role": "system", "content": sistema},
         {"role": "user", "content": user}],
@@ -357,6 +387,32 @@ def razonar_llamada():
     ctx = contexto()
     diario = resumen_diario(20)
     refl = leer_reflexiones() or "(sin reflexiones todavia)"
+    # CONSIGNAS PENDIENTES: lo que Leandro pidio explicitamente que le cuentes
+    # (recordatorios). Manda sobre cualquier tema del diario.
+    try:
+        import recordatorios as _rec
+        _pend = _rec.pendientes()
+        consignas = "\n".join(
+            "- " + (r.get("motivo") or r.get("tema") or "")
+            for r in _pend[:6]) or "(ninguna)"
+    except Exception:  # noqa: BLE001
+        consignas = "(ninguna)"
+    # Si no hay recordatorio, se busca en el DIARIO el ultimo pedido de que le
+    # cuentes algo ("quiero que me cuentes de Madrid", "llamame y contame...").
+    if consignas == "(ninguna)":
+        try:
+            for _t in reversed(leer_diario(30)):
+                _u = (_t.get("usuario") or "").strip()
+                _ul = _u.lower()
+                if not _u:
+                    continue
+                if any(k in _ul for k in (
+                        "llamame", "llámame", "que me llames", "que me llame",
+                        "quiero que me cuentes", "que me cuentes", "contame")):
+                    consignas = "- " + _u[:220]
+                    break
+        except Exception:  # noqa: BLE001
+            pass
 
     # PASO 1: observar (que se esta cociendo)
     # Encadeno: traigo los ultimos razonamientos para no repetir y mejorar.
@@ -372,7 +428,10 @@ def razonar_llamada():
         "(2 lineas max).",
         f"Contexto: {ctx}\n\nMis reflexiones:\n{refl}\n\n"
         f"Lo que ya pense antes:\n{previos or '(nada)'}\n\n"
-        f"Ultimas charlas:\n{diario}",
+        f"Ultimas charlas:\n{diario}\n\n"
+        f"CONSIGNAS PENDIENTES (lo que Leandro te pidio que le cuentes):\n"
+        f"{consignas}\n"
+        "Si hay una consigna, el TEMA ABIERTO es ESA; no la cambies por otro.",
         max_tokens=180)
     cadena.append(f"OBSERVAR: {p1 or '(nada)'}")
 
@@ -400,7 +459,11 @@ def razonar_llamada():
         "te ayuda a juzgar (esta en tus reflexiones). Ante la duda, mejor no "
         "molestar. Piensa un paso y responde al final SOLO un JSON: "
         "{\"llamar\": true/false, \"motivo\": \"...\"}",
-        f"Contexto: {ctx}\nObservacion: {p1 or ''}\nDatos de web: {web or '(ninguno)'}",
+        f"Contexto: {ctx}\nObservacion: {p1 or ''}\nDatos de web: {web or '(ninguno)'}\n"
+        f"CONSIGNAS PENDIENTES (lo que Leandro te pidio):\n{consignas}\n"
+        "REGLA: si hay una consigna pendiente, el motivo de la llamada TIENE "
+        "que ser ESA consigna, textual. NO llames para hablar de otro tema "
+        "del diario (ej. inflacion) si hay una consigna de Madrid.",
         max_tokens=300, temperatura=0.4)
     llamar_si, motivo = False, ""
     if p3:
@@ -413,6 +476,42 @@ def razonar_llamada():
                 motivo = str(d.get("motivo", "")).strip()
             except ValueError:
                 pass
+        # CONSIGNA MANDA: si hay una pendiente, el motivo ES esa (el modelo
+        # chico a veces elige un tema random del diario).
+        if llamar_si and consignas != "(ninguna)":
+            _primera = consignas.splitlines()[0].lstrip("- ").strip()
+            if _primera:
+                motivo = _primera
+        # CONSIGNA PENDIENTE MANDA: si Leandro pidio que lo llames para
+        # contarle algo, se llama con ESA consigna (aunque el modelo dude),
+        # si la ultima llamada fue > 3 h y es horario razonable en Madrid.
+        if consignas != "(ninguna)":
+            try:
+                _ult = float(open(ULTIMO_LLAMADO).read().strip())
+            except (OSError, ValueError):
+                _ult = 0.0
+            try:
+                import datetime as _dtc
+                from zoneinfo import ZoneInfo as _ZI
+                _hm = _dtc.datetime.now(_ZI("Europe/Madrid")).hour
+            except Exception:  # noqa: BLE001
+                _hm = 12
+            if (time.time() - _ult > 3 * 3600) and 9 <= _hm < 22:
+                llamar_si = True
+                motivo = consignas.splitlines()[0].lstrip("- ").strip()
+                cadena.append("DECIDIR (consigna): llamar")
+        # SIN MODELO pero CON CONSIGNA: si no pudo razonar y hay una consigna
+        # pendiente, se llama con ESA (respetar la consigna manda). Se exige
+        # que la ultima llamada haya sido hace > 3 h para no spamear.
+        if not p3 and consignas != "(ninguna)":
+            try:
+                _ult = float(open(ULTIMO_LLAMADO).read().strip())
+            except (OSError, ValueError):
+                _ult = 0.0
+            if time.time() - _ult > 3 * 3600:
+                llamar_si = True
+                motivo = consignas.splitlines()[0].lstrip("- ").strip()
+                cadena.append("DECIDIR (sin modelo): llamar con la consigna")
         cadena.append(f"DECIDIR: {'llamar' if llamar_si else 'no llamar'} | {motivo}")
 
     # guardo la cadena (asi el razonamiento queda encadenado entre corridas)
