@@ -2770,6 +2770,12 @@ def _transporte_de_paso(texto, canal=None):
     try:
         if not _pide_transporte(texto):
             return ""
+        # Si es un pedido de NAVEGACION ("como ir a pie desde X hasta Y"), lo
+        # maneja `_navegar_de_paso` (ruta giro a giro + voz). Antes esto
+        # contestaba "necesito saber donde estas" aunque el origen estuviera
+        # escrito, porque `tramo` no recibia la ciudad y no resolvia el hotel.
+        if _pide_navegar(texto):
+            return ""
         import sys as _st
         _st.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import mapas as _mt
