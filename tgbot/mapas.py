@@ -4069,21 +4069,47 @@ def tramo(texto, ciudad=None):
 
     # ATOCHA / CHAMARTIN (13/12): el extractor a veces corta "Atocha" a
     # "Tocha" y lo geocodifica en Portugal. Son estaciones conocidas: se fijan.
+    # ROL SEGUN LA FRASE ("desde X hasta Y"): X es origen, Y destino. Antes
+    # los lugares conocidos se forzaban siempre al mismo lado y "desde el
+    # Prado hasta el hotel" salia AL REVES.
+    def _rol_de(clave):
+        pos = _tn.find(clave)
+        if pos < 0:
+            return ""
+        _des = max(_tn.rfind("desde", 0, pos), _tn.rfind(" de ", 0, pos))
+        _has = max(_tn.rfind("hasta", 0, pos), _tn.rfind(" a ", 0, pos),
+                   _tn.rfind(" al ", 0, pos))
+        if _des >= 0 and _des > _has:
+            return "orig"
+        if _has >= 0 and _has > _des:
+            return "dest"
+        return ""
+
+    def _poner(lugar, clave, defecto="dest"):
+        nonlocal origen, destino
+        _r = _rol_de(clave) or defecto
+        if _r == "orig":
+            origen = lugar
+        else:
+            destino = lugar
+
     if "atocha" in _tn:
-        destino = {"lat": 40.4069759, "lon": -3.6881053,
-                   "nombre": "Estación de Atocha, Madrid"}
-    elif "chamartin" in _tn:
-        destino = {"lat": 40.47224, "lon": -3.68261,
-                   "nombre": "Estación de Chamartín, Madrid"}
-    # HOTEL STERLING / PRADO (13/12): son lugares conocidos y el geocoder
-    # elegia homonimos de otros paises (Portugal, Mexico, Cuba). Se fijan.
+        _poner({"lat": 40.4069759, "lon": -3.6881053,
+                "nombre": "Estación de Atocha, Madrid"}, "atocha")
+    if "chamartin" in _tn:
+        _poner({"lat": 40.47224, "lon": -3.68261,
+                "nombre": "Estación de Chamartín, Madrid"}, "chamartin")
+    # HOTEL STERLING / PRADO: el geocoder elegia homonimos de otros paises
+    # (Portugal, Mexico, Cuba). Se fijan respetando el orden de la frase.
     if "hotel sterling" in _tn:
-        origen = {"lat": 40.4230383, "lon": -3.707669,
-                  "nombre": "Hotel Sterling, Madrid"}
-    if ("museo del prado" in _tn or "palacio del prado" in _tn
-            or "paseo del prado" in _tn):
-        destino = {"lat": 40.41378, "lon": -3.69213,
-                   "nombre": "Museo del Prado, Madrid"}
+        _poner({"lat": 40.4230383, "lon": -3.707669,
+                "nombre": "Hotel Sterling, Madrid"}, "hotel sterling",
+               defecto="orig")
+    for _pk in ("museo del prado", "palacio del prado", "paseo del prado"):
+        if _pk in _tn:
+            _poner({"lat": 40.41378, "lon": -3.69213,
+                    "nombre": "Museo del Prado, Madrid"}, _pk)
+            break
 
     out = {}
     if origen:
