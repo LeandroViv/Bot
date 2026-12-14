@@ -2844,8 +2844,13 @@ def decir_navegacion(nav, max_pasos=4):
             _m = v.get("min")
             if _m is None:
                 _m = v.get("min_total")
-            _partes.append("el %s %s" % (
-                v.get("linea") or "?", _minutos_hablados(_m)))
+            # OJO: "el 1 en 13 minutos" lo leia como FECHA ("el 1 de enero de
+            # 13 minutos"). Se dice "la linea 1 tarda 13 minutos".
+            _mt = (_minutos_hablados(_m) or "").strip()
+            if _mt.lower().startswith("en "):
+                _mt = _mt[3:]
+            _partes.append("la linea %s tarda %s" % (
+                v.get("linea") or "?", _mt))
         out.append("Te llevan %d lineas: %s." % (
             min(len(_vs), 5), ", ".join(_partes)))
         out.append("Te detallo la mejor.")
@@ -2863,10 +2868,10 @@ def decir_navegacion(nav, max_pasos=4):
         _n = p.get("n") or _i
         # EL TRANSBORDO SE DICE CLARO: es el dato que Leandro pidio.
         if p.get("tipo") == "combinar":
-            out.append("  %d. %s" % (_n, p["texto"]))
+            out.append("  Paso %d: %s" % (_n, p["texto"]))
             continue
         if p.get("tipo") == "arrive":
-            out.append("  %d. %s" % (_n, p["texto"]))
+            out.append("  Paso %d: %s" % (_n, p["texto"]))
             continue
         # La distancia ya va DENTRO de la frase ("... y seguí 100 m"): repetirla
         # entre parentesis daba "seguí 100 m (104 m)". Solo se agrega si la
@@ -2882,7 +2887,7 @@ def decir_navegacion(nav, max_pasos=4):
                         or "Caminá " in _t)
         if p.get("dist") and not _ya_la_tiene:
             _extra = " (%s)" % p["dist"]
-        out.append("  %d. %s%s" % (_n, _t, _extra))
+        out.append("  Paso %d: %s%s" % (_n, _t, _extra))
     if len(nav["pasos"]) > max_pasos:
         out.append("Los otros %d pasos estan en el mapa."
                    % (len(nav["pasos"]) - max_pasos))
@@ -4154,8 +4159,16 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
         return _v
     if not _v:
         return _l3
-    _vs = list(_v.get("viajes") or [])
-    _vs.append(_l3["viajes"][0])
+    # DEDUPE por linea: el GTFS puede traer la misma linea repetida (viajes
+    # por sentido) y la L3 se suma aparte. Se deja UNA por linea, la mas rapida.
+    _por = {}
+    for _vv in list(_v.get("viajes") or []) + [_l3["viajes"][0]]:
+        _k = _vv.get("linea") or "?"
+        _m = _vv.get("min_total") or _vv.get("min") or 9999
+        if _k not in _por or _m < (_por[_k].get("min_total")
+                                   or _por[_k].get("min") or 9999):
+            _por[_k] = _vv
+    _vs = list(_por.values())
     _vs.sort(key=lambda x: (x.get("min_total") or x.get("min") or 9999))
     _v["viajes"] = _vs
     _mejor = _vs[0]

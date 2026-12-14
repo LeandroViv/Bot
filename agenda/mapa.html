@@ -1666,7 +1666,8 @@ function _navElegirViaje(i) {
 
 function _navDecir(cuantos) {
   const partes = _navPasos.slice(0, cuantos || 4)
-    .map((p, i) => (i + 1) + '. ' + p.texto + (p.dist ? ', ' + p.dist : ''));
+    .map((p, i) => 'Paso ' + (i + 1) + ': ' + p.texto +
+         (p.dist ? ', ' + p.dist : ''));
   _navTTS(partes.join('. '));
 }
 
