@@ -211,8 +211,14 @@
 </div>
 
 <div class="escribir" style="margin-top:2px">
-  <input id="promptMusica" placeholder="pedile un tema a la IA (ej: cumbia espacial para el mate)…" autocomplete="off">
-  <button id="generarMusica">Generar tema</button>
+  <input id="promptMusica" placeholder="describí la playlist (ej: cumbia espacial para el mate)…" autocomplete="off">
+  <button id="generarMusica">Generar playlist</button>
+</div>
+<div class="nota" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <label>temas <select id="playlistN" style="background:#161a21;color:#eef1f6;border:1px solid #2a3140;border-radius:8px;padding:4px 6px">
+    <option>4</option><option selected>8</option><option>12</option><option>16</option></select></label>
+  <label><input type="checkbox" id="playlistAuto"> que siga generando sola</label>
+  <button id="playlistParar" style="display:none">Parar</button>
 </div>
 <div class="nota" id="musicaEstado" style="min-height:16px"></div>
 
@@ -1175,6 +1181,15 @@ window.veraOidoNivel = function(n){
     if(_nivelSonido >= 1){ pill($('pOido'), $('pOidoT'), "oído: te escucho", "ok"); }
   }catch(e){}
 };
+// TEXTO EN VIVO DEL OIDO NATIVO (15/12): la APK manda los parciales MIENTRAS
+// hablas (antes no se veia nada hasta el final). Solo se MUESTRA: el turno lo
+// cierra el silencio real, no el parcial.
+window.veraOidoParcial = function(t){
+  const x=(t||"").trim();
+  if(!x) return;
+  if(hablando || pensando || mudo) return;
+  try{ vivo(x); }catch(e){}
+};
 // CONSULTA DE ECO A LA IA: manda lo que transcribio el micro y la ultima
 // respuesta de Vera; el servidor contesta "eco" o "usuario". Si la consulta
 // falla (sin red, server caido) se TOMA IGUAL: nunca se pierde una frase.
@@ -1210,7 +1225,9 @@ async function _consultarEco(t){
 window.veraOidoResultado = function(texto){
   activoRec=false; _nativoArmando=false;
   const t=(texto||"").trim();
-  if(!t){ rearmarNativo(300); return; }
+  // SIN TEXTO = LA SESION TERMINO (la APK entrega vacio al cerrar el turno):
+  // hay que soltar `_sesionViva` o el micro queda sordo hasta el timeout de 3 s.
+  if(!t){ _sesionViva=false; rearmarNativo(300); return; }
   // ECO: el SpeechRecognizer de Android NO tiene cancelacion de eco y oye a
   // Vera por el parlante. Se filtra con las MISMAS funciones que el navegador.
   // OJO: no alcanza con DESCARTAR todo. Si el ASR pega el eco ADELANTE del
@@ -1282,7 +1299,9 @@ function _arrancarVigiaSonido(){
         // y el turno se cerró en la pausa, a mitad de la idea; con media frase
         // el clasificador entendio "viaje" y abrio el mapa. 3500 ms deja pensar.
         // El cierre por SONIDO sigue mandando: no es un reloj fijo.
-        if(_silencioSonidoMs >= 5000){
+        // 6,5 s: es SOLO respaldo. La APK cierra antes con su regla
+        // (2 s si la frase esta completa, 4 s si parece a medias).
+        if(_silencioSonidoMs >= 6500){
           log("cierre por sonido: "+_silencioSonidoMs+" ms de silencio real");
           _sonidoHuboVoz=false; _silencioSonidoMs=0;
           clearInterval(_vigiaSonido); _vigiaSonido=null;
@@ -1298,7 +1317,19 @@ window.veraOidoError = function(codigo){
   activoRec=false; _nativoArmando=false;
   _sesionViva=false; _hablaInicio=0;
   if(_genPend.length) _genPend.shift();   // esa sesion termino (sin texto)
-  log("oido nativo error: "+codigo);
+  // error_7 (NO_MATCH) = oyo y no entendio: es SILENCIO normal, no un error.
+  // Loguearlo en cada rearme llenaba el log (40+ seguidas) y disparaba la
+  // auto-mejora en bucle. Solo se avisa si se repite mucho.
+  if(codigo === "error_7"){
+    _e7=(_e7||0)+1;
+    if(_e7 % 20 === 1) log("oido nativo: sin voz ("+_e7+" seguidas)");
+  } else if(codigo === "error_5"){
+    // error_5 (CLIENT) = lo cortamos nosotros con parar(): tambien es normal.
+    _e5=(_e5||0)+1;
+    if(_e5 % 20 === 1) log("oido nativo: corte propio ("+_e5+")");
+  } else {
+    log("oido nativo error: "+codigo);
+  }
   // LA APK YA RECREA EL RECONOCEDOR cuando el servicio se cae (error_11
   // = SERVER_DISCONNECTED). Aca solo hay que ESPERAR MAS: el servicio tarda un
   // par de segundos en levantar. Si se reintenta a los 500 ms, se pisa el
@@ -2905,22 +2936,63 @@ $('colgar').onclick=()=>{ terminarLlamada(); log("colgaste la llamada"); };
 $('enviar').onclick=()=>{ const t=$('texto').value.trim(); if(!t) return; $('texto').value=""; turno(t); };
 $('texto').addEventListener('keydown',e=>{ if(e.key==="Enter") $('enviar').click(); });
 
-// PROMPT DE MUSICA: la IA compone un tema nuevo y lo deja en la radio.
-async function _generarTema(){
+// PLAYLIST POR VIBECODING (15/12). Leandro: *"en lugar de elegir tema de
+// musica, que pueda elegir por vibecoding la playlist que se va a auto generar
+// radio"*. El texto es la VIBRA: el servidor arma N temas en segundo plano y
+// aca se mira el progreso. No se espera la generacion en el pedido.
+let _plTimer=null;
+async function _generarPlaylist(){
   const t=($('promptMusica').value||"").trim(); if(!t) return;
   const est=$('musicaEstado'), b=$('generarMusica');
-  est.textContent="generando… la IA escribe la receta (puede tardar unos segundos)";
+  const n=parseInt(($('playlistN')||{}).value||"8",10);
+  const auto=!!(($('playlistAuto')||{}).checked);
+  est.textContent="armando la playlist…";
   b.disabled=true;
   try{
-    const r=await fetch("/generar_tema",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:t})});
+    const r=await fetch("/generar_playlist",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:t,n:n,auto:auto})});
     const d=await r.json();
-    if(d.ok){ est.textContent="Listo: "+d.titulo+". Ya entra a la radio."; $('promptMusica').value=""; }
-    else { est.textContent="No pude: "+(d.error||"error"); }
-  }catch(e){ est.textContent="No pude: "+e.message; }
-  b.disabled=false;
+    if(!d.ok){ est.textContent="No pude: "+(d.error||"error"); b.disabled=false; return; }
+    $('promptMusica').value="";
+    _seguirPlaylist();
+  }catch(e){ est.textContent="No pude: "+e.message; b.disabled=false; }
 }
-$('generarMusica').onclick=_generarTema;
-$('promptMusica').addEventListener('keydown',e=>{ if(e.key==="Enter") _generarTema(); });
+function _seguirPlaylist(){
+  clearInterval(_plTimer);
+  const est=$('musicaEstado'), b=$('generarMusica');
+  const paso=async()=>{
+    try{
+      const d=await (await fetch("/playlist_estado")).json();
+      const hechos=(d.hechos||[]).length, total=(d.n||0);
+      const parar=$('playlistParar');
+      if(parar) parar.style.display = d.auto ? "" : "none";
+      if(d.generando || hechos<total){
+        est.textContent="generando… "+hechos+"/"+total+" temas"+(d.ultimo?(" (último: "+d.ultimo+")"):"");
+      }else{
+        est.textContent="Playlist lista: "+hechos+" temas en la radio"+(d.auto?" · sigue sola":"");
+        b.disabled=false;
+        if(!d.auto) clearInterval(_plTimer);
+      }
+      if(d.error) est.textContent += " · " + String(d.error).slice(0,90);
+    }catch(e){}
+  };
+  paso(); _plTimer=setInterval(paso, 2500);
+}
+$('generarMusica').onclick=_generarPlaylist;
+const _bp=$('playlistParar');
+if(_bp) _bp.onclick=async()=>{ try{ await fetch("/playlist_parar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}); }catch(e){} $('musicaEstado').textContent="Listo, corté el modo auto."; _bp.style.display="none"; };
+$('promptMusica').addEventListener('keydown',e=>{ if(e.key==="Enter") _generarPlaylist(); });
+// Si ya hay una playlist generandose (se recargo la pagina), se retoma el aviso.
+try{ fetch("/playlist_estado").then(r=>r.json()).then(d=>{ if(d && (d.generando || (d.n||0)>(d.hechos||[]).length)) _seguirPlaylist(); }).catch(()=>{}); }catch(e){}
+// Y si la playlist la pediste POR VOZ ("generame cumbia lenta"), la pagina se
+// entera igual: mira cada 15 s si hay algo generandose.
+setInterval(async()=>{
+  try{
+    if(_plTimer) return;
+    const d=await (await fetch("/playlist_estado")).json();
+    if(d && (d.generando || (d.n||0)>(d.hechos||[]).length)) _seguirPlaylist();
+  }catch(e){}
+}, 15000);
 
 // ---------------- arranque ----------------
 pintar("","tocá Hablar para empezar","dim");
@@ -3461,16 +3533,44 @@ try{ _vigMusicaArrancar(); }catch(e){}
 
 // REPORTAR LA UBICACION AL SERVIDOR: asi "llevame a X" por VOZ sabe de donde
 // salir, sin tener que tocar el mapa. Se manda al abrir y cada 2 minutos.
+// UBICACION (15/12): antes se reportaba cada 2 MINUTOS y el error se ignoraba,
+// asi que si prendias el GPS la app seguia contestando "sin GPS" hasta el
+// proximo envio. Ahora: reintenta al fallar, reporta al volver a la app (recien
+// salis de Ajustes) y ademas escucha cuando el SERVER la pide.
 if (navigator.geolocation) {
-  const _reportarUbi = () => {
+  let _ubiUltimoPedido = 0;
+  const _reportarUbi = (intento) => {
+    intento = intento || 0;
     navigator.geolocation.getCurrentPosition(p => {
+      _ubiUltimoPedido = 0;
       fetch('/ubicacion?lat=' + p.coords.latitude + '&lon=' +
             p.coords.longitude).catch(()=>{});
       log('ubicacion reportada al servidor');
-    }, ()=>{}, {enableHighAccuracy: false, maximumAge: 120000, timeout: 20000});
+    }, (e)=>{
+      // SIN GPS: se reintenta con espera (antes se tiraba y quedaba sin nada).
+      if(intento < 3){ setTimeout(()=>_reportarUbi(intento+1), 2500*(intento+1)); }
+      else { log('ubicacion: no la pude leer ('+((e&&e.code)||'?')+')'); }
+    }, {enableHighAccuracy: false, maximumAge: 30000, timeout: 15000});
   };
-  setTimeout(_reportarUbi, 4000);
-  setInterval(_reportarUbi, 120000);
+  window._reportarUbi = _reportarUbi;
+  // La APK avisa cuando diste el permiso (o volviste de Ajustes): al toque.
+  window.veraUbiPermiso = ()=>{ try{ _reportarUbi(0); }catch(e){} };
+  setTimeout(()=>_reportarUbi(0), 2000);
+  setInterval(()=>_reportarUbi(0), 60000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) _reportarUbi(0); });
+  window.addEventListener('focus', ()=>_reportarUbi(0));
+  window.addEventListener('pageshow', ()=>_reportarUbi(0));
+  // EL SERVER PIDE: cuando contesta "no se donde estas" deja el pedido puesto.
+  setInterval(async ()=>{
+    try{
+      const d = await (await fetch('/ubicacion?get=1')).json();
+      if(d && d.pedir && Date.now()-_ubiUltimoPedido > 8000){
+        _ubiUltimoPedido = Date.now();
+        log('el servidor pide la ubicacion: la mando');
+        _reportarUbi(0);
+      }
+    }catch(e){}
+  }, 5000);
 }
 
 // AVISO CHIQUITO (una sola linea, no tapa la llamada) con el boton para abrir.

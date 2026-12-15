@@ -2834,6 +2834,7 @@ def _transporte_de_paso(texto, canal=None):
         if not _o:
             _o = _ubicacion_reciente()
         if not _o:
+            _pedir_ubicacion()   # la PWA la manda al toque (ver /ubicacion)
             return ("Para eso necesito saber donde estas. Abri la app de Vera "
                     "un momento (manda tu ubicacion) o decime 'estoy en X'.")
         # DESDE/HACIA explicitos ("desde X hasta Y"): se respetan los dos.
@@ -2919,6 +2920,19 @@ def _pide_navegar(texto):
                   r"indicame como ir|ir|voy)\s+desde\s+\S", _p):
         return True
     if _re.search(r"\bdesde\s+\S.+\s+(?:hasta|a|al)\s+\S", _p):
+        return True
+    # SIN VERBO (15/12). Leandro: *"mi frase arrancaba con decime como ir"* -> el
+    # oido se comio el principio y quedo "del Hotel Sterling hasta el Museo del
+    # Prado". Sin verbo, el gatillo no saltaba y el pedido se perdia. Si hay DOS
+    # lugares unidos por del/de/desde ... hasta/al, es una ruta igual.
+    # "X hasta Y" sin el "de": el ASR tambien se come palabras.
+    if (_re.search(r"\S+\s+\S+\s+hasta\s+\S", _p)
+            and not _re.search(r"\b(?:cuanto|cuánto|precio|tarifa|horario|"
+                               r"sale|demora|tarda|cuesta|conviene|hay)\b", _p)):
+        return True
+    if (_re.search(r"\b(?:del|de la|de|desde)\s+\S.{2,}\s+(?:hasta|al|a la|a)\s+\S", _p)
+            and not _re.search(r"\b(?:cuanto|cuánto|precio|tarifa|horario|"
+                               r"sale|demora|tarda|cuesta|conviene)\b", _p)):
         return True
     return any(k in _p for k in (
         "arranca el navegador", "modo navegacion", "empeza a navegar",
@@ -3043,6 +3057,7 @@ def _navegar_de_paso(texto, canal=None):
         if not _dest:
             return ("No encontre '%s' para navegar, che." % _dest_txt[:40])
         if not _org:
+            _pedir_ubicacion()   # la PWA la manda al toque (ver /ubicacion)
             return ("Se a donde ir (%s) pero no se desde donde. Decime "
                     "'estoy en X' o abri el mapa y toca el GPS."
                     % (_dest.get("nombre") or _dest_txt)[:50])
@@ -3128,6 +3143,19 @@ def _navegar_de_paso(texto, canal=None):
     except Exception as _exc:  # noqa: BLE001
         print("  [navegar] %r" % (_exc,))
         return ""
+
+
+def _pedir_ubicacion():
+    """Marca que el server NECESITA la ubicacion (el GPS estaba apagado).
+
+    La PWA lo ve en `/ubicacion?get=1` y la manda al toque. Antes el server
+    contestaba "necesito saber donde estas" y la PWA recien reportaba cada 2
+    minutos: aunque Leandro prendiera el GPS, seguia "sin GPS" un buen rato.
+    """
+    try:
+        _UBICACION["pedir"] = time.time()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _ubicacion_reciente(max_min=10):
@@ -3549,6 +3577,7 @@ _INTENCIONES = (
     "estudiar",     # que investiguen / aprendan / estudien un tema
     "llamada",      # que la llame despues / avisarme llamandome
     "lugar",        # dice DONDE esta ("estoy en X")
+    "generar",      # que la IA COMPONGA musica nueva / arme una playlist
     "autocodigo",   # que Vera se cambie su propio codigo
     "charla",       # saludo, insulto, charla suelta, opinion
     "pedido",       # cualquier otra cosa que haya que resolver
@@ -3595,12 +3624,17 @@ _SIS_CLASIF = (
     '"llamame manana" -> llamada\n'
     '"estoy en Cordoba" -> lugar\n'
     '"cuanto sale el tren a Toledo" -> pedido\n'
+    '"generame cumbia lenta con ia" -> generar\n'
+    '"hacete una playlist de lofi para programar" -> generar\n'
     '"cambiate el codigo" -> autocodigo\n'
+    "Si pide que la IA COMPONGA musica nueva o arme una PLAYLIST (no que "
+    "ponga un tema que ya existe), es 'generar'. Si dice 'poneme', 'poner' o "
+    "'que suene' algo, es 'musica' aunque nombre un genero.\n"
     "Contesta solo la etiqueta."
 )
 
 # Intenciones que NO van al agente: tienen su camino instantaneo.
-_NO_AGENTE = ("musica", "silencio", "volumen", "hora", "charla")
+_NO_AGENTE = ("musica", "silencio", "volumen", "hora", "charla", "generar")
 
 
 def _etiqueta(txt):
@@ -3655,7 +3689,13 @@ def _clasificar_todo(texto):
         if _i is None:
             # RESPALDO sin modelo: solo formas INEQUIVOCAS (no es la regla).
             _tb = _norm_txt_aud(t)
-            for _pref, _lab in (("estudia", "estudiar"), ("aprende", "estudiar"),
+            for _pref, _lab in (
+                                ("poneme", "musica"), ("poné ", "musica"),
+                                ("pone ", "musica"), ("poner", "musica"),
+                                ("reproduc", "musica"), ("que suene", "musica"),
+                                ("pausa", "silencio"), ("para la musica", "silencio"),
+                                ("silencio", "silencio"),
+                                ("estudia", "estudiar"), ("aprende", "estudiar"),
                                 ("investiga", "estudiar"),
                                 ("mandalos a estudiar", "estudiar"),
                                 ("llamame", "llamada"), ("llama me", "llamada"),
@@ -4108,6 +4148,98 @@ def _clasificar(texto):
     return _v["va"], _v["est"]
 
 
+# ── PEDIR MUSICA GENERADA POR VOZ (15/12) ──────────────────────────────────
+# Leandro: *"quiero poder pedir eso por voz"*. Antes "generame cumbia lenta con
+# ia" caia en el AGENTE, que contestaba "abrí la PWA y escribí...". Ahora lo
+# arranca: la playlist se genera en segundo plano y la radio la va pasando.
+_GEN_VERBOS = ("generame", "generame ", "genera", "generá", "generáme",
+               "hacete", "hacéte", "haceme", "hacéme", "armame", "armá", "arma ",
+               "componeme", "componé", "compone", "creame", "creá", "crea ",
+               "inventame", "inventá", "inventa ", "quiero que me")
+
+_GEN_BASURA = r"(?:una|un|la|el|los|las|playlist|lista|temas|tema|musica|música|canciones|cancion|canción|pista|pistas|de|del|con|ia|inteligencia|artificial|por|favor|che|vera|dale|que|me|se|genere|generes)"
+
+
+def _tiene_forma_generar(texto):
+    """Respaldo ESTRUCTURAL: verbo de generar + (ia | playlist | temas)."""
+    _t = _norm_txt_aud(texto)
+    return (any(v in _t for v in _GEN_VERBOS)
+            and any(x in _t for x in (" ia", "inteligencia artificial",
+                                      "playlist", "temas", "canciones",
+                                      "musica nueva", "componer")))
+
+
+def _vibe_de_pedido(texto):
+    """La VIBRA que queda del pedido: 'generame cumbia lenta con ia' -> 'cumbia lenta'."""
+    import re as _re
+    t = (texto or "").strip()
+    t = _re.sub(r"^\s*(che|vera|dale|hola|por favor)[\s,]+", "", t, flags=_re.I)
+    # fuera el verbo del principio (con el "me" pegado si esta)
+    t = _re.sub(r"^\s*(?:" + "|".join(_GEN_VERBOS) + r")\b[\s,]*", "", t,
+                flags=_re.I)
+    # "quiero que me armes/hagas/generes..." -> sacar el verbo conjugado
+    t = _re.sub(r"^\s*(armes|armés|hagas|hagás|generes|generés|compongas|"
+                r"crees|creés|inventes|pongas|pones)\b[\s,]*", "", t, flags=_re.I)
+    # el numero ("4 temas de X") va antes del relleno, si no queda "temas de X"
+    t = _re.sub(r"^\s*\d{1,2}\s*", "", t)
+    # fuera el relleno: "una playlist de", "temas de", "musica con ia"...
+    for _ in range(6):
+        _antes = t
+        t = _re.sub(r"^\s*" + _GEN_BASURA + r"\s+", "", t, flags=_re.I)
+        t = _re.sub(r"\s+" + _GEN_BASURA + r"\s*$", "", t, flags=_re.I)
+        if t == _antes:
+            break
+    t = _re.sub(r"\b(con|usando)\s+(la\s+)?(ia|inteligencia artificial)\b", "",
+                t, flags=_re.I)
+    t = _re.sub(r"\b(por favor|che|dale|gracias)\b", "", t, flags=_re.I)
+    t = " ".join(t.replace(",", " ").replace(".", " ").split())
+    if len(t) < 3:
+        return ""
+    return t[:80]
+
+
+def _generar_por_voz(texto):
+    """Si el pedido es 'armá/generá una playlist de X', la arranca y contesta.
+
+    Devuelve "" si el pedido no es de generar musica (sigue el camino normal).
+    """
+    try:
+        _i = _intencion(texto)
+    except Exception:  # noqa: BLE001
+        _i = None
+    if _i != "generar" and not _tiene_forma_generar(texto):
+        return ""
+    # Si el pedido es de PONER musica (un tema que ya existe), no se genera.
+    _t = _norm_txt_aud(texto)
+    if any(x in _t for x in ("poneme", "poner", "reproduc", "que suene")):
+        return ""
+    vibe = _vibe_de_pedido(texto) or "musica variada"
+    auto = bool(__import__("re").search(
+        r"\b(sola|solo|siempre|infinita|infinite|no pares|siga|sigue)\b", _t))
+    # "generame 12 temas de X" -> 12 (si no dice, 8).
+    n = 8
+    _mn = __import__("re").search(r"\b(\d{1,2})\s*(temas|canciones|pistas)?\b", _t)
+    if _mn:
+        try:
+            n = max(2, min(16, int(_mn.group(1))))
+        except ValueError:
+            n = 8
+    try:
+        import sys as _sg
+        _sg.path.insert(0, BASE_PROYECTO)
+        import radio_playlist as _rpl
+        r = _rpl.arrancar(vibe, n, auto)
+    except Exception as _exc:  # noqa: BLE001
+        print("  [generar] %r" % (_exc,))
+        return "No pude arrancar la playlist, che."
+    if not r.get("ok"):
+        return "No pude arrancar la playlist: %s." % (r.get("error") or "error")
+    print("  [generar] playlist de %r (%d temas, auto=%s)" % (vibe, n, auto))
+    return ("Dale: te armo %d temas de %s con IA. Van entrando a la radio a "
+            "medida que se generan%s." % (n, vibe,
+                                          " y sigo agregando" if auto else ""))
+
+
 def _ia_decide_agente(texto):
     """True/False/None: si el pedido va al AGENTE GENERAL (via `_clasificar`)."""
     _va, _ = _clasificar(texto)
@@ -4135,7 +4267,7 @@ def _amerita_agente(texto):
     # una lista de frases: "poneme", "silencio", "que hora"... Leandro:
     # *"sin hardcodear palabras específicas de trigger"*.
     _i_tra = _intencion(texto)
-    if _i_tra in ("musica", "silencio", "volumen", "hora"):
+    if _i_tra in ("musica", "silencio", "volumen", "hora", "generar"):
         return False
     # CHARLA CORTA OBVIA: no gasta un pedido al modelo (con NVIDIA en 429 cada
     # clasificacion cuesta el timeout entero: se midieron 58 s por un "hola").
@@ -4267,6 +4399,17 @@ def pensar_stream(texto, historial=None, datos=None):
             return
     except Exception as _env:  # noqa: BLE001
         print("  [navegar voz] %r" % (_env,))
+
+    # PEDIR MUSICA GENERADA POR VOZ (15/12): "generame cumbia lenta con ia" tiene
+    # que ARMARLA, no mandarlo a la PWA. Va antes del agente y antes de la musica
+    # de siempre (Levyra busca temas que existen; esto los compone).
+    try:
+        _gen = _generar_por_voz(texto)
+        if _gen:
+            yield _gen
+            return
+    except Exception as _eg:  # noqa: BLE001
+        print("  [generar] %r" % (_eg,))
 
     # ─── AGENTE PRIMERO (tiene PRIORIDAD sobre las herramientas) ───
     # Pedido de Leandro: "el agente se tiene que anticipar para revisar; tiene
@@ -4818,6 +4961,14 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             return "Listo, silencio."
     except Exception:  # noqa: BLE001
         pass
+
+    # PEDIR MUSICA GENERADA POR VOZ (15/12): mismo camino que en el stream.
+    try:
+        _gen2 = _generar_por_voz(texto)
+        if _gen2:
+            return _gen2
+    except Exception as _eg2:  # noqa: BLE001
+        print("  [generar] %r" % (_eg2,))
 
     # MUSICA PRIMERO: si no, "poneme un blues" se lo lleva el agente y contesta
     # cualquier cosa. Y si el celu no puede, se AVISA en vez de prometer.
@@ -6069,6 +6220,21 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def handle_error(self, request, client_address):
+        """Corta el traceback de los cortes de conexion (15/12).
+
+        `socketserver` imprime la traza completa de CUALQUIER excepcion del
+        handler, y el cliente que cierra el stream de radio/SSE produce
+        `BrokenPipeError`/`ConnectionResetError` todo el tiempo. Esos NO son
+        fallos: son el usuario cambiando de canal o cerrando la app. Se ignoran
+        en silencio; el resto se delega a la implementacion de la stdlib.
+        """
+        import sys as _sys
+        e = _sys.exc_info()[1]
+        if isinstance(e, (BrokenPipeError, ConnectionResetError)):
+            return
+        super().handle_error(request, client_address)
+
     def _enviar(self, code, cuerpo, tipo="application/json; charset=utf-8"):
         if isinstance(cuerpo, str):
             cuerpo = cuerpo.encode("utf-8")
@@ -6136,6 +6302,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         ruta = self.path.split("?")[0]
+        if ruta == "/playlist_estado":
+            # Progreso de la playlist que se esta generando sola (vibecoding).
+            try:
+                import sys as _sgpl
+                _sgpl.path.insert(0, BASE_PROYECTO)
+                import radio_playlist as _rplg
+                self._enviar(200, json.dumps(_rplg.estado(), ensure_ascii=False))
+            except Exception as _epl:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_epl)[:200]}))
+            return
         if ruta == "/pasos":
             # Lo que el AGENTE va haciendo (comandos + salidas), para que el
             # chat lo muestre en vivo mientras trabaja.
@@ -6160,13 +6336,17 @@ class Handler(BaseHTTPRequestHandler):
                 from urllib.parse import urlparse as _upu, parse_qs as _pqu
                 _qu = _pqu(_upu(self.path).query)
                 if (_qu.get("get") or [""])[0] == "1":
-                    _u = _ubicacion_reciente()
-                    self._enviar(200, json.dumps(_u or {}))
+                    _u = dict(_ubicacion_reciente() or {})
+                    _pd = float(_UBICACION.get("pedir") or 0)
+                    _u["pedir"] = bool(_pd) and (time.time() - _pd) < 60
+                    _u["tiene"] = bool(_ubicacion_reciente())
+                    self._enviar(200, json.dumps(_u))
                     return
                 _la = float((_qu.get("lat") or ["0"])[0])
                 _lo = float((_qu.get("lon") or ["0"])[0])
                 _UBICACION.update({"lat": _la, "lon": _lo, "ts": time.time(),
-                                   "nombre": (_qu.get("nombre") or [""])[0]})
+                                   "nombre": (_qu.get("nombre") or [""])[0],
+                                   "pedir": 0})
                 self._enviar(200, json.dumps({"ok": True}))
             except Exception as _eu3:  # noqa: BLE001
                 self._enviar(400, json.dumps({"error": str(_eu3)[:120]}))
@@ -8280,6 +8460,32 @@ class Handler(BaseHTTPRequestHandler):
                 }, ensure_ascii=False))
             except Exception as _egt:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_egt)[:300]}))
+        elif ruta == "/generar_playlist":
+            # VIBECODING DE LA PLAYLIST (15/12): Leandro: *"en lugar de elegir
+            # tema de musica, que pueda elegir por vibecoding la playlist que se
+            # va a auto generar radio"*. El texto es la VIBRA; la playlist se
+            # arma en segundo plano (N temas) y la pagina sigue el progreso por
+            # /playlist_estado. Responde al toque, no cuelga el pedido.
+            try:
+                _vibe = (datos.get("texto") or datos.get("vibe")
+                         or datos.get("prompt") or "").strip()
+                _n = int(datos.get("n") or 8)
+                _auto = bool(datos.get("auto"))
+                import sys as _sgpl2
+                _sgpl2.path.insert(0, BASE_PROYECTO)
+                import radio_playlist as _rpl2
+                _rp = _rpl2.arrancar(_vibe, _n, _auto)
+                self._enviar(200, json.dumps(_rp, ensure_ascii=False))
+            except Exception as _epl2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_epl2)[:300]}))
+        elif ruta == "/playlist_parar":
+            try:
+                import sys as _sgpl3
+                _sgpl3.path.insert(0, BASE_PROYECTO)
+                import radio_playlist as _rpl3
+                self._enviar(200, json.dumps(_rpl3.parar(), ensure_ascii=False))
+            except Exception as _epl3:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_epl3)[:200]}))
         elif ruta == "/eco":
             # ARBITRO DE ECO CON IA. El cliente lo llama cuando su heuristico
             # duda (eco deformado por el ASR). Ver arbitrar_eco().
@@ -8641,5 +8847,11 @@ if __name__ == "__main__":
     try:
         ThreadingHTTPServer(("0.0.0.0", PUERTO), Handler).serve_forever()
     except OSError as exc:  # noqa: BLE001
+        # Si el puerto ya esta tomado hay OTRA instancia viva: salir limpio
+        # (codigo 0) para que el supervisor no levante un duplicado ni llene
+        # el log con un traceback en cada vuelta.
+        if getattr(exc, "errno", None) == 98 or "Address already in use" in str(exc):
+            print(f"ya hay una instancia en el puerto {PUERTO}; salgo", flush=True)
+            raise SystemExit(0)
         print(f"no pude abrir el puerto {PUERTO}: {exc!r}", flush=True)
         raise

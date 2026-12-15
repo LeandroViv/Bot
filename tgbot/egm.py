@@ -124,6 +124,12 @@ def _pedir_llm(url, modelo, sistema, user, max_tokens, headers, timeout=45):
     OJO: ante un error (429 incluido) LANZA la excepcion de urllib; NO devuelve
     una tupla. El docstring anterior decia otra cosa y confundia."""
     import urllib.request
+    # RECORTE (15/12): con prompts largos NVIDIA devuelve HTTP 400 y el log se
+    # llenaba de "[egm] ... fallo: HTTPError 400" en cada vuelta. Se corta el
+    # texto a un presupuesto fijo (~6000 caracteres por lado) en vez de mandar
+    # todo: el pedido igual entra y el 400 desaparece.
+    sistema = (sistema or "")[:6000]
+    user = (user or "")[:6000]
     body = {"model": modelo,
             "messages": [{"role": "system", "content": sistema},
                          {"role": "user", "content": user}],

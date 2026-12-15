@@ -1126,6 +1126,16 @@ let _navPasos = [], _navIdx = 0, _navWatch = null, _navVoz = false;
 // Leandro: *"los pasos me indica uno solo de los colectivos, que se pueda poner
 // en todos"* -> el panel muestra un chip por linea y cambia los pasos.
 let _navViajes = [], _navViajeIdx = 0, _navMarcas = [], _navTodas = false;
+// FIRMA del ultimo pedido (destino + origen + ciudad). Sirve para que tocar "Ir"
+// dos veces NO vuelva a pedir la ruta: antes recalculaba, traia otros tiempos y
+// te cambiaba los pasos y el viaje elegido (Leandro: *"cuando toco nuevamente el
+// auto me cambia pasos"*).
+let _navFirma = "", _navFirmaPend = "";
+function _firmaNav(dest, desde) {
+  const c = (document.getElementById('ciudad') || {}).value || '';
+  return (dest || '').trim().toLowerCase() + '|' +
+         (desde || '').trim().toLowerCase() + '|' + c;
+}
 // Capa del RECORRIDO de colectivo (para poder reemplazarla sin apilar).
 // Es un layerGroup: puede tener VARIAS lineas a la vez.
 let capaRecorrido = null;
@@ -1135,6 +1145,14 @@ let _recCapa = {};
 async function navegar(destino) {
   const dest = (destino || document.getElementById('q').value || '').trim();
   if (!dest) return mostrarInfo('Decime a dónde querés ir.');
+  // MISMO PEDIDO QUE EL QUE YA ESTA EN PANTALLA: no se recalcula nada. Tocar
+  // "Ir" de nuevo repinta lo mismo (con el viaje que elegiste), no te cambia
+  // los pasos por otros tiempos ni te vuelve al primer colectivo.
+  const _desdeYa = (document.getElementById('desde').value || '').trim();
+  if (_firmaNav(dest, _desdeYa) === _navFirma && _navPasos && _navPasos.length) {
+    try { _navPintarPanel(); } catch (e) {}
+    return;
+  }
   mostrarInfo('Calculando la ruta a ' + dest + '…');
   // Origen: lo que se escriba en "Desde"; si esta vacio, tu GPS.
   let o = _yo;
@@ -1166,6 +1184,7 @@ async function navegar(destino) {
       return;
     }
   }
+  _navFirmaPend = _firmaNav(dest, desdeTxt);
   return _navPedir(o.lat, o.lon, dest);
 }
 
@@ -1204,6 +1223,7 @@ async function _navPedir(lat, lon, dest) {
 
 function _pintarNav(nav) {
   limpiar();
+  if (_navFirmaPend) { _navFirma = _navFirmaPend; _navFirmaPend = ""; }
   _navViajes = nav.viajes || [];
   // Arranca mostrando TODAS las alternativas si hay mas de una (Leandro:
   // *"me tira dos alternativas y los pasos me muestran una"*).
@@ -2003,6 +2023,7 @@ if(params.get('q')){
       }
       // 2) EL PANEL DE VIAJES (todas las lineas, con sus minutos).
       try {
+        _navFirmaPend = _firmaNav(_dNom, _oNom);
         const r = await fetch('/navegar?desde=' + _o.lat + ',' + _o.lon +
                               '&hasta=' + _d.lat + ',' + _d.lon +
                               _ciudadQS() + _perfilQS);

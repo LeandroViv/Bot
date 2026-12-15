@@ -1,0 +1,130 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.vera.app"
+4    android:versionCode="6"
+5    android:versionName="2.4-oido-frase" >
+6
+7    <uses-sdk
+7-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:17:5-74
+8        android:minSdkVersion="24"
+8-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:17:15-41
+9        android:targetSdkVersion="34" />
+9-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:17:42-71
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:7:5-67
+11-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:7:22-64
+12    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+12-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:8:5-71
+12-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:8:22-68
+13    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+13-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:9:5-80
+13-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:9:22-77
+14    <uses-permission android:name="android.permission.WAKE_LOCK" />
+14-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:10:5-68
+14-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:10:22-65
+15    <!--
+16         UBICACION (15/12): sin declararla aca, el WebView NO puede pedir el GPS
+17         y `navigator.geolocation` falla siempre -> Vera contestaba "sin GPS"
+18         aunque Leandro prendiera la ubicacion.
+19    -->
+20    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+20-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:14:5-79
+20-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:14:22-76
+21    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+21-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:15:5-81
+21-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:15:22-78
+22
+23    <!--
+24         ANDROID 11+: sin esto el sistema NO deja ver ni lanzar a Levyra, y el
+25         intent se descarta EN SILENCIO (parece que "no hace nada").
+26    -->
+27    <queries>
+27-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:21:5-27:15
+28        <package android:name="com.luc4n3x.levyra" />
+28-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:22:9-54
+28-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:22:18-51
+29        <package android:name="com.luc4n3x.levyra.debug" />
+29-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:23:9-60
+29-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:23:18-57
+30
+31        <intent>
+31-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:24:9-26:18
+32            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+32-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:25:13-82
+32-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:25:21-79
+33        </intent>
+34    </queries>
+35
+36    <application
+36-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:29:5-63:19
+37        android:debuggable="true"
+38        android:extractNativeLibs="false"
+39        android:hardwareAccelerated="true"
+39-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:33:9-43
+40        android:icon="@android:drawable/sym_def_app_icon"
+40-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:31:9-58
+41        android:label="Vera"
+41-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:30:9-29
+42        android:theme="@android:style/Theme.Material.NoActionBar"
+42-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:34:9-66
+43        android:usesCleartextTraffic="false" >
+43-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:32:9-45
+44        <activity
+44-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:36:9-62:20
+45            android:name="com.vera.app.MainActivity"
+45-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:37:13-41
+46            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+46-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:39:13-87
+47            android:exported="true"
+47-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:38:13-36
+48            android:launchMode="singleTask"
+48-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:41:13-44
+49            android:windowSoftInputMode="adjustResize" >
+49-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:40:13-55
+50            <intent-filter>
+50-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:42:13-45:29
+51                <action android:name="android.intent.action.MAIN" />
+51-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:43:17-69
+51-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:43:25-66
+52
+53                <category android:name="android.intent.category.LAUNCHER" />
+53-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:44:17-77
+53-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:44:27-74
+54            </intent-filter>
+55
+56            <!--
+57                 ABRIR LOS LINKS DE VERA (08/12). SIN esto, el `intent://` de
+58                 /llamar NO puede abrir esta app (solo declara MAIN/LAUNCHER) y
+59                 Chrome se queda con el WebAPK, que es OTRA app y NO tiene el
+60                 oido nativo. Con el filtro, el link de Vera abre ESTA app.
+61                 El host es comodin a proposito: la URL del sandbox rota
+62                 (work-2-<runtime>.prod-runtime.all-hands.dev), asi que filtrar
+63                 por host dejaria de andar en el proximo sandbox. La app igual
+64                 solo muestra lo que diga su `url` guardada.
+65            -->
+66            <intent-filter android:autoVerify="false" >
+66-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:55:13-61:29
+66-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:55:28-54
+67                <action android:name="android.intent.action.VIEW" />
+67-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:56:17-69
+67-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:56:25-66
+68
+69                <category android:name="android.intent.category.DEFAULT" />
+69-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:57:17-76
+69-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:57:27-73
+70                <category android:name="android.intent.category.BROWSABLE" />
+70-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:58:17-78
+70-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:58:27-75
+71
+72                <data android:scheme="https" />
+72-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:59:17-48
+72-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:59:23-45
+73                <data android:scheme="http" />
+73-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:59:17-48
+73-->/workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:59:23-45
+74            </intent-filter>
+75        </activity>
+76    </application>
+77
+78</manifest>

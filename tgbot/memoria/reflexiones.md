@@ -431,3 +431,10 @@
 ## 2026-12-14 23:48
 - Leandro está alojado en el Hotel Sterling (San Bernardo 29, Malasaña, Madrid) y planea ir a Toledo: la estación que le sirve es Atocha, no "estación de Madrid" genérica.
 - Quiere aprovechar el Madrid City Tour hop-on hop-off con tarifa de día, y repite el pedido cuando una ruta sale mal (el "Palacio del Prado" es el Museo del Prado): conviene corregirle el destino sin que insista.
+
+## 2026-12-15 08:43
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, no la suba de un producto aislado.
+- Se mide con el IPC, que sigue el precio de esa canasta fija a lo largo del tiempo.
+- Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos.
+- Regla práctica: compará tu aumento salarial con la inflación del período; si quedó por debajo, perdiste plata en términos reales aunque el número del sueldo haya subido.

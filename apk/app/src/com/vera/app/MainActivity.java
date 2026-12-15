@@ -19,6 +19,7 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
 import android.webkit.ConsoleMessage;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -54,10 +55,15 @@ public class MainActivity extends Activity implements RecognitionListener {
             "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/";
     private static final String PREFS = "vera";
     private static final int PEDIR_MIC = 7;
+    // Codigo PROPIO: con 7 (el del micro) se pisaban las respuestas.
+    private static final int PEDIR_UBI = 8;
 
     private WebView web;
     private String url;
     private SpeechRecognizer reconocedor;
+    // Pedido de geolocalizacion pendiente del WebView (ver ClienteChrome).
+    private String _geoOrigen = null;
+    private GeolocationPermissions.Callback _geoCallback = null;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private int _intentosError = 0;   // reintentos ante 502 sin molestar
     private android.media.AudioManager audioMgr;
@@ -260,6 +266,20 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (web != null && web.getUrl() == null) {
             cargar();
         }
+        // VOLVISTE DE AJUSTES (15/12): si prendiste la ubicacion, la PWA
+        // reintenta el GPS YA (antes esperaba hasta 2 minutos y Vera seguia
+        // contestando "sin GPS" aunque ya estuviera prendida).
+        if (web != null && (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED)) {
+            ui.post(() -> {
+                try {
+                    web.evaluateJavascript(
+                            "window.veraUbiPermiso && window.veraUbiPermiso()", null);
+                } catch (Exception ignored) { }
+            });
+        }
     }
 
     /** Carga con cache-buster: el WebView se queda con el HTML viejo si no. */
@@ -267,6 +287,25 @@ public class MainActivity extends Activity implements RecognitionListener {
         String u = url;
         u += (u.contains("?") ? "&" : "?") + "v=" + System.currentTimeMillis();
         web.loadUrl(u);
+    }
+
+    /**
+     * PERMISO DE UBICACION (15/12).
+     *
+     * POR QUE: el WebView NO da el GPS si la app no lo concede explicitamente
+     * (`onGeolocationPermissionsShowPrompt`) y si el manifest no declara
+     * ACCESS_FINE_LOCATION. Sin esto `navigator.geolocation` falla SIEMPRE y
+     * Vera contestaba "necesito saber donde estas" aunque la ubicacion estuviera
+     * prendida en Ajustes.
+     */
+    void pedirUbicacion() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        requestPermissions(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION}, PEDIR_UBI);
     }
 
     private void pedirMicro() {
@@ -279,6 +318,36 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (codigo == PEDIR_MIC && res.length > 0
                 && res[0] != PackageManager.PERMISSION_GRANTED) {
             Toast.makeText(this, "Sin micrófono no puedo escucharte", Toast.LENGTH_LONG).show();
+        }
+        if (codigo == PEDIR_UBI) {
+            boolean ok = false;
+            for (int r : res) {
+                if (r == PackageManager.PERMISSION_GRANTED) {
+                    ok = true;
+                    break;
+                }
+            }
+            // Se contesta el pedido del WebView (si no, queda sin GPS para siempre).
+            if (_geoCallback != null) {
+                try {
+                    _geoCallback.invoke(_geoOrigen, ok, false);
+                } catch (Exception e) {
+                    Log.w(TAG, "geo callback", e);
+                }
+                _geoCallback = null;
+                _geoOrigen = null;
+            }
+            if (!ok) {
+                Toast.makeText(this, "Sin ubicación no puedo navegar",
+                        Toast.LENGTH_LONG).show();
+            } else if (web != null) {
+                ui.post(() -> {
+                    try {
+                        web.evaluateJavascript(
+                                "window.veraUbiPermiso && window.veraUbiPermiso()", null);
+                    } catch (Exception ignored) { }
+                });
+            }
         }
     }
 
@@ -319,7 +388,9 @@ public class MainActivity extends Activity implements RecognitionListener {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-AR");
-        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+        // PARCIALES ON (15/12): el texto se ve MIENTRAS habla y ademas es la
+        // unica senal de "sigue hablando" cuando el motor no manda RMS.
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
         // NO GRITAR (08/12): el SpeechRecognizer corta la escucha apenas deja de
         // detectar voz "fuerte". Con estos extras se le da MAS tiempo y menos
@@ -349,14 +420,116 @@ public class MainActivity extends Activity implements RecognitionListener {
                 android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION);
 
         reconocedor.setRecognitionListener(this);
+        intentoDictado = i;
+        // TURNO NUEVO solo si el anterior YA se entrego. Si la PWA rearma (o
+        // Android cerro la sesion) se sigue juntando LA MISMA frase: ahi estaba
+        // el "me tala las frases".
+        if (!turnoAbierto) {
+            turnoNativo.setLength(0);
+            turnoAbierto = true;
+            ultimoTextoMs = 0;
+        }
+        arrancarSesion();
+        arrancarTick();
+    }
+
+    /**
+     * Abre una sesion del reconocedor con el intento ya armado.
+     *
+     * Se llama al empezar y CADA VEZ que Android cierra la sesion sola (pausa o
+     * tope de ~1 min) sin que el usuario haya terminado: asi una frase larga no
+     * se pierde ni se corta.
+     */
+    void arrancarSesion() {
+        if (!turnoAbierto || intentoDictado == null) return;
+        if (reconocedor == null) {
+            reconocedor = SpeechRecognizer.createSpeechRecognizer(this);
+            reconocedor.setRecognitionListener(this);
+        }
         // ACUSTICO: modo de llamada + AEC ANTES de abrir el micro. Sin esto el
         // microfono oye a Vera por el parlante y el ASR transcribe la mezcla.
         prenderAudioLlamada();
         try {
-            reconocedor.startListening(i);
+            reconocedor.startListening(intentoDictado);
         } catch (Exception e) {
+            Log.w(TAG, "startListening", e);
             devolverError("start_fallo");
         }
+    }
+
+    /** Entrega el turno juntado y lo cierra. Se entrega UNA sola vez. */
+    void cerrarTurnoNativo() {
+        String texto = turnoNativo.toString().trim();
+        turnoNativo.setLength(0);
+        turnoAbierto = false;
+        pararTick();
+        devolverTexto(texto);
+    }
+
+    /**
+     * true si lo juntado parece una frase A MEDIAS (no hay que cerrar todavia).
+     *
+     * POR QUE (15/12): Leandro dijo *"decime como ir del Hotel Sterling hasta el
+     * Museo del Prado"* y se hizo una pausa despues de "decime como ir": el
+     * turno se cerro ahi, la segunda mitad entro sola ("del Hotel Sterling hasta
+     * el Museo del Prado") y sin verbo no se reconocio como ruta. Si la frase
+     * termina en conector/preposicion o es muy corta, se espera el DOBLE.
+     */
+    boolean pareceIncompleta() {
+        String t = turnoNativo.toString().trim().toLowerCase();
+        if (t.isEmpty()) return true;
+        String[] p = t.split("\\s+");
+        if (p.length <= 2) return true;          // "decime como ir"
+        if (t.endsWith(",") || t.endsWith(" y")) return true;
+        String u = p[p.length - 1].replaceAll("[^a-záéíóúñ]", "");
+        for (String c : new String[]{"ir", "de", "del", "desde", "hasta", "a",
+                "al", "para", "como", "que", "y", "mi", "el", "la", "los",
+                "las", "un", "una", "en", "por", "con", "me", "hacia"}) {
+            if (c.equals(u)) return true;
+        }
+        return false;
+    }
+
+    /** Cada 300 ms: cierra el turno por SILENCIO REAL (no por reloj fijo). */
+    void pasoTick() {
+        if (!turnoAbierto) return;
+        // 2 s si la frase esta completa; 4 s si parece a medias (asi no se corta
+        // una idea en una pausa natural, pero tampoco se hace esperar de gusto).
+        long espera = pareceIncompleta() ? (PAUSA_FIN_MS * 2) : PAUSA_FIN_MS;
+        if (turnoNativo.length() > 0 && msSinSenal() > espera) {
+            if (reconocedor != null) {
+                try {
+                    reconocedor.stopListening();
+                } catch (Exception ignored) { }
+            }
+            apagarAudioLlamada();
+            cerrarTurnoNativo();
+            return;
+        }
+        ui.postDelayed(tickTurno, 300);
+    }
+
+    void arrancarTick() {
+        if (tickTurno == null) tickTurno = this::pasoTick;
+        ui.removeCallbacks(tickTurno);
+        ui.postDelayed(tickTurno, 300);
+    }
+
+    void pararTick() {
+        if (tickTurno != null) ui.removeCallbacks(tickTurno);
+    }
+
+    /** Texto en vivo a la PWA (throttle 250 ms: no se manda en cada evento). */
+    void avisarParcial(final String texto) {
+        long ahora = System.currentTimeMillis();
+        if (ahora - ultimoParcialMs < 250) return;
+        ultimoParcialMs = ahora;
+        ui.post(() -> {
+            try {
+                web.evaluateJavascript("window.veraOidoParcial && window.veraOidoParcial("
+                        + JSONObject.quote(texto) + ")", null);
+            } catch (Exception ignored) { }
+        });
     }
 
     // --- RecognitionListener (implementado en la Activity: menos clases internas,
@@ -382,6 +555,26 @@ public class MainActivity extends Activity implements RecognitionListener {
     // se abria/cerraba bien. 1.0 es mas sensible; el ruido de fondo tipico de
     // un cuarto queda por debajo.
     private static final float RMS_SILENCIO = 1.0f;
+    // TURNO NATIVO (15/12). El reconocedor de Android cierra la sesion solo
+    // (pausa o tope de ~1 min) y antes CADA cierre se mandaba como frase
+    // completa: "me tala las frases". Ahora lo de cada sesion se ACUMULA y se
+    // entrega una sola vez, cuando hay SILENCIO REAL o la PWA cierra el micro.
+    private final StringBuilder turnoNativo = new StringBuilder();
+    private boolean turnoAbierto = false;
+    private long ultimoTextoMs = 0;
+    private long ultimoParcialMs = 0;
+    private Intent intentoDictado = null;
+    private Runnable tickTurno = null;
+    /**
+     * Fin del turno: 2 s sin NINGUNA senal de vida (ni texto nuevo ni voz).
+     *
+     * POR QUE 2 s Y NO 5-7: Leandro: *"antes contestaba al toque"*. Antes el
+     * turno lo cerraba Android a los 1-2 s de silencio (rapido, pero cortando la
+     * frase). Ahora se acumula igual, pero se cierra apenas hay 2 s de silencio
+     * REAL: mientras habla, los parciales y el RMS siguen llegando y el reloj se
+     * reinicia solo. Rapido al terminar, sin talar la frase.
+     */
+    private static final long PAUSA_FIN_MS = 2000;
     private long ultimaVozMs = 0;
     private long ultimoAvisoRms = 0;
     private boolean huboVoz = false;
@@ -410,9 +603,29 @@ public class MainActivity extends Activity implements RecognitionListener {
     boolean silencioHace(long ms) {
         return huboVoz && (System.currentTimeMillis() - ultimaVozMs) > ms;
     }
+
+    /**
+     * ms desde la ULTIMA senal de que el usuario sigue hablando: texto (parcial
+     * o resultado) o voz (RMS). Es el unico dato que hay que mirar para cerrar.
+     */
+    long msSinSenal() {
+        long ultimo = Math.max(ultimoTextoMs, ultimaVozMs);
+        if (ultimo <= 0) return Long.MAX_VALUE;
+        return System.currentTimeMillis() - ultimo;
+    }
     @Override public void onBufferReceived(byte[] b) { }
     @Override public void onEndOfSpeech() { }
-    @Override public void onPartialResults(Bundle b) { }
+    @Override
+    public void onPartialResults(Bundle b) {
+        ArrayList<String> t = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        if (t == null || t.isEmpty()) return;
+        String p = t.get(0);
+        if (p == null || p.trim().isEmpty()) return;
+        // Un parcial es la prueba de que SIGUE hablando: no se cierra el turno.
+        ultimoTextoMs = System.currentTimeMillis();
+        avisarParcial(turnoNativo.length() > 0
+                ? turnoNativo.toString() + " " + p.trim() : p.trim());
+    }
     @Override public void onEvent(int e, Bundle b) { }
 
     @Override
@@ -430,6 +643,15 @@ public class MainActivity extends Activity implements RecognitionListener {
                 || codigo == SpeechRecognizer.ERROR_SERVER) {
             Log.w(TAG, "reconocedor roto (error " + codigo + "): lo recreo");
             recrearReconocedor();
+        }
+        // SI YA HAY TEXTO JUNTADO, NO SE PIERDE: 6 (silencio) y 7 (no entendi)
+        // son normales en una pausa larga; se entrega lo que se junto.
+        if ((codigo == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                || codigo == SpeechRecognizer.ERROR_NO_MATCH)
+                && turnoAbierto && turnoNativo.length() > 0
+                && msSinSenal() > PAUSA_FIN_MS) {
+            cerrarTurnoNativo();
+            return;
         }
         devolverError("error_" + codigo);
     }
@@ -463,11 +685,36 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     @Override
     public void onResults(Bundle r) {
+        if (!turnoAbierto) return;   // el turno ya se entrego (parar/cierre)
         ArrayList<String> t = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        devolverTexto(t != null && !t.isEmpty() ? t.get(0) : "");
+        String texto = (t != null && !t.isEmpty()) ? t.get(0) : "";
+        if (texto != null && !texto.trim().isEmpty()) {
+            if (turnoNativo.length() > 0) turnoNativo.append(' ');
+            turnoNativo.append(texto.trim());
+            ultimoTextoMs = System.currentTimeMillis();
+            avisarParcial(turnoNativo.toString());
+        }
+        // Android cierra la sesion sola por una pausa de 1-2 s: eso NO es el
+        // final del turno, se REARMA y se sigue juntando. El cierre lo decide
+        // UNA sola regla (`pasoTick`: 2 s sin texto ni voz), asi no hay dos
+        // criterios peleando y la respuesta sale al toque.
+        if (turnoAbierto) {
+            ui.postDelayed(this::arrancarSesion, 150);
+            return;
+        }
+        cerrarTurnoNativo();
     }
 
     void cortarDictado() {
+        // LO JUNTADO SE ENTREGA (una sola vez). La PWA cierra el micro cuando
+        // detecta silencio real: lo que dijo el usuario ya esta completo.
+        // Se entrega SIEMPRE que hubiera un turno abierto (aunque venga vacio):
+        // el callback le dice a la PWA "esta sesion termino", que es lo que la
+        // destraba para volver a abrir el micro.
+        boolean habiaTurno = turnoAbierto;
+        turnoAbierto = false;
+        pararTick();
+        if (habiaTurno) cerrarTurnoNativo();
         if (reconocedor != null) {
             try {
                 reconocedor.stopListening();
@@ -569,6 +816,28 @@ public class MainActivity extends Activity implements RecognitionListener {
                     }
                 }
             });
+        }
+
+        /**
+         * EL WEBVIEW PREGUNTA SI PUEDE USAR EL GPS. Si no se contesta, la
+         * respuesta por defecto es NO y `navigator.geolocation` falla siempre
+         * (era el "sin GPS" de la APK). Se concede si el permiso del sistema
+         * esta dado; si no, se pide y se contesta cuando el usuario decide.
+         */
+        @Override
+        public void onGeolocationPermissionsShowPrompt(
+                final String origin, final GeolocationPermissions.Callback callback) {
+            boolean ok = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED;
+            if (ok) {
+                callback.invoke(origin, true, false);
+                return;
+            }
+            _geoOrigen = origin;
+            _geoCallback = callback;
+            pedirUbicacion();
         }
 
         @Override

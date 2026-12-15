@@ -437,6 +437,127 @@ def receta_ia(prompt=None):
         return None
 
 
+# ── PLAYLIST POR VIBECODING (15/12) ─────────────────────────────────────────
+# Leandro: *"en lugar de elegir tema de musica, que pueda elegir por vibecoding
+# la playlist que se va a auto generar radio"*. El prompt define una VIBRA y de
+# ahi sale una lista de temas. Se pide en UN solo viaje al modelo (uno por tema
+# eran 6 viajes de 10-24 s) y con un esquema CORTO: lo que falta lo completa
+# `normalizar()`, que ya existe para eso.
+_ESQUEMA_PLAYLIST = (
+    '{"titulo":"...","genero":"...","bpm":100,"escala":[0,2,3,5,7,8,10],'
+    '"progresion":[0,5,3,7],"pad":{"tipo":"saw","octava":1},'
+    '"bajo":{"tipo":"square","octava":-1},'
+    '"melodia":{"tipo":"triangle","densidad":0.5},'
+    '"percu":{"kick":"x---x---x---x---","snare":"----x-------x---",'
+    '"hat":"--x---x---x---x-"},"efectos":{"vinilo":0.2,"delay":0.33}}'
+)
+
+
+def _objetos_json(txt):
+    """Los objetos {...} de un texto, aunque el modelo meta prosa alrededor."""
+    out, prof, ini, en_str, esc = [], 0, None, False, False
+    for i, ch in enumerate(txt or ""):
+        if en_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                en_str = False
+            continue
+        if ch == '"':
+            en_str = True
+        elif ch == "{":
+            if prof == 0:
+                ini = i
+            prof += 1
+        elif ch == "}":
+            if prof:
+                prof -= 1
+                if prof == 0 and ini is not None:
+                    try:
+                        out.append(json.loads(txt[ini:i + 1]))
+                    except ValueError:
+                        pass
+    return out
+
+
+def variar(rec, i=1):
+    """Una VARIACION de `rec`: misma vibra, otro tema (bpm, escala, grilla).
+
+    Se usa para completar la playlist cuando el modelo devuelve menos temas de
+    los pedidos, sin que suenen todos iguales.
+    """
+    out = json.loads(json.dumps(rec))
+    rnd = random.Random(int(hashlib.sha256(
+        (json.dumps(rec, sort_keys=True, default=str) + str(i)).encode()
+    ).hexdigest()[:8], 16))
+    out["titulo"] = "%s %d" % ((rec.get("titulo") or "tema")[:50], i)
+    try:
+        out["bpm"] = max(50.0, min(160.0, float(rec.get("bpm") or 100)
+                                   + rnd.choice([-8, -4, 4, 8])))
+    except (TypeError, ValueError):
+        out["bpm"] = 100
+    esc = [int(x) for x in (rec.get("escala") or [0, 2, 3, 5, 7, 8, 10])]
+    corr = rnd.choice([1, 2, 3, 5])
+    out["escala"] = sorted({(x + corr) % 12 for x in esc})
+    prog = list(rec.get("progresion") or [0, 5, 3, 7])
+    if len(prog) > 1:
+        k = rnd.randrange(len(prog))
+        out["progresion"] = prog[k:] + prog[:k]
+    percu = dict(rec.get("percu") or {})
+    for clave in ("kick", "snare", "hat"):
+        g = str(percu.get(clave) or "")
+        if len(g) == 16:
+            d = rnd.randrange(16)
+            percu[clave] = g[d:] + g[:d]
+    out["percu"] = percu
+    return out
+
+
+def playlist_ia(vibe, n=6):
+    """La IA arma la PLAYLIST: N recetas DISTINTAS, todas de la misma vibra.
+
+    Devuelve lo que pudo (lista vacia si el modelo no contesto nada usable); el
+    que llama completa con `variar()`.
+    """
+    vibe = (vibe or "").strip()
+    n = max(1, min(24, int(n or 6)))
+    if not vibe:
+        return []
+    try:
+        sys.path.insert(0, "/workspace/project/46f8fa06c9da45968718351458471c11/tgbot")
+        import egm
+        sis = (
+            "Sos el programador musical de una radio. Te doy una VIBRA y armas "
+            "una PLAYLIST de %d temas DISTINTOS entre si pero de la MISMA vibra "
+            "(tienen que sonar como un mismo programa, no como %d radios).\n"
+            "Contesta SOLO un JSON: una LISTA de %d objetos con este esquema:\n"
+            "%s\n"
+            "Reglas: bpm 50-160; escala 5-7 semitonos (0-11); progresion: lista "
+            "de NUMEROS (grados), NO acordes; kick/snare/hat son grillas de 16 "
+            "pasos con 'x' o '-'; tipos de onda: sine, triangle, saw, square. "
+            "Titulos en minusculas, rioplatenses y distintos entre si."
+            % (n, n, n, _ESQUEMA_PLAYLIST)
+        )
+        r = egm._llm(sis, "VIBRA: %s\nArmá la playlist de %d temas." % (vibe, n),
+                     max_tokens=min(4000, 220 * n), _reintentos=1) or ""
+        out = []
+        for o in _objetos_json(r):
+            if not isinstance(o, dict):
+                continue
+            if not o.get("bpm") and not o.get("escala"):
+                continue            # no parece una receta
+            out.append(normalizar(o))
+            if len(out) >= n:
+                break
+        print("  [playlist-ia] %d recetas de %d pedidas" % (len(out), n), flush=True)
+        return out
+    except Exception as exc:  # noqa: BLE001
+        print("  [playlist-ia] %r" % (exc,), flush=True)
+        return []
+
+
 def podar(destino, tope):
     fs = sorted(glob.glob(os.path.join(destino, "IA *")), key=os.path.getmtime)
     for f in (fs[:-tope] if len(fs) > tope else []):

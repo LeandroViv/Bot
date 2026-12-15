@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- UBICACION (15/12): sin declararla aca, el WebView NO puede pedir el GPS
+         y `navigator.geolocation` falla siempre -> Vera contestaba "sin GPS"
+         aunque Leandro prendiera la ubicacion. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 

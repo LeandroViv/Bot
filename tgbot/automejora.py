@@ -29,7 +29,10 @@ LOGS = ("/tmp/voz.log", "/tmp/tgbot.log", "/tmp/cliente.log", "/tmp/decidir.log"
 
 # patrones que NO son errores (ruido normal del log).
 _RUIDO = ("precalentando", "listo", "arranco", "arrancado", "=== ", "GET ", "POST ",
-          "200 |", "whisper listo", "piper listo", "supervisor:", "levanto")
+          "200 |", "whisper listo", "piper listo", "supervisor:", "levanto",
+          # el propio reporte se contaba a si mismo (x5 en cada vuelta) y los
+          # errores normales del oido nativo llenaban el top de la lista.
+          "auto-mejora", "oido nativo error", "oido nativo:")
 # marcas de error de verdad.
 _ERR = re.compile(r"(error|fallo|failed|traceback|exception|no pude|crash|"
                   r"unhandled|refused|timeout|429|500 |502 |not found)", re.I)
@@ -57,7 +60,8 @@ def errores(maxn=15):
     ejemplo = {}
     for lg in LOGS:
         for ln in _leer_log(lg).splitlines():
-            if not ln.strip() or any(r in ln for r in _RUIDO):
+            bajo = ln.lower()
+            if not ln.strip() or any(r in bajo for r in _RUIDO):
                 continue
             if _ERR.search(ln):
                 k = _normalizar(ln)

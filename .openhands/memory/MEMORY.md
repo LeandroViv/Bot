@@ -2170,3 +2170,15 @@ El vigilante nativo cortaba a los 6 s aunque hubiera voz -> ahora 20 s y solo si
 Voz sin topes, mic off al hablar, IA con contexto, mapas a pie/transporte, radio IA continua, llamadas solo a pedido con motivo corto.
 ## 2026-12-15: un clasificador y un agente (regla)
 UN clasificador (`_clasificar_todo`, modelo chico local, 1 pedido cacheado) y UN agente (la conversacion de OpenHands). Clasificar NO va al agente ni tiene conversacion propia: eso creaba "Clasificador de Vera" a mansalva y costaba 2-6 s por frase. Oido: 1 pasada de whisper salvo texto raro; parcial sin re-transcribir; cierre por silencio real. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (2): el oido es el de la APK
+El oido que importa es el SpeechRecognizer nativo (puente VeraOido), NO Whisper. La APK ahora ACUMULA el turno entre sesiones y entrega una sola vez con 7 s de silencio real (antes Android cerraba a los 1-2 s y cortaba la frase). Parciales a `veraOidoParcial`. APK v2.1 compilada local (firma debug distinta: desinstalar la vieja). Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (3): playlist por vibecoding
+El cuadro de musica ya no genera UN tema: el prompt define una VIBRA y `radio_playlist.py` arma una playlist (N temas) en segundo plano; con "auto" sigue generando tandas cada 30 s con variaciones locales (sin pedirle nada al agente). Endpoints /generar_playlist, /playlist_estado, /playlist_parar. Detalle: RADIO.md + .openhands/memory/2026-12-15.md
+## 2026-12-15 (4): playlist por voz
+Intencion nueva `generar`: "generame cumbia lenta con ia" arranca la playlist (n por voz, modo auto con "que siga sola") y contesta en ~2 s. `_generar_por_voz` va antes del agente en pensar/pensar_stream. "poneme X" sigue yendo a la musica de siempre (respaldo estructural). Detalle: RADIO.md
+## 2026-12-15 (5): GPS en la APK
+El WebView no daba el GPS: faltaban los permisos de ubicacion en el manifest y `onGeolocationPermissionsShowPrompt` (la respuesta por defecto es NO). APK v2.3-gps con permisos + callback + codigo 8; PWA reintenta y reporta al volver de Ajustes; el server marca `pedir` en /ubicacion y la pagina la manda en <=5 s. Build tools en /workspace/.herramientas. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (6): frases cortadas a la mitad
+La APK ya no cierra el turno si la frase parece a medias (`pareceIncompleta()`: termina en conector o <=2 palabras -> espera 4 s en vez de 2). Y `_pide_navegar` acepta rutas SIN verbo ("del X hasta Y"), asi una frase a la que el oido le comio el principio igual navega. APK v2.4-oido-frase. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (7): mapa, "Ir" dos veces
+El boton "Ir" del mapa recalculaba en cada toque y cambiaba los pasos/viaje elegido. Ahora hay firma (destino+origen+ciudad): mismo pedido -> solo repinta el panel. Detalle: .openhands/memory/2026-12-15.md

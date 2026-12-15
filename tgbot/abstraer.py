@@ -78,6 +78,11 @@ def _llm(sistema, user, max_tokens=300):
             pass
     if not key:
         return None
+    # RECORTE (15/12): con prompts largos NVIDIA contesta HTTP 400 y el log se
+    # llenaba de "[abstraer] llm fallo: HTTPError 400" en cada vuelta. Se corta
+    # a un presupuesto fijo: el resumen igual entra y el 400 desaparece.
+    sistema = (sistema or "")[:6000]
+    user = (user or "")[:6000]
     body = {"model": "nvidia/nemotron-3.5-bolt-e4b",
             "messages": [{"role": "system", "content": sistema},
                          {"role": "user", "content": user}],

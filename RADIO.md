@@ -105,3 +105,66 @@ sintetiza musica con numpy — sin modelos ni APIs — a partir de un prompt:
 - El agente del DJ necesita un modelo con tool-calls; con modelos chicos cae a
   los fallbacks (pool picker) y los segmentos salen igual.
 - Relayar la radio de otro (laut.fm) es REEMISIÓN: no cubierto por su licencia.
+
+## PLAYLIST POR VIBECODING (15/12)
+
+Pedido de Leandro: *"en lugar de elegir tema de música, que pueda elegir por
+vibecoding la playlist que se va a auto generar radio"*.
+
+Antes: el cuadro de la página generaba **un** tema (`/generar_tema`) y listo.
+Ahora el texto define una **VIBRA** y de ahí sale una **playlist** que se
+genera sola, de a un tema por vez, sin colgar el pedido.
+
+### Cómo se usa
+En la página de Vera (work-2), cuadro de música:
+`describí la playlist (ej: cumbia espacial para el mate)` -> **Generar playlist**
+- **temas**: 4 / 8 / 12 / 16
+- **que siga generando sola**: cada 30 s agrega otra tanda con la misma vibra
+  (botón **Parar** para cortar).
+
+### Cómo funciona (código)
+| pieza | qué hace |
+|---|---|
+| `radio_playlist.py` | el estado y el hilo. `/workspace/subwave/playlist_vibe.json` |
+| `radio_vibe.playlist_ia(vibe, n)` | UN pedido al modelo -> N recetas (JSON corto; `normalizar()` completa) |
+| `radio_vibe.variar(rec, i)` | variación local: bpm, escala, progresión y grilla |
+| `radio_vibe.guardar()` | render + MP3 (192k, tags "Vera IA") en `/workspace/subwave/musica` |
+| `radio_vibe.rescan()` / `podar()` | Navidrome ve los temas / se guardan los 16 últimos "IA *" |
+
+- **Sólo la primera tanda** le pregunta al modelo. Las siguientes son
+  variaciones locales de esas mismas recetas: misma vibra, **cero** pedidos al
+  agente (antes era un pedido por tema: lento y ensuciaba la conversación).
+- Endpoints: `POST /generar_playlist {texto,n,auto}`, `GET /playlist_estado`,
+  `POST /playlist_parar`.
+- La página hace polling cada 2,5 s y muestra `generando… k/n` y el último tema.
+- Si el server se reinicia con `auto` prendido, el hilo se retoma solo.
+
+### Medido (15/12)
+- `POST /generar_playlist` responde en **0,01 s**.
+- 3 temas de "cumbia espacial para el mate": **18 s** (títulos: *mate en orbita*,
+  *yerba lunar*, *bombilla de neón*).
+- Modo auto: 2 temas, y a los 30 s otra tanda de 2 (5 s).
+- La radio ya los tenía en cola (`upcoming: mate en orbita`).
+- MP3 de 1,5-3 MB (antes WAV de 10-20 MB: se instaló `imageio-ffmpeg`).
+
+### Pedir la playlist POR VOZ (15/12)
+Leandro: *"quiero poder pedir eso por voz"*. Antes "generame cumbia lenta con
+ia" caía en el AGENTE, que contestaba *"abrí la PWA y escribí..."*. Ahora lo
+arranca.
+
+- Intención nueva **`generar`** en el clasificador (ejemplos: *"generame cumbia
+  lenta con ia"*, *"hacete una playlist de lofi para programar"*). Está en
+  `_NO_AGENTE`: no va al agente.
+- `_generar_por_voz()` corre ANTES del agente en `pensar_stream()` y en
+  `pensar()`; `_vibe_de_pedido()` saca la vibra y `radio_playlist.arrancar()`
+  larga la tanda. Contesta en ~2 s: *"Dale: te armo 4 temas de cumbia lenta con
+  IA. Van entrando a la radio a medida que se generan."*
+- Entiende el número (*"generame 12 temas de jazz suave"* -> 12) y el modo
+  continuo (*"que siga sola"* / *"infinita"*).
+- `poneme cumbia` NO se confunde: si el verbo es de poner/reproducir, va a la
+  música de siempre (Levyra). Respaldo estructural: `poneme/poner/reproducí/que
+  suene` -> `musica`; `pausa/silencio` -> `silencio` (sin esto, "poneme cumbia"
+  se iba 73 s al agente cuando el modelo chico no contestaba).
+- La página se entera igual si la pediste por voz: mira `/playlist_estado` cada
+  15 s y muestra el progreso.
+- `podar()` ahora guarda 30 temas (antes 16) para no borrar uno que esté al aire.
