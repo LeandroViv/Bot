@@ -2095,6 +2095,13 @@ def transcribir_con_auditoria(wav_bytes, historial=None):
     principal = transcribir(wav_bytes)
     if not principal:
         return None, {"ok": True, "motivo": "", "alternativa": ""}
+    # UNA SOLA ESCUCHA cuando el texto cierra. La segunda pasada (y el panel)
+    # existen solo para dudar de una transcripcion RARA; hacerlas siempre
+    # costaba el DOBLE con frases largas. Leandro: *"se demora demasiado en
+    # responder"*.
+    if not _transcripcion_rara(principal):
+        return principal, {"ok": True, "motivo": "escucha unica",
+                           "alternativa": ""}
     alternativa = ""
     try:
         alternativa = transcribir_local_alt(wav_bytes) or ""
@@ -2123,6 +2130,39 @@ def transcribir_con_auditoria(wav_bytes, historial=None):
     except Exception as exc:  # noqa: BLE001
         log(f"auditoria fallo: {exc!r}")
         return principal, {"ok": True, "motivo": "", "alternativa": alternativa}
+
+
+def _perfilar_en_segundo_plano(ruta, transcripcion):
+    """Analiza el perfil de la voz (dB, ritmo, silabas) sin frenar la respuesta."""
+    try:
+        import perfil_voz as _pv
+        _pv._guardar(_pv.analizar(ruta, texto=transcripcion))
+        log("perfil de voz guardado")
+        # GOLDFISH: abstrae REGLAS POR SILABA de MI voz y las guarda como
+        # conclusion (asi el habla varia silaba a silaba).
+        try:
+            _rs = _pv.reglas_silabas()
+            if _rs.get("reglas"):
+                import mejora as _mej
+                _mej._agregar_leccion("\n".join(
+                    f"- (Mi voz/silaba) {r}" for r in _rs["reglas"]))
+                log("reglas de silabas guardadas")
+            # REGLAS POR PALABRA / INTENCION (los goldfish abstraen).
+            _rp = _pv.reglas_palabras()
+            if _rp.get("reglas"):
+                import mejora as _mej2
+                _mej2._agregar_leccion("\n".join(
+                    f"- (Mi voz/palabra) {r}" for r in _rp["reglas"]))
+                log("reglas de palabras/intencion guardadas")
+        except Exception as _er:  # noqa: BLE001
+            log(f"reglas silabas fallo: {_er!r}")
+    except Exception as exc:  # noqa: BLE001
+        log(f"perfil fallo: {exc!r}")
+    finally:
+        try:
+            os.unlink(ruta)
+        except OSError:
+            pass
 
 
 def _transcripcion_rara(texto):
@@ -3494,8 +3534,6 @@ def _abrir_mapa(texto):
 # Ahora hay UN pedido al modelo que devuelve la INTENCION del pedido, y las
 # funciones de abajo solo LEEN esa intencion. Las listas viejas quedan como
 # respaldo para cuando no hay modelo (sin clave/timeout), nunca como regla.
-_INTENCION_CACHE = {}
-_INTENCION_ULT = {"txt": None, "v": None}
 
 _INTENCIONES = (
     "viaje",        # TRASLADARSE o como llegar de un lugar a otro
@@ -3517,77 +3555,136 @@ _INTENCIONES = (
 )
 
 
-def _intencion(texto):
-    """LA INTENCION del pedido, decidida por la IA. Devuelve una de _INTENCIONES.
+# EL CLASIFICADOR (UNO SOLO)
+# Leandro: *"uno de clasificador, uno de agente y punto"*. Antes cada pregunta
+# (la intencion, si va al agente, si es de estudio, donde esta...) era un pedido
+# aparte y encima iba a la conversacion del AGENTE: la llenaba (habia que rotarla
+# y se creaban conversaciones de clasificador a mansalva) y sumaba segundos por
+# frase. Ahora hay UN pedido al modelo chico LOCAL que devuelve las tres cosas
+# juntas, y todo lo demas LEE ese resultado.
+_CLASIF_CACHE = {}
+_CLASIF_ULT = {"txt": None, "v": None}
 
-    Una sola llamada por texto (cacheada). Es el UNICO lugar donde se decide
-    que quiere el usuario: las demas funciones leen esto en vez de buscar
-    palabras. Devuelve None si no hay modelo, y ahi cada funcion usa su respaldo.
+_VERBOS_PEDIDO = (
+    "pon", "paus", "cort", "sub", "baj", "mostr", "abri", "abre", "dibuj",
+    "traz", "pasam", "mand", "decim", "decime", "busca", "busc", "averigu",
+    "consegu", "resolv", "hac", "llam", "avis", "anot", "agend", "estudi",
+    "investig", "calcul", "compar", "explic", "opina", "convien", "cuanto",
+    "cuant", "como", "donde", "cuando", "que ", "ir ", "voy", "lleva", "tard",
+)
+
+# FEW-SHOT: con el modelo chico, dos ejemplos valen mas que diez reglas. Se le
+# pide SOLO la etiqueta y el parser exige que sea EXACTAMENTE una de la lista:
+# si contesta cualquier otra cosa, devuelve None y cada funcion usa su respaldo
+# de siempre (las listas ya probadas). Asi el clasificador local no inventa.
+_SIS_CLASIF = (
+    "Clasificas pedidos de un asistente de voz. Contesta SOLO la etiqueta.\n"
+    "Etiquetas: " + ", ".join(_INTENCIONES) + ".\n"
+    "Ejemplos:\n"
+    '"poneme musica" -> musica\n'
+    '"para la musica" -> silencio\n'
+    '"que hora es" -> hora\n'
+    '"hola che" -> charla\n'
+    '"gracias" -> charla\n'
+    '"sos un pelotudo" -> charla\n'
+    '"decime como llego a Toledo" -> viaje\n'
+    '"mostrame el mapa de Madrid" -> mapa\n'
+    '"buscame un hotel barato" -> hotel\n'
+    '"que puedo visitar en Madrid" -> quehacer\n'
+    '"estudia la historia de Roma" -> estudiar\n'
+    '"llamame manana" -> llamada\n'
+    '"estoy en Cordoba" -> lugar\n'
+    '"cuanto sale el tren a Toledo" -> pedido\n'
+    '"cambiate el codigo" -> autocodigo\n'
+    "Contesta solo la etiqueta."
+)
+
+# Intenciones que NO van al agente: tienen su camino instantaneo.
+_NO_AGENTE = ("musica", "silencio", "volumen", "hora", "charla")
+
+
+def _etiqueta(txt):
+    """La etiqueta EXACTA que contesto el clasificador (None si no es ninguna)."""
+    import re as _re
+    import unicodedata as _ud
+    _t = (txt or "").strip().lower()
+    _t = _re.sub(r"[^a-z\s]", " ", _t).strip()
+    _t = "".join(c for c in _ud.normalize("NFD", _t)
+                 if _ud.category(c) != "Mn")
+    for _x in _INTENCIONES:
+        if _t == _x:
+            return _x
+    return None
+
+
+def _clasificar_todo(texto):
+    """LA clasificacion del pedido: intencion + si va al agente + si es estudio.
+
+    UN pedido al modelo chico local, cacheado por texto. Devuelve
+    {"intencion": str|None, "va": bool|None, "est": bool|None};
+    `intencion=None` = no hubo modelo (el que llama usa su respaldo de siempre).
     """
+    global _CLASIF_ULT
     t = (texto or "").strip()
     if not t:
-        return "charla"
-    if _INTENCION_ULT.get("txt") == t:
-        return _INTENCION_ULT["v"]
-    if t[:200] in _INTENCION_CACHE:
-        return _INTENCION_CACHE[t[:200]]
-    # ATAJO POR ESTRUCTURA (09/12): Leandro: *"cuelga pensando hasta para decir
-    # gracias"*. Clasificar CADA frase con el modelo cuesta 2-3 s. Si el pedido
-    # es MUY CORTO y no tiene forma de pedido (no hay verbo de accion, no hay
-    # "de X a Y", no hay cifras), es charla: se responde al toque sin modelo.
-    # No es una lista de palabras gatillo: se mira la FORMA (largo y verbos).
+        return {"intencion": "charla", "va": False, "est": False}
+    if _CLASIF_ULT.get("txt") == t:
+        return _CLASIF_ULT["v"]
+    if t[:200] in _CLASIF_CACHE:
+        return _CLASIF_CACHE[t[:200]]
+    # ATAJO POR ESTRUCTURA (no es lista de gatillos): frase MUY CORTA sin verbo
+    # de pedido ni cifras = charla. Leandro: *"cuelga pensando hasta para decir
+    # gracias"*.
     _ta = _norm_txt_aud(t)
-    _pal = _ta.split()
-    if len(_pal) <= 3 and not any(c.isdigit() for c in t):
-        # Verbos/imperativos de pedido: si aparecen, SI se consulta al modelo.
-        if not any(v in _ta for v in (
-                "pon", "paus", "cort", "sub", "baj", "mostr", "abri", "abre",
-                "dibuj", "traz", "pasam", "mand", "decim", "decime", "busca",
-                "busc", "averigu", "consegu", "resolv", "hac", "llam", "avis",
-                "anot", "agend", "estudi", "investig", "calcul", "compar",
-                "explic", "opina", "convien", "cuanto", "cuant", "como",
-                "donde", "cuando", "que ", "ir ", "voy", "lleva", "tard")):
-            print("  [intencion] corto y sin pedido: charla (sin modelo)")
-            _INTENCION_ULT["txt"], _INTENCION_ULT["v"] = t, "charla"
-            _INTENCION_CACHE[t[:200]] = "charla"
-            return "charla"
-    _v = None
+    # DOS palabras (no tres): "estoy en Cordoba" tiene tres y es un DATO que
+    # hay que guardar ('lugar'), no charla.
+    if (len(_ta.split()) <= 2 and not any(c.isdigit() for c in t)
+            and not any(v in _ta for v in _VERBOS_PEDIDO)):
+        _v = {"intencion": "charla", "va": False, "est": False}
+        print("  [clasif] corto y sin pedido: charla (sin modelo)")
+        _CLASIF_ULT["txt"], _CLASIF_ULT["v"] = t, _v
+        _CLASIF_CACHE[t[:200]] = _v
+        return _v
+    _v = {"intencion": None, "va": None, "est": None}
     try:
-        import sys as _si
-        _si.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import sys as _sc
+        _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import egm as _eg
-        _sis = (
-            "Clasifica el pedido de un asistente de voz. Contesta SOLO con UNA "
-            "de estas etiquetas, la que mejor describa QUE QUIERE el usuario "
-            "(por el SENTIDO, no por palabras sueltas):\n"
-            + "\n".join("- " + x for x in _INTENCIONES) +
-            "\nReglas: si insulta o charla sin pedir nada, es 'charla'. Es "
-            "'viaje' SOLO si pide TRASLADARSE o saber COMO LLEGAR de un lugar "
-            "a otro; si pregunta tramites, requisitos, documentacion, que "
-            "llevar o cualquier dato de un viaje, es 'pedido'. Es 'mapa' solo "
-            "si pide VER un mapa. 'hotel' si busca donde dormir; 'quehacer' si "
-            "pregunta que visitar o hacer; 'direccion' si da dos calles con "
-            "altura. Si pide que VOS cambies TU PROPIO codigo o te corrijas "
-            "sola, es 'autocodigo'. Ante la duda, 'pedido'. Contesta solo la "
-            "etiqueta."
-        )
-        _r = (_eg._llm_uno([(_sis, t[:400])]) or [""])[0] or ""
-        _a = _r.strip().lower()
-        for x in _INTENCIONES:
-            if x in _a:
-                _v = x
-                break
-        print("  [intencion-ia] %r -> %s" % (t[:40], _v or "(no entendi)"))
-    except Exception as _ei:  # noqa: BLE001
-        print("  [intencion-ia] no pude: %r" % (_ei,))
-        _v = None
-    _INTENCION_ULT["txt"], _INTENCION_ULT["v"] = t, _v
-    if _v:
-        _INTENCION_CACHE[t[:200]] = _v
-        if len(_INTENCION_CACHE) > 400:
-            _INTENCION_CACHE.clear()
+        _r = (_eg._llm_uno([(_SIS_CLASIF, t[:400])]) or [""])[0] or ""
+        _i = _etiqueta(_r)
+        if _i is None:
+            # RESPALDO sin modelo: solo formas INEQUIVOCAS (no es la regla).
+            _tb = _norm_txt_aud(t)
+            for _pref, _lab in (("estudia", "estudiar"), ("aprende", "estudiar"),
+                                ("investiga", "estudiar"),
+                                ("mandalos a estudiar", "estudiar"),
+                                ("llamame", "llamada"), ("llama me", "llamada"),
+                                ("estoy en", "lugar"), ("estoy por", "lugar"),
+                                ("me quedo en", "lugar")):
+                if _tb.startswith(_pref):
+                    _i = _lab
+                    print("  [clasif] respaldo estructural -> %s" % _lab)
+                    break
+        # El ruteo sale de la ETIQUETA (no de otro pedido al modelo): musica,
+        # silencio, volumen, hora y charla no van al agente; estudiar es estudio.
+        _v = {"intencion": _i,
+              "va": None if _i is None else (_i not in _NO_AGENTE),
+              "est": None if _i is None else (_i == "estudiar")}
+        print("  [clasif] %r -> %s / agente=%s / estudio=%s (1 pedido)"
+              % (t[:40], _i, _v["va"], _v["est"]))
+    except Exception as _exc:  # noqa: BLE001
+        print("  [clasif] fallo: %r" % (_exc,))
+    _CLASIF_ULT["txt"], _CLASIF_ULT["v"] = t, _v
+    if _v["intencion"]:
+        _CLASIF_CACHE[t[:200]] = _v
+        if len(_CLASIF_CACHE) > 400:
+            _CLASIF_CACHE.clear()
     return _v
 
+
+def _intencion(texto):
+    """LA INTENCION del pedido (la decide el clasificador UNICO)."""
+    return _clasificar_todo(texto)["intencion"]
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -3835,7 +3932,8 @@ def _auditar_con_ia(texto, respuesta):
                 "En ese caso reescribila corta y correcta; si no sabes el dato, "
                 "decilo con franqueza en vez de inventar.")
         _r = (_eg3._llm_uno([(_sis, "PEDIDO: " + (texto or "")[:300] +
-                              "\nRESPUESTA: " + (respuesta or "")[:600])]) or [""])[0] or ""
+                              "\nRESPUESTA: " + (respuesta or "")[:600])],
+                            clasificar=False) or [""])[0] or ""
         _r = _r.strip()
         if _r.upper().startswith("MAL"):
             _corr = _r.split(":", 1)[1].strip() if ":" in _r else ""
@@ -4005,46 +4103,9 @@ def _autoprogramar(pedido):
 
 
 def _clasificar(texto):
-    """BATCH: decide en UN SOLO request si el pedido va al agente Y si es de
-    estudio. Devuelve (va_al_agente, es_estudio); (None, None) si no hay modelo.
-
-    Pedido de Leandro: *"metele algun batch a algo para ahorrar requests"*.
-    Antes eran DOS pedidos al cerebro (uno para el agente, otro para la
-    universidad); con NVIDIA en 429 cada uno costaba el timeout entero y el
-    mismo texto se mandaba dos veces. Ahora van numerados en un solo mensaje.
-    """
-    global _CLASIF_ULT
-    try:
-        import sys as _sc
-        _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
-        import egm as _eg
-        # Cache por texto: la misma frase repetida no se vuelve a preguntar.
-        if _CLASIF_ULT.get("txt") == texto:
-            return _CLASIF_ULT["va"], _CLASIF_ULT["est"]
-        _sis = ("Contesta SI o NO segun corresponda.\n"
-                "a) ¿Hay que RESOLVER algo (buscar datos, averiguar, comparar, "
-                "calcular distancias/tiempos/precios, armar plan o itinerario, "
-                "conseguir hotel/vuelo, decir como llegar)? NO para charla, "
-                "saludos, cortesias, preguntas sobre la charla misma "
-                "('me entendiste?') o controles de la app (musica, silencio).\n"
-                "b) ¿El usuario PIDE ESTUDIAR/APRENDER/INVESTIGAR algo (quiere "
-                "que alguien vaya a informarse y aprenda: 'estudia X', 'que "
-                "aprendan de X', 'mandalos a la facultad a ver X')?")
-        _r = _eg._llm_uno([(_sis, texto)])
-        _a = (_r[0] if _r else "") or ""
-        _va = _est = None
-        import re as _re2
-        _m = _re2.findall(r"\b(SI|NO)\b", _a.upper())
-        if len(_m) >= 2:
-            _va, _est = _m[0] == "SI", _m[1] == "SI"
-        elif len(_m) == 1:
-            _va = _m[0] == "SI"
-        print("  [clasif] agente=%s estudio=%s (1 request)" % (_va, _est))
-        _CLASIF_ULT = {"txt": texto, "va": _va, "est": _est}
-        return _va, _est
-    except Exception as _exc:  # noqa: BLE001
-        print("  [clasif] fallo: %r" % (_exc,))
-        return None, None
+    """(va_al_agente, es_estudio) del clasificador UNICO (mismo pedido, cacheado)."""
+    _v = _clasificar_todo(texto)
+    return _v["va"], _v["est"]
 
 
 def _ia_decide_agente(texto):
@@ -4171,6 +4232,16 @@ def pensar_stream(texto, historial=None, datos=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
+    # HORA/FECHA: dato EXACTO y local. Antes caia en la cascada de la nube
+    # (NVIDIA 400 / LLM7 429) y Vera no contestaba NADA a "que hora es".
+    try:
+        _hora = _verificar_hora(texto)
+        if _hora:
+            yield _hora["ok"]
+            return
+    except Exception as _eh:  # noqa: BLE001
+        print("  [hora] %r" % (_eh,))
+
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
         if _pide_llamada_ahora(texto):
@@ -8065,7 +8136,9 @@ class Handler(BaseHTTPRequestHandler):
             # cada charla, para aprender como habla. Con tope, no llena.
             try:
                 import perfil_voz as _pv
-                _audtmp = "/tmp/oido_perfil.bin"
+                # Un archivo POR PEDIDO: el analisis ahora va en un hilo y dos
+                # frases seguidas se pisaban el mismo /tmp/oido_perfil.bin.
+                _audtmp = "/tmp/oido_perfil_%d.bin" % int(time.time() * 1000)
                 open(_audtmp, "wb").write(wav)
                 # El ritmo necesita las PALABRAS: analizo DESPUES de transcribir.
                 _perfil_pendiente = _audtmp
@@ -8079,32 +8152,14 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 log(f"oido fallo: {exc!r}")
                 transcripcion = None
-            # Ahora si: analizo el perfil con el TEXTO (para el ritmo pal/seg).
+            # PERFIL DE VOZ EN SEGUNDO PLANO: el analisis (dB, ritmo, silabas,
+            # reglas) no hace falta para contestar y le sumaba segundos a cada
+            # frase. Va en un hilo, despues de responder.
             if _perfil_pendiente:
-                try:
-                    import perfil_voz as _pv
-                    _pv._guardar(_pv.analizar(_perfil_pendiente, texto=transcripcion))
-                    log("perfil de voz guardado")
-                    # GOLDFISH: abstrae REGLAS POR SILABA de MI voz y las guarda
-                    # como conclusion (asi el habla varia silaba a silaba).
-                    try:
-                        _rs = _pv.reglas_silabas()
-                        if _rs.get("reglas"):
-                            import mejora as _mej
-                            _mej._agregar_leccion("\n".join(
-                                f"- (Mi voz/silaba) {r}" for r in _rs["reglas"]))
-                            log("reglas de silabas guardadas")
-                        # REGLAS POR PALABRA / INTENCION (los goldfish abstraen).
-                        _rp = _pv.reglas_palabras()
-                        if _rp.get("reglas"):
-                            import mejora as _mej2
-                            _mej2._agregar_leccion("\n".join(
-                                f"- (Mi voz/palabra) {r}" for r in _rp["reglas"]))
-                            log("reglas de palabras/intencion guardadas")
-                    except Exception as _er:  # noqa: BLE001
-                        log(f"reglas silabas fallo: {_er!r}")
-                except Exception as exc:  # noqa: BLE001
-                    log(f"perfil fallo: {exc!r}")
+                import threading as _th
+                _th.Thread(target=_perfilar_en_segundo_plano,
+                           args=(_perfil_pendiente, transcripcion),
+                           daemon=True).start()
             # Sin voz -> devuelvo vacio (no error): el celu sigue escuchando.
             self._enviar(200, json.dumps({"texto": transcripcion or ""}))
             return

@@ -2168,3 +2168,5 @@ El vigilante nativo cortaba a los 6 s aunque hubiera voz -> ahora 20 s y solo si
 
 ## 2026-12-14: estado y pedidos (ver 2026-12-14.md)
 Voz sin topes, mic off al hablar, IA con contexto, mapas a pie/transporte, radio IA continua, llamadas solo a pedido con motivo corto.
+## 2026-12-15: un clasificador y un agente (regla)
+UN clasificador (`_clasificar_todo`, modelo chico local, 1 pedido cacheado) y UN agente (la conversacion de OpenHands). Clasificar NO va al agente ni tiene conversacion propia: eso creaba "Clasificador de Vera" a mansalva y costaba 2-6 s por frase. Oido: 1 pasada de whisper salvo texto raro; parcial sin re-transcribir; cierre por silencio real. Detalle: .openhands/memory/2026-12-15.md

@@ -2543,3 +2543,50 @@
 - (Consejo/Historia y Geografia: Historia universal: la Segunda Guerra Mundial — causas, frentes principales y el) Cuando analices un conflicto actual, busca primero las **humillaciones o crisis económicas no resueltas del pasado** (como Versalles o la Gran Depresión): suelen ser el caldo de cultivo donde nacen los extremismos que luego derivan en guerras mayores.
 - (Consejo/Historia y Geografia: Historia universal: la Segunda Guerra Mundial — causas, frentes principales y el) Desconfía de cualquier líder o discurso que prometa **“espacio vital”, “seguridad absoluta” o “pureza” a costa de deshumanizar a un grupo entero**; la historia demuestra que esa retórica no es retórica: es un plan de operaciones que termina en genocidio y ruina total.
 - (Consejo/Historia y Geografia: Historia universal: la Segunda Guerra Mundial — causas, frentes principales y el) Valora y defiende las **instituciones multilaterales y los canales de diálogo** (herederos directos de la ONU nacida en 1945): son imperfectos, pero son el único freno probado para que una disputa fronteriza no escale a un conflicto global con armas nucleares.
+
+## 2026-12-14 23:56
+- (Universidad/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) Guardar plata en efectivo o en una cuenta sin interés con inflación alta es perder poder adquisitivo: la "tasa real" es la tasa nominal menos la inflación, y si da negativa, el ahorro se derrite.
+- (Universidad/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) El efecto se llama interés compuesto negativo: en menos de una década una cuenta de ahorro sin rendimiento puede perder buena parte de su valor real.
+- (Universidad/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) Regla práctica: antes de elegir dónde poner la plata, comparar el rendimiento ofrecido contra la inflación esperada del período; si no la supera, no es ahorro, es pérdida lenta.
+- (Universidad/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) Ante inflación, lo que se busca es cobertura: instrumentos que ajusten por inflación o activos reales, no quedarse líquido por comodidad.
+- (Universidad/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) Base imprescindible: presupuesto y ahorro planificado con educación financiera; sin eso, cualquier inversión se decide a ciegas.
+- (Consejo/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) Antes de dejar plata quieta, calculá la tasa real: rendimiento menos inflación. Si da negativo, estás perdiendo aunque el número de la cuenta suba.
+- (Consejo/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) No dejes todo el ahorro en efectivo ni en una cuenta sin interés: separá el colchón de emergencia de la plata que buscás preservar.
+- (Consejo/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) Si el instrumento no ajusta por inflación ni supera la inflación esperada, no lo llames ahorro: es pérdida lenta.
+- (Consejo/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) Armá primero un presupuesto mensual y un objetivo de ahorro; sin eso, cualquier decisión de inversión es a ciegas.
+- (Consejo/Turismo y Viajes: Finanzas personales en contexto de inflación: ahorro, inversión y preservación d) Revisá cada pocos meses el rendimiento contra la inflación del período y cambiá de instrumento si dejó de cubrirla.
+
+## 2026-12-15 00:24
+- (Universidad/Economia y Finanzas: inflacion y precios) La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios, no la suba de un producto aislado.
+- (Universidad/Economia y Finanzas: inflacion y precios) Se mide con el IPC, que sigue el precio de una canasta fija de consumo durante un período.
+- (Universidad/Economia y Finanzas: inflacion y precios) Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y los precios suben.
+- (Universidad/Economia y Finanzas: inflacion y precios) Consecuencia directa: pérdida de poder adquisitivo; el mismo sueldo compra cada vez menos.
+- (Universidad/Economia y Finanzas: inflacion y precios) Regla práctica: compará tu aumento salarial con la inflación del período; si quedó por debajo, perdiste plata en términos reales.
+- (Consejo/Economia y Finanzas: inflacion y precios) La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios, no la suba de un producto aislado.
+- (Consejo/Economia y Finanzas: inflacion y precios) Se mide con el IPC, que sigue el precio de una canasta fija de consumo durante un período.
+- (Consejo/Economia y Finanzas: inflacion y precios) Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y los precios suben.
+- (Consejo/Economia y Finanzas: inflacion y precios) Consecuencia directa: pérdida de poder adquisitivo; el mismo sueldo compra cada vez menos.
+- (Consejo/Economia y Finanzas: inflacion y precios) Regla práctica: compará tu aumento salarial con la inflación del período; si quedó por debajo, perdiste plata en términos reales.
+
+## 2026-12-15 00:25
+- (Mi voz/silaba) Subo el VOLUMEN en: 'ha', 'la', 'ndo'
+- (Mi voz/silaba) Bajo el VOLUMEN en: 'mo', 'di'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'ce' (320.7Hz), 'e' (266.6Hz), 'rio' (266.3Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'sta' (92.3Hz), 'pa' (98.7Hz)
+
+## 2026-12-15 00:25
+- (Mi voz/palabra) Digo mas FUERTE: 'hasta', 'la', 'el'
+- (Mi voz/palabra) Digo mas RAPIDO: 'un', 'koca', 'usuario'
+- (Mi voz/palabra) En saludo: volumen ~-20.5 dB, ritmo ~3.48 sil/seg, f0 ~113.5 Hz
+
+## 2026-12-15 00:26
+- (Mi voz/silaba) Digo mas LENTO (las estiro): 'sas', 'mo'
+- (Mi voz/silaba) Subo el VOLUMEN en: 'che', 'spues', 'y'
+- (Mi voz/silaba) Digo mas AGUDO (f0 alta): 'rio' (266.3Hz), 'ce' (265.5Hz), 'mo' (239.3Hz)
+- (Mi voz/silaba) Digo mas GRAVE (f0 baja): 'rta' (89.2Hz), 'cio' (99.5Hz)
+
+## 2026-12-15 00:26
+- (Mi voz/palabra) Digo mas FUERTE: 'seguir', 'desde', 'por'
+- (Mi voz/palabra) Digo mas RAPIDO: 'un', 'koca', 'y'
+- (Mi voz/palabra) Digo mas AGUDO: 'dice' (261.9Hz), 'usuario' (258.1Hz), 'quiero' (257.6Hz)
+- (Mi voz/palabra) En pregunta: volumen ~-20.3 dB, ritmo ~5.94 sil/seg, f0 ~111.1 Hz

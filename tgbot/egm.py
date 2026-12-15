@@ -174,7 +174,8 @@ def _agente_llm(sistema, user, max_tokens=200):
         return ""
 
 
-def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
+def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None,
+         clasificar=False):
     """Pedido al cerebro. `modelo` = cual usar en Ollama (None -> el de siempre).
 
     IMPORTANTE: para CLASIFICAR (SI/NO, elegir una clave) va el modelo CHICO
@@ -186,7 +187,9 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     (backoff) y prueba el siguiente; si TODOS topan, devuelve None (el que llama
     decide). Cachea lo que sale bien.
     """
-    clave = (sistema[:400], user[:800], max_tokens)
+    # El MODELO entra en la clave: antes una respuesta del chico se le devolvia
+    # al grande (y al reves) porque el cache no lo distinguia.
+    clave = (sistema[:400], user[:800], max_tokens, modelo or "")
     if clave in _CACHE_LLM:
         return _CACHE_LLM[clave]
 
@@ -223,7 +226,7 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     # agente que resuelve satura su cola -> "turno interrumpido (se colgo)" en
     # cadena y el turno real queda sin respuesta. Se deja el codigo para usarlo
     # cuando haya una segunda conversacion dedicada (OPENHANDS_LLM=1).
-    if os.environ.get("OPENHANDS_LLM", "1") == "1":
+    if not clasificar and os.environ.get("OPENHANDS_LLM", "1") == "1":
         try:
             # El system NO se recorta: si recortamos, el esquema JSON y el
             # campo `espera_min` se pierden y el agente no los devuelve.
@@ -239,7 +242,7 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
         # 0) OLLAMA LOCAL: solo si NVIDIA esta topado o no hay clave.
         # MEDIDO 28/11: Ollama tarda ~19 s por llamada (CPU del sandbox) y NVIDIA
         # ~0.5 s. Poner Ollama primero convertia cualquier respuesta en ~40 s.
-        if (not nv) or os.environ.get("OLLAMA_PRIMERO", "0") == "1":
+        if clasificar or (not nv) or os.environ.get("OLLAMA_PRIMERO", "0") == "1":
             try:
                 _r = _pedir_llm("http://127.0.0.1:11434/v1/chat/completions",
                                 modelo or os.environ.get("OLLAMA_MODELO",
@@ -272,6 +275,8 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
                         print("  [egm] NVIDIA topado: salto al respaldo 5 min")
                         break
         # 2) LLM7 (mejor esfuerzo: hoy exige cuenta paga -> 400).
+        if clasificar:
+            continue
         try:
             _r = _pedir_llm(_LLM7, _LLM7_MODELO, sistema, user, min(max_tokens, 200),
                             {"Content-Type": "application/json"}, timeout=20)
@@ -299,7 +304,7 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     return None
 
 
-def _llm_uno(lista):
+def _llm_uno(lista, clasificar=True):
     """BATCH: manda VARIAS consultas en UN SOLO request y devuelve la lista.
 
     POR QUE (pedido de Leandro: *"metele algun batch a algo para ahorrar
@@ -317,7 +322,8 @@ def _llm_uno(lista):
     if len(lista) == 1:
         # Idem: un solo intento y con el modelo chico.
         return [_llm(lista[0][0], lista[0][1], 40, _reintentos=1,
-                     modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b")) or ""]
+                     modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b"),
+                     clasificar=clasificar) or ""]
     partes = []
     for i, (sis, usu) in enumerate(lista, 1):
         partes.append(f"{i}) {sis.strip()}\n   ENTRADA: {usu.strip()}")
@@ -332,7 +338,8 @@ def _llm_uno(lista):
     # MODELO CHICO para clasificar: qwen2.5:0.5b contesta en ~110 ms contra
     # ~22 s del llama3.2:3b (medido). Para un SI/NO alcanza y sobra.
     r = _llm(sistema, "\n\n".join(partes), max_tokens=30 + 12 * len(lista),
-             _reintentos=1, modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b"))
+             _reintentos=1, modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b"),
+             clasificar=clasificar)
     if not r:
         return [""] * len(lista)
     import re as _re

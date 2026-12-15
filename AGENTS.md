@@ -20,6 +20,11 @@
   `agenda/reglas.py` (lógica/matemática aplicadas a cualquier razonamiento).
 
 ## Cuidados
+- **UN clasificador y UN agente** (regla de Leandro). Clasificar es UN pedido
+  al modelo chico local (`servidor._clasificar_todo`); el AGENTE (la
+  conversacion de OpenHands) solo resuelve pedidos. Nunca crear una
+  conversacion dedicada al clasificador ni rotarla: eso generaba
+  "Clasificador de Vera" a mansalva y sumaba segundos por frase.
 - **Nunca borrar sandboxes** (el volumen es el trabajo del usuario).
 - No subir secretos al repo: `.env*`, `token*.txt`, `agente.key`.
 - Antes de decir "listo", probar el endpoint de verdad (`/salud`, curl).

@@ -2154,14 +2154,23 @@ function empezarGrabacion(){
 // TRANSCRIPCION EN VIVO: cada ~1.2s mando TODO lo grabado a /oido_parcial
 // (Whisper rapido, sin auditoria) y muestro el texto mientras hablas.
 let _vivoTimer=null, _vivoBusy=false, _ultimoTxt="", _ultimoCambio=0, _cerradoPorTexto="";
+// Ultimo audio YA mandado y cuando: el parcial no re-manda lo mismo.
+let _vivoUltTrozos=0, _vivoUltEnvio=0;
 function _enVivoArrancar(){
   _enVivoParar();
-  _ultimoTxt=""; _ultimoCambio=0;
+  _ultimoTxt=""; _ultimoCambio=0; _vivoUltTrozos=0; _vivoUltEnvio=0;
   _vivoTimer=setInterval(_enVivoPaso, 300);
 }
 function _enVivoParar(){ if(_vivoTimer){ clearInterval(_vivoTimer); _vivoTimer=null; } }
 async function _enVivoPaso(){
   if(_vivoBusy || !trozos.length || hablando || pensando) return;
+  // SIN RE-TRANSCRIBIR LO MISMO: antes mandaba TODO lo grabado cada 300 ms y
+  // con una frase larga el CPU no daba abasto (transcribia 20 veces el mismo
+  // audio creciente) -> "se demora demasiado". Ahora: solo si hay audio NUEVO
+  // y como mucho una vez por segundo.
+  if(trozos.length === _vivoUltTrozos) return;
+  if(Date.now() - _vivoUltEnvio < 1000) return;
+  _vivoUltTrozos = trozos.length; _vivoUltEnvio = Date.now();
   _vivoBusy=true;
   try{
     const blob=new Blob(trozos,{type:'audio/webm'});
@@ -2190,7 +2199,10 @@ async function _enVivoPaso(){
     // CIERRE POR TEXTO: tiene que ser MAYOR que lo que tarda el parcial (~1s con
     // Whisper en CPU). Si es menor, cierra ANTES de que llegue el proximo parcial
     // -> no se ve el texto en vivo. 2.2s = seguro.
-    if(_ultimoTxt && _ultimoCambio && (Date.now()-_ultimoCambio) > 2200){
+    // CIERRE POR TEXTO SOLO EN SILENCIO REAL: si estas hablando (hayVoz), el
+    // parcial se queda quieto porque Whisper viene atrasado, NO porque hayas
+    // terminado. Leandro: *"que el oido tome mi frase dure lo que dure"*.
+    if(_ultimoTxt && _ultimoCambio && !hayVoz && (Date.now()-_ultimoCambio) > 2500){
       _enVivoParar();
       _cerradoPorTexto=_ultimoTxt;
       cortarGrabacion();

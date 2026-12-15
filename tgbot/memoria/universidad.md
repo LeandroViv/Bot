@@ -3957,3 +3957,31 @@
 - Cuando analices un conflicto actual, busca primero las **humillaciones o crisis económicas no resueltas del pasado** (como Versalles o la Gran Depresión): suelen ser el caldo de cultivo donde nacen los extremismos que luego derivan en guerras mayores.
 - Desconfía de cualquier líder o discurso que prometa **“espacio vital”, “seguridad absoluta” o “pureza” a costa de deshumanizar a un grupo entero**; la historia demuestra que esa retórica no es retórica: es un plan de operaciones que termina en genocidio y ruina total.
 - Valora y defiende las **instituciones multilaterales y los canales de diálogo** (herederos directos de la ONU nacida en 1945): son imperfectos, pero son el único freno probado para que una disputa fronteriza no escale a un conflicto global con armas nucleares.
+
+## [Turismo y Viajes] Finanzas personales en contexto de inflación: ahorro, inversión y preservación d (2026-12-14)
+- Guardar plata en efectivo o en una cuenta sin interés con inflación alta es perder poder adquisitivo: la "tasa real" es la tasa nominal menos la inflación, y si da negativa, el ahorro se derrite.
+- El efecto se llama interés compuesto negativo: en menos de una década una cuenta de ahorro sin rendimiento puede perder buena parte de su valor real.
+- Regla práctica: antes de elegir dónde poner la plata, comparar el rendimiento ofrecido contra la inflación esperada del período; si no la supera, no es ahorro, es pérdida lenta.
+- Ante inflación, lo que se busca es cobertura: instrumentos que ajusten por inflación o activos reales, no quedarse líquido por comodidad.
+- Base imprescindible: presupuesto y ahorro planificado con educación financiera; sin eso, cualquier inversión se decide a ciegas.
+
+## [Turismo y Viajes] Consejos sobre Finanzas personales en contexto de inflación: ahorro, inversión y preservación d (2026-12-14)
+- Antes de dejar plata quieta, calculá la tasa real: rendimiento menos inflación. Si da negativo, estás perdiendo aunque el número de la cuenta suba.
+- No dejes todo el ahorro en efectivo ni en una cuenta sin interés: separá el colchón de emergencia de la plata que buscás preservar.
+- Si el instrumento no ajusta por inflación ni supera la inflación esperada, no lo llames ahorro: es pérdida lenta.
+- Armá primero un presupuesto mensual y un objetivo de ahorro; sin eso, cualquier decisión de inversión es a ciegas.
+- Revisá cada pocos meses el rendimiento contra la inflación del período y cambiá de instrumento si dejó de cubrirla.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios, no la suba de un producto aislado.
+- Se mide con el IPC, que sigue el precio de una canasta fija de consumo durante un período.
+- Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y los precios suben.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo sueldo compra cada vez menos.
+- Regla práctica: compará tu aumento salarial con la inflación del período; si quedó por debajo, perdiste plata en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios, no la suba de un producto aislado.
+- Se mide con el IPC, que sigue el precio de una canasta fija de consumo durante un período.
+- Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y los precios suben.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo sueldo compra cada vez menos.
+- Regla práctica: compará tu aumento salarial con la inflación del período; si quedó por debajo, perdiste plata en términos reales.

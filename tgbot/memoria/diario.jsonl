@@ -1268,3 +1268,11 @@
 {"t": 1797288645.8276603, "canal": "voz", "usuario": "Cuando tengas cosas interesantes de Madrid llámame durante el día y contame", "vera": "Dale, tomo nota: durante el día te llamo cuando tenga algo interesante de Madrid."}
 {"t": 1797289579.7079139, "canal": "voz", "usuario": "Cuando tengas cosas que sean interesantes de Madrid llámame durante el día y contame", "vera": "Dale, tomo nota: durante el día te llamo cuando tenga algo interesante de Madrid y te lo cuento. Mientras tanto, para hoy hay pistas de hielo, exposiciones y conciertos, y podés cerrar con chocolate con churros en la Chocolatería San Ginés."}
 {"t": 1797289685.6200328, "canal": "llamada", "usuario": "[llamada de Vera]", "vera": "cosas interesantes de Madrid"}
+{"t": 1797292387.812487, "canal": "voz", "usuario": "estoy viendo a ver cómo funciona", "vera": "Dale, probá lo que quieras: rutas, mapas, hoteles, planes, música o que te llame. Decime el pedido y lo resuelvo."}
+{"t": 1797294190.236397, "canal": "voz", "usuario": "poneme silencio", "vera": "Listo, silencio."}
+{"t": 1797294285.3278623, "canal": "voz", "usuario": "que hora es", "vera": "Son las 21:24 del lunes 14 de diciembre de 2026."}
+{"t": 1797294285.8714037, "canal": "voz", "usuario": "que dia es hoy", "vera": "Son las 21:24 del lunes 14 de diciembre de 2026."}
+{"t": 1797294312.2294886, "canal": "voz", "usuario": "cuanto sale el tren de Madrid a Toledo", "vera": "El tren Madrid–Toledo (Renfe AVANT, desde Atocha) tarda unos 34 minutos y sale desde 7 € en tarifa barata, con billetes que en algunas webs aparecen desde 2,60 € y en otras desde 13,90 € según anticipación. Hay unos 13 trenes por día: el primero a las 06:25 y el último a las 21:37."}
+{"t": 1797294405.5050976, "canal": "voz", "usuario": "que hora es", "vera": "Son las 21:26 del lunes 14 de diciembre de 2026."}
+{"t": 1797294406.1535394, "canal": "voz", "usuario": "poneme silencio", "vera": "Listo, silencio."}
+{"t": 1797295105.7286696, "canal": "voz", "usuario": "estoy viendo si me tomas mis frases completas por favor", "vera": "Me llegó completa, tal cual: \"estoy viendo si me tomas mis frases completas por favor\". Así que el oído está capturando bien; si alguna vez llega cortada te lo aviso."}
