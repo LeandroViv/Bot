@@ -2478,6 +2478,9 @@ async function turno(texto){
             }
             // CON LEVYRA (06/12): Leandro lo quiere por el salteo de publicidad.
             // Vera le pasa el pedido por el puente nativo y Levyra busca+suena.
+            // LEVYRA UNO POR UNO: el server avisa que este turno es de
+            // Levyra; se pide el PRIMER tema y se lo pasamos.
+            if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
             if(d.tema){
               if(window.VeraOido && VeraOido.levyra){
                 try{
@@ -2984,6 +2987,74 @@ if(_bp) _bp.onclick=async()=>{ try{ await fetch("/playlist_parar",{method:"POST"
 $('promptMusica').addEventListener('keydown',e=>{ if(e.key==="Enter") _generarPlaylist(); });
 // Si ya hay una playlist generandose (se recargo la pagina), se retoma el aviso.
 try{ fetch("/playlist_estado").then(r=>r.json()).then(d=>{ if(d && (d.generando || (d.n||0)>(d.hechos||[]).length)) _seguirPlaylist(); }).catch(()=>{}); }catch(e){}
+// COLA DE LEVYRA: la IA arma la lista y la APK la pasa (Levyra no tiene cola).
+// La pagina mira si cambio y se la manda al puente `VeraOido.cola(...)`.
+// El ts de la ultima cola mandada se guarda: si la pagina se recarga (el
+// WebView lo hace), NO se vuelve a mandar la misma lista y no se reinicia.
+let _colaTs = 0;
+try{ _colaTs = parseFloat(localStorage.getItem("colaTs")||"0") || 0; }catch(e){}
+// UNO POR UNO (15/12): la IA elige el proximo tema y se lo pasamos a Levyra.
+// Nada de lista fija: se pide cuando hace falta, con lo que ya sono.
+async function _levyraSiguiente(){
+  try{
+    if(!(window.VeraOido && VeraOido.levyra)){
+      _logCliente("levyra: NO hay puente VeraOido.levyra (APK vieja)");
+      return;
+    }
+    const r = await fetch("/cola_siguiente", {method:"POST",
+      headers:{"Content-Type":"application/json"}, body:"{}"});
+    const d = await r.json();
+    if(d && d.ok && d.q){
+      const ok = VeraOido.levyra(d.q);
+      _logCliente("levyra uno: " + d.q + " -> " + ok);
+      try{ $('musicaEstado').textContent = "Levyra: " + d.q; }catch(e){}
+    }else{
+      _logCliente("levyra uno: sin tema (" + ((d&&d.error)||"?") + ")");
+    }
+  }catch(e){ _logCliente("levyra uno fallo: " + e.message); }
+}
+window._levyraSiguiente = _levyraSiguiente;
+
+// LOG AL SERVIDOR: asi se ve desde afuera si el puente existe y si la cola salio.
+function _logCliente(msg){
+  try{ fetch("/log_cliente", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({msg: msg})}).catch(()=>{}); }catch(e){}
+}
+let _avisoPuente = false;
+window._colaChequear = async function(){
+  try{
+    if(!(window.VeraOido && VeraOido.cola)){
+      if(!_avisoPuente){ _avisoPuente = true; _logCliente("cola: NO hay puente VeraOido.cola (APK vieja)"); }
+      return;
+    }
+    const d = await (await fetch("/cola_levyra")).json();
+    // modo "uno" lo maneja _levyraSiguiente: no se reenvia como lista.
+    if(d && d.modo === "uno") return;
+    if(d && d.ts && d.ts !== _colaTs && (d.cola||[]).length){
+      _colaTs = d.ts;
+      try{ localStorage.setItem("colaTs", String(d.ts)); }catch(e){}
+      // "nueva" = reemplaza y arranca; "mas" = agrega al final (la radio sigue).
+      if(d.modo === "mas" && VeraOido.colaAgregar){
+        VeraOido.colaAgregar(JSON.stringify(d.cola));
+      } else {
+        VeraOido.cola(JSON.stringify(d.cola));
+      }
+      log("cola levyra: "+d.cola.length+" temas a Levyra");
+      _logCliente("cola enviada: "+d.cola.length+" temas ("+(d.modo||"")+")");
+      $('musicaEstado').textContent = "Cola Levyra: "+d.cola.length+
+        " temas ("+(d.vibe||"")+")";
+    }
+  }catch(e){ _logCliente("cola: error "+e.message); }
+};
+setInterval(()=>{ try{ _colaChequear(); }catch(e){} }, 5000);
+
+// LA COLA SE TERMINO: la APK avisa y se piden mas temas de la misma vibra.
+window.veraColaFin = function(){
+  try{
+    log("levyra: pido el proximo tema");
+    _levyraSiguiente();
+  }catch(e){}
+};
 // Y si la playlist la pediste POR VOZ ("generame cumbia lenta"), la pagina se
 // entera igual: mira cada 15 s si hay algo generandose.
 setInterval(async()=>{

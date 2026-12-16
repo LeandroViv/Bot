@@ -2182,3 +2182,30 @@ El WebView no daba el GPS: faltaban los permisos de ubicacion en el manifest y `
 La APK ya no cierra el turno si la frase parece a medias (`pareceIncompleta()`: termina en conector o <=2 palabras -> espera 4 s en vez de 2). Y `_pide_navegar` acepta rutas SIN verbo ("del X hasta Y"), asi una frase a la que el oido le comio el principio igual navega. APK v2.4-oido-frase. Detalle: .openhands/memory/2026-12-15.md
 ## 2026-12-15 (7): mapa, "Ir" dos veces
 El boton "Ir" del mapa recalculaba en cada toque y cambiaba los pasos/viaje elegido. Ahora hay firma (destino+origen+ciudad): mismo pedido -> solo repinta el panel. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (8): desde donde estoy
+donde
+estoy se geocodificaba como lugar (hay un pueblo asi en Cuba) y el destino podia caer en un homonimo lejano (Portugal). Ahora: donde estoy -> GPS, y si el destino queda a >300 km del GPS sin ciudad nombrada, se busca a <60 km. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (9): velocidad e inventos
+Cortesia -> modelo chico local (1,3 s en vez de 8); aviso a los 1,5 s si el agente tarda; auditor salteado en respuestas cortas. Y el bug de fondo de inventa
+cosas: la respuesta del agente se leia POR HORA, asi que agarraba la del loop de automejora; ahora hay marca unica por pedido. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (10): cola de Levyra
+Levyra no tiene extra de cola: la IA arma la lista (radio_levyra.py), la PWA la manda con VeraOido.cola() y la APK avanza cuando isMusicActive() da false 12 s. Por voz: armame
+una
+cola
+de
+X
+con
+levyra -> temas reales; generame
+una
+playlist
+de
+X -> musica sintetizada. APK v2.5. OJO: edge-tts se pierde al reciclar (Vera muda) -> agregado a reiniciar_voz.sh. Detalle: RADIO.md
+## 2026-12-15 (11): radio continua Levyra
+Al terminar la cola, la APK avisa veraColaFin -> /cola_mas arma 6 temas nuevos de la misma vibra (sin repetir los que sonaron) y se agregan con VeraOido.colaAgregar. Espera 90 s; si no llegan, corta. APK v2.6-radio-levyra.
+## 2026-12-15 (12): Levyra radio continua
+El tilde de radio continua es Personal
+Levyra
+radio DENTRO de Levyra (no hay extra para prenderlo). Y un
+tema
+sin
+playlist era porque mandabamos levyra.autoplay=true: Levyra encadenaba su radio, nunca habia silencio y la cola no avanzaba. Ahora autoplay=false, avance a los 4 s de silencio y tope duro de 8 min. APK v2.7.

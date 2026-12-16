@@ -4189,3 +4189,542 @@
 - Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
 - La inflación núcleo deja afuera alimentos frescos, combustibles y tarifas reguladas; es la que usa el banco central para mover la tasa de política porque marca la tendencia de fondo.
 - Inflación alta distorsiona precios relativos y acorta los plazos: la gente indexa contratos, remarca seguido y busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930 que inaugura la "Década Infame" (fraude patriótico, 1932-1943).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana las elecciones de 1946, nacionaliza ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: golpe de la "Revolución Libertadora" derroca a Perón; desde ahí rige la proscripción del peronismo, con alternancia de gobiernos civiles débiles y golpes (1955-1976), incluida la "Revolución Argentina" de Onganía en 1966.
+- 24 de marzo de 1976: golpe militar que instala la dictadura más sangrienta (proceso de reorganización nacional), con terrorismo de Estado, desaparición de personas y la guerra de Malvinas en 1982, que precipita su caída.
+- 30 de octubre de 1983: Raúl Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- Si querés entender por qué la política argentina se repite, ordená los hechos en una línea de tiempo propia con fechas y golpes: los patrones (proscripción, ciclo económico, intervención militar) se ven recién cuando están alineados.
+- Ante un relato histórico, buscá quién lo cuenta y con qué fuentes: compará al menos dos versiones de un mismo episodio antes de repetirlo como dato.
+- Usá esas fechas como brújula cívica: saber qué pasó el 24 de marzo o el 10 de diciembre te ayuda a discutir políticas actuales sin mezclar épocas.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Tipos según su origen: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (suba de salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+- Inflación alta distorsiona precios relativos y acorta plazos: se indexan contratos, se remarca seguido y se busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Tipos según su origen: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (suba de salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+- Inflación alta distorsiona precios relativos y acorta plazos: se indexan contratos, se remarca seguido y se busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Tipos según su origen: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (suba de salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+- Inflación alta distorsiona precios relativos y acorta plazos: se indexan contratos, se remarca seguido y se busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Tipos según su origen: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (suba de salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+- Inflación alta distorsiona precios relativos y acorta plazos: se indexan contratos, se remarca seguido y se busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Tipos según su origen: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (suba de salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+- Inflación alta distorsiona precios relativos y acorta plazos: se indexan contratos, se remarca seguido y se busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Tipos según su origen: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (suba de salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+- Inflación alta distorsiona precios relativos y acorta plazos: se indexan contratos, se remarca seguido y se busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Tipos según su origen: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (suba de salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+- Inflación alta distorsiona precios relativos y acorta plazos: se indexan contratos, se remarca seguido y se busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Antes de dejar plata quieta, compará la tasa que te pagan contra la inflación del mes: si no le gana, estás perdiendo, así que movela a algo que empate o ajuste.
+- Mirá la inflación núcleo y no el titular para decidir compras grandes o firmas de contrato: te dice si la suba viene para quedarse o fue un salto de estacionales.
+- Si vendés o alquilás, revisá seguido tus precios y poné ajustes cortos; dejar el precio quieto varios meses es regalar margen.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Tipos según su origen: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (suba de salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+- Inflación alta distorsiona precios relativos y acorta plazos: se indexan contratos, se remarca seguido y se busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Tipos según su origen: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (suba de salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+- Inflación alta distorsiona precios relativos y acorta plazos: se indexan contratos, se remarca seguido y se busca refugio en dólares o activos ajustables, lo que refuerza la inercia del mes siguiente.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y complica planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y complica planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo: reduce el poder adquisitivo del dinero; la regla práctica es comparar la tasa nominal contra la inflación esperada para saber la tasa real, porque un plazo fijo que rinde por debajo pierde plata aunque el saldo crezca.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Antes de dejar plata quieta, compará la tasa que te pagan contra la inflación del mes: si no le gana, estás perdiendo, así que movela a algo que empate o ajuste.
+- Mirá la inflación núcleo y no el titular para decidir compras grandes o firmas de contrato: te dice si la suba viene para quedarse o fue un salto de estacionales.
+- Si vendés o alquilás, revisá seguido tus precios y poné ajustes cortos; dejar el precio quieto varios meses es regalar margen.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Además existe la inflación por expectativas: si se prevé un salto futuro de precios, se remarca antes para cubrir costos, y eso adelanta la suba y refuerza la inercia del mes siguiente.
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Además existe la inflación por expectativas: si se prevé un salto futuro de precios, se remarca antes para cubrir costos, y eso adelanta la suba y refuerza la inercia del mes siguiente.
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y complica planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y complica planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Historia y Geografia] Clima y fenómenos argentinos: sudestada, pampero, granizo y cómo leer las alerta (2026-12-15)
+- Sudestada: viento del sudeste, persistente y cargado de humedad, que pega sobre el Río de la Plata y provoca lluvias y crecidas; es más frecuente en abril y octubre.
+- Pampero: irrupción de aire frío del sudoeste tras el paso de un frente, con descenso brusco de temperatura, viento fuerte y cielo despejado después; en verano suele ser el alivio después de días de calor.
+- Zonda: viento cálido y seco que baja por la precordillera en Mendoza, San Juan y La Rioja, con el aire que se calienta al descender; sube mucho la temperatura y el riesgo de incendios.
+- Granizo: se forma en tormentas de verano con fuertes corrientes ascendentes, típico de Cuyo y la zona pampeana; por eso las alertas del SMN importan para cubrir autos y cosechas.
+- Las alertas del SMN se leen por color: verde (sin peligro), amarillo (informate), naranja (preparate) y rojo (seguí las instrucciones de las autoridades); llegan por web, app y redes oficiales.
+
+## [Historia y Geografia] Consejos sobre Clima y fenómenos argentinos: sudestada, pampero, granizo y cómo leer las alerta (2026-12-15)
+- Sudestada: viento del sudeste, persistente y cargado de humedad, que pega sobre el Río de la Plata y provoca lluvias y crecidas; es más frecuente en abril y octubre.
+- Pampero: irrupción de aire frío del sudoeste tras el paso de un frente, con descenso brusco de temperatura, viento fuerte y cielo despejado después; en verano suele ser el alivio después de días de calor.
+- Zonda: viento cálido y seco que baja por la precordillera en Mendoza, San Juan y La Rioja, con el aire que se calienta al descender; sube mucho la temperatura y el riesgo de incendios.
+- Granizo: se forma en tormentas de verano con fuertes corrientes ascendentes, típico de Cuyo y la zona pampeana; por eso las alertas del SMN importan para cubrir autos y cosechas.
+- Las alertas del SMN se leen por color: verde (sin peligro), amarillo (informate), naranja (preparate) y rojo (seguí las instrucciones de las autoridades); llegan por web, app y redes oficiales.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y dificulta planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla práctica es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y dificulta planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla práctica es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y dificulta planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla práctica es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y dificulta planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla práctica es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, impulsa la nacionalización de los ferrocarriles y el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con alternancia de gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala la dictadura más sangrienta (Proceso de Reorganización Nacional), con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- Si querés entender por qué la política argentina se repite, armá tu propia línea de tiempo con fechas y golpes: los patrones (proscripción, crisis económica, intervención militar) se ven recién cuando están alineados.
+- Ante cualquier relato histórico, fijate quién lo cuenta y con qué fuentes, y compará al menos dos versiones del mismo episodio antes de repetirlo como dato.
+- Tené a mano las fechas clave (24 de marzo, 10 de diciembre) para discutir política actual sin mezclar épocas ni confundir causas con consecuencias.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- Si querés entender por qué la política argentina se repite, armá tu propia línea de tiempo con fechas y golpes: los patrones (proscripción, crisis económica, intervención militar) se ven recién cuando están alineados.
+- Ante cualquier relato histórico, fijate quién lo cuenta y con qué fuentes, y compará al menos dos versiones del mismo episodio antes de repetirlo como dato.
+- Tené a mano las fechas clave (24 de marzo, 10 de diciembre) para discutir política actual sin mezclar épocas ni confundir causas con consecuencias.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- Si querés entender por qué la política argentina se repite, armá tu propia línea de tiempo con fechas y golpes: los patrones (proscripción, crisis económica, intervención militar) se ven recién cuando están alineados.
+- Ante cualquier relato histórico, fijate quién lo cuenta y con qué fuentes, y compará al menos dos versiones del mismo episodio antes de repetirlo como dato.
+- Tené a mano las fechas clave (24 de marzo, 10 de diciembre) para discutir política actual sin mezclar épocas ni confundir causas con consecuencias.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y dificulta planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla práctica es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-15)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y dificulta planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla práctica es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- Si querés entender por qué la política argentina se repite, armá tu propia línea de tiempo con fechas y golpes: los patrones (proscripción, crisis económica, intervención militar) se ven recién cuando están alineados.
+- Ante cualquier relato histórico, fijate quién lo cuenta y con qué fuentes, y compará al menos dos versiones del mismo episodio antes de repetirlo como dato.
+- Tené a mano las fechas clave (24 de marzo, 10 de diciembre) para discutir política actual sin mezclar épocas ni confundir causas con consecuencias.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- Si querés entender por qué la política argentina se repite, armá tu propia línea de tiempo con fechas y golpes: los patrones (proscripción, crisis económica, intervención militar) se ven recién cuando están alineados.
+- Ante cualquier relato histórico, fijate quién lo cuenta y con qué fuentes, y compará al menos dos versiones del mismo episodio antes de repetirlo como dato.
+- Tené a mano las fechas clave (24 de marzo, 10 de diciembre) para discutir política actual sin mezclar épocas ni confundir causas con consecuencias.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón; desde ahí rige la proscripción del peronismo hasta 1973, cuando vuelve al poder y es derrocado otra vez en 1976, tras el breve gobierno de Cámpora y la presidencia de Perón e Isabel.
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; en 1982 reforma la Constitución, pero la derrota en Malvinas precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo el período democrático que sigue hasta hoy; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-15)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón; desde ahí rige la proscripción del peronismo hasta 1973, cuando vuelve al poder y es derrocado otra vez en 1976, tras el breve gobierno de Cámpora y la presidencia de Perón e Isabel.
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; en 1982 reforma la Constitución, pero la derrota en Malvinas precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo el período democrático que sigue hasta hoy; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC, que en Argentina publica el INDEC cada mes y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo o subyacente excluye alimentos frescos, combustibles y tarifas reguladas; es la que mira el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC, que en Argentina publica el INDEC cada mes y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo o subyacente excluye alimentos frescos, combustibles y tarifas reguladas; es la que mira el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- Si querés entender por qué la política argentina se repite, armá tu propia línea de tiempo con fechas y golpes: los patrones (proscripción, crisis económica, intervención militar) se ven recién cuando están alineados.
+- Ante cualquier relato histórico, fijate quién lo cuenta y con qué fuentes, y compará al menos dos versiones del mismo episodio antes de repetirlo como dato.
+- Tené a mano las fechas clave (24 de marzo, 10 de diciembre) para discutir política actual sin mezclar épocas ni confundir causas con consecuencias.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Efecto directo sobre el bolsillo: reduce el poder adquisitivo del dinero y dificulta planificar el presupuesto del hogar cuando se encarecen alimentos y energía; la regla práctica es comparar la tasa nominal contra la inflación esperada para saber la tasa real.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de dejar plata quieta, compará la tasa que te pagan contra la inflación del mes: si no le gana, estás perdiendo, así que movela a algo que empate o ajuste.
+- Mirá la inflación núcleo y no el titular para decidir compras grandes o firmas de contrato: te dice si la suba viene para quedarse o fue un salto de estacionales.
+- Si vendés o alquilás, revisá seguido tus precios y poné ajustes cortos; dejar el precio quieto varios meses es regalar margen.
+
+## [Estudios Generales] Reparaciones básicas en casa: cambiar un cuerito, empalmar un cable y tapar una  (2026-12-16)
+- Antes de tocar un cable, cortá la luz en el tablero y verificá que no haya tensión: la electricidad no perdona y es lo único de esta lista donde un error te puede matar.
+- Cuerito que gotea: cerralo con la llave de paso, desarmá el grifo, cambiá la gomita o el cuerito por uno del mismo diámetro y poné cinta de teflón en las roscas al armar; no hace falta plomero.
+- Empalme de cables: pelá unos 2 cm sin cortar el cobre, uní con conector a tornillo o ficha de empalme (mejor que retorcer y encintar), y aislá con cinta o termocontraíble cubriendo bien el corte.
+- Inodoro que no deja de correr: casi siempre es el flotante o la válvula de descarga; se cambia sin herramientas raras y cuesta mucho menos que una visita.
+- Grieta o agujero en la pared: limpiá, humedece, rellená con enduido o masilla en dos capas finas, lijá y pintá; el error típico es poner una capa gruesa, que se agrieta al secar.
+
+## [Estudios Generales] Consejos sobre Reparaciones básicas en casa: cambiar un cuerito, empalmar un cable y tapar una  (2026-12-16)
+- Antes de arrancar cualquier arreglo, sacá una foto del estado original: te salva cuando no te acordás cómo iba armado al volver a cerrar.
+- Tené a mano lo mínimo (llave de paso cerrada, destornillador, teflón, cinta aisladora, enduido) y comprá el repuesto con la pieza vieja en la mano, así no errás el diámetro.
+- Si hay olor a gas, chispa o agua cerca del tablero, no lo intentes: cortá la luz o el gas y llamá a un matriculado.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- Si querés entender por qué la política argentina se repite, armá tu propia línea de tiempo con fechas y golpes: los patrones (proscripción, crisis económica, intervención militar) se ven recién cuando están alineados.
+- Ante cualquier relato histórico, fijate quién lo cuenta y con qué fuentes, y compará al menos dos versiones del mismo episodio antes de repetirlo como dato.
+- Tené a mano las fechas clave (24 de marzo, 10 de diciembre) para discutir política actual sin mezclar épocas ni confundir causas con consecuencias.
+
+## [Ciencias] Fotografía con el celular: composición, luz y retratos, para sacar fotos que no  (2026-12-16)
+- La luz manda: usá ventana o luz natural de costado, evitá el mediodía con sol duro y nunca el flash directo de frente para retratos.
+- Composición: aplicá la regla de los tercios (el sujeto descentrado), buscá líneas guía y dejá aire en la dirección de la mirada; limpiá el fondo antes de disparar.
+- Estabilidad y foco: apoyá los codos o el celu, tocá la pantalla para fijar el foco y la exposición, y dispará con temporizador o volumen para no moverlo.
+- Para retratos, ponete a la altura de los ojos del otro y usá el modo retrato con buena separación del fondo; el fondo desenfocado salva cualquier foto casera.
+- Editá poco: subir un poco las sombras, corregir el balance de blancos y recortar alcanza; el exceso de filtro es lo que delata la foto amateur.
+
+## [Ciencias] Consejos sobre Fotografía con el celular: composición, luz y retratos, para sacar fotos que no  (2026-12-16)
+- Antes de disparar, limpiá la lente con la remera: la mitad de las fotos borrosas son grasa en el vidrio, no falta de pulso.
+- Si la escena tiene mucho contraste (sol y sombra), tocá la zona iluminada del sujeto y bajá la exposición a mano; así no te queda el cielo quemado.
+- Sacá varias tomas cambiando el ángulo, no el zoom: caminar dos pasos suele arreglar el encuadre mejor que pellizcar la pantalla.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 1943-1946: el golpe del GOU abre el ciclo que consagra a Perón con la movilización del 17 de octubre de 1945; gana las elecciones de 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" lo derroca; sigue la proscripción del peronismo, que vuelve al poder en 1973 y es derrocado otra vez en 1976.
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado; en 1982 reforma la Constitución, pero la derrota en Malvinas precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo el período democrático que sigue hasta hoy; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 1943-1946: el golpe del GOU abre el ciclo que consagra a Perón con la movilización del 17 de octubre de 1945; gana las elecciones de 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" lo derroca; sigue la proscripción del peronismo, que vuelve al poder en 1973 y es derrocado otra vez en 1976.
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado; en 1982 reforma la Constitución, pero la derrota en Malvinas precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo el período democrático que sigue hasta hoy; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC, que en Argentina publica el INDEC cada mes y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo o subyacente excluye alimentos frescos, combustibles y tarifas reguladas; es la que mira el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de dejar plata quieta, compará la tasa que te pagan contra la inflación del mes: si no le gana, estás perdiendo, así que movela a algo que empate o ajuste.
+- Mirá la inflación núcleo y no el titular para decidir compras grandes o firmas de contrato: te dice si la suba viene para quedarse o fue un salto de estacionales.
+- Si vendés o alquilás, revisá seguido tus precios y poné ajustes cortos; dejar el precio quieto varios meses es regalar margen.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- Si querés entender por qué la política argentina se repite, armá tu propia línea de tiempo con fechas y golpes: los patrones (proscripción, crisis económica, intervención militar) se ven recién cuando están alineados.
+- Ante cualquier relato histórico, fijate quién lo cuenta y con qué fuentes, y compará al menos dos versiones del mismo episodio antes de repetirlo como dato.
+- Tené a mano las fechas clave (24 de marzo, 10 de diciembre) para discutir política actual sin mezclar épocas ni confundir causas con consecuencias.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 1943-1946: el golpe del GOU abre el ciclo que consagra a Perón con la movilización del 17 de octubre de 1945; gana las elecciones de 1946 y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" lo derroca; sigue la proscripción del peronismo, que vuelve al poder en 1973 y es derrocado otra vez en 1976.
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado; en 1982 reforma la Constitución, pero la derrota en Malvinas precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo el período democrático que sigue hasta hoy, con la CONADEP y el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- Si querés entender por qué la política argentina se repite, armá tu propia línea de tiempo con fechas y golpes: los patrones (proscripción, crisis económica, intervención militar) se ven recién cuando están alineados.
+- Ante cualquier relato histórico, fijate quién lo cuenta y con qué fuentes, y compará al menos dos versiones del mismo episodio antes de repetirlo como dato.
+- Tené a mano las fechas clave (24 de marzo, 10 de diciembre) para discutir política actual sin mezclar épocas ni confundir causas con consecuencias.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba puntual de un producto; se mide con el IPC y se informa como variación mensual y acumulada 12 meses.
+- Causas que se distinguen en la práctica: de demanda (el gasto agregado supera la capacidad de producir), monetaria (se emite dinero sin aumento equivalente de producción) y de costos (salarios, energía o tipo de cambio que se traslada a precios).
+- Además existe la inflación por expectativas: si se prevé un salto futuro de precios, se remarca antes para cubrir costos, y eso adelanta la suba y refuerza la inercia del mes siguiente.
+- Para el ahorro manda la tasa real: tasa nominal menos inflación esperada; si el plazo fijo rinde por debajo de esa inflación, el saldo en pesos crece pero compra menos.
+- La inflación núcleo excluye alimentos frescos, combustibles y tarifas reguladas; es la que sigue el banco central para mover la tasa de política porque marca la tendencia de fondo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de dejar plata quieta, compará la tasa que te pagan contra la inflación del mes: si no le gana, estás perdiendo, así que movela a algo que empate o ajuste.
+- Mirá la inflación núcleo y no el titular para decidir compras grandes o firmas de contrato: te dice si la suba viene para quedarse o fue un salto de estacionales.
+- Si vendés o alquilás, revisá seguido tus precios y poné ajustes cortos; dejar el precio quieto varios meses es regalar margen.
+
+## [Historia y Geografia] Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: peronismo, dictaduras y vuelta a la democracia, (2026-12-16)
+- 1916: primera elección con voto secreto y obligatorio (ley Sáenz Peña de 1912) lleva a Hipólito Yrigoyen; el ciclo radical se corta con el golpe de 1930, que abre la "Década Infame" (fraude y exclusión del radicalismo).
+- 17 de octubre de 1945: movilización obrera a Plaza de Mayo que consagra a Perón; gana en 1946, nacionaliza los ferrocarriles y crea el IAPI, y en 1949 la reforma constitucional habilita su reelección (1951).
+- 16 de septiembre de 1955: la "Revolución Libertadora" derroca a Perón y desde ahí rige la proscripción del peronismo, con gobiernos civiles débiles y golpes hasta 1976, incluida la dictadura de Onganía (1966).
+- 24 de marzo de 1976: golpe que instala el Proceso de Reorganización Nacional, dictadura cívico-militar con terrorismo de Estado y desaparición de personas; la derrota en Malvinas (1982) precipita su caída y la entrega del poder el 10 de diciembre de 1983.
+- 30 de octubre de 1983: Alfonsín gana las elecciones y asume el 10 de diciembre, abriendo la democracia ininterrumpida; su gobierno crea la CONADEP y lleva adelante el Juicio a las Juntas de 1985.
+
+## [Ingenieria] Historia del sistema de salud argentino: obras sociales, PAMI y hospitales públi (2026-12-16)
+- El sistema argentino es de cobertura fragmentada: tres subsistemas que conviven —obras sociales (asalariados formales), PAMI (jubilados y pensionados) y hospital público (atención gratuita y universal, sin obra social).
+- Las obras sociales nacen ligadas al empleo registrado y a los sindicatos: la cobertura va atada al puesto de trabajo, no a la ciudadanía.
+- PAMI se creó en 1971 como organismo para la asistencia médica de los jubilados del régimen nacional de previsión; es la cobertura que concentra a los mayores de 60.
+- El hospital público es la válvula del sistema: recibe a informales, desocupados y a los que la obra social o PAMI no les cubre, y por eso absorbe la demanda de mayor complejidad.
+- Regla práctica para no confundir los nombres: obra social = aporte del trabajo; PAMI = aporte previsional; hospital público = presupuesto estatal.
+
+## [Ingenieria] Consejos sobre Historia del sistema de salud argentino: obras sociales, PAMI y hospitales públi (2026-12-16)
+- Antes de cualquier trámite, confirmá por escrito qué te cubre hoy: si dejás el trabajo registrado perdés la obra social, así que averiguá en tu obra social cómo hacer la continuidad o pasarte a una prepaga antes de que se corte.
+- Si tenés un familiar mayor de 60, verificá que esté afiliado y con trámite al día en PAMI: ahí están los medicamentos y la atención que no vas a pagar de otro modo.
+- Guardá siempre el número de afiliado y el último recibo de aportes: sin eso, en la guardia del hospital público te van a tratar como paciente sin cobertura y los reintegros se complican.
+
+## [Turismo y Viajes] Transporte público en el AMBA: cómo funciona la SUBE, el sistema de colectivos y (2026-12-16)
+- La SUBE (Sistema Único de Boleto Electrónico) arrancó en 2009 y hoy paga colectivos, trenes, subte, trolebuses y lanchas en decenas de localidades: una sola tarjeta sirve para todo el AMBA.
+- Cargala con saldo negativo tolerado pero sin saldo no viajás: si el saldo no alcanza para el boleto, el molinete o el validador te rebota, así que cargá antes de salir.
+- Red SUBE descuenta en las combinaciones dentro de una misma ventana de tiempo, pero solo si los viajes son de colectivos nacionales del AMBA/CABA o combinan con tren/subte: si encadenás dos colectivos provinciales, pagás el 100% en cada uno.
+- Desde 2024 la tarjeta tiene que estar registrada a tu nombre para acceder a la tarifa subsidiada; sin registro pagás la tarifa plena.
+- Para viajes a Ezeiza o Aeroparque conviene chequear antes la tarifa vigente y el ramal: las líneas que entran a la Ciudad y las provinciales no siempre tienen el mismo cuadro tarifario.
+
+## [Turismo y Viajes] Consejos sobre Transporte público en el AMBA: cómo funciona la SUBE, el sistema de colectivos y (2026-12-16)
+- Registrá la SUBE a tu nombre en la app o en la web oficial antes de usarla: es gratis y sin eso pagás la tarifa plena en cada viaje.
+- Cargá saldo antes de salir y no cuentes con cargar en la parada: dejá un margen de al menos dos boletos por si el viaje combina.
+- Si vas a combinar, armá el recorrido con viajes nacionales del AMBA/CABA o con tren/subte: dos colectivos provinciales seguidos te hacen perder el descuento.
+- Para ir a Ezeiza o Aeroparque, fijate el ramal y la tarifa en la web oficial antes de subir, porque no todas las líneas cobran lo mismo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta de bienes y servicios en un período, no la suba de un producto suelto: si sube solo la carne, eso no es inflación.
+- Se mide con el IPC, que sigue el precio de una canasta fija a lo largo del tiempo y da un porcentaje por período; compará siempre períodos iguales (mensual contra mensual, interanual contra interanual).
+- Causa clásica monetaria: si la cantidad de dinero crece mucho más rápido que la producción, la demanda supera la oferta y los precios suben.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo billete compra cada vez menos, y por eso conviene no dejar el ahorro quieto en pesos sin rendimiento.
+- Regla práctica: restale la inflación del período a tu aumento de sueldo o al rendimiento de tu plazo fijo; si el resultado es negativo, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de aceptar un aumento, pedí el número de inflación del mismo período y compará: si el aumento es menor, estás perdiendo sueldo aunque el número suba.
+- No dejes la plata quieta en pesos: buscá que el ahorro rinda por encima del IPC, o al menos empatarlo, para no regalar poder de compra.
+- Armá tu propio IPC casero con los 10-15 gastos que realmente hacés (alquiler, súper, transporte, servicios) y revisalo cada mes: te dice si tu inflación personal es peor que la oficial.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: cuando todos creen que los precios van a subir, se adelantan a remarcar y el aumento se cumple solo. Por eso lo que se "espera" mueve precios hoy.
+- Consecuencia directa: caída del poder adquisitivo; el mismo monto compra menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento salarial; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Si tenés que cerrar un precio (alquiler, cuota, contrato), pactalo con ajuste o revisión periódica en vez de precio fijo por mucho tiempo: con expectativas altas, el que fija precio se come el aumento.
+- No guardes el ahorro en pesos sin rendimiento: ponelo en algo que al menos siga al IPC, y revisá cada mes si le ganó o le perdió.
+- Antes de comprar algo grande, compará el precio de hoy con el de hace 30 días: si viene subiendo parejo, conviene adelantar la compra de lo que seguro vas a necesitar.

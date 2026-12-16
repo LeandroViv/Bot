@@ -168,3 +168,79 @@ arranca.
 - La página se entera igual si la pediste por voz: mira `/playlist_estado` cada
   15 s y muestra el progreso.
 - `podar()` ahora guarda 30 temas (antes 16) para no borrar uno que esté al aire.
+
+## COLA DE LEVYRA (15/12)
+Pedido: *"si ponemos el levyra que es opensource que arme la playlist radio con
+cola armada con la ia vibecoding"*.
+
+### Lo que Levyra acepta (revisado en el dex del APK)
+`MEDIA_PLAY_FROM_SEARCH` + `SearchManager.QUERY`, y los extras:
+`levyra.autoplay`, `levyra.open_release_id/_title/_artist/_artwork/_year`.
+**NO hay extra de COLA.** Por eso la cola la maneja la APK.
+
+### Como funciona
+1. **La IA arma la lista** (`radio_levyra.py`): un pedido al agente ->
+   `[{"q":"artista - tema"}, ...]` (temas reales, variados, misma vibra).
+   Se guarda en `/workspace/subwave/cola_levyra.json`.
+2. **Endpoints**: `POST /generar_cola {texto,n}`, `GET /cola_levyra`.
+3. **La PWA** mira `/cola_levyra` cada 5 s; si cambio, se la manda a la APK con
+   `VeraOido.cola(JSON.stringify(lista))`.
+4. **La APK** (v2.5-cola-levyra) guarda la lista, lanza el primero con
+   `MEDIA_PLAY_FROM_SEARCH` + `levyra.autoplay` y, cuando
+   `AudioManager.isMusicActive()` da false durante **12 s**, lanza el siguiente.
+   `VeraOido.colaParar()` corta la cola.
+5. **Por voz**: "armame una cola de rock nacional con levyra" -> intencion
+   `generar` + la palabra levyra/cola/youtube -> cola de Levyra (temas reales).
+   "generame una playlist de cumbia lenta" -> musica sintetizada (SUB/WAVE).
+
+### Medido
+- `POST /generar_cola` responde al toque; la cola esta lista en ~3 s.
+- "cumbia lenta" -> Los Palmeras, Los Tekis, Néstor en Bloque, La Nueva Luna...
+- "rock nacional" -> Soda Stereo, Charly García, Spinetta Jade, Los Redondos.
+- Por voz: 3,2 s la confirmacion; la cola arranca sola en el celu.
+
+### OJO (se perdio al reciclar el sandbox)
+`edge-tts` NO estaba instalado -> `/salud` daba `"voz": false` (Vera muda). Se
+instalo y se agrego al `reiniciar_voz.sh` para que no vuelva a pasar.
+
+### RADIO CONTINUA CON LEVYRA (15/12)
+Leandro: *"el punto es que siga encontrando temas con ese prompt cuando completa
+esos temas y habilitarle radio"*.
+
+- Cuando la cola se termina, la APK llama `window.veraColaFin()`; la PWA pide
+  `POST /cola_mas` y `radio_levyra.mas()` arma **6 temas nuevos de la MISMA
+  vibra** (un pedido al agente), salteando los que ya sonaron (`historial`, se
+  guardan los ultimos 80).
+- La PWA los manda con `VeraOido.colaAgregar(...)` (no reinicia lo que suena) y
+  la APK sigue: espera hasta **90 s**; si no llegan, corta la radio.
+- `modo` en `cola_levyra.json`: `nueva` (reemplaza y arranca) o `mas` (agrega).
+- Levyra ya va con `levyra.autoplay=true` (su modo radio). No hay extra
+  `levyra.radio`: se reviso el dex y no existe.
+- Medido: cola inicial 4 temas -> `/cola_mas` -> 3 nuevos SIN repetir
+  (Los Tekis, Grupo Sombras, Los Charros).
+APK v2.6-radio-levyra (versionCode 8).
+
+## 15/12 (12): Levyra "radio continua" y "un tema sin playlist"
+Leandro: *"hay un tilde que es habilitar radio continua"* + *"me pone un tema
+sin playlist"*.
+
+### Lo que hay en Levyra (revisado en resources.arsc del APK)
+- Cadenas: **"Personal Levyra radio"** y **"Continuous personal mix"** -> ese es
+  el "tilde de radio continua": una opcion DENTRO de Levyra (sus preferencias).
+- NO hay extra de intent para prenderla (`levyra.radio` no existe). Vera no
+  puede escribir las preferencias de otra app sin root.
+- Lo unico que acepta es `levyra.autoplay` por intent.
+
+### La causa de "un tema sin playlist"
+Mandabamos `levyra.autoplay=true` en cada tema de la cola: Levyra encadenaba SU
+radio y **nunca se callaba**, asi que `isMusicActive()` seguia true y nuestra
+cola no avanzaba (sonaba el primer tema y nada mas).
+
+ARREGLO (APK v2.7):
+- Los temas de la COLA se lanzan con `levyra.autoplay=false`: termina el tema,
+  hay silencio, y pasamos al siguiente.
+- Silencio para avanzar: **4 s** (antes 12).
+- **Tope duro de 8 min** por tema: si Levyra no se calla igual (porque el tilde
+  de radio continua esta prendido DENTRO de Levyra), pasamos al siguiente.
+- Si el tilde de Levyra esta encendido, conviene apagarlo: si no, compite con
+  nuestra cola.

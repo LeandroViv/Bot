@@ -61,6 +61,22 @@ public class MainActivity extends Activity implements RecognitionListener {
     private WebView web;
     private String url;
     private SpeechRecognizer reconocedor;
+    // COLA DE LEVYRA (15/12): Levyra no tiene extra de cola, asi que la maneja
+    // la app: guarda la lista, lanza el primero y, cuando deja de sonar, sigue
+    // con el que viene.
+    private final java.util.List<String> colaLevyra = new java.util.ArrayList<>();
+    private int colaIdx = -1;
+    private long colaSilencioDesde = 0;
+    private Runnable colaTick = null;
+    // La cola se termino y se pidieron mas temas a la PWA (radio continua).
+    private boolean colaEsperando = false;
+    private long colaEsperaDesde = 0;
+    // Cuando se lanzo el tema actual: si Levyra no se calla nunca (su radio
+    // propia sigue sola), igual pasamos al siguiente a los 8 minutos.
+    private long colaLanzadoMs = 0;
+    // Firma de la lista que esta sonando: si la PWA manda la MISMA cola otra vez
+    // (recarga de la pagina, dos pestañas, un resume) NO se reinicia.
+    private String colaFirma = "";
     // Pedido de geolocalizacion pendiente del WebView (ver ClienteChrome).
     private String _geoOrigen = null;
     private GeolocationPermissions.Callback _geoCallback = null;
@@ -854,6 +870,182 @@ public class MainActivity extends Activity implements RecognitionListener {
     // pasa el videoId al servidor/PWA.
     private WebView buscador = null;
 
+    // ---------------------------------------------------- COLA DE LEVYRA
+    /** Lanza el tema que sigue de la cola y arma el vigilante. */
+    void _colaSiguiente() {
+        colaIdx++;
+        if (colaIdx >= colaLevyra.size()) {
+            // SE TERMINO LA LISTA: se piden MAS temas de la misma vibra y se
+            // sigue (Leandro: *"que siga encontrando temas con ese prompt
+            // cuando completa esos temas"*). Se espera hasta 90 s.
+            if (!colaEsperando) {
+                Log.i(TAG, "cola levyra: pido el proximo tema al server");
+                colaEsperando = true;
+                colaEsperaDesde = System.currentTimeMillis();
+                // SE PIDE DESDE LA APP, no desde la pagina: cuando Levyra se
+                // abre, la PWA queda en segundo plano y su JS no corre (era el
+                // "continua igual": el primer tema sonaba y no seguia).
+                _colaPedirRemoto();
+            }
+            return;
+        }
+        colaEsperando = false;
+        String q = colaLevyra.get(colaIdx);
+        Log.i(TAG, "cola levyra " + (colaIdx + 1) + "/" + colaLevyra.size()
+                + ": " + q);
+        colaSilencioDesde = 0;
+        colaLanzadoMs = System.currentTimeMillis();
+        // SIN autoplay: con autoplay Levyra encadena SU radio y no se calla
+        // nunca, asi que nuestra cola no avanzaba (Leandro: *"me pone un tema
+        // sin playlist"*). Sin autoplay termina el tema y seguimos nosotros.
+        _levyraAbrir(q, false);
+        _colaArrancarTick();
+    }
+
+    /** Cada 5 s: si Levyra dejo de sonar 12 s, pasa al siguiente. */
+    void _colaTick() {
+        if (colaEsperando) {
+            if (System.currentTimeMillis() - colaEsperaDesde > 90000) {
+                Log.i(TAG, "cola levyra: no vinieron mas temas, corto");
+                colaEsperando = false;
+                colaLevyra.clear();
+                colaIdx = -1;
+                _colaPararTick();
+                return;
+            }
+            ui.postDelayed(colaTick, 5000);
+            return;
+        }
+        if (colaIdx < 0 || colaIdx >= colaLevyra.size()) return;
+        boolean suena = false;
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            suena = am != null && am.isMusicActive();
+        } catch (Exception ignored) { }
+        long ahora = System.currentTimeMillis();
+        if (suena) {
+            colaSilencioDesde = 0;
+        } else if (colaSilencioDesde == 0) {
+            colaSilencioDesde = ahora;
+        } else if (ahora - colaSilencioDesde > 4000) {
+            // 4 s sin musica: el tema termino (o Levyra se cerro).
+            _colaSiguiente();
+            return;
+        }
+        if (colaLanzadoMs > 0 && ahora - colaLanzadoMs > 8 * 60 * 1000) {
+            // TOPE DURO: si nunca se calla (Levyra encadenando solo), igual
+            // pasamos al siguiente a los 8 minutos.
+            Log.i(TAG, "cola levyra: 8 min en el mismo tema, paso al siguiente");
+            _colaSiguiente();
+            return;
+        }
+        ui.postDelayed(colaTick, 5000);
+    }
+
+    void _colaArrancarTick() {
+        if (colaTick == null) colaTick = this::_colaTick;
+        ui.removeCallbacks(colaTick);
+        ui.postDelayed(colaTick, 5000);
+    }
+
+    void _colaPararTick() {
+        if (colaTick != null) ui.removeCallbacks(colaTick);
+    }
+
+    /**
+     * PIDE EL PROXIMO TEMA AL SERVER (la IA lo elige) y lo lanza.
+     *
+     * POR QUE ACA Y NO EN LA PWA: al abrir Levyra, Vera queda en segundo plano y
+     * el JavaScript de la pagina deja de correr. La app, en cambio, sigue viva.
+     */
+    void _colaPedirRemoto() {
+        final String base = (url == null) ? "" : url.trim();
+        if (base.isEmpty()) {
+            colaEsperando = false;
+            _colaPararTick();
+            return;
+        }
+        new Thread(() -> {
+            String q = "";
+            try {
+                java.net.URL u = new java.net.URL(
+                        base.replaceAll("/+$", "") + "/cola_siguiente");
+                java.net.HttpURLConnection c =
+                        (java.net.HttpURLConnection) u.openConnection();
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(45000);
+                c.setRequestProperty("Content-Type", "application/json");
+                c.getOutputStream().write("{}".getBytes("UTF-8"));
+                int code = c.getResponseCode();
+                java.io.InputStream is = (code < 400) ? c.getInputStream()
+                                                      : c.getErrorStream();
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while (is != null && (n = is.read(buf)) > 0) {
+                    bo.write(buf, 0, n);
+                }
+                String txt = bo.toString("UTF-8");
+                Log.i(TAG, "cola levyra: server -> " + txt);
+                org.json.JSONObject j = new org.json.JSONObject(txt);
+                if (j.optBoolean("ok")) {
+                    q = j.optString("q", "");
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "cola levyra remoto", e);
+            }
+            final String qq = q;
+            ui.post(() -> {
+                colaEsperando = false;
+                if (qq.isEmpty()) {
+                    Log.i(TAG, "cola levyra: no vino tema, corto");
+                    colaLevyra.clear();
+                    colaIdx = -1;
+                    _colaPararTick();
+                    return;
+                }
+                colaLevyra.clear();
+                colaLevyra.add(qq);
+                colaIdx = 0;
+                colaSilencioDesde = 0;
+                colaLanzadoMs = System.currentTimeMillis();
+                _levyraAbrir(qq, false);
+                _colaArrancarTick();
+            });
+        }).start();
+    }
+
+    /** Abre Levyra buscando ese tema (mismo camino que el puente levyra). */
+    void _levyraAbrir(final String q) {
+        _levyraAbrir(q, true);
+    }
+
+    void _levyraAbrir(final String q, final boolean autoplay) {
+        runOnUiThread(() -> {
+            for (String pkg : new String[]{
+                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+                Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
+                i.setPackage(pkg);
+                i.putExtra(SearchManager.QUERY, q);
+                i.putExtra("levyra.autoplay", autoplay);
+                i.putExtra("android.intent.extra.focus", "v:music");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                try {
+                    startActivity(i);
+                    return;
+                } catch (Exception e) {
+                    Log.w(TAG, "cola levyra " + pkg, e);
+                }
+            }
+            Toast.makeText(MainActivity.this,
+                    "No encuentro Levyra instalada", Toast.LENGTH_SHORT).show();
+        });
+    }
+
     void buscarEnYoutubeMusic(final String consulta) {
         ui.post(() -> {
             if (buscador == null) {
@@ -984,32 +1176,22 @@ public class MainActivity extends Activity implements RecognitionListener {
         public boolean levyra(final String consulta) {
             if (consulta == null || consulta.trim().isEmpty()) return false;
             final String q = consulta.trim();
+            // UNO POR UNO (15/12): se lanza ESTE tema y se arma el vigilante.
+            // Cuando Levyra se calla, se avisa a la PWA (`veraColaFin`) y ella
+            // pide el proximo a la IA. Antes solo abria Levyra y no seguia.
             runOnUiThread(() -> {
-                for (String pkg : new String[]{
-                        "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
-                    Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
-                    i.setPackage(pkg);
-                    i.putExtra(SearchManager.QUERY, q);
-                    i.putExtra("levyra.autoplay", true);
-                    i.putExtra("android.intent.extra.focus", "v:music");
-                    // FLAGS CLAVE (06/12): Levyra NO declara launchMode, asi que
-                    // sin esto Android crea OTRA instancia y el intent se
-                    // pierde: "abre Levyra sin el tema".
-                    //   SINGLE_TOP + CLEAR_TOP -> reusa la que ya esta abierta
-                    //   y le entrega el intent por onNewIntent.
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                             | Intent.FLAG_ACTIVITY_SINGLE_TOP
-                             | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                    try {
-                        startActivity(i);
-                        return;
-                    } catch (Exception e) {
-                        Log.w(TAG, "levyra " + pkg, e);
-                    }
-                }
-                Toast.makeText(MainActivity.this,
-                        "No encuentro Levyra instalada", Toast.LENGTH_SHORT).show();
+                colaLevyra.clear();
+                colaLevyra.add(q);
+                colaIdx = 0;
+                colaSilencioDesde = 0;
+                colaLanzadoMs = System.currentTimeMillis();
+                colaEsperando = false;
+                colaFirma = colaLevyra.toString();
+                _colaArrancarTick();
             });
+            // Se abre SIN autoplay: el tema lo elige la IA uno por uno, no la
+            // radio de Levyra. Asi al terminar hay silencio y pedimos el otro.
+            _levyraAbrir(q, false);
             return true;
         }
 
@@ -1022,6 +1204,88 @@ public class MainActivity extends Activity implements RecognitionListener {
             } catch (Exception e) {
                 return false;
             }
+        }
+
+        /**
+         * COLA DE LEVYRA: recibe la lista de temas (JSON) que armo la IA.
+         * Arranca con el primero y sigue sola cuando Levyra se queda callada.
+         */
+        @JavascriptInterface
+        public boolean cola(final String json) {
+            runOnUiThread(() -> {
+                try {
+                    org.json.JSONArray a = new org.json.JSONArray(json);
+                    java.util.List<String> nueva = new java.util.ArrayList<>();
+                    for (int i = 0; i < a.length(); i++) {
+                        String q = a.optString(i, "").trim();
+                        if (!q.isEmpty()) nueva.add(q);
+                    }
+                    String firma = nueva.toString();
+                    // MISMA LISTA Y YA SONANDO: no se reinicia (era el "me
+                    // repite el mismo tema": cada recarga de la pagina volvia a
+                    // mandar la cola y arrancaba de cero).
+                    if (firma.equals(colaFirma) && colaIdx >= 0
+                            && colaIdx < colaLevyra.size()) {
+                        Log.i(TAG, "cola levyra: misma lista, no reinicio");
+                        return;
+                    }
+                    colaFirma = firma;
+                    colaLevyra.clear();
+                    colaLevyra.addAll(nueva);
+                    colaIdx = -1;
+                    colaSilencioDesde = 0;
+                    Log.i(TAG, "cola levyra: " + colaLevyra.size() + " temas");
+                    _colaSiguiente();
+                } catch (Exception e) {
+                    Log.w(TAG, "cola", e);
+                }
+            });
+            return true;
+        }
+
+        /**
+         * AGREGA temas al final de la cola (la radio sigue cuando se termina).
+         * No reinicia lo que esta sonando.
+         */
+        @JavascriptInterface
+        public boolean colaAgregar(final String json) {
+            runOnUiThread(() -> {
+                try {
+                    org.json.JSONArray a = new org.json.JSONArray(json);
+                    int antes = colaLevyra.size();
+                    for (int i = 0; i < a.length(); i++) {
+                        String q = a.optString(i, "").trim();
+                        if (!q.isEmpty()) colaLevyra.add(q);
+                    }
+                    Log.i(TAG, "cola levyra: +" + (colaLevyra.size() - antes)
+                            + " temas (total " + colaLevyra.size() + ")");
+                    colaFirma = colaLevyra.toString();
+                    boolean esperaba = colaEsperando;
+                    colaEsperando = false;
+                    if (esperaba) {
+                        // Estaba esperando: arranca con el primero de los nuevos.
+                        _colaSiguiente();
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "colaAgregar", e);
+                }
+            });
+            return true;
+        }
+
+        /** Corta la cola (no toca lo que este sonando). */
+        @JavascriptInterface
+        public void colaParar() {
+            runOnUiThread(() -> {
+                colaLevyra.clear();
+                colaIdx = -1;
+                _colaPararTick();
+            });
+        }
+
+        @JavascriptInterface
+        public int colaTamanio() {
+            return colaLevyra.size();
         }
 
         @JavascriptInterface

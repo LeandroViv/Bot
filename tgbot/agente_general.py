@@ -213,9 +213,18 @@ def mandar(texto, espera=200, progreso=None, vigilar=True):
     _evt = _ev()
     _esperar_libre(k, url=_evt)
     import datetime as _dt
+    import uuid as _uuid
+    # MARCA DEL PEDIDO (15/12). La respuesta se buscaba por HORA: si otro
+    # proceso (decidir/automejora) le mandaba algo al mismo agente, Vera leia
+    # ESA respuesta ("ARCHIVO: agenda/acervo.py | CAMBIO: ...") y parecia que
+    # inventaba. Ahora se pide que empiece con una marca unica.
+    _tok = "V" + _uuid.uuid4().hex[:5]
     marca = _dt.datetime.utcnow().isoformat()
+    _pedido = (texto + "\n\n[PARA VERA: empezá tu respuesta EXACTAMENTE con "
+               "\"" + _tok + ":\" y despues el texto. Es solo para reconocer "
+               "que esta respuesta es de ESTE pedido.]")
     cuerpo = json.dumps({"role": "user",
-                         "content": [{"type": "text", "text": texto}],
+                         "content": [{"type": "text", "text": _pedido}],
                          "run": True}).encode()
     req = urllib.request.Request(_evt, data=cuerpo, method="POST",
                                  headers={"X-Session-API-Key": k,
@@ -310,10 +319,27 @@ def mandar(texto, espera=200, progreso=None, vigilar=True):
                     c = (e.get("llm_message") or {}).get("content") or []
                     t = " ".join(str(x.get("text") or "") for x in c
                                  if isinstance(x, dict)).strip()
-                    if t:
-                        return t
+                    if not t:
+                        continue
+                    if _tok in t:
+                        return t.split(_tok, 1)[1].lstrip(": ").strip()
+                    # RESPUESTA INTERNA DE OTRO PROCESO: se ignora.
+                    if t.lstrip().upper().startswith(
+                            ("ARCHIVO:", "CAMBIO:", "DECISION:", "DECISIÓN:",
+                             "ACCION:", "ACCIÓN:", "PASO:", "OBSERVAR:")):
+                        print("  [agente] ignoro respuesta interna: %s"
+                              % t[:60])
+                        continue
+                    # Sin marca pero tampoco interna: sirve (el agente no
+                    # siempre respeta la marca).
+                    _sin_marca = t
         except Exception:  # noqa: BLE001
             continue
+    try:
+        if _sin_marca:
+            return _sin_marca
+    except NameError:
+        pass
     return ""
 
 

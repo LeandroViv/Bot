@@ -3015,6 +3015,25 @@ def _navegar_de_paso(texto, canal=None):
         _tr_full = _mn.tramo(_t, _ciudad_actual or None)
         _org = _tr_full.get("origen")
         _dest = _tr_full.get("destino")
+        # "DONDE ESTOY" ES EL GPS, NO UN LUGAR (15/12). Leandro: *"voy a ir desde
+        # donde estoy hasta el Palacio real"* -> se geocodificaba el texto
+        # literal y existe un pueblo "Donde Estoy" (Niquero, Cuba): la ruta
+        # arrancaba en Cuba. Si dice donde esta, manda la ubicacion del celu.
+        _org_es_gps = False
+        try:
+            _tn = _norm_txt_aud(_t)
+            if any(x in _tn for x in ("donde estoy", "donde me encuentro",
+                                      "estoy aca", "estoy aqui", "desde aca",
+                                      "desde aqui", "mi ubicacion",
+                                      "mi posicion", "donde ando",
+                                      "donde estoy parado")):
+                _ug = _ubicacion_reciente()
+                if _ug:
+                    _org = _ug
+                    _org_es_gps = True
+                    print("  [navegar] origen = GPS (dijo 'donde estoy')")
+        except Exception as _eoe:  # noqa: BLE001
+            print("  [navegar] donde estoy: %r" % (_eoe,))
         # CIUDAD DESDE EL ORIGEN: si no hubo GPS/diario, pero el origen
         # resuelto es de Madrid (Hotel Sterling), se usa ESA ciudad para el
         # destino. Sin esto "Palacio del Prado" caia en otro pais (755 km).
@@ -3035,7 +3054,9 @@ def _navegar_de_paso(texto, canal=None):
             # ORIGEN PRIMERO (30/11): antes se geocodificaba el destino con
             # `_org` ANTES de calcularlo (era None) -> el recuadro nunca se
             # aplicaba y "Palermo" volvia a caer en Sicilia.
-            _org = _org or _ubicacion_reciente()
+            if not _org:
+                _org = _ubicacion_reciente()
+                _org_es_gps = bool(_org)
             if not _org:
                 _tr1 = _mn.tramo(_dest_txt)
                 _org = _tr1.get("origen")
@@ -3054,6 +3075,22 @@ def _navegar_de_paso(texto, canal=None):
             if not _dest:
                 _tr0 = _mn.tramo(_dest_txt)
                 _dest = _tr0.get("destino") or _tr0.get("origen")
+        # HOMONIMOS LEJOS (15/12): "Palacio Real" resolvio en PORTUGAL. Si
+        # salis desde tu ubicacion y el destino cae a mas de 300 km, es otro
+        # lugar con el mismo nombre: se vuelve a buscar CERCA tuyo.
+        if _org and _dest and _org_es_gps:
+            try:
+                _km_h = _mn._dist_km(_org, _dest)
+                _nomb_d = (_dest.get("nombre") or _dest_txt or "")
+                if _km_h > 300 and not _mn.ciudad_del_texto(_t, defecto=""):
+                    _cerca = _mn.geocodificar_cerca(_nomb_d, _org, radio_km=60)
+                    if _cerca:
+                        print("  [navegar] %r estaba a %.0f km: uso %r"
+                              % (_nomb_d[:30], _km_h,
+                                 (_cerca.get("nombre") or "")[:30]))
+                        _dest = _cerca
+            except Exception as _ehd:  # noqa: BLE001
+                print("  [navegar] control de distancia: %r" % (_ehd,))
         if not _dest:
             return ("No encontre '%s' para navegar, che." % _dest_txt[:40])
         if not _org:
@@ -3626,6 +3663,7 @@ _SIS_CLASIF = (
     '"cuanto sale el tren a Toledo" -> pedido\n'
     '"generame cumbia lenta con ia" -> generar\n'
     '"hacete una playlist de lofi para programar" -> generar\n'
+    '"armame una cola de rock nacional con levyra" -> generar\n'
     '"cambiate el codigo" -> autocodigo\n'
     "Si pide que la IA COMPONGA musica nueva o arme una PLAYLIST (no que "
     "ponga un tema que ya existe), es 'generar'. Si dice 'poneme', 'poner' o "
@@ -4152,12 +4190,13 @@ def _clasificar(texto):
 # Leandro: *"quiero poder pedir eso por voz"*. Antes "generame cumbia lenta con
 # ia" caia en el AGENTE, que contestaba "abrí la PWA y escribí...". Ahora lo
 # arranca: la playlist se genera en segundo plano y la radio la va pasando.
-_GEN_VERBOS = ("generame", "generame ", "genera", "generá", "generáme",
+_GEN_VERBOS = ("poneme", "poneme ", "generame", "generame ", "genera",
+               "generá", "generáme",
                "hacete", "hacéte", "haceme", "hacéme", "armame", "armá", "arma ",
                "componeme", "componé", "compone", "creame", "creá", "crea ",
                "inventame", "inventá", "inventa ", "quiero que me")
 
-_GEN_BASURA = r"(?:una|un|la|el|los|las|playlist|lista|temas|tema|musica|música|canciones|cancion|canción|pista|pistas|de|del|con|ia|inteligencia|artificial|por|favor|che|vera|dale|que|me|se|genere|generes)"
+_GEN_BASURA = r"(?:una|un|la|el|los|las|playlist|lista|cola|temas|tema|musica|música|canciones|cancion|canción|pista|pistas|radio|levyra|en|de|del|con|ia|inteligencia|artificial|por|favor|che|vera|dale|que|me|se|genere|generes)"
 
 
 def _tiene_forma_generar(texto):
@@ -4166,7 +4205,8 @@ def _tiene_forma_generar(texto):
     return (any(v in _t for v in _GEN_VERBOS)
             and any(x in _t for x in (" ia", "inteligencia artificial",
                                       "playlist", "temas", "canciones",
-                                      "musica nueva", "componer")))
+                                      "musica nueva", "componer", "cola",
+                                      "levyra", "radio")))
 
 
 def _vibe_de_pedido(texto):
@@ -4209,11 +4249,35 @@ def _generar_por_voz(texto):
         _i = None
     if _i != "generar" and not _tiene_forma_generar(texto):
         return ""
-    # Si el pedido es de PONER musica (un tema que ya existe), no se genera.
+    # Si el pedido es de PONER musica (un tema que ya existe), no se genera...
+    # SALVO que diga LEVYRA / PLAYLIST / COLA: ahi lo que quiere es la cola
+    # (Leandro: *"poneme playlist de blues con guitarra en levyra"* -> el camino
+    # de "poneme" lo mandaba a la radio de blues, que no abre nada).
     _t = _norm_txt_aud(texto)
-    if any(x in _t for x in ("poneme", "poner", "reproduc", "que suene")):
+    _pide_levyra = ("levyra" in _t or "playlist" in _t or "cola" in _t)
+    if (not _pide_levyra
+            and any(x in _t for x in ("poneme", "poner", "reproduc", "que suene"))):
         return ""
     vibe = _vibe_de_pedido(texto) or "musica variada"
+    # LEVYRA vs MUSICA GENERADA: si nombra levyra/cola/youtube, la arma Levyra
+    # (temas reales); si no, la playlist de musica sintetizada de siempre.
+    if _pide_levyra or any(x in _t for x in ("youtube", "canciones")):
+        try:
+            import sys as _sgl
+            _sgl.path.insert(0, BASE_PROYECTO)
+            import radio_levyra as _rlv3
+            # UNO POR UNO: se guarda la vibra y la pagina pide el tema que
+            # sigue. Nada de lista fija (Levyra la repetia en versiones).
+            _rlv3.fijar_vibe(vibe)
+            try:
+                _EXTRA.levyra_cola = True
+            except Exception:  # noqa: BLE001
+                pass
+            print("  [generar] Levyra uno por uno para %r" % (vibe,))
+            return ("Dale: te pongo %s en Levyra, tema por tema. Arranca ya."
+                    % vibe)
+        except Exception as _egl:  # noqa: BLE001
+            print("  [generar] cola levyra fallo: %r" % (_egl,))
     auto = bool(__import__("re").search(
         r"\b(sola|solo|siempre|infinita|infinite|no pares|siga|sigue)\b", _t))
     # "generame 12 temas de X" -> 12 (si no dice, 8).
@@ -4244,6 +4308,59 @@ def _ia_decide_agente(texto):
     """True/False/None: si el pedido va al AGENTE GENERAL (via `_clasificar`)."""
     _va, _ = _clasificar(texto)
     return _va
+
+
+# ── VELOCIDAD (15/12): "necesito en el momento" ────────────────────────────
+# El agente (DeepSeek) tarda 8-27 s. Para un saludo eso es inaceptable, asi que
+# la CORTESIA la contesta el modelo chico local (~0,3 s) y, cuando el pedido si
+# va al agente, se dice algo corto al segundo y medio para que no parezca muerta.
+_AVISOS_RAPIDOS = ("Dale, ya te digo.", "A ver...", "Ya te digo.",
+                   "Un toque.", "Dame un segundo.")
+
+
+def _aviso_rapido():
+    import random as _rr
+    return _rr.choice(_AVISOS_RAPIDOS)
+
+
+def _es_cortesia(texto):
+    """True si es saludo/cortesia/charla sobre la charla (sin pedido real)."""
+    import re as _rel
+    import unicodedata as _udl
+    t = (texto or "").strip().lower()
+    if not t or len(t) > 40:
+        return False
+    _plano = "".join(c for c in _udl.normalize("NFD", t)
+                     if _udl.category(c) != "Mn")
+    _palabras = [p for p in _rel.sub(r"[^a-z ]", " ", _plano).split()]
+    _relleno = {
+        "hola", "holis", "buenas", "buen", "dia", "dias", "tardes", "noches",
+        "ey", "che", "que", "tal", "como", "estas", "esta", "va", "todo",
+        "bien", "gracias", "dale", "ok", "oka", "listo", "perfecto", "genial",
+        "si", "no", "nada", "te", "consulto", "pregunto", "me", "escuchas",
+        "ahi", "vos", "y", "el", "la", "de", "a", "un", "una", "entendes",
+        "entendiste", "verdad", "amigo", "maestro", "decia", "dije", "lo",
+        "decis", "dejaste", "andar", "andamos", "contesta", "contestas",
+        "respondes", "entiendes", "ahi", "bueno", "genial", "joya",
+    }
+    return not [p for p in _palabras if p not in _relleno and len(p) > 2]
+
+
+def _charla_rapida(texto):
+    """Respuesta corta con el modelo CHICO local (~0,3 s). "" si no pudo."""
+    try:
+        import sys as _sc
+        _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import egm as _eg
+        _sis = ("Sos Vera, la asistente de Leandro. Hablas rioplatense (voseo), "
+                "calida y breve. Contesta en UNA linea, sin preambulos, sin "
+                "comillas, sin explicar que sos una IA.")
+        return (_eg._llm(_sis, texto, max_tokens=60, clasificar=True,
+                         modelo=os.environ.get("OLLAMA_CHARLA", "qwen2.5:0.5b"))
+                or "").strip()
+    except Exception as exc:  # noqa: BLE001
+        print("  [charla-rapida] %r" % (exc,))
+        return ""
 
 
 def _amerita_agente(texto):
@@ -4295,9 +4412,8 @@ def _amerita_agente(texto):
     #   - por defecto el AGENTE es el principal para TODO (incluida la cortesia);
     #   - si se pone CORTESIA_RAPIDA=1, la cortesia va al camino rapido (1.3 s)
     #     en vez de esperar 5-15 s al agente.
-    if len(t) <= 40 and not _con_contenido \
-       and os.environ.get("CORTESIA_RAPIDA", "0") == "1":
-        print("  [charla] cortesia rapida (CORTESIA_RAPIDA=1): no va al agente")
+    if _es_cortesia(texto):
+        print("  [charla] cortesia: la contesta el modelo chico (rapido)")
         return False
     # AGENTE POR DEFECTO (pedido de Leandro: *"Openhands principio de cascada"*).
     # Si no es un tramite ni charla obvia, VA AL AGENTE. El agente decide y, si
@@ -4411,6 +4527,14 @@ def pensar_stream(texto, historial=None, datos=None):
     except Exception as _eg:  # noqa: BLE001
         print("  [generar] %r" % (_eg,))
 
+    # CORTESIA: respuesta del modelo chico local (~0,3 s). Antes iba al agente
+    # y un "hola che" tardaba 8 s.
+    if _es_cortesia(texto):
+        _rc = _charla_rapida(texto)
+        if _rc:
+            yield _rc
+            return
+
     # ─── AGENTE PRIMERO (tiene PRIORIDAD sobre las herramientas) ───
     # Pedido de Leandro: "el agente se tiene que anticipar para revisar; tiene
     # prioridad sobre las herramientas". El agente LEE el pedido, decide y, si
@@ -4424,17 +4548,42 @@ def pensar_stream(texto, historial=None, datos=None):
             # "A ver lo pienso un toque"...). El aviso queda solo para los
             # caminos que de verdad tardan (goldfish, leyes, pedido pesado).
             _mapa_antes = _MAP_PEND.get("ts", 0.0)
-            _rag0 = _agente_general(texto, canal="voz", corto=True)
+            # EN HILO: si el agente no contesta en 1,5 s se dice algo corto YA
+            # (Leandro: *"necesito en el momento"*). Si contesta antes, no se
+            # dice nada y la respuesta sale limpia.
+            import threading as _thag
+            _caja_ag = {}
+
+            def _correr_agente():
+                try:
+                    _caja_ag["r"] = _agente_general(texto, canal="voz",
+                                                    corto=True)
+                except Exception as _eag:  # noqa: BLE001
+                    _caja_ag["e"] = _eag
+
+            _hilo_ag = _thag.Thread(target=_correr_agente, daemon=True)
+            _hilo_ag.start()
+            _hilo_ag.join(1.5)
+            if _hilo_ag.is_alive():
+                yield _aviso_rapido()
+                _hilo_ag.join()
+            _rag0 = _caja_ag.get("r") or ""
             if _rag0:
                 # AUDITOR EN EL MOMENTO (09/12): el agente inventaba lugares
                 # ("Congreso de Tucuman a ATOCHA" cuando pidio Puente Saavedra).
                 # Se contrasta con la verdad ANTES de contestar.
-                try:
-                    _rag0, _ver = _auditar_respuesta(texto, _rag0,
-                                                     datos_verificados=True)
-                    print("  [auditor] veredicto: %s" % _ver)
-                except Exception as _eaud:  # noqa: BLE001
-                    print("  [auditor] %r" % (_eaud,))
+                # SALTEADO EN RESPUESTAS CORTAS: el auditor es OTRA llamada al
+                # modelo antes de contestar (2-5 s mas). Una respuesta corta no
+                # tiene datos que inventar (Leandro: *"necesito en el momento"*).
+                if len(_rag0) > 90:
+                    try:
+                        _rag0, _ver = _auditar_respuesta(texto, _rag0,
+                                                         datos_verificados=True)
+                        print("  [auditor] veredicto: %s" % _ver)
+                    except Exception as _eaud:  # noqa: BLE001
+                        print("  [auditor] %r" % (_eaud,))
+                else:
+                    print("  [auditor] salteado (respuesta corta)")
                 # Si el agente decidio mostrar el mapa, se prepara la webapp.
                 try:
                     if (_MAP_PEND.get("ts", 0.0) == _mapa_antes
@@ -6302,6 +6451,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         ruta = self.path.split("?")[0]
+        if ruta == "/cola_levyra":
+            # La cola que armo la IA para Levyra. La PWA la manda al puente
+            # `VeraOido.cola(...)` y el celu la va pasando.
+            try:
+                import sys as _sgc
+                _sgc.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlv
+                self._enviar(200, json.dumps(_rlv.estado(), ensure_ascii=False))
+            except Exception as _ecl:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ecl)[:200]}))
+            return
         if ruta == "/playlist_estado":
             # Progreso de la playlist que se esta generando sola (vibecoding).
             try:
@@ -8478,6 +8638,52 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps(_rp, ensure_ascii=False))
             except Exception as _epl2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_epl2)[:300]}))
+        elif ruta == "/generar_cola":
+            # COLA PARA LEVYRA (15/12): la IA arma la lista de temas y el celu
+            # los va pasando (Levyra no tiene extra de cola: ver radio_levyra).
+            try:
+                _vc = (datos.get("texto") or datos.get("vibe") or "").strip()
+                _nc = int(datos.get("n") or 10)
+                import sys as _sgc2
+                _sgc2.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlv2
+                _rc2 = _rlv2.armar_async(_vc, _nc)
+                self._enviar(200, json.dumps(_rc2, ensure_ascii=False))
+            except Exception as _ecl2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ecl2)[:300]}))
+        elif ruta == "/cola_siguiente":
+            # EL PROXIMO TEMA, elegido por la IA en el momento (uno por uno).
+            try:
+                import sys as _sgs
+                _sgs.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rls
+                _rs = _rls.siguiente(datos.get("vibe"))
+                self._enviar(200, json.dumps(_rs, ensure_ascii=False))
+            except Exception as _es:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_es)[:200]}))
+        elif ruta == "/log_cliente":
+            # LOG DEL CELU: sirve para ver que pasa del lado de la PWA (puente
+            # que falta, cola enviada, etc.) sin tener que mirar el logcat.
+            try:
+                _m = str(datos.get("msg") or "")[:300]
+                with open("/tmp/cliente.log", "a", encoding="utf-8") as _f:
+                    _f.write("%s  %s\n" % (time.strftime("%H:%M:%S"), _m))
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _elc:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_elc)[:120]}))
+        elif ruta == "/cola_mas":
+            # LA RADIO SIGUE: cuando la cola de Levyra se termina, se piden mas
+            # temas de la misma vibra (Leandro: *"que siga encontrando temas con
+            # ese prompt cuando completa esos temas"*).
+            try:
+                _nm = int(datos.get("n") or 6)
+                import sys as _sgm2
+                _sgm2.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlv4
+                _rm = _rlv4.mas_async(_nm)
+                self._enviar(200, json.dumps(_rm, ensure_ascii=False))
+            except Exception as _ecm:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ecm)[:300]}))
         elif ruta == "/playlist_parar":
             try:
                 import sys as _sgpl3
@@ -8699,7 +8905,8 @@ class Handler(BaseHTTPRequestHandler):
                 # pedido viene de la APK, se le manda la consulta en el `fin`
                 # para que ELLA abra Levyra por el puente nativo. La PWA sola
                 # no puede lanzar intents a otras apps.
-                _fin = {"fin": True, "respuesta": respuesta}
+                _fin = {"fin": True, "respuesta": respuesta,
+                        "levyra": bool(getattr(_EXTRA, "levyra_cola", False))}
                 try:
                     # CONTROL (pausa/silencio): se deja PENDIENTE en el server
                     # y la PWA lo levanta en su vigia (cada 3 s). Asi funciona
@@ -8721,6 +8928,10 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:  # noqa: BLE001
                     pass
                 _chunk(_fin)
+                try:
+                    _EXTRA.levyra_cola = False
+                except Exception:  # noqa: BLE001
+                    pass
                 # CHAT DEL AGENTE: tambien el camino de VOZ publica el turno.
                 _auditar(texto, respuesta, "voz")
                 if respuesta and not getattr(_EXTRA, "ya_publicado", False) \

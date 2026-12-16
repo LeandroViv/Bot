@@ -15,8 +15,8 @@ android {
         applicationId "com.vera.app"
         minSdk 24
         targetSdk 34
-        versionCode 6
-        versionName "2.4-oido-frase"
+        versionCode 12
+        versionName "3.0-radio-propia"
     }
 
     compileOptions {
