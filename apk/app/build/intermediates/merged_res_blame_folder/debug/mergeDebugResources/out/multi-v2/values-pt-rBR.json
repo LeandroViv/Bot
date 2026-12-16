@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.vera.app-mergeDebugResources-7:/values-pt-rBR/values-pt-rBR.xml",
+            "map": [
+                {
+                    "source": "/workspace/.herramientas/gradle-home/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/res/values-pt-rBR/values-pt-rBR.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "100",
+                        "endOffsets": "151"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.vera.app"
-    android:versionCode="12"
-    android:versionName="3.0-radio-propia" >
+    android:versionCode="15"
+    android:versionName="3.3-now-playing" >
 
     <uses-sdk
         android:minSdkVersion="24"
@@ -33,7 +33,16 @@
         </intent>
     </queries>
 
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <permission
+        android:name="com.vera.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="com.vera.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+
     <application
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
         android:debuggable="true"
         android:extractNativeLibs="false"
         android:hardwareAccelerated="true"
@@ -41,6 +50,18 @@
         android:label="Vera"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false" >
+
+        <!-- NOW PLAYING: leer que suena en cualquier app (Jango, Levyra...) -->
+        <service
+            android:name="com.vera.app.MediaWatcher"
+            android:exported="true"
+            android:label="Vera"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <activity
             android:name="com.vera.app.MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"

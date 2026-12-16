@@ -221,6 +221,9 @@
   <button id="playlistParar" style="display:none">Parar</button>
 </div>
 <div class="nota" id="musicaEstado" style="min-height:16px"></div>
+<div class="nota" id="colaEnviados" style="min-height:14px;color:#8b93a1"></div>
+<div class="nota"><a href="#" id="npPermiso" style="color:#cfb755">Activar
+"acceso a notificaciones" (para ver qué suena en Jango/Levyra)</a></div>
 
 <div class="nota">
   El <b>oído</b> usa el reconocimiento del navegador (instantáneo y gratis; es lo que
@@ -3047,6 +3050,64 @@ window._colaChequear = async function(){
   }catch(e){ _logCliente("cola: error "+e.message); }
 };
 setInterval(()=>{ try{ _colaChequear(); }catch(e){} }, 5000);
+
+// BOTON: abre la pantalla de Acceso a notificaciones (now playing de otras apps).
+try{
+  const _npb = document.getElementById("npPermiso");
+  if(_npb) _npb.onclick = (ev)=>{ ev.preventDefault();
+    try{ if(window.VeraOido && VeraOido.abrirAjustesNotificaciones){
+      VeraOido.abrirAjustesNotificaciones();
+    } else { alert("Abrilo a mano: Ajustes > Apps > Vera > Notificaciones > Acceso especial"); } }catch(e){}
+  };
+}catch(e){}
+
+// NOW PLAYING: que suena en el celu (Levyra, Jango, lo que sea). Se muestra
+// en la linea de estado. Para Jango hace falta darle "Acceso a notificaciones"
+// a Vera una vez (Ajustes -> Apps -> Vera -> Notificaciones -> Acceso especial).
+let _npUltimo = "";
+let _npUltimoD = null;
+function _npPublicar(d){
+  try{
+    _npUltimoD = d;
+    fetch("/now_playing", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({app: d.app||"", titulo: d.titulo||"",
+                           artista: d.artista||""})}).catch(()=>{});
+  }catch(e){}
+}
+// QUE LE MANDAMOS A LEVYRA: los ultimos temas de la cola (para comparar con
+// lo que muestra Levyra en SU cola).
+setInterval(async ()=>{
+  try{
+    const d = await (await fetch("/cola_levyra")).json();
+    // COLA NUESTRA Y VISIBLE: los temas que ya estan armados y vienen.
+    const cola = (d.cola||[]).map(x => (x && x.q) ? x.q : String(x));
+    const el = document.getElementById("colaEnviados");
+    if(el){
+      el.textContent = cola.length
+        ? ("Próximos (" + cola.length + "): " + cola.join(" · "))
+        : "";
+    }
+  }catch(e){}
+}, 15000);
+
+// LATIDO: aunque el tema no cambie, se republica cada 25 s (si no, a los 2
+// minutos el server lo daba por viejo y la webapp decia "nada sonando").
+setInterval(()=>{ if(_npUltimoD) _npPublicar(_npUltimoD); }, 25000);
+setInterval(()=>{
+  try{
+    if(!(window.VeraOido && VeraOido.sonando)) return;
+    const j = VeraOido.sonando();
+    if(!j || j === _npUltimo) return;
+    _npUltimo = j;
+    const d = JSON.parse(j);
+    const t = ((d.artista||"") + (d.artista && d.titulo ? " - " : "") +
+               (d.titulo||"")).trim();
+    if(t){ try{ $('musicaEstado').textContent = "▶ " + t; }catch(e){} }
+    // PUBLICARLO: la webapp /ahora lo muestra desde cualquier dispositivo.
+    _npPublicar(d);
+  }catch(e){}
+}, 8000);
 
 // LA COLA SE TERMINO: la APK avisa y se piden mas temas de la misma vibra.
 window.veraColaFin = function(){

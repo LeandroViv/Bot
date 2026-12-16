@@ -74,6 +74,23 @@ public class MainActivity extends Activity implements RecognitionListener {
     // Cuando se lanzo el tema actual: si Levyra no se calla nunca (su radio
     // propia sigue sola), igual pasamos al siguiente a los 8 minutos.
     private long colaLanzadoMs = 0;
+    // Duracion del tema actual (la manda el server): si Levyra no se calla
+    // nunca, igual pasamos al siguiente al terminar.
+    private long colaDurMs = 210000;
+    private boolean _colaSonaba = false;
+    // CONTROL DE LEVYRA POR MEDIA SESSION: sin abrir su activity (Android no
+    // deja lanzar activities desde segundo plano, que era el "igual").
+    private android.media.browse.MediaBrowser _browser = null;
+    private android.media.session.MediaController _ctl = null;
+    // NOW PLAYING de Levyra (lo que dice su media session).
+    private String _npLevyra = "";
+    private boolean _avisoPermiso = false;
+    private String _npRemotoUltimo = "";
+
+    android.content.Context this_activity() {
+        return this;
+    }
+    private boolean _radioConectando = false;
     // Firma de la lista que esta sonando: si la PWA manda la MISMA cola otra vez
     // (recarga de la pagina, dos pestañas, un resume) NO se reinicia.
     private String colaFirma = "";
@@ -175,6 +192,11 @@ public class MainActivity extends Activity implements RecognitionListener {
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        // NOW PLAYING desde el arranque: si ya hay musica sonando (Levyra), se
+        // engancha su sesion y se lee el tema sin esperar a un pedido.
+        try {
+            ui.postDelayed(this::_radioConectar, 1500);
+        } catch (Exception ignored) { }
 
         SharedPreferences pref = getSharedPreferences(PREFS, MODE_PRIVATE);
         url = pref.getString("url", URL_DEF);
@@ -895,10 +917,10 @@ public class MainActivity extends Activity implements RecognitionListener {
                 + ": " + q);
         colaSilencioDesde = 0;
         colaLanzadoMs = System.currentTimeMillis();
-        // SIN autoplay: con autoplay Levyra encadena SU radio y no se calla
-        // nunca, asi que nuestra cola no avanzaba (Leandro: *"me pone un tema
-        // sin playlist"*). Sin autoplay termina el tema y seguimos nosotros.
-        _levyraAbrir(q, false);
+        _logRemoto("lanzo " + (colaIdx + 1) + "/" + colaLevyra.size() + ": " + q);
+        // POR MEDIA SESSION: se puede desde segundo plano y avisa cuando el
+        // tema termina (STATE_ENDED) -> ahi se pide el siguiente.
+        _radioTocar(q);
         _colaArrancarTick();
     }
 
@@ -923,12 +945,34 @@ public class MainActivity extends Activity implements RecognitionListener {
             suena = am != null && am.isMusicActive();
         } catch (Exception ignored) { }
         long ahora = System.currentTimeMillis();
+        // PUBLICAR EL NOW PLAYING DESDE LA APP: cuando Levyra esta al frente,
+        // la pagina de Vera queda congelada y no publica nada. La app si corre.
+        _npPublicarRemoto();
+        // GRACIA (16/12): recien lanzado, Levyra tarda en arrancar y hay
+        // silencio. Antes eso contaba como "termino el tema" y saltaba cada
+        // 15 s en loop (Leandro: *"lo mismo"*).
+        if (colaLanzadoMs > 0 && ahora - colaLanzadoMs < 20000) {
+            ui.postDelayed(colaTick, 5000);
+            return;
+        }
+        if (suena != _colaSonaba) {
+            _colaSonaba = suena;
+            _logRemoto("tick: suena=" + suena + " idx=" + colaIdx
+                       + "/" + colaLevyra.size());
+        }
+        // TOPE POR DURACION: si ya paso lo que dura el tema se pasa igual, no
+        // dependemos de que Levyra se calle (su radio no se calla nunca).
+        if (colaLanzadoMs > 0 && ahora - colaLanzadoMs > colaDurMs) {
+            _logRemoto("tick: se cumplio la duracion, paso al siguiente");
+            _colaSiguiente();
+            return;
+        }
         if (suena) {
             colaSilencioDesde = 0;
         } else if (colaSilencioDesde == 0) {
             colaSilencioDesde = ahora;
-        } else if (ahora - colaSilencioDesde > 4000) {
-            // 4 s sin musica: el tema termino (o Levyra se cerro).
+        } else if (ahora - colaSilencioDesde > 8000) {
+            // 8 s sin musica: el tema termino (o Levyra se cerro).
             _colaSiguiente();
             return;
         }
@@ -952,6 +996,165 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (colaTick != null) ui.removeCallbacks(colaTick);
     }
 
+    /** Conecta con la MEDIA SESSION de Levyra (su PlaybackService). */
+    void _radioConectar() {
+        if (_browser != null || _radioConectando) return;
+        _radioConectando = true;
+        try {
+            // API CLASICA (android.media.browse.MediaBrowser): conecta por
+            // COMPONENTE (no pasa por el chequeo de SessionToken de media3, que
+            // fallaba con "Manifest doesn't declare one of either
+            // MediaSessionService...") y tiene playFromSearch.
+            android.content.ComponentName cn = new android.content.ComponentName(
+                    "com.luc4n3x.levyra",
+                    "com.luc4n3x.levyra.player.PlaybackService");
+            _browser = new android.media.browse.MediaBrowser(this, cn,
+                    new android.media.browse.MediaBrowser.ConnectionCallback() {
+                        @Override
+                        public void onConnected() {
+                            _radioConectando = false;
+                            try {
+                                // MediaBrowser no tiene getController():
+                                // se toma el TOKEN de la sesion y se arma un
+                                // MediaController con el.
+                                android.media.session.MediaSession.Token _tok =
+                                        _browser.getSessionToken();
+                                _ctl = new android.media.session.MediaController(
+                                        MainActivity.this, _tok);
+                                if (_ctl == null) {
+                                    _logRemoto("radio: browser sin controller");
+                                    return;
+                                }
+                                _ctl.registerCallback(
+                                        new android.media.session.MediaController.Callback() {
+                                    @Override
+                                    public void onMetadataChanged(
+                                            android.media.MediaMetadata md) {
+                                        _npLeer(md);
+                                    }
+                                    @Override
+                                    public void onPlaybackStateChanged(
+                                            android.media.session.PlaybackState ps) {
+                                        if (ps == null) return;
+                                        int st = ps.getState();
+                                        if (st == android.media.session.PlaybackState.STATE_STOPPED) {
+                                            _logRemoto("radio: tema terminado");
+                                            _colaSiguiente();
+                                        }
+                                    }
+                                }, ui);
+                                _logRemoto("radio: browser conectado");
+                                _npLeer(_ctl.getMetadata());
+                            } catch (Exception e) {
+                                _logRemoto("radio: onConnected " + e.getMessage());
+                            }
+                        }
+                        @Override
+                        public void onConnectionFailed() {
+                            _radioConectando = false;
+                            _logRemoto("radio: browser NO conecto");
+                        }
+                        @Override
+                        public void onConnectionSuspended() {
+                            _logRemoto("radio: browser suspendido");
+                        }
+                    }, null);
+            _browser.connect();
+        } catch (Exception e) {
+            _radioConectando = false;
+            _logRemoto("radio: error " + e.getMessage());
+        }
+    }
+
+    /** Publica en el server lo que suena de verdad (via MediaWatcher). */
+    void _npPublicarRemoto() {
+        try {
+            String j = com.vera.app.MediaWatcher.ahora();
+            if (j == null || j.length() < 3 || j.contains("permiso")) return;
+            if (j.equals(_npRemotoUltimo)) return;
+            _npRemotoUltimo = j;
+            final String base = (url == null) ? "" : url.trim();
+            if (base.isEmpty()) return;
+            new Thread(() -> {
+                try {
+                    java.net.URL u = new java.net.URL(
+                            base.replaceAll("/+$", "") + "/now_playing");
+                    java.net.HttpURLConnection c =
+                            (java.net.HttpURLConnection) u.openConnection();
+                    c.setRequestMethod("POST");
+                    c.setDoOutput(true);
+                    c.setConnectTimeout(5000);
+                    c.setReadTimeout(5000);
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.getOutputStream().write(j.getBytes("UTF-8"));
+                    c.getResponseCode();
+                } catch (Exception ignored) { }
+            }).start();
+        } catch (Exception ignored) { }
+    }
+
+    /** Lee titulo/artista del MediaMetadata y lo guarda para el now playing. */
+    void _npLeer(android.media.MediaMetadata md) {
+        try {
+            if (md == null) return;
+            String t = md.getString(android.media.MediaMetadata.METADATA_KEY_TITLE);
+            String a = md.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST);
+            if (a == null || a.isEmpty()) {
+                a = md.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
+            }
+            if (t == null) t = "";
+            if (a == null) a = "";
+            t = t.trim();
+            a = a.trim();
+            if (t.isEmpty() && a.isEmpty()) return;
+            String np = a.isEmpty() ? t : (a + " - " + t);
+            if (!np.equals(_npLevyra)) {
+                _npLevyra = np;
+                _logRemoto("now playing: " + np);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Pone un tema en Levyra por su MediaBrowser (o abre la app si no hay). */
+    void _radioTocar(final String q) {
+        _radioConectar();
+        if (_ctl == null) {
+            _logRemoto("radio: sin controller, abro la app");
+            _levyraAbrir(q, false);
+            return;
+        }
+        try {
+            _ctl.getTransportControls().playFromSearch(q, null);
+            _logRemoto("radio: playFromSearch " + q);
+        } catch (Exception e) {
+            _logRemoto("radio: playFromSearch fallo " + e.getMessage());
+            _levyraAbrir(q, false);
+        }
+    }
+
+    /** Log al servidor desde la APP (para ver que pasa en el telefono). */
+    void _logRemoto(final String msg) {
+        final String base = (url == null) ? "" : url.trim();
+        if (base.isEmpty()) return;
+        new Thread(() -> {
+            try {
+                java.net.URL u = new java.net.URL(
+                        base.replaceAll("/+$", "") + "/log_cliente");
+                java.net.HttpURLConnection c =
+                        (java.net.HttpURLConnection) u.openConnection();
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(5000);
+                c.setRequestProperty("Content-Type", "application/json");
+                org.json.JSONObject j = new org.json.JSONObject();
+                j.put("msg", "APP: " + msg);
+                c.getOutputStream().write(j.toString().getBytes("UTF-8"));
+                c.getResponseCode();
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
     /**
      * PIDE EL PROXIMO TEMA AL SERVER (la IA lo elige) y lo lanza.
      *
@@ -967,6 +1170,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         }
         new Thread(() -> {
             String q = "";
+            long durMs = 210000L;
             try {
                 java.net.URL u = new java.net.URL(
                         base.replaceAll("/+$", "") + "/cola_siguiente");
@@ -992,14 +1196,17 @@ public class MainActivity extends Activity implements RecognitionListener {
                 org.json.JSONObject j = new org.json.JSONObject(txt);
                 if (j.optBoolean("ok")) {
                     q = j.optString("q", "");
+                    durMs = (long) (j.optDouble("dur", 210.0) * 1000.0);
                 }
             } catch (Exception e) {
                 Log.w(TAG, "cola levyra remoto", e);
             }
             final String qq = q;
+            final long dd = durMs;
             ui.post(() -> {
                 colaEsperando = false;
                 if (qq.isEmpty()) {
+                    _logRemoto("server sin tema: corto");
                     Log.i(TAG, "cola levyra: no vino tema, corto");
                     colaLevyra.clear();
                     colaIdx = -1;
@@ -1011,7 +1218,9 @@ public class MainActivity extends Activity implements RecognitionListener {
                 colaIdx = 0;
                 colaSilencioDesde = 0;
                 colaLanzadoMs = System.currentTimeMillis();
-                _levyraAbrir(qq, false);
+                colaDurMs = (dd > 0) ? dd : 210000L;
+                _logRemoto("server -> " + qq + " (" + (colaDurMs / 1000) + "s)");
+                _radioTocar(qq);
                 _colaArrancarTick();
             });
         }).start();
@@ -1189,9 +1398,8 @@ public class MainActivity extends Activity implements RecognitionListener {
                 colaFirma = colaLevyra.toString();
                 _colaArrancarTick();
             });
-            // Se abre SIN autoplay: el tema lo elige la IA uno por uno, no la
-            // radio de Levyra. Asi al terminar hay silencio y pedimos el otro.
-            _levyraAbrir(q, false);
+            // Por media session (y si no hay, abre la app como antes).
+            _radioTocar(q);
             return true;
         }
 
@@ -1281,6 +1489,68 @@ public class MainActivity extends Activity implements RecognitionListener {
                 colaIdx = -1;
                 _colaPararTick();
             });
+        }
+
+        /** Abre AJUSTES > Acceso a notificaciones (para el now playing). */
+        @JavascriptInterface
+        public boolean abrirAjustesNotificaciones() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(
+                            android.provider.Settings
+                                    .ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception e) {
+                    try {
+                        startActivity(new Intent(
+                                android.provider.Settings.ACTION_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Exception ignored) { }
+                }
+            });
+            return true;
+        }
+
+        /** QUE ESTA SONANDO ahora (Jango, Levyra, lo que sea). JSON o "". */
+        @JavascriptInterface
+        public String sonando() {
+            // EL CONTROLLER SE CONECTA ACA si todavia no se conecto: antes solo
+            // se conectaba al mandar un tema, asi que si Leandro ponia musica
+            // por su cuenta nunca habia now playing (Levyra).
+            try {
+                _radioConectar();
+            } catch (Exception ignored) { }
+            try {
+                // Si el servicio de notificaciones no esta conectado, NO hay
+                // permiso: se avisa (una vez) y se pide reenganchar.
+                if (com.vera.app.MediaWatcher.inst == null) {
+                    if (!_avisoPermiso) {
+                        _avisoPermiso = true;
+                        _logRemoto("now playing: SIN ACCESO A NOTIFICACIONES "
+                                   + "(Ajustes > Apps > Vera > Notificaciones "
+                                   + "> Acceso especial)");
+                    }
+                    try {
+                        android.service.notification.NotificationListenerService
+                                .requestRebind(new android.content.ComponentName(
+                                        this_activity(), com.vera.app.MediaWatcher.class));
+                    } catch (Exception ignored) { }
+                }
+                String j = com.vera.app.MediaWatcher.ahora();
+                if (j != null && j.length() > 2 && !j.contains("permiso")) {
+                    return j;
+                }
+                if (j != null && j.contains("permiso") && !_avisoPermiso) {
+                    _avisoPermiso = true;
+                    _logRemoto("now playing: falta ACCESO A NOTIFICACIONES");
+                }
+            } catch (Exception ignored) { }
+            if (_npLevyra != null && !_npLevyra.isEmpty()) {
+                String e = _npLevyra.replace("\\", " ").replace("\"", "'");
+                return "{\"app\":\"com.luc4n3x.levyra\",\"titulo\":\""
+                        + e + "\",\"artista\":\"\",\"suena\":true}";
+            }
+            return "";
         }
 
         @JavascriptInterface

@@ -1,0 +1,19 @@
+<lint-module
+    format="1"
+    dir="/workspace/project/46f8fa06c9da45968718351458471c11/apk/app"
+    name=":app"
+    type="APP"
+    maven="vera:app:unspecified"
+    agpVersion="8.5.2"
+    buildFolder="build"
+    bootClassPath="/workspace/.herramientas/andsdk/platforms/android-34/android.jar:/workspace/.herramientas/andsdk/build-tools/34.0.0/core-lambda-stubs.jar"
+    javaSourceLevel="17"
+    compileTarget="android-34"
+    neverShrinking="true">
+  <lintOptions
+      abortOnError="true"
+      absolutePaths="true"
+      checkReleaseBuilds="true"
+      explainIssues="true"/>
+  <variant name="release"/>
+</lint-module>

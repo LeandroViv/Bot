@@ -438,3 +438,9 @@
 - Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y presiona los precios al alza.
 - Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos.
 - Regla práctica: compará tu aumento salarial con la inflación del período; si quedó por debajo, perdiste plata en términos reales aunque el número del sueldo haya subido.
+
+## 2026-12-16 08:53
+- Se mide con el IPC, que sigue el precio de una canasta fija y da un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: si todos creen que los precios van a subir, se adelantan a remarcar y el aumento se cumple solo.
+- Consecuencia directa: cae el poder adquisitivo; el mismo monto compra menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.

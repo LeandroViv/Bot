@@ -11,8 +11,8 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 12,
-      "versionName": "3.0-radio-propia",
+      "versionCode": 15,
+      "versionName": "3.3-now-playing",
       "outputFile": "resources-debug.ap_"
     }
   ],

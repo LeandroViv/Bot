@@ -1,0 +1,36 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.vera.app-mergeDebugResources-7:/values-vi/values-vi.xml",
+            "map": [
+                {
+                    "source": "/workspace/.herramientas/gradle-home/caches/transforms-4/62bd5f0c933634171ed4412e7920dc4c/transformed/core-1.9.0/res/values-vi/values-vi.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "100",
+                        "endOffsets": "151"
+                    },
+                    "to": {
+                        "startLines": "26",
+                        "startColumns": "4",
+                        "startOffsets": "2162",
+                        "endColumns": "100",
+                        "endOffsets": "2258"
+                    }
+                },
+                {
+                    "source": "/workspace/.herramientas/gradle-home/caches/transforms-4/997c852f998fb875cfaf7838d3deb5c5/transformed/media3-session-1.4.1/res/values-vi/values-vi.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25",
+                        "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,127,227,311,411,499,594,699,784,884,985,1049,1150,1251,1344,1432,1524,1599,1694,1765,1831,1905,1981,2072",
+                        "endColumns": "71,99,83,99,87,94,104,84,99,100,63,100,100,92,87,91,74,94,70,65,73,75,90,89",
+                        "endOffsets": "122,222,306,406,494,589,694,779,879,980,1044,1145,1246,1339,1427,1519,1594,1689,1760,1826,1900,1976,2067,2157"
+                    }
+                }
+            ]
+        }
+    ]
+}

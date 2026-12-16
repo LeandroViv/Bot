@@ -549,6 +549,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 _EXTRA = threading.local()
 _CLASIF_ULT = {}
 _UBICACION = {}
+# NOW PLAYING: lo que publica el celular (app + titulo + artista).
+_NOW = {"app": "", "titulo": "", "artista": "", "ts": 0.0}
 
 # Candado del TTS: el server es MULTIHILO y el streaming pide varias frases casi
 # juntas. edge-tts es un servicio EXTERNO: si lo bombardeamos en paralelo se
@@ -3180,6 +3182,45 @@ def _navegar_de_paso(texto, canal=None):
     except Exception as _exc:  # noqa: BLE001
         print("  [navegar] %r" % (_exc,))
         return ""
+
+
+def _html_ahora():
+    """Webapp minima: QUE SUENA AHORA (la alimenta el celular)."""
+    return """<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ahora suena - Vera</title>
+<style>
+ body{margin:0;background:#0f1216;color:#eef1f6;font-family:system-ui,sans-serif;
+      display:flex;align-items:center;justify-content:center;height:100vh}
+ .c{text-align:center;padding:24px;max-width:90vw}
+ .k{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#8b93a1}
+ .t{font-size:clamp(26px,7vw,56px);font-weight:800;margin:10px 0 4px;
+    line-height:1.1;word-break:break-word}
+ .a{font-size:clamp(16px,4vw,28px);color:#cfb755}
+ .p{font-size:13px;color:#6f7783;margin-top:18px}
+ .d{display:inline-block;width:10px;height:10px;border-radius:50%;
+    background:#3a4250;margin-right:8px;vertical-align:middle}
+ .on{background:#a5e75e;box-shadow:0 0 12px #a5e75e}
+</style></head><body><div class="c">
+ <div class="k"><span id="d" class="d"></span>ahora suena</div>
+ <div class="t" id="t">—</div>
+ <div class="a" id="a"></div>
+ <div class="p" id="p"></div>
+</div>
+<script>
+async function paso(){
+  try{
+    const d = await (await fetch('/now_playing')).json();
+    const t = (d.titulo||'').trim(), a = (d.artista||'').trim();
+    document.getElementById('t').textContent = d.fresco && (t||a) ? (t||a) : 'nada sonando';
+    document.getElementById('a').textContent = d.fresco ? a : '';
+    document.getElementById('d').className = 'd' + (d.fresco ? ' on' : '');
+    const app = (d.app||'').replace('com.luc4n3x.levyra','Levyra');
+    document.getElementById('p').textContent = d.fresco && app ? ('desde ' + app) : '';
+  }catch(e){ document.getElementById('t').textContent = 'sin conexion'; }
+}
+paso(); setInterval(paso, 4000);
+</script></body></html>"""
 
 
 def _pedir_ubicacion():
@@ -6421,6 +6462,10 @@ class Handler(BaseHTTPRequestHandler):
         archivos = {
             "/levyra-vera.apk": "apk/levyra-vera.apk",
             "/vera.apk": "apk/vera.apk",
+            # version DEBUG (firma distinta): para cuando Play Protect
+            # bloquea la de release o al reves.
+            "/vera-debug.apk": "apk/vera-debug.apk",
+            "/vera-debug.apk.sha256": "apk/vera-debug.apk.sha256",
             "/levyra-vera.apk.sha256": "apk/levyra-vera.apk.sha256",
             "/vera.apk.sha256": "apk/vera.apk.sha256",
             "/instalar_apks.sh": "instalar_apks.sh",
@@ -6451,6 +6496,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         ruta = self.path.split("?")[0]
+        if ruta == "/now_playing":
+            try:
+                _n = dict(_NOW)
+                # 3 min: la pagina manda un latido cada 25 s, pero si el
+                # telefono se durmio un toque no queremos decir "nada sonando".
+                _n["fresco"] = (time.time() - float(_n.get("ts") or 0)) < 180
+                self._enviar(200, json.dumps(_n, ensure_ascii=False))
+            except Exception as _enp:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_enp)[:150]}))
+            return
+        if ruta in ("/ahora", "/ahora.html"):
+            self._enviar(200, _html_ahora(), "text/html; charset=utf-8")
+            return
         if ruta == "/cola_levyra":
             # La cola que armo la IA para Levyra. La PWA la manda al puente
             # `VeraOido.cola(...)` y el celu la va pasando.
@@ -7570,14 +7628,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, _datos, "application/octet-stream")
             except OSError as _erd:
                 self._enviar(404, json.dumps({"error": str(_erd)}))
-        elif ruta in ("/levyra-vera.apk.sha256", "/vera.apk.sha256"):
+        elif ruta in ("/levyra-vera.apk.sha256", "/vera.apk.sha256",
+                      "/vera-debug.apk.sha256"):
             _nombre = os.path.basename(ruta)
             try:
                 with open(os.path.join(BASE_PROYECTO, "apk", _nombre), "rb") as _fh:
                     self._enviar(200, _fh.read(), "text/plain; charset=utf-8")
             except OSError:
                 self._enviar(404, "no encontre %s" % _nombre)
-        elif ruta in ("/levyra-vera.apk", "/vera.apk"):
+        elif ruta in ("/levyra-vera.apk", "/vera.apk", "/vera-debug.apk"):
             # LAS APKs DE VERA, servidas desde ACA.
             # POR QUE: el celular no siempre resuelve github.com (red/DNS del
             # momento) y el release pesa 64 MB: bajarlo por GitHub fallaba con
@@ -8651,6 +8710,17 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps(_rc2, ensure_ascii=False))
             except Exception as _ecl2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ecl2)[:300]}))
+        elif ruta == "/now_playing":
+            # El celular publica que esta sonando (Levyra, Jango, lo que sea).
+            try:
+                _NOW.update({
+                    "app": str(datos.get("app") or "")[:60],
+                    "titulo": str(datos.get("titulo") or "")[:120],
+                    "artista": str(datos.get("artista") or "")[:120],
+                    "ts": time.time()})
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _enp2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_enp2)[:150]}))
         elif ruta == "/cola_siguiente":
             # EL PROXIMO TEMA, elegido por la IA en el momento (uno por uno).
             try:
@@ -8658,6 +8728,16 @@ class Handler(BaseHTTPRequestHandler):
                 _sgs.path.insert(0, BASE_PROYECTO)
                 import radio_levyra as _rls
                 _rs = _rls.siguiente(datos.get("vibe"))
+                # NOW PLAYING SIN PERMISOS: lo que Vera manda a Levyra se sabe
+                # aca, asi /ahora muestra algo aunque el celu no pueda leer la
+                # sesion (Levyra no acepta conexiones de terceros).
+                try:
+                    if _rs.get("ok") and _rs.get("q"):
+                        _NOW.update({"app": "Vera -> Levyra",
+                                     "titulo": _rs["q"], "artista": "",
+                                     "ts": time.time()})
+                except Exception:  # noqa: BLE001
+                    pass
                 self._enviar(200, json.dumps(_rs, ensure_ascii=False))
             except Exception as _es:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_es)[:200]}))

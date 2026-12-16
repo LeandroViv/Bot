@@ -4728,3 +4728,246 @@
 - Si tenés que cerrar un precio (alquiler, cuota, contrato), pactalo con ajuste o revisión periódica en vez de precio fijo por mucho tiempo: con expectativas altas, el que fija precio se come el aumento.
 - No guardes el ahorro en pesos sin rendimiento: ponelo en algo que al menos siga al IPC, y revisá cada mes si le ganó o le perdió.
 - Antes de comprar algo grande, compará el precio de hoy con el de hace 30 días: si viene subiendo parejo, conviene adelantar la compra de lo que seguro vas a necesitar.
+
+## [Derecho y Legal] Mitos y leyendas urbanas argentinas: la luz mala, el pombero y el familiar (2026-12-16)
+- La Luz Mala es una de las leyendas más difundidas del folclore rioplatense (Argentina y Uruguay): una luz brillante que flota a poca altura del suelo y que puede quedarse quieta, desplazarse o perseguir al que la mira.
+- El Pombero es una figura del folclore del Litoral y el NOA: se lo asocia a los montes y a la noche, y su mención aparece junto a la Luz Mala en las recopilaciones de mitos y leyendas argentinas.
+- El Familiar es la leyenda del noroeste: un ser que cobra almas, atada a la tradición de los ingenios azucareros y los pactos de plata.
+- El Lobisón es el séptimo hijo varón que se transforma: es la leyenda urbana argentina con estructura más repetida y la que más se cruza con el mito europeo del hombre lobo.
+- Nahuelito es el monstruo del lago Nahuel Huapi, la versión patagónica del mito del lago: aparece en cualquier lista de leyendas argentinas junto a las anteriores.
+
+## [Derecho y Legal] Consejos sobre Mitos y leyendas urbanas argentinas: la luz mala, el pombero y el familiar (2026-12-16)
+- La Luz Mala es una de las leyendas más difundidas del folclore rioplatense (Argentina y Uruguay): una luz brillante que flota a poca altura del suelo y que puede quedarse quieta, desplazarse o perseguir al que la mira.
+- El Pombero es una figura del folclore del Litoral y el NOA: se lo asocia a los montes y a la noche, y su mención aparece junto a la Luz Mala en las recopilaciones de mitos y leyendas argentinas.
+- El Familiar es la leyenda del noroeste: un ser que cobra almas, atada a la tradición de los ingenios azucareros y los pactos de plata.
+- El Lobisón es el séptimo hijo varón que se transforma: es la leyenda urbana argentina con estructura más repetida y la que más se cruza con el mito europeo del hombre lobo.
+- Nahuelito es el monstruo del lago Nahuel Huapi, la versión patagónica del mito del lago: aparece en cualquier lista de leyendas argentinas junto a las anteriores.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo monto compra cada vez menos, y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Compará tu sueldo contra el IPC del mismo período antes de festejar un aumento: si el porcentaje no lo supera, en la práctica cobrás menos.
+- No dejes el ahorro quieto en pesos: buscá un instrumento que al menos siga al IPC y revisá cada mes si le ganó o le perdió.
+- Si vas a firmar un contrato largo (alquiler, cuota, servicio), pedí cláusula de ajuste o revisión periódica en vez de precio fijo: con inflación alta, el precio fijo te lo come.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo monto compra cada vez menos, y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo monto compra cada vez menos, y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Efecto sobre el bolsillo: reduce el poder adquisitivo del dinero y complica la planificación del presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Efecto sobre el bolsillo: reduce el poder adquisitivo del dinero y complica la planificación del presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios a lo largo del tiempo; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: cuando se prevé un salto futuro de precios, los comercios se adelantan a remarcar para cubrir costos, y el aumento termina ocurriendo solo.
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Si escuchás que se viene un salto de precios, adelantá la compra de lo que seguro vas a necesitar: cuando todos esperan que suba, ya sube.
+- Antes de aceptar un aumento o un plazo fijo, pedí el IPC del mismo período y restalo: si da negativo, estás perdiendo plata.
+- No dejes el ahorro quieto en pesos sin rendimiento: buscá que al menos empate la inflación y revisalo todos los meses.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: si se prevé un salto futuro de precios, los comercios se adelantan a remarcar por incertidumbre y para cubrir costos, y el aumento termina ocurriendo solo.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo monto compra cada vez menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: si se prevé un salto futuro de precios, los comercios se adelantan a remarcar por incertidumbre y para cubrir costos, y el aumento termina ocurriendo solo.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo monto compra cada vez menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: si se prevé un salto futuro de precios, los comercios se adelantan a remarcar por incertidumbre y para cubrir costos, y el aumento termina ocurriendo solo.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo monto compra cada vez menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Si escuchás que se viene un salto de precios, adelantá la compra de lo que seguro vas a necesitar: cuando todos esperan que suba, ya sube.
+- Antes de aceptar un aumento o un plazo fijo, pedí el IPC del mismo período y restalo: si da negativo, estás perdiendo plata.
+- No dejes el ahorro quieto en pesos sin rendimiento: buscá que al menos empate la inflación y revisalo todos los meses.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Efecto sobre el bolsillo: reduce el poder adquisitivo del dinero y complica la planificación del presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de aceptar un aumento o meter plata en un plazo fijo, pedí el IPC del mismo período y restalo: si da negativo, estás perdiendo plata.
+- No dejes el ahorro quieto en pesos sin rendimiento: buscá que al menos empate la inflación y revisalo todos los meses.
+- Si vas a cerrar un precio (alquiler, cuota, contrato), pactalo con ajuste o revisión periódica: el precio fijo por mucho tiempo se lo come la inflación.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Efecto directo: reduce el poder adquisitivo del dinero y complica la planificación del presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Efecto directo: reduce el poder adquisitivo del dinero y complica la planificación del presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: el poder adquisitivo disminuye; la misma cantidad de dinero compra cada vez menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: el poder adquisitivo disminuye; la misma cantidad de dinero compra cada vez menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Efecto directo: reduce el poder adquisitivo del dinero y complica la planificación del presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de aceptar un aumento o meter plata en un plazo fijo, pedí el IPC del mismo período y restalo: si da negativo, estás perdiendo plata.
+- No dejes el ahorro quieto en pesos sin rendimiento: buscá que al menos empate la inflación y revisalo todos los meses.
+- Si vas a cerrar un precio (alquiler, cuota, contrato), pactalo con ajuste o revisión periódica: el precio fijo por mucho tiempo se lo come la inflación.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: si la cantidad de dinero crece mucho más rápido que la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Efecto directo: reduce el poder adquisitivo del dinero y complica la planificación del presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de aceptar un aumento o meter plata en un plazo fijo, pedí el IPC del mismo período y restalo: si da negativo, estás perdiendo plata.
+- No dejes el ahorro quieto en pesos sin rendimiento: buscá que al menos empate la inflación y revisalo todos los meses.
+- Si vas a cerrar un precio (alquiler, cuota, contrato), pactalo con ajuste o revisión periódica: el precio fijo por mucho tiempo se lo come la inflación.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: cuando se introduce gran cantidad de dinero en circulación sin un aumento correspondiente de la producción, la demanda agregada supera la oferta y los precios suben; a eso se le llama inflación monetaria.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de aceptar un aumento o meter plata en un plazo fijo, pedí el IPC del mismo período y restalo: si da negativo, estás perdiendo plata.
+- No dejes el ahorro quieto en pesos sin rendimiento: buscá que al menos empate la inflación y revisalo todos los meses.
+- Si vas a cerrar un precio (alquiler, cuota, contrato), pactalo con ajuste o revisión periódica: el precio fijo por mucho tiempo se lo come la inflación.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios en un mercado durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: cuando se pone en circulación gran cantidad de dinero sin un aumento correspondiente de la producción, la demanda agregada supera la oferta y los precios suben; a eso se lo llama inflación monetaria.
+- Para comparar entre países sirven las tasas globales del FMI, que usan el mismo criterio para todos los miembros (incluidos los del G5), en vez de titulares sueltos de cada país.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos, así que restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo para saber si ganaste o perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios en un mercado durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: cuando se pone en circulación gran cantidad de dinero sin un aumento correspondiente de la producción, la demanda agregada supera la oferta y los precios suben; a eso se lo llama inflación monetaria.
+- Para comparar entre países sirven las tasas globales del FMI, que usan el mismo criterio para todos los miembros (incluidos los del G5), en vez de titulares sueltos de cada país.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos, así que restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo para saber si ganaste o perdiste en términos reales.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: si se prevé un salto futuro de precios, los comercios se adelantan a remarcar por incertidumbre y para cubrir costos, y el aumento termina ocurriendo solo.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo monto compra cada vez menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: si se prevé un salto futuro de precios, los comercios se adelantan a remarcar por incertidumbre y para cubrir costos, y el aumento termina ocurriendo solo.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo monto compra cada vez menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: si se prevé un salto futuro de precios, los comercios se adelantan a remarcar por incertidumbre y para cubrir costos, y el aumento termina ocurriendo solo.
+- Consecuencia directa: pérdida de poder adquisitivo; el mismo monto compra cada vez menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de aceptar un aumento o meter plata en un plazo fijo, pedí el IPC del mismo período y restalo: si da negativo, estás perdiendo plata.
+- No dejes el ahorro quieto en pesos sin rendimiento: buscá que al menos empate la inflación y revisalo todos los meses.
+- Si vas a cerrar un precio (alquiler, cuota, contrato), pactalo con ajuste o revisión periódica: el precio fijo por mucho tiempo se lo come la inflación.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- En Argentina el dato oficial lo publica el INDEC y se lee como variación mensual e interanual: la inflación de noviembre fue del 1,5%, una desaceleración de 0,7 puntos frente al 2,2% de octubre.
+- Las estimaciones privadas anticipaban que noviembre perforaría el 2% mensual y el dato final quedó por debajo: conviene comparar la expectativa con el número publicado y no quedarse con el pronóstico.
+- Para comparar entre países usá la serie homogénea del Banco Mundial ("Inflación, precios al consumidor, % anual"): mismo criterio para todos, sirve para rankings y no para decisiones de corto plazo.
+- Mirá también la inflación subyacente (núcleo), que excluye alimentos frescos y energía: en España bajó cinco décimas hasta el 2,6% anual, y muestra la tendencia de fondo mejor que el titular.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.

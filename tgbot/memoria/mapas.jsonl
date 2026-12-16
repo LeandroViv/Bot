@@ -167,3 +167,4 @@
 {"k": "geo:parada linea 001,|", "v": {"lat": -26.2563569, "lon": -55.2776096, "nombre": "Parada Dura a Linea Petry, Itapúa, Región Oriental, Paraguay / Paraguái"}, "t": 1797353116.9902663}
 {"k": "geo:parada linea 001, madrid, españa|", "v": {"lat": -26.2563569, "lon": -55.2776096, "nombre": "Parada Dura a Linea Petry, Itapúa, Región Oriental, Paraguay / Paraguái"}, "t": 1797353116.9903848}
 {"k": "geo:parada de la linea 001, madrid, españa|", "v": {"lat": -26.2563569, "lon": -55.2776096, "nombre": "Parada Dura a Linea Petry, Itapúa, Región Oriental, Paraguay / Paraguái"}, "t": 1797353116.9904368}
+{"k": "geo:la app|", "v": {"lat": -22.2454015, "lon": -45.4609067, "nombre": "APP, Usina, Pedralva, Minas Gerais, Região Sudeste, 37520-000, Brasil"}, "t": 1797453287.0872924}

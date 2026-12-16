@@ -1,0 +1,7 @@
+com.vera.app-pngs-0 /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/build/generated/res/pngs/release
+com.vera.app-resValues-1 /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/build/generated/res/resValues/release
+com.vera.app-packageReleaseResources-2 /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
+com.vera.app-packageReleaseResources-3 /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
+com.vera.app-release-4 /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/build/intermediates/merged_res/release/mergeReleaseResources
+com.vera.app-main-5 /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/src/main/res
+com.vera.app-release-6 /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/src/release/res
