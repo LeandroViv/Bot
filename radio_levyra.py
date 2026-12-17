@@ -73,6 +73,14 @@ def estado():
     d.setdefault("vibe", "")
     d["cola"] = _cola_actual(d)
     d.setdefault("historial", [])
+    # ENVIADA = la tanda que esta sonando en Levyra (lo que ve el usuario).
+    env = []
+    for x in (d.get("enviada") or []):
+        if isinstance(x, dict) and x.get("q"):
+            env.append({"q": str(x["q"]), "dur": int(x.get("dur") or DUR_DEF)})
+        elif isinstance(x, str) and x.strip():
+            env.append({"q": x.strip(), "dur": DUR_DEF})
+    d["enviada"] = env
     return d
 
 
@@ -142,6 +150,22 @@ def _ya_sono(q, hist):
     return any(_mismo_tema(q, x) for x in hist)
 
 
+def _es_tema(q):
+    """True si parece un tema de verdad ("artista - tema"), no "NINGUNO".
+
+    El modelo a veces contesta NINGUNO / NADA y eso se colaba como cancion
+    (Leandro lo habria escuchado como tema).
+    """
+    q = (q or "").strip()
+    if not (3 <= len(q) <= 90):
+        return False
+    if q.upper().strip(" .:") in ("NINGUNO", "NINGUNA", "NADA", "NO", "N/A"):
+        return False
+    if " - " not in q:
+        return False
+    return True
+
+
 def _pedir_ia(vibe, evitar, hist):
     """Un pedido a la IA: devuelve una LISTA de candidatos [(q, dur), ...].
 
@@ -170,6 +194,9 @@ def _pedir_ia(vibe, evitar, hist):
     if hist:
         sis += ("\nNO repitas ARTISTA de estos ultimos: "
                 + "; ".join(dict.fromkeys(_artista(x) for x in hist[-10:] if _artista(x)))[:300])
+    if len(hist) >= 30:
+        sis += ("\nYa sonaron MUCHOS de este estilo: busca en OTRA rama o "
+                "decada del genero (artistas menos conocidos, otro subgenero).")
     if len(hist) >= 12:
         # Con muchos temas ya sonados el modelo recicla los clasicos de siempre.
         sis += ("\nYa sonaron muchos: busca artistas MENOS OBVIOS y temas "
@@ -183,7 +210,7 @@ def _pedir_ia(vibe, evitar, hist):
             if not isinstance(it, dict):
                 continue
             q = str(it.get("q") or it.get("tema") or "").strip()
-            if not (3 <= len(q) <= 90):
+            if not _es_tema(q):
                 continue
             try:
                 dur = int(float(it.get("dur") or DUR_DEF))
@@ -200,7 +227,7 @@ def _pedir_ia(vibe, evitar, hist):
                 max_tokens=120, _reintentos=1) or ""
             for ln in r2.splitlines():
                 q = ln.strip().strip("-*0123456789. ").strip('"').strip("'")
-                if 3 <= len(q) <= 90:
+                if _es_tema(q):
                     out.append((q, DUR_DEF))
         except Exception:  # noqa: BLE001
             pass
@@ -228,7 +255,7 @@ def _ia_verificar(cands, hist):
             "otro artista. Contesta SOLO los numeros separados por coma, o la "
             "palabra NINGUNO. No expliques."
         )
-        pedido = ("YA SONARON:\n- " + "\n- ".join(hist[-30:])
+        pedido = ("YA SONARON:\n- " + "\n- ".join(hist[-20:])
                   + "\n\nCANDIDATOS:\n"
                   + "\n".join("%d. %s" % (i + 1, q)
                               for i, (q, _d) in enumerate(cands)))
@@ -260,9 +287,18 @@ def _cola_actual(d=None):
     return out
 
 
-def _guardar_cola(vibe, cola, hist, modo="cola"):
-    _guardar({"vibe": vibe, "cola": cola, "historial": hist, "modo": modo,
-              "ts": time.time()})
+def _guardar_cola(vibe, cola, hist, modo="cola", enviada=None):
+    d = {"vibe": vibe, "cola": cola, "historial": hist, "modo": modo,
+         "ts": time.time()}
+    if enviada is not None:
+        d["enviada"] = enviada
+    else:
+        # conservar la que ya estaba
+        try:
+            d["enviada"] = _leer().get("enviada") or []
+        except Exception:  # noqa: BLE001
+            d["enviada"] = []
+    _guardar(d)
 
 
 def _refill(vibe=None, objetivo=5):
@@ -284,7 +320,13 @@ def _refill(vibe=None, objetivo=5):
         cands = _pedir_ia(vibe, [], hist + [c["q"] for c in cola])
         if not cands:
             continue
-        rep = _ia_verificar(cands, hist + [c["q"] for c in cola])
+        rep = _ia_verificar(cands, hist[-20:] + [c["q"] for c in cola])
+        if rep and len(rep) >= len(cands):
+            # La IA marco TODO: con historial largo se equivoca. Se ignora y
+            # decide el filtro local (Leandro: *"se cuelga en armando la lista"*).
+            print("  [cola-levyra] la IA marco todo: ignoro su veredicto",
+                  flush=True)
+            rep = set()
         for i, (q, dur) in enumerate(cands):
             if i in rep:
                 continue
@@ -417,3 +459,55 @@ def mas_async(n=6):
     import threading
     threading.Thread(target=mas, args=(n,), daemon=True).start()
     return {"ok": True, "generando": True}
+
+
+def lote(n=5):
+    """Una TANDA de n temas NUEVOS para mandarle a Levyra de una.
+
+    Marca los que entrega como sonados y deja la cola repuesta para la proxima
+    (Leandro: *"como continuarla si se completa"*).
+    """
+    d = _leer()
+    vibe = (d.get("vibe") or "").strip()
+    if not vibe:
+        return []
+    cola = _cola_actual(d)
+    if len(cola) < n:
+        _refill(vibe, n)
+        d = _leer()
+        cola = _cola_actual(d)
+    tanda = cola[:n]
+    if not tanda:
+        return []
+    hist = _hist_limpio(d)
+    hist = (hist + [x["q"] for x in tanda])[-80:]
+    resto = cola[n:]
+    _guardar_cola(vibe, resto, hist, enviada=tanda)
+    _refill_async(vibe, n)
+    print("  [cola-levyra] lote de %d para Levyra" % len(tanda), flush=True)
+    return [x["q"] for x in tanda]
+
+
+def lote_json(n=10):
+    """Como `lote()` pero devuelve tambien la duracion total en segundos."""
+    d = _leer()
+    vibe = (d.get("vibe") or "").strip()
+    if not vibe:
+        return {"texto": "", "total_seg": 0, "temas": []}
+    cola = _cola_actual(d)
+    if len(cola) < n:
+        _refill(vibe, n)
+        d = _leer()
+        cola = _cola_actual(d)
+    tanda = cola[:n]
+    if not tanda:
+        return {"texto": "", "total_seg": 0, "temas": []}
+    hist = _hist_limpio(d)
+    hist = (hist + [x["q"] for x in tanda])[-80:]
+    _guardar_cola(vibe, cola[n:], hist, enviada=tanda)
+    _refill_async(vibe, n)
+    total = sum(int(x.get("dur") or DUR_DEF) for x in tanda)
+    print("  [cola-levyra] lote_json de %d (%ds)" % (len(tanda), total),
+          flush=True)
+    return {"texto": "\n".join(x["q"] for x in tanda), "total_seg": total,
+            "temas": [x["q"] for x in tanda]}

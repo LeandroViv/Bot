@@ -86,6 +86,15 @@ public class MainActivity extends Activity implements RecognitionListener {
     private String _npLevyra = "";
     private boolean _avisoPermiso = false;
     private String _npRemotoUltimo = "";
+    // MODO LISTA: se le mando una playlist entera a Levyra; cuando se termina
+    // se pide OTRA tanda y se manda igual (radio continua).
+    private boolean _modoLista = false;
+    // Cuando vence la lista actual (suma de duraciones): ahi se manda la otra.
+    private long _listaVenceMs = 0;
+    // Cuenta de temas de la lista actual: si Leandro ADELANTA a mano, los temas
+    // cambian mas rapido y la cuenta llega a cero antes -> se manda la otra.
+    private int _listaRestantes = 0;
+    private int _listaTotal = 0;
 
     android.content.Context this_activity() {
         return this;
@@ -955,6 +964,30 @@ public class MainActivity extends Activity implements RecognitionListener {
             ui.postDelayed(colaTick, 5000);
             return;
         }
+        // MODO LISTA: cuando se CUMPLE LA DURACION de la lista (o Levyra se
+        // quedo callada un rato), se pide otra tanda y se manda.
+        if (_modoLista) {
+            if (suena) {
+                colaSilencioDesde = 0;
+            } else if (colaSilencioDesde == 0) {
+                colaSilencioDesde = ahora;
+            }
+            boolean vencio = _listaVenceMs > 0 && ahora > _listaVenceMs;
+            boolean callada = colaSilencioDesde > 0
+                    && ahora - colaSilencioDesde > 30000;
+            if (vencio || callada) {
+                // LISTAS ENCADENADAS: se termino una y se manda la siguiente.
+                // Cada una va con NOMBRE UNICO ("Vera HH:mm") para que Levyra
+                // no la pegue sobre la anterior.
+                _logRemoto("lista terminada: mando la siguiente");
+                colaSilencioDesde = 0;
+                colaLanzadoMs = ahora;
+                _listaVenceMs = ahora + 120000;   // margen mientras llega
+                _colaPedirLoteRemoto();
+            }
+            ui.postDelayed(colaTick, 5000);
+            return;
+        }
         if (suena != _colaSonaba) {
             _colaSonaba = suena;
             _logRemoto("tick: suena=" + suena + " idx=" + colaIdx
@@ -1066,6 +1099,91 @@ public class MainActivity extends Activity implements RecognitionListener {
         }
     }
 
+    /** Pide OTRA tanda de temas al server y se la manda a Levyra. */
+    void _colaPedirLoteRemoto() {
+        final String base = (url == null) ? "" : url.trim();
+        if (base.isEmpty()) return;
+        new Thread(() -> {
+            String txt = "";
+            long totalSeg = 600;
+            org.json.JSONObject jj = null;
+            try {
+                java.net.URL u = new java.net.URL(
+                        base.replaceAll("/+$", "") + "/cola_lote_json");
+                java.net.HttpURLConnection c =
+                        (java.net.HttpURLConnection) u.openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(120000);
+                java.io.InputStream is = c.getInputStream();
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                String js = bo.toString("UTF-8").trim();
+                try {
+                    jj = new org.json.JSONObject(js);
+                    txt = jj.optString("texto", "").trim();
+                    totalSeg = jj.optLong("total_seg", 600);
+                } catch (Exception e) {
+                    txt = js;   // por si vino texto plano
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "lote remoto", e);
+            }
+            final String tt = txt;
+            final long seg = totalSeg;
+            final org.json.JSONObject jfinal = jj;
+            ui.post(() -> {
+                if (tt.isEmpty()) {
+                    _logRemoto("sin tanda nueva: corto la lista");
+                    _modoLista = false;
+                    return;
+                }
+                _logRemoto("nueva tanda (" + seg + "s): "
+                           + tt.replace("\n", " | "));
+                _listaTotal = 0;
+                try {
+                    org.json.JSONArray arr = (jfinal == null) ? null
+                            : jfinal.optJSONArray("temas");
+                    if (arr != null) _listaTotal = arr.length();
+                } catch (Exception ignored) { }
+                if (_listaTotal <= 0) {
+                    _listaTotal = tt.split("\n").length;
+                }
+                _listaRestantes = _listaTotal;
+                // VENCE por DURACION (no por silencio): Levyra a veces sigue
+                // con la misma lista y nunca se calla.
+                _listaVenceMs = System.currentTimeMillis() + seg * 1000L;
+                _enviarPlaylist(tt);
+            });
+        }).start();
+    }
+
+    /** Manda un texto como playlist a Levyra (ACTION_SEND). */
+    void _enviarPlaylist(final String texto) {
+        for (String pkg : new String[]{
+                "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, texto);
+            // NOMBRE UNICO: si no, Levyra pega la lista nueva sobre la anterior
+            // y la vuelve a arrancar desde el principio (Leandro: *"replica la
+            // anterior"*).
+            i.putExtra(Intent.EXTRA_SUBJECT, "Vera "
+                    + new java.text.SimpleDateFormat("HH:mm:ss")
+                            .format(new java.util.Date()));
+            i.setPackage(pkg);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(i);
+                colaLanzadoMs = System.currentTimeMillis();
+                return;
+            } catch (Exception e) {
+                Log.w(TAG, "playlist " + pkg, e);
+            }
+        }
+    }
+
     /** Publica en el server lo que suena de verdad (via MediaWatcher). */
     void _npPublicarRemoto() {
         try {
@@ -1073,6 +1191,19 @@ public class MainActivity extends Activity implements RecognitionListener {
             if (j == null || j.length() < 3 || j.contains("permiso")) return;
             if (j.equals(_npRemotoUltimo)) return;
             _npRemotoUltimo = j;
+            // CAMBIO DE TEMA: si estamos en modo lista, se descuenta. Cuando no
+            // queda ninguno se pide la tanda siguiente (aunque se adelante a
+            // mano, los temas cambian mas rapido y llega antes).
+            if (_modoLista && _listaRestantes > 0) {
+                _listaRestantes--;
+                _logRemoto("lista: quedan " + _listaRestantes + "/" + _listaTotal);
+                if (_listaRestantes <= 0) {
+                    _logRemoto("lista completa: mando la siguiente");
+                    _listaVenceMs = 0;
+                    colaLanzadoMs = System.currentTimeMillis();
+                    _colaPedirLoteRemoto();
+                }
+            }
             final String base = (url == null) ? "" : url.trim();
             if (base.isEmpty()) return;
             new Thread(() -> {
@@ -1489,6 +1620,51 @@ public class MainActivity extends Activity implements RecognitionListener {
                 colaIdx = -1;
                 _colaPararTick();
             });
+        }
+
+        /**
+         * MANDA LA PLAYLIST A LEVYRA (16/12): Levyra acepta ACTION_SEND con
+         * text/plain (su importador de listas). Se le pasa la lista entera.
+         */
+        @JavascriptInterface
+        public boolean playlist(final String texto) {
+            if (texto == null || texto.trim().isEmpty()) return false;
+            runOnUiThread(() -> {
+                for (String pkg : new String[]{
+                        "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TEXT, texto);
+                    i.putExtra(Intent.EXTRA_SUBJECT, "Vera "
+                            + new java.text.SimpleDateFormat("HH:mm")
+                                    .format(new java.util.Date()));
+                    i.setPackage(pkg);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        startActivity(i);
+                        _modoLista = true;
+                        colaLanzadoMs = System.currentTimeMillis();
+                        // CONTAR LOS TEMAS DE LA LISTA (aunque venga de la voz):
+                        // asi el encadenado funciona igual que con el boton.
+                        int _n = 0;
+                        for (String _ln : texto.split("\n")) {
+                            if (!_ln.trim().isEmpty()) _n++;
+                        }
+                        _listaTotal = _n;
+                        _listaRestantes = _n;
+                        // Respaldo por duracion (3:30 promedio por tema).
+                        _listaVenceMs = System.currentTimeMillis()
+                                + ((long) Math.max(1, _n) * 210L * 1000L);
+                        _colaArrancarTick();
+                        _logRemoto("playlist enviada a Levyra (" + pkg + ")");
+                        return;
+                    } catch (Exception e) {
+                        Log.w(TAG, "playlist " + pkg, e);
+                    }
+                }
+                _logRemoto("playlist: no pude abrir Levyra");
+            });
+            return true;
         }
 
         /** Abre AJUSTES > Acceso a notificaciones (para el now playing). */

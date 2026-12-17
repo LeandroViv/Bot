@@ -222,6 +222,11 @@
 </div>
 <div class="nota" id="musicaEstado" style="min-height:16px"></div>
 <div class="nota" id="colaEnviados" style="min-height:14px;color:#8b93a1"></div>
+<div class="nota" style="display:flex;gap:8px;align-items:center">
+  <button id="colaSig" class="chip">⏭ Siguiente</button>
+  <button id="colaStop" class="chip">⏹ Parar radio</button>
+  <button id="colaMandar" class="chip">📤 Mandar playlist a Levyra</button>
+</div>
 <div class="nota"><a href="#" id="npPermiso" style="color:#cfb755">Activar
 "acceso a notificaciones" (para ver qué suena en Jango/Levyra)</a></div>
 
@@ -2481,9 +2486,9 @@ async function turno(texto){
             }
             // CON LEVYRA (06/12): Leandro lo quiere por el salteo de publicidad.
             // Vera le pasa el pedido por el puente nativo y Levyra busca+suena.
-            // LEVYRA UNO POR UNO: el server avisa que este turno es de
-            // Levyra; se pide el PRIMER tema y se lo pasamos.
-            if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
+            // LEVYRA AUTOMATICO: el server avisa que este turno es de Levyra;
+            // se pide una LISTA entera y se manda sola (sin tocar el boton).
+            if(d.levyra){ try{ _mandarListaAuto(); }catch(e){} }
             if(d.tema){
               if(window.VeraOido && VeraOido.levyra){
                 try{
@@ -2996,6 +3001,30 @@ try{ fetch("/playlist_estado").then(r=>r.json()).then(d=>{ if(d && (d.generando 
 // WebView lo hace), NO se vuelve a mandar la misma lista y no se reinicia.
 let _colaTs = 0;
 try{ _colaTs = parseFloat(localStorage.getItem("colaTs")||"0") || 0; }catch(e){}
+// LISTA AUTOMATICA: pide una tanda al server y se la manda a Levyra sin que
+// Leandro toque nada. Si la APK no tiene el puente, cae a uno-por-uno.
+async function _mandarListaAuto(){
+  try{
+    if(window.VeraOido && VeraOido.playlist){
+      $('musicaEstado').textContent = "armando la lista…";
+      const txt = await (await fetch("/cola_lote")).text();
+      if(txt && txt.trim()){
+        const okp = VeraOido.playlist(txt);
+        _logCliente("lista automatica: " + txt.split("\n").length
+                    + " temas -> " + okp);
+        $('musicaEstado').textContent =
+          "Lista enviada a Levyra (" + txt.split("\n").length + " temas)";
+        return;
+      }
+      // VINO VACIA: no se cuelga, sigue uno por uno.
+      _logCliente("lista automatica: vino vacia, sigo uno por uno");
+      $('musicaEstado').textContent = "No hay lista nueva: sigo tema por tema";
+    }
+    // sin puente de lista: uno por uno
+    _levyraSiguiente();
+  }catch(e){ _logCliente("lista automatica fallo: " + e.message); }
+}
+
 // UNO POR UNO (15/12): la IA elige el proximo tema y se lo pasamos a Levyra.
 // Nada de lista fija: se pide cuando hace falta, con lo que ya sono.
 async function _levyraSiguiente(){
@@ -3075,18 +3104,47 @@ function _npPublicar(d){
                            artista: d.artista||""})}).catch(()=>{});
   }catch(e){}
 }
+// BOTONES DE LA COLA: "Siguiente" saca el proximo de NUESTRA cola (no la de
+// Levyra) y "Parar" corta la radio. Si se saltea desde Levyra, manda la cola de
+// Levyra (por eso conviene saltear desde aca).
+try{
+  const _cs = document.getElementById("colaSig");
+  if(_cs) _cs.onclick = ()=>{ try{ _levyraSiguiente(); }catch(e){} };
+  const _cm = document.getElementById("colaMandar");
+  if(_cm) _cm.onclick = async ()=>{
+    try{
+      if(!(window.VeraOido && VeraOido.playlist)){
+        alert("Necesitás la APK nueva (v4.1)"); return;
+      }
+      const txt = await (await fetch("/cola_texto")).text();
+      if(!txt.trim()){ alert("La cola está vacía"); return; }
+      VeraOido.playlist(txt);
+      $('musicaEstado').textContent = "Playlist enviada a Levyra";
+    }catch(e){ alert("No pude: " + e.message); }
+  };
+  const _ct = document.getElementById("colaStop");
+  if(_ct) _ct.onclick = ()=>{ try{
+    if(window.VeraOido && VeraOido.colaParar) VeraOido.colaParar();
+    $('musicaEstado').textContent = "Radio parada.";
+  }catch(e){} };
+}catch(e){}
+
 // QUE LE MANDAMOS A LEVYRA: los ultimos temas de la cola (para comparar con
 // lo que muestra Levyra en SU cola).
 setInterval(async ()=>{
   try{
     const d = await (await fetch("/cola_levyra")).json();
-    // COLA NUESTRA Y VISIBLE: los temas que ya estan armados y vienen.
+    // DOS LISTAS CLARAS: la que esta SONANDO en Levyra y la que VIENE despues.
+    const env = (d.enviada||[]).map(x => (x && x.q) ? x.q : String(x));
     const cola = (d.cola||[]).map(x => (x && x.q) ? x.q : String(x));
     const el = document.getElementById("colaEnviados");
     if(el){
-      el.textContent = cola.length
-        ? ("Próximos (" + cola.length + "): " + cola.join(" · "))
-        : "";
+      let t = "";
+      if(env.length) t += "En Levyra (" + env.length + "): " + env.join(" · ");
+      if(cola.length) t += (t ? "\n" : "") + "Después (" + cola.length +
+                           "): " + cola.join(" · ");
+      el.textContent = t;
+      el.style.whiteSpace = "pre-line";
     }
   }catch(e){}
 }, 15000);

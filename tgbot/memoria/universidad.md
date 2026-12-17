@@ -4971,3 +4971,178 @@
 - Para comparar entre países usá la serie homogénea del Banco Mundial ("Inflación, precios al consumidor, % anual"): mismo criterio para todos, sirve para rankings y no para decisiones de corto plazo.
 - Mirá también la inflación subyacente (núcleo), que excluye alimentos frescos y energía: en España bajó cinco décimas hasta el 2,6% anual, y muestra la tendencia de fondo mejor que el titular.
 - Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: cuando se pone en circulación gran cantidad de dinero sin un aumento correspondiente de la producción, la demanda agregada supera la oferta y los precios suben; a eso se lo llama inflación monetaria.
+- Para comparar entre países sirven las tasas globales del FMI, con el mismo criterio para todos los miembros (incluidos los del G5), en vez de titulares sueltos de cada país.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo para saber si ganaste o perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; si sube un solo rubro, no es inflación.
+- Se mide con el IPC: se sigue el precio de una canasta fija y se publica un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Causa monetaria clásica: cuando se pone en circulación gran cantidad de dinero sin un aumento correspondiente de la producción, la demanda agregada supera la oferta y los precios suben; a eso se lo llama inflación monetaria.
+- Para comparar entre países sirven las tasas globales del FMI, con el mismo criterio para todos los miembros (incluidos los del G5), en vez de titulares sueltos de cada país.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo para saber si ganaste o perdiste en términos reales.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos) durante un período prolongado; la suba de un solo producto no cuenta como inflación.
+- Se mide con el IPC (índice de precios al consumidor), que valora periódicamente el precio de esa canasta fija ("canasta familiar" o "canasta básica de alimentos") y lo publica como porcentaje por período.
+- Inflación por expectativas: si se espera un aumento fuerte a futuro, los precios se ajustan de antemano por incertidumbre o para cubrir costos futuros, y el aumento termina cumpliéndose.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro con la inflación del mismo período; si quedó por debajo, perdiste poder adquisitivo aunque el número nominal haya subido.
+- Consecuencia directa: la misma cantidad de dinero compra cada vez menos, así que tener pesos quietos es una pérdida real encubierta.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de festejar un aumento o un plazo fijo, restale la inflación del mismo período: si da negativo, en la práctica perdiste plata.
+- No dejes todo el ahorro quieto en pesos: repartí entre instrumentos que al menos sigan al IPC y revisá cada mes si le ganaste.
+- Anotá el precio de 5 o 6 productos que comprás siempre y compará mes a mes: te da tu propia inflación y te avisa antes que los índices.
+- Si algo grande lo vas a comprar sí o sí, adelantalo cuando veas que los precios empiezan a remarcarse por expectativa, no esperes al pico.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-16)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos) durante un período prolongado; la suba de un solo producto no cuenta.
+- Se mide con el IPC, que valora periódicamente el precio de esa canasta fija ("canasta familiar" o "canasta básica de alimentos") y lo publica como porcentaje por período.
+- Inflación por expectativas: si se prevé un fuerte aumento futuro, los precios se ajustan de antemano por incertidumbre o para cubrir costos futuros, y el alza termina cumpliéndose sola.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro con la inflación del mismo período; si quedó por debajo, perdiste poder adquisitivo aunque el número nominal haya subido.
+- Consecuencia directa: la misma cantidad de dinero compra cada vez menos, así que dejar pesos quietos es una pérdida real encubierta.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-16)
+- Antes de aceptar un aumento o un plazo fijo, restale la inflación del mismo período: si da negativo, cambiaste plata por menos plata.
+- Armá tu propia canasta: anotá el precio de 6 u 8 cosas que comprás siempre y compará mes a mes, así te avisa antes que los índices.
+- No dejes todo el ahorro quieto en pesos: repartí en instrumentos que al menos sigan al IPC y revisá cada mes si le ganaste.
+- Si vas a hacer una compra grande sí o sí, adelantala cuando veas que empiezan a remarcar por expectativa, no esperes al pico.
+
+## [Gastronomia] Hongos comestibles de Argentina: gírgolas, champiñones y reishi — cómo cultivarl (2026-12-16)
+- Para arrancar en casa, la gírgola (Pleurotus) es la más fácil: se adapta a distintas condiciones y desde 2001 es la especie que más se difundió entre productores chicos, por delante del champiñón.
+- El champiñón es el tradicional pero más exigente; el shiitake y el reishi piden más control. Empezá por gírgola y después escalá.
+- Guía de referencia concreta: "Guía para la producción de hongos comestibles" del Instituto Misionero de Biodiversidad (2019, 2ª ed., Misiones), con buenas prácticas de manejo y diseño del espacio de cultivo.
+- Libro de cabecera: Edgardo Albertó, "Cultivo intensivo de los hongos comestibles" (Hemisferio Sur, 2021), cubre champiñones, gírgolas, shiitake y otras especies.
+- Regla práctica: la limpieza y el control de humedad/temperatura del espacio de cultivo son lo que define el resultado; los hongos deshidratados se hidratan antes de cocinar y se conservan secos.
+
+## [Gastronomia] Consejos sobre Hongos comestibles de Argentina: gírgolas, champiñones y reishi — cómo cultivarl (2026-12-16)
+- Para arrancar en casa, la gírgola (Pleurotus) es la más fácil: se adapta a distintas condiciones y desde 2001 es la especie que más se difundió entre productores chicos, por delante del champiñón.
+- El champiñón es el tradicional pero más exigente; el shiitake y el reishi piden más control. Empezá por gírgola y después escalá.
+- Guía de referencia concreta: "Guía para la producción de hongos comestibles" del Instituto Misionero de Biodiversidad (2019, 2ª ed., Misiones), con buenas prácticas de manejo y diseño del espacio de cultivo.
+- Libro de cabecera: Edgardo Albertó, "Cultivo intensivo de los hongos comestibles" (Hemisferio Sur, 2021), cubre champiñones, gírgolas, shiitake y otras especies.
+- Regla práctica: la limpieza y el control de humedad/temperatura del espacio de cultivo son lo que define el resultado; los hongos deshidratados se hidratan antes de cocinar y se conservan secos.
+
+## [Estudios Generales] Hongos comestibles de Argentina: gírgolas, champiñones y reishi — cómo cultivarl (2026-12-16)
+- La gírgola (Pleurotus) es la puerta de entrada: desde 2001 en Argentina creció fuerte la producción de hongos alternativos al champiñón y es la que mejor se adapta a distintas condiciones.
+- Guía oficial y gratuita: "Guía para la producción de hongos comestibles" del Instituto Misionero de Biodiversidad (2019, 2ª ed., Misiones), con buenas prácticas de manejo y diseño del espacio de cultivo.
+- Libro de referencia completo: Edgardo Albertó, "Cultivo intensivo de los hongos comestibles" (Hemisferio Sur, 2021, ISBN 978-950-504-598-3), cubre champiñones, gírgolas, shiitake y otras especies.
+- El reishi y el cordyceps se ubican en la rama medicinal, no en la comestible diaria; para empezar a cultivar conviene quedarse en gírgola/champiñón/shiitake.
+- Regla práctica: el resultado depende más de la limpieza y del control de humedad y temperatura del espacio de cultivo que de la especie elegida.
+
+## [Estudios Generales] Consejos sobre Hongos comestibles de Argentina: gírgolas, champiñones y reishi — cómo cultivarl (2026-12-16)
+- La gírgola (Pleurotus) es la puerta de entrada: desde 2001 en Argentina creció fuerte la producción de hongos alternativos al champiñón y es la que mejor se adapta a distintas condiciones.
+- Guía oficial y gratuita: "Guía para la producción de hongos comestibles" del Instituto Misionero de Biodiversidad (2019, 2ª ed., Misiones), con buenas prácticas de manejo y diseño del espacio de cultivo.
+- Libro de referencia completo: Edgardo Albertó, "Cultivo intensivo de los hongos comestibles" (Hemisferio Sur, 2021, ISBN 978-950-504-598-3), cubre champiñones, gírgolas, shiitake y otras especies.
+- El reishi y el cordyceps se ubican en la rama medicinal, no en la comestible diaria; para empezar a cultivar conviene quedarse en gírgola/champiñón/shiitake.
+- Regla práctica: el resultado depende más de la limpieza y del control de humedad y temperatura del espacio de cultivo que de la especie elegida.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) nació con la Ley 22.707 del 6 de enero de 1983 y reemplazó al "peso ley", justamente para combatir la inflación que jaqueaba la economía durante el Proceso (mandato de Bignone).
+- Ese peso argentino duró hasta 1985, cuando lo reemplazó el austral; el austral a su vez fue reemplazado por el peso actual (ARS) el 1 de enero de 1992.
+- El peso de 1992 se llamó "peso convertible" por la paridad 1 a 1 con el dólar, fijada por la Ley de Convertibilidad del Austral 23.928 del 27/03/1991 y modificada en 2002.
+- Antes de todo eso: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875, empezó a funcionar en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Patrón repetido: cada cambio de moneda vino con "eliminación de ceros" por inflación, así que los billetes viejos dejan de valer de un día para otro.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- Guardá billetes viejos solo como colección, nunca como ahorro: cuando hay cambio de moneda o quita de ceros dejan de valer, así que no acumules efectivo a largo plazo.
+- Si tenés plata a plazo fijo o en pesos quietos, revisá el rendimiento cada mes contra la inflación y movela a algo que al menos le siga el ritmo.
+- Cuando escuches anuncios de "nuevo signo monetario" o "eliminación de ceros", adelantá compras grandes y trámites antes del cambio, porque los precios se reacomodan rápido.
+- Desconfiá de la paridad fija tipo convertibilidad: si te prometen un dólar barato y fijo, preguntate cuánto duró la anterior (1991-2002) y no tomes deuda larga apostando a que se sostiene.
+
+## [Gastronomia] Hongos comestibles de Argentina: gírgolas, champiñones y reishi — cómo cultivarl (2026-12-17)
+- La gírgola (Pleurotus) es la mejor para arrancar: desde 2001 en Argentina creció la producción de hongos alternativos al champiñón y es la que mejor se adapta a distintas condiciones.
+- Guía gratuita de referencia: "Guía para la producción de hongos comestibles" del Instituto Misionero de Biodiversidad (2019, 2ª ed., Misiones), con buenas prácticas de manejo y diseño del espacio de cultivo.
+- Libro completo: Edgardo Albertó, "Cultivo intensivo de los hongos comestibles" (Hemisferio Sur, 2021, ISBN 978-950-504-598-3), cubre champiñones, gírgolas, shiitake y otras especies.
+- El reishi y el cordyceps van por la rama medicinal, no la comestible diaria; para empezar a cultivar quedate en gírgola, champiñón o shiitake.
+- Regla práctica: la limpieza y el control de humedad y temperatura del espacio de cultivo pesan más que la especie elegida; los deshidratados se hidratan antes de cocinar y se guardan bien secos.
+
+## [Gastronomia] Consejos sobre Hongos comestibles de Argentina: gírgolas, champiñones y reishi — cómo cultivarl (2026-12-17)
+- La gírgola (Pleurotus) es la mejor para arrancar: desde 2001 en Argentina creció la producción de hongos alternativos al champiñón y es la que mejor se adapta a distintas condiciones.
+- Guía gratuita de referencia: "Guía para la producción de hongos comestibles" del Instituto Misionero de Biodiversidad (2019, 2ª ed., Misiones), con buenas prácticas de manejo y diseño del espacio de cultivo.
+- Libro completo: Edgardo Albertó, "Cultivo intensivo de los hongos comestibles" (Hemisferio Sur, 2021, ISBN 978-950-504-598-3), cubre champiñones, gírgolas, shiitake y otras especies.
+- El reishi y el cordyceps van por la rama medicinal, no la comestible diaria; para empezar a cultivar quedate en gírgola, champiñón o shiitake.
+- Regla práctica: la limpieza y el control de humedad y temperatura del espacio de cultivo pesan más que la especie elegida; los deshidratados se hidratan antes de cocinar y se guardan bien secos.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-17)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos) durante un período prolongado; la suba de un producto aislado no cuenta.
+- Se mide con el IPC, que valora periódicamente el precio de esa canasta fija ("canasta familiar" o "canasta básica de alimentos") y lo publica como porcentaje por período.
+- Inflación por expectativas: si se prevé un fuerte aumento futuro, los precios se ajustan de antemano por incertidumbre o para cubrir costos futuros, y el alza termina cumpliéndose sola.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro con la inflación del mismo período; si quedó por debajo, perdiste poder adquisitivo aunque el número nominal haya subido.
+- Consecuencia directa: la misma cantidad de dinero compra cada vez menos, así que dejar pesos quietos es una pérdida real encubierta.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-17)
+- Antes de aceptar un aumento o un plazo fijo, restale la inflación del mismo período: si da negativo, cambiaste plata por menos plata.
+- Armá tu propia canasta: anotá el precio de 6 u 8 cosas que comprás siempre y compará mes a mes, así te avisa antes que los índices.
+- No dejes todo el ahorro quieto en pesos: repartí en instrumentos que al menos sigan al IPC y revisá cada mes si le ganaste.
+- Si vas a hacer una compra grande sí o sí, adelantala cuando veas que empiezan a remarcar por expectativa, no esperes al pico.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-17)
+- Con los datos que trajo el material: la inflación de noviembre fue del 1,5% mensual, con una núcleo de 1,4%, y eso implicó una desaceleración de 0,7 puntos porcentuales frente al 2,2% de octubre.
+- El número lo difunde el INDEC, que publica el IPC mensual; las estimaciones privadas previas apuntaban a que perforaría el 2% mensual, y el dato oficial quedó por debajo.
+- Mirá siempre el componente núcleo además del índice general: acá el general (1,5%) y el núcleo (1,4%) están pegados, lo que indica que la inflación no viene solo de precios volátiles.
+- El Banco Mundial publica la serie de inflación anual por país (% anual), útil para comparar a la Argentina con la región sin depender de una sola medición mensual.
+- Regla práctica: para saber si tu plata rinde, compará tu aumento de sueldo o el interés de tu ahorro con la inflación del mismo mes (acá, 1,5%), no con la anual vieja.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-17)
+- Antes de renovar un plazo fijo o aceptar un aumento, fijate la inflación del último mes publicado por el INDEC y compará: si el interés o el aumento no la supera, estás perdiendo.
+- Mirá el dato núcleo y no solo el general: si los dos están cerca, la suba no es un pico puntual de verduras o nafta y conviene ajustar el presupuesto ahora, no esperar.
+- No tomes decisiones grandes (compra de dólares, crédito, alquiler) con el número de la inflación anual vieja: usá siempre la del mes más reciente, que es la que refleja el ritmo actual.
+- Anotá cada mes la inflación y lo que rindió tu ahorro en una planilla simple: en tres o cuatro meses ves la tendencia y no te comés el verso de un solo dato.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) nació con la Ley 22.707 del 6 de enero de 1983 y reemplazó al "peso ley", para combatir la inflación que jaqueaba la economía durante el Proceso (mandato de Bignone).
+- Ese peso duró hasta 1985, cuando lo reemplazó el austral; el austral fue reemplazado por el peso actual (ARS) el 1 de enero de 1992.
+- El peso de 1992 se llamó "peso convertible" por la paridad 1 a 1 con el dólar, fijada por la Ley de Convertibilidad del Austral 23.928 del 27/03/1991 y modificada en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875, empezó a funcionar en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Patrón repetido: cada cambio de moneda vino con "eliminación de ceros" por inflación, así que los billetes viejos dejan de valer de un día para otro.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- Guardá billetes viejos solo como colección, nunca como ahorro: cuando hay cambio de moneda o quita de ceros dejan de valer, así que no acumules efectivo a largo plazo.
+- Si tenés plata a plazo fijo o en pesos quietos, revisá el rendimiento cada mes contra la inflación y movela a algo que al menos le siga el ritmo.
+- Cuando escuches anuncios de "nuevo signo monetario" o "eliminación de ceros", adelantá compras grandes y trámites antes del cambio, porque los precios se reacomodan rápido.
+- Desconfiá de la paridad fija tipo convertibilidad: si te prometen un dólar barato y fijo, preguntate cuánto duró la anterior (1991-2002) y no tomes deuda larga apostando a que se sostiene.
+
+## [Estudios Generales] Primeros auxilios básicos: RCP, atragantamiento y qué hacer antes de que llegue  (2026-12-17)
+- Atragantamiento: cada segundo cuenta porque corta el oxígeno al cerebro; lo indicado es la maniobra de Heimlich y llamar a emergencias ya.
+- RCP: lo primero es verificar que la escena sea segura y que la persona no responda ni respire; recién ahí arrancar compresiones y pedir el DEA.
+- Ventilación de salvamento: inclinar la cabeza hacia atrás, levantar el mentón, tapar la nariz y soplar en la boca ~1 segundo hasta que el pecho se levante visiblemente.
+- El DEA (desfibrilador externo automático) se usa junto con la RCP: el manual de la Cruz Roja Americana los enseña como un solo protocolo.
+- Regla práctica: la fuente insiste en hacer un curso acreditado de primeros auxilios/RCP/DEA en vez de aprenderlo solo de memoria; no improvisar.
+
+## [Estudios Generales] Consejos sobre Primeros auxilios básicos: RCP, atragantamiento y qué hacer antes de que llegue  (2026-12-17)
+- Anotá el número de emergencias local y tenelo a mano en el celular y en la heladera: en una urgencia no hay tiempo para buscarlo.
+- Antes de tocar a alguien, mirá si el lugar es seguro (tráfico, cables, fuego): un segundo herido más complica todo.
+- Si la persona tose con fuerza, dejá que tosa; la maniobra va solo cuando no puede respirar, hablar ni toser.
+- Averiguá dónde está el DEA más cercano en tu edificio, trabajo o club antes de necesitarlo, y hacé el curso acreditado una vez para no improvisar.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) nació con la Ley 22.707 del 6 de enero de 1983 y reemplazó al "peso ley", para combatir la inflación que jaqueaba la economía durante el Proceso (mandato de Bignone).
+- Ese peso duró hasta 1985, cuando lo reemplazó el austral; el austral fue reemplazado por el peso actual (ARS) el 1 de enero de 1992.
+- El peso de 1992 se llamó "peso convertible" por la paridad 1 a 1 con el dólar, fijada por la Ley de Convertibilidad del Austral 23.928 del 27/03/1991 y modificada en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y empezó a funcionar en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Patrón repetido: cada cambio de moneda vino con "eliminación de ceros" por inflación, así que los billetes viejos dejan de valer de un día para otro.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) nació con la Ley 22.707 del 6 de enero de 1983 y reemplazó al "peso ley", para combatir la inflación que jaqueaba la economía durante el Proceso (mandato de Bignone).
+- Ese peso duró hasta 1985, cuando lo reemplazó el austral; el austral fue reemplazado por el peso actual (ARS) el 1 de enero de 1992.
+- El peso de 1992 se llamó "peso convertible" por la paridad 1 a 1 con el dólar, fijada por la Ley de Convertibilidad del Austral 23.928 del 27/03/1991 y modificada en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y empezó a funcionar en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Patrón repetido: cada cambio de moneda vino con "eliminación de ceros" por inflación, así que los billetes viejos dejan de valer de un día para otro.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-17)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos) durante un período prolongado; la suba de un producto aislado no cuenta.
+- Se mide con el IPC, que valora periódicamente el precio de esa canasta fija ("canasta familiar" o "canasta básica de alimentos") y lo publica como porcentaje por período.
+- Inflación por expectativas: si se prevé un fuerte aumento futuro, los precios se ajustan de antemano por incertidumbre o para cubrir costos futuros, y el alza termina cumpliéndose sola.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro con la inflación del mismo período; si quedó por debajo, perdiste poder adquisitivo aunque el número nominal haya subido.
+- Consecuencia directa: la misma cantidad de dinero compra cada vez menos, así que dejar pesos quietos es una pérdida real encubierta.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-17)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos) durante un período prolongado; la suba de un producto aislado no cuenta.
+- Se mide con el IPC, que valora periódicamente el precio de esa canasta fija ("canasta familiar" o "canasta básica de alimentos") y lo publica como porcentaje por período.
+- Inflación por expectativas: si se prevé un fuerte aumento futuro, los precios se ajustan de antemano por incertidumbre o para cubrir costos futuros, y el alza termina cumpliéndose sola.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro con la inflación del mismo período; si quedó por debajo, perdiste poder adquisitivo aunque el número nominal haya subido.
+- Consecuencia directa: la misma cantidad de dinero compra cada vez menos, así que dejar pesos quietos es una pérdida real encubierta.

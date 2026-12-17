@@ -2209,3 +2209,29 @@ radio DENTRO de Levyra (no hay extra para prenderlo). Y un
 tema
 sin
 playlist era porque mandabamos levyra.autoplay=true: Levyra encadenaba su radio, nunca habia silencio y la cola no avanzaba. Ahora autoplay=false, avance a los 4 s de silencio y tope duro de 8 min. APK v2.7.
+
+## CONTEXTO: RADIO DE LEVYRA (estado 17/12, leer esto primero)
+- **Regla de Leandro**: UN clasificador y UN agente. El agente (DeepSeek) elige
+  los temas; clasificar no pasa por el agente.
+- **`radio_levyra.py`**: mantiene una cola de 10 adelantados en
+  `/workspace/subwave/cola_levyra.json` (`{"vibe","cola":[{"q","dur"}],"historial"}`).
+  `siguiente()` saca el primero (instantaneo); `lote_json()` entrega una tanda de
+  10 con `total_seg` y repone en segundo plano.
+- **Sin repetir**: `_mismo_tema` (igualdad / uno contenido en otro / difflib
+  0.85) + **`_ia_verificar`** (la IA decide si es la misma cancion, aunque sea
+  version/cover) + `_artista_reciente` (no repite artista en 15 temas).
+  `_es_tema` descarta respuestas tipo "NINGUNO".
+- **Como se le pasa a Levyra**: `ACTION_SEND` + `text/plain` (una linea por
+  tema) — es lo UNICO que acepta de terceros. Su `PlaybackService` (media3 y
+  MediaBrowser) **rechaza clientes externos**: no se puede controlar su cola.
+- **Encadenado**: la app cuenta los cambios de tema del now playing
+  (`_listaRestantes`); al llegar a 0 manda la tanda siguiente. Respaldo por
+  DURACION (`_listaVenceMs = now + total_seg`) y por silencio 30 s.
+  OJO: Levyra sigue con SU lista si no se le manda otra (por eso el conteo).
+- **Now playing**: `MediaWatcher` (NotificationListenerService + acceso a
+  notificaciones) lee la sesion de CUALQUIER app -> `POST /now_playing` ->
+  webapp `/ahora` (publica la app cada tick; la PWA si esta despierta).
+- **APK**: release firmada (`/workspace/.herramientas/vera-release.keystore`,
+  pass en `/workspace/.vera-release.txt`), v4.6. Se instala encima (misma firma).
+- **Play Protect** bloquea por origen desconocido: "Mas detalles -> Instalar de
+  todos modos" o `adb install`.

@@ -6506,6 +6506,45 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _enp:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_enp)[:150]}))
             return
+        if ruta == "/cola_lote_json":
+            # Igual que /cola_lote pero con la DURACION TOTAL: la app la usa
+            # para mandar la lista siguiente cuando se cumple el tiempo, sin
+            # depender de que Levyra se calle (a veces sigue con la misma lista).
+            try:
+                import sys as _sgj
+                _sgj.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlj
+                _tj = _rlj.lote_json(10)
+                self._enviar(200, json.dumps(_tj, ensure_ascii=False))
+            except Exception as _ej:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ej)[:200]}))
+            return
+        if ruta == "/cola_lote":
+            # UNA TANDA NUEVA de temas (texto) para volver a mandarle a Levyra
+            # cuando se termina la anterior.
+            try:
+                import sys as _sgl2
+                _sgl2.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rll
+                _tanda = _rll.lote(10)
+                self._enviar(200, "\n".join(_tanda),
+                             "text/plain; charset=utf-8")
+            except Exception as _el2:  # noqa: BLE001
+                self._enviar(500, str(_el2)[:200], "text/plain; charset=utf-8")
+            return
+        if ruta == "/cola_texto":
+            # La cola como TEXTO (una linea por tema): se le manda a Levyra por
+            # ACTION_SEND, que es la unica via que expone para importar listas.
+            try:
+                import sys as _sgt
+                _sgt.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlt
+                _d = _rlt.estado()
+                _txt = "\n".join(x["q"] for x in (_d.get("cola") or []))
+                self._enviar(200, _txt, "text/plain; charset=utf-8")
+            except Exception as _et:  # noqa: BLE001
+                self._enviar(500, str(_et)[:200], "text/plain; charset=utf-8")
+            return
         if ruta in ("/ahora", "/ahora.html"):
             self._enviar(200, _html_ahora(), "text/html; charset=utf-8")
             return

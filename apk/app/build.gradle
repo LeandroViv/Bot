@@ -15,8 +15,8 @@ android {
         applicationId "com.vera.app"
         minSdk 24
         targetSdk 34
-        versionCode 22
-        versionName "4.0-sin-saltos"
+        versionCode 29
+        versionName "4.7-cuenta-voz"
     }
 
     compileOptions {
