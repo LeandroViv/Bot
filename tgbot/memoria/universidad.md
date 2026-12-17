@@ -5146,3 +5146,166 @@
 - Inflación por expectativas: si se prevé un fuerte aumento futuro, los precios se ajustan de antemano por incertidumbre o para cubrir costos futuros, y el alza termina cumpliéndose sola.
 - Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro con la inflación del mismo período; si quedó por debajo, perdiste poder adquisitivo aunque el número nominal haya subido.
 - Consecuencia directa: la misma cantidad de dinero compra cada vez menos, así que dejar pesos quietos es una pérdida real encubierta.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) nació con la Ley 22.707 del 6 de enero de 1983 y reemplazó al "peso ley", para combatir la inflación que jaqueaba la economía durante el Proceso (mandato de Bignone).
+- Ese peso duró hasta 1985, cuando lo reemplazó el austral; el austral fue reemplazado por el peso actual (ARS) el 1 de enero de 1992.
+- El peso de 1992 se llamó "peso convertible" por la paridad 1 a 1 con el dólar, fijada por la Ley de Convertibilidad del Austral 23.928 del 27/03/1991 y modificada en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y empezó a funcionar en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Patrón repetido: cada cambio de moneda vino con "eliminación de ceros" por inflación, así que los billetes viejos dejan de valer de un día para otro.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- Guardá billetes viejos solo como colección, nunca como ahorro: con cada cambio de moneda o quita de ceros dejan de valer, así que no acumules efectivo a largo plazo.
+- Si tenés plata a plazo fijo o en pesos quietos, revisá el rendimiento cada mes contra la inflación y movela a algo que al menos le siga el ritmo.
+- Cuando escuches anuncios de "nuevo signo monetario" o "eliminación de ceros", adelantá compras grandes y trámites antes del cambio, porque los precios se reacomodan rápido.
+- Desconfiá de la paridad fija tipo convertibilidad: si te prometen un dólar barato y fijo, preguntate cuánto duró la anterior (1991-2002) y no tomes deuda larga apostando a que se sostiene.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) nació con la Ley 22.707 del 6 de enero de 1983 y reemplazó al "peso ley", para combatir la inflación que jaqueaba la economía durante el Proceso (mandato de Bignone).
+- Ese peso duró hasta 1985, cuando lo reemplazó el austral; el austral fue reemplazado por el peso actual (ARS) el 1 de enero de 1992.
+- El peso de 1992 se llamó "peso convertible" por la paridad 1 a 1 con el dólar, fijada por la Ley de Convertibilidad del Austral 23.928 del 27/03/1991 y modificada en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y empezó a funcionar en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Patrón repetido: cada cambio de moneda vino con "eliminación de ceros" por inflación, así que los billetes viejos dejan de valer de un día para otro.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) nació con la Ley 22.707 del 6 de enero de 1983 y reemplazó al "peso ley", para combatir la inflación que jaqueaba la economía durante el Proceso (mandato de Bignone).
+- Ese peso duró hasta 1985, cuando lo reemplazó el austral; el austral fue reemplazado por el peso actual (ARS) el 1 de enero de 1992.
+- El peso de 1992 se llamó "peso convertible" por la paridad 1 a 1 con el dólar, fijada por la Ley de Convertibilidad del Austral 23.928 del 27/03/1991 y modificada en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y empezó a funcionar en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Patrón repetido: cada cambio de moneda vino con "eliminación de ceros" por inflación, así que los billetes viejos dejan de valer de un día para otro.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-17)
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; la suba de un producto aislado no cuenta.
+- Se mide con el IPC, que valora periódicamente el precio de esa canasta fija ("canasta familiar" o "canasta básica de alimentos") y lo publica como porcentaje por período.
+- Inflación por expectativas: si se prevé un fuerte aumento futuro, los precios se ajustan de antemano por incertidumbre o para cubrir costos futuros, y el alza termina cumpliéndose sola.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro con la inflación del mismo período; si quedó por debajo, perdiste poder adquisitivo aunque el número nominal haya subido.
+- Consecuencia directa: la misma cantidad de dinero compra cada vez menos, así que dejar pesos quietos es una pérdida real encubierta.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-17)
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; la suba de un producto aislado no cuenta.
+- Se mide con el IPC, que valora periódicamente el precio de esa canasta fija ("canasta familiar" o "canasta básica de alimentos") y lo publica como porcentaje por período.
+- Inflación por expectativas: si se prevé un fuerte aumento futuro, los precios se ajustan de antemano por incertidumbre o para cubrir costos futuros, y el alza termina cumpliéndose sola.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro con la inflación del mismo período; si quedó por debajo, perdiste poder adquisitivo aunque el número nominal haya subido.
+- Consecuencia directa: la misma cantidad de dinero compra cada vez menos, así que dejar pesos quietos es una pérdida real encubierta.
+
+## [Arte y Cultura] Cine argentino: del nuevo cine de los 60 a hoy — directores y películas clave pa (2026-12-17)
+- El "Nuevo Cine Argentino" (NCA) no es de los 60: se constituyó a mediados de los 90, cuando un puñado de películas y directores rompieron el panorama único que ofrecía el cine local hasta entonces.
+- Hilo conductor del NCA: la búsqueda de una descripción crítica de un mundo en transformación, o sea cine que discute las transformaciones sociales del país.
+- Antes hubo otra generación: la del 60, inspirada en los documentales de Robert Flaherty, que retrató la pobreza y las condiciones miserables de los inmigrantes europeos en el delta.
+- Dato de industria para dimensionar la época dorada: "Nobleza gaucha" (1915) costó 20.000 pesos y recaudó 600.000, llegó a darse en simultáneo en 25 cines porteños y se exhibió en España, Brasil y otros países latinoamericanos.
+- Regla práctica para armar un recorrido: separá las dos etapas (generación del 60 y NCA de los 90) y mirá qué cambió en el modo de producción, no solo en los temas.
+
+## [Arte y Cultura] Consejos sobre Cine argentino: del nuevo cine de los 60 a hoy — directores y películas clave pa (2026-12-17)
+- El "Nuevo Cine Argentino" (NCA) no es de los 60: se constituyó a mediados de los 90, cuando un puñado de películas y directores rompieron el panorama único que ofrecía el cine local hasta entonces.
+- Hilo conductor del NCA: la búsqueda de una descripción crítica de un mundo en transformación, o sea cine que discute las transformaciones sociales del país.
+- Antes hubo otra generación: la del 60, inspirada en los documentales de Robert Flaherty, que retrató la pobreza y las condiciones miserables de los inmigrantes europeos en el delta.
+- Dato de industria para dimensionar la época dorada: "Nobleza gaucha" (1915) costó 20.000 pesos y recaudó 600.000, llegó a darse en simultáneo en 25 cines porteños y se exhibió en España, Brasil y otros países latinoamericanos.
+- Regla práctica para armar un recorrido: separá las dos etapas (generación del 60 y NCA de los 90) y mirá qué cambió en el modo de producción, no solo en los temas.
+
+## [Estudios Generales] Primeros auxilios básicos: RCP, atragantamiento y qué hacer antes de que llegue  (2026-12-17)
+- Atragantamiento: es potencialmente mortal porque corta el oxígeno al cerebro, así que se actúa de inmediato con la maniobra de Heimlich y llamando a emergencias.
+- RCP: se aprende en un curso acreditado de primeros auxilios, que también enseña a usar el DEA (desfibrilador externo automático); no se improvisa de memoria.
+- Ventilación de salvamento: inclinar la cabeza hacia atrás, levantar el mentón, tapar la nariz y soplar en la boca ~1 segundo hasta que el pecho se levante visiblemente, dando los soplos uno tras otro.
+- Referencia concreta para practicar: el manual "Primeros auxilios, RCP y DEA" de la Cruz Roja Americana (manual del participante) cubre el protocolo completo.
+- Regla práctica: la fuente insiste en formarse en un curso acreditado antes de necesitarlo, no en el momento de la urgencia.
+
+## [Estudios Generales] Consejos sobre Primeros auxilios básicos: RCP, atragantamiento y qué hacer antes de que llegue  (2026-12-17)
+- Anotá el número de emergencias local y tenelo a mano en el celular y en la heladera: en una urgencia no hay tiempo para buscarlo.
+- Antes de tocar a alguien, mirá si el lugar es seguro (tráfico, cables, fuego): un segundo herido más complica todo.
+- Si la persona tose con fuerza, dejá que tose; la maniobra va solo cuando no puede respirar, hablar ni toser.
+- Averiguá dónde está el DEA más cercano en tu edificio, trabajo o club antes de necesitarlo, y hacé el curso acreditado una vez para no improvisar.
+
+## [Historia y Geografia] Historia de la radio y la televisión argentina: de las primeras transmisiones al (2026-12-17)
+- La primera exhibición de televisión en Argentina fue en abril de 1939, cuando un equipo del Instituto de Investigación de los Correos Alemanes mostró equipos en la Comisión Nacional de Bellas Artes, en Buenos Aires.
+- La TV arrancó como fenómeno masivo el 17 de octubre de 1951, con la reproducción de un acto político de Juan Domingo Perón.
+- En los 50 nació la televisión argentina y se expandió en la década siguiente, desplazando a la radio de muchos ámbitos de la comunicación masiva que ocupaba.
+- Canal 7, la primera televisora del país, nació siendo propiedad de Radio Belgrano: la TV salió del mismo dueño que la radio.
+- Dato de radio: Fioravanti fue el relator que revolucionó las transmisiones de fútbol, el formato que después se volvió marca del medio.
+
+## [Historia y Geografia] Consejos sobre Historia de la radio y la televisión argentina: de las primeras transmisiones al (2026-12-17)
+- La primera exhibición de televisión en Argentina fue en abril de 1939, cuando un equipo del Instituto de Investigación de los Correos Alemanes mostró equipos en la Comisión Nacional de Bellas Artes, en Buenos Aires.
+- La TV arrancó como fenómeno masivo el 17 de octubre de 1951, con la reproducción de un acto político de Juan Domingo Perón.
+- En los 50 nació la televisión argentina y se expandió en la década siguiente, desplazando a la radio de muchos ámbitos de la comunicación masiva que ocupaba.
+- Canal 7, la primera televisora del país, nació siendo propiedad de Radio Belgrano: la TV salió del mismo dueño que la radio.
+- Dato de radio: Fioravanti fue el relator que revolucionó las transmisiones de fútbol, el formato que después se volvió marca del medio.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El austral (A) se estableció por Decreto PEN 1096 del 14 de junio de 1985 y rigió desde el 15 de junio de 1985, con una relación de 1 austral = 1000 pesos argentinos ($a).
+- El peso actual (ARS) es de curso legal desde 1992, cuando reemplazó al austral, y se llamó "peso convertible" por la paridad con el dólar hasta la modificación de la Ley 23.928 en 2002.
+- Antes de todo: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y arrancó en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Según el material, desde el peso moneda nacional de 1881 hasta el peso actual hubo siete monedas y tres bancos: el patrón de recambio es constante.
+- Regla práctica: cada cambio de signo monetario vino con quita de ceros (acá 1 A = 1000 $a), así que guardar billetes viejos como ahorro es plata perdida.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El austral (A) se estableció por Decreto PEN 1096 del 14 de junio de 1985 y rigió desde el 15 de junio de 1985, con una relación de 1 austral = 1000 pesos argentinos ($a).
+- El peso actual (ARS) es de curso legal desde 1992, cuando reemplazó al austral, y se llamó "peso convertible" por la paridad con el dólar hasta la modificación de la Ley 23.928 en 2002.
+- Antes de todo: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y arrancó en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Según el material, desde el peso moneda nacional de 1881 hasta el peso actual hubo siete monedas y tres bancos: el patrón de recambio es constante.
+- Regla práctica: cada cambio de signo monetario vino con quita de ceros (acá 1 A = 1000 $a), así que guardar billetes viejos como ahorro es plata perdida.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El austral (A) se estableció por Decreto PEN 1096 del 14 de junio de 1985 y rigió desde el 15 de junio de 1985, con una relación de 1 austral = 1000 pesos argentinos ($a).
+- El peso actual (ARS) es de curso legal desde 1992, cuando reemplazó al austral, y se llamó "peso convertible" por la paridad con el dólar hasta la modificación de la Ley 23.928 en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y arrancó en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Según el material, desde el peso moneda nacional de 1881 hasta el peso actual hubo siete monedas y tres bancos: el recambio es constante.
+- Regla práctica: cada cambio de signo monetario vino con quita de ceros (acá 1 A = 1000 $a), así que guardar billetes viejos como ahorro es plata perdida.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- Antes de guardar plata en efectivo para "más adelante", preguntate qué signo monetario vas a estar usando: en Argentina el billete de hoy puede no valer mañana.
+- Si tenés deuda o ahorro en pesos, revisá las condiciones cada cambio de gobierno: la convertibilidad y su salida (1991-2002) muestran que las reglas pueden cambiar de un plumazo.
+- Aprendé a leer la denominación y los ceros de un billete viejo antes de aceptarlo en un pago: si el país cambió de moneda, ese papel ya no es plata.
+- Para ahorrar a largo plazo, elegí activos que no dependan del nombre de la moneda (inmuebles, dólares, bienes) en vez de acumular pesos quietos.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El austral (A) se estableció por Decreto PEN 1096 del 14 de junio de 1985 y rigió desde el 15 de junio de 1985, con una relación de 1 austral = 1000 pesos argentinos ($a).
+- El peso actual (ARS) es de curso legal desde 1992, cuando reemplazó al austral, y se llamó "peso convertible" por la paridad con el dólar hasta la modificación de la Ley 23.928 en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y arrancó en 1881 tras la Ley 1.130 de Unificación Monetaria, que armó un sistema bimetalista sobre el Peso Oro o Argentino.
+- Según el material, desde el peso moneda nacional de 1881 hasta el peso actual hubo siete monedas y tres bancos: el recambio es constante.
+- Regla práctica: cada cambio de signo monetario vino con quita de ceros (acá 1 A = 1000 $a), así que guardar billetes viejos como ahorro es plata perdida.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- Antes de guardar plata en efectivo para "más adelante", preguntate qué signo monetario vas a estar usando: en Argentina el billete de hoy puede no valer mañana.
+- Si tenés deuda o ahorro en pesos, revisá las condiciones cada cambio de gobierno: la convertibilidad y su salida (1991-2002) muestran que las reglas pueden cambiar de un plumazo.
+- Aprendé a leer la denominación y los ceros de un billete viejo antes de aceptarlo en un pago: si el país cambió de moneda, ese papel ya no es plata.
+- Para ahorrar a largo plazo, elegí activos que no dependan del nombre de la moneda (inmuebles, dólares, bienes) en vez de acumular pesos quietos.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) fue moneda de curso legal del 1 de junio de 1983 al 14 de junio de 1985, cuando lo sustituyó el austral.
+- El austral (A) se estableció por Decreto PEN 1096 del 14 de junio de 1985 y rigió desde el 15 de junio de 1985, con una relación de 1 austral = 1000 pesos argentinos ($a).
+- El peso actual (ARS) es de curso legal desde 1992, cuando reemplazó al austral, y se llamó "peso convertible" por la paridad con el dólar hasta la modificación de la Ley 23.928 en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y arrancó en 1881 tras la Ley 1.130 de Unificación Monetaria, con un sistema bimetalista sobre el Peso Oro o Argentino.
+- Regla práctica: cada cambio de signo monetario vino con quita de ceros (acá 1 A = 1000 $a), así que guardar billetes viejos como ahorro es plata perdida.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- Antes de guardar plata en efectivo para "más adelante", preguntate qué signo monetario vas a estar usando: en Argentina el billete de hoy puede no valer mañana.
+- Si tenés deuda o ahorro en pesos, revisá las condiciones cada cambio de gobierno: la convertibilidad y su salida (1991-2002) muestran que las reglas pueden cambiar de un plumazo.
+- Aprendé a leer la denominación y los ceros de un billete viejo antes de aceptarlo en un pago: si el país cambió de moneda, ese papel ya no es plata.
+- Para ahorrar a largo plazo, elegí activos que no dependan del nombre de la moneda (inmuebles, dólares, bienes) en vez de acumular pesos quietos.
+
+## [Turismo y Viajes] Historia del ferrocarril en Argentina: de los ingleses al tren de carga — por qu (2026-12-17)
+- La red arrancó en 1855, cuando se firmaron seis contratos entre empresas inglesas y el Estado para instalar las primeras líneas.
+- La mayor parte de las líneas las construyeron empresas británicas, con capital en parte europeo pero con grandes aportes del Estado nacional: la inversión fue mixta, no puramente privada.
+- El objetivo era exportador: los ingleses vieron en los trenes de carga el medio rápido para llevar materia prima a las zonas portuarias y desde ahí embarcarla al exterior.
+- Antecedente para ubicar la escala: el primer ferrocarril inglés, dirigido por George Stephenson, se inauguró en 1825 y al principio solo movía carga, a veces tirada por caballos.
+- Regla práctica para leer el mapa argentino: las vías van del campo al puerto, no de pueblo a pueblo, y eso explica por qué muchas localidades quedaron aisladas.
+
+## [Turismo y Viajes] Consejos sobre Historia del ferrocarril en Argentina: de los ingleses al tren de carga — por qu (2026-12-17)
+- La red arrancó en 1855, cuando se firmaron seis contratos entre empresas inglesas y el Estado para instalar las primeras líneas.
+- La mayor parte de las líneas las construyeron empresas británicas, con capital en parte europeo pero con grandes aportes del Estado nacional: la inversión fue mixta, no puramente privada.
+- El objetivo era exportador: los ingleses vieron en los trenes de carga el medio rápido para llevar materia prima a las zonas portuarias y desde ahí embarcarla al exterior.
+- Antecedente para ubicar la escala: el primer ferrocarril inglés, dirigido por George Stephenson, se inauguró en 1825 y al principio solo movía carga, a veces tirada por caballos.
+- Regla práctica para leer el mapa argentino: las vías van del campo al puerto, no de pueblo a pueblo, y eso explica por qué muchas localidades quedaron aisladas.
+
+## [Economia y Finanzas] Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) fue moneda de curso legal del 1 de junio de 1983 al 14 de junio de 1985, cuando lo sustituyó el austral.
+- El austral (A) se estableció por Decreto PEN 1096 del 14 de junio de 1985 y rigió desde el 15 de junio de 1985, con una relación de 1 austral = 1000 pesos argentinos ($a).
+- El peso actual (ARS) es de curso legal desde 1992, cuando reemplazó al austral, y se llamó "peso convertible" por la paridad con el dólar hasta la modificación de la Ley 23.928 en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y arrancó en 1881 tras la Ley 1.130 de Unificación Monetaria, con un sistema bimetalista sobre el Peso Oro o Argentino.
+- Regla práctica: cada cambio de signo monetario vino con quita de ceros (acá 1 A = 1000 $a), así que guardar billetes viejos como ahorro es plata perdida.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero en Argentina: del peso moneda nacional al austral y el peso  (2026-12-17)
+- El peso argentino (símbolo $a, ISO ARP) fue moneda de curso legal del 1 de junio de 1983 al 14 de junio de 1985, cuando lo sustituyó el austral.
+- El austral (A) se estableció por Decreto PEN 1096 del 14 de junio de 1985 y rigió desde el 15 de junio de 1985, con una relación de 1 austral = 1000 pesos argentinos ($a).
+- El peso actual (ARS) es de curso legal desde 1992, cuando reemplazó al austral, y se llamó "peso convertible" por la paridad con el dólar hasta la modificación de la Ley 23.928 en 2002.
+- Antes: la Casa de Moneda se creó por Ley 733 el 29 de septiembre de 1875 y arrancó en 1881 tras la Ley 1.130 de Unificación Monetaria, con un sistema bimetalista sobre el Peso Oro o Argentino.
+- Regla práctica: cada cambio de signo monetario vino con quita de ceros (acá 1 A = 1000 $a), así que guardar billetes viejos como ahorro es plata perdida.

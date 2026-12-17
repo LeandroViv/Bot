@@ -1184,6 +1184,12 @@ public class MainActivity extends Activity implements RecognitionListener {
         }
     }
 
+    void _listaVestantesReset() {
+        _listaRestantes = 0;
+        _listaTotal = 0;
+        _listaVenceMs = 0;
+    }
+
     /** Publica en el server lo que suena de verdad (via MediaWatcher). */
     void _npPublicarRemoto() {
         try {
@@ -1370,6 +1376,10 @@ public class MainActivity extends Activity implements RecognitionListener {
                 i.setPackage(pkg);
                 i.putExtra(SearchManager.QUERY, q);
                 i.putExtra("levyra.autoplay", autoplay);
+                // SIN COLA AUTOMATICA (17/12): Leandro no quiere que Levyra le
+                // muestre "a continuacion" salvo que pida radio. Se apagan los
+                // dos extras que expone el dex (`autoplay` y `auto`).
+                i.putExtra("levyra.auto", false);
                 i.putExtra("android.intent.extra.focus", "v:music");
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                          | Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -1520,6 +1530,10 @@ public class MainActivity extends Activity implements RecognitionListener {
             // Cuando Levyra se calla, se avisa a la PWA (`veraColaFin`) y ella
             // pide el proximo a la IA. Antes solo abria Levyra y no seguia.
             runOnUiThread(() -> {
+                // DE A UNO: se apaga el modo lista (asi el encadenado va tema
+                // por tema, que respeta el orden exacto).
+                _modoLista = false;
+                _listaVestantesReset();
                 colaLevyra.clear();
                 colaLevyra.add(q);
                 colaIdx = 0;

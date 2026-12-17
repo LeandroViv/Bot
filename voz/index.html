@@ -2486,9 +2486,10 @@ async function turno(texto){
             }
             // CON LEVYRA (06/12): Leandro lo quiere por el salteo de publicidad.
             // Vera le pasa el pedido por el puente nativo y Levyra busca+suena.
-            // LEVYRA AUTOMATICO: el server avisa que este turno es de Levyra;
-            // se pide una LISTA entera y se manda sola (sin tocar el boton).
-            if(d.levyra){ try{ _mandarListaAuto(); }catch(e){} }
+            // LEVYRA DE A UNO: el server avisa que el turno es de Levyra; se
+            // pide UN tema y se manda. El orden es exacto (Leandro: *"si de a
+            // uno"*). El boton de playlist queda para cuando lo pida.
+            if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
             if(d.tema){
               if(window.VeraOido && VeraOido.levyra){
                 try{

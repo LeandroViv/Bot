@@ -10,3 +10,5 @@
 {"t": 1796553622.7000976, "mayor": "algo es subcampo de Inteligencia Artificial", "menor": "algo cumple la condicion", "conclusion": "es NLP", "forma": "Barbara", "fuente": "reflexion"}
 {"t": 1797040183.9267275, "mayor": "algo es PLN", "menor": "algo cumple la condicion", "conclusion": "es subcampo de la Inteligencia Ar", "forma": "Barbara", "fuente": "reflexion"}
 {"t": 1797454613.0235128, "mayor": "algo es figura del folclore", "menor": "algo cumple la condicion", "conclusion": "es Pombero", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797498728.5408292, "mayor": "algo es un tipo de inflación", "menor": "algo cumple la condicion", "conclusion": "es un aumento sostenido y generalizado", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797500543.9505725, "mayor": "algo es aumento sostenido y generalizado", "menor": "algo cumple la condicion", "conclusion": "es inflación", "forma": "Barbara", "fuente": "reflexion"}

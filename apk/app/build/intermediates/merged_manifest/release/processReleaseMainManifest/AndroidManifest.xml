@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.vera.app"
-    android:versionCode="29"
-    android:versionName="4.7-cuenta-voz" >
+    android:versionCode="32"
+    android:versionName="5.0-sin-cola" >
 
     <uses-sdk
         android:minSdkVersion="24"

@@ -11,8 +11,8 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 29,
-      "versionName": "4.7-cuenta-voz",
+      "versionCode": 32,
+      "versionName": "5.0-sin-cola",
       "outputFile": "resources-release.ap_"
     }
   ],
