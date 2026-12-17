@@ -444,3 +444,7 @@
 - Existe la inflación por expectativas: si todos creen que los precios van a subir, se adelantan a remarcar y el aumento se cumple solo.
 - Consecuencia directa: cae el poder adquisitivo; el mismo monto compra menos y el ahorro quieto en pesos pierde valor.
 - Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## 2026-12-17 21:24
+- Quiere ver la cola: pidió "cola nuestra y visible", con 5 temas adelantados mostrados en la app, no solo el "arranca ya".
+- Cuando la música no suena repite el mismo pedido en bucle; el "arranca ya" genérico lo hace insistir, así que conviene decirle qué tema va o qué falló.

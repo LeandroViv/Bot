@@ -94,6 +94,10 @@ public class MainActivity extends Activity implements RecognitionListener {
     // Cuenta de temas de la lista actual: si Leandro ADELANTA a mano, los temas
     // cambian mas rapido y la cuenta llega a cero antes -> se manda la otra.
     private int _listaRestantes = 0;
+    // CANDADOS: un solo pedido de lote a la vez y espaciado entre envios (la
+    // lista se mando 6 veces en el mismo segundo).
+    private boolean _loteEnCurso = false;
+    private long _ultimoEnvioMs = 0;
     private int _listaTotal = 0;
 
     android.content.Context this_activity() {
@@ -1159,35 +1163,116 @@ public class MainActivity extends Activity implements RecognitionListener {
         }).start();
     }
 
-    /** Manda un texto como playlist a Levyra (ACTION_SEND). */
-    void _enviarPlaylist(final String texto) {
-        for (String pkg : new String[]{
-                "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
-            Intent i = new Intent(Intent.ACTION_SEND);
-            i.setType("text/plain");
-            i.putExtra(Intent.EXTRA_TEXT, texto);
-            // NOMBRE UNICO: si no, Levyra pega la lista nueva sobre la anterior
-            // y la vuelve a arrancar desde el principio (Leandro: *"replica la
-            // anterior"*).
-            i.putExtra(Intent.EXTRA_SUBJECT, "Vera "
-                    + new java.text.SimpleDateFormat("HH:mm:ss")
-                            .format(new java.util.Date()));
-            i.setPackage(pkg);
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            try {
-                startActivity(i);
-                colaLanzadoMs = System.currentTimeMillis();
-                return;
-            } catch (Exception e) {
-                Log.w(TAG, "playlist " + pkg, e);
-            }
+    /** La primera linea de la lista (primer tema). */
+    String _primerTema(final String texto) {
+        for (String ln : (texto == null ? "" : texto).split("\n")) {
+            String t = ln.trim();
+            if (!t.isEmpty() && !t.startsWith("#")) return t;
         }
+        return "";
     }
 
     void _listaVestantesReset() {
         _listaRestantes = 0;
         _listaTotal = 0;
         _listaVenceMs = 0;
+    }
+
+    /**
+     * Manda la lista a Levyra como ARCHIVO M3U (ACTION_VIEW + content://).
+     *
+     * POR QUE ASI: Levyra tiene un importador de playlists (M3U/TXT) que respeta
+     * el ORDEN. Con ACTION_SEND de texto plano lo tomaba como BUSQUEDA y armaba
+     * su propia cola con versiones del mismo tema (lo que Leandro veia).
+     */
+    void _enviarPlaylist(final String texto) {
+        // LINK DE LEVYRA (levyra://playlist?...): es SU formato, con video IDs
+        // -> importa la lista CON temas reproducibles (el M3U de texto quedaba
+        // importado pero SIN sonar). Se manda como texto.
+        if (texto != null && texto.trim().startsWith("levyra://")) {
+            long _a = System.currentTimeMillis();
+            if (_a - _ultimoEnvioMs < 45000) {
+                _logRemoto("link ignorado (ya mande una hace poco)");
+                return;
+            }
+            _ultimoEnvioMs = _a;
+            for (String pkg : new String[]{
+                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("text/plain");
+                i.putExtra(Intent.EXTRA_TEXT, texto.trim());
+                i.setPackage(pkg);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    startActivity(i);
+                    _modoLista = true;
+                    colaLanzadoMs = System.currentTimeMillis();
+                    _logRemoto("link levyra enviado (" + pkg + ")");
+                    return;
+                } catch (Exception e) {
+                    Log.w(TAG, "link " + pkg, e);
+                }
+            }
+            _logRemoto("link: no pude abrir Levyra");
+            return;
+        }
+        long ahora = System.currentTimeMillis();
+        if (ahora - _ultimoEnvioMs < 45000) {
+            _logRemoto("envio ignorado (ya mande una hace poco)");
+            return;
+        }
+        _ultimoEnvioMs = ahora;
+        try {
+            java.io.File f = new java.io.File(getCacheDir(), "vera_playlist.m3u");
+            StringBuilder sb = new StringBuilder("#EXTM3U\n#PLAYLIST:Vera\n");
+            int n = 0;
+            for (String ln : texto.split("\n")) {
+                String t = ln.trim();
+                if (!t.isEmpty()) {
+                    sb.append(t).append('\n');
+                    n++;
+                }
+            }
+            java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+            fo.write(sb.toString().getBytes("UTF-8"));
+            fo.close();
+            android.net.Uri u = android.net.Uri.parse(
+                    "content://" + com.vera.app.PlaylistProvider.AUTHORITY
+                            + f.getAbsolutePath());
+            for (String pkg : new String[]{
+                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(u, "audio/x-mpegurl");
+                i.setPackage(pkg);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                         | Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    startActivity(i);
+                    _modoLista = true;
+                    colaLanzadoMs = System.currentTimeMillis();
+                    _listaTotal = n;
+                    _listaRestantes = n;
+                    _listaVenceMs = System.currentTimeMillis()
+                            + ((long) Math.max(1, n) * 210L * 1000L);
+                    _logRemoto("playlist M3U (" + n + " temas) -> " + pkg);
+                    // EMPUJON: Levyra importa pero NO arranca. A los 9 s se le
+                    // manda el primer tema para que empiece a sonar.
+                    final String _primero = _primerTema(texto);
+                    if (!_primero.isEmpty()) {
+                        ui.postDelayed(() -> {
+                            _logRemoto("empujon: " + _primero);
+                            _radioTocar(_primero);
+                        }, 9000);
+                    }
+                    return;
+                } catch (Exception e) {
+                    Log.w(TAG, "m3u " + pkg, e);
+                }
+            }
+            _logRemoto("m3u: no pude abrir Levyra");
+        } catch (Exception e) {
+            _logRemoto("m3u fallo: " + e.getMessage());
+        }
     }
 
     /** Publica en el server lo que suena de verdad (via MediaWatcher). */

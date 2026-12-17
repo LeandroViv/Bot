@@ -551,6 +551,10 @@ _CLASIF_ULT = {}
 _UBICACION = {}
 # NOW PLAYING: lo que publica el celular (app + titulo + artista).
 _NOW = {"app": "", "titulo": "", "artista": "", "ts": 0.0}
+# INTENTS PARA TERMUX: el server encola y el Termux del celu los dispara con
+# `am start` (Leandro: *"lo podemos comunicar al de agente con termux y de ahi a
+# levyra"*). Sirve cuando el puente de la APK no alcanza.
+_INTENTS = []
 
 # Candado del TTS: el server es MULTIHILO y el streaming pide varias frases casi
 # juntas. edge-tts es un servicio EXTERNO: si lo bombardeamos en paralelo se
@@ -6506,6 +6510,90 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _enp:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_enp)[:150]}))
             return
+        if ruta in ("/levyra", "/link"):
+            # Levyra BAJA la URL: http(s) y que devuelva la lista (M3U con ids).
+            self.send_response(302)
+            self.send_header("Location", "/playlist.m3u")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if ruta == "/playlist_link":
+            # M3U con `#EXTINF:<seg>` REAL (por defecto) o el link
+            # `levyra://playlist?...` con `?formato=levyra`.
+            # POR QUE M3U: Levyra arma los temas del link compartido con
+            # duracion 0 FIJA; por el archivo M3U si lee la duracion. La APK de
+            # Vera manda M3U como ACTION_VIEW y el link como ACTION_SEND.
+            try:
+                import sys as _sglk
+                _sglk.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rllk
+                _lfk = "levyra" if "formato=levyra" in (self.path or "") else "m3u"
+                _lk = (_rllk.link_de_la_cola(10) if _lfk == "levyra"
+                       else _rllk.m3u_de_la_cola(10))
+                self._enviar(200, json.dumps(_lk, ensure_ascii=False))
+            except Exception as _elk:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_elk)[:200]}))
+            return
+        if ruta in ("/playlist.m3u", "/vera.m3u"):
+            # M3U con URLs de YouTube (video id): Levyra saca el directCatalogId
+            # y los temas SON REPRODUCIBLES. Solo "Artista - Tema" los importa
+            # VACIOS (Leandro: *"importa sin sonar"*).
+            try:
+                import sys as _sgm3
+                _sgm3.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlm3
+                _d3 = _rlm3.estado()
+                _env3 = [x for x in (_d3.get("enviada") or [])
+                         if isinstance(x, dict) and x.get("id")]
+                if not _env3:
+                    _env3 = [x for x in (_d3.get("cola") or [])
+                             if isinstance(x, dict) and x.get("id")][:10]
+                _l3 = ["#EXTM3U",
+                       "#PLAYLIST:Vera " + (_d3.get("vibe") or "")[:40]]
+                for _x3 in _env3:
+                    _sg3 = 0
+                    try:
+                        _sg3 = int(_x3.get("dur_real")
+                                   or _x3.get("dur") or 0)
+                    except (TypeError, ValueError):
+                        _sg3 = 0
+                    # Duracion REAL en el EXTINF: con -1 Levyra importa
+                    # la lista con 0:00 en todos los temas.
+                    _l3.append("#EXTINF:%d," % _sg3
+                               + str(_x3.get("q") or ""))
+                    _l3.append("https://www.youtube.com/watch?v="
+                               + str(_x3.get("id")))
+                if len(_l3) <= 2:
+                    self._enviar(503, "armando la lista\n",
+                                 "text/plain; charset=utf-8")
+                    return
+                self._enviar(200, "\n".join(_l3) + "\n",
+                             "audio/x-mpegurl; charset=utf-8")
+            except Exception as _e3:  # noqa: BLE001
+                self._enviar(500, str(_e3)[:200], "text/plain; charset=utf-8")
+            return
+
+        if ruta == "/intent_levyra":
+            try:
+                _its = list(_INTENTS)
+                del _INTENTS[:]
+                self._enviar(200, json.dumps({"items": _its},
+                                             ensure_ascii=False))
+            except Exception as _ei:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ei)[:150]}))
+            return
+        if ruta == "/intents_levyra.py":
+            # El script que corre en Termux (se lo baja con curl).
+            try:
+                with open(os.path.join(BASE_PROYECTO, "intents_levyra.py"),
+                          "rb") as _f:
+                    _src = _f.read()
+                self._enviar(200, _src.decode("utf-8", "replace"),
+                             "text/plain; charset=utf-8")
+            except OSError as _eo:
+                self._enviar(404, str(_eo)[:120], "text/plain; charset=utf-8")
+            return
         if ruta == "/cola_lote_json":
             # Igual que /cola_lote pero con la DURACION TOTAL: la app la usa
             # para mandar la lista siguiente cuando se cumple el tiempo, sin
@@ -8760,6 +8848,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps({"ok": True}))
             except Exception as _enp2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_enp2)[:150]}))
+        elif ruta == "/intent_levyra":
+            try:
+                _ti = str(datos.get("tipo") or "tema").strip()
+                _tx = str(datos.get("texto") or "").strip()
+                if not _tx:
+                    self._enviar(400, json.dumps({"error": "falta texto"}))
+                    return
+                _INTENTS.append({"tipo": _ti, "texto": _tx})
+                self._enviar(200, json.dumps({"ok": True,
+                                              "pendientes": len(_INTENTS)}))
+            except Exception as _ei2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ei2)[:150]}))
         elif ruta == "/cola_siguiente":
             # EL PROXIMO TEMA, elegido por la IA en el momento (uno por uno).
             try:

@@ -12,3 +12,5 @@
 {"t": 1797454613.0235128, "mayor": "algo es figura del folclore", "menor": "algo cumple la condicion", "conclusion": "es Pombero", "forma": "Barbara", "fuente": "reflexion"}
 {"t": 1797498728.5408292, "mayor": "algo es un tipo de inflación", "menor": "algo cumple la condicion", "conclusion": "es un aumento sostenido y generalizado", "forma": "Barbara", "fuente": "reflexion"}
 {"t": 1797500543.9505725, "mayor": "algo es aumento sostenido y generalizado", "menor": "algo cumple la condicion", "conclusion": "es inflación", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797530572.7340393, "mayor": "algo es inflación", "menor": "algo cumple la condicion", "conclusion": "es aumento generalizado y sostenido", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797530572.7346168, "mayor": "algo es leyenda", "menor": "algo cumple la condicion", "conclusion": "pertenece a un contexto cultural específico", "forma": "Barbara", "fuente": "reflexion"}

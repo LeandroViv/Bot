@@ -57,6 +57,13 @@
     </service>
 
 
+        <!-- Sirve el .m3u a Levyra (importador de playlists ordenadas). -->
+        <provider
+            android:name=".PlaylistProvider"
+            android:authorities="com.vera.app.playlist"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

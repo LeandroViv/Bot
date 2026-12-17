@@ -77,7 +77,14 @@ def estado():
     env = []
     for x in (d.get("enviada") or []):
         if isinstance(x, dict) and x.get("q"):
-            env.append({"q": str(x["q"]), "dur": int(x.get("dur") or DUR_DEF)})
+            it = {"q": str(x["q"]), "dur": int(x.get("dur") or DUR_DEF)}
+            # EL ID SE CONSERVA: sin el, /playlist.m3u decia "armando la lista"
+            # para siempre (estado() los tiraba y el endpoint filtra por id).
+            if x.get("id"):
+                it["id"] = str(x["id"])
+            if x.get("dur_real"):
+                it["dur_real"] = int(x["dur_real"])
+            env.append(it)
         elif isinstance(x, str) and x.strip():
             env.append({"q": x.strip(), "dur": DUR_DEF})
     d["enviada"] = env
@@ -90,8 +97,11 @@ def fijar_vibe(vibe):
     if not vibe:
         return {"ok": False, "error": "falta la vibra"}
     d = _leer()
-    d.update({"vibe": vibe, "cola": [], "modo": "vibe", "ts": time.time()})
+    d.update({"vibe": vibe, "modo": "vibe", "ts": time.time()})
     _guardar(d)
+    # Se arma la primera tanda YA, en segundo plano (20-30 s): cuando la pide,
+    # esta lista.
+    _refill_async(vibe, 10)
     return {"ok": True, "vibe": vibe}
 
 
@@ -281,7 +291,16 @@ def _cola_actual(d=None):
     out = []
     for x in (d.get("cola") or []):
         if isinstance(x, dict) and x.get("q"):
-            out.append({"q": str(x["q"]), "dur": int(x.get("dur") or DUR_DEF)})
+            item = {"q": str(x["q"]), "dur": int(x.get("dur") or DUR_DEF)}
+            # EL VIDEO ID NO SE PIERDE: `_cola_actual` lo tiraba y por eso el
+            # link salia sin temas ("resolviendo ids (0 de 5)" eterno).
+            if x.get("id"):
+                item["id"] = str(x["id"])
+            if x.get("dur_real"):
+                item["dur_real"] = int(x["dur_real"])
+            if x.get("fallos"):
+                item["fallos"] = int(x["fallos"])
+            out.append(item)
         elif isinstance(x, str) and x.strip():
             out.append({"q": x.strip(), "dur": DUR_DEF})
     return out
@@ -340,10 +359,29 @@ def _refill(vibe=None, objetivo=5):
                 break
         if len(cola) >= objetivo:
             break
+    if not total:
+        # RECICLAR (17/12): con el historial lleno el modelo ya no propone nada
+        # nuevo y la cola quedaba vacia -> radio muda. Antes que eso, se aceptan
+        # temas que no sonaron en los ultimos 25.
+        cands = _pedir_ia(vibe, [], hist[-25:])
+        for q, dur in cands:
+            if _ya_sono(q, hist[-25:]) or _ya_sono(q, [c["q"] for c in cola]):
+                continue
+            cola.append({"q": q, "dur": dur})
+            total += 1
+            if len(cola) >= objetivo:
+                break
+        if total:
+            print("  [cola-levyra] cola: reciclo %d (historial lleno)" % total,
+                  flush=True)
     if total:
         _guardar_cola(vibe, cola, hist)
         print("  [cola-levyra] cola: +%d (quedan %d)"
               % (total, len(cola)), flush=True)
+        # VIDEO IDS por adelantado: resolver 10 temas tarda ~25 s y no se puede
+        # hacer cuando Leandro pide la lista ("demora en responder").
+        import threading as _th
+        _th.Thread(target=_resolver_ids, args=(list(cola),), daemon=True).start()
     else:
         print("  [cola-levyra] cola: no encontre temas nuevos", flush=True)
     return total
@@ -489,25 +527,255 @@ def lote(n=5):
 
 
 def lote_json(n=10):
-    """Como `lote()` pero devuelve tambien la duracion total en segundos."""
-    d = _leer()
-    vibe = (d.get("vibe") or "").strip()
-    if not vibe:
+    """La tanda como M3U (`texto`) + duracion total en segundos.
+
+    OJO: `texto` va en M3U con la URL de YouTube de cada tema. Antes iba en
+    lineas peladas ("Artista - Tema") y la APK las metia en un M3U sin ids: en
+    Levyra quedaban SIN sonar ("este archivo no esta disponible").
+    """
+    par, _err = _tanda(n)
+    if par is None:
         return {"texto": "", "total_seg": 0, "temas": []}
-    cola = _cola_actual(d)
-    if len(cola) < n:
-        _refill(vibe, n)
-        d = _leer()
-        cola = _cola_actual(d)
-    tanda = cola[:n]
-    if not tanda:
-        return {"texto": "", "total_seg": 0, "temas": []}
-    hist = _hist_limpio(d)
-    hist = (hist + [x["q"] for x in tanda])[-80:]
-    _guardar_cola(vibe, cola[n:], hist, enviada=tanda)
-    _refill_async(vibe, n)
-    total = sum(int(x.get("dur") or DUR_DEF) for x in tanda)
+    _vibe, tanda = par
+    lineas = []
+    total = 0
+    for t in tanda:
+        seg = _dur_de(t)
+        total += seg
+        lineas.append("#EXTINF:%d,%s" % (seg, t["q"]))
+        lineas.append("https://www.youtube.com/watch?v=" + str(t["id"]))
     print("  [cola-levyra] lote_json de %d (%ds)" % (len(tanda), total),
           flush=True)
-    return {"texto": "\n".join(x["q"] for x in tanda), "total_seg": total,
-            "temas": [x["q"] for x in tanda]}
+    return {"texto": "\n".join(lineas), "total_seg": total,
+            "temas": [t["q"] for t in tanda]}
+
+
+# ── EL FORMATO DE LEVYRA (levyra://playlist?d=...) ──────────────────────────
+# Su codigo (`LevyraPlaylistShareCodec`) arma:
+#   body = titulo + "\n" + id + US + titulo + US + artista + US + seg
+#   doc  = "LVP1\n" + crc32(body) en hex + "\n" + body
+#   link = "levyra://playlist?v=1&d=" + base64url(deflate(doc)) sin "="
+# El `id` es el VIDEO ID de YouTube (11 chars). Las listas M3U de TEXTO se
+# importan pero quedan SIN temas reproducibles (Leandro: *"importa sin sonar"*).
+_YT_CACHE = {}
+_YT_ARCH = os.environ.get("YT_IDS", "/workspace/subwave/yt_ids.json")
+
+
+def _yt_cargar():
+    try:
+        with open(_YT_ARCH, encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict):
+            _YT_CACHE.update(d)
+    except (OSError, ValueError):
+        pass
+
+
+def _yt_guardar():
+    try:
+        os.makedirs(os.path.dirname(_YT_ARCH), exist_ok=True)
+        with open(_YT_ARCH, "w", encoding="utf-8") as f:
+            json.dump(_YT_CACHE, f, ensure_ascii=False)
+    except OSError:
+        pass
+
+
+def _resolver_ids(items):
+    """Completa `id` y `dur` real de cada tema de la cola (en 2do plano)."""
+    for it in items:
+        try:
+            if not it.get("id") or not it.get("dur_real"):
+                vid, dur = _yt_datos(it.get("q"))
+                d = _leer()
+                cola = _cola_actual(d)
+                cambio = False
+                if not vid:
+                    # SIN ID NO HAY NADA QUE HACER: Levyra no lo puede abrir.
+                    # Se le dan 2 chances (puede ser un fallo de red) y se saca.
+                    for c in cola:
+                        if c.get("q") == it.get("q"):
+                            c["fallos"] = int(c.get("fallos") or 0) + 1
+                            if c["fallos"] >= 2:
+                                cola.remove(c)
+                            cambio = True
+                else:
+                    for c in cola:
+                        if c.get("q") == it.get("q") and not c.get("id"):
+                            c["id"] = vid
+                            cambio = True
+                        if c.get("q") == it.get("q") and dur and not c.get("dur_real"):
+                            c["dur_real"] = int(dur)
+                            c["dur"] = int(dur)
+                            cambio = True
+                if cambio:
+                    _guardar_cola(d.get("vibe") or "", cola, _hist_limpio(d))
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _yt_id(q):
+    """VIDEO ID de YouTube para 'Artista - Tema' (cacheado)."""
+    return _yt_datos(q)[0]
+
+
+def _yt_datos(q):
+    """(video id, duracion real en seg) de YouTube para 'Artista - Tema'.
+
+    POR QUE: la duracion que devuelve la IA es inventada, y Levyra mostraba
+    0:00 en la lista importada. yt_dlp ya se usaba para el id: se pide la
+    duracion en la misma corrida (`--print "%(id)s %(duration)s"`).
+    """
+    q = (q or "").strip()
+    if not q:
+        return "", 0
+    cache = _YT_CACHE.get(q)
+    if isinstance(cache, dict):
+        return str(cache.get("id") or ""), int(cache.get("dur") or 0)
+    # Formato viejo (solo el id, sin duracion): se vuelve a consultar para
+    # completar la duracion y se guarda ya con los dos datos.
+    previo = cache if isinstance(cache, str) else ""
+    try:
+        import subprocess
+        import sys as _s
+        r = subprocess.run(
+            [_s.executable, "-m", "yt_dlp", "--no-warnings", "--skip-download",
+             "--print", "%(id)s\t%(duration)s", "ytsearch1:" + q],
+            capture_output=True, text=True, timeout=45)
+        linea = (r.stdout or "").strip().splitlines()[0].strip() if r.stdout else ""
+        partes = linea.split()
+        vid = partes[0] if partes else ""
+        try:
+            dur = int(float(partes[1])) if len(partes) > 1 else 0
+        except ValueError:
+            dur = 0
+        # 46 minutos = se colo un disco entero o un compilado: la duracion no
+        # sirve (y rompe el vencimiento de la lista). Se guarda sin duracion.
+        if not 45 <= dur <= 1200:
+            dur = 0
+        import re as _re
+        if _re.match(r"^[A-Za-z0-9_-]{6,24}$", vid):
+            _YT_CACHE[q] = {"id": vid, "dur": dur}
+            _yt_guardar()
+            return vid, dur
+        print("  [yt] sin id para %r" % (q[:40],), flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print("  [yt] fallo %r: %r" % (q[:30], exc), flush=True)
+    return previo, 0
+
+
+def _link_levyra(titulo, temas):
+    """Link `levyra://playlist?...` con los temas (id, titulo, artista, seg).
+
+    El 4to campo (duracion en segundos) es EXTRA sobre el formato de Levyra:
+    la version original lo ignora (decodifica los 3 primeros y listo) y la
+    APK parcheada lo usa para que la lista no muestre 0:00.
+    """
+    import base64
+    import zlib
+    filas = []
+    for t in temas:
+        vid = t.get("id") or ""
+        if not vid:
+            continue
+        q = t.get("q") or ""
+        if " - " in q:
+            art, tit = q.split(" - ", 1)
+        else:
+            art, tit = "", q
+        tit = (tit or "").strip()[:90]
+        art = (art or "").strip()[:90]
+        try:
+            seg = int(t.get("dur_real") or t.get("dur") or 0)
+        except (TypeError, ValueError):
+            seg = 0
+        filas.append("%s\x1f%s\x1f%s\x1f%d" % (vid, tit, art, max(0, seg)))
+    if not filas:
+        return ""
+    body = (titulo or "Vera")[:120] + "\n" + "\n".join(filas)
+    doc = "LVP1\n%x\n%s" % (zlib.crc32(body.encode("utf-8")) & 0xFFFFFFFF, body)
+    enc = base64.urlsafe_b64encode(
+        zlib.compress(doc.encode("utf-8"), 9)).decode("ascii").rstrip("=")
+    return "levyra://playlist?v=1&d=" + enc
+
+
+def _tanda(n=10):
+    """Saca n temas CON video id de la cola y los marca como enviados.
+
+    Devuelve (vibe, tanda) o None si todavia no hay 3 temas con id (en ese caso
+    deja armando/ resolviendo ids en segundo plano).
+    """
+    d = _leer()
+    vibe = (d.get("vibe") or "").strip()
+    # NUNCA se arma la cola aca (la IA tarda 20-30 s). La mantiene el
+    # `_refill_async` de fondo.
+    cola = _cola_actual(d)
+    # SOLO los temas que YA tienen video id: sin id, Levyra importa la lista
+    # VACIA (era el "error" que veia Leandro).
+    tanda = [x for x in cola if x.get("id")][:n]
+    if len(tanda) < 3:
+        # Se arma/complete en 2do plano y se le dice a la pagina que espere
+        # (reintenta cada 3 s). OJO: si la cola esta VACIA tambien hay que
+        # llamar al `_refill` (antes se quedaba en "0 de 0" para siempre).
+        # Los ids se resuelven SIEMPRE: antes, con la cola corta, solo se pedia
+        # refill y los temas que ya estaban quedaban sin id para siempre.
+        import threading as _th
+        if len(cola) < 3:
+            _refill_async(vibe, 10)
+        if cola:
+            _th.Thread(target=_resolver_ids, args=(list(cola),),
+                       daemon=True).start()
+        return None, {"ok": False, "error": "armando (%d ids de %d temas)"
+                      % (len(tanda), len(cola))}
+    hist = _hist_limpio(d)
+    hist = (hist + [t["q"] for t in tanda])[-80:]
+    usados = {t["q"] for t in tanda}
+    resto = [x for x in cola if x.get("q") not in usados]
+    _guardar_cola(vibe, resto, hist, enviada=tanda)
+    _refill_async(vibe, n)
+    return (vibe, tanda), None
+
+
+def _dur_de(t):
+    try:
+        return max(0, int(t.get("dur_real") or t.get("dur") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def m3u_de_la_cola(n=10):
+    """La tanda como M3U (con `#EXTINF:<seg>,` REAL y la URL de YouTube).
+
+    POR QUE M3U Y NO EL LINK `levyra://`: Levyra arma los temas de la lista
+    compartida con `durationMs = 0` FIJO (`UniversalPlaylistImporter`), asi que
+    la lista se veia "con caratula pero duracion cero" (Leandro, 17/12). Por el
+    camino del archivo M3U (ACTION_VIEW + content://, lo hace la APK de Vera)
+    Levyra SI lee el `#EXTINF` y muestra la duracion.
+    """
+    par, err = _tanda(n)
+    if par is None:
+        return err
+    vibe, tanda = par
+    lineas = []
+    for t in tanda:
+        lineas.append("#EXTINF:%d,%s" % (_dur_de(t), t["q"]))
+        lineas.append("https://www.youtube.com/watch?v=" + str(t["id"]))
+    texto = "\n".join(lineas)
+    print("  [cola-levyra] M3U: %d temas (%ds)"
+          % (len(tanda), sum(_dur_de(t) for t in tanda)), flush=True)
+    return {"ok": bool(texto), "link": texto,
+            "temas": [t["q"] for t in tanda]}
+
+
+def link_de_la_cola(n=10):
+    """Link `levyra://playlist?...` (solo sirve con la APK parcheada)."""
+    par, err = _tanda(n)
+    if par is None:
+        return err
+    vibe, tanda = par
+    link = _link_levyra("Vera " + vibe, tanda)
+    print("  [cola-levyra] link Levyra: %d temas (%d ids)"
+          % (len(tanda), sum(1 for t in tanda if t.get("id"))), flush=True)
+    return {"ok": bool(link), "link": link, "temas": [t["q"] for t in tanda]}
+
+
+_yt_cargar()

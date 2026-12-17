@@ -21,6 +21,12 @@ Tres cosas, verificadas contra el codigo fuente de Levyra
    - Se agrega `levyra.autoplay`: con una busqueda, reproduce sola la primera
      cancion en vez de esperar que el usuario toque "Play".
 
+4. DURACION (17/12): la lista compartida (`levyra://playlist?...`) armaba cada
+   Track con `durationMs = 0L` fijo y el codec no llevaba duracion, asi que en
+   Levyra se veia "caratula pero 0:00" en todos los temas. Se agrega un 4to
+   campo opcional (segundos) al codec y se usa como duracion. La version
+   original de Levyra ignora el campo de mas, asi que el link sigue sirviendo.
+
 Uso:
     python3 parchear_levyra.py <ruta-al-clon-de-levyra>
 
@@ -319,6 +325,90 @@ parchear(
     "                }\n"
     "            }",
     "(autoplay al resolver)",
+)
+
+# ------------------------------------ 4) DURACION en la lista compartida
+# POR QUE (17/12): Leandro vio la lista importada "con caratula pero duracion
+# cero". No era el server: `UniversalPlaylistImporter.sharedTrack` arma el Track
+# con `durationMs = 0L` FIJO, y el codec (`LevyraPlaylistShareCodec`) solo lleva
+# id, titulo y artista. Se agrega un 4to campo OPCIONAL con los segundos:
+#   - la version original de Levyra ignora el campo de mas (lee 1, 2 y 3),
+#   - esta APK lo lee y lo usa como duracion.
+# Vera manda la duracion REAL (la saca de yt_dlp con el video id).
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/LevyraPlaylistShare.kt",
+    "data class LevyraSharedTrack(\n"
+    "    val id: String,\n"
+    "    val title: String,\n"
+    "    val artist: String\n"
+    ")",
+    "data class LevyraSharedTrack(\n"
+    "    val id: String,\n"
+    "    val title: String,\n"
+    "    val artist: String,\n"
+    "    // Duracion en segundos (campo EXTRA del codec, opcional). 0 = no se sabe.\n"
+    "    val durationSeconds: Int = 0\n"
+    ")",
+    "(campo durationSeconds)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/LevyraPlaylistShare.kt",
+    "                append(track.id)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.title)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.artist)",
+    "                append(track.id)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.title)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.artist)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.durationSeconds.toString())",
+    "(encode: 4to campo)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/LevyraPlaylistShare.kt",
+    "            LevyraSharedTrack(\n"
+    "                id = id,\n"
+    "                title = parts.getOrNull(1).orEmpty(),\n"
+    "                artist = parts.getOrNull(2).orEmpty()\n"
+    "            )",
+    "            LevyraSharedTrack(\n"
+    "                id = id,\n"
+    "                title = parts.getOrNull(1).orEmpty(),\n"
+    "                artist = parts.getOrNull(2).orEmpty(),\n"
+    "                durationSeconds = parts.getOrNull(3)?.trim()?.toIntOrNull() ?: 0\n"
+    "            )",
+    "(decode: 4to campo)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/data/UniversalPlaylistImporter.kt",
+    "if (YOUTUBE_VIDEO_ID.matches(shared.id)) return@async sharedTrack(shared.id, shared.title, shared.artist)",
+    "if (YOUTUBE_VIDEO_ID.matches(shared.id)) return@async sharedTrack(shared.id, shared.title, shared.artist, shared.durationSeconds)",
+    "(pasa la duracion)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/data/UniversalPlaylistImporter.kt",
+    "    private fun sharedTrack(id: String, title: String, artist: String) = Track(\n"
+    "        id = id,\n"
+    "        title = title.ifBlank { id },\n"
+    "        artist = artist,\n"
+    "        album = \"\",\n"
+    "        durationMs = 0L,",
+    "    private fun sharedTrack(\n"
+    "        id: String,\n"
+    "        title: String,\n"
+    "        artist: String,\n"
+    "        durationSeconds: Int = 0\n"
+    "    ) = Track(\n"
+    "        id = id,\n"
+    "        title = title.ifBlank { id },\n"
+    "        artist = artist,\n"
+    "        album = \"\",\n"
+    "        // ANTES: 0L fijo -> la lista importada mostraba 0:00 en todos.\n"
+    "        durationMs = durationSeconds.coerceIn(0, 3600) * 1000L,",
+    "(duracion real en el Track)",
 )
 
 if fallos:

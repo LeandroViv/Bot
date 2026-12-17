@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:2:1-88:12
-INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:2:1-88:12
-INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:2:1-88:12
-INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:2:1-88:12
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:2:1-95:12
+INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:2:1-95:12
+INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:2:1-95:12
+INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:2:1-95:12
 	package
 		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:3:5-27
 		INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml
@@ -84,8 +84,8 @@ ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidMa
 	android:name
 		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:37:21-79
 application
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:41:5-87:19
-INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:41:5-87:19
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:41:5-94:19
+INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:41:5-94:19
 	android:extractNativeLibs
 		INJECTED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml
 	android:label
@@ -114,45 +114,55 @@ action#android.service.notification.NotificationListenerService
 ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:55:13-95
 	android:name
 		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:55:21-92
-activity#com.vera.app.MainActivity
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:60:9-86:20
-	android:launchMode
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:65:13-44
-	android:windowSoftInputMode
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:64:13-55
+provider#com.vera.app.PlaylistProvider
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:61:9-65:50
+	android:grantUriPermissions
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:65:13-47
+	android:authorities
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:63:13-56
 	android:exported
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:62:13-36
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:64:13-37
+	android:name
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:62:13-45
+activity#com.vera.app.MainActivity
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:67:9-93:20
+	android:launchMode
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:72:13-44
+	android:windowSoftInputMode
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:71:13-55
+	android:exported
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:69:13-36
 	android:configChanges
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:63:13-87
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:70:13-87
 	android:name
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:61:13-41
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:68:13-41
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:66:13-69:29
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:73:13-76:29
 action#android.intent.action.MAIN
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:67:17-69
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:74:17-69
 	android:name
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:67:25-66
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:74:25-66
 category#android.intent.category.LAUNCHER
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:68:17-77
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:75:17-77
 	android:name
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:68:27-74
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:75:27-74
 intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:scheme:http+data:scheme:https
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:79:13-85:29
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:86:13-92:29
 	android:autoVerify
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:79:28-54
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:86:28-54
 action#android.intent.action.VIEW
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:80:17-69
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:87:17-69
 	android:name
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:80:25-66
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:87:25-66
 category#android.intent.category.DEFAULT
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:81:17-76
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:88:17-76
 	android:name
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:81:27-73
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:88:27-73
 category#android.intent.category.BROWSABLE
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:82:17-78
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:89:17-78
 	android:name
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:82:27-75
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:89:27-75
 data
-ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:83:17-48
+ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:90:17-48
 	android:scheme
-		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:83:23-45
+		ADDED from /workspace/project/46f8fa06c9da45968718351458471c11/apk/app/AndroidManifest.xml:90:23-45

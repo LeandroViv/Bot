@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.vera.app"
-    android:versionCode="32"
-    android:versionName="5.0-sin-cola" >
+    android:versionCode="35"
+    android:versionName="5.3-link-levyra" >
 
     <uses-sdk
         android:minSdkVersion="24"
@@ -66,6 +66,13 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Sirve el .m3u a Levyra (importador de playlists ordenadas). -->
+        <provider
+            android:name="com.vera.app.PlaylistProvider"
+            android:authorities="com.vera.app.playlist"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <activity
             android:name="com.vera.app.MainActivity"

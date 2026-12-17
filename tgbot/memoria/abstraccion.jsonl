@@ -10,3 +10,4 @@
 {"t": 1797454613.0247047, "subidas": [], "reglas": ["SI algo es figura del folclore ENTONCES es Pombero"]}
 {"t": 1797498728.5412254, "subidas": [], "reglas": ["SI algo es un tipo de inflación ENTONCES es un aumento sostenido y generalizado"]}
 {"t": 1797500543.950895, "subidas": [], "reglas": ["SI algo es aumento sostenido y generalizado ENTONCES es inflación"]}
+{"t": 1797530572.735076, "subidas": [], "reglas": ["SI algo es inflación ENTONCES es aumento generalizado y sostenido", "SI algo es leyenda ENTONCES pertenece a un contexto cultural específico"]}
