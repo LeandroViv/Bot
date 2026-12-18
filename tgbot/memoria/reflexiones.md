@@ -448,3 +448,7 @@
 ## 2026-12-17 21:24
 - Quiere ver la cola: pidió "cola nuestra y visible", con 5 temas adelantados mostrados en la app, no solo el "arranca ya".
 - Cuando la música no suena repite el mismo pedido en bucle; el "arranca ya" genérico lo hace insistir, así que conviene decirle qué tema va o qué falló.
+
+## 2026-12-18 03:24
+- Pidió "una lista de blues" sin el "con guitarra": cuando no suena, va soltando el detalle y lo único que quiere es que suene algo.
+- Después de la llamada donde le conté Toledo, no retomó Madrid y volvió a pedir música: si lo llamo con un dato y no le interesa en ese momento, el tema queda para cuando él lo traiga.

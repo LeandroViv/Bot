@@ -3073,6 +3073,7 @@ function _logCliente(msg){
     body: JSON.stringify({msg: msg})}).catch(()=>{}); }catch(e){}
 }
 let _avisoPuente = false;
+let _listaEnCurso = false;
 window._colaChequear = async function(){
   try{
     if(!(window.VeraOido && VeraOido.cola)){
@@ -3085,7 +3086,9 @@ window._colaChequear = async function(){
     if(d && d.ts && d.ts !== _colaTs && (d.cola||[]).length){
       _colaTs = d.ts;
       try{ localStorage.setItem("colaTs", String(d.ts)); }catch(e){}
-      // "nueva" = reemplaza y arranca; "mas" = agrega al final (la radio sigue).
+      // UNO POR UNO: es el unico camino que ARRANCA en el Levyra del celu.
+      // Las listas importadas (levyra:// o M3U) se ven pero al dar play dicen
+      // "no disponible" (Leandro, 17/12), asi que la cola va tema por tema.
       if(d.modo === "mas" && VeraOido.colaAgregar){
         VeraOido.colaAgregar(JSON.stringify(d.cola));
       } else {

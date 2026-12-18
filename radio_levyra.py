@@ -193,7 +193,10 @@ def _pedir_ia(vibe, evitar, hist):
         'REALES y conocidos (dur = duracion aproximada en segundos). '
         'Reglas: todos DISTINTOS entre si (no vale el mismo tema con otro '
         'titulo, en vivo, remasterizado ni con otro invitado); podes repetir '
-        'artista pero no el tema; si la vibra es un genero, mezcla epocas.'
+        'artista pero no el tema; si la vibra es un genero, mezcla epocas. '
+        'IMPORTANTE: elegí temas que EXISTAN como cancion oficial en YouTube '
+        'Music (artista/sello), no videos subidos por usuarios: si no, no '
+        'suenan en Levyra.'
     )
     if hist:
         sis += ("\nYA SONARON (no los repitas): "
@@ -639,19 +642,35 @@ def _yt_datos(q):
         import sys as _s
         r = subprocess.run(
             [_s.executable, "-m", "yt_dlp", "--no-warnings", "--skip-download",
-             "--print", "%(id)s\t%(duration)s", "ytsearch1:" + q],
-            capture_output=True, text=True, timeout=45)
-        linea = (r.stdout or "").strip().splitlines()[0].strip() if r.stdout else ""
-        partes = linea.split()
-        vid = partes[0] if partes else ""
-        try:
-            dur = int(float(partes[1])) if len(partes) > 1 else 0
-        except ValueError:
-            dur = 0
-        # 46 minutos = se colo un disco entero o un compilado: la duracion no
-        # sirve (y rompe el vencimiento de la lista). Se guarda sin duracion.
-        if not 45 <= dur <= 1200:
-            dur = 0
+             "--flat-playlist", "--print", "%(id)s\t%(duration)s\t%(channel)s",
+             "ytsearch6:" + q],
+            capture_output=True, text=True, timeout=90)
+        filas = []
+        for ln in (r.stdout or "").splitlines():
+            p = ln.split("\t")
+            if len(p) < 2 or not p[0].strip():
+                continue
+            try:
+                d = int(float(p[1]))
+            except ValueError:
+                d = 0
+            filas.append((p[0].strip(), d, p[2] if len(p) > 2 else ""))
+        # CANAL OFICIAL PRIMERO: si el tema esta en el canal del artista, VEVO o
+        # un sello, es la version que Levyra puede abrir (las subidas de usuarios
+        # quedan "no disponible"). Si no hay, se usa la primera que entre en
+        # duracion.
+        vid, dur = "", 0
+        for f_id, f_dur, f_canal in filas:
+            if _canal_oficial(q, f_canal) and 45 <= f_dur <= 1200:
+                vid, dur = f_id, f_dur
+                break
+        if not vid:
+            for f_id, f_dur, f_canal in filas:
+                if 45 <= f_dur <= 1200:
+                    vid, dur = f_id, f_dur
+                    break
+        if not vid and filas:
+            vid = filas[0][0]  # al menos el id; la duracion se ignora
         import re as _re
         if _re.match(r"^[A-Za-z0-9_-]{6,24}$", vid):
             _YT_CACHE[q] = {"id": vid, "dur": dur}
@@ -661,6 +680,26 @@ def _yt_datos(q):
     except Exception as exc:  # noqa: BLE001
         print("  [yt] fallo %r: %r" % (q[:30], exc), flush=True)
     return previo, 0
+
+
+def _canal_oficial(q, canal):
+    """True si el canal es del artista, VEVO o un sello (no un upload suelto)."""
+    import re
+    import unicodedata
+
+    def _n(x):
+        x = "".join(c for c in unicodedata.normalize("NFD", (x or "").lower())
+                    if unicodedata.category(c) != "Mn")
+        return " ".join(re.sub(r"[^a-z0-9 ]", " ", x).split())
+
+    art = _n((q or "").split(" - ")[0])
+    c = _n(canal)
+    if len(art) > 3 and art in c:
+        return True
+    if "vevo" in c or c.endswith("topic"):
+        return True
+    return any(s in c for s in ("records", "rhino", "stax", "chess", "universal",
+                                "sony", "atlantic", "concord", "craft", "official"))
 
 
 def _link_levyra(titulo, temas):

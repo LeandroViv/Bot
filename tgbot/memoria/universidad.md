@@ -5583,3 +5583,132 @@
 - Si te interesa el tema, empezá escuchando el archivo Prisma de RTA: hay material sonoro y audiovisual gratis, digitalizado, sin tener que ir a una hemeroteca.
 - Para entender por qué la radio perdió el centro del hogar, mirá qué pasó con la programación entre 1960 y 1970: el cambio de formato se ve mejor en las grillas que en los libros de historia.
 - Si vas a hacer un trabajo o una charla, no arranques por "la radio nació en 1920": buscá un solo programa o una figura y contá el contexto a través de eso, porque el dato suelto no se retiene.
+
+## [Derecho y Legal] Cómo funciona el sistema de justicia argentino: fueros, juicio oral, juicio por  (2026-12-17)
+- El Poder Judicial de la Nación (PJN) lo encabeza la Corte Suprema y lo integran cámaras de apelaciones, juzgados de primera instancia y tribunales orales; en paralelo cada provincia tiene su propio poder judicial, y la justicia federal entiende en causas que exceden el ámbito local (narcotráfico, contrabando, delitos interprovinciales).
+- Los "fueros" son las ramas por materia: civil, comercial, laboral, penal, familia, contencioso administrativo y previsional; elegir mal el fuero hace que el expediente se rechace por incompetencia, con pérdida de meses.
+- El proceso penal federal y el de la Ciudad de Buenos Aires sigue el sistema acusatorio con juicio oral y público; desde la reforma del CPPN (ley 27.063) la investigación la lleva el fiscal y el juez solo controla garantías.
+- El juicio por jurados rige en la provincia de Buenos Aires desde 2015 (Ley 14.543) para delitos con pena máxima superior a 15 años, y en CABA y otras provincias se fue incorporando con sus propias leyes: el jurado lo integran 12 ciudadanos sorteados del padrón.
+- Para un caso concreto, el primer paso es la mediación previa obligatoria en conflictos civiles patrimoniales de la provincia de Buenos Aires (Ley 13.951): sin pasar por mediación no se admite la demanda, salvo las excepciones que la ley enumera.
+
+## [Derecho y Legal] Consejos sobre Cómo funciona el sistema de justicia argentino: fueros, juicio oral, juicio por  (2026-12-17)
+- Antes de presentar una demanda civil en provincia de Buenos Aires, pedí turno en mediación: sin ese paso previo el juzgado te rechaza el escrito y perdés meses.
+- Si te llega una citación a jurado, no la ignores ni faltes: avisá en el juzgado cualquier impedimento y guardá el comprobante, porque las ausencias injustificadas tienen consecuencias.
+- Cuando vayas a hacer una consulta o una presentación, averiguá primero en qué fuero corresponde: si te equivocás de juzgado, el expediente se rechaza por incompetencia y se pierde tiempo aunque tengas razón.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-17)
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios en un período; el alza de un producto suelto (la carne, la nafta) es un cambio de precio relativo, no inflación.
+- Se mide con el IPC, que sigue el precio de una canasta fija: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y recordá que es un promedio, así que tu inflación personal depende del peso de alquiler, transporte y alimentos en tu gasto.
+- La "inflación subyacente" excluye alimentos y energía por ser los rubros más volátiles: sirve para ver la tendencia de fondo, mientras el IPC general muestra el golpe concreto al bolsillo.
+- Causas típicas: monetaria (se emite más rápido de lo que crece la producción y la demanda agregada supera la oferta), por demanda, por costos (insumos, salarios, tipo de cambio) y por expectativas (si todos esperan subas, se adelantan a remarcar y el aumento se cumple solo).
+- Regla práctica: restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-17)
+- Anotá el precio de los 10-15 productos que comprás siempre y actualizalo cada mes: ese número propio te dice si tu inflación real es mayor o menor que la publicada.
+- Antes de aceptar un aumento de sueldo, una cuota o un plazo fijo, pasá todo al mismo período y restale la inflación: si da negativo o casi cero, no ganaste nada.
+- No dejes plata quieta en pesos: si tu ahorro rinde menos que el IPC, estás perdiendo poder de compra, así que buscá algo que al menos le empate.
+
+## [Ciencias] Cómo funciona el sistema de ciencia y técnica argentino: CONICET, universidades  (2026-12-17)
+- El sistema se financia por dos vías principales: CONICET paga salarios, becas y subsidios, y la ANPCyT otorga subsidios por concurso (los PICT); las universidades nacionales ponen salarios docentes y parte de la infraestructura.
+- CONICET nació en 1958 y su carrera tiene escalafón: becario doctoral y posdoctoral, luego investigador (clases I a IV según categoría) y personal de apoyo; el ingreso es por concurso de antecedentes y proyecto.
+- Muchos institutos son de "doble dependencia" (CONICET + una universidad nacional), y las universidades concentran la mayor parte del personal de ciencia y técnica del país, aunque CONICET sigue siendo el eje rector del sistema.
+- Las becas doctorales y posdoctorales se piden por convocatoria anual con director y plan de trabajo; los subsidios PICT se otorgan por concurso y financian insumos, equipamiento y viajes, no salarios.
+- Regla práctica para orientarte: si buscás financiamiento de un proyecto, la vía es ANPCyT/PICT; si buscás sueldo o beca, la vía es CONICET; y si buscás cargo docente con investigación, la vía es el concurso en la universidad.
+
+## [Ciencias] Consejos sobre Cómo funciona el sistema de ciencia y técnica argentino: CONICET, universidades  (2026-12-17)
+- Antes de anotarte a una beca, elegí director y plan de trabajo con meses de anticipación: la convocatoria no espera y el proyecto es la parte que más se demora en armar.
+- Si necesitás plata para insumos, equipos o viajes y no para tu sueldo, apuntá al subsidio y no a la beca: son concursos distintos y presentarse al equivocado te hace perder el año.
+- Preguntá siempre en qué instituto vas a tener lugar físico y con quién: la doble dependencia significa que el grupo, el equipamiento y las reglas pueden ser de la universidad y no del organismo que te paga.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-18)
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios en un período; el alza de un producto suelto (la carne, la nafta) es un cambio de precio relativo, no inflación.
+- Se mide con el IPC, que sigue el precio de una canasta fija: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y recordá que es un promedio, así que tu inflación personal depende del peso de alquiler, transporte y alimentos en tu gasto.
+- La "inflación subyacente" excluye alimentos y energía por ser los rubros más volátiles: sirve para ver la tendencia de fondo, mientras el IPC general muestra el golpe concreto al bolsillo.
+- Causas típicas: monetaria (se emite dinero más rápido de lo que crece la producción y la demanda agregada supera la oferta), por demanda, por costos (insumos, salarios, tipo de cambio) y por expectativas (si todos esperan subas, se adelantan a remarcar y el aumento se cumple solo).
+- Regla práctica: restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-18)
+- Anotá el precio de los 10-15 productos que comprás siempre y actualizalo cada mes: ese número propio te dice si tu inflación real es mayor o menor que la publicada.
+- Antes de aceptar un aumento de sueldo, una cuota o un plazo fijo, pasá todo al mismo período y restale la inflación: si da negativo o casi cero, no ganaste nada.
+- No dejes plata quieta en pesos: si tu ahorro rinde menos que el IPC, estás perdiendo poder de compra, así que buscá algo que al menos le empate.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-18)
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios en un período; el alza de un producto suelto (la carne, la nafta) es un cambio de precio relativo, no inflación.
+- Se mide con el IPC, que sigue el precio de una canasta fija: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y recordá que es un promedio, así que tu inflación personal depende del peso de alquiler, transporte y alimentos en tu gasto.
+- La "inflación subyacente" excluye alimentos y energía por ser los rubros más volátiles: sirve para ver la tendencia de fondo, mientras el IPC general muestra el golpe concreto al bolsillo.
+- Causas típicas: monetaria (se emite dinero más rápido de lo que crece la producción y la demanda agregada supera la oferta), por demanda, por costos (insumos, salarios, tipo de cambio) y por expectativas (si todos esperan subas, se adelantan a remarcar y el aumento se cumple solo).
+- Regla práctica: restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-18)
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios en un período; el alza de un producto suelto (la carne, la nafta) es un cambio de precio relativo, no inflación.
+- Se mide con el IPC, que sigue el precio de una canasta fija: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y recordá que es un promedio, así que tu inflación personal depende del peso de alquiler, transporte y alimentos en tu gasto.
+- La "inflación subyacente" excluye alimentos y energía por ser los rubros más volátiles: sirve para ver la tendencia de fondo, mientras el IPC general muestra el golpe concreto al bolsillo.
+- Causas típicas: monetaria (se emite dinero más rápido de lo que crece la producción y la demanda agregada supera la oferta), por demanda, por costos (insumos, salarios, tipo de cambio) y por expectativas (si todos esperan subas, se adelantan a remarcar y el aumento se cumple solo).
+- Regla práctica: restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-18)
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios en un período; el alza de un producto suelto (la carne, la nafta) es un cambio de precio relativo, no inflación.
+- Se mide con el IPC, que sigue el precio de una canasta fija: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y recordá que es un promedio, así que tu inflación personal depende del peso de alquiler, transporte y alimentos en tu gasto.
+- La "inflación subyacente" excluye alimentos y energía por ser los rubros más volátiles: sirve para ver la tendencia de fondo, mientras el IPC general muestra el golpe concreto al bolsillo.
+- Causas típicas: monetaria (se emite dinero más rápido de lo que crece la producción y la demanda agregada supera la oferta), por demanda, por costos (insumos, salarios, tipo de cambio) y por expectativas (si todos esperan subas, se adelantan a remarcar y el aumento se cumple solo).
+- Regla práctica: restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-18)
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios en un período; el alza de un producto suelto (la carne, la nafta) es un cambio de precio relativo, no inflación.
+- Se mide con el IPC, que sigue el precio de una canasta fija: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y recordá que es un promedio, así que tu inflación personal depende del peso de alquiler, transporte y alimentos en tu gasto.
+- La "inflación subyacente" excluye alimentos y energía por ser los rubros más volátiles: sirve para ver la tendencia de fondo, mientras el IPC general muestra el golpe concreto al bolsillo.
+- Causas típicas: monetaria (se emite dinero más rápido de lo que crece la producción y la demanda agregada supera la oferta), por demanda, por costos (insumos, salarios, tipo de cambio) y por expectativas (si todos esperan subas, se adelantan a remarcar y el aumento se cumple solo).
+- Regla práctica: restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-18)
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios en un período; el alza de un producto suelto (la carne, la nafta) es un cambio de precio relativo, no inflación.
+- Se mide con el IPC, que sigue el precio de una canasta fija: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y recordá que es un promedio, así que tu inflación personal depende del peso de alquiler, transporte y alimentos en tu gasto.
+- La "inflación subyacente" excluye alimentos y energía por ser los rubros más volátiles: sirve para ver la tendencia de fondo, mientras el IPC general muestra el golpe concreto al bolsillo.
+- Causas típicas: monetaria (se emite dinero más rápido de lo que crece la producción y la demanda agregada supera la oferta), por demanda, por costos (insumos, salarios, tipo de cambio) y por expectativas (si todos prevén subas, se adelantan a ajustar precios y el aumento se cumple solo).
+- Regla práctica: restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-18)
+- Anotá el precio de los 10-15 productos que comprás siempre y actualizalo cada mes: ese número propio te dice si tu inflación real es mayor o menor que la publicada.
+- Antes de aceptar un aumento de sueldo, una cuota o un plazo fijo, pasá todo al mismo período y restale la inflación: si da negativo o casi cero, no ganaste nada.
+- No dejes plata quieta en pesos: si tu ahorro rinde menos que el IPC, estás perdiendo poder de compra, así que buscá algo que al menos le empate.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-18)
+- La inflación es el aumento sostenido del nivel general de precios, no el de un producto suelto: se mide siguiendo una canasta fija de bienes y servicios (en Argentina, el IPC del INDEC).
+- Su efecto directo es la caída del poder adquisitivo: si los precios suben 10% y tu ingreso no, comprás ~9% menos.
+- Causas que conviene distinguir: inflación de demanda (gasto agregado por encima de la capacidad de producir), de costos (insumos, salarios, dólar) y por expectativas (la gente y las empresas remarcan antes de que el aumento ocurra, y eso lo retroalimenta).
+- Regla práctica del ahorrista: lo que importa es la tasa real, aproximada como tasa nominal menos inflación esperada; un plazo fijo al 8% con inflación del 10% rinde negativo.
+- Regla práctica del que fija precios o costos: indexar por inflación esperada y no por la pasada evita perder margen, pero si todos lo hacen la expectativa se cumple sola.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-18)
+- La inflación es el aumento sostenido del nivel general de precios, no el de un producto suelto: se mide siguiendo una canasta fija de bienes y servicios (en Argentina, el IPC del INDEC).
+- Su efecto directo es la caída del poder adquisitivo: si los precios suben 10% y tu ingreso no, comprás ~9% menos.
+- Causas que conviene distinguir: inflación de demanda (gasto agregado por encima de la capacidad de producir), de costos (insumos, salarios, dólar) y por expectativas (la gente y las empresas remarcan antes de que el aumento ocurra, y eso lo retroalimenta).
+- Regla práctica del ahorrista: lo que importa es la tasa real, aproximada como tasa nominal menos inflación esperada; un plazo fijo al 8% con inflación del 10% rinde negativo.
+- Regla práctica del que fija precios o costos: indexar por inflación esperada y no por la pasada evita perder margen, pero si todos lo hacen la expectativa se cumple sola.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-18)
+- La inflación se mide sobre una canasta representativa de consumo, no sobre precios individuales: en Argentina la publica el INDEC como IPC mensual, y dentro de ese número se separa la "núcleo" (sin estacionales ni regulados) para leer la tendencia de fondo.
+- Causas que conviene no mezclar: de demanda (se gasta más de lo que la economía puede producir), de costos (suben insumos, salarios o el dólar) y de expectativas (se remarca hoy porque se espera que suba mañana, y eso mismo lo provoca).
+- Efecto central: pérdida de poder adquisitivo. Si los precios suben 10% y el ingreso nominal no se mueve, la capacidad de compra cae cerca de 9%.
+- Regla práctica de rendimiento: la tasa real se calcula con (1 + tasa nominal) / (1 + inflación) − 1, no restando a mano; da negativa cuando la inflación supera a la tasa que te pagan.
+- Regla práctica de contratos y presupuestos: indexar por inflación esperada (no por la ya ocurrida) protege el margen, pero si todos indexan igual la expectativa se vuelve profecía autocumplida.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-18)
+- La inflación se mide sobre una canasta representativa de consumo, no sobre precios individuales: en Argentina la publica el INDEC como IPC mensual, y dentro de ese número se separa la "núcleo" (sin estacionales ni regulados) para leer la tendencia de fondo.
+- Causas que conviene no mezclar: de demanda (se gasta más de lo que la economía puede producir), de costos (suben insumos, salarios o el dólar) y de expectativas (se remarca hoy porque se espera que suba mañana, y eso mismo lo provoca).
+- Efecto central: pérdida de poder adquisitivo. Si los precios suben 10% y el ingreso nominal no se mueve, la capacidad de compra cae cerca de 9%.
+- Regla práctica de rendimiento: la tasa real se calcula con (1 + tasa nominal) / (1 + inflación) − 1, no restando a mano; da negativa cuando la inflación supera a la tasa que te pagan.
+- Regla práctica de contratos y presupuestos: indexar por inflación esperada (no por la ya ocurrida) protege el margen, pero si todos indexan igual la expectativa se vuelve profecía autocumplida.
+
+## [Arte y Cultura] Historia del rock nacional: de Almendra y Sui Generis a los 90 — bandas, discos  (2026-12-18)
+- Punto de partida: Almendra se formó en 1967 en Belgrano con Spinetta, Molinari, Del Guercio y García, y junto a Manal y Los Gatos integra el grupo fundacional del rock argentino; se separó en 1970 y Spinetta siguió con Pescado Rabioso e Invisible, mientras Aquelarre e Invisible ocuparon ese espacio.
+- Sui Generis, con Charly García y Nito Mestre, llevó el folk-rock y el rock progresivo a un público masivo con discos como "Vida" y "Confesiones de invierno", y cerró en 1975 con el concierto de despedida en el Luna Park ("Adiós Sui Generis").
+- La dictadura de 1976-1983 marcó la década: censura, listas negras y shows vigilados; de ahí que Serú Girán (García con Lebón, Aznar y Moro) y los recitales en vivo fueran también un refugio y un pulso de resistencia.
+- Los 80 traen la modernización pop y la escena de posdictadura: Soda Stereo (Cerati, Bosio, Alberti, desde 1982), Sumo con Luca Prodan y Patricio Rey y los Redonditos de Ricota, con una lógica de bandas y circuitos propios más que de solistas.
+- Los 90 estallan en varias ramas a la vez: el éxito masivo de Fito Páez con "El amor después del amor", el ska y el rock latino de Los Fabulosos Cadillacs, el rock alternativo de Divididos, y la escena de "rock chabón" con La Renga y Los Piojos.
+
+## [Arte y Cultura] Consejos sobre Historia del rock nacional: de Almendra y Sui Generis a los 90 — bandas, discos  (2026-12-18)
+- Empezá escuchando los discos en orden cronológico (Almendra, "Vida" y "Confesiones de invierno", después Serú Girán y Soda) para escuchar cómo cambia el sonido según el momento político.
+- Cuando una banda te guste, seguí la carrera del líder: Spinetta y Charly pasaron por varios proyectos, y ese recorrido explica más que un solo disco.
+- No te quedes con los hits de los 90: buscá los recitales y grabaciones en vivo de los 70 y 80, que es donde se entiende la relación entre las bandas y su público.
+- Si querés entender una época, cruzá el disco con lo que pasaba en el país ese año (censura, dictadura, retorno democrático): el contexto te dice por qué una letra se leía de una manera.
