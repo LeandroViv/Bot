@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>Vera · lista</title>
+<style>
+  :root{ --bg:#0b0f14; --card:#141b24; --tx:#e9eef5; --dim:#93a1b3; --ok:#3ddc97; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);
+       font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       padding-bottom:96px}
+  header{position:sticky;top:0;z-index:5;background:rgba(11,15,20,.92);
+         backdrop-filter:blur(8px);padding:14px 16px 10px;border-bottom:1px solid #1e2836}
+  h1{margin:0;font-size:18px;letter-spacing:.2px}
+  #estado{margin-top:4px;font-size:13px;color:var(--dim)}
+  ol{list-style:none;margin:0;padding:8px}
+  li{display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;margin-bottom:6px;
+     background:var(--card);transition:background .15s}
+  li:active{background:#1d2735}
+  li.sonando{outline:2px solid var(--ok)}
+  li img{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#1e2836;flex:none}
+  .meta{min-width:0;flex:1}
+  .tema{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .art{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dur{font-variant-numeric:tabular-nums;color:var(--dim);font-size:13px;flex:none}
+  #barra{position:fixed;left:0;right:0;bottom:0;background:#0e141b;border-top:1px solid #1e2836;
+         padding:10px 12px;display:flex;gap:10px;align-items:center}
+  button{background:#1e2836;color:var(--tx);border:0;border-radius:12px;padding:12px 16px;
+         font-size:15px;font-weight:600}
+  button.principal{background:var(--ok);color:#08120d}
+  #yt{position:absolute;width:1px;height:1px;left:-9999px}
+</style>
+</head>
+<body>
+<header>
+  <h1>La lista de Vera</h1>
+  <div id="estado">cargando…</div>
+</header>
+<div id="yt"></div>
+<ol id="temas"></ol>
+<div id="barra">
+  <button class="principal" id="play">▶︎ Reproducir</button>
+  <button id="sig">Siguiente</button>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const $ = s => document.querySelector(s);
+let temas = [], player = null, listo = false, idx = -1, quieroAutoplay = false;
+
+const mmss = s => { s = Math.max(0, Math.round(s||0));
+  return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+
+function parsearM3U(txt){
+  const out = []; let dur = 0, tit = '';
+  (txt||'').split('\n').forEach(l => {
+    l = l.trim(); if(!l) return;
+    if(l.startsWith('#EXTINF:')){
+      const i = l.indexOf(',');
+      dur = parseInt(l.slice(8, i), 10) || 0;
+      tit = i > 0 ? l.slice(i+1).trim() : '';
+    } else if(!l.startsWith('#')){
+      const m = l.match(/[?&]v=([A-Za-z0-9_-]{6,24})/);
+      if(m) out.push({id: m[1], titulo: tit, dur: dur});
+      dur = 0; tit = '';
+    }
+  });
+  return out;
+}
+
+function pintar(){
+  const ol = $('#temas'); ol.innerHTML = '';
+  temas.forEach((t, i) => {
+    const li = document.createElement('li');
+    li.dataset.i = i;
+    const [art, ...resto] = (t.titulo || '').split(' - ');
+    const nombre = resto.length ? resto.join(' - ') : (t.titulo || t.id);
+    li.innerHTML = `
+      <img src="https://i.ytimg.com/vi/${t.id}/hqdefault.jpg" alt="" loading="lazy">
+      <div class="meta">
+        <div class="tema">${nombre}</div>
+        <div class="art">${resto.length ? art : ''}</div>
+      </div>
+      <div class="dur">${t.dur ? mmss(t.dur) : '—'}</div>`;
+    li.onclick = () => reproducir(i);
+    ol.appendChild(li);
+  });
+  $('#estado').textContent = temas.length ? temas.length + ' temas · tocá uno para empezar'
+                                          : 'no hay temas';
+}
+
+async function cargar(){
+  try{
+    const d = await (await fetch('/playlist_link', {cache:'no-store'})).json();
+    if(!d.ok){ $('#estado').textContent = 'armando la lista… (' + (d.error||'') + ')';
+               setTimeout(cargar, 3000); return; }
+    temas = parsearM3U(d.link);
+    pintar();
+  }catch(e){ $('#estado').textContent = 'error: ' + e.message; setTimeout(cargar, 4000); }
+}
+
+function crear(){
+  player = new YT.Player('yt', {
+    height: '180', width: '320',
+    playerVars: {playsinline: 1, rel: 0, origin: location.origin},
+    events: {
+      onReady: () => { listo = true; if(quieroAutoplay) reproducir(idx < 0 ? 0 : idx); },
+      onStateChange: e => {
+        if(e.data === YT.PlayerState.ENDED) siguiente();
+        if(e.data === YT.PlayerState.PLAYING) marcar(idx, true);
+        if(e.data === YT.PlayerState.PAUSED) marcar(idx, false);
+      },
+      onError: () => { $('#estado').textContent = 'no se pudo abrir ese tema, salto al siguiente';
+                       setTimeout(siguiente, 1200); }
+    }
+  });
+}
+
+function marcar(i, on){
+  document.querySelectorAll('#temas li').forEach(li => li.classList.toggle('sonando', on && +li.dataset.i === i));
+}
+
+function reproducir(i){
+  if(!temas.length) return;
+  idx = (i + temas.length) % temas.length;
+  const t = temas[idx];
+  $('#estado').textContent = 'sonando: ' + (t.titulo || t.id);
+  if(!listo){ quieroAutoplay = true; if(!player && window.YT && YT.Player) crear(); return; }
+  player.loadVideoById(t.id);
+  marcar(idx, true);
+}
+
+function siguiente(){ reproducir(idx + 1); }
+
+$('#play').onclick = () => reproducir(idx < 0 ? 0 : idx);
+$('#sig').onclick = siguiente;
+
+window.onYouTubeIframeAPIReady = () => { if(temas.length) crear(); };
+cargar();
+</script>
+</body>
+</html>

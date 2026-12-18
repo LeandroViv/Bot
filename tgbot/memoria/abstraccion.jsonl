@@ -11,3 +11,7 @@
 {"t": 1797498728.5412254, "subidas": [], "reglas": ["SI algo es un tipo de inflación ENTONCES es un aumento sostenido y generalizado"]}
 {"t": 1797500543.950895, "subidas": [], "reglas": ["SI algo es aumento sostenido y generalizado ENTONCES es inflación"]}
 {"t": 1797530572.735076, "subidas": [], "reglas": ["SI algo es inflación ENTONCES es aumento generalizado y sostenido", "SI algo es leyenda ENTONCES pertenece a un contexto cultural específico"]}
+{"t": 1797585902.3736212, "subidas": [], "reglas": ["SI algo es un tipo de cambio ENTONCES es un canal hacia los precios"]}
+{"t": 1797586168.4289134, "subidas": [], "reglas": ["SI algo es aumento sostenido del nivel general de precios ENTONCES causa caída del poder adquisitivo"]}
+{"t": 1797591594.3550997, "subidas": [], "reglas": ["SI algo es único medio de pago ENTONCES es SUBE"]}
+{"t": 1797593403.875717, "subidas": [], "reglas": ["SI algo es SUBE ENTONCES es único medio de pago en subte"]}

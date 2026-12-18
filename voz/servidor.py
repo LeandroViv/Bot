@@ -6765,6 +6765,16 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as _epw:
                 self._enviar(404, json.dumps({"error": str(_epw)}))
             return
+        if ruta in ("/lista", "/lista.html", "/playlist"):
+            # LISTA DE VERA (17/12): playlist que suena en el WebView con el
+            # reproductor de YouTube. No depende del extractor de Levyra, que es
+            # lo que venia fallando en el celu de Leandro.
+            try:
+                with open(os.path.join(AQUI, "lista.html"), "rb") as _fli:
+                    self._enviar(200, _fli.read(), "text/html; charset=utf-8")
+            except Exception as _eli:  # noqa: BLE001
+                self._enviar(404, "no encontre lista.html: %s" % _eli)
+            return
         if ruta in ("/musica.html", "/musica_app", "/reproductor"):
             # APP DE MUSICA (29/11): muestra QUE SUENA (portada + titulo) y la
             # cola. Pedido de Leandro: *"una app que me muestre foto de lo que
