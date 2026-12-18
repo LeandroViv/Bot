@@ -18,3 +18,5 @@
 {"t": 1797586168.4282107, "mayor": "algo es aumento sostenido del nivel general de precios", "menor": "algo cumple la condicion", "conclusion": "causa caída del poder adquisitivo", "forma": "Barbara", "fuente": "reflexion"}
 {"t": 1797591594.3546999, "mayor": "algo es único medio de pago", "menor": "algo cumple la condicion", "conclusion": "es SUBE", "forma": "Barbara", "fuente": "reflexion"}
 {"t": 1797593403.8751428, "mayor": "algo es SUBE", "menor": "algo cumple la condicion", "conclusion": "es único medio de pago en subte", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797616834.2957697, "mayor": "algo es astillero", "menor": "algo cumple la condicion", "conclusion": "es oficio que sostiene todo", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797616834.2965055, "mayor": "algo es lancha colectiva", "menor": "algo cumple la condicion", "conclusion": "es embarcación que define el tran", "forma": "Barbara", "fuente": "reflexion"}

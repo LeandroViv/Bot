@@ -6535,6 +6535,104 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _elk:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_elk)[:200]}))
             return
+        if ruta.startswith("/audio/"):
+            # AUDIO DIRECTO (18/12): Vera BAJA el audio a disco y lo sirve como
+            # archivo (con Range). Levyra lo reproduce sin su extractor, que es
+            # lo que se rompio en el celu. Proxy de la URL de googlevideo NO
+            # sirve: la URL esta atada a la IP y da 403.
+            try:
+                import sys as _sga
+                _sga.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rla
+                _vid = ruta.split("/audio/", 1)[1].split("?")[0][:24]
+                if not _rla._vid_ok(_vid):
+                    self._enviar(400, "id invalido\n", "text/plain; charset=utf-8")
+                    return
+                _dir = "/workspace/subwave/audio"
+                os.makedirs(_dir, exist_ok=True)
+                _f = os.path.join(_dir, _vid + ".m4a")
+                if not os.path.exists(_f) or os.path.getsize(_f) < 20000:
+                    _rla._bajar_audio(_vid, _f)
+                if not os.path.exists(_f) or os.path.getsize(_f) < 20000:
+                    self._enviar(404, "no pude bajar el audio\n",
+                                 "text/plain; charset=utf-8")
+                    return
+                _tot = os.path.getsize(_f)
+                _ini, _fin = 0, _tot - 1
+                _rng = self.headers.get("Range") or ""
+                _parcial = False
+                if _rng.startswith("bytes="):
+                    _p = _rng[6:].split("-")
+                    try:
+                        if _p[0]:
+                            _ini = int(_p[0])
+                        if len(_p) > 1 and _p[1]:
+                            _fin = int(_p[1])
+                    except ValueError:
+                        pass
+                    _fin = min(_fin, _tot - 1)
+                    _parcial = True
+                self.send_response(206 if _parcial else 200)
+                self.send_header("Content-Type", "audio/mp4")
+                self.send_header("Content-Length", str(_fin - _ini + 1))
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                if _parcial:
+                    self.send_header("Content-Range",
+                                     "bytes %d-%d/%d" % (_ini, _fin, _tot))
+                self.end_headers()
+                with open(_f, "rb") as _fh:
+                    _fh.seek(_ini)
+                    _falta = _fin - _ini + 1
+                    while _falta > 0:
+                        _ch = _fh.read(min(65536, _falta))
+                        if not _ch:
+                            break
+                        self.wfile.write(_ch)
+                        _falta -= len(_ch)
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
+            except Exception as _ea:  # noqa: BLE001
+                try:
+                    self._enviar(500, "audio: %s\n" % str(_ea)[:120],
+                                 "text/plain; charset=utf-8")
+                except Exception:  # noqa: BLE001
+                    pass
+            return
+        if ruta in ("/coleccion.m3u", "/coleccion"):
+            try:
+                import sys as _sgc
+                _sgc.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlc
+                _dc = _rlc.coleccion_m3u(10)
+                if not _dc.get("ok"):
+                    self._enviar(503, (_dc.get("error") or "armando") + "\n",
+                                 "text/plain; charset=utf-8")
+                    return
+                self._enviar(200, _dc["link"], "audio/x-mpegurl; charset=utf-8")
+            except Exception as _ec:  # noqa: BLE001
+                self._enviar(500, str(_ec)[:200], "text/plain; charset=utf-8")
+            return
+        if ruta in ("/playlist_json", "/playlist.json"):
+            # LISTA EN JSON (18/12): para el importador de Levyra. Sin video id,
+            # asi Levyra busca cada tema en su catalogo (esas si suenan).
+            try:
+                import sys as _sgj
+                _sgj.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlj
+                _dj = _rlj.json_de_la_cola(
+                    10, con_dur=("sin_dur" not in (self.path or "")))
+                if ruta == "/playlist.json":
+                    if not _dj.get("ok"):
+                        self._enviar(503, (_dj.get("error") or "armando") + "\n",
+                                     "text/plain; charset=utf-8")
+                        return
+                    self._enviar(200, _dj["link"], "application/json; charset=utf-8")
+                else:
+                    self._enviar(200, json.dumps(_dj, ensure_ascii=False))
+            except Exception as _ej:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ej)[:200]}))
+            return
         if ruta in ("/playlist.m3u", "/vera.m3u"):
             # M3U con URLs de YouTube (video id): Levyra saca el directCatalogId
             # y los temas SON REPRODUCIBLES. Solo "Artista - Tema" los importa
@@ -7773,7 +7871,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, _fh.read(), "text/plain; charset=utf-8")
             except OSError:
                 self._enviar(404, "no encontre %s" % _nombre)
-        elif ruta in ("/levyra-vera.apk", "/vera.apk", "/vera-debug.apk"):
+        elif ruta in ("/levyra-vera.apk", "/levyra-diag.apk", "/vera.apk", "/vera-debug.apk"):
             # LAS APKs DE VERA, servidas desde ACA.
             # POR QUE: el celular no siempre resuelve github.com (red/DNS del
             # momento) y el release pesa 64 MB: bajarlo por GitHub fallaba con

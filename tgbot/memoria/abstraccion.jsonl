@@ -15,3 +15,4 @@
 {"t": 1797586168.4289134, "subidas": [], "reglas": ["SI algo es aumento sostenido del nivel general de precios ENTONCES causa caída del poder adquisitivo"]}
 {"t": 1797591594.3550997, "subidas": [], "reglas": ["SI algo es único medio de pago ENTONCES es SUBE"]}
 {"t": 1797593403.875717, "subidas": [], "reglas": ["SI algo es SUBE ENTONCES es único medio de pago en subte"]}
+{"t": 1797616834.29682, "subidas": [], "reglas": ["SI algo es astillero ENTONCES es oficio que sostiene todo", "SI algo es lancha colectiva ENTONCES es embarcación que define el tran"]}

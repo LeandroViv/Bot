@@ -682,6 +682,69 @@ def _yt_datos(q):
     return previo, 0
 
 
+_AUDIO_CACHE = {}
+
+
+def _url_audio(vid):
+    """URL directa del audio (m4a) de un video, cacheada ~1 h.
+
+    POR QUE: el extractor de Levyra en el celu no devuelve streams. Vera baja el
+    audio y lo sirve por /audio/<id>; Levyra lo reproduce como archivo y listo.
+    """
+    import subprocess
+    import sys as _s
+    import time as _t
+    vid = (vid or "").strip()
+    if not vid:
+        return ""
+    c = _AUDIO_CACHE.get(vid)
+    if c and c[1] > _t.time():
+        return c[0]
+    try:
+        r = subprocess.run(
+            [_s.executable, "-m", "yt_dlp", "--no-warnings", "--force-ipv4",
+             "-f", "bestaudio[ext=m4a]/bestaudio", "-g",
+             "https://www.youtube.com/watch?v=" + vid],
+            capture_output=True, text=True, timeout=60)
+        url = (r.stdout or "").strip().splitlines()[0].strip() if r.stdout else ""
+        if url.startswith("http"):
+            _AUDIO_CACHE[vid] = (url, _t.time() + 3000)
+            return url
+        print("  [audio] sin url para %s: %s" % (vid, (r.stderr or "")[:120]), flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print("  [audio] fallo %s: %r" % (vid, exc), flush=True)
+    return ""
+
+
+def _vid_ok(vid):
+    import re
+    return bool(re.match(r"^[A-Za-z0-9_-]{6,24}$", vid or ""))
+
+
+def _bajar_audio(vid, destino):
+    """Baja el audio de un video a `destino` (m4a). Devuelve True si pudo."""
+    import os
+    import subprocess
+    import sys as _s
+    try:
+        tmp = destino + ".part"
+        r = subprocess.run(
+            [_s.executable, "-m", "yt_dlp", "--no-warnings", "--force-ipv4",
+             "-f", "bestaudio[ext=m4a]/bestaudio", "-o", tmp,
+             "https://www.youtube.com/watch?v=" + vid],
+            capture_output=True, text=True, timeout=240)
+        if os.path.exists(tmp) and os.path.getsize(tmp) > 20000:
+            os.replace(tmp, destino)
+            print("  [audio] baje %s (%d bytes)" % (vid, os.path.getsize(destino)),
+                  flush=True)
+            return True
+        print("  [audio] no pude bajar %s: %s" % (vid, (r.stderr or "")[-160:]),
+              flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print("  [audio] fallo %s: %r" % (vid, exc), flush=True)
+    return False
+
+
 def _canal_oficial(q, canal):
     """True si el canal es del artista, VEVO o un sello (no un upload suelto)."""
     import re
@@ -802,6 +865,72 @@ def m3u_de_la_cola(n=10):
     print("  [cola-levyra] M3U: %d temas (%ds)"
           % (len(tanda), sum(_dur_de(t) for t in tanda)), flush=True)
     return {"ok": bool(texto), "link": texto,
+            "temas": [t["q"] for t in tanda]}
+
+
+def coleccion_m3u(n=10, base="https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev"):
+    """M3U con URLs DIRECTAS de audio (/audio/<id>), para Levyra "Colecciones".
+
+    Levyra reproduce estas entradas como archivo: no pasa por su extractor de
+    YouTube, que es el que se rompio en el celu de Leandro.
+    """
+    par, err = _tanda(n)
+    if par is None:
+        d = _leer()
+        env = [x for x in (d.get("enviada") or [])
+               if isinstance(x, dict) and x.get("q")]
+        if not env:
+            return err
+        par = ((d.get("vibe") or ""), env)
+    vibe, tanda = par
+    lineas = ["#EXTM3U", "#PLAYLIST:Vera " + vibe[:40]]
+    for t in tanda:
+        if not t.get("id"):
+            continue
+        lineas.append("#EXTINF:%d,%s" % (_dur_de(t), t["q"]))
+        lineas.append(base + "/audio/" + str(t["id"]))
+    return {"ok": True, "link": "\n".join(lineas) + "\n",
+            "temas": [t["q"] for t in tanda]}
+
+
+def json_de_la_cola(n=10, con_dur=True):
+    """La tanda como JSON para el importador de Levyra, **SIN video id**.
+
+    POR QUE SIN ID (pedido de Leandro, 18/12): con id, Levyra abre ese video
+    puntual y en el celu tira "fuente de audio no valida". Sin id, Levyra busca
+    cada tema en SU catalogo y arma la lista con la cancion real (la misma que
+    encuentra cuando le pedis un tema por voz), que es la que suena.
+    """
+    par, err = _tanda(n)
+    if par is None:
+        # SI NO HAY COLA, SE SIRVE LA ULTIMA TANDA: el link tiene que devolver
+        # siempre la lista (Leandro lo abre desde el celu cuando quiere).
+        d = _leer()
+        env = [x for x in (d.get("enviada") or [])
+               if isinstance(x, dict) and x.get("q")]
+        if not env:
+            return err
+        par = ((d.get("vibe") or ""), env)
+    vibe, tanda = par
+    temas = []
+    for t in tanda:
+        q = str(t.get("q") or "")
+        if " - " in q:
+            art, tit = q.split(" - ", 1)
+        else:
+            art, tit = "", q
+        item = {"title": tit.strip()[:120], "artist": art.strip()[:120]}
+        # SIN DURACION (?sin_dur=1): si la duracion que mandamos no coincide con
+        # la del catalogo, el emparejador de Levyra puede descartar el tema.
+        if con_dur:
+            item["duration"] = _dur_de(t)
+        if t.get("id"):
+            item["thumbnailUrl"] = ("https://i.ytimg.com/vi/%s/hqdefault.jpg"
+                                    % t["id"])
+        temas.append(item)
+    doc = {"name": ("Vera " + vibe)[:120], "tracks": temas}
+    print("  [cola-levyra] json: %d temas" % len(temas), flush=True)
+    return {"ok": True, "link": json.dumps(doc, ensure_ascii=False),
             "temas": [t["q"] for t in tanda]}
 
 

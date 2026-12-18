@@ -49,7 +49,7 @@
 <script>
 const $ = s => document.querySelector(s);
 let temas = [], player = null, listo = false, idx = -1, quieroAutoplay = false;
-
+let pidiendo = false, auto = false;      // auto = la radio sigue sola
 const mmss = s => { s = Math.max(0, Math.round(s||0));
   return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
 
@@ -84,21 +84,37 @@ function pintar(){
         <div class="art">${resto.length ? art : ''}</div>
       </div>
       <div class="dur">${t.dur ? mmss(t.dur) : '—'}</div>`;
-    li.onclick = () => reproducir(i);
+    li.onclick = () => { auto = true; reproducir(i); };
     ol.appendChild(li);
   });
-  $('#estado').textContent = temas.length ? temas.length + ' temas · tocá uno para empezar'
-                                          : 'no hay temas';
+  if(!auto) $('#estado').textContent = temas.length
+    ? temas.length + ' temas · tocá uno para empezar' : 'no hay temas';
 }
 
-async function cargar(){
+/* Pide una tanda nueva al server. Sin botón: la radio se renueva sola. */
+async function pedirTanda(){
+  if(pidiendo) return null;
+  pidiendo = true;
   try{
-    const d = await (await fetch('/playlist_link', {cache:'no-store'})).json();
-    if(!d.ok){ $('#estado').textContent = 'armando la lista… (' + (d.error||'') + ')';
-               setTimeout(cargar, 3000); return; }
-    temas = parsearM3U(d.link);
-    pintar();
-  }catch(e){ $('#estado').textContent = 'error: ' + e.message; setTimeout(cargar, 4000); }
+    for(let i = 0; i < 10; i++){
+      const d = await (await fetch('/playlist_link', {cache:'no-store'})).json();
+      if(d && d.ok && d.link){
+        const nuevos = parsearM3U(d.link);
+        if(nuevos.length) return nuevos;
+      }
+      $('#estado').textContent = 'armando la próxima tanda…';
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    return null;
+  }catch(e){ return null; }
+  finally{ pidiendo = false; }
+}
+
+/* La lista se acabó: trae otra y sigue sonando. */
+async function renovarYseguir(){
+  const nuevos = await pedirTanda();
+  if(!nuevos){ $('#estado').textContent = 'no pude traer más temas'; auto = false; return; }
+  temas = nuevos; pintar(); reproducir(0);
 }
 
 function crear(){
@@ -108,12 +124,18 @@ function crear(){
     events: {
       onReady: () => { listo = true; if(quieroAutoplay) reproducir(idx < 0 ? 0 : idx); },
       onStateChange: e => {
-        if(e.data === YT.PlayerState.ENDED) siguiente();
+        if(e.data === YT.PlayerState.ENDED){
+          if(idx >= temas.length - 1){
+            if(auto) renovarYseguir(); else { marcar(idx, false); $('#estado').textContent = 'se terminó la lista'; }
+          } else siguiente();
+        }
         if(e.data === YT.PlayerState.PLAYING) marcar(idx, true);
         if(e.data === YT.PlayerState.PAUSED) marcar(idx, false);
       },
-      onError: () => { $('#estado').textContent = 'no se pudo abrir ese tema, salto al siguiente';
-                       setTimeout(siguiente, 1200); }
+      onError: () => {
+        $('#estado').textContent = 'no se pudo abrir ese tema, salto al siguiente';
+        setTimeout(() => { if(auto) siguiente(); }, 1200);
+      }
     }
   });
 }
@@ -126,6 +148,7 @@ function reproducir(i){
   if(!temas.length) return;
   idx = (i + temas.length) % temas.length;
   const t = temas[idx];
+  auto = true;
   $('#estado').textContent = 'sonando: ' + (t.titulo || t.id);
   if(!listo){ quieroAutoplay = true; if(!player && window.YT && YT.Player) crear(); return; }
   player.loadVideoById(t.id);
@@ -134,11 +157,17 @@ function reproducir(i){
 
 function siguiente(){ reproducir(idx + 1); }
 
-$('#play').onclick = () => reproducir(idx < 0 ? 0 : idx);
-$('#sig').onclick = siguiente;
+$('#play').onclick = () => { auto = true; reproducir(idx < 0 ? 0 : idx); };
+$('#sig').onclick = () => { auto = true; siguiente(); };
 
 window.onYouTubeIframeAPIReady = () => { if(temas.length) crear(); };
-cargar();
+
+/* Arranque: trae la lista y, si había algo sonando, sigue. */
+(async () => {
+  const nuevos = await pedirTanda();
+  if(nuevos){ temas = nuevos; pintar(); }
+  else { $('#estado').textContent = 'no hay temas todavía'; setTimeout(() => location.reload(), 8000); }
+})();
 </script>
 </body>
 </html>

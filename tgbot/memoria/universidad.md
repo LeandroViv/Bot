@@ -5948,3 +5948,346 @@
 - Si vas a navegar el Río de la Plata, elegí el punto de salida por abrigo y calado, no por cercanía: la ensenada que protege del viento vale más que la distancia.
 - Antes de planear un traslado de carga, averiguá la profundidad y la tradición marinera del puerto: hay puertos con historia y otros con calado, y no siempre coinciden.
 - Para entender una ciudad portuaria, mirá su trazado hacia el agua: si el puerto es el centro de las vías y las calles, la economía de esa ciudad se decidió en el muelle.
+
+## [Economia y Finanzas] Historia de la navegación y los puertos argentinos: del Río de la Plata a los pu (2026-12-18)
+- El puerto de Buenos Aires se organizó en tres funciones distintas durante el período colonial tardío: el ultramarino que miraba al Atlántico, el fluvial para el tráfico por los ríos Paraná y Uruguay, y el rioplatense propiamente dicho.
+- Antes de 1794 se hizo muy poco por mejorar los puertos primitivos de la región del Plata: la infraestructura portuaria argentina es tardía respecto del comercio que la usaba.
+- El eje del comercio colonial no era Buenos Aires sino Asunción: el movimiento hacia el Río de la Plata se hacía "de regreso", bajando por los ríos, lo que explica la dependencia de la navegación fluvial.
+- Para 1858 ya existía un puerto consolidado con fábricas de ladrillos en la zona, según el "Manual de la navegación del Río de la Plata" de Alcide Boucart: la referencia técnica de la época era ese manual.
+- La cuenca del Plata funcionó como frontera marítimo-fluvial con embarcaciones heterogéneas y dificultades de navegación: el comercio dependía más del conocimiento del río que de las obras portuarias.
+
+## [Economia y Finanzas] Consejos sobre Historia de la navegación y los puertos argentinos: del Río de la Plata a los pu (2026-12-18)
+- El puerto de Buenos Aires se organizó en tres funciones distintas durante el período colonial tardío: el ultramarino que miraba al Atlántico, el fluvial para el tráfico por los ríos Paraná y Uruguay, y el rioplatense propiamente dicho.
+- Antes de 1794 se hizo muy poco por mejorar los puertos primitivos de la región del Plata: la infraestructura portuaria argentina es tardía respecto del comercio que la usaba.
+- El eje del comercio colonial no era Buenos Aires sino Asunción: el movimiento hacia el Río de la Plata se hacía "de regreso", bajando por los ríos, lo que explica la dependencia de la navegación fluvial.
+- Para 1858 ya existía un puerto consolidado con fábricas de ladrillos en la zona, según el "Manual de la navegación del Río de la Plata" de Alcide Boucart: la referencia técnica de la época era ese manual.
+- La cuenca del Plata funcionó como frontera marítimo-fluvial con embarcaciones heterogéneas y dificultades de navegación: el comercio dependía más del conocimiento del río que de las obras portuarias.
+
+## [Historia y Geografia] Historia del café y los bares notables de Buenos Aires: del café de especialidad (2026-12-18)
+- En Buenos Aires hay 82 bares declarados "notables" y la categoría la define la ley n.º 35 de la Ciudad: no es una distinción turística sino legal, con protección patrimonial.
+- El café Tortoni es el segundo bar más antiguo de la ciudad, con actividad desde 1858, y el caso más citado del conjunto.
+- Los criterios para ser notable son antigüedad, arquitectura y relevancia local, más el valor simbólico: haber sido punto de encuentro de músicos, escritores, actores y políticos.
+- Los bares notables están distribuidos en varios barrios y se consideran parte del patrimonio cultural de la ciudad, no solo atractivo gastronómico.
+- La distinción entre "notable" y "café de especialidad" es reciente: el primero protege historia y arquitectura, el segundo premia la calidad del grano y del método.
+
+## [Historia y Geografia] Consejos sobre Historia del café y los bares notables de Buenos Aires: del café de especialidad (2026-12-18)
+- En Buenos Aires hay 82 bares declarados "notables" y la categoría la define la ley n.º 35 de la Ciudad: no es una distinción turística sino legal, con protección patrimonial.
+- El café Tortoni es el segundo bar más antiguo de la ciudad, con actividad desde 1858, y el caso más citado del conjunto.
+- Los criterios para ser notable son antigüedad, arquitectura y relevancia local, más el valor simbólico: haber sido punto de encuentro de músicos, escritores, actores y políticos.
+- Los bares notables están distribuidos en varios barrios y se consideran parte del patrimonio cultural de la ciudad, no solo atractivo gastronómico.
+- La distinción entre "notable" y "café de especialidad" es reciente: el primero protege historia y arquitectura, el segundo premia la calidad del grano y del método.
+
+## [Historia y Geografia] Historia de los oficios del río: boteros, remeros y astilleros del Delta — técni (2026-12-18)
+- La lancha colectiva es la embarcación que define el transporte del Delta: el primer prototipo se encargó al astillero Trapeyas en 1928, en la esquina del Paseo.
+- Los astilleros del Delta son el oficio central: de ellos salieron las lanchas colectivas de madera que todavía se usan y se restauran, con saberes que pasan de generación en generación.
+- El ciclo de vida de la lancha explica la economía del lugar: construcción en el astillero, servicio de pasajeros y carga, y después restauración como paseo turístico.
+- El material sobre "Delta del Orinoco" (Venezuela) no sirve para este tema: es otra región y otro proceso histórico.
+
+## [Historia y Geografia] Consejos sobre Historia de los oficios del río: boteros, remeros y astilleros del Delta — técni (2026-12-18)
+- La lancha colectiva es la embarcación que define el transporte del Delta: el primer prototipo se encargó al astillero Trapeyas en 1928, en la esquina del Paseo.
+- Los astilleros del Delta son el oficio central: de ellos salieron las lanchas colectivas de madera que todavía se usan y se restauran, con saberes que pasan de generación en generación.
+- El ciclo de vida de la lancha explica la economía del lugar: construcción en el astillero, servicio de pasajeros y carga, y después restauración como paseo turístico.
+- El material sobre "Delta del Orinoco" (Venezuela) no sirve para este tema: es otra región y otro proceso histórico.
+
+## [Historia y Geografia] Historia del café y los bares notables de Buenos Aires: del café de especialidad (2026-12-18)
+- La ciudad tiene 82 bares declarados "notables" y el carácter se define por ley n.º 35: es una categoría legal con protección patrimonial, no una guía turística.
+- El café Tortoni es el segundo bar más antiguo de Buenos Aires, en actividad desde 1858, y el caso más citado del conjunto.
+- Los criterios de selección son antigüedad, arquitectura y relevancia local, más el valor simbólico: haber sido punto de encuentro de músicos, escritores, actores y políticos.
+- Los notables están repartidos por varios barrios y se consideran patrimonio cultural de la ciudad, con función de preservar tradiciones locales, no solo de servir café.
+- "Notable" y "café de especialidad" responden a lógicas distintas: el primero protege historia y arquitectura; el segundo premia calidad de grano y método de extracción.
+
+## [Historia y Geografia] Consejos sobre Historia del café y los bares notables de Buenos Aires: del café de especialidad (2026-12-18)
+- Si querés historia, elegí un notable por barrio en lugar de ir siempre al Tortoni: cada uno cuenta la historia del lugar donde está.
+- Antes de sentarte en un notable, mirá la carta y los precios: pagás también la arquitectura y el servicio, así que andá con tiempo y sin apuro.
+- Si lo que buscás es buen café, andá a una cafetería de especialidad; si buscás un lugar con historia y tertulia, andá a un bar protegido por ley.
+
+## [Historia y Geografia] Historia de los oficios del río: boteros, remeros y astilleros del Delta — técni (2026-12-18)
+- La lancha colectiva es la embarcación que define el transporte del Delta: el primer prototipo se encargó al astillero Trapeyas en 1928, en la esquina del Paseo.
+- El oficio central es el astillero: de ahí salen las lanchas de madera que se siguen usando y restaurando, con saberes que pasan de generación en generación.
+- El ciclo de la lancha explica la economía del lugar: construcción, servicio de pasajeros y carga, y después restauración para paseo turístico.
+- El material sobre el Delta del Orinoco (Venezuela) corresponde a otra región y otro proceso: no sirve para este tema.
+
+## [Historia y Geografia] Consejos sobre Historia de los oficios del río: boteros, remeros y astilleros del Delta — técni (2026-12-18)
+- Si vas al Delta, preguntá en qué astillero se construyó la lancha antes de subirte: de ahí sale el estado real de la madera y el mantenimiento.
+- Para aprender el oficio, buscá al que restaura y no solo al que pasea: en la restauración se ve la técnica completa, del casco a la quilla.
+- No mezcles Deltas: lo que vale para el Paraná no aplica al Orinoco, y viceversa; cada río tiene sus embarcaciones y su historia.
+
+## [Historia y Geografia] Historia del café y los bares notables de Buenos Aires: del café de especialidad (2026-12-18)
+- En Buenos Aires hay 82 bares declarados "notables" y la categoría la define la ley n.º 35 de la Ciudad: es una distinción legal con protección patrimonial, no una lista turística.
+- El café Tortoni es el segundo bar más antiguo de la ciudad, con actividad desde 1858, y el caso más citado del conjunto.
+- Los criterios para ser notable son antigüedad, arquitectura y relevancia local, más el valor simbólico de haber sido punto de encuentro de músicos, escritores, actores y políticos.
+- Los notables están distribuidos en varios barrios y se consideran patrimonio cultural de la ciudad: su función es preservar tradiciones locales, no solo servir café.
+- "Notable" y "café de especialidad" responden a lógicas distintas: el primero protege historia y arquitectura; el segundo premia calidad de grano y método de extracción.
+
+## [Historia y Geografia] Consejos sobre Historia del café y los bares notables de Buenos Aires: del café de especialidad (2026-12-18)
+- En Buenos Aires hay 82 bares declarados "notables" y la categoría la define la ley n.º 35 de la Ciudad: es una distinción legal con protección patrimonial, no una lista turística.
+- El café Tortoni es el segundo bar más antiguo de la ciudad, con actividad desde 1858, y el caso más citado del conjunto.
+- Los criterios para ser notable son antigüedad, arquitectura y relevancia local, más el valor simbólico de haber sido punto de encuentro de músicos, escritores, actores y políticos.
+- Los notables están distribuidos en varios barrios y se consideran patrimonio cultural de la ciudad: su función es preservar tradiciones locales, no solo servir café.
+- "Notable" y "café de especialidad" responden a lógicas distintas: el primero protege historia y arquitectura; el segundo premia calidad de grano y método de extracción.
+
+## [Economia y Finanzas] Historia de los mercados de Buenos Aires: del mercado de Abasto a los mercados d (2026-12-18)
+- El Mercado de Abasto proveedor de Buenos Aires estaba en avenida Corrientes 3247, entre Agüero y Tomás Manuel de Anchorena, y abastecía de frutas y verduras a la ciudad.
+- Entre 1856 y los primeros años del siglo XX se construyeron 36 mercados en distintos puntos de la Ciudad, según el libro "Mercados de Buenos Aires" (2014) de Graciela Aguilar, Leonel Contreras y Mónica Sanjurjo.
+- El cambio de modelo fue espacial y sanitario: los mercados pasaron de las calles y plazas a locales cerrados en la segunda mitad del siglo XIX, al ritmo del crecimiento urbano.
+- Los mercados de barrio funcionaron como centro comercial y social: fijaban precios de referencia, concentraban oficios (carniceros, verduleros, almaceneros) y estructuraban la vida cotidiana del barrio.
+- El libro citado incluye un listado de mercados existentes y desaparecidos de la ciudad, útil para reconstruir qué barrios tuvieron mercado propio y cuáles no.
+
+## [Economia y Finanzas] Consejos sobre Historia de los mercados de Buenos Aires: del mercado de Abasto a los mercados d (2026-12-18)
+- El Mercado de Abasto proveedor de Buenos Aires estaba en avenida Corrientes 3247, entre Agüero y Tomás Manuel de Anchorena, y abastecía de frutas y verduras a la ciudad.
+- Entre 1856 y los primeros años del siglo XX se construyeron 36 mercados en distintos puntos de la Ciudad, según el libro "Mercados de Buenos Aires" (2014) de Graciela Aguilar, Leonel Contreras y Mónica Sanjurjo.
+- El cambio de modelo fue espacial y sanitario: los mercados pasaron de las calles y plazas a locales cerrados en la segunda mitad del siglo XIX, al ritmo del crecimiento urbano.
+- Los mercados de barrio funcionaron como centro comercial y social: fijaban precios de referencia, concentraban oficios (carniceros, verduleros, almaceneros) y estructuraban la vida cotidiana del barrio.
+- El libro citado incluye un listado de mercados existentes y desaparecidos de la ciudad, útil para reconstruir qué barrios tuvieron mercado propio y cuáles no.
+
+## [Historia y Geografia] Historia de los clubes de barrio y el fútbol de potrero: de la vereda a la canch (2026-12-18)
+- En Buenos Aires funcionan hoy 215 clubes de barrio en los 48 barrios de la Ciudad: esa es la base institucional del fútbol argentino, anterior a los estadios grandes.
+- El "fútbol de potrero" es un estilo individual e improvisado, propio del fútbol sudamericano, que comparten Argentina, Uruguay, Brasil y el resto de la región.
+- El potrero es la cancha chica de barrio, muchas veces en zonas marginales, y fue la cuna del estilo de Maradona y Messi; hoy está en retirada por la falta de terrenos en la ciudad.
+- Los clubes de barrio no los fundó el Estado ni un club grande: los armaron los propios vecinos, y de ahí salió el modelo de club social y deportivo argentino.
+- Para entender el fútbol argentino conviene leer dos capas: el potrero (improvisación, picardía) y el club de barrio (organización, pertenencia), antes de llegar a los clubes profesionales.
+
+## [Historia y Geografia] Consejos sobre Historia de los clubes de barrio y el fútbol de potrero: de la vereda a la canch (2026-12-18)
+- Si querés que un pibe aprenda a jugar, buscá un club de barrio antes que una escuela de fútbol grande: ahí se juega mucho y se juega gratis o casi.
+- Para practicar el estilo de potrero, jugá en espacio reducido y con pocos jugadores: el control y la improvisación salen de la falta de lugar, no del entrenamiento formal.
+- Si vas a anotar a alguien en un club, fijate primero quién lo sostiene (comisión de vecinos, cuota, voluntarios): eso te dice si va a durar y qué lugar ocupa en el barrio.
+
+## [Economia y Finanzas] Historia de los mercados de Buenos Aires: del mercado de Abasto a los mercados d (2026-12-18)
+- El Mercado de Abasto proveedor estaba en avenida Corrientes 3247 (entre Agüero y T. M. Anchorena), abastecía de frutas y verduras a la ciudad, dejó de funcionar en 1984 y en 1998 el edificio se reconvirtió en el centro comercial Abasto.
+- Entre 1856 y los primeros años del siglo XX se construyeron 36 mercados en distintos puntos de la Ciudad, según "Mercados de Buenos Aires" (2014) de Graciela Aguilar, Mónica Sanjurjo y Leonel Contreras.
+- El cambio de modelo fue espacial y sanitario: en la segunda mitad del siglo XIX los mercados pasaron de las calles y plazas a locales cerrados, al ritmo del crecimiento urbano.
+- El mercado de barrio fijaba precios de referencia y concentraba oficios (carniceros, verduleros, almaceneros), por lo que funcionaba como centro comercial y social del barrio.
+- El libro citado incluye un listado de mercados existentes y desaparecidos, útil para reconstruir qué barrios tuvieron mercado propio y cuáles nunca lo tuvieron.
+
+## [Economia y Finanzas] Consejos sobre Historia de los mercados de Buenos Aires: del mercado de Abasto a los mercados d (2026-12-18)
+- El Mercado de Abasto proveedor estaba en avenida Corrientes 3247 (entre Agüero y T. M. Anchorena), abastecía de frutas y verduras a la ciudad, dejó de funcionar en 1984 y en 1998 el edificio se reconvirtió en el centro comercial Abasto.
+- Entre 1856 y los primeros años del siglo XX se construyeron 36 mercados en distintos puntos de la Ciudad, según "Mercados de Buenos Aires" (2014) de Graciela Aguilar, Mónica Sanjurjo y Leonel Contreras.
+- El cambio de modelo fue espacial y sanitario: en la segunda mitad del siglo XIX los mercados pasaron de las calles y plazas a locales cerrados, al ritmo del crecimiento urbano.
+- El mercado de barrio fijaba precios de referencia y concentraba oficios (carniceros, verduleros, almaceneros), por lo que funcionaba como centro comercial y social del barrio.
+- El libro citado incluye un listado de mercados existentes y desaparecidos, útil para reconstruir qué barrios tuvieron mercado propio y cuáles nunca lo tuvieron.
+
+## [Historia y Geografia] Historia de los clubes de barrio y el fútbol de potrero: de la vereda a la canch (2026-12-18)
+- Los clubes de barrio "criollos" y de corte popular son el punto donde el fútbol argentino se hace masivo: mezclan elementos de los barrios pobres con los de la clase media.
+- El potrero se define por la precariedad del armado: dos piedras o dos buzos como arcos, una pelota descascarada o de goma, y los equipos se armaban ahí mismo, en la vereda.
+- Ponerle arcos con travesaño a la canchita era la aspiración máxima del jugador de barrio: marca el paso de la vereda a la cancha formal.
+- La pérdida del potrero es un fenómeno reciente y documentado como pérdida cultural (2025), no una nostalgia: desaparece el espacio, no solo la costumbre.
+- Para estudiar el tema conviene separar dos capas: el potrero (juego improvisado, sin instituciones) y el club de barrio (organización vecinal, con cancha y personería).
+
+## [Historia y Geografia] Consejos sobre Historia de los clubes de barrio y el fútbol de potrero: de la vereda a la canch (2026-12-18)
+- Los clubes de barrio "criollos" y de corte popular son el punto donde el fútbol argentino se hace masivo: mezclan elementos de los barrios pobres con los de la clase media.
+- El potrero se define por la precariedad del armado: dos piedras o dos buzos como arcos, una pelota descascarada o de goma, y los equipos se armaban ahí mismo, en la vereda.
+- Ponerle arcos con travesaño a la canchita era la aspiración máxima del jugador de barrio: marca el paso de la vereda a la cancha formal.
+- La pérdida del potrero es un fenómeno reciente y documentado como pérdida cultural (2025), no una nostalgia: desaparece el espacio, no solo la costumbre.
+- Para estudiar el tema conviene separar dos capas: el potrero (juego improvisado, sin instituciones) y el club de barrio (organización vecinal, con cancha y personería).
+
+## [Historia y Geografia] Historia de los oficios del río: boteros, remeros y astilleros del Delta — técni (2026-12-18)
+- La lancha colectiva de madera es la embarcación que define el transporte del Delta, y el primer prototipo se encargó al astillero Trapeyas en 1928, en la esquina del Paseo.
+- El astillero es el oficio que sostiene todo lo demás: construcción, reparación y restauración de lanchas, con saberes que se transmiten en el taller y no en una escuela.
+- Los astilleros nacieron junto a los puertos comerciales para construir embarcaciones de madera de porte mediano; el Delta repite ese patrón con la lancha de pasajeros.
+- El ciclo económico del oficio es: construcción, servicio de pasajeros y carga, y después restauración para paseo turístico, que es hoy la salida laboral más visible.
+- El material sobre el Delta del Orinoco corresponde a otra región y otro proceso; no sirve para reconstruir la historia del Delta del Paraná.
+
+## [Historia y Geografia] Consejos sobre Historia de los oficios del río: boteros, remeros y astilleros del Delta — técni (2026-12-18)
+- La lancha colectiva de madera es la embarcación que define el transporte del Delta, y el primer prototipo se encargó al astillero Trapeyas en 1928, en la esquina del Paseo.
+- El astillero es el oficio que sostiene todo lo demás: construcción, reparación y restauración de lanchas, con saberes que se transmiten en el taller y no en una escuela.
+- Los astilleros nacieron junto a los puertos comerciales para construir embarcaciones de madera de porte mediano; el Delta repite ese patrón con la lancha de pasajeros.
+- El ciclo económico del oficio es: construcción, servicio de pasajeros y carga, y después restauración para paseo turístico, que es hoy la salida laboral más visible.
+- El material sobre el Delta del Orinoco corresponde a otra región y otro proceso; no sirve para reconstruir la historia del Delta del Paraná.
+
+## [Economia y Finanzas] Historia de los mercados de Buenos Aires: del mercado de Abasto a los mercados d (2026-12-18)
+- El Mercado de Abasto proveedor estaba en avenida Corrientes 3247 (entre Agüero y T. M. Anchorena), abastecía de frutas y verduras a la ciudad, dejó de funcionar en 1984 y en 1998 el edificio se convirtió en el centro comercial Abasto.
+- Entre 1856 y los primeros años del siglo XX se construyeron 36 mercados en distintos puntos de la Ciudad, según "Mercados de Buenos Aires" (2014) de Graciela Aguilar, Mónica Sanjurjo y Leonel Contreras.
+- El cambio de modelo fue espacial y sanitario: en la segunda mitad del siglo XIX los mercados pasaron de las calles y plazas a locales cerrados, al ritmo del crecimiento urbano.
+- El mercado de barrio fijaba precios de referencia y concentraba oficios (carniceros, verduleros, almaceneros), por lo que funcionaba como centro comercial y social del barrio.
+- El libro citado trae un listado de mercados existentes y desaparecidos, útil para reconstruir qué barrios tuvieron mercado propio y cuáles nunca lo tuvieron.
+
+## [Economia y Finanzas] Consejos sobre Historia de los mercados de Buenos Aires: del mercado de Abasto a los mercados d (2026-12-18)
+- Para comprar fruta y verdura más barato, compará el mercado de barrio con el supermercado: el mercado concentra oficios y fija precio de referencia.
+- Si vas a elegir barrio, fijate si tiene mercado propio: eso te dice cómo se abastece la zona y cuánto caminás para comprar todos los días.
+- Cuando investigues la historia de un barrio, buscá qué mercado tuvo y cuándo cerró: el edificio reciclado suele marcar el cambio de su economía.
+
+## [Historia y Geografia] Historia de los clubes de barrio y el fútbol de potrero: de la vereda a la canch (2026-12-18)
+- En Buenos Aires funcionan hoy 215 clubes de barrio en los 48 barrios de la Ciudad: esa es la base institucional del fútbol argentino, anterior a los estadios grandes.
+- El fútbol de potrero es un estilo individual e improvisado, propio del fútbol sudamericano, compartido con Uruguay, Brasil, Bolivia, Chile, Colombia, Ecuador, Perú, Paraguay y Venezuela.
+- Los potreros son canchas chicas, en general en barrios marginales, y fueron la cuna del estilo de Maradona y Messi; hoy están en vías de extinción por falta de terrenos.
+- Los clubes de barrio los fundaron los propios vecinos, no el Estado ni los clubes grandes: de ahí sale el modelo de club social y deportivo argentino.
+- La cronología del fenómeno es: potrero (improvisación, sin institución), club de barrio (organización vecinal con cancha y personería) y después el fútbol profesional, que es la etapa más reciente y la que concentra la atención.
+
+## [Historia y Geografia] Consejos sobre Historia de los clubes de barrio y el fútbol de potrero: de la vereda a la canch (2026-12-18)
+- Si querés que un pibe aprenda a jugar, llevalo a un club de barrio antes que a una escuela grande: ahí juega mucho, con poca plata y con gente del lugar.
+- Para practicar el estilo de potrero, jugá en espacio reducido y con pocos jugadores: el control y la improvisación salen de la falta de lugar.
+- Si vas a anotarte en un club, averiguá quién lo sostiene (comisión de vecinos, cuota, voluntarios): eso te dice si va a durar y qué lugar ocupa en el barrio.
+
+## [Historia y Geografia] Historia de los oficios del río: boteros, remeros y astilleros del Delta — técni (2026-12-18)
+- La lancha colectiva de madera es la embarcación que define el transporte del Delta, y el primer prototipo se encargó al astillero Trapeyas en 1928, en la esquina del Paseo.
+- El astillero es el oficio que sostiene el resto: construcción, reparación y restauración de lanchas, con saberes que se transmiten en el taller y no en una escuela.
+- Los astilleros nacieron junto a los puertos comerciales para construir barcos de madera de porte mediano; el Delta repite ese patrón con la lancha de pasajeros.
+- El ciclo económico del oficio es construcción, servicio de pasajeros y carga, y después restauración para paseo turístico, que hoy es la salida laboral más visible.
+- El material sobre el Delta del Orinoco (Venezuela) corresponde a otra región y otro proceso: no sirve para reconstruir la historia del Delta del Paraná.
+
+## [Historia y Geografia] Consejos sobre Historia de los oficios del río: boteros, remeros y astilleros del Delta — técni (2026-12-18)
+- Si querés aprender el oficio, entrá a un astillero y ofrecete para la restauración: ahí se ve el barco entero, del casco a la quilla.
+- Antes de contratar un paseo en lancha, preguntá quién la construyó y quién la mantiene: la respuesta te dice el estado real de la madera.
+- No mezcles cuencas en la investigación: cada Delta tiene sus embarcaciones y su historia, y lo que vale para el Paraná no aplica al Orinoco.
+
+## [Economia y Finanzas] Historia de los mercados de Buenos Aires: del mercado de Abasto a los mercados d (2026-12-18)
+- El Mercado de Abasto proveedor estaba en avenida Corrientes 3247 (entre Agüero y T. M. Anchorena), abastecía de frutas y verduras a la ciudad, dejó de funcionar en 1984 y en 1998 el edificio se convirtió en el centro comercial Abasto.
+- Entre 1856 y los primeros años del siglo XX se construyeron 36 mercados en distintos puntos de la Ciudad, según "Mercados de Buenos Aires" (2014) de Graciela Aguilar, Mónica Sanjurjo y Leonel Contreras.
+- El cambio de modelo fue espacial y sanitario: en la segunda mitad del siglo XIX los mercados pasaron de las calles y plazas a locales cerrados, al ritmo del crecimiento urbano.
+- El mercado de barrio fijaba precios de referencia y concentraba oficios (carniceros, verduleros, almaceneros): funcionaba como centro comercial y social del barrio.
+- El libro citado incluye un listado de mercados existentes y desaparecidos, útil para reconstruir qué barrios tuvieron mercado propio y cuáles nunca lo tuvieron.
+
+## [Economia y Finanzas] Consejos sobre Historia de los mercados de Buenos Aires: del mercado de Abasto a los mercados d (2026-12-18)
+- El Mercado de Abasto proveedor estaba en avenida Corrientes 3247 (entre Agüero y T. M. Anchorena), abastecía de frutas y verduras a la ciudad, dejó de funcionar en 1984 y en 1998 el edificio se convirtió en el centro comercial Abasto.
+- Entre 1856 y los primeros años del siglo XX se construyeron 36 mercados en distintos puntos de la Ciudad, según "Mercados de Buenos Aires" (2014) de Graciela Aguilar, Mónica Sanjurjo y Leonel Contreras.
+- El cambio de modelo fue espacial y sanitario: en la segunda mitad del siglo XIX los mercados pasaron de las calles y plazas a locales cerrados, al ritmo del crecimiento urbano.
+- El mercado de barrio fijaba precios de referencia y concentraba oficios (carniceros, verduleros, almaceneros): funcionaba como centro comercial y social del barrio.
+- El libro citado incluye un listado de mercados existentes y desaparecidos, útil para reconstruir qué barrios tuvieron mercado propio y cuáles nunca lo tuvieron.
+
+## [Historia y Geografia] Historia de los clubes de barrio y el fútbol de potrero: de la vereda a la canch (2026-12-18)
+- Los clubes de barrio "criollos" y de corte popular son el punto donde el fútbol argentino se hace masivo: mezclan elementos de los barrios pobres con los de la clase media.
+- El potrero se define por la precariedad: dos piedras o dos buzos como arcos, una pelota descascarada o de goma, y los equipos se armaban ahí mismo, en la vereda.
+- Ponerle arcos con travesaño a la canchita era la aspiración máxima del jugador de barrio: marca el paso de la vereda a la cancha formal.
+- La pérdida del potrero está documentada como pérdida cultural (2025), no como nostalgia: desaparece el espacio físico, no solo la costumbre.
+- Para estudiar el tema conviene separar dos capas: el potrero (juego improvisado, sin institución) y el club de barrio (organización vecinal con cancha y personería).
+
+## [Historia y Geografia] Consejos sobre Historia de los clubes de barrio y el fútbol de potrero: de la vereda a la canch (2026-12-18)
+- Los clubes de barrio "criollos" y de corte popular son el punto donde el fútbol argentino se hace masivo: mezclan elementos de los barrios pobres con los de la clase media.
+- El potrero se define por la precariedad: dos piedras o dos buzos como arcos, una pelota descascarada o de goma, y los equipos se armaban ahí mismo, en la vereda.
+- Ponerle arcos con travesaño a la canchita era la aspiración máxima del jugador de barrio: marca el paso de la vereda a la cancha formal.
+- La pérdida del potrero está documentada como pérdida cultural (2025), no como nostalgia: desaparece el espacio físico, no solo la costumbre.
+- Para estudiar el tema conviene separar dos capas: el potrero (juego improvisado, sin institución) y el club de barrio (organización vecinal con cancha y personería).
+
+## [Historia y Geografia] Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- El corso oficial de la Ciudad corría por la Avenida de Mayo, desde Bolívar y Buen Orden (actual Bernardo de Irigoyen) hasta Luis Sáenz Peña: ese era el eje del carnaval porteño.
+- El carnaval tenía dos circuitos sociales: el corso popular en la avenida y los bailes "selectos" en el Jockey Club y el Club del Progreso.
+- El linaje del corso arranca en los candombes afroporteños y sigue con las murgas: el redoblante es el instrumento que identifica la murga rioplatense.
+- El corso fue más que un desfile: funcionó como identidad barrial, expresión cultural y termómetro social, y por eso sobrevivió a los intentos de encuadrarlo.
+- El carnaval porteño se organiza hoy por barrios, con desfiles en febrero y actividad durante todo el año, no en un único corso central.
+
+## [Historia y Geografia] Consejos sobre Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- Si querés ver carnaval de verdad, andá al corso del barrio y no al desfile central: ahí se ve la murga con redoblante y la gente del lugar.
+- Para seguir la murga, aprendé a distinguir el redoblante del bombo: el redoblante marca el ritmo y es lo que define el estilo rioplatense.
+- Si te interesa la historia del carnaval, buscá los candombes afroporteños como origen: sin esa raíz, la murga se entiende a medias.
+
+## [Historia y Geografia] Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- El corso oficial de la Ciudad corría por la Avenida de Mayo, desde Bolívar y Buen Orden (hoy Bernardo de Irigoyen) hasta Luis Sáenz Peña: ese era el eje del carnaval porteño.
+- El carnaval tenía dos circuitos sociales: el corso popular en la avenida y los bailes "selectos" en el Jockey Club y el Club del Progreso.
+- El linaje del corso arranca en los candombes afroporteños y sigue con las murgas; el redoblante es el instrumento que identifica la murga rioplatense.
+- El corso fue más que un desfile: funcionó como identidad barrial, expresión cultural y termómetro social, y por eso sobrevivió a los intentos de encuadrarlo.
+- El carnaval porteño hoy se organiza por barrios, con desfiles en febrero y actividad durante todo el año, no en un único corso central.
+
+## [Historia y Geografia] Consejos sobre Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- El corso oficial de la Ciudad corría por la Avenida de Mayo, desde Bolívar y Buen Orden (hoy Bernardo de Irigoyen) hasta Luis Sáenz Peña: ese era el eje del carnaval porteño.
+- El carnaval tenía dos circuitos sociales: el corso popular en la avenida y los bailes "selectos" en el Jockey Club y el Club del Progreso.
+- El linaje del corso arranca en los candombes afroporteños y sigue con las murgas; el redoblante es el instrumento que identifica la murga rioplatense.
+- El corso fue más que un desfile: funcionó como identidad barrial, expresión cultural y termómetro social, y por eso sobrevivió a los intentos de encuadrarlo.
+- El carnaval porteño hoy se organiza por barrios, con desfiles en febrero y actividad durante todo el año, no en un único corso central.
+
+## [Arte y Cultura] Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- El circo criollo fue el primer espectáculo rioplatense que dejó de imitar lo europeo y puso en juego una identidad propia; surgió a mediados del siglo XVIII y se expandió a Uruguay.
+- Los hermanos Podestá fundaron su compañía y crearon el circo criollo; a ellos se debe la primera representación de "Juan Moreira", basada en la novela de Eduardo Gutiérrez, que se toma como origen del teatro argentino en 1884.
+- José Podestá, en el papel de "Pepino el 88", es el nombre asociado a ese momento fundacional.
+- Del circo salieron los sainetes criollos, con personajes estereotipados de inmigrantes y criollos que se encontraban en los conventillos; el cocoliche y el lunfardo generaban la comicidad.
+- El arco para estudiar el tema es: circo criollo (fines del XIX, carpas y Podestá), sainete y teatro de conventillo, y después el teatro independiente y el under de los 80.
+
+## [Arte y Cultura] Consejos sobre Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- Si querés empezar a leer teatro argentino, andá en orden: primero un sainete de conventillo, después "Juan Moreira" y recién ahí el under de los 80.
+- Para entender el humor de una época, fijate cómo hablan los personajes: el cocoliche y el lunfardo no son adorno, son el chiste y el retrato social.
+- Si vas a ver una obra en sala chica, no esperes grandes efectos: el under se sostiene en el texto y el actor, y conviene sentarse cerca.
+
+## [Historia y Geografia] Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- El corso oficial de la Ciudad corría por la Avenida de Mayo, desde Bolívar y Buen Orden (hoy Bernardo de Irigoyen) hasta Luis Sáenz Peña: ese era el eje del carnaval porteño.
+- El carnaval tenía dos circuitos sociales: el corso popular en la avenida y los bailes "selectos" en el Jockey Club y el Club del Progreso.
+- El linaje del corso arranca en los candombes afroporteños y sigue con las murgas; el redoblante es el instrumento que identifica la murga rioplatense.
+- El corso fue más que un desfile: identidad barrial, expresión cultural y termómetro social, y por eso sobrevivió a los intentos de encuadrarlo.
+- El carnaval porteño hoy se organiza por barrios, con desfiles en febrero y actividad todo el año, no en un único corso central.
+
+## [Historia y Geografia] Consejos sobre Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- Si querés ver carnaval de verdad, andá al corso del barrio y no al desfile central: ahí se ve la murga con redoblante y la gente del lugar.
+- Para seguir una murga, escuchá el redoblante antes que el bombo: es el que marca el ritmo y define el estilo rioplatense.
+- Si te interesa la historia del carnaval, arrancá por los candombes afroporteños: sin esa raíz, la murga se entiende a medias.
+
+## [Arte y Cultura] Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- El circo criollo fue el primer espectáculo rioplatense que dejó de imitar lo europeo y puso en juego una identidad propia; surgió a mediados del siglo XVIII y se expandió a Uruguay.
+- Los hermanos Podestá fundaron su compañía y crearon el circo criollo; a ellos se debe la primera representación de "Juan Moreira", basada en la novela de Eduardo Gutiérrez, origen del teatro argentino en 1884.
+- José Podestá, en el papel de "Pepino el 88", es el nombre asociado a ese momento fundacional.
+- Del circo salieron los sainetes criollos, con personajes estereotipados de inmigrantes y criollos que se encontraban en los conventillos; el cocoliche y el lunfardo generaban la comicidad.
+- El arco para estudiar el tema es: circo criollo (fines del XIX, carpas y Podestá), sainete y teatro de conventillo, y después el teatro independiente y el under de los 80.
+
+## [Arte y Cultura] Consejos sobre Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- El circo criollo fue el primer espectáculo rioplatense que dejó de imitar lo europeo y puso en juego una identidad propia; surgió a mediados del siglo XVIII y se expandió a Uruguay.
+- Los hermanos Podestá fundaron su compañía y crearon el circo criollo; a ellos se debe la primera representación de "Juan Moreira", basada en la novela de Eduardo Gutiérrez, origen del teatro argentino en 1884.
+- José Podestá, en el papel de "Pepino el 88", es el nombre asociado a ese momento fundacional.
+- Del circo salieron los sainetes criollos, con personajes estereotipados de inmigrantes y criollos que se encontraban en los conventillos; el cocoliche y el lunfardo generaban la comicidad.
+- El arco para estudiar el tema es: circo criollo (fines del XIX, carpas y Podestá), sainete y teatro de conventillo, y después el teatro independiente y el under de los 80.
+
+## [Historia y Geografia] Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- El corso oficial de la Ciudad corría por la Avenida de Mayo, desde Bolívar y Buen Orden (hoy Bernardo de Irigoyen) hasta Luis Sáenz Peña: ese era el eje del carnaval porteño.
+- El carnaval tenía dos circuitos sociales: el corso popular en la avenida y los bailes "selectos" en el Jockey Club y el Club del Progreso.
+- El linaje del corso arranca en los candombes afroporteños y sigue con las murgas; el redoblante es el instrumento que identifica la murga rioplatense.
+- El corso fue más que un desfile: identidad barrial, expresión cultural y termómetro social, y por eso sobrevivió a los intentos de encuadrarlo.
+- El carnaval porteño hoy se organiza por barrios, con desfiles en febrero y actividad todo el año, no en un único corso central.
+
+## [Historia y Geografia] Consejos sobre Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- El corso oficial de la Ciudad corría por la Avenida de Mayo, desde Bolívar y Buen Orden (hoy Bernardo de Irigoyen) hasta Luis Sáenz Peña: ese era el eje del carnaval porteño.
+- El carnaval tenía dos circuitos sociales: el corso popular en la avenida y los bailes "selectos" en el Jockey Club y el Club del Progreso.
+- El linaje del corso arranca en los candombes afroporteños y sigue con las murgas; el redoblante es el instrumento que identifica la murga rioplatense.
+- El corso fue más que un desfile: identidad barrial, expresión cultural y termómetro social, y por eso sobrevivió a los intentos de encuadrarlo.
+- El carnaval porteño hoy se organiza por barrios, con desfiles en febrero y actividad todo el año, no en un único corso central.
+
+## [Arte y Cultura] Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- El circo criollo es el eslabón que faltaba para la dramaturgia nacional: de ahí sale la compañía nativa, no de las salas importadas.
+- Los hermanos Podestá (José, Jerónimo y Pablo) construyeron un tipo de interpretación "nada ortodoxa" con raíces en el circo, que después conquistó a la crítica y al público porteño.
+- El teatro fue central para la sociedad argentina de los 80: el under de esa década es un fenómeno cultural, no solo artístico, y se explica por el retorno democrático.
+- Grupos como El Clú del Claun, Gambas al Ajillo, La Banda de la Risa y El Periférico de Objetos son la referencia concreta de esa escena ochentera, junto al teatro comunitario.
+- El arco para estudiarlo: circo criollo (Podestá, interpretación no ortodoxa), sainete y conventillo, teatro independiente y under de los 80.
+
+## [Arte y Cultura] Consejos sobre Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- El circo criollo es el eslabón que faltaba para la dramaturgia nacional: de ahí sale la compañía nativa, no de las salas importadas.
+- Los hermanos Podestá (José, Jerónimo y Pablo) construyeron un tipo de interpretación "nada ortodoxa" con raíces en el circo, que después conquistó a la crítica y al público porteño.
+- El teatro fue central para la sociedad argentina de los 80: el under de esa década es un fenómeno cultural, no solo artístico, y se explica por el retorno democrático.
+- Grupos como El Clú del Claun, Gambas al Ajillo, La Banda de la Risa y El Periférico de Objetos son la referencia concreta de esa escena ochentera, junto al teatro comunitario.
+- El arco para estudiarlo: circo criollo (Podestá, interpretación no ortodoxa), sainete y conventillo, teatro independiente y under de los 80.
+
+## [Historia y Geografia] Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- El corso oficial de la Ciudad corría por la Avenida de Mayo, desde Bolívar y Buen Orden (hoy Bernardo de Irigoyen) hasta Luis Sáenz Peña: ese era el eje del carnaval porteño.
+- El carnaval tenía dos circuitos sociales: el corso popular en la avenida y los bailes "selectos" en el Jockey Club y el Club del Progreso.
+- El linaje del corso arranca en los candombes afroporteños y sigue con las murgas; el redoblante es el instrumento que identifica la murga rioplatense.
+- El corso fue más que un desfile: identidad barrial, expresión cultural y termómetro social, y por eso sobrevivió a los intentos de encuadrarlo.
+- El carnaval porteño hoy se organiza por barrios, con desfiles en febrero y actividad todo el año, no en un único corso central.
+
+## [Historia y Geografia] Consejos sobre Historia del carnaval porteño: de los corsos de barrio al corso de la avenida —  (2026-12-18)
+- El corso oficial de la Ciudad corría por la Avenida de Mayo, desde Bolívar y Buen Orden (hoy Bernardo de Irigoyen) hasta Luis Sáenz Peña: ese era el eje del carnaval porteño.
+- El carnaval tenía dos circuitos sociales: el corso popular en la avenida y los bailes "selectos" en el Jockey Club y el Club del Progreso.
+- El linaje del corso arranca en los candombes afroporteños y sigue con las murgas; el redoblante es el instrumento que identifica la murga rioplatense.
+- El corso fue más que un desfile: identidad barrial, expresión cultural y termómetro social, y por eso sobrevivió a los intentos de encuadrarlo.
+- El carnaval porteño hoy se organiza por barrios, con desfiles en febrero y actividad todo el año, no en un único corso central.
+
+## [Arte y Cultura] Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- El circo criollo fue el primer espectáculo rioplatense que dejó de imitar lo europeo y puso en juego una identidad propia; surgió a mediados del siglo XVIII y se expandió a Uruguay.
+- Los hermanos Podestá fundaron su compañía y crearon el circo criollo; a ellos se debe la primera representación de "Juan Moreira", basada en la novela de Eduardo Gutiérrez, origen del teatro argentino en 1884.
+- José Podestá, en el papel de "Pepino el 88", es el nombre asociado a ese momento fundacional.
+- Del circo salieron los sainetes criollos, con personajes estereotipados de inmigrantes y criollos que se encontraban en los conventillos; el cocoliche y el lunfardo generaban la comicidad.
+- El arco para estudiarlo: circo criollo (fines del XIX, carpas y Podestá), sainete y teatro de conventillo, y después el teatro independiente y el under de los 80.
+
+## [Arte y Cultura] Consejos sobre Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- El circo criollo fue el primer espectáculo rioplatense que dejó de imitar lo europeo y puso en juego una identidad propia; surgió a mediados del siglo XVIII y se expandió a Uruguay.
+- Los hermanos Podestá fundaron su compañía y crearon el circo criollo; a ellos se debe la primera representación de "Juan Moreira", basada en la novela de Eduardo Gutiérrez, origen del teatro argentino en 1884.
+- José Podestá, en el papel de "Pepino el 88", es el nombre asociado a ese momento fundacional.
+- Del circo salieron los sainetes criollos, con personajes estereotipados de inmigrantes y criollos que se encontraban en los conventillos; el cocoliche y el lunfardo generaban la comicidad.
+- El arco para estudiarlo: circo criollo (fines del XIX, carpas y Podestá), sainete y teatro de conventillo, y después el teatro independiente y el under de los 80.
+
+## [Historia y Geografia] Historia de la historieta argentina: de Patoruzú a El Eternauta — autores, revis (2026-12-18)
+- Patoruzú fue creado por Dante Quinterno en 1928 y es uno de los personajes más influyentes de la historieta argentina; nació como secundario y se volvió ícono cultural en pocos años.
+- El personaje es un cacique tehuelche presentado como "el último de los tehuelches", con fuerza prodigiosa: el estereotipo del indio fuerte y bueno es la base del personaje.
+- "El Eternauta", de Héctor Germán Oesterheld con dibujos de Francisco Solano López, es la obra cumbre de la historieta de ficción argentina.
+- En la historieta infantil, Manuel García Ferré es el nombre clave, con personajes como Hijitus y Anteojito, más revistas y películas de dibujos animados.
+- El arco para estudiarla: Patoruzú (1928, humor y personaje criollo), la escuela de aventuras y ciencia ficción de Oesterheld, y la historieta infantil de García Ferré.
+
+## [Historia y Geografia] Consejos sobre Historia de la historieta argentina: de Patoruzú a El Eternauta — autores, revis (2026-12-18)
+- Patoruzú fue creado por Dante Quinterno en 1928 y es uno de los personajes más influyentes de la historieta argentina; nació como secundario y se volvió ícono cultural en pocos años.
+- El personaje es un cacique tehuelche presentado como "el último de los tehuelches", con fuerza prodigiosa: el estereotipo del indio fuerte y bueno es la base del personaje.
+- "El Eternauta", de Héctor Germán Oesterheld con dibujos de Francisco Solano López, es la obra cumbre de la historieta de ficción argentina.
+- En la historieta infantil, Manuel García Ferré es el nombre clave, con personajes como Hijitus y Anteojito, más revistas y películas de dibujos animados.
+- El arco para estudiarla: Patoruzú (1928, humor y personaje criollo), la escuela de aventuras y ciencia ficción de Oesterheld, y la historieta infantil de García Ferré.
