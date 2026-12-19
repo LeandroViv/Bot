@@ -6291,3 +6291,189 @@
 - "El Eternauta", de Héctor Germán Oesterheld con dibujos de Francisco Solano López, es la obra cumbre de la historieta de ficción argentina.
 - En la historieta infantil, Manuel García Ferré es el nombre clave, con personajes como Hijitus y Anteojito, más revistas y películas de dibujos animados.
 - El arco para estudiarla: Patoruzú (1928, humor y personaje criollo), la escuela de aventuras y ciencia ficción de Oesterheld, y la historieta infantil de García Ferré.
+
+## [Arte y Cultura] Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- El circo criollo es el eslabón que faltaba para la dramaturgia nacional: de ahí sale la compañía nativa, no de las salas importadas.
+- Los hermanos Podestá (José, Jerónimo y Pablo) construyeron un tipo de interpretación "nada ortodoxa" con raíces en el circo, que después conquistó a la crítica y al público porteño.
+- El teatro fue central para la sociedad argentina de los 80: el under de esa década es un fenómeno cultural, no solo artístico, y se explica por el retorno democrático.
+- Grupos como El Clú del Claun, Gambas al Ajillo, La Banda de la Risa, El Periférico de Objetos y el Teatro Comunitario Catalinas Sur son la referencia concreta de esa escena.
+- El arco para estudiarlo: circo criollo (Podestá, interpretación no ortodoxa), sainete y conventillo, teatro independiente y under de los 80.
+
+## [Arte y Cultura] Consejos sobre Historia del teatro argentino: del circo criollo al under de los 80 — compañías, (2026-12-18)
+- El circo criollo es el eslabón que faltaba para la dramaturgia nacional: de ahí sale la compañía nativa, no de las salas importadas.
+- Los hermanos Podestá (José, Jerónimo y Pablo) construyeron un tipo de interpretación "nada ortodoxa" con raíces en el circo, que después conquistó a la crítica y al público porteño.
+- El teatro fue central para la sociedad argentina de los 80: el under de esa década es un fenómeno cultural, no solo artístico, y se explica por el retorno democrático.
+- Grupos como El Clú del Claun, Gambas al Ajillo, La Banda de la Risa, El Periférico de Objetos y el Teatro Comunitario Catalinas Sur son la referencia concreta de esa escena.
+- El arco para estudiarlo: circo criollo (Podestá, interpretación no ortodoxa), sainete y conventillo, teatro independiente y under de los 80.
+
+## [Derecho y Legal] Historia del voto femenino en Argentina: Eva Perón, la ley 13.010 de 1947 y las  (2026-12-18)
+- La Ley 13.010 de sufragio femenino se sancionó el 9 de septiembre de 1947 y se promulgó el 23 de septiembre de 1947, durante el primer gobierno de Juan Domingo Perón.
+- Se la conoce como "ley Evita" por el impulso público de Eva Perón, quien había reclamado el voto femenino en su discurso de renuncia a la vicepresidencia (agosto de 1951 fuera de fecha: el reclamo público fuerte fue en 1947).
+- Las mujeres argentinas votaron por primera vez en las elecciones nacionales del 11 de noviembre de 1951, donde Eva Perón votó públicamente desde su cama del hospital.
+- Antes de 1947 hubo antecedentes provinciales: San Juan (1927) y Santa Fe (1921 en elecciones municipales) reconocieron el voto femenino, pero sin validez nacional.
+- El debate parlamentario de 1947 incluyó posiciones conservadoras que proponían voto femenino solo para mujeres mayores de 30 o con instrucción, rechazadas en la redacción final que lo hizo universal.
+
+## [Derecho y Legal] Consejos sobre Historia del voto femenino en Argentina: Eva Perón, la ley 13.010 de 1947 y las  (2026-12-18)
+- Antes de contar una ley como dato, distinguí sanción, promulgación y primera aplicación: son tres fechas distintas y suelen confundirse al repetir de memoria.
+- Si un hecho te aparece con fechas que no cierran, no lo maquilles: verificá en la fuente oficial (InfoLeg, Boletín Oficial) o en un archivo periodístico de la época antes de divulgarlo.
+- Para explicar cualquier conquista de derechos, armá la línea de tiempo completa (antecedentes locales → ley nacional → primera elección concreta): se entiende el proceso y no queda como una fecha suelta.
+
+## [Economia y Finanzas] Economía argentina: por qué la inflación se mide distinto con INDEC intervenido  (2026-12-18)
+- El IPC nacional se calcula con una canasta de consumo que sigue tomando como referencia la Encuesta Nacional de Gastos de los Hogares 2004-2005, así que los ponderadores no reflejan el consumo actual (más servicios, menos alimentos que hace 20 años).
+- La intervención del INDEC arrancó a comienzos de 2007 (gestión de Guillermo Moreno en la Secretaría de Comercio): se cambiaron metodologías, se dejaron de publicar series y se restringió el acceso a la canasta y a los microdatos.
+- Como respuesta, los trabajadores del INDEC y gremios del Congreso armaron el "IPC-Congreso" (2007), un índice alternativo que tomaba precios de supermercados y que marcaba una inflación varias veces mayor que la oficial.
+- Con la normalización desde fines de 2015 (gestión de Jorge Todesca) se reconstruyó el índice: se relanzó el IPC nacional urbano con nueva base y se difundieron series empalmadas y microdatos abiertos.
+- Regla práctica: para comparar años que cruzan el cambio de metodología, no uses el número crudo; buscá el empalme oficial o series privadas (Congreso, CIFRA, Ecolatina) y aclarás qué canasta usa cada uno.
+
+## [Economia y Finanzas] Consejos sobre Economía argentina: por qué la inflación se mide distinto con INDEC intervenido  (2026-12-18)
+- Antes de usar una cifra de inflación para decidir algo (sueldo, alquiler, ahorro), fijate qué canasta y qué metodología tiene: si no sabés de dónde sale el número, no lo uses.
+- Armate tu propio registro de precios de lo que realmente comprás (alquiler, transporte, comida) y comparalo con el IPC oficial: tu inflación personal puede ser bastante distinta.
+- Cuando compares dos años seguidos que cruzan un cambio de metodología, buscá la serie empalmada o una fuente alternativa y decí cuál usás; nunca mezcles números de índices distintos en la misma cuenta.
+
+## [Salud] Salud: presión alta, colesterol y glucemia — qué significan los números de un an (2026-12-18)
+- Presión arterial: se mide en dos números (sistólica/diastólica); hasta 120/80 se considera óptima, 130-139/85-89 ya es "normal alta" y desde 140/90 se habla de hipertensión — un solo registro alto no alcanza, se confirma con varias mediciones en días distintos.
+- Glucemia en ayunas: entre 70 y 99 mg/dL es normal; 100-125 indica prediabetes y desde 126 mg/dL, repetido en dos análisis, se diagnostica diabetes.
+- Colesterol: el LDL ("malo") conviene mantenerlo bajo y el HDL ("bueno") alto; el número de colesterol total solo no dice nada, hay que mirar el perfil completo (LDL, HDL y triglicéridos) junto con los antecedentes familiares.
+- Regla práctica: estos tres valores no dan síntomas hasta que ya hubo daño vascular, así que el control anual con análisis de sangre y tensiómetro es la única forma de detectarlos a tiempo.
+- Antes del análisis de sangre hay que respetar el ayuno de 8-12 horas y no fumar ni hacer esfuerzo físico fuerte en la hora previa: cambia el resultado y obliga a repetirlo.
+
+## [Salud] Consejos sobre Salud: presión alta, colesterol y glucemia — qué significan los números de un an (2026-12-18)
+- Presión arterial: se mide en dos números (sistólica/diastólica); hasta 120/80 se considera óptima, 130-139/85-89 ya es "normal alta" y desde 140/90 se habla de hipertensión — un solo registro alto no alcanza, se confirma con varias mediciones en días distintos.
+- Glucemia en ayunas: entre 70 y 99 mg/dL es normal; 100-125 indica prediabetes y desde 126 mg/dL, repetido en dos análisis, se diagnostica diabetes.
+- Colesterol: el LDL ("malo") conviene mantenerlo bajo y el HDL ("bueno") alto; el número de colesterol total solo no dice nada, hay que mirar el perfil completo (LDL, HDL y triglicéridos) junto con los antecedentes familiares.
+- Regla práctica: estos tres valores no dan síntomas hasta que ya hubo daño vascular, así que el control anual con análisis de sangre y tensiómetro es la única forma de detectarlos a tiempo.
+- Antes del análisis de sangre hay que respetar el ayuno de 8-12 horas y no fumar ni hacer esfuerzo físico fuerte en la hora previa: cambia el resultado y obliga a repetirlo.
+
+## [Tecnologia y Software] Tecnología: cómo funciona la inteligencia artificial generativa — qué es un mode (2026-12-18)
+- La IA generativa no "busca" respuestas: un modelo de lenguaje está entrenado para predecir el próximo token (pedazo de palabra) según el contexto, y repite ese cálculo token por token hasta armar la respuesta.
+- La arquitectura que lo hizo posible es el transformer (Attention is All You Need, 2017): el mecanismo de atención le permite pesar qué palabras del contexto importan más en cada paso.
+- Alucina porque genera lo más probable, no lo más verdadero: cuando no tiene el dato, completa con algo plausible; por eso todo dato exacto (fechas, precios, leyes, citas) hay que verificarlo en la fuente.
+- Hay dos fases distintas: entrenamiento (meses, con corpus enorme, ajusta millones de parámetros) e inferencia (lo que usás al preguntar); el modelo queda congelado y no aprende de tu conversación.
+- Regla práctica: para trabajo serio usá temperatura baja y dale el contexto vos mismo (pegar el documento o usar búsqueda/RAG) en vez de confiar en la memoria del modelo; y pedile que cite de dónde saca cada cosa.
+
+## [Tecnologia y Software] Consejos sobre Tecnología: cómo funciona la inteligencia artificial generativa — qué es un mode (2026-12-18)
+- La IA generativa no "busca" respuestas: un modelo de lenguaje está entrenado para predecir el próximo token (pedazo de palabra) según el contexto, y repite ese cálculo token por token hasta armar la respuesta.
+- La arquitectura que lo hizo posible es el transformer (Attention is All You Need, 2017): el mecanismo de atención le permite pesar qué palabras del contexto importan más en cada paso.
+- Alucina porque genera lo más probable, no lo más verdadero: cuando no tiene el dato, completa con algo plausible; por eso todo dato exacto (fechas, precios, leyes, citas) hay que verificarlo en la fuente.
+- Hay dos fases distintas: entrenamiento (meses, con corpus enorme, ajusta millones de parámetros) e inferencia (lo que usás al preguntar); el modelo queda congelado y no aprende de tu conversación.
+- Regla práctica: para trabajo serio usá temperatura baja y dale el contexto vos mismo (pegar el documento o usar búsqueda/RAG) en vez de confiar en la memoria del modelo; y pedile que cite de dónde saca cada cosa.
+
+## [Historia y Geografia] Historia argentina: la Conquista del Desierto y la campaña de Roca (1878-1885) — (2026-12-18)
+- La campaña se extendió entre 1878 y 1885: empezó bajo el ministerio de Guerra de Adolfo Alsina (presidencia de Nicolás Avellaneda) y la ofensiva principal la dirigió Julio Argentino Roca en 1879, llegando hasta el río Negro.
+- Hubo dos estrategias opuestas: Alsina planteaba la "zanja" de fortines y tratados de paz, mientras Roca impuso la ofensiva militar directa para "ocupar" el territorio de una vez.
+- El territorio en disputa no era un desierto vacío: lo habitaban pueblos pampa, ranquel, mapuche y tehuelche, con tolderías, rutas de comercio y ganado; el nombre "Conquista del Desierto" es la denominación oficial de la época, no una descripción geográfica.
+- El resultado fue el reparto de enormes extensiones (se habla de unos 500.000 km²) entre pocos propietarios: muchos oficiales de la campaña y familias porteñas recibieron tierras, origen de grandes estancias patagónicas.
+- Del lado indígena hubo miles de muertos (las estimaciones más difundidas hablan de alrededor de 14.000), y los sobrevivientes fueron trasladados a campos de concentración como el de Valcheta o repartidos como mano de obra; familias separadas y niños entregados a familias patricias.
+- Regla práctica para estudiarlo: cruzá siempre la cifra de muertos y de tierras con la fuente (Wikipedia repite estimaciones, los trabajos académicos discuten el número) y distinguí "campaña militar" de "conquista" como concepto político.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: la Conquista del Desierto y la campaña de Roca (1878-1885) — (2026-12-18)
+- Antes de repetir "desierto" o "conquista" como si fueran neutrales, fijate quién nombró así el hecho: usar el nombre oficial sin aclararlo es tomar partido sin darte cuenta.
+- Cuando leas una cifra fuerte (muertos, hectáreas repartidas), andá a la fuente académica o al archivo y citá autor y año; si no podés, decí "se estima" en vez de afirmar el número.
+- Si vas a contar este tema a alguien, arrancá por los pueblos que vivían ahí y después el conflicto: cambia por completo cómo se entiende el resto.
+
+## [Turismo y Viajes] Arte argentino: el Grupo de París y el arte concreto-invención de los 40 — quién (2026-12-18)
+- El arte concreto-invención arranca en Buenos Aires hacia 1945, alrededor de la revista "Arturo" (un solo número, 1944), con Tomás Maldonado, Lidy Prati, Alfredo Hlito, Enio Iommi, Claudio Girola y Raúl Lozza entre los firmantes.
+- Su primera muestra fue en el Salón Peuser (1946) junto al "Manifiesto Invencionista": rechazaban la abstracción "expresiva" y toda ilusión de profundidad, y proponían obras construidas con planos geométricos, sin marco ilusorio ni tema.
+- En 1946 el grupo se parte: Lozza funda el Perceptismo y Gyula Kosice con Rhod Rothfuss fundan Madí, que aporta el "marco recortado" (la obra deja de ser un rectángulo) y una idea de invención más lúdica y callejera.
+- El "Grupo de París" es otro fenómeno y anterior: los argentinos que vivieron en París en los 20 (Pettoruti, Xul Solar, Norah Borges, Guttero, Spilimbergo, Forner) y expusieron juntos en Buenos Aires a fines de esa década — sobre esa parte el material no trae nada, así que no completo fechas ni nombres exactos de esa muestra.
+
+## [Turismo y Viajes] Consejos sobre Arte argentino: el Grupo de París y el arte concreto-invención de los 40 — quién (2026-12-18)
+- El arte concreto-invención arranca en Buenos Aires hacia 1945, alrededor de la revista "Arturo" (un solo número, 1944), con Tomás Maldonado, Lidy Prati, Alfredo Hlito, Enio Iommi, Claudio Girola y Raúl Lozza entre los firmantes.
+- Su primera muestra fue en el Salón Peuser (1946) junto al "Manifiesto Invencionista": rechazaban la abstracción "expresiva" y toda ilusión de profundidad, y proponían obras construidas con planos geométricos, sin marco ilusorio ni tema.
+- En 1946 el grupo se parte: Lozza funda el Perceptismo y Gyula Kosice con Rhod Rothfuss fundan Madí, que aporta el "marco recortado" (la obra deja de ser un rectángulo) y una idea de invención más lúdica y callejera.
+- El "Grupo de París" es otro fenómeno y anterior: los argentinos que vivieron en París en los 20 (Pettoruti, Xul Solar, Norah Borges, Guttero, Spilimbergo, Forner) y expusieron juntos en Buenos Aires a fines de esa década — sobre esa parte el material no trae nada, así que no completo fechas ni nombres exactos de esa muestra.
+
+## [Gastronomia] Gastronomía argentina: el asado de verdad — cortes, punto de la carne, manejo de (2026-12-19)
+- El corte no es "asado" genérico: para una parrillada completa se arranca por achuras (chinchulines, mollejas, riñón) y chorizo y morcilla, y después los cortes grandes: tira de asado, vacío, matambre, entraña y colita de cuadril.
+- La técnica es brasa suave y cocción lenta, no llama: se arma fuego a un costado y se pasan las brasas al sector de la carne, y la mano a 20 cm sirve de termómetro (si aguantás más de 5 segundos, está bien).
+- La sal se pone gruesa antes de ir a la parrilla y en un solo lado para cortes finos (tira, vacío); el punto se lee al tacto y por los jugos, no pinchando la carne, que pierde jugo.
+- El chimichurri clásico es ají molido, orégano, ajo, perejil, vinagre y aceite (no es una salsa de tomate), y se prepara con horas de anticipación; el "salmuera" criolla es solo agua con sal gruesa.
+- El orden del ritual manda: primero achuras y embutidos, después los cortes, y el vacío y la entraña se sirven al final para que lleguen jugosos a la mesa.
+
+## [Gastronomia] Consejos sobre Gastronomía argentina: el asado de verdad — cortes, punto de la carne, manejo de (2026-12-19)
+- Calculá la carne por persona antes de comprar (calculo unos 400-500 g con hueso) y sumá achuras aparte: quedarse corto es el error más común y no se arregla con la parrilla ya encendida.
+- Encendé el fuego con 40-60 minutos de anticipación y no apures con la carne sobre llama: si tenés que servir ya, es porque arrancaste tarde.
+- Serví en tandas y avisá qué sale primero: si llevás todo junto a la mesa, el vacío llega frío y la entraña se pasa.
+- Prepará el chimichurri la noche anterior o a la mañana y dejalo reposar; recién hecho sabe solo a vinagre.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-19)
+- La inflación se mide con el IPC, que sigue una canasta fija de bienes y servicios y da una variación porcentual; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- El IPC y el IPIM (mayorista) son índices distintos con canastas distintas: una caída del mayorista no se traslada directo al consumidor porque el consumidor pesa mucho más servicios y margen comercial.
+- El Banco Mundial publica la serie de inflación anual por país (precios al consumidor) comparable entre países, útil para ver tendencias largas, no para el mes corriente.
+- Causa monetaria clásica: si la cantidad de dinero crece más rápido que la producción, la demanda supera la oferta y los precios suben; a eso se le suman las expectativas, que se autoconfirman cuando todos remarcan por adelantado.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-19)
+- Cuando negocies un aumento, pedí el número nominal y calculá aparte cuánto te come la inflación del mismo período: sin esa resta no sabés si ganaste o perdiste.
+- No tomes una caída de precios mayoristas como señal de que va a bajar lo que pagás en el súper: esperá el dato del IPC del mes y mirá el rubro que te interesa.
+- Revisá cada tres o cuatro meses tu presupuesto contra los precios reales que pagás (alquiler, transporte, comida): si no actualizás los montos, el presupuesto te miente.
+
+## [Derecho y Legal] Medio ambiente argentino: humedales, glaciares y la Ley de Bosques (26.331) — qu (2026-12-19)
+- Ley 26.331 de Bosques Nativos (sancionada en 2007): fija presupuestos mínimos de protección ambiental para el enriquecimiento, restauración, conservación y manejo sostenible de los bosques nativos, y obliga a cada provincia a hacer su Ordenamiento Territorial de Bosques Nativos (OTBN).
+- El OTBN clasifica los bosques en tres categorías: rojo (conservación, no se toca), amarillo (uso sostenible con manejo) y verde (puede transformarse); sin esa zonificación aprobada, una provincia no puede autorizar desmontes.
+- La Ley 26.639 de Glaciares (2010) protege los glaciares y el ambiente periglacial como reservas estratégicas de agua; el inventario nacional y las restricciones a la minería en esas zonas son su punto más discutido.
+- El proyecto de ley de Humedales nunca se sancionó: hay varios proyectos con media sanción o dictamen, pero el Congreso no los convirtió en ley, y por eso el Delta del Paraná quedó sin régimen nacional específico.
+- Base constitucional: el artículo 41 de la Constitución Nacional (ambiente sano, presupuestos mínimos de protección a cargo de la Nación y competencia concurrente con las provincias) es el ancla de las tres normas y de los conflictos por quién regula qué.
+
+## [Derecho y Legal] Consejos sobre Medio ambiente argentino: humedales, glaciares y la Ley de Bosques (26.331) — qu (2026-12-19)
+- Antes de comprar o lotear un campo cerca de bosque nativo, consultá el Ordenamiento Territorial de Bosques Nativos de esa provincia (el mapa con zonas roja, amarilla y verde): es público y te dice si ese terreno se puede tocar o no.
+- Si ves quemas o desmonte en un humedal o bosque, denuncialo por escrito en la autoridad ambiental provincial (y a la Brigada de Control Ambiental), con fecha, ubicación y fotos: sin expediente no hay inspección.
+- No des por hecho que un humedal está protegido por ley nacional: verificá primero la norma provincial o municipal, porque el proyecto de ley de Humedales nunca se sancionó.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-19)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios en un período; la suba de un producto aislado no es inflación, es un cambio de precio relativo.
+- Se mide con el IPC: canasta fija y variación porcentual del período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Tres motores distintos: demanda (se gasta más de lo que se produce), costos (suben insumos, energía o salarios) y expectativas (todos remarcan por adelantado y el aumento se cumple solo).
+- El instrumento clásico del banco central es la tasa de interés: subirla encarece el crédito y enfría la demanda, bajarla la estimula; por eso precios, inflación y política monetaria se estudian juntos.
+- Regla práctica: tasa real = rendimiento nominal − inflación del mismo período; si da negativo, tu ahorro o tu aumento de sueldo perdió poder de compra aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-19)
+- Anotá lo que realmente pagás cada mes (alquiler, transporte, comida) y compará esa suba con el IPC: tu inflación personal suele ser distinta de la del promedio.
+- No dejes el ahorro quieto en pesos: si el interés que te pagan no le gana al IPC del período, estás perdiendo poder de compra aunque el número crezca.
+- Antes de aceptar un aumento o tomar un crédito, pedí la tasa nominal y hacé la cuenta real (nominal menos inflación): ahí ves si ganás o perdés.
+
+## [Arte y Cultura] Música clásica: Beethoven y la Sinfonía N° 9 — por qué el cuarto movimiento con  (2026-12-19)
+- El cuarto movimiento de la Novena es el primero en incorporar solistas vocales y un coro dentro de una sinfonía: en la tonalidad de re mayor, con cuatro solistas y coro, sobre el poema "An die Freude" de Friedrich Schiller (escrito en 1785, revisado en 1803) y con texto adicional del propio Beethoven.
+- La sinfonía se estrenó el 7 de mayo de 1824 en Viena, con Beethoven ya completamente sordo; por eso se cuenta que hubo que girarlo para que viera el aplauso del público.
+- Su forma rompe el molde: el cuarto movimiento no es un finale tradicional sino casi una cantata, con una introducción instrumental que va recordando los temas de los movimientos anteriores antes de entrar el "Freude".
+- Regla práctica para escucharla: seguí el tema de la "Oda a la alegría" y contá sus variaciones (cuerdas, vientos, solistas, coro) — ahí se ve cómo Beethoven construye el movimiento.
+
+## [Arte y Cultura] Consejos sobre Música clásica: Beethoven y la Sinfonía N° 9 — por qué el cuarto movimiento con  (2026-12-19)
+- Escuchala entera una vez sin hacer otra cosa: son casi 70 minutos y la gracia es llegar al cuarto movimiento con los temas anteriores en la cabeza.
+- Si te engancha el "Freude", probá después la versión de Karajan o la de Gardiner: comparar dos direcciones distintas te enseña más que leer sobre la obra.
+- No la uses como música de fondo para estudiar: el último movimiento tiene coro y volumen y te va a desconcentrar; para eso elegí los primeros movimientos o directamente otra cosa.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-19)
+- La inflación se mide como variación porcentual del IPC: una canasta fija de bienes y servicios relevada en el período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- IPC (consumidor) e IPIM (mayorista) son índices distintos con canastas distintas: una caída de precios mayoristas no se traslada en forma directa al consumidor porque el IPC pesa mucho más servicios y margen comercial.
+- El Banco Mundial publica la serie "Inflación, precios al consumidor (% anual)" por país, comparable entre países y útil para tendencias largas, no para el dato del mes corriente.
+- Definición operativa: es aumento sostenido y generalizado del nivel de precios; la suba de un solo producto (carne, nafta) no es inflación, es un cambio de precio relativo.
+- Regla práctica: tasa real = rendimiento nominal − inflación del mismo período; si da negativo, el ahorro o el aumento de sueldo perdió poder de compra aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-19)
+- Antes de dar por buena una cifra de inflación, fijate qué índice es (IPC o mayorista) y de qué período: mezclarlos o cambiar de período te arruina cualquier comparación.
+- Si te ofrecen un plazo fijo o un aumento, pedí el número nominal y hacé la resta con la inflación del mismo lapso antes de decidir.
+- Armá tu propio registro de precios de lo que comprás siempre (alquiler, súper, transporte): te dice si tu inflación real se parece a la del promedio.
+
+## [Salud] Psicología: cómo funciona la memoria — por qué olvidamos, qué es la curva del ol (2026-12-19)
+- La curva del olvido describe la caída de la retención con el tiempo y es logarítmica: se pierde muchísimo en las primeras horas y después la caída se aplana, así que lo que sobrevive unos días tiende a quedarse.
+- Viene de los experimentos de Hermann Ebbinghaus (1885) con sílabas sin sentido medidos sobre sí mismo: por eso es una curva promedio de material sin significado, no una ley exacta para todo lo que estudiás.
+- El dato práctico que se repite en la bibliografía de estudio: en 24 horas se puede olvidar alrededor de dos tercios de lo aprendido si no se repasa; el repaso espaciado (volver a los 1, 3, 7 días) corta esa caída.
+- Regla práctica: cambiá el releer por recuperación activa (cerrar el apunte y explicarlo o hacerse preguntas), que fija más que repasar pasivamente; y espaciá las sesiones en vez de meter todo junto la noche antes.
+
+## [Salud] Consejos sobre Psicología: cómo funciona la memoria — por qué olvidamos, qué es la curva del ol (2026-12-19)
+- Después de estudiar algo, agendá un repaso corto al día siguiente, otro a los tres días y otro a la semana: con esas tres vueltas se retiene mucho más que releyendo diez veces.
+- En vez de subrayar, cerrá el material y contalo en voz alta o escribí lo que te acordás; recién después volvé a chequear qué te faltó.
+- No estudies todo la noche antes: repartí en sesiones cortas de 25-40 minutos con pausa, y dormí bien, que el sueño es parte del aprendizaje.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-19)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios en un período; la suba de un producto aislado no es inflación, es un cambio de precio relativo.
+- Se mide con el IPC: canasta fija y variación porcentual del período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Tres motores distintos: demanda (se gasta más de lo que se produce), costos (suben insumos, energía o salarios) y expectativas (todos remarcan por adelantado y el aumento se cumple solo).
+- El instrumento clásico del banco central es la tasa de interés: subirla encarece el crédito y enfría la demanda, bajarla la estimula; por eso precios, inflación y política monetaria se estudian juntos.
+- Regla práctica: tasa real = rendimiento nominal − inflación del mismo período; si da negativo, tu ahorro o tu aumento de sueldo perdió poder de compra aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-19)
+- Antes de aceptar un aumento, un alquiler o un plazo fijo, pedí el número y calculá la tasa real con la inflación del mismo período: sin esa resta estás decidiendo a ciegas.
+- No te guíes por la suba de un producto puntual (la carne, la nafta) para hablar de "la inflación": mirá el índice del mes y el acumulado del año.
+- Revisá tu presupuesto cada tres o cuatro meses con los precios que realmente pagás: si no lo actualizás, los montos que anotaste dejan de servir.

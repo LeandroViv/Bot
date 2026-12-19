@@ -6613,6 +6613,29 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _ec:  # noqa: BLE001
                 self._enviar(500, str(_ec)[:200], "text/plain; charset=utf-8")
             return
+        if ruta.startswith("/playlist_yt"):
+            # COLECCION DE YOUTUBE (19/12): le pasas el link de una lista de
+            # YouTube y devuelve el M3U con los temas (id + duracion reales).
+            try:
+                import sys as _sgy
+                _sgy.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rly
+                import urllib.parse as _up
+                _q = _up.parse_qs((self.path or "").split("?", 1)[-1])
+                _url = (_q.get("url") or [""])[0]
+                if not _url:
+                    self._enviar(400, "falta ?url=<link de la lista>\n",
+                                 "text/plain; charset=utf-8")
+                    return
+                _m = _rly.m3u_de_playlist_yt(_url)
+                if not _m.get("ok"):
+                    self._enviar(502, (_m.get("error") or "no pude leer la lista") + "\n",
+                                 "text/plain; charset=utf-8")
+                    return
+                self._enviar(200, _m["link"], "audio/x-mpegurl; charset=utf-8")
+            except Exception as _ey:  # noqa: BLE001
+                self._enviar(500, str(_ey)[:200], "text/plain; charset=utf-8")
+            return
         if ruta in ("/playlist_json", "/playlist.json"):
             # LISTA EN JSON (18/12): para el importador de Levyra. Sin video id,
             # asi Levyra busca cada tema en su catalogo (esas si suenan).
@@ -7871,7 +7894,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, _fh.read(), "text/plain; charset=utf-8")
             except OSError:
                 self._enviar(404, "no encontre %s" % _nombre)
-        elif ruta in ("/levyra-vera.apk", "/levyra-diag.apk", "/vera.apk", "/vera-debug.apk"):
+        elif ruta in ("/levyra-vera.apk", "/levyra-diag.apk", "/vera-player.apk", "/vera.apk", "/vera-debug.apk"):
             # LAS APKs DE VERA, servidas desde ACA.
             # POR QUE: el celular no siempre resuelve github.com (red/DNS del
             # momento) y el release pesa 64 MB: bajarlo por GitHub fallaba con

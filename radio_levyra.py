@@ -868,6 +868,41 @@ def m3u_de_la_cola(n=10):
             "temas": [t["q"] for t in tanda]}
 
 
+def m3u_de_playlist_yt(url):
+    """Arma un M3U (formato de coleccion) desde una lista de YouTube.
+
+    POR QUE: Levyra reproduce bien las colecciones con URL directa, y ademas
+    asi se puede traer una lista entera de YouTube sin pasar por el importador
+    de playlists (que en el celu de Leandro no empareja nada).
+    """
+    import subprocess
+    import sys as _s
+    try:
+        r = subprocess.run(
+            [_s.executable, "-m", "yt_dlp", "--no-warnings", "--flat-playlist",
+             "--print", "%(id)s\t%(duration)s\t%(title)s", url],
+            capture_output=True, text=True, timeout=180)
+        filas = []
+        for ln in (r.stdout or "").splitlines():
+            p = ln.split("\t")
+            if len(p) < 3 or not p[0].strip():
+                continue
+            try:
+                d = int(float(p[1]))
+            except ValueError:
+                d = 0
+            filas.append((p[0].strip(), d, p[2]))
+        if not filas:
+            return {"ok": False, "error": (r.stderr or "lista vacia")[-160:]}
+        lineas = ["#EXTM3U", "#PLAYLIST:YouTube"]
+        for vid, dur, tit in filas[:60]:
+            lineas.append("#EXTINF:%d,%s" % (dur, tit.strip()[:90]))
+            lineas.append("https://www.youtube.com/watch?v=" + vid)
+        return {"ok": True, "link": "\n".join(lineas) + "\n", "temas": len(filas)}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": repr(exc)}
+
+
 def coleccion_m3u(n=10, base="https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev"):
     """M3U con URLs DIRECTAS de audio (/audio/<id>), para Levyra "Colecciones".
 
