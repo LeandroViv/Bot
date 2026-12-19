@@ -6717,3 +6717,106 @@
 - Si en un análisis te salió A1C entre 5,7 y 6,4 %, no lo dejes pasar: pedí turno, cambiá alimentación y sumá actividad ahora, que es cuando todavía se puede revertir.
 - No te guíes por cómo te sentís: la tipo 2 no da síntomas durante años, así que hacete el control aunque estés bien.
 - Cuando te midas la glucemia en casa, anotá fecha, hora y qué comiste antes: el número solo no dice nada sin ese contexto.
+
+## [Historia y Geografia] Historia argentina: Malvinas — la guerra de 1982, el contexto de la dictadura y  (2026-12-19)
+- La guerra de Malvinas fue un conflicto no declarado entre Argentina y el Reino Unido de diez semanas, en 1982, por la soberanía de las islas Malvinas, Georgias del Sur y Sandwich del Sur.
+- Empezó el 2 de abril de 1982, cuando la Junta Militar ordenó el desembarco de tropas argentinas; el reclamo argentino por la soberanía se remonta a 1833, cuando el Reino Unido ocupó las islas por la fuerza.
+- El saldo fue de 649 soldados argentinos muertos, y la derrota aceleró el fin de la dictadura, que ya estaba jaqueada por las protestas sociales y las denuncias por violaciones a los derechos humanos.
+- Regla práctica para estudiarla: separá tres planos que suelen mezclarse — el reclamo histórico de soberanía, la decisión política de la Junta y la experiencia de los soldados —, porque cada uno tiene fuentes y debates propios.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: Malvinas — la guerra de 1982, el contexto de la dictadura y  (2026-12-19)
+- La guerra de Malvinas fue un conflicto no declarado entre Argentina y el Reino Unido de diez semanas, en 1982, por la soberanía de las islas Malvinas, Georgias del Sur y Sandwich del Sur.
+- Empezó el 2 de abril de 1982, cuando la Junta Militar ordenó el desembarco de tropas argentinas; el reclamo argentino por la soberanía se remonta a 1833, cuando el Reino Unido ocupó las islas por la fuerza.
+- El saldo fue de 649 soldados argentinos muertos, y la derrota aceleró el fin de la dictadura, que ya estaba jaqueada por las protestas sociales y las denuncias por violaciones a los derechos humanos.
+- Regla práctica para estudiarla: separá tres planos que suelen mezclarse — el reclamo histórico de soberanía, la decisión política de la Junta y la experiencia de los soldados —, porque cada uno tiene fuentes y debates propios.
+
+## [Idiomas y Rioplatense] Idiomas: el inglés para el trabajo — vocabulario y frases de reuniones, mails y  (2026-12-19)
+- En una reunión en inglés, las frases se agrupan por etapa: apertura ("Let's get started", "Thanks for joining"), desarrollo ("Could you walk us through…", "I'd like to add…") y cierre ("Let's wrap up", "I'll follow up by email").
+- Para mails laborales, la fórmula cambia por registro: "Hi [nombre]" y "Best" para colegas, "Dear Mr./Ms." y "Kind regards" para clientes o jerarquía; el "I hope this email finds you well" es formal y se usa poco en el día a día.
+- En entrevistas, las respuestas se estructuran con el patrón situación-tarea-acción-resultado (STAR): contar qué pasó, qué te tocó hacer y qué resultado medible hubo.
+- El "small talk" antes de la reunión (clima, viaje, fin de semana) no es relleno: define el tono y en culturas anglosajonas se espera; entrar directo al tema se lee como frialdad.
+- Regla práctica: prepará 5-10 frases propias para tu rol y repetilas hasta que salgan solas; improvisar traducción mental en vivo es lo que más traba.
+
+## [Idiomas y Rioplatense] Consejos sobre Idiomas: el inglés para el trabajo — vocabulario y frases de reuniones, mails y  (2026-12-19)
+- En una reunión en inglés, las frases se agrupan por etapa: apertura ("Let's get started", "Thanks for joining"), desarrollo ("Could you walk us through…", "I'd like to add…") y cierre ("Let's wrap up", "I'll follow up by email").
+- Para mails laborales, la fórmula cambia por registro: "Hi [nombre]" y "Best" para colegas, "Dear Mr./Ms." y "Kind regards" para clientes o jerarquía; el "I hope this email finds you well" es formal y se usa poco en el día a día.
+- En entrevistas, las respuestas se estructuran con el patrón situación-tarea-acción-resultado (STAR): contar qué pasó, qué te tocó hacer y qué resultado medible hubo.
+- El "small talk" antes de la reunión (clima, viaje, fin de semana) no es relleno: define el tono y en culturas anglosajonas se espera; entrar directo al tema se lee como frialdad.
+- Regla práctica: prepará 5-10 frases propias para tu rol y repetilas hasta que salgan solas; improvisar traducción mental en vivo es lo que más traba.
+
+## [Tecnologia y Software] Tecnología: la inteligencia artificial en el trabajo — qué tareas ya reemplaza,  (2026-12-19)
+- La IA no reemplaza empleos enteros sino tareas: los puestos más expuestos son los de trabajo repetitivo y basado en texto (atención al cliente, carga de datos, redacción básica, traducción simple), y a la vez aparecen roles nuevos alrededor de los modelos.
+- El cambio no es solo destrucción: también hay creación de puestos que requieren criterio humano (supervisión de modelos, curación de datos, verificación de resultados), así que el efecto neto depende del sector y del país.
+- La velocidad es lo distinto: la reconfiguración del mercado laboral por IA ocurre más rápido que en olas tecnológicas anteriores, y la formación no siempre llega a la misma velocidad.
+- Regla práctica para una persona: no compitas con la IA en lo que hace bien (generar texto genérico, resumir, clasificar) y orientate a lo que todavía falla (juicio, contexto, trato humano, responsabilidad legal).
+- Regla práctica para una empresa: antes de automatizar un puesto, descomponelo en tareas y automatizá solo las repetitivas; medí el error humano que queda y quién responde por él.
+
+## [Tecnologia y Software] Consejos sobre Tecnología: la inteligencia artificial en el trabajo — qué tareas ya reemplaza,  (2026-12-19)
+- Hacé una lista de tus tareas de la semana y marcá cuáles son repetitivas: esas son las que conviene aprender a delegar en una herramienta, no defenderlas.
+- Invertí en lo que la IA no cubre bien en tu rubro (criterio, trato con la gente, responsabilidad legal, contexto del negocio) y hacelo visible en tu trabajo.
+- Antes de que la empresa automatice tu puesto, proponé vos qué tareas se pueden automatizar y quedate a cargo de supervisar el resultado: cambia el rol de ejecutor a responsable.
+
+## [Gastronomia] Gastronomía: la pizza argentina — de la piedra al molde, la muzza, la fugazza y  (2026-12-19)
+- En Buenos Aires hay dos estilos base: la pizza al molde (masa gruesa y esponjosa, borde alto, mucho queso) y la pizza a la piedra (más fina y crocante); la al molde es la que define a casi todas las pizzerías clásicas.
+- La muzza argentina se hace con abundante mozzarella de vaca puesta "hasta los bordes" para que se dore, y esa generosidad es parte del estilo, no un exceso.
+- La fugazza es una variante nacida de la al molde: masa con cebolla arriba, sin salsa de tomate; la fugazzeta es la versión rellena con queso.
+- La Argentina tiene la mayor cantidad de pizzerías por habitante del mundo según la referencia citada, concentradas sobre todo en zonas metropolitanas con fuerte descendencia italiana.
+- Regla práctica para pedir: "al molde" es masa alta y queso contundente; "a la piedra" es masa fina y más crocante; "a la napolitana" en Argentina lleva rodajas de tomate, ajo y perejil arriba, no es la napolitana italiana.
+
+## [Gastronomia] Consejos sobre Gastronomía: la pizza argentina — de la piedra al molde, la muzza, la fugazza y  (2026-12-19)
+- Si querés pizza liviana, pedí a la piedra; si buscás la experiencia clásica de Buenos Aires, andá por la al molde y pedí media porción porque llena.
+- No pidas "napolitana" esperando la italiana: en Argentina te va a venir con rodajas de tomate, ajo y perejil arriba.
+- Para la fugazza, preguntá si es la simple (cebolla) o la fugazzeta rellena con queso: son dos cosas distintas y el precio también.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-19)
+- Inflación = aumento sostenido y generalizado de los precios de una canasta de bienes y servicios, no la suba de un producto suelto.
+- Se mide siguiendo una canasta representativa (el índice de precios): si sube el índice, sube el nivel general de precios.
+- Causa monetaria clásica: si la cantidad de dinero en circulación crece más rápido que la producción de bienes y servicios, la demanda agregada supera la oferta y presiona los precios al alza.
+- Efecto directo: erosiona el poder adquisitivo de la moneda, o sea que el mismo billete compra menos con el tiempo.
+- Consecuencia práctica para decidir: con inflación alta conviene comparar tasas de interés y rendimientos contra la inflación esperada, no contra la pasada.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-19)
+- Inflación = aumento sostenido y generalizado de los precios de una canasta de bienes y servicios, no la suba de un producto suelto.
+- Se mide siguiendo una canasta representativa (el índice de precios): si sube el índice, sube el nivel general de precios.
+- Causa monetaria clásica: si la cantidad de dinero en circulación crece más rápido que la producción de bienes y servicios, la demanda agregada supera la oferta y presiona los precios al alza.
+- Efecto directo: erosiona el poder adquisitivo de la moneda, o sea que el mismo billete compra menos con el tiempo.
+- Consecuencia práctica para decidir: con inflación alta conviene comparar tasas de interés y rendimientos contra la inflación esperada, no contra la pasada.
+
+## [Ingenieria] Salud pública argentina: el sistema de obras sociales, PAMI y hospitales público (2026-12-19)
+- El sistema de salud argentino tiene tres sectores: público (ministerios nacional y provinciales + red de hospitales y centros de salud), seguro social (obras sociales) y privado (medicina prepaga).
+- El hospital público atiende gratis a toda persona que lo demande, sin importar nacionalidad ni estatus migratorio; se financia con fondos públicos y es la principal puerta de entrada para quien no tiene obra social ni capacidad de pago.
+- Las obras sociales nacionales y las entidades de medicina prepaga están fiscalizadas por la Superintendencia de Servicios de Salud, que controla el cumplimiento de las prestaciones a los beneficiarios.
+- El seguro social (obras sociales) se financia con aportes de los trabajadores en relación de dependencia y contribuciones patronales; PAMI cubre a jubilados y pensionados, con su propio esquema de aportes y prestaciones.
+- Regla práctica: para reclamar una prestación negada, el primer paso formal es el reclamo ante la obra social o prepaga y, si no responde, la denuncia ante la Superintendencia de Servicios de Salud.
+
+## [Ingenieria] Consejos sobre Salud pública argentina: el sistema de obras sociales, PAMI y hospitales público (2026-12-19)
+- Si te niegan un turno o una prestación, pedí el rechazo por escrito y reclamá formalmente ante la obra social; guardá número de trámite y fecha, porque sin eso la denuncia ante la Superintendencia no avanza.
+- Antes de pagar una prepaga, verificá qué obras sociales cubren tu actividad: podés tener derecho a una por tu trabajo y usarla en vez de gastar de nuevo.
+- Si sos jubilado o tenés un familiar jubilado, confirmá que esté afiliado a PAMI y qué prestaciones incluye, porque muchos pagos se hacen por fuera sin saber que ya estaban cubiertos.
+- Si estás sin cobertura o de paso, andá directo al hospital público: la atención es gratuita y no te pueden pedir nacionalidad ni DNI para una urgencia.
+
+## [Economia y Finanzas] Economía argentina: por qué hay inflación crónica — déficit fiscal, emisión, tip (2026-12-19)
+- No hay una sola causa: la inflación argentina combina déficit fiscal, financiamiento monetario (emisión), indexación y vulnerabilidad cambiaria, y por eso no se cura con una sola medida.
+- El déficit fiscal crónico es el punto de partida: cuando el gasto público supera los ingresos y se financia con emisión, se presiona al alza el nivel de precios.
+- La indexación es el mecanismo que la vuelve persistente: contratos, salarios y tarifas se ajustan por inflación pasada y así la trasladan al futuro.
+- Dato duro para dimensionar la aceleración: inflación interanual INDEC de 36,1% en 2020, 50,9% en 2021 y 94,8% en 2022.
+- Regla práctica para el ahorrista: con inflación crónica, cubrirse con instrumentos que ajusten por inflación o por tipo de cambio, y no dejar saldo en pesos sin rendimiento.
+
+## [Economia y Finanzas] Consejos sobre Economía argentina: por qué hay inflación crónica — déficit fiscal, emisión, tip (2026-12-19)
+- No esperes a que "baje la inflación" para decidir: armá un presupuesto mensual con los precios de hoy y revisalo cada mes, porque tus gastos fijos se van a mover solos.
+- Antes de firmar cualquier contrato largo (alquiler, cuotas, plan de salud), fijate si tiene cláusula de ajuste y por qué índice: si ajusta por inflación pasada, estás pagando la suba que ya vino.
+- Evitá dejar toda la plata en pesos sin rendimiento: aunque sea una parte, tenela en algo que ajuste por inflación o por dólar, y no toques los ahorros de corto plazo para gastos corrientes.
+
+## [Gastronomia] Gastronomía argentina: el vino y las regiones — Mendoza, Salta y Patagonia, qué  (2026-12-19)
+- Mendoza es la capital del Malbec: las zonas que hay que nombrar son Valle de Uco, Luján de Cuyo, Paraje Altamira y Gualtallary.
+- Salta tiene la Ruta del Vino más alta del mundo y su cepa bandera es el Torrontés; el maridaje local clásico es empanada salteña + locro + Torrontés.
+- En Patagonia el plato que manda es el cordero, y el vino de la zona acompaña ese perfil de carne.
+- El maridaje que se repite como definitivo es asado mendocino con Malbec; en Cuyo (Mendoza, San Juan) también pesan el aceite de oliva, los frutos secos y las nueces.
+- Dato práctico para planificar una visita: el almuerzo de varios pasos en una bodega dura entre 2 y 3 horas, así que no conviene encajar dos bodegas en la misma mañana.
+
+## [Gastronomia] Consejos sobre Gastronomía argentina: el vino y las regiones — Mendoza, Salta y Patagonia, qué  (2026-12-19)
+- Mendoza es la capital del Malbec: las zonas que hay que nombrar son Valle de Uco, Luján de Cuyo, Paraje Altamira y Gualtallary.
+- Salta tiene la Ruta del Vino más alta del mundo y su cepa bandera es el Torrontés; el maridaje local clásico es empanada salteña + locro + Torrontés.
+- En Patagonia el plato que manda es el cordero, y el vino de la zona acompaña ese perfil de carne.
+- El maridaje que se repite como definitivo es asado mendocino con Malbec; en Cuyo (Mendoza, San Juan) también pesan el aceite de oliva, los frutos secos y las nueces.
+- Dato práctico para planificar una visita: el almuerzo de varios pasos en una bodega dura entre 2 y 3 horas, así que no conviene encajar dos bodegas en la misma mañana.

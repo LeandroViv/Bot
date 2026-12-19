@@ -417,7 +417,9 @@ def siguiente(vibe=None, _int=0, _evitar=None):
         _refill_async(vibe, 5)
     print("  [cola-levyra] proximo: %r (%ds) | quedan %d"
           % (item["q"], item["dur"], len(cola)), flush=True)
-    return {"ok": True, "q": item["q"], "dur": item["dur"], "vibe": vibe}
+    # EL ID TAMBIEN: la app lo necesita para bajar el tema por intent.
+    return {"ok": True, "q": item["q"], "dur": item["dur"], "vibe": vibe,
+            "id": item.get("id") or _yt_id(item["q"])}
 
 
 def _objetos(txt):
