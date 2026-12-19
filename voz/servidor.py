@@ -6886,6 +6886,74 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as _epw:
                 self._enviar(404, json.dumps({"error": str(_epw)}))
             return
+        if ruta in ("/iptv.m3u", "/iptv"):
+            # M3U FORMATO IPTV (19/12): igual que las listas de iptv-org.
+            try:
+                import sys as _sgi
+                _sgi.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rli
+                _di = _rli.iptv_m3u(10)
+                if not _di.get("ok"):
+                    self._enviar(503, (_di.get("error") or "armando") + "\n",
+                                 "text/plain; charset=utf-8")
+                    return
+                self._enviar(200, _di["link"], "audio/x-mpegurl; charset=utf-8")
+            except Exception as _ei:  # noqa: BLE001
+                self._enviar(500, str(_ei)[:200], "text/plain; charset=utf-8")
+            return
+        if ruta in ("/link.txt", "/link_levyra"):
+            # EL LINK DE LEVYRA COMO TEXTO (19/12): para copiarlo/pegarlo.
+            try:
+                import sys as _sgl2
+                _sgl2.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rll2
+                _lk2 = _rll2.link_de_la_cola(10)
+                if not _lk2.get("ok"):
+                    self._enviar(503, (_lk2.get("error") or "armando") + "\n",
+                                 "text/plain; charset=utf-8")
+                    return
+                self._enviar(200, _lk2["link"] + "\n", "text/plain; charset=utf-8")
+            except Exception as _el3:  # noqa: BLE001
+                self._enviar(500, str(_el3)[:200], "text/plain; charset=utf-8")
+            return
+        if ruta.startswith("/egm"):
+            # PANEL DE GOLDFISH (19/12): corre el EGM (swarm de paneles) sobre
+            # el pedido y devuelve el debate. Lo usa /panel para que el propio
+            # bot diagnostique lo que falla (ej: la lista que no se guarda).
+            try:
+                import sys as _sge
+                _sge.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import urllib.parse as _upe
+                _qe = _upe.parse_qs((self.path or "").split("?", 1)[-1])
+                _ped = (_qe.get("pedido") or [""])[0].strip()
+                if not _ped:
+                    self._enviar(400, json.dumps({"error": "falta ?pedido="}))
+                    return
+                import swarm as _sw2
+                _r2 = _sw2.swarm(_ped[:1200], n_paneles=3)
+                _txt2 = _sw2.render(_r2)
+                self._enviar(200, json.dumps({"texto": _txt2}, ensure_ascii=False))
+            except Exception as _ee:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ee)[:200]}))
+            return
+        if ruta in ("/log_cel", "/log_cel.txt"):
+            try:
+                with open("/tmp/cliente.log", "r", encoding="utf-8",
+                          errors="replace") as _flg2:
+                    _l2 = _flg2.readlines()[-80:]
+                self._enviar(200, "".join(_l2), "text/plain; charset=utf-8")
+            except Exception as _el2:  # noqa: BLE001
+                self._enviar(200, "(sin log: %s)" % _el2, "text/plain; charset=utf-8")
+            return
+        if ruta in ("/panel", "/panel.html", "/paneles"):
+            # PANEL DE LA LISTA (19/12): arbol de la cola + test del link de
+            # Levyra (decodifica el codec y muestra los temas).
+            try:
+                with open(os.path.join(AQUI, "panel.html"), "rb") as _fpn:
+                    self._enviar(200, _fpn.read(), "text/html; charset=utf-8")
+            except Exception as _epn:  # noqa: BLE001
+                self._enviar(404, "no encontre panel.html: %s" % _epn)
+            return
         if ruta in ("/lista", "/lista.html", "/playlist"):
             # LISTA DE VERA (17/12): playlist que suena en el WebView con el
             # reproductor de YouTube. No depende del extractor de Levyra, que es

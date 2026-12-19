@@ -3014,7 +3014,9 @@ async function _mandarListaAuto(){
       let txt = "";
       for(let i = 0; i < 22; i++){
         try{
-          const lk = await (await fetch("/playlist_link")).json();
+          // FORMATO LEVYRA (19/12): el link del codec hace que Levyra guarde la
+          // lista en la biblioteca (con temas) y la reproduzca sola.
+          const lk = await (await fetch("/playlist_link?formato=levyra")).json();
           if(lk && lk.ok && lk.link){ txt = lk.link; break; }
         }catch(e){}
         await new Promise(r => setTimeout(r, 3000));

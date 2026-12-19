@@ -905,6 +905,38 @@ def m3u_de_playlist_yt(url):
         return {"ok": False, "error": repr(exc)}
 
 
+def iptv_m3u(n=10):
+    """M3U con el formato de iptv-org (tvg-id, tvg-name, tvg-logo, group-title).
+
+    Leandro: *"m3u decia copia formato y arma link m3u"*. Mismo formato que las
+    listas de IPTV, pero cada entrada apunta al video de YouTube del tema.
+    """
+    par, err = _tanda(n)
+    if par is None:
+        d = _leer()
+        env = [x for x in (d.get("enviada") or [])
+               if isinstance(x, dict) and x.get("q")]
+        if not env:
+            return err
+        par = ((d.get("vibe") or ""), env)
+    vibe, tanda = par
+    grupo = "Vera " + (vibe or "")[:40]
+    lineas = ['#EXTM3U x-tvg-url=""']
+    for t in tanda:
+        vid = t.get("id") or ""
+        if not vid:
+            continue
+        q = str(t.get("q") or "")
+        dur = _dur_de(t)
+        lineas.append(
+            '#EXTINF:%d tvg-id="%s" tvg-name="%s" '
+            'tvg-logo="https://i.ytimg.com/vi/%s/hqdefault.jpg" '
+            'group-title="%s",%s' % (dur, vid, q, vid, grupo, q))
+        lineas.append("https://www.youtube.com/watch?v=" + vid)
+    return {"ok": True, "link": "\n".join(lineas) + "\n",
+            "temas": [t["q"] for t in tanda]}
+
+
 def coleccion_m3u(n=10, base="https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev"):
     """M3U con URLs DIRECTAS de audio (/audio/<id>), para Levyra "Colecciones".
 
