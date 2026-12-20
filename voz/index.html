@@ -3088,11 +3088,14 @@ window._colaChequear = async function(){
     if(d && d.ts && d.ts !== _colaTs && (d.cola||[]).length){
       _colaTs = d.ts;
       try{ localStorage.setItem("colaTs", String(d.ts)); }catch(e){}
-      // UNO POR UNO: es el unico camino que ARRANCA en el Levyra del celu.
-      // Las listas importadas (levyra:// o M3U) se ven pero al dar play dicen
-      // "no disponible" (Leandro, 17/12), asi que la cola va tema por tema.
+      // LISTA NUEVA -> PLAYLIST DE LEVYRA (19/12): pide el link de Levyra y
+      // la app lo manda; Levyra baja el .m3u a Descargas, crea la playlist y
+      // la reproduce sola. Si el puente no tiene playlist, cae a uno por uno.
       if(d.modo === "mas" && VeraOido.colaAgregar){
         VeraOido.colaAgregar(JSON.stringify(d.cola));
+      } else if(window.VeraOido && VeraOido.playlist && !_listaEnCurso){
+        _listaEnCurso = true;
+        _mandarListaAuto().finally(function(){ _listaEnCurso = false; });
       } else {
         VeraOido.cola(JSON.stringify(d.cola));
       }
@@ -3103,6 +3106,12 @@ window._colaChequear = async function(){
     }
   }catch(e){ _logCliente("cola: error "+e.message); }
 };
+// A PEDIDO (19/12): al abrir la app NO se manda nada; se marca la cola actual
+// como vista y solo se manda cuando cambia DESPUES (o sea, cuando pedis una).
+(async ()=>{ try{
+  const d = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
+  if(d && d.ts){ _colaTs = d.ts; localStorage.setItem("colaTs", String(d.ts)); }
+}catch(e){} })();
 setInterval(()=>{ try{ _colaChequear(); }catch(e){} }, 5000);
 
 // BOTON: abre la pantalla de Acceso a notificaciones (now playing de otras apps).

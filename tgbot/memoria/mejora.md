@@ -4390,3 +4390,57 @@
 - (Consejo/Economia y Finanzas: inflacion y precios) Para leer la tendencia de fondo mirá la inflación núcleo (excluye alimentos frescos y tarifas reguladas): la total puede moverse por un solo rubro volátil.
 - (Consejo/Economia y Finanzas: inflacion y precios) Causas: exceso de demanda (más dinero que bienes disponibles), subas de costos, y expectativas — si se anticipa el aumento, se remarca antes y el alza se confirma sola.
 - (Consejo/Economia y Finanzas: inflacion y precios) En el bolsillo: rendimiento real = tasa nominal menos inflación del período; si da negativo, el ahorro o el aumento de sueldo perdió poder de compra aunque el número nominal suba.
+
+## 2026-12-20 04:29
+- (Universidad/Economia y Finanzas: inflacion y precios) Se mide con un índice de precios sobre una canasta representativa de consumo, comparado contra un período base, y se informa como porcentaje por período; compará siempre mensual con mensual e interanual con interanual.
+- (Universidad/Economia y Finanzas: inflacion y precios) Para la tendencia de fondo mirá la inflación núcleo (excluye alimentos frescos y tarifas reguladas): la total puede moverse por un solo rubro volátil y confundirte.
+- (Universidad/Economia y Finanzas: inflacion y precios) Causas: exceso de demanda (más dinero que bienes disponibles), subas de costos y expectativas — si se anticipa el aumento, se remarca antes y el alza se confirma sola.
+- (Consejo/Economia y Finanzas: inflacion y precios) Se mide con un índice de precios sobre una canasta representativa de consumo, comparado contra un período base, y se informa como porcentaje por período; compará siempre mensual con mensual e interanual con interanual.
+- (Consejo/Economia y Finanzas: inflacion y precios) Para la tendencia de fondo mirá la inflación núcleo (excluye alimentos frescos y tarifas reguladas): la total puede moverse por un solo rubro volátil y confundirte.
+- (Consejo/Economia y Finanzas: inflacion y precios) Causas: exceso de demanda (más dinero que bienes disponibles), subas de costos y expectativas — si se anticipa el aumento, se remarca antes y el alza se confirma sola.
+
+## 2026-12-20 04:56
+- (Consejo/Economia y Finanzas: inflacion y precios) Anotá lo que pagás por alquiler, súper, transporte y servicios cada mes y compará con el mes anterior: ese número propio manda para tus decisiones, no el índice general.
+- (Consejo/Economia y Finanzas: inflacion y precios) Antes de aceptar un plazo fijo o un aumento de sueldo, restale la inflación del período: si da negativo o casi cero, tenés que renegociar o buscar otra colocación.
+
+## 2026-12-20 05:43
+- (Universidad/Estudios Generales: Primeros auxilios y emergencias: números útiles (107 SAME, 100 bomberos, 911), q) En Argentina las emergencias van por el 911 (policía/urgencias generales); en CABA la ambulancia gratuita del SAME es el 107, bomberos el 100 y Defensa Civil el 103.
+- (Universidad/Estudios Generales: Primeros auxilios y emergencias: números útiles (107 SAME, 100 bomberos, 911), q) Al llamar, lo primero que pide el operador es la dirección exacta y datos de ubicación: tenela a mano antes de marcar y mandá a alguien a la puerta a esperar la ambulancia.
+- (Universidad/Estudios Generales: Primeros auxilios y emergencias: números útiles (107 SAME, 100 bomberos, 911), q) No cortes hasta que el operador te lo diga: te va guiando mientras llega el móvil (por ejemplo, para hacer RCP o controlar una hemorragia).
+- (Universidad/Estudios Generales: Primeros auxilios y emergencias: números útiles (107 SAME, 100 bomberos, 911), q) Para emergencias fuera de CABA o en otras provincias, el 911 es el número general; conviene tener guardado el del hospital o centro de salud más cercano.
+- (Consejo/Estudios Generales: Primeros auxilios y emergencias: números útiles (107 SAME, 100 bomberos, 911), q) Guardá el 107, el 100 y el 911 en el celular con nombre ("SAME", "Bomberos", "Emergencias") para no buscarlos con las manos temblando.
+- (Consejo/Estudios Generales: Primeros auxilios y emergencias: números útiles (107 SAME, 100 bomberos, 911), q) Tené anotada la dirección exacta de tu casa y la de tus viejos, con piso y entrecalles, en un papel en la heladera o como nota fija: es lo primero que te piden al atender.
+- (Consejo/Estudios Generales: Primeros auxilios y emergencias: números útiles (107 SAME, 100 bomberos, 911), q) Ante una urgencia, marcá y quedate en línea: no cuelgues ni llames de nuevo por ansiedad, el operador te va indicando qué hacer mientras llega el móvil.
+- (Consejo/Estudios Generales: Primeros auxilios y emergencias: números útiles (107 SAME, 100 bomberos, 911), q) Si hay varias personas, una sola habla por teléfono y otra despeja la puerta, alumbra el acceso y espera abajo para guiar a la ambulancia.
+
+## 2026-12-20 07:55
+- (Universidad/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Porcentaje: "tanto por ciento" es una proporción sobre 100; para calcular el 21% de un precio multiplicás por 0,21 (o hacés regla de tres: si 100 es el total, X es el porcentaje).
+- (Universidad/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Regla de tres directa (más → más): se multiplica en cruz y se divide; sirve para escalar recetas, precios por kilo y descuentos, donde las magnitudes crecen juntas.
+- (Universidad/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Interés compuesto: cada período el interés se calcula sobre el capital ya incrementado (capital × (1 + tasa)^n); por eso en cuotas largas el costo real crece mucho más que la suma simple de las cuotas.
+- (Universidad/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Para detectar una estafa en un plan de cuotas: sumá todas las cuotas, restale el precio de contado y dividí por el contado; si el "recargo" supera ampliamente la inflación esperada del período, el plan es caro aunque la cuota parezca baja.
+- (Universidad/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Ojo con la trampa del porcentaje sobre base cambiada: un 20% de descuento y luego un 20% de recargo no vuelven al precio original (0,8 × 1,2 = 0,96, queda 4% abajo).
+- (Consejo/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Porcentaje: "tanto por ciento" es una proporción sobre 100; para calcular el 21% de un precio multiplicás por 0,21 (o hacés regla de tres: si 100 es el total, X es el porcentaje).
+- (Consejo/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Regla de tres directa (más → más): se multiplica en cruz y se divide; sirve para escalar recetas, precios por kilo y descuentos, donde las magnitudes crecen juntas.
+- (Consejo/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Interés compuesto: cada período el interés se calcula sobre el capital ya incrementado (capital × (1 + tasa)^n); por eso en cuotas largas el costo real crece mucho más que la suma simple de las cuotas.
+- (Consejo/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Para detectar una estafa en un plan de cuotas: sumá todas las cuotas, restale el precio de contado y dividí por el contado; si el "recargo" supera ampliamente la inflación esperada del período, el plan es caro aunque la cuota parezca baja.
+- (Consejo/Gastronomia: Matemática para la vida diaria: porcentajes, regla de tres, interés compuesto y ) Ojo con la trampa del porcentaje sobre base cambiada: un 20% de descuento y luego un 20% de recargo no vuelven al precio original (0,8 × 1,2 = 0,96, queda 4% abajo).
+
+## 2026-12-20 08:17
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de bienes y servicios en un mercado durante un período, expresado en una unidad monetaria; no es la suba de un producto suelto.
+- (Consejo/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de bienes y servicios en un mercado durante un período, expresado en una unidad monetaria; no es la suba de un producto suelto.
+
+## 2026-12-20 08:38
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período prolongado, expresado en una unidad monetaria; no es la suba de un producto suelto.
+- (Consejo/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período prolongado, expresado en una unidad monetaria; no es la suba de un producto suelto.
+
+## 2026-12-20 09:20
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período prolongado; no es la suba de un producto suelto.
+
+## 2026-12-20 10:40
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período prolongado; no es la suba de un producto suelto (ropa, transporte y alimentos son los rubros típicos de la canasta).
+- (Universidad/Economia y Finanzas: inflacion y precios) Se mide con un índice de precios sobre una canasta fija comparada contra un período base, y se informa como porcentaje por período; compará siempre mensual con mensual e interanual con interanual.
+
+## 2026-12-20 11:34
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período prolongado; no es la suba de un producto suelto (ropa, transporte y alimentos son los rubros típicos).
+- (Consejo/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período prolongado; no es la suba de un producto suelto (ropa, transporte y alimentos son los rubros típicos).
+- (Consejo/Economia y Finanzas: inflacion y precios) Se mide con un índice de precios sobre una canasta fija comparada contra un período base, y se informa como porcentaje por período; compará siempre mensual con mensual e interanual con interanual.
