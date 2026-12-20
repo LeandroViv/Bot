@@ -309,9 +309,15 @@ def _cola_actual(d=None):
     return out
 
 
-def _guardar_cola(vibe, cola, hist, modo="cola", enviada=None):
+def _guardar_cola(vibe, cola, hist, modo="cola", enviada=None, nuevo_pedido=False):
+    # OJO CON EL ts: la pagina manda la lista cuando cambia. Antes se cambiaba
+    # en CADA guardado (cada refill) y por eso mandaba listas en loop (Leandro
+    # veia la playlist recrearse cada 2 segundos). Ahora solo cambia cuando hay
+    # un pedido nuevo de verdad.
+    _prev = _leer()
+    _ts = time.time() if nuevo_pedido or not _prev.get("ts") else _prev["ts"]
     d = {"vibe": vibe, "cola": cola, "historial": hist, "modo": modo,
-         "ts": time.time()}
+         "ts": _ts}
     if enviada is not None:
         d["enviada"] = enviada
     else:

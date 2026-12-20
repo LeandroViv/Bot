@@ -4444,3 +4444,17 @@
 - (Universidad/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período prolongado; no es la suba de un producto suelto (ropa, transporte y alimentos son los rubros típicos).
 - (Consejo/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período prolongado; no es la suba de un producto suelto (ropa, transporte y alimentos son los rubros típicos).
 - (Consejo/Economia y Finanzas: inflacion y precios) Se mide con un índice de precios sobre una canasta fija comparada contra un período base, y se informa como porcentaje por período; compará siempre mensual con mensual e interanual con interanual.
+
+## 2026-12-20 12:57
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación = aumento sostenido y generalizado del nivel de precios de bienes y servicios durante un período, expresado en una unidad monetaria; no es la suba de un producto suelto.
+- (Universidad/Economia y Finanzas: inflacion y precios) Se mide con el IPC, que sigue mes a mes cómo varían los precios de los bienes y servicios que compran las familias, sobre una canasta fija comparada contra un período base.
+- (Universidad/Economia y Finanzas: inflacion y precios) Compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y mirá la núcleo, no solo la total, para saber si la tendencia de fondo aflojó.
+
+## 2026-12-20 13:19
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación por expectativas (Wikipedia): si se prevé un salto futuro de precios, los agentes remarcan antes para cubrir costos o por incertidumbre, y el alza se cumple sola — es la parte autorealizante.
+
+## 2026-12-20 14:16
+- (Universidad/Economia y Finanzas: inflacion y precios) La inflación se mide como variación porcentual anual del IPC sobre una canasta de bienes y servicios; el Banco Mundial publica esa serie por país y sirve para comparar países, no para medir tu canasta.
+- (Universidad/Economia y Finanzas: inflacion y precios) Hay inflación mayorista (precios de producción) distinta de la minorista: los mayoristas pueden estancarse o caer mientras el IPC de góndola sigue subiendo, porque el traslado a precios finales tarda.
+- (Universidad/Economia y Finanzas: inflacion y precios) El IPC es un índice de base fija (un año base = 100): un valor alto solo no dice nada, lo que importa es la variación entre períodos y contra ese año base.
+- (Universidad/Economia y Finanzas: inflacion y precios) Para leer la tendencia compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y mirá el núcleo, no solo la total.
