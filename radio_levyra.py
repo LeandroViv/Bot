@@ -555,6 +555,7 @@ def lote_json(n=10):
         total += seg
         lineas.append("#EXTINF:%d,%s" % (seg, t["q"]))
         lineas.append("https://www.youtube.com/watch?v=" + str(t["id"]))
+    _bump_ts()
     print("  [cola-levyra] lote_json de %d (%ds)" % (len(tanda), total),
           flush=True)
     return {"texto": "\n".join(lineas), "total_seg": total,
@@ -808,6 +809,48 @@ def _link_levyra(titulo, temas):
     return "levyra://playlist?v=1&d=" + enc
 
 
+def _programar_tope(tanda):
+    """Avisa "lista nueva" cuando ARRANCA el ultimo tema de la tanda.
+
+    Leandro: *"que detecte cuando esta sonando el tema N y ahi descargue e
+    importe los temas de la tanda"*. Como la app no puede ver la sesion de
+    Levyra, el server lo calcula: espera (duracion total - duracion del ultimo)
+    y ahi marca la lista como nueva; la pagina manda la tanda y Levyra la
+    agrega mientras suena el ultimo tema.
+    """
+    try:
+        import threading as _th
+        total = sum(_dur_de(t) for t in tanda)
+        ultimo = _dur_de(tanda[-1]) if tanda else 0
+        espera = max(15, total - ultimo)
+
+        def _job():
+            time.sleep(espera)
+            _bump_ts()
+            print("  [cola-levyra] tope: aviso para la tanda siguiente",
+                  flush=True)
+
+        _th.Thread(target=_job, daemon=True).start()
+        print("  [cola-levyra] tope programado en %ds" % espera, flush=True)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _bump_ts():
+    """Marca 'lista nueva' para que la pagina la mande a Levyra.
+
+    Se usa cuando la radio llega al TOPE de la lista y pide otra tanda: recien
+    ahi la playlist de Levyra crece (Leandro: *"si son 5 temas suena tema 5 y
+    ahi recien agrega"*).
+    """
+    try:
+        d = _leer()
+        d["ts"] = time.time()
+        _guardar(d)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _tanda(n=10):
     """Saca n temas CON video id de la cola y los marca como enviados.
 
@@ -842,6 +885,7 @@ def _tanda(n=10):
     resto = [x for x in cola if x.get("q") not in usados]
     _guardar_cola(vibe, resto, hist, enviada=tanda)
     _refill_async(vibe, n)
+    _programar_tope(tanda)
     return (vibe, tanda), None
 
 

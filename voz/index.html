@@ -3097,6 +3097,9 @@ window._colaChequear = async function(){
         _listaEnCurso = true;
         _mandarListaAuto().finally(function(){ _listaEnCurso = false; });
       } else {
+        _logCliente("pagina-v2 sin playlist: " +
+          (window.VeraOido ? (VeraOido.playlist ? "puente-si" : "puente-no") : "sin-veraoid") +
+          " curso=" + _listaEnCurso);
         VeraOido.cola(JSON.stringify(d.cola));
       }
       log("cola levyra: "+d.cola.length+" temas a Levyra");
