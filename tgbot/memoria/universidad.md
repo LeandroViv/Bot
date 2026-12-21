@@ -7178,3 +7178,126 @@
 - El IPC es un índice de base fija (un año base = 100): un valor alto solo no dice nada, lo que importa es la variación entre períodos y contra ese año base.
 - Para leer la tendencia compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y mirá el núcleo, no solo la total.
 - En el bolsillo: rendimiento real = tasa nominal menos inflación del período; si da negativo, el ahorro o el aumento de sueldo perdió poder de compra aunque el número nominal suba.
+
+## [Idiomas y Rioplatense] Idiomas y rioplatense: el español de la calle — qué es el dequeísmo y el queísmo (2026-12-21)
+- El dequeísmo es poner un "de" que no corresponde antes de "que" (ej. "pienso de que"); el queísmo es lo contrario, sacar el "de" cuando la construcción lo exige (ej. "me di cuenta que").
+- La RAE explica el origen: la inseguridad del hablante hace que se caiga en el dequeísmo o, por huir de él, en el queísmo — por eso los dos errores conviven en la misma persona.
+- Regla práctica para no dudar: si el verbo rige "de" (darse cuenta DE algo, acordarse DE algo), el "de que" es correcto; si no lo rige (pensar, creer, decir), va solo "que".
+- Truco de control: cambiá la frase por "eso" — si decís "me di cuenta de eso", entonces es "me di cuenta de que"; si decís "pienso eso", es "pienso que".
+- Dato de variedad: el español rioplatense es el lecto estándar de Argentina y Uruguay y se difunde por medios audiovisuales, así que estas formas circulan mucho en pantalla y en radio.
+
+## [Idiomas y Rioplatense] Consejos sobre Idiomas y rioplatense: el español de la calle — qué es el dequeísmo y el queísmo (2026-12-21)
+- El dequeísmo es poner un "de" que no corresponde antes de "que" (ej. "pienso de que"); el queísmo es lo contrario, sacar el "de" cuando la construcción lo exige (ej. "me di cuenta que").
+- La RAE explica el origen: la inseguridad del hablante hace que se caiga en el dequeísmo o, por huir de él, en el queísmo — por eso los dos errores conviven en la misma persona.
+- Regla práctica para no dudar: si el verbo rige "de" (darse cuenta DE algo, acordarse DE algo), el "de que" es correcto; si no lo rige (pensar, creer, decir), va solo "que".
+- Truco de control: cambiá la frase por "eso" — si decís "me di cuenta de eso", entonces es "me di cuenta de que"; si decís "pienso eso", es "pienso que".
+- Dato de variedad: el español rioplatense es el lecto estándar de Argentina y Uruguay y se difunde por medios audiovisuales, así que estas formas circulan mucho en pantalla y en radio.
+
+## [Gastronomia] Gastronomía argentina: del locro y la carbonada a la nueva cocina de fuego — pla (2026-12-21)
+- Locro: base de maíz blanco, porotos y zapallo con carne (falda, patita, panceta), cocción lenta de horas; es plato del Norte andino (Salta, Jujuy, Tucumán) y se sirve con la grasa colorada (grasa de pella frita con ají molido y pimentón) aparte.
+- Carbonada: guiso criollo con carne en cubos, zapallo, batata, papa y choclo, con el zapallo usado a veces como recipiente; es de la línea de guisos pampeanos-criollos, distinta del locro andino.
+- La gastronomía argentina no es una sola: hay tres capas claras —urbana (inmigración europea, Buenos Aires), rural/tradicional y Norte prehispánico-andino— más diferencias por estrato socioeconómico.
+- Cocina de fuego: la técnica (brasa, leña, control de calor y humo) es lo que define el asado, no el corte; la nueva generación de chefs retoma producto local con técnicas de vanguardia.
+- Regla práctica de guisos: el orden de entrada manda la textura — primero las carnes para sellar y formar fondo, después los vegetales duros (zapallo, papa) y al final los tiernos o el choclo, para que nada se deshaga.
+
+## [Gastronomia] Consejos sobre Gastronomía argentina: del locro y la carbonada a la nueva cocina de fuego — pla (2026-12-21)
+- Locro: base de maíz blanco, porotos y zapallo con carne (falda, patita, panceta), cocción lenta de horas; es plato del Norte andino (Salta, Jujuy, Tucumán) y se sirve con la grasa colorada (grasa de pella frita con ají molido y pimentón) aparte.
+- Carbonada: guiso criollo con carne en cubos, zapallo, batata, papa y choclo, con el zapallo usado a veces como recipiente; es de la línea de guisos pampeanos-criollos, distinta del locro andino.
+- La gastronomía argentina no es una sola: hay tres capas claras —urbana (inmigración europea, Buenos Aires), rural/tradicional y Norte prehispánico-andino— más diferencias por estrato socioeconómico.
+- Cocina de fuego: la técnica (brasa, leña, control de calor y humo) es lo que define el asado, no el corte; la nueva generación de chefs retoma producto local con técnicas de vanguardia.
+- Regla práctica de guisos: el orden de entrada manda la textura — primero las carnes para sellar y formar fondo, después los vegetales duros (zapallo, papa) y al final los tiernos o el choclo, para que nada se deshaga.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación = aumento sostenido y generalizado del nivel de precios de bienes y servicios en un período, medido en una moneda; no es la suba de un producto suelto.
+- Se mide con un índice de precios al consumidor (IPC/INPC) sobre una canasta representativa de consumo de los hogares, actualizada periódicamente para no quedar vieja frente a los hábitos de compra.
+- Causas típicas: exceso de demanda (más dinero persiguiendo los mismos bienes), suba de costos (salarios, insumos, energía, tipo de cambio) e inflación inercial por expectativas.
+- Efecto directo en el bolsillo: es un impuesto silencioso al que cobra en pesos — si tu ingreso sube menos que el IPC, perdés poder de compra aunque nominalmente ganes más.
+- Regla práctica: para saber si un plazo fijo o bono te conviene, compará la tasa nominal contra la inflación esperada del período (tasa real = nominal − inflación); si es negativa, estás perdiendo plata.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Inflación = aumento sostenido y generalizado del nivel de precios de bienes y servicios en un período, medido en una moneda; no es la suba de un producto suelto.
+- Se mide con un índice de precios al consumidor (IPC/INPC) sobre una canasta representativa de consumo de los hogares, actualizada periódicamente para no quedar vieja frente a los hábitos de compra.
+- Causas típicas: exceso de demanda (más dinero persiguiendo los mismos bienes), suba de costos (salarios, insumos, energía, tipo de cambio) e inflación inercial por expectativas.
+- Efecto directo en el bolsillo: es un impuesto silencioso al que cobra en pesos — si tu ingreso sube menos que el IPC, perdés poder de compra aunque nominalmente ganes más.
+- Regla práctica: para saber si un plazo fijo o bono te conviene, compará la tasa nominal contra la inflación esperada del período (tasa real = nominal − inflación); si es negativa, estás perdiendo plata.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- La inflación se mide con un índice de precios al consumidor (IPC/INPC): variación de una canasta representativa de bienes y servicios; si la canasta o la base cambian, las series dejan de ser comparables.
+- Inflación subyacente (core): se calcula sacando alimentos y energía, que son los más volátiles; sirve para ver la tendencia y no confundir un salto puntual con inflación estructural.
+- Tasa real = tasa nominal − inflación; con tasa real negativa, ahorrar en pesos o en plazo fijo pierde poder de compra aunque el número nominal crezca.
+- Si los contratos (alquiler, sueldo, cuotas) se ajustan con un índice atrasado respecto del mes en que efectivamente pagás, perdés en cada actualización: conviene revisar la fecha base del índice usado.
+- En contextos de inflación alta, los impuestos y umbrales que no se actualizan (mínimos, escalas, topes) generan "impuesto inflacionario": terminás pagando más aunque tu ingreso real no cambie.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- La inflación se mide con un índice de precios al consumidor (IPC/INPC): variación de una canasta representativa de bienes y servicios; si la canasta o la base cambian, las series dejan de ser comparables.
+- Inflación subyacente (core): se calcula sacando alimentos y energía, que son los más volátiles; sirve para ver la tendencia y no confundir un salto puntual con inflación estructural.
+- Tasa real = tasa nominal − inflación; con tasa real negativa, ahorrar en pesos o en plazo fijo pierde poder de compra aunque el número nominal crezca.
+- Si los contratos (alquiler, sueldo, cuotas) se ajustan con un índice atrasado respecto del mes en que efectivamente pagás, perdés en cada actualización: conviene revisar la fecha base del índice usado.
+- En contextos de inflación alta, los impuestos y umbrales que no se actualizan (mínimos, escalas, topes) generan "impuesto inflacionario": terminás pagando más aunque tu ingreso real no cambie.
+
+## [Tecnologia y Software] Tecnología: cómo funciona internet por dentro — DNS, IP, routers y por qué se ca (2026-12-21)
+- Cadena real de una visita web: DNS (nombre → IP) → TCP/UDP → HTTP/HTTPS; si falla cualquier eslabón, el usuario siente "se cayó internet" aunque la red funcione.
+- DNS es un directorio jerárquico: el resolvedor (del ISP, Google 8.8.8.8 o Cloudflare 1.1.1.1) consulta por UDP a los servidores autoritativos y cachea la respuesta por un TTL; cambiar de resolvedor cambia latencia y a veces destraba sitios.
+- Diagnóstico rápido: si `ping 8.8.8.8` anda pero el nombre no resuelve, el problema es DNS; si ni el ping a la IP anda, es red/ruta. Así se separa "no hay internet" de "no hay DNS".
+- La IP identifica el destino en la red y el router decide el próximo salto (ruta/NAT): si el router o el DHCP falla, todos los equipos de la casa caen aunque el cable del ISP esté bien.
+- Caídas grandes suelen venir de dependencias concentradas (un proveedor de DNS o CDN caído afecta miles de sitios) o de cables/submarinos y rutas BGP: por eso "redundancia" en un solo proveedor no es redundancia.
+
+## [Tecnologia y Software] Consejos sobre Tecnología: cómo funciona internet por dentro — DNS, IP, routers y por qué se ca (2026-12-21)
+- Cadena real de una visita web: DNS (nombre → IP) → TCP/UDP → HTTP/HTTPS; si falla cualquier eslabón, el usuario siente "se cayó internet" aunque la red funcione.
+- DNS es un directorio jerárquico: el resolvedor (del ISP, Google 8.8.8.8 o Cloudflare 1.1.1.1) consulta por UDP a los servidores autoritativos y cachea la respuesta por un TTL; cambiar de resolvedor cambia latencia y a veces destraba sitios.
+- Diagnóstico rápido: si `ping 8.8.8.8` anda pero el nombre no resuelve, el problema es DNS; si ni el ping a la IP anda, es red/ruta. Así se separa "no hay internet" de "no hay DNS".
+- La IP identifica el destino en la red y el router decide el próximo salto (ruta/NAT): si el router o el DHCP falla, todos los equipos de la casa caen aunque el cable del ISP esté bien.
+- Caídas grandes suelen venir de dependencias concentradas (un proveedor de DNS o CDN caído afecta miles de sitios) o de cables/submarinos y rutas BGP: por eso "redundancia" en un solo proveedor no es redundancia.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- La inflación es el aumento sostenido y generalizado de precios, no la suba puntual de un producto: se mide como variación porcentual de un índice de precios al consumidor sobre una canasta representativa, en un período (mes/año).
+- El índice tiene base y canasta fijas: para comparar dos meses hay que usar la misma base; cuando el organismo cambia la base o la canasta (como el INPC base 2ª), las series viejas dejan de ser comparables directamente con las nuevas.
+- Efecto contable/costo: la inflación distorsiona los balances (ganancias por tenencia, costos históricos) y castiga el capital de trabajo — cobrás a 30/60 días y reponés stock a precios más altos.
+- Tasa real = tasa nominal − inflación: si un plazo fijo paga 40% con 60% de inflación, la tasa real es −20%; conviene mirar la tasa real, no la nominal.
+- Si los precios suben por encima de los ingresos, cae el poder de compra del salario: para preservarlo se ajusta por índice o paritaria y se evita quedar con pesos quietos por períodos largos.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- La inflación es el aumento sostenido y generalizado de precios, no la suba puntual de un producto: se mide como variación porcentual de un índice de precios al consumidor sobre una canasta representativa, en un período (mes/año).
+- El índice tiene base y canasta fijas: para comparar dos meses hay que usar la misma base; cuando el organismo cambia la base o la canasta (como el INPC base 2ª), las series viejas dejan de ser comparables directamente con las nuevas.
+- Efecto contable/costo: la inflación distorsiona los balances (ganancias por tenencia, costos históricos) y castiga el capital de trabajo — cobrás a 30/60 días y reponés stock a precios más altos.
+- Tasa real = tasa nominal − inflación: si un plazo fijo paga 40% con 60% de inflación, la tasa real es −20%; conviene mirar la tasa real, no la nominal.
+- Si los precios suben por encima de los ingresos, cae el poder de compra del salario: para preservarlo se ajusta por índice o paritaria y se evita quedar con pesos quietos por períodos largos.
+
+## [Economia y Finanzas] Economía argentina: del Plan Austral al cepo y la inflación — cómo se lee una co (2026-12-21)
+- Plan Austral: lanzado el 14 de junio de 1985 por Raúl Alfonsín con su ministro Juan Vital Sourrouille; cambió la moneda de peso argentino a austral para cortar la inflación y bajar el déficit fiscal.
+- Funcionó al principio ("verdadero milagro": la inflación cayó fuerte) pero se agotó: sin ajuste fiscal sostenido, la emisión y la indexación volvieron y desembocaron en hiperinflación.
+- Lección de los planes de estabilización argentinos (Austral, Primavera, Convertibilidad): el ancla cambiaria o de precios sola no alcanza; sin superávit fiscal y sin credibilidad, el plan se desarma y el salto posterior es peor.
+- Corrida cambiaria: se lee por brecha entre dólar oficial y paralelo, caída de reservas del BCRA y adelanto de compras/cobertura; si la brecha se abre rápido, el mercado está descontando una devaluación.
+- Riesgo país: spread que paga la deuda argentina sobre el bono del Tesoro de EE.UU.; cuando sube, el país pierde acceso al crédito y el sector privado también paga más caro.
+
+## [Economia y Finanzas] Consejos sobre Economía argentina: del Plan Austral al cepo y la inflación — cómo se lee una co (2026-12-21)
+- Plan Austral: lanzado el 14 de junio de 1985 por Raúl Alfonsín con su ministro Juan Vital Sourrouille; cambió la moneda de peso argentino a austral para cortar la inflación y bajar el déficit fiscal.
+- Funcionó al principio ("verdadero milagro": la inflación cayó fuerte) pero se agotó: sin ajuste fiscal sostenido, la emisión y la indexación volvieron y desembocaron en hiperinflación.
+- Lección de los planes de estabilización argentinos (Austral, Primavera, Convertibilidad): el ancla cambiaria o de precios sola no alcanza; sin superávit fiscal y sin credibilidad, el plan se desarma y el salto posterior es peor.
+- Corrida cambiaria: se lee por brecha entre dólar oficial y paralelo, caída de reservas del BCRA y adelanto de compras/cobertura; si la brecha se abre rápido, el mercado está descontando una devaluación.
+- Riesgo país: spread que paga la deuda argentina sobre el bono del Tesoro de EE.UU.; cuando sube, el país pierde acceso al crédito y el sector privado también paga más caro.
+
+## [Salud] Salud: sueño y descanso — cuántas horas hacen falta, qué es la higiene del sueño (2026-12-21)
+- Adultos: 7-8 horas por noche (algunos hasta 9); dormir crónicamente menos de 7 se asocia a aumento de peso, diabetes, hipertensión, enfermedad cardíaca y depresión.
+- Niños en edad escolar: al menos 9 horas; adolescentes: 8-10 horas.
+- Higiene del sueño = rutina fija: horario estable para acostarse y levantarse (también los fines de semana), cuarto oscuro, silencioso y fresco, y cama sólo para dormir.
+- Evitar cafeína y comidas pesadas en las horas previas, alcohol (fragmenta el sueño) y pantallas con luz brillante antes de acostarse; actividad física sí, pero no intensa justo antes.
+- Si roncás fuerte, te despertás varias veces o tenés somnolencia diurna pese a dormir horas suficientes, consultá: puede ser apnea del sueño y no se arregla sólo con higiene.
+
+## [Salud] Consejos sobre Salud: sueño y descanso — cuántas horas hacen falta, qué es la higiene del sueño (2026-12-21)
+- Elegí una hora de acostarte y respetala también el finde: si te acostás 3 horas más tarde el sábado, el lunes arrancás con jet lag.
+- Si no te dormís en 20 minutos, levantate, quedate con luz baja y volvé cuando tengas sueño: quedarte dando vueltas en la cama enseña al cuerpo que la cama es para pelear, no para dormir.
+- Anotá una semana tus horas de sueño y cómo te sentís al día siguiente: si con 8 horas seguís hecho pelota, el problema no es la cantidad y toca consultar.
+
+## [Gastronomia] Gastronomía: cómo se hace el asado de tira y el vacío — cortes, punto de la carn (2026-12-21)
+- Asado de tira = costillar de vacuno cortado a lo ancho, en tiras de 3-5 cm con varios trozos de hueso y su grasa; no es un bife, va con sal gruesa y nada más.
+- Tiempos: 40-50 minutos del lado del hueso y 15-20 del lado de la carne, a fuego medio-bajo; a fuego fuerte la tira se endurece y se seca.
+- El vacío es otra pieza (falda/plano del cuarto), de fibra larga y más plana: se pide entero o en bifes gruesos, y conviene cocinarlo a fuego más suave y parejo que la tira porque no tiene protección de hueso.
+- Regla de parrilla: poné primero lo que más tarda (tira del lado del hueso) y sumá después lo que se hace rápido; así todo sale junto.
+- Sal gruesa antes de poner, sin pincharlo ni moverlo: cada vuelta pierde jugo; el punto se mira por el costado, en el hueso.
+
+## [Gastronomia] Consejos sobre Gastronomía: cómo se hace el asado de tira y el vacío — cortes, punto de la carn (2026-12-21)
+- Pedí la tira al carnicero en tiras de 3-5 cm con hueso: si te la dan finita o sin hueso, no es tira y se te va a secar antes de cocinarse.
+- Encendé el fuego y esperá a que baje a medio-bajo antes de poner la carne: si tirás la tira sobre llama viva, comés carbón por fuera y cuero por dentro.
+- Para el vacío, pedí que te lo corten grueso (4-5 cm) y cocinalo tapado o más lejos de la brasa: no tiene hueso que lo proteja y se seca fácil.
+- No pinches ni des vueltas de más: mirá el costado del hueso para saber el punto y movelo una sola vez.
