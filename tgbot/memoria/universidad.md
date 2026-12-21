@@ -7301,3 +7301,299 @@
 - Encendé el fuego y esperá a que baje a medio-bajo antes de poner la carne: si tirás la tira sobre llama viva, comés carbón por fuera y cuero por dentro.
 - Para el vacío, pedí que te lo corten grueso (4-5 cm) y cocinalo tapado o más lejos de la brasa: no tiene hueso que lo proteja y se seca fácil.
 - No pinches ni des vueltas de más: mirá el costado del hueso para saber el punto y movelo una sola vez.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación = suba sostenida y generalizada del nivel general de precios, medida como variación porcentual de un índice de precios al consumidor sobre una canasta representativa, en un período y en una moneda.
+- Causas que se suelen distinguir: inflación de demanda (gasto agregado por encima de la capacidad productiva), de costos (salarios, energía, insumos, tipo de cambio) e inercia/expectativas.
+- Política monetaria: el banco central la combate subiendo la tasa de interés y absorbiendo liquidez; bajar la tasa con inflación alta suele reavivarla.
+- Tasa real = nominal − inflación; si es negativa, el ahorro en pesos rinde menos que la suba de precios y hay que cubrirse con instrumentos indexados o en moneda dura.
+- Un índice (IPC/INPC) sólo sirve para lo que mide: canasta, base y país distintos no se comparan; para tu caso armá tu propia canasta con los gastos que realmente hacés.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Inflación = suba sostenida y generalizada del nivel general de precios, medida como variación porcentual de un índice de precios al consumidor sobre una canasta representativa, en un período y en una moneda.
+- Causas que se suelen distinguir: inflación de demanda (gasto agregado por encima de la capacidad productiva), de costos (salarios, energía, insumos, tipo de cambio) e inercia/expectativas.
+- Política monetaria: el banco central la combate subiendo la tasa de interés y absorbiendo liquidez; bajar la tasa con inflación alta suele reavivarla.
+- Tasa real = nominal − inflación; si es negativa, el ahorro en pesos rinde menos que la suba de precios y hay que cubrirse con instrumentos indexados o en moneda dura.
+- Un índice (IPC/INPC) sólo sirve para lo que mide: canasta, base y país distintos no se comparan; para tu caso armá tu propia canasta con los gastos que realmente hacés.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- El IPC se calcula como número índice: cada mes se compara contra un año base (base = 100); un valor de 82,032 en enero de 2020 contra base 2025 significa que ese mes los precios eran menores que en la base.
+- La inflación anual que publica el Banco Mundial es la variación % del IPC de un país contra el mismo mes del año anterior: sirve para comparar países, no para calcular tu mes.
+- En Argentina el INDEC difunde el IPC mensual; las estimaciones privadas se comparan contra ese dato y sirven de anticipo, pero el número oficial es el del INDEC.
+- Variación mensual y anual no se suman: lo mensual se compone (1+i_mes)^12 − 1 para anualizar; con 2% mensual sostenido la anual ronda el 27%, no el 24%.
+- Para comparar dos momentos uses el mismo índice y la misma base: si cambian base o metodología (como pasa con cualquier IPC actualizado), la serie vieja no es comparable directamente con la nueva.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- El IPC se calcula como número índice: cada mes se compara contra un año base (base = 100); un valor de 82,032 en enero de 2020 contra base 2025 significa que ese mes los precios eran menores que en la base.
+- La inflación anual que publica el Banco Mundial es la variación % del IPC de un país contra el mismo mes del año anterior: sirve para comparar países, no para calcular tu mes.
+- En Argentina el INDEC difunde el IPC mensual; las estimaciones privadas se comparan contra ese dato y sirven de anticipo, pero el número oficial es el del INDEC.
+- Variación mensual y anual no se suman: lo mensual se compone (1+i_mes)^12 − 1 para anualizar; con 2% mensual sostenido la anual ronda el 27%, no el 24%.
+- Para comparar dos momentos uses el mismo índice y la misma base: si cambian base o metodología (como pasa con cualquier IPC actualizado), la serie vieja no es comparable directamente con la nueva.
+
+## [Estudios Generales] Deporte argentino: del fútbol de los 2000 al básquet y el hockey — ídolos, títul (2026-12-21)
+- Atenas 2004 es el hito olímpico argentino: la Generación Dorada de básquet (Ginóbili, Scola, Nocioni, Delfino, Montecchia, Sánchez) ganó el oro el 28 de agosto de 2004, venciendo a Italia en la final.
+- En esos mismos Juegos Argentina presentó 156 deportistas (46 mujeres, ~29%), con Carlos Espínola como abanderado; el medallero incluyó también el fútbol masculino (oro) y el bronce del tenis de Massú y González en dobles... 【verificar】: el bronce de dobles fue de Chile, no de Argentina.
+- El fútbol es el deporte con peso cultural dominante en Argentina y el primer ídolo popular fue Jorge Newbery (1875-1914), figura de esgrima, boxeo y aviación.
+- El hockey sobre césped femenino (Las Leonas) es la otra gran usina de medallas: subcampeonas olímpicas en Sídney 2000 y bronce en Atenas 2004 y Pekín 2008.
+- Formación: el club de barrio es la base del sistema; de ahí salen los pibes hacia los clubes profesionales, y en básquet el circuito pasa por las ligas provinciales antes de la Liga Nacional.
+
+## [Estudios Generales] Consejos sobre Deporte argentino: del fútbol de los 2000 al básquet y el hockey — ídolos, títul (2026-12-21)
+- Si querés que un pibe arranque en deporte, empezá por un club de barrio cercano y que pruebe dos deportes antes de elegir: el club es la puerta de entrada real a cualquier selección.
+- Antes de discutir de deporte argentino, contrastá el dato: el bronce del tenis en Atenas 2004 fue de Chile (Massú y González), no de Argentina — no repitas datos de memoria sin chequear.
+- Para seguir a las Leonas o la Generación Dorada, mirá los torneos completos y no solo las finales: la formación del equipo se entiende en la fase de grupos y en el recambio generacional.
+
+## [Derecho y Legal] Derecho argentino: cómo se hace una demanda laboral por despido — plazos, telegr (2026-12-21)
+- Ante despido, el primer paso es el telegrama de intimación (gratuito en Correo Argentino): te tenés que considerar despedido y reclamar las indemnizaciones por escrito para no dejar firme la ruptura.
+- Para trabajar en relación de dependencia bajo LCT, el reclamo judicial prescribe a los 2 años desde la ruptura; no esperes a que pase, y la instancia previa obligatoria en CABA es el SECLO.
+- En el SECLO se sortea un conciliador y se convoca a audiencia virtual; las partes deben ir con abogado matriculado y el patrocinio es obligatorio.
+- Rubros habituales de la liquidación: indemnización por antigüedad (1 sueldo por año, con piso de la mejor remuneración normal y habitual del último año), preaviso, integración del mes de despido, SAC y vacaciones proporcionales.
+- Si no cobrás, no pagás: los honorarios del abogado salen del resultado del juicio; un juicio laboral completo hasta sentencia suele llevar años, así que la conciliación es la salida más rápida.
+
+## [Derecho y Legal] Consejos sobre Derecho argentino: cómo se hace una demanda laboral por despido — plazos, telegr (2026-12-21)
+- Antes de irte, juntá pruebas: recibos de sueldo, registración de horarios, WhatsApps y el telegrama con copia certificada — sin eso, el reclamo se te cae.
+- Mandá el telegrama dentro de los primeros días hábiles y guardá el original con el acuse: es la prueba de que no convalidaste el despido.
+- Si el monto es chico frente a años de juicio, andá directo a conciliar en el SECLO con un abogado que cobre a resultado: te ahorrás tiempo y honorarios por adelantado.
+- No firmes nada en el momento del despido (recibo final, renuncia o acuerdo) sin que lo revise un abogado laboral: lo que firmás después cuesta revertirlo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación: suba sostenida y generalizada del nivel de precios de bienes y servicios, medida como variación porcentual de un índice de precios al consumidor sobre una canasta representativa, en un período y en una moneda.
+- Se mide con un IPC/INPC: número índice con año base (=100) y canasta fija; sin misma base y misma canasta no se pueden comparar dos meses ni dos países.
+- Causas que se distinguen en macro: inflación de demanda (gasto por encima de la capacidad), de costos (salarios, energía, insumos, tipo de cambio) e inercia por expectativas e indexación.
+- Tasa real = tasa nominal − inflación: si da negativo, el ahorro en pesos o el plazo fijo pierde poder de compra aunque el número nominal crezca.
+- Política monetaria: subir la tasa de interés y absorber liquidez es la herramienta estándar del banco central contra la inflación; con tasa real negativa el incentivo es gastar y la presión de precios sube.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Inflación: suba sostenida y generalizada del nivel de precios de bienes y servicios, medida como variación porcentual de un índice de precios al consumidor sobre una canasta representativa, en un período y en una moneda.
+- Se mide con un IPC/INPC: número índice con año base (=100) y canasta fija; sin misma base y misma canasta no se pueden comparar dos meses ni dos países.
+- Causas que se distinguen en macro: inflación de demanda (gasto por encima de la capacidad), de costos (salarios, energía, insumos, tipo de cambio) e inercia por expectativas e indexación.
+- Tasa real = tasa nominal − inflación: si da negativo, el ahorro en pesos o el plazo fijo pierde poder de compra aunque el número nominal crezca.
+- Política monetaria: subir la tasa de interés y absorber liquidez es la herramienta estándar del banco central contra la inflación; con tasa real negativa el incentivo es gastar y la presión de precios sube.
+
+## [Gastronomia] Gastronomía regional: el Noroeste — empanadas salteñas, humita, tamales y por qu (2026-12-21)
+- Empanada salteña: carne cortada a cuchillo, papa y cebolla de verdeo, jugosa y picante, al horno de barro; se distingue de la tucumana (más jugosa, con huevo y aceituna) y la jujeña (con papa y sin aceituna).
+- Humita: pasta de choclo rallado con cebolla, zapallo y leche, cocinada envuelta en chala; en versión norteña va salada y en la porteña puede ir dulce.
+- Tamal: masa de maíz rellena de carne y condimento, envuelta en chala y hervida; es pariente de la humita pero con relleno.
+- La base andina es maíz, papa y ají, con aporte de llama y cabrito; la fusión con lo criollo (vacuno, cerdo) es lo que define el sabor del NOA.
+- Maridaje práctico: los vinos de altura de Cafayate (Torrontés para la humita y el locro; Malbec/Tannat para cabrito y llama) son la mejor combinación regional.
+
+## [Gastronomia] Consejos sobre Gastronomía regional: el Noroeste — empanadas salteñas, humita, tamales y por qu (2026-12-21)
+- Empanada salteña: carne cortada a cuchillo, papa y cebolla de verdeo, jugosa y picante, al horno de barro; se distingue de la tucumana (más jugosa, con huevo y aceituna) y la jujeña (con papa y sin aceituna).
+- Humita: pasta de choclo rallado con cebolla, zapallo y leche, cocinada envuelta en chala; en versión norteña va salada y en la porteña puede ir dulce.
+- Tamal: masa de maíz rellena de carne y condimento, envuelta en chala y hervida; es pariente de la humita pero con relleno.
+- La base andina es maíz, papa y ají, con aporte de llama y cabrito; la fusión con lo criollo (vacuno, cerdo) es lo que define el sabor del NOA.
+- Maridaje práctico: los vinos de altura de Cafayate (Torrontés para la humita y el locro; Malbec/Tannat para cabrito y llama) son la mejor combinación regional.
+
+## [Turismo y Viajes] Historia del transporte porteño: del tranvía al subte y el colectivo — cómo se a (2026-12-21)
+- El primer subte de Buenos Aires se inauguró el 1° de diciembre de 1913 (tramo Plaza de Mayo–Plaza Once): fue el primero de Iberoamérica, y lo construyó la Compañía Anglo-Argentina de Tranvías.
+- La Línea B nació como "el Lacroze", que unía Chacarita con Leandro N. Alem, inaugurado el 17 de octubre de 1930; su trocha ancha lo diferencia del resto de las líneas.
+- En 1962 empezó el reemplazo sistemático de los tranvías por colectivos: el tranvía quedó sólo en algunas ciudades del interior y el colectivo pasó a ser el modo dominante del AMBA.
+- El tranvía fue la base del sistema hasta los años 60: su red definió los corredores que hoy siguen los colectivos, y por eso los recorridos "heredados" coinciden con las viejas trazas.
+- Para verlo en un día: Museo del Subte (Carlos Calvo, bajo la estación Perú de la Línea A) y un paseo por las estaciones históricas de la A, que conservan el material rodante original de 1913.
+
+## [Turismo y Viajes] Consejos sobre Historia del transporte porteño: del tranvía al subte y el colectivo — cómo se a (2026-12-21)
+- El primer subte de Buenos Aires se inauguró el 1° de diciembre de 1913 (tramo Plaza de Mayo–Plaza Once): fue el primero de Iberoamérica, y lo construyó la Compañía Anglo-Argentina de Tranvías.
+- La Línea B nació como "el Lacroze", que unía Chacarita con Leandro N. Alem, inaugurado el 17 de octubre de 1930; su trocha ancha lo diferencia del resto de las líneas.
+- En 1962 empezó el reemplazo sistemático de los tranvías por colectivos: el tranvía quedó sólo en algunas ciudades del interior y el colectivo pasó a ser el modo dominante del AMBA.
+- El tranvía fue la base del sistema hasta los años 60: su red definió los corredores que hoy siguen los colectivos, y por eso los recorridos "heredados" coinciden con las viejas trazas.
+- Para verlo en un día: Museo del Subte (Carlos Calvo, bajo la estación Perú de la Línea A) y un paseo por las estaciones históricas de la A, que conservan el material rodante original de 1913.
+
+## [Historia y Geografia] Historia argentina: Malvinas — la guerra de 1982, el contexto previo y la posgue (2026-12-21)
+- El conflicto duró diez semanas en 1982 y no fue una guerra declarada: Argentina y el Reino Unido se disputaron la soberanía de Malvinas, Georgias del Sur y Sandwich del Sur, en el Atlántico Sur.
+- El 2 de abril de 1982 las Fuerzas Armadas argentinas desembarcaron en las islas con la Operación Rosario; la rendición argentina fue el 14 de junio de 1982, tras la caída de Puerto Argentino.
+- El reclamo argentino por soberanía se remonta a 1833, cuando el Reino Unido ocupó las islas por la fuerza; por eso Malvinas es una causa de política exterior sostenida más allá de la guerra.
+- El contexto interno: la dictadura militar (1976-1983) llegaba con crisis económica y represión; la Junta usó la recuperación como gesto patriótico y la derrota aceleró su caída y la transición a la democracia en 1983.
+- La posguerra dejó dos frentes: la Causa Malvinas (reclamo diplomático en la ONU, con la resolución 2065 de 1965 que reconoce la disputa de soberanía) y la memoria de los excombatientes, con el reconocimiento social llegando décadas después.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: Malvinas — la guerra de 1982, el contexto previo y la posgue (2026-12-21)
+- Si te toca hablar de Malvinas con alguien que vivió la guerra, separá el reclamo de soberanía (que es diplomático y sigue vigente) de la experiencia de los pibes que fueron al frente: son dos conversaciones distintas.
+- Antes de repetir un dato de la guerra, chequeá la fecha y la fuente: hay mucha mitología y cifras infladas, y el archivo de organismos como el Instituto Ravignani o el Museo Malvinas es mejor punto de partida que un video viral.
+- Si tenés cerca un excombatiente, no lo pongas en el lugar de héroe ni de víctima sin preguntarle: escuchá primero y evitá el discurso armado.
+
+## [Salud] Salud: salud mental — ansiedad y estrés, qué es un ataque de pánico y cuándo con (2026-12-21)
+- Ataque de pánico: crisis repentina de miedo intenso con síntomas físicos fuertes (palpitaciones, falta de aire, mareo, hormigueo, sensación de muerte inminente) sin peligro real ni causa aparente; suele durar minutos y llega a su pico rápido.
+- Un ataque aislado no es un trastorno: se habla de trastorno de pánico cuando los episodios se repiten y aparece miedo anticipatorio o conducta de evitación (dejar de viajar, de salir, de quedarse solo).
+- Diferencia práctica: el ataque de ansiedad es una respuesta a un estresor identificable y más sostenida; el de pánico es súbito, sin disparador claro y más intenso en lo físico.
+- En el momento: no pelees contra el síntoma ni huyas; respiración lenta con exhalación más larga que la inhalación, recordar que el pico baja en pocos minutos y quedarse en un lugar seguro con alguien de confianza.
+- Consultá a un profesional si los episodios se repiten, si empezás a evitar lugares o situaciones, o si hay síntomas depresivos o ideas de daño: el tratamiento estándar combina terapia cognitivo-conductual y, cuando corresponde, medicación indicada por psiquiatra.
+
+## [Salud] Consejos sobre Salud: salud mental — ansiedad y estrés, qué es un ataque de pánico y cuándo con (2026-12-21)
+- Si te agarra un ataque, sentate, poné una mano en la panza y contá 4 segundos para entrar el aire y 6 para soltarlo: la exhalación larga baja las pulsaciones y el pico pasa en minutos.
+- No empieces a evitar lugares (el subte, el súper, viajar) para no sentir miedo: la evitación es lo que convierte un episodio en trastorno; volvé al lugar con alguien de confianza lo antes posible.
+- Anotá fecha, lugar y qué estabas haciendo en cada episodio y llevá esa planilla al profesional: sin ese registro el diagnóstico se hace a ciegas y se tarda más en dar con el tratamiento.
+
+## [Tecnologia y Software] Tecnología: ciberseguridad básica — contraseñas, doble factor, phishing y cómo n (2026-12-21)
+- Contraseña: larga mejor que "compleja" — una frase de 4+ palabras al azar (20+ caracteres) resiste más que "P4ssw0rd!"; y ya no se recomienda cambiarla cada 3 meses sin motivo (NIST desaconseja la rotación periódica forzada).
+- Doble factor (2FA): combiná dos factores de tipo distinto — algo que sabés (clave), algo que tenés (app TOTP o llave física) o algo que sos (biometría); usar dos del mismo tipo no suma protección.
+- Preferí app de autenticación (TOTP) o llave física (FIDO2) antes que SMS: el código por SMS se puede interceptar con SIM swapping.
+- Phishing: verificá el dominio remitente (no el nombre visible), desconfiá de la urgencia y del pedido de credenciales o de pago con CBU/CVU nuevo; ante la duda, entrá al sitio escribiendo la dirección a mano, nunca por el link.
+- Gestor de contraseñas: una clave maestra fuerte y única, y el resto generadas y distintas por servicio; así una filtración no te abre las demás cuentas.
+
+## [Tecnologia y Software] Consejos sobre Tecnología: ciberseguridad básica — contraseñas, doble factor, phishing y cómo n (2026-12-21)
+- Activá 2FA con app o llave física en el mail y en el banco/billetera antes que en cualquier otra cuenta: si te roban el mail, te resetean todo lo demás.
+- Cambiá una sola cosa hoy: la clave del mail por una frase de 4 palabras al azar y guardala en un gestor; no hace falta cambiar todas de golpe ni cada tres meses.
+- Ante un mensaje que pide plata o claves con urgencia, no respondas por el mismo canal: llamá por teléfono al número que ya tenés y confirmá de viva voz.
+
+## [Idiomas y Rioplatense] Idiomas: inglés para el trabajo — entrevistas, mails y las frases que más se usa (2026-12-21)
+- Entrevista: prepará 5 respuestas —"Tell me about yourself", "Why do you want this job?", "What are your strengths/weaknesses?", "Where do you see yourself in 5 years?", "Do you have any questions for us?"— y practicá en voz alta; el error más visible es traducir literal del español.
+- Si te trabás, frases de rescate: "Let me think for a second", "Could you rephrase that?", "What I mean is…", "Sorry, could you repeat the question?" — muestran control del idioma en vez de silencio.
+- Mail formal: apertura "Dear [Name]," o "Hi [Name]," (según registro), cierre "Best regards," / "Kind regards," y una sola idea por párrafo; evitá "I am writing to you for tell you" (calco del español).
+- Reuniones: "Can everyone see my screen?", "Shall we get started?", "To sum up, the next steps are…" y "I'd like to add something here" — son las fórmulas que sostienen la conversación.
+- Falso amigo de oficina: "actually" = "en realidad", no "actualmente" (que es "currently"); "assist" = "ayudar", no "asistir a un evento" ("attend"); "realize" = "darse cuenta".
+
+## [Idiomas y Rioplatense] Consejos sobre Idiomas: inglés para el trabajo — entrevistas, mails y las frases que más se usa (2026-12-21)
+- Antes de una entrevista o call en inglés, grabate 3 minutos respondiendo "Tell me about yourself" y escuchate: es el único ensayo que realmente se nota.
+- Escribí un mail en inglés, pegalo en un traductor y volvé a traducirlo al español: si el resultado suena raro, ahí está el calco que tenés que corregir.
+- No memorices frases sueltas: armá 6 bloques fijos (saludo, pedido, acuerdo, desacuerdo, cierre, disculpa) y reusá esos en cada reunión; con eso ya no te quedás en silencio.
+
+## [Arte y Cultura] Cine y artes: cómo se hace una película de punta a punta — guion, rodaje, montaj (2026-12-21)
+- Fases del proceso: desarrollo → preproducción → rodaje → posproducción → distribución/exhibición. El rodaje es sólo una parte: la película se arma (o se salva) en el montaje.
+- Guion: primero la idea y el argumento (sinopsis), después el guion literario (escenas y diálogos) y por último el guion técnico o plan de rodaje, que traduce cada escena en planos, ángulos y días de trabajo.
+- Preproducción: desglose del guion, locaciones, casting, equipo, presupuesto y permisos; es la fase más barata para corregir y donde se decide si el rodaje entra en días y plata.
+- Montaje: el orden y el ritmo de los planos cambian el sentido de la escena (el mismo material con otro corte cuenta otra historia); por eso el montaje se hace con el guion a la vista y después se ajusta sonido y música.
+- Regla práctica para proyectos chicos: cortá el guion a lo que podés filmar en pocas jornadas y locaciones, y rodá planos de cobertura (insertos, recursos) para tener material en el montaje.
+
+## [Arte y Cultura] Consejos sobre Cine y artes: cómo se hace una película de punta a punta — guion, rodaje, montaj (2026-12-21)
+- Antes de filmar, escribí el guion y hacé el desglose por locación y jornada: si te sobran escenas para el tiempo que tenés, recortá el guion, no el sueño.
+- Rodá siempre planos de cobertura (insertos, manos, ambiente) aunque no estén en el guion: en el montaje son lo que te salva cuando falta un corte.
+- No cierres el montaje hasta escuchar la escena sin imagen: si el sonido no cuenta lo mismo que el plano, el problema está en el audio, no en el corte.
+
+## [Arte y Cultura] Música: cómo funciona una orquesta — familias de instrumentos, afinación y qué h (2026-12-21)
+- Una orquesta sinfónica moderna agrupa los instrumentos en cuatro familias por cómo producen el sonido: cuerdas, viento-madera, viento-metal y percusión.
+- Tamaño típico: entre 60 y 100 músicos en una sinfónica; a más instrumentos por familia, más volumen y más matices, pero también más exigencia de afinación y ensayo.
+- Antes de tocar, la orquesta se afina con el oboe (por su timbre estable y su nota La) y luego el resto se acomoda; las cuerdas y los metales ajustan su registro a esa referencia.
+- Cada familia tiene su registro y su rol: las cuerdas sostienen la melodía y la armonía, las maderas dan color y solos, los metales la potencia, la percusión el ritmo y los acentos.
+- El director no toca: marca tempo, entradas y dinámica; la partitura (con transposiciones por instrumento) es la que organiza quién toca qué y cuándo.
+
+## [Arte y Cultura] Consejos sobre Música: cómo funciona una orquesta — familias de instrumentos, afinación y qué h (2026-12-21)
+- Si vas a un concierto, sentate del lado de las cuerdas si querés melodía y del lado de los metales y percusión si querés potencia: el mismo programa suena distinto según dónde estés.
+- Llegá antes de que se afine: ese momento de la orquesta ajustando el La es la mejor prueba de oído para entrenar, y no se repite en la grabación.
+- Si escuchás algo que parece desafinado, no es el director: mirá si fue un instrumento de viento o un metal entrando tarde; los instrumentos que uno no ve (los de atrás) son los que más desajustes generan.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación: suba sostenida y generalizada del nivel de precios de bienes y servicios, medida como variación porcentual de un índice de precios al consumidor sobre una canasta representativa, en un período y en una moneda.
+- Se mide con un IPC/INPC: número índice con año base (=100) y canasta fija; sin misma base y misma canasta no se comparan dos meses ni dos países (el INPC base 2ª no se superpone sin empalme).
+- Causas que se distinguen: inflación de demanda (gasto por encima de la capacidad productiva), de costos (salarios, energía, insumos, tipo de cambio) e inercia por expectativas e indexación.
+- Tasa real = tasa nominal − inflación: si da negativo, el ahorro en pesos o el plazo fijo pierde poder de compra aunque el número nominal crezca; es la cuenta previa a cualquier inversión.
+- Política monetaria: subir la tasa de interés y absorber liquidez es la herramienta estándar del banco central; con tasa real negativa el incentivo es gastar/endeudarse y la presión de precios sube.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Antes de renovar un plazo fijo, calculá la tasa real (nominal menos inflación esperada): si da negativo, movete a un instrumento que ajuste por inflación o a moneda dura.
+- Revisá tu presupuesto cada mes con los mismos 10-15 gastos y el mismo índice: si comparás con bases o canastas distintas, la cuenta miente y te enterás tarde.
+- Si te ofrecen un crédito a tasa "baja" mientras la inflación corre, mirá la tasa real y el ajuste: la cuota que hoy entra puede no entrar en seis meses.
+
+## [Economia y Finanzas] Historia del dinero: del trueque al peso y al dólar — por qué existen las moneda (2026-12-21)
+- El dinero nace como mercancía: se usaron conchas, sal, cebada, ganado y metales preciosos porque tenían valor intrínseco y eran aceptados por todos; la plata circulaba como pago ya hacia 3000 a. C.
+- La primera moneda acuñada aparece en Lidia (Asia Menor) en el siglo VII a. C., con electro (aleación de oro y plata) sellado por el rey: el sello garantizaba peso y pureza y evitaba pesarlo en cada intercambio.
+- Del trueque a la moneda no hay un salto "de golpe": el billete nace como certificado de un depósito en metal (papel convertible), y recién con el abandono del patrón oro el dinero pasa a sostenerse en la confianza y en el respaldo del Estado.
+- Regla práctica: una moneda funciona si cumple tres cosas — medio de pago aceptado, unidad de cuenta y reserva de valor; cuando falla la tercera (inflación alta), la gente se pasa al dólar o al trueque.
+- El dólar se vuelve moneda global por la posguerra (Bretton Woods, 1944) y luego por el petróleo y el mercado financiero: hoy el 80%+ de las transacciones cambiarias globales tienen al dólar en un lado, aunque EE.UU. no sea el mayor exportador.
+
+## [Economia y Finanzas] Consejos sobre Historia del dinero: del trueque al peso y al dólar — por qué existen las moneda (2026-12-21)
+- No guardes todos tus ahorros en una moneda que solo cumple "medio de pago": si la inflación le come la reserva de valor, repartí entre algo que ajuste y algo en moneda dura.
+- Antes de aceptar un pago en especie o en una moneda rara, fijate si podés usarla mañana para comprar lo que necesitás: si no, no es dinero, es una mercancía más.
+- Si vas a un país con otra moneda, cambiá lo justo y no acumules billetes locales: el que sobra al volver se convierte en comisión perdida.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación: aumento sostenido y generalizado del nivel de precios de bienes y servicios en un mercado durante un período, expresado en una unidad monetaria; no es la suba de un producto suelto.
+- Se mide con un índice de precios al consumidor (IPC/INPC) que estima la evolución de los precios de la canasta que consumen las familias; si cambian canasta o base, la serie no se compara sin empalme.
+- El dato de inflación anual (% anual) que publican el FMI y el Banco Mundial es la variación contra el mismo mes del año anterior: sirve para comparar países, no para tu mes.
+- Tasa real = tasa nominal − inflación: con tasa real negativa, el plazo fijo o el ahorro en pesos pierde poder de compra aunque el número nominal crezca.
+- En alta inflación, los precios relativos se distorsionan: conviene revisar precios y contratos con el mismo índice y acortar plazos de cobro para no financiar gratis al cliente.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Antes de firmar un contrato de alquiler o de cuotas, fijate qué índice y qué mes se usan para ajustar: con un índice atrasado, perdés un mes de inflación en cada actualización.
+- Poné tu plata en algo que le gane a la inflación esperada, no a la del mes pasado: si la tasa real da negativa, estás perdiendo aunque el número crezca.
+- Si vendés o cobrás a plazo, acortá los días de cobro y reponé stock enseguida: la inflación se come el capital de trabajo antes de que te des cuenta.
+
+## [Derecho y Legal] Derecho: cómo se alquila un departamento — contrato, depósito, garantía, ajuste  (2026-12-21)
+- Contrato de alquiler: puede ser residencial o comercial, y mensual o por plazo fijo; lo que manda es lo que está escrito, así que todo lo acordado de palabra (mascotas, arreglos, quién paga expensas) tiene que quedar en el texto.
+- Depósito de garantía: es plata que el inquilino entrega al inicio y se devuelve al terminar el contrato; el conflicto típico es la retención por "desperfectos o deudas", así que conviene firmar un inventario con fotos y estado de cada ambiente al entrar.
+- Desde la derogación de la Ley de Alquileres (diciembre de 2023) el marco cambió: el ajuste y la periodicidad se pactan libremente en el contrato (por ejemplo por IPC), y por eso hay que leer qué índice, con qué frecuencia y sobre qué base se actualiza.
+- Garantía: puede ser propietaria, seguro de caución o aval; antes de elegir, comparar costo total (comisión + requisitos) y qué cubre si hay daños o falta de pago.
+- Regla práctica: firmar con inventario y fotos, guardar comprobantes de pago de alquiler y servicios, y exigir en el contrato la fecha y forma de devolución del depósito.
+
+## [Derecho y Legal] Consejos sobre Derecho: cómo se alquila un departamento — contrato, depósito, garantía, ajuste  (2026-12-21)
+- Antes de firmar, sacá fotos con fecha de cada ambiente y hacé firmar el inventario: sin eso, el depósito se te va en "desperfectos" que ya estaban.
+- Leé la cláusula de ajuste completa: qué índice (IPC, ICL, otro), cada cuánto y desde qué mes; si no dice el mes base, pedí que lo aclaren por escrito.
+- Guardá todo comprobante de pago y todo arreglo que hagas con el dueño por escrito (mensaje o mail sirve): la palabra sola no se prueba después.
+- Compará el costo real de la garantía (seguro de caución vs. garantía propietaria) incluyendo comisiones y requisitos, no solo el monto mensual.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación: aumento sostenido y generalizado de los precios de bienes y servicios en un período, medido en una unidad monetaria; no es la suba de un producto suelto.
+- Se mide con un IPC/INPC, indicador que estima la evolución de los precios de la canasta que consumen las familias; si cambian canasta o base, la serie no se compara sin empalme.
+- El dato interanual (% anual) que publican el FMI y el Banco Mundial es la variación contra el mismo mes del año anterior: sirve para comparar países, no para calcular tu mes.
+- Tasa real = tasa nominal − inflación: con tasa real negativa, el plazo fijo o el ahorro en pesos pierde poder de compra aunque el número nominal crezca.
+- Si cobrás a plazo, acortá los días de cobro y reponé stock enseguida: la inflación se come el capital de trabajo y la ganancia por tenencia no reemplaza la venta.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Inflación: aumento sostenido y generalizado de los precios de bienes y servicios en un período, medido en una unidad monetaria; no es la suba de un producto suelto.
+- Se mide con un IPC/INPC, indicador que estima la evolución de los precios de la canasta que consumen las familias; si cambian canasta o base, la serie no se compara sin empalme.
+- El dato interanual (% anual) que publican el FMI y el Banco Mundial es la variación contra el mismo mes del año anterior: sirve para comparar países, no para calcular tu mes.
+- Tasa real = tasa nominal − inflación: con tasa real negativa, el plazo fijo o el ahorro en pesos pierde poder de compra aunque el número nominal crezca.
+- Si cobrás a plazo, acortá los días de cobro y reponé stock enseguida: la inflación se come el capital de trabajo y la ganancia por tenencia no reemplaza la venta.
+
+## [Salud] Ciencia: cómo se hace una vacuna — del virus al ensayo clínico, y por qué la gri (2026-12-21)
+- Una vacuna enseña al sistema inmune a reconocer un patógeno sin causar la enfermedad: lleva fragmentos del organismo (o las instrucciones para producirlos) más adyuvantes y conservantes para seguridad y eficacia.
+- El desarrollo pasa por etapas: exploración/investigación, preclínica (cultivos celulares y animales) y ensayos clínicos en tres fases — Fase I seguridad en pocas personas, Fase II dosis e inmunogenicidad en cientos, Fase III eficacia en miles.
+- Después viene la autorización regulatoria (ANMAT en Argentina, FDA en EE.UU., EMA en Europa) y la farmacovigilancia continua: el seguimiento de efectos adversos no termina con la aprobación.
+- En emergencias sanitarias (pandemia) el proceso puede ser atípico: se solapan fases y se financian en paralelo, pero los estándares de seguridad y eficacia no se saltean.
+- La gripe se reformula cada año porque el virus influenza muta (deriva antigénica): la cepa que circula cambia y la vacuna del año anterior ya no protege; la OMS recomienda cada temporada las cepas a incluir.
+
+## [Salud] Consejos sobre Ciencia: cómo se hace una vacuna — del virus al ensayo clínico, y por qué la gri (2026-12-21)
+- Una vacuna enseña al sistema inmune a reconocer un patógeno sin causar la enfermedad: lleva fragmentos del organismo (o las instrucciones para producirlos) más adyuvantes y conservantes para seguridad y eficacia.
+- El desarrollo pasa por etapas: exploración/investigación, preclínica (cultivos celulares y animales) y ensayos clínicos en tres fases — Fase I seguridad en pocas personas, Fase II dosis e inmunogenicidad en cientos, Fase III eficacia en miles.
+- Después viene la autorización regulatoria (ANMAT en Argentina, FDA en EE.UU., EMA en Europa) y la farmacovigilancia continua: el seguimiento de efectos adversos no termina con la aprobación.
+- En emergencias sanitarias (pandemia) el proceso puede ser atípico: se solapan fases y se financian en paralelo, pero los estándares de seguridad y eficacia no se saltean.
+- La gripe se reformula cada año porque el virus influenza muta (deriva antigénica): la cepa que circula cambia y la vacuna del año anterior ya no protege; la OMS recomienda cada temporada las cepas a incluir.
+
+## [Ingenieria] Tecnología: electricidad en casa — cómo funciona el tablero, qué es un disyuntor (2026-12-21)
+- El tablero es el punto central: recibe la energía del medidor y la reparte en circuitos independientes, cada uno con su protección; no es un adorno, es lo que evita sobrecargas e incendios.
+- Magnetotérmico (la "térmica"): protege cada circuito contra sobrecarga y cortocircuito; cuando salta, hay demasiada carga o un corto en esa línea, y se rearma a mano.
+- Diferencial: es el otro interruptor, protege a las personas contra descarga a tierra; si salta, hay una fuga o un artefacto con derivación, y no se debe rearmar sin encontrar la causa.
+- Regla práctica: si salta siempre el mismo circuito, desconectá los artefactos de esa línea y probá uno por uno; si salta el diferencial, revisá la humedad o el artefacto antes de volver a subirlo.
+- Antes de tocar el tablero, bajá la llave general y verificá que no haya tensión; y nunca reemplaces una térmica por una de mayor amperaje para "que no salte".
+
+## [Ingenieria] Consejos sobre Tecnología: electricidad en casa — cómo funciona el tablero, qué es un disyuntor (2026-12-21)
+- Etiquetá cada térmica del tablero con el ambiente que cubre: cuando salta, sabés enseguida qué desenchufar en vez de probar a ciegas.
+- Si salta el diferencial, no lo rearmes y sigas usando el artefacto: desenchufá todo de esa línea y volvé a subirlo; si aguanta, el culpable es el aparato.
+- Nunca pongas una térmica de más amperaje "para que no salte": el cable se calienta y el riesgo de incendio pasa a estar adentro de la pared.
+
+## [Historia y Geografia] Historia argentina: la Semana Trágica de 1919, la Patagonia Rebelde y la Foresta (2026-12-21)
+- Semana Trágica: segunda semana de enero de 1919 en Buenos Aires, a partir de una huelga en los talleres metalúrgicos (Vasena); la represión dejó cientos de muertos y marcó el primer gran ciclo de violencia estatal contra el movimiento obrero.
+- La Forestal (1920-1922): huelgas de los obreros del quebracho en el Chaco santafesino contra la empresa inglesa; la represión y las condiciones de trabajo dejaron el recuerdo de la "zona roja".
+- Patagonia Rebelde (1920-1922): huelgas de peones rurales en Santa Cruz, encabezadas por la Federación Obrera de Río Gallegos, reprimidas por el Ejército al mando del teniente coronel Héctor Varela, con cientos de fusilados.
+- Las tres forman un mismo ciclo (1919-1922) del ascenso de la lucha de clases en Argentina, con gobiernos radicales (Yrigoyen) que combinaron arbitraje con represión.
+- Memoria y fuentes: "La Patagonia Rebelde" de Osvaldo Bayer (libro de 1972 y película de 1974) es la obra que instaló el tema; la Semana Trágica se estudia por la prensa de la época y los archivos judiciales.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: la Semana Trágica de 1919, la Patagonia Rebelde y la Foresta (2026-12-21)
+- Semana Trágica: segunda semana de enero de 1919 en Buenos Aires, a partir de una huelga en los talleres metalúrgicos (Vasena); la represión dejó cientos de muertos y marcó el primer gran ciclo de violencia estatal contra el movimiento obrero.
+- La Forestal (1920-1922): huelgas de los obreros del quebracho en el Chaco santafesino contra la empresa inglesa; la represión y las condiciones de trabajo dejaron el recuerdo de la "zona roja".
+- Patagonia Rebelde (1920-1922): huelgas de peones rurales en Santa Cruz, encabezadas por la Federación Obrera de Río Gallegos, reprimidas por el Ejército al mando del teniente coronel Héctor Varela, con cientos de fusilados.
+- Las tres forman un mismo ciclo (1919-1922) del ascenso de la lucha de clases en Argentina, con gobiernos radicales (Yrigoyen) que combinaron arbitraje con represión.
+- Memoria y fuentes: "La Patagonia Rebelde" de Osvaldo Bayer (libro de 1972 y película de 1974) es la obra que instaló el tema; la Semana Trágica se estudia por la prensa de la época y los archivos judiciales.
+
+## [Economia y Finanzas] Economía: cómo leer un resumen bancario y una tarjeta — CFT, IVA, intereses y po (2026-12-21)
+- Pago mínimo: si lo elegís, el banco cobra interés sobre todo el saldo impago (la diferencia entre el saldo total y lo que pagaste), no sobre la parte que dejaste; es la vía más cara de financiarse.
+- CFT (Costo Financiero Total): el número que hay que mirar, porque reúne en un solo porcentaje la tasa, las comisiones, los cargos y los impuestos del financiamiento; compará CFT contra CFT, nunca TNA contra TNA.
+- Tasas del resumen: TNA (nominal anual) es la tasa de pizarra, TEM (efectiva mensual) es la que se aplica al mes y el CFT es el costo real; con TNA alta el CFT siempre es mayor porque suma todo lo demás.
+- IVA y percepciones: en el resumen aparecen como cargos aparte y no son parte de la tasa; si no los distinguís, te parece que la tasa subió cuando en realidad cambió el impuesto.
+- Regla práctica: pagá el total antes del vencimiento y, si no podés, compará el CFT de la tarjeta contra el de un préstamo personal o el descubierto antes de financiar el saldo.
+
+## [Economia y Finanzas] Consejos sobre Economía: cómo leer un resumen bancario y una tarjeta — CFT, IVA, intereses y po (2026-12-21)
+- Antes de financiar el saldo, buscá el CFT en el resumen y comparalo con el de un préstamo personal: si la tarjeta está arriba, no la uses de crédito.
+- Si no llegás al total, pagá lo más que puedas por encima del mínimo y no agregues consumos nuevos hasta cancelar el saldo.
+- Revisá el resumen línea por línea y separá cargos, IVA y percepciones de la tasa: así sabés si te subió el costo financiero o solo un impuesto.
+
+## [Idiomas y Rioplatense] Idiomas: el lunfardo — de dónde salió, qué palabras siguen vivas y cuáles se per (2026-12-21)
+- "Lunfardo" viene del gentilicio "lombardo": en el habla porteña de fines del XIX pasó a significar "ladrón", y de ahí el nombre de la jerga carcelaria.
+- Nace de la mezcla de la inmigración masiva (sobre todo italiana) con el español rioplatense, y se consolida en Buenos Aires y Montevideo entre fines del siglo XIX y principios del XX.
+- Palabras que siguen vivas: pibe, laburo, guita, chamuyo, macana, mina, gil, trucho, chabón, cana, yuta, banquina.
+- El tango (y después el sainete y el cine) fue el canal que llevó el lunfardo del conventillo al habla general: por eso muchas palabras que hoy son cotidianas entraron como "jerga del hampa".
+- Regla práctica: el lunfardo es oral y cambia rápido; usarlo en un texto formal o en un mail de trabajo queda fuera de registro, salvo que el contexto sea claramente informal.
+
+## [Idiomas y Rioplatense] Consejos sobre Idiomas: el lunfardo — de dónde salió, qué palabras siguen vivas y cuáles se per (2026-12-21)
+- "Lunfardo" viene del gentilicio "lombardo": en el habla porteña de fines del XIX pasó a significar "ladrón", y de ahí el nombre de la jerga carcelaria.
+- Nace de la mezcla de la inmigración masiva (sobre todo italiana) con el español rioplatense, y se consolida en Buenos Aires y Montevideo entre fines del siglo XIX y principios del XX.
+- Palabras que siguen vivas: pibe, laburo, guita, chamuyo, macana, mina, gil, trucho, chabón, cana, yuta, banquina.
+- El tango (y después el sainete y el cine) fue el canal que llevó el lunfardo del conventillo al habla general: por eso muchas palabras que hoy son cotidianas entraron como "jerga del hampa".
+- Regla práctica: el lunfardo es oral y cambia rápido; usarlo en un texto formal o en un mail de trabajo queda fuera de registro, salvo que el contexto sea claramente informal.
