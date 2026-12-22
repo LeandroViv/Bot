@@ -91,5 +91,10 @@
                 <data android:scheme="http" />
             </intent-filter>
         </activity>
-    </application>
+        <receiver android:name=".SonoReceiver" android:exported="true">
+        <intent-filter>
+            <action android:name="com.vera.sono" />
+        </intent-filter>
+    </receiver>
+</application>
 </manifest>

@@ -7597,3 +7597,284 @@
 - Palabras que siguen vivas: pibe, laburo, guita, chamuyo, macana, mina, gil, trucho, chabón, cana, yuta, banquina.
 - El tango (y después el sainete y el cine) fue el canal que llevó el lunfardo del conventillo al habla general: por eso muchas palabras que hoy son cotidianas entraron como "jerga del hampa".
 - Regla práctica: el lunfardo es oral y cambia rápido; usarlo en un texto formal o en un mail de trabajo queda fuera de registro, salvo que el contexto sea claramente informal.
+
+## [Turismo y Viajes] Tecnología: cómo funciona un GPS y un mapa digital — satélites, trilateración y  (2026-12-21)
+- El GPS lo desarrolló y opera el Departamento de Defensa de EE.UU. (hoy la Fuerza Espacial); sus equivalentes son el GLONASS ruso y el Galileo europeo, y los receptores combinan constelaciones para mayor precisión.
+- Para fijar la posición el receptor necesita al menos 4 satélites: mide el tiempo de llegada de cada señal y con eso calcula la distancia (trilateración); el cuarto satélite corrige el error del reloj del equipo.
+- La precisión típica de un celular es de unos pocos metros en cielo abierto, y empeora con edificios, árboles o calles estrechas: el error se debe a la geometría de los satélites y a la señal rebotada (multipath), no a que el mapa esté mal.
+- El mapa digital no "sabe" dónde estás: superpone la posición del GPS sobre una base de calles; por eso a veces te manda a la calle de al lado cuando la vía está mal clasificada (sentido único, altura de calle o nombre duplicado).
+- El GPS sólo recibe: no transmite tu ubicación; lo que sí la transmite son las apps que suben esa posición al servidor, así que la privacidad depende de la app, no del satélite.
+
+## [Turismo y Viajes] Consejos sobre Tecnología: cómo funciona un GPS y un mapa digital — satélites, trilateración y  (2026-12-21)
+- Si el mapa te ubica mal, salí a cielo abierto y esperá unos segundos a que enganche más satélites antes de culpar a la app.
+- Antes de arrancar, revisá que el sentido de la calle esté bien en el mapa: si el recorrido te manda contramano, corregí a mano en vez de seguir la flecha.
+- Si te importa la privacidad, mirá los permisos de ubicación de cada app (sobre todo "siempre"): el satélite no te rastrea, la app sí.
+
+## [Turismo y Viajes] Deporte y salud: entrenar sin lesionarse — calentamiento, progresión de cargas y (2026-12-21)
+- Calentamiento: 5-10 minutos de movimiento articular y activación (trote suave, movilidad de cadera y hombro) más series de aproximación con poco peso; nunca arrancar con la carga máxima en frío.
+- Progresión: no subas más de ~10% de volumen o carga por semana y alterná semanas duras con semanas suaves; la mayoría de las lesiones de gimnasio vienen de sobreentrenar, no de falta de esfuerzo.
+- Descanso: 48 h para el mismo grupo muscular en trabajo de fuerza y al menos un día completo de descanso por semana; el músculo crece en la recuperación, no en la serie.
+- Ante un desgarro (dolor punzante, chasquido, pérdida de fuerza): parar en el acto, hielo 15-20 min, compresión y elevación; no masajear ni estirar la zona en las primeras 48 h y consultar si hay hematoma o no podés apoyar.
+- Molestia de rodilla: si duele al bajar escaleras o en cuclillas, revisá técnica (rodilla alineada con el pie, no hacia adentro) y sumá fuerza de glúteo y cuádriceps antes de volver a la carga.
+
+## [Turismo y Viajes] Consejos sobre Deporte y salud: entrenar sin lesionarse — calentamiento, progresión de cargas y (2026-12-21)
+- Antes de la primera serie pesada, hacete 5 minutos de movilidad y una serie liviana del mismo ejercicio: si no transpiraste un poco, todavía no estás listo.
+- Anotá la carga y las repeticiones de cada sesión y no subas más de 10% por semana: la libreta te avisa antes que el cuerpo.
+- Si un dolor aparece de golpe y te quita fuerza, cortá ahí: hielo, no estiramiento, y consultá si en 48 h no mejora.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación: aumento sostenido y generalizado del nivel de precios de bienes y servicios en un período, expresado en una unidad monetaria; no es la suba de un producto aislado.
+- Se mide con un IPC/INPC, indicador que estima la evolución de los precios de la canasta que consumen las familias; si cambian canasta o base, la serie no se compara sin empalme.
+- El dato interanual (% anual) que publican el FMI y el Banco Mundial (tasas globales de octubre de 2025 entre miembros del FMI) es la variación contra el mismo mes del año anterior: sirve para comparar países, no para calcular tu mes.
+- Tasa real = tasa nominal − inflación: con tasa real negativa, el plazo fijo o el ahorro en pesos pierde poder de compra aunque el número nominal crezca.
+- Si cobrás a plazo, acortá los días de cobro y reponé stock enseguida: la inflación se come el capital de trabajo y la ganancia por tenencia no reemplaza la venta.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Antes de firmar un plazo fijo o un bono, buscá la inflación esperada del período y restásela a la tasa: si da negativo, estás perdiendo y conviene otro instrumento.
+- Armá tu propia canasta con 10-15 gastos fijos y comparala mes a mes: el dato general te sirve para negociar, pero tu inflación real es la de tu lista.
+- Si cobrás o vendés a plazo, acortá el tiempo de cobro y reponé mercadería enseguida: el stock quieto no es ganancia, es inflación comiéndose el capital de trabajo.
+
+## [Historia y Geografia] Historia de las ideas políticas: liberalismo, conservadurismo y peronismo — qué  (2026-12-21)
+- Liberalismo: prioriza la libertad individual, la propiedad privada y la limitación del poder estatal (división de poderes, constitución); su origen moderno está en la Ilustración y las revoluciones del siglo XVIII.
+- Conservadurismo: nace como reacción a la Revolución Francesa (Burke); valora tradición, orden, jerarquía y comunidad (familia, religión, instituciones heredadas) antes que el cambio planificado.
+- No son opuestos simétricos: hay liberales conservadores y conservadores con políticas económicas liberales; el neoliberalismo es una corriente económica dentro del liberalismo, no todo el liberalismo.
+- En América Latina, tras la independencia de España el conflicto central fue el sistema político (república unitaria o federal, sufragio, rol de la Iglesia), y en Argentina el peronismo agregó un eje propio: justicia social y rol fuerte del Estado con base obrera.
+- Regla práctica para discutir ideas políticas sin pelear: separar tres planos (qué valores defiende, qué políticas concretas propone, qué resultado produjo donde se aplicó) y no atribuir a un liberal lo que dijo un conservador.
+
+## [Historia y Geografia] Consejos sobre Historia de las ideas políticas: liberalismo, conservadurismo y peronismo — qué  (2026-12-21)
+- Liberalismo: prioriza la libertad individual, la propiedad privada y la limitación del poder estatal (división de poderes, constitución); su origen moderno está en la Ilustración y las revoluciones del siglo XVIII.
+- Conservadurismo: nace como reacción a la Revolución Francesa (Burke); valora tradición, orden, jerarquía y comunidad (familia, religión, instituciones heredadas) antes que el cambio planificado.
+- No son opuestos simétricos: hay liberales conservadores y conservadores con políticas económicas liberales; el neoliberalismo es una corriente económica dentro del liberalismo, no todo el liberalismo.
+- En América Latina, tras la independencia de España el conflicto central fue el sistema político (república unitaria o federal, sufragio, rol de la Iglesia), y en Argentina el peronismo agregó un eje propio: justicia social y rol fuerte del Estado con base obrera.
+- Regla práctica para discutir ideas políticas sin pelear: separar tres planos (qué valores defiende, qué políticas concretas propone, qué resultado produjo donde se aplicó) y no atribuir a un liberal lo que dijo un conservador.
+
+## [Ciencias] Cocina y ciencia: por qué carameliza la cebolla, cómo funciona el maillard y qué (2026-12-21)
+- Caramelización = oxidación del azúcar: al perder agua la cebolla concentra sus azúcares naturales y, con calor lento, se dora; no hace falta agregarle azúcar.
+- Maillard es otra cosa: es la reacción entre aminoácidos y azúcares que genera los compuestos de sabor y color del sofrito y de la carne dorada; por eso el guiso "plano" mejora cuando la cebolla se dora bien antes de sumar el líquido.
+- Temperaturas: la caramelización del azúcar arranca alrededor de 160-170 °C y el maillard desde ~140 °C; por encima de ~180 °C y sin líquido el riesgo es la pirólisis (amargor y humo), no más sabor.
+- Regla práctica: fuego medio-bajo, cebolla en corte parejo, sal al principio para que suelte agua y no se queme, y revolver cada tanto: apurar el fuego la dora por fuera y la deja cruda y aguada por dentro.
+- El guiso al día siguiente sabe distinto porque los compuestos del maillard y los aromas siguen reaccionando y se integran en la grasa; recalentar suave (sin hervir fuerte) conserva mejor ese sabor.
+
+## [Ciencias] Consejos sobre Cocina y ciencia: por qué carameliza la cebolla, cómo funciona el maillard y qué (2026-12-21)
+- Caramelización = oxidación del azúcar: al perder agua la cebolla concentra sus azúcares naturales y, con calor lento, se dora; no hace falta agregarle azúcar.
+- Maillard es otra cosa: es la reacción entre aminoácidos y azúcares que genera los compuestos de sabor y color del sofrito y de la carne dorada; por eso el guiso "plano" mejora cuando la cebolla se dora bien antes de sumar el líquido.
+- Temperaturas: la caramelización del azúcar arranca alrededor de 160-170 °C y el maillard desde ~140 °C; por encima de ~180 °C y sin líquido el riesgo es la pirólisis (amargor y humo), no más sabor.
+- Regla práctica: fuego medio-bajo, cebolla en corte parejo, sal al principio para que suelte agua y no se queme, y revolver cada tanto: apurar el fuego la dora por fuera y la deja cruda y aguada por dentro.
+- El guiso al día siguiente sabe distinto porque los compuestos del maillard y los aromas siguen reaccionando y se integran en la grasa; recalentar suave (sin hervir fuerte) conserva mejor ese sabor.
+
+## [Gastronomia] Gastronomía argentina: la cocina criolla y la inmigración — del locro y la carbo (2026-12-21)
+- La base criolla se armó en tres capas: ingredientes originarios (maíz, papa, batata, mandioca, ají, tomate, morrón, poroto, yerba mate), el aporte español y gaucho (carne vacuna, vino, dulce de leche) y el afrosubsahariano, visible en el consumo de achuras.
+- La inmigración masiva (segunda mitad del siglo XIX, con pico hacia 1910) redefinió el perfil culinario: los italianos aportaron el uso de la harina y la base de pastas y pizzas; también llegaron corrientes de Europa central, del Este y de Medio Oriente (MUNTREF, Museo de la Inmigración, documenta ese proceso).
+- Regla práctica de cocina criolla: es cocina de olla y fuego lento (locro, carbonada, guisos) con cortes económicos y vegetales de estación; el sabor se construye con sofrito de grasa, cebolla, morrón y ají, no con especias caras.
+- Para maridar: los guisos y locros piden vinos de acidez marcada y cuerpo medio (un malbec joven o un criolla/torrontés de altura), no un tinto con mucha madera; el dulce de leche funciona mejor con un vino dulce natural o espumante demi-sec que con tinto seco.
+- En clave nutricional: la cocina criolla ya es equilibrada si se respeta la proporción de olla — mitad vegetales y legumbres (poroto, maíz, zapallo), un cuarto de carne y un cuarto de papa/batata; el problema aparece cuando el pan y el dulce de leche se suman como plato principal.
+
+## [Gastronomia] Consejos sobre Gastronomía argentina: la cocina criolla y la inmigración — del locro y la carbo (2026-12-21)
+- Si querés probar cocina criolla sin gastar, arrancá por un guiso de olla: elegí un corte económico y remojá el poroto la noche anterior; el sabor sale del sofrito de grasa/aceite con cebolla, morrón y ají, así que no compres especias caras.
+- Para el vino, no elijas "el más caro": con locro o guiso andá por un malbec joven o un torrontés/criolla de altura, sin paso largo por madera; y si hay dulce de leche de postre, un espumante demi-sec o un vino dulce natural en vez de tinto seco.
+- Armá el plato con la regla de la olla: mitad vegetales y legumbres, un cuarto de carne, un cuarto de papa o batata; evitá sumar pan y dulce de leche en la misma comida, que es justo lo que rompe el equilibrio.
+
+## [Economia y Finanzas] Economía argentina de todos los días: el dólar, la inflación y el cepo — de dónd (2026-12-21)
+- La inflación que se discute en la calle es el IPC del INDEC: mide la variación mensual de precios de una canasta en todo el país (la serie nacional arranca en 2016; antes solo había GBA), y se compara siempre contra el mismo mes del año anterior para sacar la interanual.
+- En Argentina no hay "un" dólar: conviven el oficial (BCRA, con restricciones de acceso), el blue (informal), el MEP (comprando bonos y vendiéndolos en pesos) y el CCL (vía activos en el exterior); el "dólar tarjeta" es el oficial más las percepciones impositivas vigentes, que cambian por ley, así que hay que chequear la alícuota del mes antes de calcular.
+- El "cepo" es un conjunto de límites administrativos a la compra de divisas (topes mensuales, prohibición de comprar si cobraste subsidios o usaste ciertos beneficios, restricciones para empresas); no es un precio, es una traba de acceso, y por eso el blue y el oficial se separan.
+- Regla práctica para decidir con plata: comparar la inflación mensual esperada contra la tasa que te pagan (plazo fijo, cuenta remunerada, billetera) en términos mensuales, no anuales; si la tasa mensual no le gana al IPC del mes, estás perdiendo poder de compra aunque el número nominal suba.
+- Para seguir el tema sin humo: mirá tres series con fecha y fuente (IPC del INDEC, reservas del BCRA y riesgo país), y desconfiá de cualquier pronóstico que no aclare qué dólar usa y a qué fecha; el material que llegó son solo tableros de indicadores, sin datos concretos, así que no hay cifras para copiar de ahí.
+
+## [Economia y Finanzas] Consejos sobre Economía argentina de todos los días: el dólar, la inflación y el cepo — de dónd (2026-12-21)
+- La inflación que se discute en la calle es el IPC del INDEC: mide la variación mensual de precios de una canasta en todo el país (la serie nacional arranca en 2016; antes solo había GBA), y se compara siempre contra el mismo mes del año anterior para sacar la interanual.
+- En Argentina no hay "un" dólar: conviven el oficial (BCRA, con restricciones de acceso), el blue (informal), el MEP (comprando bonos y vendiéndolos en pesos) y el CCL (vía activos en el exterior); el "dólar tarjeta" es el oficial más las percepciones impositivas vigentes, que cambian por ley, así que hay que chequear la alícuota del mes antes de calcular.
+- El "cepo" es un conjunto de límites administrativos a la compra de divisas (topes mensuales, prohibición de comprar si cobraste subsidios o usaste ciertos beneficios, restricciones para empresas); no es un precio, es una traba de acceso, y por eso el blue y el oficial se separan.
+- Regla práctica para decidir con plata: comparar la inflación mensual esperada contra la tasa que te pagan (plazo fijo, cuenta remunerada, billetera) en términos mensuales, no anuales; si la tasa mensual no le gana al IPC del mes, estás perdiendo poder de compra aunque el número no
+
+## [Ingenieria] Salud pública argentina: el sistema de obras sociales, PAMI y hospitales público (2026-12-21)
+- El material que llegó cubre el sistema de salud, no la ingeniería: sirve para el TEMA pero no hay nada de estructuras, máquinas ni potencia, así que lo de abajo es el aporte que el material sí sostiene.
+- El sistema tiene tres sectores: público (ministerios nacional y provinciales, red de hospitales y centros de salud de atención gratuita), seguro social (obras sociales) y privado (medicina prepaga); el público atiende sobre todo a quien no tiene cobertura ni capacidad de pago.
+- La Superintendencia de Servicios de Salud fiscaliza a las obras sociales nacionales y a las entidades de medicina prepaga: es el organismo al que se reclama cuando una prestación no se cumple.
+- Para un ingeniero, la salud pública es ante todo infraestructura crítica: instalación eléctrica con grupo electrógeno y UPS en quirófanos y terapia, gases medicinales, y mantenimiento preventivo de equipamiento electromédico — es donde se juega la continuidad del servicio.
+- El punto flojo del sistema que el material destaca es la fragmentación entre obras sociales: cada entidad negocia por separado, y eso encarece y demora prestaciones; cualquier propuesta de "modernización" tiene que pasar por ahí, no por sumar tecnología.
+
+## [Ingenieria] Consejos sobre Salud pública argentina: el sistema de obras sociales, PAMI y hospitales público (2026-12-21)
+- Antes de ir a una guardia, llamá a tu obra social o prepaga y preguntá qué sanatorio te cubre y con qué coseguro; si no tenés cobertura, andá al hospital público, que debe atenderte igual aunque no pagues.
+- Si te niegan un estudio, un medicamento o una cirugía, pedí el rechazo por escrito y reclamá en la Superintendencia de Servicios de Salud (0800-222-SALUD y el formulario web): sin ese escrito el reclamo no avanza.
+- Tené a mano la credencial y el número de afiliado, y si sos jubilado verificá en PAMI qué trámite te corresponde antes de pagar algo de tu bolsillo; guardá siempre la orden médica y el comprobante de cada prestación.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- La inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; un aumento de un solo producto no es inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número.
+- Para comparar países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%.
+- Si la tasa que te pagan (plazo fijo, billetera) no supera la inflación del mismo período, perdés poder de compra aunque el saldo nominal suba: compará mensual contra mensual.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Antes de aceptar un plazo fijo o una billetera, pedí la tasa mensual (o pasá la anual a mensual) y restale el IPC del mes: si da negativo, esa plata está perdiendo y conviene otro instrumento o dolarizar.
+- No compares "8% + 7% = 15%": para dos o más meses componé, multiplicando (1+tasa) de cada mes y restándole 1, o vas a subestimar lo que perdiste.
+- Cuando alguien te diga "la inflación fue X", preguntá qué índice y qué canasta: un número sin fuente ni período no sirve para decidir; anotá el dato con fecha y de dónde salió.
+
+## [Historia y Geografia] Historia argentina: de la independencia a la organización nacional — San Martín, (2026-12-21)
+- San Martín nació en Yapeyú (virreinato del Río de la Plata) el 25 de febrero de 1778 y murió en Boulogne-sur-Mer (Francia) el 17 de agosto de 1850; fue libertador de Argentina y Chile y una de las piezas de la emancipación del Perú, no solo una figura argentina.
+- "Organización Nacional" es el período que va de la derrota de Rosas en Caseros (1852) al acceso al poder de la Generación del 80 (~1880): allí se define el enfrentamiento Federal–Unitario y se arma el Estado.
+- La Constitución se sanciona en 1853 en Santa Fe sin Buenos Aires, que no la acepta hasta después de Pavón (1861): el conflicto puerto/interior es el eje del período, no un detalle.
+- Hitos para ordenar la línea de tiempo: Caseros 1852, Constitución 1853, Pavón 1861, Guerra de la Triple Alianza 1865-1870, Campaña del Desierto 1879, federalización de Buenos Aires 1880.
+- La Declaración de la Independencia es el 9 de julio de 1816 en Tucumán, y el Instituto Nacional Sanmartiniano (creado en 1933) es la referencia oficial para el archivo sanmartiniano: para fechas, ir a la fuente y no a la memoria.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: de la independencia a la organización nacional — San Martín, (2026-12-21)
+- Armate una línea de tiempo en una hoja con seis fechas clave (1816, 1852, 1853, 1861, 1879, 1880) y pegala donde estudies: cualquier relato que salte de 1816 a 1880 sin pasar por Caseros y Pavón está resumido de más.
+- Antes de repetir un dato en una conversación, decí de dónde sale (Wikipedia no es fuente final): buscá la fecha en el sitio oficial del Instituto Nacional Sanmartiniano o en el Archivo General de la Nación y anotá el link al lado.
+- No memorices "héroes" sueltos: aprendé cada figura con su conflicto (San Martín con la emancipación continental, Rosas con el federalismo y el puerto), porque así se entiende el período y no se confunden las fechas.
+
+## [Historia y Geografia] Historia del trabajo en Argentina: del modelo agroexportador al peronismo — los  (2026-12-21)
+- El modelo agroexportador se consolida a fines del siglo XIX y principios del XX: Argentina se vuelve uno de los principales proveedores mundiales de alimentos y materias primas, con ferrocarril, inmigración masiva europea y hegemonía de la Región Pampeana sobre el resto del país.
+- La crisis de 1930 abre la industrialización por sustitución de importaciones (ISI): el eje pasa del campo a la fábrica, y con eso nace el proletariado urbano que después será la base del peronismo.
+- Migraciones internas: desde los años 30 y sobre todo en los 40, gente del interior (Chaco, Santiago, Corrientes) se muda a los cordones industriales de Buenos Aires; son los "cabecitas negras", la base obrera del 17 de octubre de 1945.
+- El período que hay que saber es 1880-1955: Estado liberal primero, intervencionismo peronista después (1946-1955); el giro no es solo económico, cambia quién negocia el salario y quién tiene derechos laborales.
+- Con el peronismo aparece el trabajador como sujeto político: sindicatos reconocidos, convenios colectivos, aguinaldo y vacaciones pagas — antes de 1943 la legislación laboral existía pero casi no se aplicaba en el interior del país.
+
+## [Historia y Geografia] Consejos sobre Historia del trabajo en Argentina: del modelo agroexportador al peronismo — los  (2026-12-21)
+- El modelo agroexportador se consolida a fines del siglo XIX y principios del XX: Argentina se vuelve uno de los principales proveedores mundiales de alimentos y materias primas, con ferrocarril, inmigración masiva europea y hegemonía de la Región Pampeana sobre el resto del país.
+- La crisis de 1930 abre la industrialización por sustitución de importaciones (ISI): el eje pasa del campo a la fábrica, y con eso nace el proletariado urbano que después será la base del peronismo.
+- Migraciones internas: desde los años 30 y sobre todo en los 40, gente del interior (Chaco, Santiago, Corrientes) se muda a los cordones industriales de Buenos Aires; son los "cabecitas negras", la base obrera del 17 de octubre de 1945.
+- El período que hay que saber es 1880-1955: Estado liberal primero, intervencionismo peronista después (1946-1955); el giro no es solo económico, cambia quién negocia el salario y quién tiene derechos laborales.
+- Con el peronismo aparece el trabajador como sujeto político: sindicatos reconocidos, convenios colectivos, aguinaldo y vacaciones pagas — antes de 1943 la legislación laboral existía pero casi no se aplicaba en el interior del país.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto no es inflación, es un cambio de precio relativo.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número que se publica.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se está citando.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%.
+- Si la tasa que te pagan (plazo fijo, billetera) no supera la inflación del mismo período, perdés poder de compra aunque el saldo nominal suba: compará mensual contra mensual, nunca anual contra mensual.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Antes de firmar un plazo fijo o dejar plata en una billetera, pasá la tasa anual a mensual y restale el último IPC: si el resultado es negativo o casi cero, esa plata no te está rindiendo, por más que el número crezca.
+- No sumes tasas de varios meses a mano: multiplicá (1+tasa) de cada mes y restá 1, o vas a subestimar la inflación y tomar malas decisiones de compra o de ahorro.
+- Cuando alguien te tire un porcentaje de inflación, preguntá índice, canasta y período antes de creerle; si no los dice, buscá el dato en el INDEC o el INPC y compará contra el mismo mes del año anterior.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%.
+- Si la tasa que te pagan (plazo fijo, billetera) no supera la inflación del mismo período, perdés poder de compra aunque el saldo nominal suba: compará mensual contra mensual.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Antes de dejar plata quieta en un plazo fijo o billetera, pedí la tasa mensual y restale el último IPC publicado: si da negativo o casi cero, esa plata pierde poder de compra y conviene buscar otra opción.
+- No sumes los porcentajes de varios meses a mano: componelos multiplicando (1+tasa) de cada mes y restá 1, porque la suma subestima la inflación y te hace decidir mal.
+- Cuando alguien te diga "la inflación fue X", preguntá índice, canasta y período antes de creerle; si no los aclara, andá al INDEC o al INPC y compará contra el mismo mes del año anterior.
+
+## [Estudios Generales] Deporte argentino: del fútbol de potrero al básquet de la Generación Dorada — cl (2026-12-21)
+- La Generación Dorada del básquet ganó el oro olímpico en Atenas el 28 de agosto de 2004 (venciendo a Italia en la final), con Ginóbili, Scola, Nocioni, Delfino, Montecchia y Sánchez: es el hito que puso al básquet en el lugar de honor del deporte argentino.
+- "Generación dorada" no es un apodo suelto: se usa para un grupo de jugadores talentosos y de edad similar cuyos logros superan lo que el equipo había conseguido antes; conviene usar el término así y no como sinónimo de "buen equipo".
+- El fútbol masculino tiene una relevancia extraordinaria en Argentina (Maradona levantando la Copa del Mundo de 1986 es la imagen canónica), y el primer ídolo popular del deporte argentino fue Jorge Newbery (1875-1914), que se destacó en esgrima, boxeo y aviación.
+- Ojo con los datos de medallero: en Atenas 2004 el bronce del tenis fue de Chile (Massú y González), no de Argentina; Argentina sumó el oro del básquet y el del fútbol masculino, con 156 deportistas y Carlos Espínola como abanderado.
+- La cantera real es el club de barrio: ahí se prueba y se forma el pibe antes de cualquier selección, así que la historia del deporte argentino se entiende desde el club y no solo desde las finales.
+
+## [Estudios Generales] Consejos sobre Deporte argentino: del fútbol de potrero al básquet de la Generación Dorada — cl (2026-12-21)
+- Si tu pibe quiere arrancar en un deporte, llevalo al club de barrio más cercano antes que a una escuela "de alto rendimiento": que pruebe dos deportes y elija, porque la puerta de entrada a cualquier selección es el club, no la pretemporada.
+- Antes de repetir un dato de medallero en una charla, verificá país y disciplina (Atenas 2004: el bronce del tenis fue de Chile, no de Argentina); buscá la ficha del atleta o del torneo y citá el año.
+- Para seguir a una selección, mirá torneos completos y no solo finales: ahí se ve el recambio generacional y se entiende por qué una "generación dorada" no se repite todos los años.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%.
+- Si la tasa que te pagan (plazo fijo, billetera) no supera la inflación del mismo período, perdés poder de compra aunque el saldo nominal suba: compará mensual contra mensual.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Antes de dejar plata en un plazo fijo o billetera, pedí la tasa mensual y restale el último IPC: si el resultado es negativo o casi cero, esa plata pierde y conviene buscar otra opción.
+- No sumes porcentajes de varios meses a mano: componelos multiplicando (1+tasa) de cada mes y restá 1, porque sumar subestima la inflación y te hace decidir mal.
+- Cuando alguien tire "la inflación fue X", preguntá índice, canasta y período; si no los aclara, verificá en el INDEC o el INPC contra el mismo mes del año anterior antes de repetirlo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Antes de dejar plata en un plazo fijo o billetera, pedí la tasa mensual y restale el último IPC: si da negativo o casi cero, esa plata pierde y conviene buscar otra opción.
+- No sumes porcentajes de varios meses a mano: componelos multiplicando (1+tasa) de cada mes y restá 1, porque sumar subestima la inflación y te hace decidir mal.
+- Cuando alguien te diga "la inflación fue X", preguntá índice, canasta y período; si no los aclara, verificá en el INDEC o el INPC contra el mismo mes del año anterior antes de repetirlo.
+
+## [Ingenieria] Oficios y trabajo manual: electricidad domiciliaria, plomería y carpintería — qu (2026-12-21)
+- El material que llegó son catálogos de cursos (Formar Uruguay, Path to Pro), no datos técnicos: sirve para saber que existe formación formal, pero no para las reglas de abajo, que salen de la práctica del oficio.
+- Electricidad: la térmica protege el cable y el disyuntor diferencial (30 mA) protege a las personas; para trabajar se corta la térmica y se verifica con tester antes de tocar, y la sección del cable va con el consumo (1,5 mm² iluminación, 2,5 mm² tomas) — la referencia argentina es la reglamentación AEA 90364.
+- Plomería: para agua caliente se usa polipropileno por termofusión y para desagüe PVC; el desagüe necesita pendiente (del orden de 1-2 cm por metro) y cada sector conviene con su llave de paso, si no una pérdida te obliga a cortar toda la casa.
+- Carpintería: la escuadra manda antes que la fuerza (medir dos veces, cortar una), y para algo que lleva peso va multilaminado o madera maciza, no aglomerado ni MDF.
+- La línea que no se cruza: gas y tablero eléctrico nuevo los firma un gasista/electricista matriculado con habilitación municipal; lo casero es cambiar una térmica, una canilla o un mueble, no la instalación de gas ni la puesta a tierra.
+
+## [Ingenieria] Consejos sobre Oficios y trabajo manual: electricidad domiciliaria, plomería y carpintería — qu (2026-12-21)
+- El material que llegó son catálogos de cursos (Formar Uruguay, Path to Pro), no datos técnicos: sirve para saber que existe formación formal, pero no para las reglas de abajo, que salen de la práctica del oficio.
+- Electricidad: la térmica protege el cable y el disyuntor diferencial (30 mA) protege a las personas; para trabajar se corta la térmica y se verifica con tester antes de tocar, y la sección del cable va con el consumo (1,5 mm² iluminación, 2,5 mm² tomas) — la referencia argentina es la reglamentación AEA 90364.
+- Plomería: para agua caliente se usa polipropileno por termofusión y para desagüe PVC; el desagüe necesita pendiente (del orden de 1-2 cm por metro) y cada sector conviene con su llave de paso, si no una pérdida te obliga a cortar toda la casa.
+- Carpintería: la escuadra manda antes que la fuerza (medir dos veces, cortar una), y para algo que lleva peso va multilaminado o madera maciza, no aglomerado ni MDF.
+- La línea que no se cruza: gas y tablero eléctrico nuevo los firma un gasista/electricista matriculado con habilitación municipal; lo casero es cambiar una térmica, una canilla o un mueble, no la instalación de gas ni la puesta a tierra.
+
+## [Derecho y Legal] Derecho cotidiano: alquiler, contrato de trabajo y defensa del consumidor — qué  (2026-12-21)
+- En Argentina la locación de vivienda se rige por el Código Civil y Comercial (contrato de locación, arts. 1187 y ss.) y el reclamo del inquilino por cláusulas abusivas puede encuadrarse también en la Ley 24.240 de Defensa del Consumidor: la doctrina (Barocelli) discute esa intersección y la hipervulnerabilidad del inquilino.
+- Para reclamar como consumidor no hace falta abogado: se puede iniciar el reclamo en Defensa del Consumidor (Argentina.gob.ar) o en la oficina municipal/provincial de defensa al consumidor, y hay instancia conciliatoria previa obligatoria en muchos casos.
+- En el contrato de trabajo rige la Ley 20.744 (LCT) con presunción a favor del trabajador: el empleador debe registrar la relación (alta temprana, recibos), y si no lo hace el trabajador puede intimarlo y reclamar la registración ante el SECLO o la Justicia Laboral.
+- Ante un despido sin causa corresponde indemnización por antigüedad (un mes de sueldo por año o fracción mayor a 3 meses), preaviso y vacaciones proporcionales; guardá telegramas, recibos y testigos porque el reclamo se prueba con eso.
+- MATERIAL: el material web que llegó es sobre doctrina de alquileres y una ley española (Ley 12/2023) que no aplica en Argentina; los datos de LCT y consumidor van por la normativa argentina vigente, así que conviene chequear el texto actual antes de citar artículos.
+
+## [Derecho y Legal] Consejos sobre Derecho cotidiano: alquiler, contrato de trabajo y defensa del consumidor — qué  (2026-12-21)
+- En Argentina la locación de vivienda se rige por el Código Civil y Comercial (contrato de locación, arts. 1187 y ss.) y el reclamo del inquilino por cláusulas abusivas puede encuadrarse también en la Ley 24.240 de Defensa del Consumidor: la doctrina (Barocelli) discute esa intersección y la hipervulnerabilidad del inquilino.
+- Para reclamar como consumidor no hace falta abogado: se puede iniciar el reclamo en Defensa del Consumidor (Argentina.gob.ar) o en la oficina municipal/provincial de defensa al consumidor, y hay instancia conciliatoria previa obligatoria en muchos casos.
+- En el contrato de trabajo rige la Ley 20.744 (LCT) con presunción a favor del trabajador: el empleador debe registrar la relación (alta temprana, recibos), y si no lo hace el trabajador puede intimarlo y reclamar la registración ante el SECLO o la Justicia Laboral.
+- Ante un despido sin causa corresponde indemnización por antigüedad (un mes de sueldo por año o fracción mayor a 3 meses), preaviso y vacaciones proporcionales; guardá telegramas, recibos y testigos porque el reclamo se prueba con eso.
+- MATERIAL: el material web que llegó es sobre doctrina de alquileres y una ley española (Ley 12/2023) que no
+
+## [Economia y Finanzas] inflacion y precios (2026-12-21)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-21)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Estudios Generales] Fotografía argentina: de la calle a los estudios — Grete Stern, Sara Facio y cóm (2026-12-21)
+- Grete Stern (1904-1999) llegó desde la Bauhaus, exiliada del nazismo, junto a Horacio Coppola: trajo la fotografía moderna y de vanguardia al país, y su serie de fotomontajes "Sueños" (a partir de los sueños enviados por lectoras a la revista Idilio) es la obra clave de ese cruce entre vanguardia y cultura de masas.
+- Sara Facio (1932-2024) fue fotoperiodista y editora: retrató a Cortázar, María Elena Walsh y Alejandra Pizarnik, y en 1973 cofundó la editorial La Azotea con María Cristina Orive, el sello que profesionalizó el libro de fotografía en Argentina.
+- Alicia D'Amico trabajó en dúo con Facio: ese tándem (Facio-D'Amico) retrató la cultura argentina de los 60 y 70 y es la referencia para entender el pasaje de la foto de revista a la foto de autor.
+- Clave de época: en 1950 la fotografía argentina vivía la tensión entre tradición documental y lenguajes europeos, con las revistas ilustradas (reportajes, moda, cine, novela por entregas) como el medio donde circulaba la imagen.
+- Regla práctica para estudiarlo: separá tres capas —vanguardia (Stern), fotoperiodismo y retrato (Facio-D'Amico) y edición/libro (La Azotea)— porque cada una tiene su propio circuito, público y técnica.
+
+## [Estudios Generales] Consejos sobre Fotografía argentina: de la calle a los estudios — Grete Stern, Sara Facio y cóm (2026-12-21)
+- Grete Stern (1904-1999) llegó desde la Bauhaus, exiliada del nazismo, junto a Horacio Coppola: trajo la fotografía moderna y de vanguardia al país, y su serie de fotomontajes "Sueños" (a partir de los sueños enviados por lectoras a la revista Idilio) es la obra clave de ese cruce entre vanguardia y cultura de masas.
+- Sara Facio (1932-2024) fue fotoperiodista y editora: retrató a Cortázar, María Elena Walsh y Alejandra Pizarnik, y en 1973 cofundó la editorial La Azotea con María Cristina Orive, el sello que profesionalizó el libro de fotografía en Argentina.
+- Alicia D'Amico trabajó en dúo con Facio: ese tándem (Facio-D'Amico) retrató la cultura argentina de los 60 y 70 y es la referencia para entender el pasaje de la foto de revista a la foto de autor.
+- Clave de época: en 1950 la fotografía argentina vivía la tensión entre tradición documental y lenguajes europeos, con las revistas ilustradas (reportajes, moda, cine, novela por entregas) como el medio donde circulaba la imagen.
+- Regla práctica para estudiarlo: separá tres capas —vanguardia (Stern), fotoperiodismo y retrato (Facio-D'Amico) y edición/libro (La Azotea)— porque cada una tiene su propio circuito, público y técnica.
+
+## [Gastronomia] Gastronomía argentina: la cocina criolla y la inmigración — del locro y la carbo (2026-12-22)
+- La base criolla se armó en capas: ingredientes originarios (maíz, papa, batata, mandioca, ají, tomate, morrón, poroto, yerba mate), aporte español y gaucho (carne vacuna, vino, dulce de leche) y el afrosubsahariano, visible en el consumo de achuras.
+- La inmigración masiva de fines del XIX y principios del XX (sobre todo italiana y española, más corrientes de Europa central, del Este y Medio Oriente) redefinió el perfil culinario: los italianos aportaron el uso de la harina y la base de pastas y pizzas; el proceso está documentado por el MUNTREF (Museo de la Inmigración, c. 1910).
+- Cocina criolla es cocina de olla y fuego lento (locro, carbonada, guisos) con cortes económicos y vegetales de estación; el sabor se construye con sofrito de grasa, cebolla, morrón y ají, no con especias caras.
+- Maridaje: los guisos y el locro piden vino de acidez marcada y cuerpo medio (malbec joven, criolla o torrontés de altura), no un tinto con mucha madera; el dulce de leche va mejor con vino dulce natural o espumante demi-sec que con tinto seco.
+- Proporción saludable de la olla criolla: mitad vegetales y legumbres (poroto, maíz, zapallo), un cuarto de carne y un cuarto de papa o batata; el desequilibrio aparece cuando el pan y el dulce de leche pasan a ser plato principal.
+
+## [Gastronomia] Consejos sobre Gastronomía argentina: la cocina criolla y la inmigración — del locro y la carbo (2026-12-22)
+- Para un guiso criollo barato, remojá el poroto la noche anterior y arrancá con sofrito de cebolla, morrón y ají en grasa: el sabor sale de ahí, no de comprar especias caras ni caldos industriales.
+- Si servís locro o carbonada, poné en la mesa un tinto joven sin madera (malbec joven o criolla) y dejá el dulce de leche para el postre con un espumante demi-sec; el tinto con roble y el dulce juntos se pelean.
+- Armá el plato con la regla de la olla: mitad vegetales y legumbres, un cuarto de carne, un cuarto de papa o batata, y evitá que el pan y el dulce de leche se conviertan en el plato principal.

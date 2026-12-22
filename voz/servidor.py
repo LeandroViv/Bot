@@ -6916,6 +6916,47 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _el3:  # noqa: BLE001
                 self._enviar(500, str(_el3)[:200], "text/plain; charset=utf-8")
             return
+        if ruta.startswith("/sono"):
+            # "SONO N" (19/12): Levyra avisa que arranco el ultimo tema y el
+            # agente devuelve la tanda nueva (y sobreescribe el m3u).
+            try:
+                import sys as _sgs
+                _sgs.path.insert(0, BASE_PROYECTO)
+                import urllib.parse as _ups
+                import radio_levyra as _rls
+                _qs = _ups.parse_qs((self.path or "").split("?", 1)[-1])
+                _sono = (_qs.get("q") or [""])[0].strip()[:80]
+                print("  [sono] Levyra avisa: sono %r" % (_sono,), flush=True)
+                _rls._bump_ts()
+                _lk = _rls.link_de_la_cola(10)
+                self._enviar(200, json.dumps(_lk, ensure_ascii=False))
+            except Exception as _es2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_es2)[:160]}))
+            return
+        if ruta.startswith("/alternativa"):
+            # BUSQUEDA ALTERNATIVA (19/12): si un video no resuelve (400/ERROR),
+            # se busca otro id para el mismo tema y se devuelve.
+            try:
+                import sys as _sga2
+                _sga2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                import urllib.parse as _upa
+                _qa = _upa.parse_qs((self.path or "").split("?", 1)[-1])
+                _q = (_qa.get("q") or [""])[0].strip()
+                if not _q:
+                    self._enviar(400, json.dumps({"error": "falta ?q="}))
+                    return
+                import subprocess as _sp
+                import sys as _sysa
+                r = _sp.run([_sysa.executable, "-m", "yt_dlp", "--no-warnings",
+                             "--skip-download", "--flat-playlist",
+                             "--print", "%(id)s", "ytsearch3:" + _q],
+                            capture_output=True, text=True, timeout=60)
+                ids = [l.strip() for l in (r.stdout or "").splitlines() if l.strip()]
+                self._enviar(200, json.dumps({"id": ids[0] if ids else "",
+                                              "otros": ids[1:3]}))
+            except Exception as _ea2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ea2)[:160]}))
+            return
         if ruta.startswith("/egm"):
             # PANEL DE GOLDFISH (19/12): corre el EGM (swarm de paneles) sobre
             # el pedido y devuelve el debate. Lo usa /panel para que el propio

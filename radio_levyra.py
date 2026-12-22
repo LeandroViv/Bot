@@ -865,7 +865,9 @@ def _tanda(n=10):
     # SOLO los temas que YA tienen video id: sin id, Levyra importa la lista
     # VACIA (era el "error" que veia Leandro).
     tanda = [x for x in cola if x.get("id")][:n]
-    if len(tanda) < 3:
+    # MINIMO 1 (19/12): con 2 temas no se mandaba nada y la radio se
+    # quedaba en uno por uno. Un tema tambien sirve.
+    if len(tanda) < 1:
         # Se arma/complete en 2do plano y se le dice a la pagina que espere
         # (reintenta cada 3 s). OJO: si la cola esta VACIA tambien hay que
         # llamar al `_refill` (antes se quedaba en "0 de 0" para siempre).
