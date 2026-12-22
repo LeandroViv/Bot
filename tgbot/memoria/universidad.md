@@ -8330,3 +8330,91 @@
 - El amarillo no es "no pasa nada": es el nivel donde ya conviene asegurar objetos sueltos, no estacionar bajo árboles y tener el celular cargado; el salto a naranja/rojo es cuando se suspenden actividades y se recomienda no circular.
 - Ante sudestada o temporal en la costa, el riesgo real es la combinación viento + marea + lluvia (no solo la lluvia): las inundaciones del AMBA suelen venir por el Río de la Plata empujado hacia adentro.
 - Kit mínimo en casa: linterna, batería externa, agua y comida para 72 horas, botiquín, documentos en bolsa impermeable, radio a pila y un plan de a dónde ir si hay que evacuar.
+
+## [Salud] Nutrición y alimentación argentina: cómo armar un plato equilibrado sin dietas d (2026-12-22)
+- Armá el plato por mitades y cuartos, sin balanza: la mitad de vegetales, un cuarto de proteína (carne, huevo, legumbres, pescado) y un cuarto de carbohidrato (arroz, papa, fideos, pan); eso da un plato completo sin pesar nada.
+- Alterná el método de cocción antes que freír (horno, plancha, vapor, hervido) y rotá aceites (girasol, maíz, soja, girasol alto oleico, oliva, canola) en vez de usar siempre el mismo.
+- Sumá al menos una vez por semana un puñado de frutas secas sin salar (maní, nueces, almendras, avellanas, castañas) o semillas sin salar (chía, girasol, sésamo, lino): es la recomendación de la gráfica oficial de alimentación saludable de Argentina.
+- Ojo con la celiaquía: es una intolerancia permanente al gluten, no una moda; si sospechás síntomas, no arranques dieta por tu cuenta porque hay que hacerse los estudios comiendo gluten, y el tratamiento es de por vida.
+- Si contar calorías o pesar te genera ansiedad, dejá el número y usá la guía visual (mitad/cuarto/cuarto): sirve igual para ordenar la comida y sostener el hábito en el tiempo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado del nivel general de precios de bienes y servicios durante un período, expresado en una unidad monetaria; no es la suba de un producto puntual.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC), y el FMI publica la serie "inflación, precios al consumidor (% anual)" con estadísticas financieras internacionales para comparar países.
+- Tres números distintos: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman.
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Anotá el precio de las cinco cosas que comprás todas las semanas y revisalo una vez al mes: si subieron más que tu sueldo en el mismo lapso, recortá ahí antes de tocar el ahorro.
+- No compares tu aumento con la inflación del mes en que te lo dieron: usá los últimos 12 meses, porque el número mensual puede ser bajo por casualidad y el interanual es el que define si ganaste o perdiste.
+- Antes de dejar plata quieta, calculá el rendimiento menos la inflación del mismo período; si no empata, movela, aunque sea a algo de liquidez inmediata.
+- Si te ofrecen cuotas fijas sin interés, aprovechalas; si el ajuste es por índice o tasa variable, evitalas salvo que no tengas alternativa.
+
+## [Estudios Generales] Meteorología y clima cotidiano: cómo leer un pronóstico de verdad — qué signific (2026-12-22)
+- Un pronóstico no es una observación: es el resultado de un modelo que parte de datos de satélites, globos sonda, barcos y estaciones y calcula la atmósfera paso a paso; por eso distintos institutos (con modelos y resoluciones distintas) dan respuestas distintas, sobre todo en fenómenos locales como chubascos.
+- Antes de leer cualquier número, chequeá tres cosas: la ciudad, la fecha y la hora local del pronóstico; el mismo ícono puede resumir una hora o varias, y no describe el día completo.
+- La temperatura depende de la hora: el máximo y el mínimo no son "el día", así que si vas a salir a la tarde mirá la curva horaria y no el número grande del titular.
+- "Probabilidad de lluvia" no es intensidad: 30% de probabilidad con lluvia fuerte posible es distinto de 30% de llovizna; cruzá siempre probabilidad con el acumulado estimado en mm.
+- Regla práctica: los modelos pierden destreza rápido con el plazo — más allá de 5 a 7 días el pronóstico es una tendencia, no una promesa; para decisiones del día siguiente, mirá el parte de hoy y el de mañana, no el de 10 días.
+
+## [Estudios Generales] Consejos sobre Meteorología y clima cotidiano: cómo leer un pronóstico de verdad — qué signific (2026-12-22)
+- Un pronóstico no es una observación: es el resultado de un modelo que parte de datos de satélites, globos sonda, barcos y estaciones y calcula la atmósfera paso a paso; por eso distintos institutos (con modelos y resoluciones distintas) dan respuestas distintas, sobre todo en fenómenos locales como chubascos.
+- Antes de leer cualquier número, chequeá tres cosas: la ciudad, la fecha y la hora local del pronóstico; el mismo ícono puede resumir una hora o varias, y no describe el día completo.
+- La temperatura depende de la hora: el máximo y el mínimo no son "el día", así que si vas a salir a la tarde mirá la curva horaria y no el número grande del titular.
+- "Probabilidad de lluvia" no es intensidad: 30% de probabilidad con lluvia fuerte posible es distinto de 30% de llovizna; cruzá siempre probabilidad con el acumulado estimado en mm.
+- Regla práctica: los modelos pierden destreza rápido con el plazo — más allá de 5 a 7 días el pronóstico es una tendencia, no una promesa; para decisiones del día siguiente, mirá el parte de hoy y el de mañana, no el de 10 días.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento generalizado y sostenido de los precios de una canasta de bienes y servicios durante un período; su efecto directo es la caída del poder adquisitivo del dinero y la dificultad para planificar el presupuesto del hogar.
+- Inflación por expectativas: si se prevé un fuerte aumento futuro, los agentes ajustan precios antes para cubrir costos futuros, y el aumento se cumple solo (profecía autocumplida).
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base; en Argentina lo publica el INDEC, y el FMI compila la serie anual comparable entre países.
+- Los rubros que más pesan en el bolsillo son alimentos y energía: cuando esos se encarecen, el impacto se siente antes que el promedio del índice, porque no son gastos postergables.
+- Regla práctica: compará períodos equivalentes (mensual con mensual, interanual con interanual), componé los porcentajes en vez de sumarlos, y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo: si da negativo, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Antes de comprar algo grande, fijate cómo viene el rubro en los últimos meses y no el precio de hoy: si alimentos y energía vienen subiendo más que el promedio, adelantá esa compra y postergá la que no es urgente.
+- Si escuchás que "se viene un aumento", no corras a comprar por rumores: verificá la fuente (INDEC, SMN, tu proveedor) y actuá sobre tu presupuesto, porque la compra por pánico es la que te hace perder plata.
+- Armá un fondo chico para imprevistos de servicios y comida (el equivalente a un mes de esos gastos): es lo que evita que un aumento de tarifa te obligue a endeudarte.
+- Cuando negocies sueldo o alquiler, pedí el porcentaje y comparalo con el interanual del mismo período, no con el último mes: el número mensual engaña en las dos direcciones.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado del nivel general de precios de bienes y servicios durante un período; se mide con el IPC, un índice que compara el costo de una canasta fija contra un año base (si el IPC está por debajo de 100, los precios son menores que en la base).
+- La variación se informa como porcentaje por período: el dato de EEUU de octubre fue +0,4% mensual, y ese número se lee distinto del interanual, que acumula 12 meses.
+- La serie comparable entre países es "inflación, precios al consumidor (% anual)", que publican el Banco Mundial y el FMI con las estadísticas financieras internacionales.
+- Que la inflación siga siendo un desafío significa que el alza de precios no se agotó: un mes de 0,4% no es "baja inflación" si se repite todos los meses (compuesta, 0,4% mensual es ~4,9% anual).
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual), componé los porcentajes en vez de sumarlos, y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo para saber si ganaste o perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado del nivel general de precios de bienes y servicios durante un período; se mide con el IPC, un índice que compara el costo de una canasta fija contra un año base (si el IPC está por debajo de 100, los precios son menores que en la base).
+- La variación se informa como porcentaje por período: el dato de EEUU de octubre fue +0,4% mensual, y ese número se lee distinto del interanual, que acumula 12 meses.
+- La serie comparable entre países es "inflación, precios al consumidor (% anual)", que publican el Banco Mundial y el FMI con las estadísticas financieras internacionales.
+- Que la inflación siga siendo un desafío significa que el alza de precios no se agotó: un mes de 0,4% no es "baja inflación" si se repite todos los meses (compuesta, 0,4% mensual es ~4,9% anual).
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual), componé los porcentajes en vez de sumarlos, y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo para saber si ganaste o perdiste en términos reales.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado de los precios de los bienes y servicios de una canasta durante un período, medido en una unidad monetaria; no es la suba de un producto puntual.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC); el FMI compila la serie "inflación, precios al consumidor (% anual)" con estadísticas financieras internacionales para comparar países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman.
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor.
+- Regla práctica: compará períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Antes de aceptar un aumento o un alquiler, pedí siempre el porcentaje y el período de referencia: si te dicen "un 15%", preguntá 15% contra qué mes, y compará con el interanual.
+- Revisá cada tres meses cuánto subió lo que comprás siempre (comida, transporte, servicios) y anotá el número: esa es tu inflación personal, y suele ser la que importa para tu presupuesto, no el promedio.
+- No dejes el ahorro en moneda local sin rendimiento: calculá rendimiento menos inflación del mismo período y, si da negativo, movelo a algo que al menos empate.
+- Si te ofrecen cuotas fijas sin interés, aprovechalas con inflación alta; si el ajuste es por índice o tasa variable, evitalas salvo que no tengas otra opción.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento generalizado y sostenido de los precios de una canasta de bienes y servicios durante un período prolongado (ropa, transporte, alimentos), no la suba de un producto aislado.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC), y el FMI publica la serie "inflación, precios al consumidor (% anual)" para comparar entre países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; cuando se encarecen alimentos y energía el golpe se siente antes que en el promedio del índice, porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento generalizado y sostenido de los precios de una canasta de bienes y servicios durante un período prolongado (ropa, transporte, alimentos), no la suba de un producto aislado.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC), y el FMI publica la serie "inflación, precios al consumidor (% anual)" para comparar entre países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; cuando se encarecen alimentos y energía el golpe se siente antes que en el promedio del índice, porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.

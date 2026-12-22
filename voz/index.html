@@ -3117,6 +3117,18 @@ window._colaChequear = async function(){
 }catch(e){} })();
 setInterval(()=>{ try{ _colaChequear(); }catch(e){} }, 5000);
 
+// AVISO DE LEVYRA (19/12): Levyra abre esta pagina con ?sono=<tema> cuando
+// arranca el ultimo tema de la lista. Se pide la tanda siguiente y se manda.
+try{
+  const _sp = new URLSearchParams(location.search);
+  const _sono = _sp.get("sono");
+  if(_sono){
+    _logCliente("sono desde Levyra: " + _sono);
+    history.replaceState({}, "", location.pathname);
+    setTimeout(()=>{ try{ _mandarListaAuto(); }catch(e){} }, 1500);
+  }
+}catch(e){}
+
 // BOTON: abre la pantalla de Acceso a notificaciones (now playing de otras apps).
 try{
   const _npb = document.getElementById("npPermiso");

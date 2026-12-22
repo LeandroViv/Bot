@@ -6928,7 +6928,9 @@ class Handler(BaseHTTPRequestHandler):
                 _sono = (_qs.get("q") or [""])[0].strip()[:80]
                 print("  [sono] Levyra avisa: sono %r" % (_sono,), flush=True)
                 _rls._bump_ts()
-                _lk = _rls.link_de_la_cola(10)
+                # DE A UN TEMA (22/12): al completarse la lista, el agente
+                # devuelve UN solo tema para agregar a la playlist y seguir.
+                _lk = _rls.link_de_la_cola(1)
                 self._enviar(200, json.dumps(_lk, ensure_ascii=False))
             except Exception as _es2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_es2)[:160]}))
