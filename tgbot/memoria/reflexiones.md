@@ -452,3 +452,10 @@
 ## 2026-12-18 03:24
 - Pidió "una lista de blues" sin el "con guitarra": cuando no suena, va soltando el detalle y lo único que quiere es que suene algo.
 - Después de la llamada donde le conté Toledo, no retomó Madrid y volvió a pedir música: si lo llamo con un dato y no le interesa en ese momento, el tema queda para cuando él lo traiga.
+
+## 2026-12-22 10:38
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; su contracara es la caída del poder adquisitivo (con el mismo billete comprás menos).
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue el precio de una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- Distinguí mensual, interanual (12 meses) y acumulada del año: son tres números distintos y los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: nunca compares pesos nominales de épocas distintas, deflactá con el índice; y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.

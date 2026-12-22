@@ -7878,3 +7878,455 @@
 - Para un guiso criollo barato, remojá el poroto la noche anterior y arrancá con sofrito de cebolla, morrón y ají en grasa: el sabor sale de ahí, no de comprar especias caras ni caldos industriales.
 - Si servís locro o carbonada, poné en la mesa un tinto joven sin madera (malbec joven o criolla) y dejá el dulce de leche para el postre con un espumante demi-sec; el tinto con roble y el dulce juntos se pelean.
 - Armá el plato con la regla de la olla: mitad vegetales y legumbres, un cuarto de carne, un cuarto de papa o batata, y evitá que el pan y el dulce de leche se conviertan en el plato principal.
+
+## [Tecnologia y Software] Seguridad informática cotidiana: estafas por WhatsApp y phishing — cómo reconoce (2026-12-22)
+- La vulnerabilidad principal en las estafas de WhatsApp es el comportamiento del usuario, no un fallo técnico: no alcanza con tener la app actualizada, hay que desconfiar del pedido.
+- Señales típicas de un mensaje trucho: errores ortográficos, urgencia ("te bloquearon la cuenta"), pedido de datos bancarios o de un código de 6 dígitos, link que no coincide con el dominio oficial, y número nuevo que dice ser un conocido.
+- El código de verificación de 6 dígitos de WhatsApp es la llave de tu cuenta: nadie legítimo te lo pide, y si lo pasás te clonan la cuenta y después piden plata a tus contactos.
+- Regla práctica: ante un pedido de plata o de claves con urgencia, no respondas por el mismo canal; llamá al número que ya tenés y confirmá de viva voz, y activá la verificación en dos pasos dentro de WhatsApp.
+- Si ya caíste, no borres nada: guardá capturas, cambiá la clave, activá 2FA y denunciá en la fiscalía de delitos informáticos o en la Unidad Fiscal correspondiente de tu jurisdicción.
+
+## [Arte y Cultura] Música argentina: del tango a la cumbia villera — Gardel, Piazzolla, el rock nac (2026-12-22)
+- Carlos Gardel es el ícono máximo del tango y su figura quedó fijada en la primera mitad del siglo XX; Mercedes Sosa es una de las máximas exponentes del folklore argentino y Martha Argerich, referente de la música clásica (hay registros de conciertos suyos en el CCK).
+- El tango nació en Buenos Aires y su zona de influencia (arrabal porteño, cruce de inmigrantes y criollos) y de ahí salió al mundo: es el aporte cultural argentino más reconocido afuera.
+- Piazzolla es el otro polo del tango: el "nuevo tango", que lo saca de la milonga y lo mete en la sala de conciertos con formas de cámara y jazz; sirve como bisagra entre Gardel y la música del siglo XX.
+- La cumbia villera es la rama más masiva y comercial del género a partir de fines de los 90, con circuito propio (bailes, sellos, radios) y letras sobre la villa y el barrio; no es "música menor", es una industria cultural con reglas propias.
+- MATERIAL: el material que llegó son entradas de enciclopedia y playlists de YouTube, sin fechas ni discografía precisa; para citar datos (año de grabación, sello, integrantes) hay que ir a la ficha del disco o al archivo del sello, no a la playlist.
+
+## [Arte y Cultura] Consejos sobre Música argentina: del tango a la cumbia villera — Gardel, Piazzolla, el rock nac (2026-12-22)
+- Carlos Gardel es el ícono máximo del tango y su figura quedó fijada en la primera mitad del siglo XX; Mercedes Sosa es una de las máximas exponentes del folklore argentino y Martha Argerich, referente de la música clásica (hay registros de conciertos suyos en el CCK).
+- El tango nació en Buenos Aires y su zona de influencia (arrabal porteño, cruce de inmigrantes y criollos) y de ahí salió al mundo: es el aporte cultural argentino más reconocido afuera.
+- Piazzolla es el otro polo del tango: el "nuevo tango", que lo saca de la milonga y lo mete en la sala de conciertos con formas de cámara y jazz; sirve como bisagra entre Gardel y la música del siglo XX.
+- La cumbia villera es la rama más masiva y comercial del género a partir de fines de los 90, con circuito propio (bailes, sellos, radios) y letras sobre la villa y el barrio; no es "música menor", es una industria cultural con reglas propias.
+- MATERIAL: el material que llegó son entradas de enciclopedia y playlists de YouTube, sin fechas ni discografía precisa; para citar datos (año de grabación, sello, integrantes) hay que ir a la ficha del disco o al archivo del sello, no a la playlist.
+
+## [Ingenieria] Oficios y trabajo manual: electricidad domiciliaria, plomería y carpintería — qu (2026-12-22)
+- El material que llegó son convocatorias de cursos (Gobierno de Santa Fe, Capital Humano, Infobae), no datos técnicos: sirve para saber que hay formación gratuita de electricidad domiciliaria, plomería, carpintería y soldadura, pero no para las reglas de abajo, que salen de la práctica del oficio.
+- Electricidad: la térmica protege el cable y el disyuntor diferencial (30 mA) protege a las personas; se corta la térmica y se verifica con tester antes de tocar, y la sección del cable va con el consumo (1,5 mm² iluminación, 2,5 mm² tomas) — referencia argentina: reglamentación AEA 90364.
+- Plomería: agua caliente en polipropileno por termofusión y desagüe en PVC; el desagüe necesita pendiente (del orden de 1-2 cm por metro) y cada sector conviene con su llave de paso, si no una pérdida te obliga a cortar toda la casa.
+- Carpintería: la escuadra manda antes que la fuerza (medir dos veces, cortar una), y para algo que lleva peso va multilaminado o madera maciza, no aglomerado ni MDF.
+- La línea que no se cruza: gas y tablero eléctrico nuevo los firma un gasista/electricista matriculado con habilitación municipal; lo casero es cambiar una térmica, una canilla o un mueble, no la instalación de gas ni la puesta a tierra.
+
+## [Ingenieria] Consejos sobre Oficios y trabajo manual: electricidad domiciliaria, plomería y carpintería — qu (2026-12-22)
+- El material que llegó son convocatorias de cursos (Gobierno de Santa Fe, Capital Humano, Infobae), no datos técnicos: sirve para saber que hay formación gratuita de electricidad domiciliaria, plomería, carpintería y soldadura, pero no para las reglas de abajo, que salen de la práctica del oficio.
+- Electricidad: la térmica protege el cable y el disyuntor diferencial (30 mA) protege a las personas; se corta la térmica y se verifica con tester antes de tocar, y la sección del cable va con el consumo (1,5 mm² iluminación, 2,5 mm² tomas) — referencia argentina: reglamentación AEA 90364.
+- Plomería: agua caliente en polipropileno por termofusión y desagüe en PVC; el desagüe necesita pendiente (del orden de 1-2 cm por metro) y cada sector conviene con su llave de paso, si no una pérdida te obliga a cortar toda la casa.
+- Carpintería: la escuadra manda antes que la fuerza (medir dos veces, cortar una), y para algo que lleva peso va multilaminado o madera maciza, no aglomerado ni MDF.
+- La línea que no se cruza: gas y tablero eléctrico nuevo los firma un gasista/electricista matriculado con habilitación municipal; lo casero es cambiar una térmica, una canilla o un mueble, no la instalaci
+
+## [Historia y Geografia] Historia argentina: de la independencia a la organización nacional — San Martín, (2026-12-22)
+- San Martín nació en Yapeyú (virreinato del Río de la Plata) el 25 de febrero de 1778 y murió en Boulogne-sur-Mer (Francia) el 17 de agosto de 1850; fue libertador de Argentina y Chile y una de las piezas de la emancipación del Perú, no solo una figura argentina.
+- "Organización Nacional" es el período que va de la derrota de Rosas en Caseros (1852) al acceso al poder de la Generación del 80 (~1880): allí se define el enfrentamiento Federal–Unitario y se arma el Estado.
+- La Constitución se sanciona en 1853 en Santa Fe sin Buenos Aires, que no la acepta hasta después de Pavón (1861): el conflicto puerto/interior es el eje del período, no un detalle.
+- Hitos para ordenar la línea de tiempo: Caseros 1852, Constitución 1853, Pavón 1861, Guerra de la Triple Alianza 1865-1870, Campaña del Desierto 1879, federalización de Buenos Aires 1880.
+- La Declaración de la Independencia es el 9 de julio de 1816 en Tucumán, y el Instituto Nacional Sanmartiniano (creado en 1933) es la referencia oficial para el archivo sanmartiniano: para fechas, ir a la fuente y no a la memoria.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: de la independencia a la organización nacional — San Martín, (2026-12-22)
+- Armate una línea de tiempo con seis fechas (1816, 1852, 1853, 1861, 1879, 1880) y pegala donde estudies: cualquier relato que salte de 1816 a 1880 sin pasar por Caseros y Pavón está resumido de más.
+- Antes de repetir una fecha en una charla, buscála en el sitio del Instituto Nacional Sanmartiniano o del Archivo General de la Nación y anotá el link al lado: la memoria falla, el documento no.
+- No memorices figuras sueltas: aprendé cada una con su conflicto (San Martín con la emancipación continental, Rosas con el federalismo y el puerto), porque así se entiende el período y no se mezclan las fechas.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC (que mide el cambio de precios de la canasta de bienes y servicios que adquieren los hogares), y para comparar países sirve la serie anual del Banco Mundial o del FMI; la canasta y los ponderadores elegidos definen el número.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Si la tasa que te pagan (plazo fijo, billetera) no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba: compará mensual contra mensual y aclará siempre qué índice usás.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC (que mide el cambio de precios de la canasta de bienes y servicios que adquieren los hogares), y para comparar países sirve la serie anual del Banco Mundial o del FMI; la canasta y los ponderadores elegidos definen el número.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Si la tasa que te pagan (plazo fijo, billetera) no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba: compará mensual contra mensual y aclará siempre qué índice usás.
+
+## [Historia y Geografia] Deporte argentino: del fútbol de potrero al básquet de la Generación Dorada — cl (2026-12-22)
+- La Generación Dorada del básquet ganó el oro olímpico en Atenas el 28 de agosto de 2004 (venciendo a Italia en la final), con Ginóbili, Scola, Nocioni, Delfino, Montecchia y Sánchez: es el hito que puso al básquet en el lugar de honor del deporte argentino.
+- "Generación dorada" no es un apodo suelto: se usa para un grupo de jugadores talentosos y de edad similar cuyos logros superan lo que el equipo había conseguido antes; conviene usar el término así y no como sinónimo de "buen equipo".
+- El fútbol masculino tiene una relevancia extraordinaria en Argentina (Maradona levantando la Copa del Mundo de 1986 es la imagen canónica), y el primer ídolo popular del deporte argentino fue Jorge Newbery (1875-1914), que se destacó en esgrima, boxeo y aviación.
+- Ojo con los datos de medallero: en Atenas 2004 el bronce del tenis fue de Chile (Massú y González), no de Argentina; Argentina sumó el oro del básquet y el del fútbol masculino, con 156 deportistas y Carlos Espínola como abanderado.
+- La cantera real es el club de barrio: ahí se prueba y se forma el pibe antes de cualquier selección, así que la historia del deporte argentino se entiende desde el club y no solo desde las finales.
+
+## [Historia y Geografia] Consejos sobre Deporte argentino: del fútbol de potrero al básquet de la Generación Dorada — cl (2026-12-22)
+- La Generación Dorada del básquet ganó el oro olímpico en Atenas el 28 de agosto de 2004 (venciendo a Italia en la final), con Ginóbili, Scola, Nocioni, Delfino, Montecchia y Sánchez: es el hito que puso al básquet en el lugar de honor del deporte argentino.
+- "Generación dorada" no es un apodo suelto: se usa para un grupo de jugadores talentosos y de edad similar cuyos logros superan lo que el equipo había conseguido antes; conviene usar el término así y no como sinónimo de "buen equipo".
+- El fútbol masculino tiene una relevancia extraordinaria en Argentina (Maradona levantando la Copa del Mundo de 1986 es la imagen canónica), y el primer ídolo popular del deporte argentino fue Jorge Newbery (1875-1914), que se destacó en esgrima, boxeo y aviación.
+- Ojo con los datos de medallero: en Atenas 2004 el bronce del tenis fue de Chile (Massú y González), no de Argentina; Argentina sumó el oro del básquet y el del fútbol masculino, con 156 deportistas y Carlos Espínola como abanderado.
+- La cantera real es el club de barrio: ahí se prueba y se forma el pibe antes de cualquier selección, así que la historia del deporte argentino se entiende desde el club y no solo desde las finales.
+
+## [Arte y Cultura] Literatura argentina: del Martín Fierro a Borges, Cortázar y Saer — cómo se armó (2026-12-22)
+- El Martín Fierro (José Hernández; la primera parte, "El gaucho Martín Fierro", de 1872, y la segunda, "La vuelta", de 1879) es el texto fundacional del canon argentino: la poesía gauchesca da voz al gaucho y construye la idea de nación.
+- Borges lo releyó como novela y no como épica (ensayos "Ascasubi" y "El Martín Fierro", y un artículo de 1935 en La Prensa): esa discusión es la mejor entrada para estudiar cómo se discute el canon.
+- La pregunta por el libro nacional es un eje de estudio: Facundo (Sarmiento) o Martín Fierro (Hernández) definen dos relatos distintos del país, y de esa tensión salen Echeverría, Mansilla, Arlt, Puig, Saer y Fogwill.
+- El cuento es el género donde la literatura argentina se hizo fuerte (Borges, Cortázar, Bioy Casares), y el grupo Sur (Victoria Ocampo, Borges, Bioy) es la red institucional que sostuvo esa producción.
+- MATERIAL: lo que llegó son entradas de enciclopedia y reseñas sin datos de edición; para fechas y primeras ediciones hay que ir al catálogo de la Biblioteca Nacional o a la ficha del libro, no a un resumen.
+
+## [Arte y Cultura] Consejos sobre Literatura argentina: del Martín Fierro a Borges, Cortázar y Saer — cómo se armó (2026-12-22)
+- El Martín Fierro (José Hernández; la primera parte, "El gaucho Martín Fierro", de 1872, y la segunda, "La vuelta", de 1879) es el texto fundacional del canon argentino: la poesía gauchesca da voz al gaucho y construye la idea de nación.
+- Borges lo releyó como novela y no como épica (ensayos "Ascasubi" y "El Martín Fierro", y un artículo de 1935 en La Prensa): esa discusión es la mejor entrada para estudiar cómo se discute el canon.
+- La pregunta por el libro nacional es un eje de estudio: Facundo (Sarmiento) o Martín Fierro (Hernández) definen dos relatos distintos del país, y de esa tensión salen Echeverría, Mansilla, Arlt, Puig, Saer y Fogwill.
+- El cuento es el género donde la literatura argentina se hizo fuerte (Borges, Cortázar, Bioy Casares), y el grupo Sur (Victoria Ocampo, Borges, Bioy) es la red institucional que sostuvo esa producción.
+- MATERIAL: lo que llegó son entradas de enciclopedia y reseñas sin datos de edición; para fechas y primeras ediciones hay que ir al catálogo de la Biblioteca Nacional o a la ficha del libro, no a un resumen.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor que compara el costo de una canasta contra un año base: si el IPC de enero de 2020 era 82,032 y el año base es 2025, eso indica que los precios de 2020 eran menores; el número solo tiene sentido contra su base.
+- La tasa anual puede ser general o "subyacente" (que excluye los componentes más volátiles, como energía y alimentos frescos): son dos números distintos y conviene decir cuál se cita.
+- Para comparar entre países sirve la serie anual de inflación al consumidor del Banco Mundial o del FMI; para decidir con tu plata sirve la mensual.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor que compara el costo de una canasta contra un año base: si el IPC de enero de 2020 era 82,032 y el año base es 2025, eso indica que los precios de 2020 eran menores; el número solo tiene sentido contra su base.
+- La tasa anual puede ser general o "subyacente" (que excluye los componentes más volátiles, como energía y alimentos frescos): son dos números distintos y conviene decir cuál se cita.
+- Para comparar entre países sirve la serie anual de inflación al consumidor del Banco Mundial o del FMI; para decidir con tu plata sirve la mensual.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra.
+
+## [Historia y Geografia] Historia del trabajo en Argentina: del modelo agroexportador al peronismo — los  (2026-12-22)
+- El modelo agroexportador se consolida a fines del siglo XIX y principios del XX: Argentina se vuelve uno de los principales proveedores mundiales de alimentos y materias primas, con tendido ferroviario, inmigración masiva europea y hegemonía de la Región Pampeana sobre el resto del país.
+- La crisis de 1930 abre la industrialización por sustitución de importaciones (ISI): el eje pasa del campo a la fábrica, y con eso nace el proletariado urbano que después será la base del peronismo.
+- Migraciones internas: desde los años 30 y sobre todo en los 40, gente del interior (Chaco, Santiago, Corrientes) se muda a los cordones industriales de Buenos Aires; son los "cabecitas negras", la base obrera del 17 de octubre de 1945.
+- El período que hay que saber es 1880-1955: Estado liberal primero, intervencionismo peronista después (1946-1955); el giro no es solo económico, cambia quién negocia el salario y quién tiene derechos laborales.
+- Con el peronismo aparece el trabajador como sujeto político: sindicatos reconocidos, convenios colectivos, aguinaldo y vacaciones pagas — antes de 1943 la legislación laboral existía pero casi no se aplicaba en el interior del país.
+
+## [Historia y Geografia] Consejos sobre Historia del trabajo en Argentina: del modelo agroexportador al peronismo — los  (2026-12-22)
+- El modelo agroexportador se consolida a fines del siglo XIX y principios del XX: Argentina se vuelve uno de los principales proveedores mundiales de alimentos y materias primas, con tendido ferroviario, inmigración masiva europea y hegemonía de la Región Pampeana sobre el resto del país.
+- La crisis de 1930 abre la industrialización por sustitución de importaciones (ISI): el eje pasa del campo a la fábrica, y con eso nace el proletariado urbano que después será la base del peronismo.
+- Migraciones internas: desde los años 30 y sobre todo en los 40, gente del interior (Chaco, Santiago, Corrientes) se muda a los cordones industriales de Buenos Aires; son los "cabecitas negras", la base obrera del 17 de octubre de 1945.
+- El período que hay que saber es 1880-1955: Estado liberal primero, intervencionismo peronista después (1946-1955); el giro no es solo económico, cambia quién negocia el salario y quién tiene derechos laborales.
+- Con el peronismo aparece el trabajador como sujeto político: sindicatos reconocidos, convenios colectivos, aguinaldo y vacaciones pagas — antes de 1943 la legislación laboral existía pero casi no se aplicaba en el interior del país.
+
+## [Historia y Geografia] Geografía argentina: de la Puna a la Patagonia — relieves, climas y por qué el p (2026-12-22)
+- Argentina tiene 2.780.400 km²: es el octavo país más grande del mundo, el más grande de habla hispana y el segundo de Sudamérica después de Brasil (si se cuentan territorios reclamados, sería el séptimo).
+- El clima está determinado porque casi todo el territorio cae en la zona templada del hemisferio sur, y su gran desarrollo en latitud permite climas cálidos subtropicales en el norte y fríos en el sur; el mapa de referencia es la clasificación de Köppen y el del IGN.
+- Relieve: tres grandes unidades — montañas (Andes, con la cordillera al oeste), mesetas (Patagonia, Puna) y llanuras (Pampa, Chaco); la Puna es el altiplano del noroeste y la Patagonia la meseta del sur.
+- Regla para estudiar: separá procesos internos (tectónica, volcanismo, plegamiento andino) de externos (erosión, viento, agua), porque las formas del terreno salen del cruce de los dos, no de uno solo.
+- MATERIAL: el material que llegó es enciclopedia y resúmenes de estudio, sin datos de superficie por región ni series climáticas; para cifras finas hay que ir a las fuentes del IGN o del SMN.
+
+## [Historia y Geografia] Consejos sobre Geografía argentina: de la Puna a la Patagonia — relieves, climas y por qué el p (2026-12-22)
+- Argentina tiene 2.780.400 km²: es el octavo país más grande del mundo, el más grande de habla hispana y el segundo de Sudamérica después de Brasil (si se cuentan territorios reclamados, sería el séptimo).
+- El clima está determinado porque casi todo el territorio cae en la zona templada del hemisferio sur, y su gran desarrollo en latitud permite climas cálidos subtropicales en el norte y fríos en el sur; el mapa de referencia es la clasificación de Köppen y el del IGN.
+- Relieve: tres grandes unidades — montañas (Andes, con la cordillera al oeste), mesetas (Patagonia, Puna) y llanuras (Pampa, Chaco); la Puna es el altiplano del noroeste y la Patagonia la meseta del sur.
+- Regla para estudiar: separá procesos internos (tectónica, volcanismo, plegamiento andino) de externos (erosión, viento, agua), porque las formas del terreno salen del cruce de los dos, no de uno solo.
+- MATERIAL: el material que llegó es enciclopedia y resúmenes de estudio, sin datos de superficie por región ni series climáticas; para cifras finas hay que ir a las fuentes del IGN o del SMN.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Arte y Cultura] Historia de la música argentina: del tango al rock nacional — Gardel, Piazzolla, (2026-12-22)
+- Carlos Gardel convirtió el tango en fenómeno global en los años 20 y 30 (con Alfredo Le Pera como letrista de sus clásicos), y Astor Piazzolla lo reinventó como "nuevo tango" a partir de 1955, con un cruce explícito hacia el cool jazz.
+- Discépolo estrenó "Cambalache" en 1934: ese es el mojón para entender el tango como crítica social y no solo como baile, y sirve de bisagra con la etapa de Gardel.
+- El rock nacional se lee como el "nuevo tango" (Charly García, Spinetta, Soda Stereo): la tesis es que cada generación reinventa el género popular para hablarle al mundo, y por eso la historia va de Gardel a Soda.
+- Para estudiar el arco completo, ordená por décadas y por soporte: partitura y radio (tangO de los 20-30), disco de vinilo (rock de los 70-80), y en cada etapa mirá quién era el sello y quién el público.
+- MATERIAL: el material que llegó son notas periodísticas y entradas de enciclopedia; para fechas de grabación y sellos hay que ir a la ficha del disco o al archivo del sello, no a la nota.
+
+## [Arte y Cultura] Consejos sobre Historia de la música argentina: del tango al rock nacional — Gardel, Piazzolla, (2026-12-22)
+- Carlos Gardel convirtió el tango en fenómeno global en los años 20 y 30 (con Alfredo Le Pera como letrista de sus clásicos), y Astor Piazzolla lo reinventó como "nuevo tango" a partir de 1955, con un cruce explícito hacia el cool jazz.
+- Discépolo estrenó "Cambalache" en 1934: ese es el mojón para entender el tango como crítica social y no solo como baile, y sirve de bisagra con la etapa de Gardel.
+- El rock nacional se lee como el "nuevo tango" (Charly García, Spinetta, Soda Stereo): la tesis es que cada generación reinventa el género popular para hablarle al mundo, y por eso la historia va de Gardel a Soda.
+- Para estudiar el arco completo, ordená por décadas y por soporte: partitura y radio (tangO de los 20-30), disco de vinilo (rock de los 70-80), y en cada etapa mirá quién era el sello y quién el público.
+- MATERIAL: el material que llegó son notas periodísticas y entradas de enciclopedia; para fechas de grabación y sellos hay que ir a la ficha del disco o al archivo del sello, no a la nota.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Antes de dejar plata en un plazo fijo o billetera, pedí la tasa mensual y restale el último IPC: si da negativo o casi cero, esa plata pierde y conviene buscar otra opción.
+- No sumes porcentajes de varios meses a mano: componelos multiplicando (1+tasa) de cada mes y restá 1, porque sumar subestima la inflación y te hace decidir mal.
+- Cuando te tiren un número de inflación, preguntá índice, canasta y período; si no lo aclaran, verificá en el INDEC o el INPC contra el mismo mes del año anterior antes de repetirlo.
+
+## [Historia y Geografia] Historia de la radio y la televisión argentina: de las audiciones en vivo a los  (2026-12-22)
+- Radio Nacional se crea en 1937 y la televisión estatal en 1951: esos dos años son el eje para ordenar cualquier historia del medio en Argentina, y el Archivo RTA documenta los soportes de grabación y emisión de cada etapa.
+- En los años 60, con la difusión masiva de la televisión, la radio se redefine: pasa a información y música y deja los espectáculos dramáticos, y se consolida en la franja de la mañana (el estándar de la tira matutina, con Héctor Larrea y "Rapidísimo" como caso de más de 30 años).
+- La medición de audiencia cambia la industria: en 1992 llega Ibope (hoy Kantar Ibope Media) con el sistema people meter, que permite discriminar audiencia por género, edad y clase media; antes se medía de otra forma y eso cambia qué se produce.
+- Regla para estudiarlo: separá tres capas — marco legal (licencias y propiedad de los medios), tecnología (soporte y emisión) y programación (qué se ofrece y a quién) — porque cada una tiene su propia cronología.
+- MATERIAL: el material que llegó son entradas de enciclopedia y el archivo RTA, sin fechas de programas ni datos de audiencia; para cifras y nombres hay que ir al archivo del medio o a la fuente de medición.
+
+## [Historia y Geografia] Consejos sobre Historia de la radio y la televisión argentina: de las audiciones en vivo a los  (2026-12-22)
+- Radio Nacional se crea en 1937 y la televisión estatal en 1951: esos dos años son el eje para ordenar cualquier historia del medio en Argentina, y el Archivo RTA documenta los soportes de grabación y emisión de cada etapa.
+- En los años 60, con la difusión masiva de la televisión, la radio se redefine: pasa a información y música y deja los espectáculos dramáticos, y se consolida en la franja de la mañana (el estándar de la tira matutina, con Héctor Larrea y "Rapidísimo" como caso de más de 30 años).
+- La medición de audiencia cambia la industria: en 1992 llega Ibope (hoy Kantar Ibope Media) con el sistema people meter, que permite discriminar audiencia por género, edad y clase media; antes se medía de otra forma y eso cambia qué se produce.
+- Regla para estudiarlo: separá tres capas — marco legal (licencias y propiedad de los medios), tecnología (soporte y emisión) y programación (qué se ofrece y a quién) — porque cada una tiene su propia cronología.
+- MATERIAL: el material que llegó son entradas de enciclopedia y el archivo RTA, sin fechas de programas ni datos de audiencia; para cifras y nombres hay que ir al archivo del medio o a la fuente de medición.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Antes de dejar plata en un plazo fijo o billetera, pedí la tasa mensual y restale el último IPC: si da negativo o casi cero, esa plata pierde y conviene buscar otra opción.
+- No sumes porcentajes de varios meses a mano: componelos multiplicando (1+tasa) de cada mes y restá 1, porque sumar subestima la inflación y te hace decidir mal.
+- Cuando te tiren un número de inflación, preguntá índice, canasta y período; si no lo aclaran, verificá en el INDEC o el INPC contra el mismo mes del año anterior antes de repetirlo.
+
+## [Arte y Cultura] Fotografía argentina: de la calle a los estudios — Grete Stern, Sara Facio y cóm (2026-12-22)
+- Grete Stern (1904-1999) llegó desde la Bauhaus, exiliada del nazismo, junto a Horacio Coppola: trajo la fotografía moderna y de vanguardia al país, y su serie de fotomontajes "Sueños" (a partir de sueños enviados por lectoras a la revista Idilio) es la obra clave de ese cruce entre vanguardia y cultura de masas.
+- Sara Facio (1932-2024) fue fotoperiodista y editora: retrató a Cortázar, María Elena Walsh y Alejandra Pizarnik, y en 1973 cofundó la editorial La Azotea con María Cristina Orive, el sello que profesionalizó el libro de fotografía en Argentina.
+- Alicia D'Amico trabajó en dúo con Facio: ese tándem (Facio-D'Amico) retrató la cultura argentina de los 60 y 70 y es la referencia para entender el pasaje de la foto de revista a la foto de autor.
+- Clave de época: en 1950 la fotografía argentina vivía la tensión entre tradición documental y lenguajes europeos, con las revistas ilustradas (reportajes, moda, cine, novela por entregas) como el medio donde circulaba la imagen.
+- Regla práctica para estudiarlo: separá tres capas —vanguardia (Stern), fotoperiodismo y retrato (Facio-D'Amico) y edición/libro (La Azotea)— porque cada una tiene su propio circuito, público y técnica.
+
+## [Arte y Cultura] Consejos sobre Fotografía argentina: de la calle a los estudios — Grete Stern, Sara Facio y cóm (2026-12-22)
+- Grete Stern (1904-1999) llegó desde la Bauhaus, exiliada del nazismo, junto a Horacio Coppola: trajo la fotografía moderna y de vanguardia al país, y su serie de fotomontajes "Sueños" (a partir de sueños enviados por lectoras a la revista Idilio) es la obra clave de ese cruce entre vanguardia y cultura de masas.
+- Sara Facio (1932-2024) fue fotoperiodista y editora: retrató a Cortázar, María Elena Walsh y Alejandra Pizarnik, y en 1973 cofundó la editorial La Azotea con María Cristina Orive, el sello que profesionalizó el libro de fotografía en Argentina.
+- Alicia D'Amico trabajó en dúo con Facio: ese tándem (Facio-D'Amico) retrató la cultura argentina de los 60 y 70 y es la referencia para entender el pasaje de la foto de revista a la foto de autor.
+- Clave de época: en 1950 la fotografía argentina vivía la tensión entre tradición documental y lenguajes europeos, con las revistas ilustradas (reportajes, moda, cine, novela por entregas) como el medio donde circulaba la imagen.
+- Regla práctica para estudiarlo: separá tres capas —vanguardia (Stern), fotoperiodismo y retrato (Facio-D'Amico) y edición/libro (La Azotea)— porque cada una tiene su propio circuito, público y técnica.
+
+## [Historia y Geografia] Historia de la inmigración en Argentina: de la Gran Ola europea a las migracione (2026-12-22)
+- La Gran Inmigración europea va de fines del siglo XIX a las primeras décadas del XX (aprox. 1860-1930, unos 6 millones de personas): fue la segunda ola más grande del mundo después de la de Estados Unidos, y ese dato es el que ordena todo el tema.
+- El Hotel de Inmigrantes del puerto de Buenos Aires se construyó en 1906 y podía alojar hasta 4.000 personas: hoy es el Museo de la Inmigración (MUNTREF) y es la fuente material para estudiarlo.
+- Hubo también inmigración forzada de africanos esclavizados hasta su abolición (decreto de 1812 y luego la Constitución): la historia migratoria argentina no es solo europea, y omitirlo es un error de relato.
+- Regla para estudiarlo: separá las corrientes por origen y época (italiana y española en la Gran Ola, limítrofes y latinoamericanas desde mediados del siglo XX) y mirá en cada una el motivo (trabajo, guerra, crisis) y el destino (campo, ciudad, puerto).
+- MATERIAL: el material que llegó son entradas de enciclopedia y material para estudiantes, sin series estadísticas por año y origen; para cifras finas hay que ir al INDEC o al archivo del Museo de la Inmigración.
+
+## [Historia y Geografia] Consejos sobre Historia de la inmigración en Argentina: de la Gran Ola europea a las migracione (2026-12-22)
+- La Gran Inmigración europea va de fines del siglo XIX a las primeras décadas del XX (aprox. 1860-1930, unos 6 millones de personas): fue la segunda ola más grande del mundo después de la de Estados Unidos, y ese dato es el que ordena todo el tema.
+- El Hotel de Inmigrantes del puerto de Buenos Aires se construyó en 1906 y podía alojar hasta 4.000 personas: hoy es el Museo de la Inmigración (MUNTREF) y es la fuente material para estudiarlo.
+- Hubo también inmigración forzada de africanos esclavizados hasta su abolición (decreto de 1812 y luego la Constitución): la historia migratoria argentina no es solo europea, y omitirlo es un error de relato.
+- Regla para estudiarlo: separá las corrientes por origen y época (italiana y española en la Gran Ola, limítrofes y latinoamericanas desde mediados del siglo XX) y mirá en cada una el motivo (trabajo, guerra, crisis) y el destino (campo, ciudad, puerto).
+- MATERIAL: el material que llegó son entradas de enciclopedia y material para estudiantes, sin series estadísticas por año y origen; para cifras finas hay que ir al INDEC o al archivo del Museo de la Inmigración.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación es el aumento sostenido y generalizado de precios de bienes y servicios en un período, medido en una unidad monetaria; el aumento de un solo producto es un cambio de precio relativo, no inflación.
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC; ambos estiman la evolución de precios de la canasta que consumen las familias, así que la canasta elegida define el número publicado.
+- El efecto central es sobre el poder adquisitivo: con los mismos pesos comprás menos, y por eso la inflación se siente antes en el bolsillo que en el dato del mes.
+- Para comparar entre países sirve la serie anual del FMI (International Financial Statistics); para decidir con tu plata sirve la mensual, y hay que aclarar siempre cuál de las dos se cita.
+- Las tasas mensuales no se suman, se componen: (1+i₁)×(1+i₂)−1; dos meses de 8% y 7% dan ~15,6%, no 15%, y si la tasa que te pagan no le gana al IPC del mismo período, perdés poder de compra aunque el saldo nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Antes de dejar plata en un plazo fijo o billetera, pedí la tasa mensual y restale el último IPC: si da negativo o casi cero, esa plata pierde y conviene buscar otra opción.
+- No sumes porcentajes de varios meses a mano: componelos multiplicando (1+tasa) de cada mes y restá 1, porque sumar subestima la inflación y te hace decidir mal.
+- Cuando te tiren un número de inflación, preguntá índice, canasta y período; si no lo aclaran, verificá en el INDEC o el INPC contra el mismo mes del año anterior antes de repetirlo.
+
+## [Historia y Geografia] Historia del trabajo en Argentina: del modelo agroexportador al peronismo — los  (2026-12-22)
+- Con el modelo agroexportador, entre 1870 y 1914 Argentina registró un crecimiento promedio del PIB del 6% anual: ese dato explica por qué el país se pensaba como "granero del mundo" y por qué la industria era marginal hasta la crisis.
+- El inicio de la industria argentina se remonta a la expansión económica de la generación del 80: primero fue industrialización de la carne y el frigorífico, no fábrica de bienes de consumo.
+- Con la crisis de 1930 arranca la industrialización por sustitución de importaciones (ISI): el eje pasa del campo a la fábrica y nace el proletariado urbano que será la base del peronismo.
+- Según Félix Luna, el 17 de octubre de 1945 es la primera vez que los trabajadores se identifican como "peronistas": ese es el mojón político, no una fecha económica.
+- MATERIAL: cuidado con el material que llegó; una de las fuentes plantea que el modelo agroexportador se sostuvo sobre "tres grandes genocidios" (gaucho, indio y Paraguay) — es una tesis interpretativa de un texto militante, no un dato: sirve como hipótesis a discutir, no como hecho a repetir.
+
+## [Historia y Geografia] Consejos sobre Historia del trabajo en Argentina: del modelo agroexportador al peronismo — los  (2026-12-22)
+- Si un texto te presenta una interpretación fuerte ("esto se sostuvo sobre tres genocidios") como si fuera un dato, buscala en una fuente académica antes de repetirla: sirve para discutir, no para citar como hecho.
+- Para ordenar el período, usá tres fechas (1880, 1930, 1945) y anotá qué cambió en cada una: así explicás el paso del campo a la fábrica y del trabajador a sujeto político sin mezclar causas económicas con políticas.
+- Cuando hables de crecimiento, aclará de dónde sale el número y en qué período (el 6% anual es de 1870-1914): un porcentaje sin ventana temporal no dice nada.
+
+## [Historia y Geografia] Geografía argentina: de la Puna a la Patagonia — relieves, climas y por qué el p (2026-12-22)
+- Argentina tiene 2.780.400 km²: es el octavo país más grande del mundo, el más grande de habla hispana y el segundo de Sudamérica después de Brasil (si se cuentan territorios reclamados, sería el séptimo).
+- El clima está determinado porque casi todo el territorio cae en la zona templada del hemisferio sur, y su gran desarrollo en latitud permite climas cálidos subtropicales en el norte y fríos en el sur; los mapas de referencia son la clasificación de Köppen y el del IGN.
+- Relieve: tres grandes unidades — montañas (Andes, con la cordillera al oeste), mesetas (Patagonia, Puna) y llanuras (Pampa, Chaco); la Puna es el altiplano del noroeste y la Patagonia la meseta del sur.
+- Regla para estudiar: separá procesos internos (tectónica, volcanismo, plegamiento andino) de externos (erosión, viento, agua), porque las formas del terreno salen del cruce de los dos, no de uno solo.
+- MATERIAL: el material que llegó es enciclopedia y resúmenes de estudio, sin datos de superficie por región ni series climáticas; para cifras finas hay que ir a las fuentes del IGN o del SMN.
+
+## [Historia y Geografia] Consejos sobre Geografía argentina: de la Puna a la Patagonia — relieves, climas y por qué el p (2026-12-22)
+- Si vas a viajar al norte o al sur del país, mirá primero la latitud y la altura (Puna, Patagonia): la misma estación del año te pide ropa muy distinta, y eso define el equipaje más que el mes.
+- Para estudiar geografía, no memorices listas: agarra un mapa del IGN y marcá las tres unidades (montaña, meseta, llanura) con un ejemplo de cada una; con eso ubicás cualquier pregunta de relieve o clima.
+- Antes de citar una cifra (superficie, temperatura, lluvia), verificá la fuente oficial (IGN o SMN) y anotá el año del dato: los resúmenes de estudio repiten números viejos y sin fecha.
+
+## [Ingenieria] Oficios y trabajo manual: electricidad domiciliaria, plomería y carpintería — qu (2026-12-22)
+- El material que llegó son catálogos de cursos (Formar Uruguay, Path to Pro) y guías de capacitación, no datos técnicos: sirven para saber que existe formación formal con práctica de taller, pero no para las reglas de abajo, que salen de la práctica del oficio.
+- Electricidad: la térmica protege el cable y el disyuntor diferencial (30 mA) protege a las personas; se corta la térmica y se verifica con tester antes de tocar, y la sección del cable va con el consumo (1,5 mm² iluminación, 2,5 mm² tomas) — referencia argentina: reglamentación AEA 90364.
+- Plomería: agua caliente en polipropileno por termofusión y desagüe en PVC; el desagüe necesita pendiente (del orden de 1-2 cm por metro) y cada sector conviene con su llave de paso, si no una pérdida te obliga a cortar toda la casa.
+- Carpintería: la escuadra manda antes que la fuerza (medir dos veces, cortar una), y para algo que lleva peso va multilaminado o madera maciza, no aglomerado ni MDF.
+- La línea que no se cruza: gas y tablero eléctrico nuevo los firma un gasista/electricista matriculado con habilitación municipal; lo casero es cambiar una térmica, una canilla o un mueble, no la instalación de gas ni la puesta a tierra.
+
+## [Ingenieria] Consejos sobre Oficios y trabajo manual: electricidad domiciliaria, plomería y carpintería — qu (2026-12-22)
+- El material que llegó son catálogos de cursos (Formar Uruguay, Path to Pro) y guías de capacitación, no datos técnicos: sirven para saber que existe formación formal con práctica de taller, pero no para las reglas de abajo, que salen de la práctica del oficio.
+- Electricidad: la térmica protege el cable y el disyuntor diferencial (30 mA) protege a las personas; se corta la térmica y se verifica con tester antes de tocar, y la sección del cable va con el consumo (1,5 mm² iluminación, 2,5 mm² tomas) — referencia argentina: reglamentación AEA 90364.
+- Plomería: agua caliente en polipropileno por termofusión y desagüe en PVC; el desagüe necesita pendiente (del orden de 1-2 cm por metro) y cada sector conviene con su llave de paso, si no una pérdida te obliga a cortar toda la casa.
+- Carpintería: la escuadra manda antes que la fuerza (medir dos veces, cortar una), y para algo que lleva peso va multilaminado o madera maciza, no aglomerado ni MDF.
+- La línea que no se cruza: gas y tablero eléctrico nuevo los firma un gasista/electricista matriculado con habilitación municipal; lo casero es cambiar una térmica, una canilla o un mueble, no la instalación de gas ni la puesta a tierra.
+
+## [Estudios Generales] Deporte argentino: del fútbol de potrero al básquet de la Generación Dorada — cl (2026-12-22)
+- La Generación Dorada fue la camada de basquetbolistas argentinos que, en más de 15 años (2000-2016), le dio a la selección una cantidad de logros sin precedentes: Ginóbili, Scola, Nocioni, Delfino, Prigioni y Herrmann son los nombres que la definen.
+- El hito es el oro olímpico de Atenas 2004, con el que la selección quedó considerada por muchos como "el mejor equipo de la historia" del deporte argentino.
+- "Generación dorada" no es un apodo suelto: se usa para un grupo de jugadores talentosos y de edad similar cuyos logros superan lo que el equipo había conseguido antes; conviene usar el término así y no como sinónimo de "buen equipo".
+- El fútbol masculino tiene una relevancia extraordinaria en Argentina (Maradona levantando la Copa del Mundo de 1986 es la imagen canónica), y el primer ídolo popular del deporte argentino fue Jorge Newbery (1875-1914), que se destacó en esgrima, boxeo y aviación.
+- La cantera real es el club de barrio: ahí se prueba y se forma el pibe antes de cualquier selección, así que la historia del deporte argentino se entiende desde el club y no solo desde las finales.
+
+## [Estudios Generales] Consejos sobre Deporte argentino: del fútbol de potrero al básquet de la Generación Dorada — cl (2026-12-22)
+- La Generación Dorada fue la camada de basquetbolistas argentinos que, en más de 15 años (2000-2016), le dio a la selección una cantidad de logros sin precedentes: Ginóbili, Scola, Nocioni, Delfino, Prigioni y Herrmann son los nombres que la definen.
+- El hito es el oro olímpico de Atenas 2004, con el que la selección quedó considerada por muchos como "el mejor equipo de la historia" del deporte argentino.
+- "Generación dorada" no es un apodo suelto: se usa para un grupo de jugadores talentosos y de edad similar cuyos logros superan lo que el equipo había conseguido antes; conviene usar el término así y no como sinónimo de "buen equipo".
+- El fútbol masculino tiene una relevancia extraordinaria en Argentina (Maradona levantando la Copa del Mundo de 1986 es la imagen canónica), y el primer ídolo popular del deporte argentino fue Jorge Newbery (1875-1914), que se destacó en esgrima, boxeo y aviación.
+- La cantera real es el club de barrio: ahí se prueba y se forma el pibe antes de cualquier selección, así que la historia del deporte argentino se entiende desde el club y no solo desde las finales.
+
+## [Ciencias] Ciencia de datos y estadística para la vida diaria: cómo leer una encuesta, qué  (2026-12-22)
+- Antes de creer una encuesta, mirá el tamaño y el método de la muestra: no es lo mismo 50 personas elegidas al azar que miles autoseleccionadas, y una muestra del 10% de la población no vale por sí sola si no es aleatoria.
+- Buscá el sesgo en cómo se reclutó a la gente (por teléfono fijo, por redes, en la calle): cada método deja afuera a un grupo y eso ya inclina el resultado antes de contar un solo voto.
+- Un promedio solo no dice nada: pedí también la dispersión y cuántos casos hay, porque un promedio de 5 casos y uno de 5.000 se leen distinto aunque el número sea igual.
+- Correlación no es causalidad: que dos cosas suban juntas (helado y ahogos en verano) no significa que una cause la otra; siempre buscá la tercera variable.
+- MATERIAL: el material que llegó son materiales escolares y un anuncio de curso, sin ejemplos numéricos ni definiciones técnicas; sirve para el enfoque de "evaluar muestreo y sesgos", no para citar datos concretos.
+
+## [Ciencias] Consejos sobre Ciencia de datos y estadística para la vida diaria: cómo leer una encuesta, qué  (2026-12-22)
+- Antes de compartir un porcentaje de una encuesta, buscá cuántas personas respondieron y cómo las eligieron; si no lo dice, tratalo como anécdota y no como dato.
+- Cuando veas dos cosas que suben juntas, preguntate qué tercera variable podría explicar a las dos (el calor, en el caso del helado y los ahogos) antes de decir "esto causa aquello".
+- Si te dan un promedio, pedí el rango o la dispersión: un mismo promedio con casos muy dispersos puede esconder realidades opuestas.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado del nivel general de precios; no es la suba de un producto puntual, sino del promedio (canasta) durante un período. Su contracara es la caída del poder adquisitivo: con el mismo billete comprás menos.
+- Se mide con un índice de precios al consumidor (IPC/INPC) que sigue una canasta fija de bienes y servicios: se compara el costo de esa canasta contra el de un período base. En Argentina lo publica el INDEC mensualmente; el FMI compila la serie anual comparable entre países.
+- Distinguí inflación mensual (variación del mes contra el anterior), interanual (últimos 12 meses acumulados) y acumulada del año: son tres números distintos y no se suman los porcentajes, se componen (1,1 × 1,1 ≠ 1,2).
+- Causas que suelen señalarse: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: para comparar épocas o países nunca uses pesos nominales, usá el índice para deflactar; y si tu ingreso sube menos que el IPC interanual, perdiste poder de compra aunque "cobres más".
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado del nivel general de precios; no es la suba de un producto puntual, sino del promedio (canasta) durante un período. Su contracara es la caída del poder adquisitivo: con el mismo billete comprás menos.
+- Se mide con un índice de precios al consumidor (IPC/INPC) que sigue una canasta fija de bienes y servicios: se compara el costo de esa canasta contra el de un período base. En Argentina lo publica el INDEC mensualmente; el FMI compila la serie anual comparable entre países.
+- Distinguí inflación mensual (variación del mes contra el anterior), interanual (últimos 12 meses acumulados) y acumulada del año: son tres números distintos y no se suman los porcentajes, se componen (1,1 × 1,1 ≠ 1,2).
+- Causas que suelen señalarse: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: para comparar épocas o países nunca uses pesos nominales, usá el índice para deflactar; y si tu ingreso sube menos que el IPC interanual, perdiste poder de compra aunque "cobres más".
+
+## [Gastronomia] Gastronomía argentina: de la cocina criolla al asado y la inmigración — qué se c (2026-12-22)
+- La base criolla es mezcla de tres troncos: originario (maíz, papa, batata, mandioca, ají, tomate, morrón, poroto, yerba mate), español/gaucho (carne vacuna, vino, dulce de leche) y africano subsahariano (consumo de achuras); el asado y las empanadas son la parte más visible pero no son toda la cocina.
+- El salto grande es la inmigración masiva (1880-1930): los recién llegados pasaban por el Hotel de Inmigrantes del puerto de Buenos Aires, donde el Estado daba hasta cinco días de alojamiento y comida gratis — ahí tuvieron el primer contacto con la cocina local y de ahí sale la fusión.
+- De los italianos viene la pasta y la pizza; de los españoles el puchero, los guisos y el uso del vino en la mesa; eso explica por qué "domingo de fideos" y "asado del domingo" conviven en el mismo calendario familiar.
+- Regla práctica de cocina: la cocina criolla se apoya en cocción lenta y cortes económicos (falda, osobuco, pollo de campo) más condimento base de cebolla, morrón, ajo, comino y pimentón; el asado, en cambio, es técnica de fuego directo/brasa lenta con sal gruesa y nada más.
+- Si armás una secuencia histórica para enseñarlo: originario → criollo colonial → inmigración (1880-1930) → industrialización y urbanización del siglo XX, que es cuando se estandarizan la milanesa, la pizza a la piedra y el dulce de leche industrial.
+
+## [Gastronomia] Consejos sobre Gastronomía argentina: de la cocina criolla al asado y la inmigración — qué se c (2026-12-22)
+- La base criolla es mezcla de tres troncos: originario (maíz, papa, batata, mandioca, ají, tomate, morrón, poroto, yerba mate), español/gaucho (carne vacuna, vino, dulce de leche) y africano subsahariano (consumo de achuras); el asado y las empanadas son la parte más visible pero no son toda la cocina.
+- El salto grande es la inmigración masiva (1880-1930): los recién llegados pasaban por el Hotel de Inmigrantes del puerto de Buenos Aires, donde el Estado daba hasta cinco días de alojamiento y comida gratis — ahí tuvieron el primer contacto con la cocina local y de ahí sale la fusión.
+- De los italianos viene la pasta y la pizza; de los españoles el puchero, los guisos y el uso del vino en la mesa; eso explica por qué "domingo de fideos" y "asado del domingo" conviven en el mismo calendario familiar.
+- Regla práctica de cocina: la cocina criolla se apoya en cocción lenta y cortes económicos (falda, osobuco, pollo de campo) más condimento base de cebolla, morrón, ajo, comino y pimentón; el asado, en cambio, es técnica de fuego directo/brasa lenta con sal gruesa y nada más.
+- Si armás una secuencia histórica para enseñarlo: originario → criollo colonial → inmigración (1880-1930) → i
+
+## [Historia y Geografia] Historia argentina: del Virreinato a la organización nacional — por qué 1810, 18 (2026-12-22)
+- 1810 (25 de mayo) abre el proceso: la Primera Junta destituye al virrey Cisneros y arranca la ruptura con España, pero es solo el primer paso — no hay independencia ni país organizado todavía.
+- 1816 (9 de julio, Congreso de Tucumán) es la bisagra formal: se declara la independencia de las Provincias Unidas, con San Martín ya preparando el cruce de los Andes (1820 la expedición libertadora al Perú).
+- 1853 es la bisagra institucional: la Constitución de Alberdi, sancionada por el Congreso de Santa Fe, crea el orden federal; Buenos Aires no la acepta y se separa hasta reincorporarse después de Pavón (1861) y Cepeda (1859).
+- La "Organización Nacional" se fecha entre Caseros (1852, caída de Rosas) y la llegada de la Generación del 80 (~1880): ahí se pelea y se define el conflicto unitarios vs. federales y se consolida el Estado con ejército, aduana y capital.
+- Contexto previo: la creación del Virreinato del Río de la Plata (1776, reformas borbónicas) es la que le da a Buenos Aires el rango de capital y el control de la aduana, y eso explica por qué el conflicto posterior gira en torno a quién maneja los recursos del puerto.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: del Virreinato a la organización nacional — por qué 1810, 18 (2026-12-22)
+- Para estudiar historia no memorices fechas sueltas: armá una línea de tiempo con tres columnas (fecha / qué pasó / qué cambió después) y recién ahí vas a poder explicar por qué cada hito importa, no solo cuándo fue.
+- Cuando te pregunten "por qué 1810 y no 1816", contestá con la lógica del proceso (ruptura → declaración → constitución) y no con la fecha: si te trabás, preguntate siempre "¿qué problema resolvió este paso que el anterior no resolvía?".
+- Para entender un conflicto político, mirá quién controla la plata: si no sabés por qué se pelean dos bandos, buscá primero qué recurso está en juego (en este caso la aduana del puerto) y el resto se ordena solo.
+- Si vas a dar una charla o escribir sobre el tema, no arranques en 1810: empezá en 1776 con el Virreinato, porque sin eso no se entiende por qué Buenos Aires era el premio.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento generalizado y sostenido de los precios de una canasta de bienes y servicios durante un período; no es la suba de un producto aislado (si sube solo la carne, eso es cambio de precios relativos).
+- Se mide con un índice de precios al consumidor que sigue una canasta fija contra un período base; en Argentina lo publica el INDEC, en México el INPC, y el FMI compila la serie anual (% anual) para comparar entre países.
+- Tres números distintos que no se mezclan: mensual, interanual (12 meses) y acumulada del año; y los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (salarios y precios que se ajustan por inflación pasada) y shocks de costos (energía, tipo de cambio, alimentos).
+- Regla práctica: para comparar épocas o medir tu poder de compra, deflactá con el índice y restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento generalizado y sostenido de los precios de una canasta de bienes y servicios durante un período; no es la suba de un producto aislado (si sube solo la carne, eso es cambio de precios relativos).
+- Se mide con un índice de precios al consumidor que sigue una canasta fija contra un período base; en Argentina lo publica el INDEC, en México el INPC, y el FMI compila la serie anual (% anual) para comparar entre países.
+- Tres números distintos que no se mezclan: mensual, interanual (12 meses) y acumulada del año; y los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (salarios y precios que se ajustan por inflación pasada) y shocks de costos (energía, tipo de cambio, alimentos).
+- Regla práctica: para comparar épocas o medir tu poder de compra, deflactá con el índice y restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales.
+
+## [Salud] Psicología del sueño: cómo funciona un ciclo de sueño, por qué dormir mal te arr (2026-12-22)
+- El sueño no es un estado único: son ciclos de ~90 minutos que alternan sueño sin MOR (las fases N1, N2 y N3, esta última la del sueño profundo) y sueño MOR, donde se sueña y se consolida memoria; se repiten 4-5 veces por noche.
+- El reloj circadiano (sistema que sincroniza el cuerpo con el ciclo día/noche) marca cuándo tenés sueño y cuándo no; la luz es su señal principal, así que la luz de pantalla a la noche lo atrasa y te cuesta dormirte.
+- La privación de sueño se acumula como "deuda": dormir poco entre semana no se compensa del todo durmiendo el fin de semana, y afecta atención, ánimo y metabolismo antes de que lo notes.
+- Reglas prácticas: horario fijo de acostarse y levantarse (incluso el fin de semana), nada de cafeína después de media tarde, cuarto oscuro y fresco, y levantarse si a los ~20 minutos no te dormís.
+- Si roncás fuerte, te despertás ahogado o tenés somnolencia diurna pese a dormir horas, eso puede ser apnea del sueño: no se arregla con hábitos, requiere consulta médica y estudio del sueño.
+
+## [Salud] Consejos sobre Psicología del sueño: cómo funciona un ciclo de sueño, por qué dormir mal te arr (2026-12-22)
+- Elegí una hora fija para acostarte y para levantarte y sostenela también el fin de semana: es lo que más rápido ordena el sueño, más que acostarte antes.
+- Cortá pantallas (o al menos bajá el brillo y poné modo noche) en la última hora antes de dormir, y nada de cafeína después de media tarde; si tomás mate o café, fijate a qué hora lo hacés y corrélo más temprano.
+- Si te despertás a la noche, no mires la hora ni el celular: levantate, quedate en luz baja hasta que vuelva el sueño y volvé a la cama; y si a los 20 minutos no dormís, salí de la cama en vez de dar vueltas.
+- No intentes "recuperar" la semana durmiendo hasta el mediodía el domingo: acostate un poco antes los días siguientes y listo, porque el atracón de sueño desarma el horario.
+- Si roncás fuerte, te despertás ahogado o tenés sueño todo el día aunque duermas 8 horas, andá al médico: eso no se arregla con hábitos.
+
+## [Historia y Geografia] Geografía y clima argentino: por qué el país va del subtropical a la estepa — co (2026-12-22)
+- Argentina se extiende de ~22° a ~55° de latitud sur (2.780.400 km², el 8° país más grande del mundo): esa longitud enorme en latitud es la razón de que haya climas subtropicales en el norte y fríos/subantárticos en el sur, en un mismo país.
+- La clasificación de referencia es la de Köppen-Geiger; el Instituto Geográfico Nacional (IGN) publicó una actualización propia del mapa de climas, así que no todas las fuentes coinciden en los límites entre regiones.
+- Los tres controles del clima: la Cordillera de los Andes (barrera que genera efecto Föhn y desierto en la Patagonia), el Atlántico (fuente de humedad) y la latitud; a eso se suma el Pampero, viento frío del sudoeste que llega a la pampa tras cruzar la Patagonia.
+- Las precipitaciones caen sobre todo en el norte y el litoral (clima húmedo) y disminuyen hacia el oeste y el sur: por eso el Chaco, Misiones y Tucumán son subtropicales húmedos y la estepa patagónica es árida y ventosa.
+- Consecuencia práctica: la economía sigue al clima — agricultura en la pampa húmeda, vitivinicultura en Cuyo (riego de deshielo andino), ganadería y fruticultura en el valle patagónico, y los riesgos típicos son inundaciones en el litoral, granizo en Cuyo y sequía/incendios en el centro-sur.
+
+## [Historia y Geografia] Consejos sobre Geografía y clima argentino: por qué el país va del subtropical a la estepa — co (2026-12-22)
+- Argentina se extiende de ~22° a ~55° de latitud sur (2.780.400 km², el 8° país más grande del mundo): esa longitud enorme en latitud es la razón de que haya climas subtropicales en el norte y fríos/subantárticos en el sur, en un mismo país.
+- La clasificación de referencia es la de Köppen-Geiger; el Instituto Geográfico Nacional (IGN) publicó una actualización propia del mapa de climas, así que no todas las fuentes coinciden en los límites entre regiones.
+- Los tres controles del clima: la Cordillera de los Andes (barrera que genera efecto Föhn y desierto en la Patagonia), el Atlántico (fuente de humedad) y la latitud; a eso se suma el Pampero, viento frío del sudoeste que llega a la pampa tras cruzar la Patagonia.
+- Las precipitaciones caen sobre todo en el norte y el litoral (clima húmedo) y disminuyen hacia el oeste y el sur: por eso el Chaco, Misiones y Tucumán son subtropicales húmedos y la estepa patagónica es árida y ventosa.
+- Consecuencia práctica: la economía sigue al clima — agricultura en la pampa húmeda, vitivinicultura en Cuyo (riego de deshielo andino), ganadería y fruticultura en el valle patagónico, y los riesgos típicos son inundaciones en el litoral, granizo en
+
+## [Arte y Cultura] Música argentina: del tango a la cumbia villera y el rock nacional — por qué Gar (2026-12-22)
+- Tango: Carlos Gardel es el ícono máximo y el género se consolida en las primeras décadas del siglo XX; el salto clave es su recepción en París, que lo convierte en moda internacional y lo legitima fuera de los arrabales.
+- Astor Piazzolla es la bisagra del tango moderno: lleva el género al formato de concierto y a la armonía del siglo XX (nuevo tango), lo que generó la polémica "tango sí / tango no" con los ortodoxos.
+- Folklore: Mercedes Sosa (tucumana) es la máxima exponente y el puente entre el folklore y el público masivo; el movimiento del nuevo cancionero de los 60 mezcla raíz folklórica con política.
+- Rock nacional: Spinetta (Almendra, Pescado Rabioso) abre la línea y el género se vuelve masivo después de Malvinas (1982), cuando la dictadura levanta la prohibición de música en inglés y el rock en castellano pasa a ser la música de la democracia.
+- Cumbia: llega desde el Perú y Colombia y se "argentiniza" por capas (cumbia santafesina, chicha, cuarteto en Córdoba, cumbia villera a fines de los 90 ligada a la crisis y a los barrios); el material de referencia la trata como música de entretenimiento masivo, lo que explica su enorme alcance y su estigma.
+
+## [Arte y Cultura] Consejos sobre Música argentina: del tango a la cumbia villera y el rock nacional — por qué Gar (2026-12-22)
+- Para escuchar tango y entenderlo, arrancá por Gardel (los registros de los años 20 y 30) y después pasá a Piazzolla con las suites de concierto: la diferencia entre los dos te muestra de un saque qué cambió el nuevo tango.
+- Si querés armar una playlist que cuente la historia, ordenala por bisagras y no por años sueltos: Gardel → Piazzolla → nuevo cancionero (Mercedes Sosa) → Spinetta y el rock post-Malvinas → cumbia (santafesina, cuarteto, villera).
+- No descartes un género por prejuicio de clase o de época: la cumbia y la villera se masificaron justamente porque son baratas de producir y de bailar; escuchá una antes de opinar y vas a entender por qué llenan estadios.
+- Si vas a dar una clase o escribir sobre esto, no uses "música popular" como si fuera una sola cosa: aclarás si hablás de la industria, del baile o de la identidad, porque el término se usa para las dos cosas y ahí se arma la confusión.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado del nivel general de precios de bienes y servicios en un mercado durante un período, expresado en una unidad monetaria; no es la suba de un producto puntual.
+- Se mide con un índice de precios al consumidor que sigue una canasta fija contra un período base: el INPC en México, el IPC en Argentina (INDEC), y el FMI compila la serie "inflación, precios al consumidor (% anual)" para comparar países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman.
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Cuando te aumenten el sueldo, pedí el número en porcentaje y comparalo con la inflación de los últimos 12 meses, no con la del mes: si el aumento es menor, en la práctica te bajaron el sueldo.
+- Revisá cada tres o cuatro meses los precios de lo que comprás siempre (transporte, comida, servicios) y anotá cuánto subieron: eso te da tu inflación personal, que suele ser distinta del promedio y te sirve para ajustar el presupuesto.
+- No dejes el ahorro quieto en moneda local sin rendimiento: antes de decidir dónde ponerlo, calculá el rendimiento menos la inflación del mismo período y elegí algo que al menos empate; si no, estás perdiendo plata sin darte cuenta.
+- Si te ofrecen pagar en cuotas fijas sin interés, aprovechalo con inflación alta; si las cuotas se ajustan por índice, evitalas salvo que sea imprescindible.
+
+## [Turismo y Viajes] Historia del transporte urbano en Buenos Aires: del tranvía al subte, el colecti (2026-12-22)
+- El tranvía llegó primero: la ciudad tenía 187.000 habitantes en el censo de 1869 y ya desde 1857 había ferrocarril uniendo la estación del Parque (actual zona de Tribunales); el tranvía tirado por caballos y luego eléctrico ordenó el crecimiento de los barrios.
+- El tranvía se desarmó por decisión política: desde 1960 empezó a caer (de 67 a 44 líneas en siete años) y el decreto del 25 de noviembre de 1961 fijó la supresión a partir del 24 de diciembre de 1962; los colectivos absorbieron esos recorridos.
+- El subte es el otro eje: se inauguró en 1913 (primer subte de América Latina) y su historia se cuenta en el libro "El Subte de Buenos Aires: un viaje de 90 años" (2003, Metrovías); Emova publicó después una versión propia.
+- El colectivo ("bondi") nació justamente del vacío que dejó el tranvía: su desarrollo fue descentralizado y dinámico, sin planificación estatal, y por eso hoy hay cientos de líneas que replican viejos recorridos de tranvía.
+- Consecuencia para entender la ciudad: la trama de Buenos Aires sigue el riel (ferrocarril y subte) y las avenidas que trazó el tranvía, no el automóvil; por eso los barrios tienen centro en la estación y no en la autopista.
+
+## [Turismo y Viajes] Consejos sobre Historia del transporte urbano en Buenos Aires: del tranvía al subte, el colecti (2026-12-22)
+- El tranvía llegó primero: la ciudad tenía 187.000 habitantes en el censo de 1869 y ya desde 1857 había ferrocarril uniendo la estación del Parque (actual zona de Tribunales); el tranvía tirado por caballos y luego eléctrico ordenó el crecimiento de los barrios.
+- El tranvía se desarmó por decisión política: desde 1960 empezó a caer (de 67 a 44 líneas en siete años) y el decreto del 25 de noviembre de 1961 fijó la supresión a partir del 24 de diciembre de 1962; los colectivos absorbieron esos recorridos.
+- El subte es el otro eje: se inauguró en 1913 (primer subte de América Latina) y su historia se cuenta en el libro "El Subte de Buenos Aires: un viaje de 90 años" (2003, Metrovías); Emova publicó después una versión propia.
+- El colectivo ("bondi") nació justamente del vacío que dejó el tranvía: su desarrollo fue descentralizado y dinámico, sin planificación estatal, y por eso hoy hay cientos de líneas que replican viejos recorridos de tranvía.
+- Consecuencia para entender la ciudad: la trama de Buenos Aires sigue el riel (ferrocarril y subte) y las avenidas que trazó el tranvía, no el automóvil; por eso los barrios tienen centro en la estación y no en la autopista.
+
+## [Historia y Geografia] Clima y emergencias: cómo leer un alerta meteorológico del SMN (niveles amarillo (2026-12-22)
+- El SMN (Servicio Meteorológico Nacional) usa un semáforo de cuatro niveles: verde (sin riesgo, solo información), amarillo (riesgo leve: fenómenos posibles, tomá precauciones), naranja (riesgo moderado: fenómenos peligrosos, preparate y seguí las indicaciones) y rojo (riesgo alto: fenómenos severos, seguí las instrucciones de Defensa Civil).
+- La alerta es por fenómeno y por zona, no para todo el país: el mapa del SMN colorea partidos/provincias según el evento (tormentas, lluvia, viento, niebla, humo, calor), así que mirá la capa que te corresponde y no el titular general.
+- El amarillo no es "no pasa nada": es el nivel donde ya conviene asegurar objetos sueltos, no estacionar bajo árboles y tener el celular cargado; el salto a naranja/rojo es cuando se suspenden actividades y se recomienda no circular.
+- Ante sudestada o temporal en la costa, el riesgo real es la combinación viento + marea + lluvia (no solo la lluvia): las inundaciones del AMBA suelen venir por el Río de la Plata empujado hacia adentro.
+- Kit mínimo en casa: linterna, batería externa, agua y comida para 72 horas, botiquín, documentos en bolsa impermeable, radio a pila y un plan de a dónde ir si hay que evacuar.
+
+## [Historia y Geografia] Consejos sobre Clima y emergencias: cómo leer un alerta meteorológico del SMN (niveles amarillo (2026-12-22)
+- El SMN (Servicio Meteorológico Nacional) usa un semáforo de cuatro niveles: verde (sin riesgo, solo información), amarillo (riesgo leve: fenómenos posibles, tomá precauciones), naranja (riesgo moderado: fenómenos peligrosos, preparate y seguí las indicaciones) y rojo (riesgo alto: fenómenos severos, seguí las instrucciones de Defensa Civil).
+- La alerta es por fenómeno y por zona, no para todo el país: el mapa del SMN colorea partidos/provincias según el evento (tormentas, lluvia, viento, niebla, humo, calor), así que mirá la capa que te corresponde y no el titular general.
+- El amarillo no es "no pasa nada": es el nivel donde ya conviene asegurar objetos sueltos, no estacionar bajo árboles y tener el celular cargado; el salto a naranja/rojo es cuando se suspenden actividades y se recomienda no circular.
+- Ante sudestada o temporal en la costa, el riesgo real es la combinación viento + marea + lluvia (no solo la lluvia): las inundaciones del AMBA suelen venir por el Río de la Plata empujado hacia adentro.
+- Kit mínimo en casa: linterna, batería externa, agua y comida para 72 horas, botiquín, documentos en bolsa impermeable, radio a pila y un plan de a dónde ir si hay que evacuar.
