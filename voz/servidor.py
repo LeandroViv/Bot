@@ -6916,6 +6916,23 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _el3:  # noqa: BLE001
                 self._enviar(500, str(_el3)[:200], "text/plain; charset=utf-8")
             return
+        if ruta.startswith("/pendiente"):
+            # LEVYRA PREGUNTA (22/12): la app consulta si el agente quiere que
+            # pida otra tanda. Asi el envio no depende de la pagina (que se
+            # congela cuando Levyra esta en primer plano).
+            try:
+                import sys as _sgp
+                _sgp.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlp
+                if _rlp._tomar_pendiente():
+                    _lkp = _rlp.link_de_la_cola(1)
+                    print("  [cola] Levyra pregunto: le mando 1 tema", flush=True)
+                    self._enviar(200, json.dumps(_lkp, ensure_ascii=False))
+                else:
+                    self._enviar(200, json.dumps({"ok": False, "hay": False}))
+            except Exception as _ep:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ep)[:160]}))
+            return
         if ruta.startswith("/sono"):
             # "SONO N" (19/12): Levyra avisa que arranco el ultimo tema y el
             # agente devuelve la tanda nueva (y sobreescribe el m3u).
@@ -9087,6 +9104,50 @@ class Handler(BaseHTTPRequestHandler):
                     "titulo": str(datos.get("titulo") or "")[:120],
                     "artista": str(datos.get("artista") or "")[:120],
                     "ts": time.time()})
+                # LA COLA SE ALIMENTA CON LO QUE SUENA (22/12): si el celular
+                # avisa que arranco el ULTIMO tema de la tanda, se marca lista
+                # nueva y la pagina pide el siguiente (de a un tema).
+                try:
+                    import sys as _sgn
+                    _sgn.path.insert(0, BASE_PROYECTO)
+                    import radio_levyra as _rln
+                    _tn = str(datos.get("titulo") or "")
+                    if _tn:
+                        _dd = _rln._leer()
+                        _env = [x for x in (_dd.get("enviada") or [])
+                                if isinstance(x, dict) and x.get("q")]
+                        _idx = -1
+                        for _i, _x in enumerate(_env):
+                            if _rln._mismo_tema(_tn, _x.get("q") or ""):
+                                _idx = _i
+                                break
+                        if _idx >= 0 and _idx >= len(_env) - 1:
+                            # SE ESPERA A QUE TERMINE (22/12): si se marca la
+                            # lista nueva justo cuando ARRANCA el ultimo tema, el
+                            # autoplay cortaria el tema. Se programa para el
+                            # final del tema (asi encadena sin cortar).
+                            _seg = 0
+                            try:
+                                _seg = int(_env[_idx].get("dur_real")
+                                           or _env[_idx].get("dur") or 0)
+                            except (TypeError, ValueError):
+                                _seg = 0
+                            _seg = max(20, _seg - 3) if _seg else 120
+                            print("  [cola] sono el ultimo (%r): pido otro en %ds"
+                                  % (_tn, _seg), flush=True)
+
+                            def _pedir(_s=_seg):
+                                time.sleep(_s)
+                                _rln._bump_ts()
+                                _rln._marcar_pedido()
+                                print("  [cola] listo el ultimo: pido el siguiente",
+                                      flush=True)
+
+                            import threading as _thn
+                            _thn.Thread(target=_pedir, daemon=True).start()
+                except Exception as _ecn:  # noqa: BLE001
+                    print("  [cola] no pude revisar el ultimo: %r" % (_ecn,),
+                          flush=True)
                 self._enviar(200, json.dumps({"ok": True}))
             except Exception as _enp2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_enp2)[:150]}))

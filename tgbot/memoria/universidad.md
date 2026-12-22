@@ -8418,3 +8418,82 @@
 - Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
 - Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; cuando se encarecen alimentos y energía el golpe se siente antes que en el promedio del índice, porque no son gastos postergables.
 - Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- `18:12:27 ANDROID_MUSIC` → sacarlo de `player_client`, dejar `['android_vr','web_safari','tv']` en un solo lugar, cortar al primer 400 y actualizar yt-dlp.
+- `18:12:29 LZPLBSRnxSY` → agregarlo a `muertos.json` y consultar esa lista antes de resolver.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado del nivel general de precios de una canasta de bienes y servicios durante un período; se mide con el IPC, que compara el costo de esa canasta contra un año base (si el índice está por debajo de 100, los precios son menores que en la base).
+- Se informa como porcentaje por período: en EEUU el IPC subió 0,4% de septiembre a octubre de 2026 según el Departamento de Trabajo, y ese dato mensual no se compara con el interanual, que acumula 12 meses.
+- La serie comparable entre países es "inflación, precios al consumidor (% anual)", que publican el Banco Mundial y el FMI con las estadísticas financieras internacionales.
+- Un 0,4% mensual no es "poca inflación" si se repite: compuesto da ~4,9% anual, así que la lectura correcta es siempre sobre períodos equivalentes y con porcentajes compuestos, no sumados.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; no es la suba de un producto puntual.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC); el FMI publica la serie "inflación, precios al consumidor (% anual)" para comparar entre países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; alimentos y energía pegan antes que el promedio porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una unidad monetaria; no es la suba de un producto puntual.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC); el FMI publica la serie "inflación, precios al consumidor (% anual)" para comparar entre países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; alimentos y energía pegan antes que el promedio porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos) durante un período prolongado, expresado en una unidad monetaria; no es la suba de un producto aislado.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC); el FMI publica la serie "inflación, precios al consumidor (% anual)" para comparar entre países, y el banco central la controla con política monetaria.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; alimentos y energía pegan antes que el promedio porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos) durante un período prolongado, expresado en una unidad monetaria; no es la suba de un producto aislado.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC); el FMI publica la serie "inflación, precios al consumidor (% anual)" para comparar entre países, y el banco central la controla con política monetaria.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; alimentos y energía pegan antes que el promedio porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una determinada unidad monetaria; no es la suba de un producto puntual.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC); el FMI publica la serie "inflación, precios al consumidor (% anual)" con las estadísticas financieras internacionales para comparar entre países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; alimentos y energía pegan antes que el promedio porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, expresado en una determinada unidad monetaria; no es la suba de un producto puntual.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC); el FMI publica la serie "inflación, precios al consumidor (% anual)" con las estadísticas financieras internacionales para comparar entre países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; alimentos y energía pegan antes que el promedio porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Turismo y Viajes] Primeros auxilios: qué hacer en los primeros minutos de una emergencia — cómo ev (2026-12-22)
+- Ante una emergencia, primero evaluá la situación y si la persona responde y respira; recién después empezá la atención, y llamá al servicio de emergencias mientras alguien más busca el botiquín.
+- Si no respira y no tiene pulso, lo que corresponde es RCP (reanimación cardiopulmonar) inmediata; si se está asfixiando y todavía tose o habla, no intervengas de golpe: dejalo toser y actuá solo si la tos deja de ser efectiva.
+- La asfixia se resuelve con compresiones abdominales (maniobra de Heimlich); el material no detalla la técnica paso a paso ni las diferencias por edad, así que eso hay que aprenderlo en un curso presencial.
+- Tené botiquín en casa y en el auto, y elegí uno acorde al uso (viaje, trabajo, deporte): no hay un kit único, los contenidos cambian según la necesidad.
+
+## [Turismo y Viajes] Consejos sobre Primeros auxilios: qué hacer en los primeros minutos de una emergencia — cómo ev (2026-12-22)
+- Antes de tocar a nadie, asegurate de que el lugar sea seguro para vos: un rescatista herido duplica el problema y no ayuda a nadie.
+- Fijá el número de emergencias en el celular y dejá el botiquín en un lugar que todos en la casa sepan, no en un cajón perdido.
+- Anotate en un curso presencial de RCP y Heimlich: leer la teoría no alcanza, la técnica se aprende con las manos y se pierde si no se practica.
+- Si dudás de si es grave, llamá igual: una falsa alarma se resuelve en dos minutos, una demora no.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado de los precios de los bienes y servicios de una canasta durante un período, expresado en una determinada unidad monetaria; no es la suba de un producto puntual (eso es cambio de precios relativos).
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC); el FMI publica la serie "inflación, precios al consumidor (% anual)" con las estadísticas financieras internacionales para comparar entre países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; cuando se encarecen alimentos y energía el golpe se siente antes que en el promedio del índice, porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado de los precios de los bienes y servicios de una canasta durante un período, expresado en una determinada unidad monetaria; no es la suba de un producto puntual (eso es cambio de precios relativos).
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: INPC en México, IPC en Argentina (INDEC); el FMI publica la serie "inflación, precios al consumidor (% anual)" con las estadísticas financieras internacionales para comparar entre países.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; cuando se encarecen alimentos y energía el golpe se siente antes que en el promedio del índice, porque no son gastos postergables.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque

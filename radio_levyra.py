@@ -836,6 +836,29 @@ def _programar_tope(tanda):
         pass
 
 
+def _marcar_pedido():
+    """Deja marcado que Levyra tiene que pedir la tanda (para /pendiente)."""
+    try:
+        d = _leer()
+        d["pedido"] = time.time()
+        _guardar(d)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _tomar_pendiente():
+    """True si hay un pedido sin atender (y lo marca como atendido)."""
+    try:
+        d = _leer()
+        if float(d.get("pedido") or 0) > float(d.get("atendido") or 0):
+            d["atendido"] = d.get("pedido")
+            _guardar(d)
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
 def _bump_ts():
     """Marca 'lista nueva' para que la pagina la mande a Levyra.
 
