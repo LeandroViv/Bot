@@ -6414,6 +6414,20 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def _log_pedido(self, metodo):
+        """Registro corto de pedidos: sirve para saber si el celu pregunta."""
+        try:
+            ruta = (self.path or "").split("?")[0]
+            if not ruta.startswith(("/pendiente", "/cola", "/now_playing",
+                                    "/playlist", "/saltear", "/audio_url")):
+                return
+            with open("/tmp/requests.log", "a", encoding="utf-8") as f:
+                f.write("%s %s %s %s\n" % (time.strftime("%H:%M:%S"), metodo,
+                                           ruta,
+                                           (self.headers.get("User-Agent") or "")[:24]))
+        except Exception:  # noqa: BLE001
+            pass
+
     def handle_error(self, request, client_address):
         """Corta el traceback de los cortes de conexion (15/12).
 
@@ -6499,6 +6513,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        self._log_pedido("GET")
         ruta = self.path.split("?")[0]
         if ruta == "/now_playing":
             try:
@@ -6518,6 +6533,13 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
 
+        if ruta == "/playlist_link" and (self.headers.get("User-Agent") or "") == "Vera":
+            # CAMINO VIEJO DE LA APP (23/12): cuando la app pega aca sola
+            # (User-Agent "Vera") se le contesta que no hay nada. Ese camino era
+            # el que pedia la tanda y la reproducia en el acto (se encimaba).
+            # La app tiene que usar /pendiente, que solo agrega.
+            self._enviar(200, json.dumps({"ok": False, "hay": False}))
+            return
         if ruta == "/playlist_link":
             # M3U con `#EXTINF:<seg>` REAL (por defecto) o el link
             # `levyra://playlist?...` con `?formato=levyra`.
@@ -6917,41 +6939,37 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(500, str(_el3)[:200], "text/plain; charset=utf-8")
             return
         if ruta.startswith("/pendiente"):
-            # LEVYRA PREGUNTA (22/12): la app consulta si el agente quiere que
-            # pida otra tanda. Asi el envio no depende de la pagina (que se
-            # congela cuando Levyra esta en primer plano).
+            # ENCOLADO UNICO (23/12): el server entrega UN tema y no entrega
+            # otro hasta que se cumple su duracion (radio_levyra.pendiente).
+            # Con ?suena=0 el cliente avisa que NO hay nada sonando y se le da
+            # el siguiente en el acto (salteo a mano).
             try:
-                import sys as _sgp
-                _sgp.path.insert(0, BASE_PROYECTO)
-                import radio_levyra as _rlp
-                if _rlp._tomar_pendiente():
-                    _lkp = _rlp.link_de_la_cola(1)
-                    print("  [cola] Levyra pregunto: le mando 1 tema", flush=True)
-                    self._enviar(200, json.dumps(_lkp, ensure_ascii=False))
+                import sys as _sgp2
+                _sgp2.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlp2
+                from urllib.parse import urlparse as _upp2, parse_qs as _pqp2
+                _qp2 = _pqp2(_upp2(self.path).query)
+                _suena2 = (_qp2.get("suena") or [""])[0].strip().lower()
+                if _suena2 in ("0", "no", "false"):
+                    # El cliente dice que NO suena nada (adelanto a mano, barra
+                    # al final, fin del tema): se entrega el siguiente ya.
+                    _rlp2.reportar_sonando(False)
+                    _rp2 = _rlp2.saltear()
                 else:
-                    self._enviar(200, json.dumps({"ok": False, "hay": False}))
-            except Exception as _ep:  # noqa: BLE001
-                self._enviar(500, json.dumps({"error": str(_ep)[:160]}))
+                    if _suena2 in ("1", "si", "true"):
+                        _rlp2.reportar_sonando(True)
+                    _rp2 = _rlp2.pendiente()
+                self._enviar(200, json.dumps(_rp2, ensure_ascii=False))
+            except Exception as _ep2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ep2)[:160]}))
             return
         if ruta.startswith("/sono"):
-            # "SONO N" (19/12): Levyra avisa que arranco el ultimo tema y el
-            # agente devuelve la tanda nueva (y sobreescribe el m3u).
-            try:
-                import sys as _sgs
-                _sgs.path.insert(0, BASE_PROYECTO)
-                import urllib.parse as _ups
-                import radio_levyra as _rls
-                _qs = _ups.parse_qs((self.path or "").split("?", 1)[-1])
-                _sono = (_qs.get("q") or [""])[0].strip()[:80]
-                print("  [sono] Levyra avisa: sono %r" % (_sono,), flush=True)
-                # SIN `_bump_ts` (22/12): el ts es lo que mira la pagina para
-                # mandar la lista; si cambia aca, la pagina manda y la app
-                # reproduce EN EL ACTO (adelantaba el play). Solo se devuelve
-                # el link a quien pregunto.
-                _lk = _rls.link_de_la_cola(1)
-                self._enviar(200, json.dumps(_lk, ensure_ascii=False))
-            except Exception as _es2:  # noqa: BLE001
-                self._enviar(500, json.dumps({"error": str(_es2)[:160]}))
+            # DESACTIVADO (23/12): la app tenia DOS caminos y este era el que se
+            # encimaba: al arrancar el tema N pedia la tanda y la reproducia en
+            # el acto. El unico camino valido es /pendiente (agrega sin sonar) y
+            # el play al terminar el tema. Esto se deja contestando "no hay"
+            # para no tocar la APK.
+            self._enviar(200, json.dumps({"ok": False, "hay": False}))
             return
         if ruta.startswith("/alternativa"):
             # BUSQUEDA ALTERNATIVA (19/12): si un video no resuelve (400/ERROR),
@@ -8885,6 +8903,7 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def do_POST(self):
+        self._log_pedido("POST")
         ruta = self.path.split("?")[0]
 
         # /oido va PRIMERO: recibe WAV crudo, no JSON.
@@ -9100,74 +9119,36 @@ class Handler(BaseHTTPRequestHandler):
         elif ruta == "/now_playing":
             # El celular publica que esta sonando (Levyra, Jango, lo que sea).
             try:
-                _NOW.update({
-                    "app": str(datos.get("app") or "")[:60],
-                    "titulo": str(datos.get("titulo") or "")[:120],
-                    "artista": str(datos.get("artista") or "")[:120],
-                    "ts": time.time()})
-                # LA COLA SE ALIMENTA CON LO QUE SUENA (22/12): si el celular
-                # avisa que arranco el ULTIMO tema de la tanda, se marca lista
-                # nueva y la pagina pide el siguiente (de a un tema).
+                _npt = str(datos.get("titulo") or "").strip()
+                # SIN TITULO = solo aviso de "suena/no suena": no se pisa lo
+                # que muestra /ahora.
+                if _npt or datos.get("app"):
+                    _NOW.update({
+                        "app": str(datos.get("app") or "")[:60],
+                        "titulo": _npt[:120],
+                        "artista": str(datos.get("artista") or "")[:120],
+                        "ts": time.time()})
+                # ACK / SALTEO (23/12): el aviso es la unica verdad de lo que
+                # suena. Si es el tema en vuelo se renueva el vencimiento; si es
+                # otro de la tanda, ese pasa a estar en vuelo.
                 try:
                     import sys as _sgn
                     _sgn.path.insert(0, BASE_PROYECTO)
                     import radio_levyra as _rln
-                    _tn = str(datos.get("titulo") or "")
-                    if _tn:
-                        _dd = _rln._leer()
-                        _env = [x for x in (_dd.get("enviada") or [])
-                                if isinstance(x, dict) and x.get("q")]
-                        _idx = -1
-                        for _i, _x in enumerate(_env):
-                            if _rln._mismo_tema(_tn, _x.get("q") or ""):
-                                _idx = _i
-                                break
-                        # UNA SOLA VEZ POR TEMA (22/12): el celular publica lo
-                        # que suena varias veces (play, resume, etc). Si el
-                        # mismo tema ya se programo, no se repite.
-                        _ya = _dd.get("programado") or ""
-                        if _idx >= 0 and _rln._mismo_tema(_tn, _ya):
-                            pass
-                        elif _idx >= 0 and _idx >= len(_env) - 1:
-                            # SE ESPERA A QUE TERMINE (22/12): si se marca la
-                            # lista nueva justo cuando ARRANCA el ultimo tema, el
-                            # autoplay cortaria el tema. Se programa para el
-                            # final del tema (asi encadena sin cortar).
-                            _seg = 0
-                            try:
-                                _seg = int(_env[_idx].get("dur_real")
-                                           or _env[_idx].get("dur") or 0)
-                            except (TypeError, ValueError):
-                                _seg = 0
-                            # SE LLENA MIENTRAS SUENA (22/12): el pedido se
-                            # marca a los ~15 s de empezar el ultimo tema, asi
-                            # la app agrega el siguiente a la playlist sin
-                            # cortar nada. El play lo dispara la app al final.
-                            _seg = 15
-                            print("  [cola] sono el ultimo (%r): pido otro en %ds"
-                                  % (_tn, _seg), flush=True)
-
-                            def _pedir(_s=_seg):
-                                time.sleep(_s)
-                                # SOLO el pedido para Levyra: NO se toca el ts,
-                                # porque eso hacia que la pagina mandara la
-                                # lista y la app la reprodujera en el acto
-                                # (cortaba el tema que estaba sonando).
-                                _rln._marcar_pedido()
-                                print("  [cola] listo el ultimo: pido el siguiente",
-                                      flush=True)
-
-                            try:
-                                _dm = _rln._leer()
-                                _dm["programado"] = _tn
-                                _rln._guardar(_dm)
-                            except Exception:  # noqa: BLE001
-                                pass
-                            import threading as _thn
-                            _thn.Thread(target=_pedir, daemon=True).start()
+                    # EL SERVER SE GUIA POR "PLAYING" (23/12): el celular dice
+                    # si hay musica sonando (isMusicActive / media session) y,
+                    # si manda la posicion, se recalcula el fin del tema (mover
+                    # la barra). Sin esto el server adivinaba por reloj.
+                    if "suena" in datos:
+                        _rln.reportar_sonando(datos.get("suena"),
+                                              datos.get("pos"),
+                                              datos.get("dur"))
+                    _vrn = _rln.confirmar(_npt)
+                    if _vrn != "mismo":
+                        print("  [cola] now_playing %r -> %s"
+                              % (_npt[:40], _vrn), flush=True)
                 except Exception as _ecn:  # noqa: BLE001
-                    print("  [cola] no pude revisar el ultimo: %r" % (_ecn,),
-                          flush=True)
+                    print("  [cola] no pude confirmar: %r" % (_ecn,), flush=True)
                 self._enviar(200, json.dumps({"ok": True}))
             except Exception as _enp2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_enp2)[:150]}))
@@ -9184,15 +9165,14 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _ei2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ei2)[:150]}))
         elif ruta == "/cola_siguiente":
-            # EL PROXIMO TEMA, elegido por la IA en el momento (uno por uno).
+            # EL PROXIMO TEMA (23/12): el cliente lo pide cuando se le termino
+            # el que tenia, asi que el pedido ES el aviso de que el anterior
+            # termino: se cierra el vuelo y se entrega el siguiente.
             try:
                 import sys as _sgs
                 _sgs.path.insert(0, BASE_PROYECTO)
                 import radio_levyra as _rls
-                _rs = _rls.siguiente(datos.get("vibe"))
-                # NOW PLAYING SIN PERMISOS: lo que Vera manda a Levyra se sabe
-                # aca, asi /ahora muestra algo aunque el celu no pueda leer la
-                # sesion (Levyra no acepta conexiones de terceros).
+                _rs = _rls.avanzar()
                 try:
                     if _rs.get("ok") and _rs.get("q"):
                         _NOW.update({"app": "Vera -> Levyra",
@@ -9213,6 +9193,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps({"ok": True}))
             except Exception as _elc:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_elc)[:120]}))
+        elif ruta == "/saltear":
+            # SALTEAR A MANO (23/12): por voz ("poneme otro") o desde el panel.
+            try:
+                import sys as _sgsj
+                _sgsj.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlsj
+                self._enviar(200, json.dumps(_rlsj.saltear(),
+                                             ensure_ascii=False))
+            except Exception as _esj:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_esj)[:200]}))
         elif ruta == "/cola_mas":
             # LA RADIO SIGUE: cuando la cola de Levyra se termina, se piden mas
             # temas de la misma vibra (Leandro: *"que siga encontrando temas con

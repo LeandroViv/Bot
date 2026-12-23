@@ -8841,3 +8841,287 @@
 - Antes de cerrar un presupuesto o un aumento, pasá todos los montos a pesos de hoy con el índice: comparar números de meses distintos te hace creer que ganaste cuando perdiste.
 - Revisá cada mes si tus gastos fijos subieron más que tu ingreso; si pasa dos meses seguidos, ajustá ahí antes de recortar en gustos.
 - Si tenés ahorro en pesos, controlá el rendimiento contra la inflación del mismo período y movelo si queda por debajo: quieto, se descuenta solo.
+
+## [Historia y Geografia] Historia argentina del siglo XX: del Centenario al 2001 — los golpes de Estado,  (2026-12-23)
+- Después de la Ley Sáenz Peña de 1912 (sufragio secreto y obligatorio) hubo seis golpes de Estado: 1930, 1943, 1955, 1962, 1966 y 1976; los cuatro primeros instalaron dictaduras y el de 1976 fue el más largo y sangriento.
+- El golpe del 6 de septiembre de 1930 (Uriburu contra Yrigoyen) inauguró la "década infame"; el del 4 de junio de 1943 abrió paso al peronismo, con Perón en la Secretaría de Trabajo y luego presidente en 1946, 1952 y 1973.
+- 1955 (Revolución Libertadora contra Perón), 1962 (contra Frondizi) y 1966 (Revolución Argentina de Onganía) muestran el patrón de proscripción del peronismo y alternancia cívico-militar hasta 1973.
+- La dictadura del 24 de marzo de 1976 (Videla, luego Viola, Galtieri y Bignone) aplicó terrorismo de Estado con desaparecidos y la guerra de Malvinas en 1982, que precipitó su caída.
+- Con Alfonsín (1983) vuelve la democracia y se hace el Juicio a las Juntas en 1985; después vienen el menemismo (1989-1999), la Alianza (1999) y la crisis de diciembre de 2001 con el "que se vayan todos" y cinco presidentes en diez días.
+
+## [Historia y Geografia] Consejos sobre Historia argentina del siglo XX: del Centenario al 2001 — los golpes de Estado,  (2026-12-23)
+- Cuando leas historia argentina, ordená primero las fechas y después los nombres: sin la línea de tiempo, los personajes se mezclan y todo parece lo mismo.
+- Desconfiá de los relatos que explican un golpe por un solo motivo (o solo por la economía o solo por los militares): cruzá al menos dos fuentes de signos distintos y fijate qué intereses tenía cada actor.
+- Si querés entender el presente, buscá el antecedente: casi todo debate político de hoy (proscripción, deuda, rol del Estado) tiene una raíz concreta en los años 30, 50 o 70.
+
+## [Economia y Finanzas] Educación financiera práctica: cómo armar un presupuesto mensual, qué es el inte (2026-12-23)
+- Presupuesto en 3 pasos: anotá primero el ingreso neto mensual (lo que realmente entra), después clasificá los gastos en fijos (alquiler, servicios, cuotas), variables (comida, transporte, salidas) y ahorro, y asigná un monto a cada categoría antes de que empiece el mes.
+- Separá el ahorro como un gasto fijo más y pagate primero: si esperás a ver "qué sobra", nunca sobra nada; transferilo el mismo día que cobrás.
+- Incluí los gastos que no son mensuales pero existen (impuestos, seguro del auto, matrícula, regalos de fin de año): dividilos por 12 y guardá esa cuota todos los meses para no comerte el golpe.
+- Fondo de emergencia antes de invertir: juntá el equivalente a unos meses de gastos fijos en un lugar líquido y de bajo riesgo; recién después evaluá colocaciones con mayor rendimiento.
+- Interés compuesto: el rendimiento se calcula sobre el capital más los intereses ya acumulados, así que el plazo pesa tanto como la tasa; compará siempre tasa nominal contra inflación para ver el rendimiento real.
+
+## [Economia y Finanzas] Consejos sobre Educación financiera práctica: cómo armar un presupuesto mensual, qué es el inte (2026-12-23)
+- Presupuesto en 3 pasos: anotá primero el ingreso neto mensual (lo que realmente entra), después clasificá los gastos en fijos (alquiler, servicios, cuotas), variables (comida, transporte, salidas) y ahorro, y asigná un monto a cada categoría antes de que empiece el mes.
+- Separá el ahorro como un gasto fijo más y pagate primero: si esperás a ver "qué sobra", nunca sobra nada; transferilo el mismo día que cobrás.
+- Incluí los gastos que no son mensuales pero existen (impuestos, seguro del auto, matrícula, regalos de fin de año): dividilos por 12 y guardá esa cuota todos los meses para no comerte el golpe.
+- Fondo de emergencia antes de invertir: juntá el equivalente a unos meses de gastos fijos en un lugar líquido y de bajo riesgo; recién después evaluá colocaciones con mayor rendimiento.
+- Interés compuesto: el rendimiento se calcula sobre el capital más los intereses ya acumulados, así que el plazo pesa tanto como la tasa; compará siempre tasa nominal contra inflación para ver el rendimiento real.
+
+## [Turismo y Viajes] Transporte público porteño: cómo funciona el SUBE y las tarifas — carga, descuen (2026-12-23)
+- La SUBE es la tarjeta del sistema de pagos del transporte público del AMBA: con una sola tarjeta pagás colectivo, subte y trenes, y la carga se hace en kioscos, terminales o por homebanking con acreditación.
+- RED SUBE es automático y no hay que anotarse: descuenta en las combinaciones entre colectivos nacionales y de CABA, trenes del AMBA y la red de subtes, siempre que los viajes caigan dentro de la ventana horaria que fija el sistema.
+- Ese descuento se acumula con la Tarifa Social Federal (para jubilados, AUH, monotributo social y otros grupos) y con la tarifa escalonada del subte, que cobra menos a partir del segundo viaje del día.
+- Para saber cuánto te va a salir un recorrido, usá el simulador de RED SUBE en argentina.gob.ar; para ver lo que efectivamente pagaste, consultá "Mi SUBE" con tu número de tarjeta.
+- Las tarifas del AMBA se actualizan por resolución y se anuncian antes de regir: en noviembre de 2026 hubo un aumento del 3,9% sobre los valores de octubre, así que conviene chequear el valor vigente antes de calcular un presupuesto de viaje.
+
+## [Turismo y Viajes] Consejos sobre Transporte público porteño: cómo funciona el SUBE y las tarifas — carga, descuen (2026-12-23)
+- La SUBE es la tarjeta del sistema de pagos del transporte público del AMBA: con una sola tarjeta pagás colectivo, subte y trenes, y la carga se hace en kioscos, terminales o por homebanking con acreditación.
+- RED SUBE es automático y no hay que anotarse: descuenta en las combinaciones entre colectivos nacionales y de CABA, trenes del AMBA y la red de subtes, siempre que los viajes caigan dentro de la ventana horaria que fija el sistema.
+- Ese descuento se acumula con la Tarifa Social Federal (para jubilados, AUH, monotributo social y otros grupos) y con la tarifa escalonada del subte, que cobra menos a partir del segundo viaje del día.
+- Para saber cuánto te va a salir un recorrido, usá el simulador de RED SUBE en argentina.gob.ar; para ver lo que efectivamente pagaste, consultá "Mi SUBE" con tu número de tarjeta.
+- Las tarifas del AMBA se actualizan por resolución y se anuncian antes de regir: en noviembre de 2026 hubo un aumento del 3,9% sobre los valores de octubre, así que conviene chequear el valor vigente antes de calcular un presupuesto de viaje.
+
+## [Ciencias] Fotografía con el celular: cómo componer una foto (regla de tercios, luz de vent (2026-12-23)
+- La regla de los tercios divide el cuadro en una grilla de 3×3 y coloca al sujeto o los puntos de interés sobre las líneas o intersecciones, no en el centro: activá la cuadrícula en la cámara del celular (ajustes de cámara) para verla mientras componés.
+- En retrato, poné los ojos sobre la línea superior y dejá aire hacia donde mira la persona; en paisaje, ubicá el horizonte sobre una de las líneas horizontales en vez de partirlo al medio.
+- La regla no es obligatoria: se rompe a propósito cuando buscás simetría, reflejos en el agua o un encuadre central fuerte; el error es no decidir, no romperla.
+- Con el celular, la luz manda más que el equipo: poné al sujeto de costado a una ventana y evitá el contraluz directo, porque el sensor chico no recupera sombras como una cámara grande.
+- Tocá la pantalla para fijar el foco y la exposición y bajá el brillo con el deslizador: en escenas con sol, sobreexponer es el error más común y después no se arregla del todo en la edición.
+
+## [Ciencias] Consejos sobre Fotografía con el celular: cómo componer una foto (regla de tercios, luz de vent (2026-12-23)
+- La regla de los tercios divide el cuadro en una grilla de 3×3 y coloca al sujeto o los puntos de interés sobre las líneas o intersecciones, no en el centro: activá la cuadrícula en la cámara del celular (ajustes de cámara) para verla mientras componés.
+- En retrato, poné los ojos sobre la línea superior y dejá aire hacia donde mira la persona; en paisaje, ubicá el horizonte sobre una de las líneas horizontales en vez de partirlo al medio.
+- La regla no es obligatoria: se rompe a propósito cuando buscás simetría, reflejos en el agua o un encuadre central fuerte; el error es no decidir, no romperla.
+- Con el celular, la luz manda más que el equipo: poné al sujeto de costado a una ventana y evitá el contraluz directo, porque el sensor chico no recupera sombras como una cámara grande.
+- Tocá la pantalla para fijar el foco y la exposición y bajá el brillo con el deslizador: en escenas con sol, sobreexponer es el error más común y después no se arregla del todo en la edición.
+
+## [Gastronomia] Cocina de fiestas: cómo calcular cantidades para 10, 20 o 50 personas — cuánto s (2026-12-23)
+- Para una comida completa, la regla de planificación que usan las calculadoras de catering es 0,75 lb por adulto (unos 340 g) y 0,35 lb (unos 160 g) si es solo picoteo; sumale un 10% extra y redondeá hacia arriba.
+- Los chicos cuentan como medio adulto: si la lista mezcla edades, hacé el cálculo por adulto y dividí por dos la porción de cada menor de 10-12 años.
+- Elegí el menú por logística, no por lucimiento: un plato que se puede hacer el día antes y se sirve en fuente (guiso, pollo al horno, lasaña) aguanta la fiesta; lo que se hace a la plancha en el momento necesita una persona dedicada solo a eso.
+- Mantener caliente sin secar: horno a baja temperatura (unos 70-80 °C) con la fuente tapada con papel aluminio o baño maría; lo frío, en conservadora con hielo y separado de lo caliente.
+- Sobras: enfrialas rápido y guardalas en porciones dentro de las 2 horas; lo que estuvo más de 2 horas a temperatura ambiente va a la basura, no a la heladera.
+
+## [Gastronomia] Consejos sobre Cocina de fiestas: cómo calcular cantidades para 10, 20 o 50 personas — cuánto s (2026-12-23)
+- Para una comida completa, la regla de planificación que usan las calculadoras de catering es 0,75 lb por adulto (unos 340 g) y 0,35 lb (unos 160 g) si es solo picoteo; sumale un 10% extra y redondeá hacia arriba.
+- Los chicos cuentan como medio adulto: si la lista mezcla edades, hacé el cálculo por adulto y dividí por dos la porción de cada menor de 10-12 años.
+- Elegí el menú por logística, no por lucimiento: un plato que se puede hacer el día antes y se sirve en fuente (guiso, pollo al horno, lasaña) aguanta la fiesta; lo que se hace a la plancha en el momento necesita una persona dedicada solo a eso.
+- Mantener caliente sin secar: horno a baja temperatura (unos 70-80 °C) con la fuente tapada con papel aluminio o baño maría; lo frío, en conservadora con hielo y separado de lo caliente.
+- Sobras: enfrialas rápido y guardalas en porciones dentro de las 2 horas; lo que estuvo más de 2 horas a temperatura ambiente va a la basura, no a la heladera.
+
+## [Gastronomia] Primeros auxilios emocionales: cómo acompañar a alguien en crisis — qué decir y  (2026-12-23)
+- Los primeros auxilios psicológicos de la Cruz Roja se resumen en cinco pasos: evaluar el riesgo, escuchar sin interrumpir, contener con tono calmado, conectar con su red de apoyo y derivar a un profesional.
+- Frases que ayudan: "lamento mucho lo que estás viviendo", "estoy acá para escucharte", "tiene sentido que te sientas así", "¿qué necesitás en este momento?"; evitá "ya va a pasar", "tenés que ser fuerte" o contar tu propia experiencia.
+- No prometas lo que no podés cumplir ni des consejos médicos o legales: tu rol es acompañar y facilitar que la persona decida, no resolverle la vida.
+- Si hay riesgo de daño (amenaza de suicidio, autolesión, violencia en curso), no lo dejes solo, llamá al 911 o al 135 (Centro de Asistencia al Suicida en Argentina) y quedate hasta que atiendan.
+- Preguntá explícitamente "¿pensaste en quitarte la vida?" cuando hay señales de alerta: preguntar no induce la idea y abre la puerta a que la persona hable.
+
+## [Gastronomia] Consejos sobre Primeros auxilios emocionales: cómo acompañar a alguien en crisis — qué decir y  (2026-12-23)
+- Los primeros auxilios psicológicos de la Cruz Roja se resumen en cinco pasos: evaluar el riesgo, escuchar sin interrumpir, contener con tono calmado, conectar con su red de apoyo y derivar a un profesional.
+- Frases que ayudan: "lamento mucho lo que estás viviendo", "estoy acá para escucharte", "tiene sentido que te sientas así", "¿qué necesitás en este momento?"; evitá "ya va a pasar", "tenés que ser fuerte" o contar tu propia experiencia.
+- No prometas lo que no podés cumplir ni des consejos médicos o legales: tu rol es acompañar y facilitar que la persona decida, no resolverle la vida.
+- Si hay riesgo de daño (amenaza de suicidio, autolesión, violencia en curso), no lo dejes solo, llamá al 911 o al 135 (Centro de Asistencia al Suicida en Argentina) y quedate hasta que atiendan.
+- Preguntá explícitamente "¿pensaste en quitarte la vida?" cuando hay señales de alerta: preguntar no induce la idea y abre la puerta a que la persona hable.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- **Levyra**: cola visible con 5 temas pendiente y el blues que no arranca por Termux cerrado.
+- **`tgbot/cerebro_llm.py`**: dos fixes propuestos sin aplicar (timeout de 90s + reintento en `[abstraer]`; try/except con backoff en la llamada httpx).
+- **Vera**: no corresponde llamar antes de las 18; hay material nuevo de inflación y de primeros auxilios para cuando pregunte.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- La inflación se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: el IPC en Argentina, el INPC en México; lo que se publica es un porcentaje por período, no el precio de un producto suelto.
+- Son tres números distintos y no se suman: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen (10% + 10% = 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas (si todos creen que va a subir, remarcan antes y el aumento se cumple solo) y shocks de costos como energía, tipo de cambio o sequía.
+- El efecto directo es la caída del poder adquisitivo; el FMI publica la serie anual de inflación por país, que permite comparar entre años y entre economías.
+- Regla práctica: no compares pesos nominales de épocas distintas, deflactá con el índice; si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Derecho y Legal] Finanzas del hogar: alquiler, expensas y servicios — qué cubre y qué no el contr (2026-12-23)
+- Regla del Código Civil y Comercial (art. 1209): el inquilino paga solo las expensas habituales de mantenimiento, y siempre que el contrato lo prevea; las extraordinarias (arreglos grandes, obras de estructura) las paga el propietario.
+- Lo que se rompe por uso normal no es tu problema: instalaciones, cañerías y estructura son del dueño; el inquilino responde por el deterioro que causa con su uso o por daños por negligencia.
+- Firmá con inventario y fotos del estado del inmueble: sin eso, la discusión por el depósito y por las roturas al irte la ganás o la perdés por falta de prueba.
+- El contrato tiene que decir quién paga cada servicio (luz, gas, agua, ABL, internet) y con qué índice se ajusta el alquiler: si no está escrito, después no lo podés discutir.
+- Ante un aumento de expensas que no cierra, pedí a la administración el detalle de las liquidaciones: las extraordinarias tienen que estar individualizadas y aprobadas en asamblea.
+
+## [Derecho y Legal] Consejos sobre Finanzas del hogar: alquiler, expensas y servicios — qué cubre y qué no el contr (2026-12-23)
+- Regla del Código Civil y Comercial (art. 1209): el inquilino paga solo las expensas habituales de mantenimiento, y siempre que el contrato lo prevea; las extraordinarias (arreglos grandes, obras de estructura) las paga el propietario.
+- Lo que se rompe por uso normal no es tu problema: instalaciones, cañerías y estructura son del dueño; el inquilino responde por el deterioro que causa con su uso o por daños por negligencia.
+- Firmá con inventario y fotos del estado del inmueble: sin eso, la discusión por el depósito y por las roturas al irte la ganás o la perdés por falta de prueba.
+- El contrato tiene que decir quién paga cada servicio (luz, gas, agua, ABL, internet) y con qué índice se ajusta el alquiler: si no está escrito, después no lo podés discutir.
+- Ante un aumento de expensas que no cierra, pedí a la administración el detalle de las liquidaciones: las extraordinarias tienen que estar individualizadas y aprobadas en asamblea.
+
+## [Tecnologia y Software] Seguridad en internet: cómo cuidar tus cuentas — contraseñas y gestores, doble f (2026-12-23)
+- Contraseñas únicas por sitio guardadas en un gestor (Bitwarden, 1Password, KeePass): el gestor genera claves largas y aleatorias, y vos solo memorizás una contraseña maestra fuerte.
+- La guía del NIST desde 2017 desaconseja cambiar la contraseña cada 90 días: solo se cambia tras una filtración conocida; rotar por calendario lleva a claves más débiles y repetidas.
+- Activá el doble factor (2FA) en todas las cuentas que lo permitan, con app de códigos (TOTP) o llave física; el SMS sirve pero es vulnerable a SIM swapping.
+- Phishing: mirá el dominio real del remitente y del link (no el nombre visible), desconfiá de la urgencia y del pedido de credenciales, y no abras adjuntos inesperados aunque vengan de un contacto conocido.
+- Si te hackean WhatsApp, pedí la baja del código por SMS desde el propio celular, avisá a tus contactos y revisá los dispositivos vinculados en la app para expulsar sesiones ajenas.
+
+## [Tecnologia y Software] Consejos sobre Seguridad en internet: cómo cuidar tus cuentas — contraseñas y gestores, doble f (2026-12-23)
+- Contraseñas únicas por sitio guardadas en un gestor (Bitwarden, 1Password, KeePass): el gestor genera claves largas y aleatorias, y vos solo memorizás una contraseña maestra fuerte.
+- La guía del NIST desde 2017 desaconseja cambiar la contraseña cada 90 días: solo se cambia tras una filtración conocida; rotar por calendario lleva a claves más débiles y repetidas.
+- Activá el doble factor (2FA) en todas las cuentas que lo permitan, con app de códigos (TOTP) o llave física; el SMS sirve pero es vulnerable a SIM swapping.
+- Phishing: mirá el dominio real del remitente y del link (no el nombre visible), desconfiá de la urgencia y del pedido de credenciales, y no abras adjuntos inesperados aunque vengan de un contacto conocido.
+- Si te hackean WhatsApp, pedí la baja del código por SMS desde el propio celular, avisá a tus contactos y revisá los dispositivos vinculados en la app para expulsar sesiones ajenas.
+
+## [Gastronomia] Cocina de olla y conservación: cómo hacer un guiso base que rinda para tres días (2026-12-23)
+- El guiso es cocción prolongada con hervor leve y continuo: la carne se hace con cortes económicos de cocción lenta (falda, roast, osobuco) y el fondo arranca con cebolla, zanahoria y morrón rehogados, no con agua y caldo en polvo.
+- Para que rinda tres días, cociná la base (carne, verduras y caldo) y agregá el almidón recién al servir: la papa y los fideos se pasan y absorben el caldo, así que guardá la base sin ellos.
+- En la heladera, un guiso bien enfriado y guardado en porciones aguanta hasta 5 días; en el freezer, 2 a 3 meses. Enfriá rápido y no lo dejes más de 2 horas a temperatura ambiente.
+- Recalentar sin que se pegue: fuego bajo, un chorrito de agua o caldo y revolver de vez en cuando; si tiene papa, mejor recalentarlo al baño maría o en microondas en porciones.
+- El guiso gana de un día para otro porque los condimentos se asientan: hacelo el día antes y corregí la sal al recalentar, no antes.
+
+## [Gastronomia] Consejos sobre Cocina de olla y conservación: cómo hacer un guiso base que rinda para tres días (2026-12-23)
+- El guiso es cocción prolongada con hervor leve y continuo: la carne se hace con cortes económicos de cocción lenta (falda, roast, osobuco) y el fondo arranca con cebolla, zanahoria y morrón rehogados, no con agua y caldo en polvo.
+- Para que rinda tres días, cociná la base (carne, verduras y caldo) y agregá el almidón recién al servir: la papa y los fideos se pasan y absorben el caldo, así que guardá la base sin ellos.
+- En la heladera, un guiso bien enfriado y guardado en porciones aguanta hasta 5 días; en el freezer, 2 a 3 meses. Enfriá rápido y no lo dejes más de 2 horas a temperatura ambiente.
+- Recalentar sin que se pegue: fuego bajo, un chorrito de agua o caldo y revolver de vez en cuando; si tiene papa, mejor recalentarlo al baño maría o en microondas en porciones.
+- El guiso gana de un día para otro porque los condimentos se asientan: hacelo el día antes y corregí la sal al recalentar, no antes.
+
+## [Ingenieria] Oficios del siglo XXI: electricidad de autos híbridos y instalación de paneles s (2026-12-23)
+- Un híbrido enchufable (PHEV) tiene batería más grande que un híbrido común y se carga desde la red: el motor naftero queda como respaldo cuando se agota la carga; un eléctrico puro (BEV) no tiene motor térmico y depende solo de la batería.
+- La carga de un auto eléctrico con paneles solares en el techo es posible pero limitada por la potencia instalada: unos pocos kW de generación tardan muchas horas en llenar una batería de 40-60 kWh, así que el panel cubre parte del consumo diario, no la carga completa de golpe.
+- Potencia y energía no son lo mismo: el panel se mide en kWp (potencia pico) y el consumo del auto en kWh por cada 100 km; para dimensionar una instalación hay que comparar kWh generados por día contra kWh consumidos, no los kW del panel contra los del cargador.
+- El cargador domiciliario va en corriente alterna y la batería carga en continua: el conversor interno del auto (o un cargador externo) hace la transformación, y la instalación domiciliaria necesita circuito dedicado con protecciones (térmica y disyuntor diferencial) y puesta a tierra.
+- Para trabajar en estas instalaciones hace falta matrícula y habilitación: la conexión a la red del inmueble y la puesta en marcha de un sistema fotovoltaico las firma un instalador electricista habilitado, y en Argentina la habilitación y el trámite de conexión dependen de la jurisdicción y de la distribuidora local.
+
+## [Ingenieria] Consejos sobre Oficios del siglo XXI: electricidad de autos híbridos y instalación de paneles s (2026-12-23)
+- Antes de comprar paneles, mirá tu factura de luz de los últimos tres meses: dimensionás sobre el consumo real, no sobre lo que te promete el vendedor.
+- Si vas a cargar un auto eléctrico en casa, no lo cuelgues de un tomacorriente común: pedí un circuito dedicado con térmica, disyuntor y puesta a tierra antes de enchufar nada.
+- No firmes la instalación con cualquiera: pedí número de matrícula del electricista y dejá por escrito qué garantiza y por cuánto tiempo.
+- Si te ofrecen "cargar el auto gratis con el sol", hacé la cuenta de kWh por día: con pocos paneles cargás una parte, y el resto sale de la red igual.
+
+## [Estudios Generales] Ajedrez para principiantes: cómo mover cada pieza, qué es el enroque y la captur (2026-12-23)
+- El tablero es de 8×8 con las blancas abajo; la dama va en su propio color ("dama en su color") y el rey al lado, con torres, caballos y alfiles en las esquinas y los peones en la segunda fila.
+- Movimientos: el peón avanza una casilla (dos en la primera jugada) y captura en diagonal; el caballo salta en L; el alfil va en diagonal; la torre en línea recta; la dama combina torre y alfil; el rey mueve una casilla en cualquier dirección.
+- El enroque mueve rey y torre a la vez (dos casillas el rey hacia la torre): se pierde si el rey o esa torre ya se movieron, si hay piezas en el medio o si el rey está en jaque o pasa por una casilla atacada.
+- La captura al paso: si un peón rival avanza dos casillas y queda al lado de tu peón en la quinta fila, podés capturarlo como si hubiera avanzado una sola, pero solo en la jugada inmediata.
+- El objetivo no es comer todo: es dar jaque mate, es decir, atacar al rey sin que tenga escape, bloqueo ni forma de capturar al atacante; el ahogado (rey sin jugadas legales y sin jaque) es tablas, no victoria.
+
+## [Estudios Generales] Consejos sobre Ajedrez para principiantes: cómo mover cada pieza, qué es el enroque y la captur (2026-12-23)
+- Antes de mover, mirá qué pieza tuya quedó sin defender y qué amenaza el rival: perder por una pieza colgada es el error más común de las primeras partidas.
+- Sacá las piezas menores y enrocá temprano: el rey en el centro es el blanco más fácil de atacar.
+- No muevas el mismo peón dos veces sin motivo ni saques la dama antes de tiempo: te la persiguen y perdés tiempo.
+- Cuando tengas ventaja, cambiá piezas: con menos piezas en el tablero, la ventaja se convierte en mate más fácil.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios por un período, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue esa canasta contra un período base.
+- La inflación subyacente (core) excluye alimentos y energía porque son los rubros más volátiles en el corto plazo; sirve para ver la tendencia de fondo, mientras que el IPC general refleja lo que efectivamente paga la gente.
+- Son tres números distintos y no se suman: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen (10% + 10% = 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas (si todos creen que va a subir, remarcan antes y el aumento se cumple solo) y shocks de costos como energía, tipo de cambio o sequía.
+- Regla práctica: deflactá con el índice del mismo período antes de comparar montos; si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios por un período, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue esa canasta contra un período base.
+- La inflación subyacente (core) excluye alimentos y energía porque son los rubros más volátiles en el corto plazo; sirve para ver la tendencia de fondo, mientras que el IPC general refleja lo que efectivamente paga la gente.
+- Son tres números distintos y no se suman: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen (10% + 10% = 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas (si todos creen que va a subir, remarcan antes y el aumento se cumple solo) y shocks de costos como energía, tipo de cambio o sequía.
+- Regla práctica: deflactá con el índice del mismo período antes de comparar montos; si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- El IPC es un nivel de índice, no un porcentaje: con base 2025 en 82,032 y mayo de 2026 en 102,951, los precios subieron cerca de 25,5% desde esa base (102.951 ÷ 82.032); si el índice queda por debajo de 100, estás por debajo del año base.
+- La tasa se informa por período y no se suma entre meses; la serie "Inflación, precios al consumidor (% anual)" del Banco Mundial y del FMI sirve para comparar países y años con la misma metodología, no para reemplazar el dato mensual local.
+- Un mes no hace tendencia: con 1,5% en noviembre de 2026 y estimaciones de 1,6% para diciembre, la lectura correcta es "sigue estable", no "bajó" ni "se disparó".
+- Los precios mayoristas y el IPC no se mueven igual: el 0% mayorista de noviembre no se traslada automáticamente al consumo, porque el índice incluye servicios, salarios y márgenes con otra inercia.
+- Regla práctica: deflactá con el índice del mismo período antes de comparar montos; si tu sueldo o tu ahorro rinde menos que el interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Cuando escuches "bajó la inflación", fijate si bajó la tasa o si sigue subiendo más lento: son cosas distintas y la segunda igual te come el sueldo.
+- No uses un mes bueno para decidir un aumento o un gasto grande: esperá dos o tres meses seguidos antes de cambiar tus números.
+- Si te ofrecen un préstamo o un plazo fijo con tasa fija, comparala con la inflación esperada de todo el plazo, no con la del último mes.
+- Guardá tus propias facturas mes a mes: la inflación que te importa es la de tu canasta, que casi nunca coincide con la del promedio.
+
+## [Salud] Nutrición básica sin dietas de moda: cómo armar un plato equilibrado, qué son lo (2026-12-23)
+- El método del Plato de Harvard reparte el plato en tres: mitad verduras y frutas, un cuarto proteínas (legumbres, huevo, pescado, carne magra) y un cuarto carbohidratos integrales; no es una dieta, es una proporción que sirve todos los días.
+- Las grasas saludables (aceite de oliva, frutos secos, palta, pescado azul) se suman en poca cantidad y no reemplazan a las verduras: aportan calorías densas, así que la porción es chica.
+- Leer la etiqueta: mirá la porción de referencia antes que los números (un paquete puede traer 3 porciones), y compará por 100 g; si el azúcar o el sodio superan los 15-20 g por 100 g, es un producto de consumo ocasional.
+- Bajar de peso depende del déficit calórico sostenido, no del alimento mágico ni de la hora de la comida: cualquier plan que no puedas sostener seis meses va a fallar y a recuperar lo perdido.
+- No elimines grupos de alimentos sin motivo médico: las dietas que prohíben carbohidratos o grasas enteras suelen terminar en atracón y efecto rebote.
+
+## [Salud] Consejos sobre Nutrición básica sin dietas de moda: cómo armar un plato equilibrado, qué son lo (2026-12-23)
+- Antes de cambiar la dieta, llená la mitad del plato con verdura en la comida y en la cena: es el cambio que más rinde y el que menos cuesta sostener.
+- Comprá con la lista hecha y no vayas con hambre al súper: lo que no entra a la alacena no se come a las once de la noche.
+- Si querés bajar de peso, elegí un plan que puedas mantener en un mes malo (viaje, fiestas, trabajo): lo que no sobrevive a eso no sirve.
+- No te peses todos los días ni midas el éxito por una semana: mirá la tendencia de un mes y cómo te queda la ropa.
+- Antes de eliminar un alimento "porque hace mal", preguntate qué vas a comer en su lugar: sacar sin reemplazar es la receta del atracón.
+
+## [Arte y Cultura] Historia del rock nacional: de Los Gatos y Almendra a los Redondos y Spinetta —  (2026-12-23)
+- El rock nacional arranca en 1967 con "La Balsa" (Litto Nebbia y Tanguito), grabada por Los Gatos, y con el bar La Perla del Once como punto de encuentro de esa camada; Los Gatos, Manal y Almendra son los tres grupos fundacionales.
+- Almendra se formó en 1967 en Belgrano con Spinetta, Molinari, Del Guercio y García; su primer disco (1969) trae "Muchacha (ojos de papel)" y "Fermín", y se separaron en 1970.
+- Spinetta siguió por etapas bien distintas: Pescado Rabioso (con "Artaud", 1973), Invisible ("El jardín de los presentes", 1976), Spinetta Jade en los 80 y Los Socios del Desierto en los 90.
+- Patricio Rey y sus Redonditos de Ricota nacen en La Plata en 1976 y editan "Gulp!" (1985), "Oktubre" (1986), "Un baión para el ojo idiota" (1988) y "La mosca y la sopa" (1991); el Indio Solari y Skay Beilinson son la dupla que define su sonido.
+- La dictadura (1976-1983) censuró y limitó el rock en castellano en radio y TV, y la salida se ve en el festival de 1982 tras Malvinas: ahí se masifica el género y aparecen Seru Giran (1978) y Charly García como puente hacia los 80.
+
+## [Arte y Cultura] Consejos sobre Historia del rock nacional: de Los Gatos y Almendra a los Redondos y Spinetta —  (2026-12-23)
+- Empezá por discos completos, no por "lo mejor de": un grandes éxitos te da las canciones pero te esconde el arco de cada banda.
+- Escuchá en orden cronológico aunque sea una banda por década: así entendés por qué un disco sonaba revolucionario en su momento y no solo "viejo" hoy.
+- Leé la ficha del disco (año, formación, sello) antes de escucharlo: el contexto de dictadura, exilio o vuelta democrática cambia por completo cómo suena.
+- Si una banda no te engancha, probá su disco en vivo o su etapa siguiente antes de descartarla: en el rock nacional la primera impresión suele ser la equivocada.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- `tgbot/cerebro_llm.py` — timeout de 90s con reintento en `[abstraer]`; try/except con backoff 1s/3s en la llamada httpx.
+- `radio_levyra.py` — crear la carpeta y usar ruta absoluta al guardar la cola.
+- `agenda/servidor.py` + `voz/musica.html` — CORS y `200` al `OPTIONS`, y fetch con URL absoluta al puerto 12001 para el saludo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor sobre una canasta fija contra un período base (IPC en Argentina, INPC en México).
+- Son tres números distintos y no se suman: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen (10% + 10% = 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas (si todos creen que va a subir, remarcan antes y el aumento se cumple solo) y shocks de costos como energía, tipo de cambio o sequía.
+- El efecto directo es la caída del poder adquisitivo; el FMI y el Banco Mundial publican la serie anual "Inflación, precios al consumidor (% anual)" por país, comparable entre años y entre economías.
+- Regla práctica: no compares pesos nominales de épocas distintas, deflactá con el índice; si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor sobre una canasta fija contra un período base (IPC en Argentina, INPC en México).
+- Son tres números distintos y no se suman: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen (10% + 10% = 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas (si todos creen que va a subir, remarcan antes y el aumento se cumple solo) y shocks de costos como energía, tipo de cambio o sequía.
+- El efecto directo es la caída del poder adquisitivo; el FMI y el Banco Mundial publican la serie anual "Inflación, precios al consumidor (% anual)" por país, comparable entre años y entre economías.
+- Regla práctica: no compares pesos nominales de épocas distintas, deflactá con el índice; si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor sobre una canasta fija contra un período base (IPC en Argentina, INPC en México).
+- Son tres números distintos y no se suman: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen (10% + 10% = 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas (si todos creen que va a subir, remarcan antes y el aumento se cumple solo) y shocks de costos como energía, tipo de cambio o sequía.
+- El efecto directo es la caída del poder adquisitivo; el FMI y el Banco Mundial publican la serie anual "Inflación, precios al consumidor (% anual)" por país, comparable entre años y entre economías.
+- Regla práctica: no compares pesos nominales de épocas distintas, deflactá con el índice; si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Salud] Primeros auxilios para chicos: qué hacer ante fiebre alta, atragantamiento, golp (2026-12-23)
+- Fiebre: se trata por el estado general del chico, no por el número del termómetro; si está decaído, con menos de 38 °C igual consultá, y en menores de 3 meses cualquier fiebre es guardia.
+- Atragantamiento: si tose, dejalo toser; si no puede toser, llorar ni hablar, 5 golpes en la espalda entre los omóplatos y, en mayores de un año, 5 compresiones abdominales (Heimlich), alternando; en bebés menores de un año van compresiones torácicas, no abdominales.
+- Golpe en la cabeza: consultá si hubo pérdida de conocimiento (aunque sea segundos), vómitos repetidos, somnolencia, convulsión o si el golpe fue fuerte; si no hay ninguno de esos signos, observación en casa 24-48 horas y no dejarlo dormir solo las primeras horas.
+- Convulsión por fiebre: ponerlo de costado en el piso, despejar lo que tenga alrededor y NO meterle nada en la boca ni sujetarlo; si dura más de 5 minutos o se repite, es emergencia.
+- Botiquín y teléfonos: antitérmico con la dosis por peso (no por edad), suero, termómetro, gasas y el número del pediatra y de la emergencia a mano; nunca dar aspirina a un chico con fiebre viral.
+
+## [Salud] Consejos sobre Primeros auxilios para chicos: qué hacer ante fiebre alta, atragantamiento, golp (2026-12-23)
+- Fiebre: se trata por el estado general del chico, no por el número del termómetro; si está decaído, con menos de 38 °C igual consultá, y en menores de 3 meses cualquier fiebre es guardia.
+- Atragantamiento: si tose, dejalo toser; si no puede toser, llorar ni hablar, 5 golpes en la espalda entre los omóplatos y, en mayores de un año, 5 compresiones abdominales (Heimlich), alternando; en bebés menores de un año van compresiones torácicas, no abdominales.
+- Golpe en la cabeza: consultá si hubo pérdida de conocimiento (aunque sea segundos), vómitos repetidos, somnolencia, convulsión o si el golpe fue fuerte; si no hay ninguno de esos signos, observación en casa 24-48 horas y no dejarlo dormir solo las primeras horas.
+- Convulsión por fiebre: ponerlo de costado en el piso, despejar lo que tenga alrededor y NO meterle nada en la boca ni sujetarlo; si dura más de 5 minutos o se repite, es emergencia.
+- Botiquín y teléfonos: antitérmico con la dosis por peso (no por edad), suero, termómetro, gasas y el número del pediatra y de la emergencia a mano; nunca dar aspirina a un chico con fiebre viral.
+
+## [Salud] Nutrición sin dietas de moda: cómo leer el rótulo de un alimento, qué significa  (2026-12-23)
+- La etiqueta tiene dos partes distintas: la **lista de ingredientes** (van en orden de mayor a menor peso, así que si el azúcar o el jarabe aparece primero, el producto es mayormente eso) y la **tabla de información nutricional** (valores por porción, no por paquete).
+- Antes de comparar dos productos, fijate en el **tamaño de la porción**: si un paquete trae 3 porciones y comés todo, multiplicá por 3 las calorías, grasas y azúcares.
+- Regla práctica del semáforo: por 100 g, menos de 5 g de azúcar y menos de 1,5 g de sal es "bajo"; más de 22,5 g de azúcar o más de 1,5 g de sal es "alto" (criterio tipo UK/etiquetado frontal).
+- Mirá el orden de los ingredientes para detectar azúcares escondidos: jarabe de glucosa, maltodextrina, dextrosa, concentrado de fruta y "azúcar invertido" cuentan como azúcar aunque no digan "azúcar".
+- Que diga "light", "natural" o "sin colesterol" no implica que sea saludable: es marketing; la única fuente válida es la tabla nutricional y la lista de ingredientes.
+
+## [Salud] Consejos sobre Nutrición sin dietas de moda: cómo leer el rótulo de un alimento, qué significa  (2026-12-23)
+- La etiqueta tiene dos partes distintas: la **lista de ingredientes** (van en orden de mayor a menor peso, así que si el azúcar o el jarabe aparece primero, el producto es mayormente eso) y la **tabla de información nutricional** (valores por porción, no por paquete).
+- Antes de comparar dos productos, fijate en el **tamaño de la porción**: si un paquete trae 3 porciones y comés todo, multiplicá por 3 las calorías, grasas y azúcares.
+- Regla práctica del semáforo: por 100 g, menos de 5 g de azúcar y menos de 1,5 g de sal es "bajo"; más de 22,5 g de azúcar o más de 1,5 g de sal es "alto" (criterio tipo UK/etiquetado frontal).
+- Mirá el orden de los ingredientes para detectar azúcares escondidos: jarabe de glucosa, maltodextrina, dextrosa, concentrado de fruta y "azúcar invertido" cuentan como azúcar aunque no digan "azúcar".
+- Que diga "light", "natural" o "sin colesterol" no implica que sea saludable: es marketing; la única fuente válida es la tabla nutricional y la lista de ingredientes.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación se mide con un índice de precios al consumidor (IPC/INPC): se toma una canasta fija de bienes y servicios y se compara su costo mes a mes contra el mismo mes del año anterior (variación % anual).
+- Hay tres causas clásicas: inflación de demanda (mucha plata persiguiendo pocos bienes), de costos (suben insumos, salarios o el dólar) y por expectativas, cuando todos ajustan precios por adelantado porque esperan que suba más.
+- Las expectativas se autorrealizan: si los comercios y asalariados creen que va a haber 30% anual, remarcan y piden aumentos de ese orden, y el índice termina confirmando esa previsión.
+- La inflación no es un número único: golpea distinto según la canasta de cada hogar (alquiler y alimentos pesan más en los hogares pobres que en los ricos), por eso la "inflación propia" puede diferir del IPC general.
+- El dato del IPC es un promedio ponderado: subas fuertes en pocos rubros (ej. carne o tarifas) pueden quedar diluidas en el índice aunque se sientan mucho en el bolsillo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- La inflación se mide con un índice de precios al consumidor (IPC/INPC): se toma una canasta fija de bienes y servicios y se compara su costo mes a mes contra el mismo mes del año anterior (variación % anual).
+- Hay tres causas clásicas: inflación de demanda (mucha plata persiguiendo pocos bienes), de costos (suben insumos, salarios o el dólar) y por expectativas, cuando todos ajustan precios por adelantado porque esperan que suba más.
+- Las expectativas se autorrealizan: si los comercios y asalariados creen que va a haber 30% anual, remarcan y piden aumentos de ese orden, y el índice termina confirmando esa previsión.
+- La inflación no es un número único: golpea distinto según la canasta de cada hogar (alquiler y alimentos pesan más en los hogares pobres que en los ricos), por eso la "inflación propia" puede diferir del IPC general.
+- El dato del IPC es un promedio ponderado: subas fuertes en pocos rubros (ej. carne o tarifas) pueden quedar diluidas en el índice aunque se sientan mucho en el bolsillo.

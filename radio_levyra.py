@@ -18,6 +18,7 @@ Estado en /workspace/subwave/cola_levyra.json:
 import json
 import os
 import random
+import threading
 import time
 
 ARCHIVO = os.environ.get("COLA_LEVYRA", "/workspace/subwave/cola_levyra.json")
@@ -37,7 +38,10 @@ def _leer():
 def _guardar(d):
     try:
         os.makedirs(os.path.dirname(ARCHIVO), exist_ok=True)
-        tmp = ARCHIVO + ".tmp"
+        # TMP UNICO POR LLAMADA: con un solo ".tmp" dos hilos guardando a la vez
+        # se pisaban y el os.replace fallaba con FileNotFoundError.
+        tmp = "%s.tmp-%d-%d" % (ARCHIVO, os.getpid(),
+                                threading.get_ident())
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=1)
         os.replace(tmp, ARCHIVO)
@@ -88,6 +92,7 @@ def estado():
         elif isinstance(x, str) and x.strip():
             env.append({"q": x.strip(), "dur": DUR_DEF})
     d["enviada"] = env
+    d["en_curso"] = _en_vuelo(d)
     return d
 
 
@@ -310,23 +315,27 @@ def _cola_actual(d=None):
 
 
 def _guardar_cola(vibe, cola, hist, modo="cola", enviada=None, nuevo_pedido=False):
-    # OJO CON EL ts: la pagina manda la lista cuando cambia. Antes se cambiaba
-    # en CADA guardado (cada refill) y por eso mandaba listas en loop (Leandro
-    # veia la playlist recrearse cada 2 segundos). Ahora solo cambia cuando hay
-    # un pedido nuevo de verdad.
-    _prev = _leer()
-    _ts = time.time() if nuevo_pedido or not _prev.get("ts") else _prev["ts"]
-    d = {"vibe": vibe, "cola": cola, "historial": hist, "modo": modo,
-         "ts": _ts}
-    if enviada is not None:
-        d["enviada"] = enviada
-    else:
-        # conservar la que ya estaba
-        try:
-            d["enviada"] = _leer().get("enviada") or []
-        except Exception:  # noqa: BLE001
-            d["enviada"] = []
-    _guardar(d)
+    with _CANDADO:
+        # OJO CON EL ts: la pagina manda la lista cuando cambia. Antes se cambiaba
+        # en CADA guardado (cada refill) y por eso mandaba listas en loop (Leandro
+        # veia la playlist recrearse cada 2 segundos). Ahora solo cambia cuando hay
+        # un pedido nuevo de verdad.
+        _prev = _leer()
+        _ts = time.time() if nuevo_pedido or not _prev.get("ts") else _prev["ts"]
+        # Se parte de lo que ya habia: `en_curso` y `pedido` los maneja el
+        # encolado (pendiente/avanzar) y no se pueden perder en cada refill.
+        d = dict(_prev)
+        d.update({"vibe": vibe, "cola": cola, "historial": hist, "modo": modo,
+                  "ts": _ts})
+        if enviada is not None:
+            d["enviada"] = enviada
+        else:
+            # conservar la que ya estaba
+            try:
+                d["enviada"] = _leer().get("enviada") or []
+            except Exception:  # noqa: BLE001
+                d["enviada"] = []
+        _guardar(d)
 
 
 def _refill(vibe=None, objetivo=5):
@@ -546,7 +555,16 @@ def lote_json(n=10):
     """
     par, _err = _tanda(n)
     if par is None:
-        return {"texto": "", "total_seg": 0, "temas": []}
+        # SIN TEMAS NUEVOS: se repite la tanda que esta sonando. La APK, si
+        # recibe vacio, corta la radio ("sin tanda nueva: corto la lista").
+        _d = _leer()
+        _env = [x for x in (_d.get("enviada") or [])
+                if isinstance(x, dict) and x.get("q") and x.get("id")]
+        if not _env:
+            return {"texto": "", "total_seg": 0, "temas": []}
+        par = ((_d.get("vibe") or ""), _env)
+        print("  [cola-levyra] lote_json: sin nuevos, repito la tanda (%d)"
+              % len(_env), flush=True)
     _vibe, tanda = par
     lineas = []
     total = 0
@@ -593,9 +611,18 @@ def _yt_guardar():
         pass
 
 
-def _resolver_ids(items):
-    """Completa `id` y `dur` real de cada tema de la cola (en 2do plano)."""
+def _resolver_ids(items, tope_seg=None):
+    """Completa `id` y `dur` real de cada tema de la cola.
+
+    `tope_seg` corta la resolucion cuando se llama desde un pedido HTTP (no se
+    puede colgar 90 s esperando a yt-dlp).
+    """
+    t0 = time.time()
     for it in items:
+        if tope_seg is not None and (time.time() - t0) > tope_seg:
+            print("  [cola-levyra] ids: corte por tiempo (%ds)" % tope_seg,
+                  flush=True)
+            break
         try:
             if not it.get("id") or not it.get("dur_real"):
                 vid, dur = _yt_datos(it.get("q"))
@@ -810,23 +837,31 @@ def _link_levyra(titulo, temas):
     return "levyra://playlist?v=1&d=" + enc
 
 
-def _programar_tope(tanda):
-    """Avisa "lista nueva" cuando ARRANCA el ultimo tema de la tanda.
+def _programar_tope(tanda, gen=None):
+    """AGREGA SOLA la tanda siguiente cuando ARRANCA el ultimo tema.
 
-    Leandro: *"que detecte cuando esta sonando el tema N y ahi descargue e
-    importe los temas de la tanda"*. Como la app no puede ver la sesion de
-    Levyra, el server lo calcula: espera (duracion total - duracion del ultimo)
-    y ahi marca la lista como nueva; la pagina manda la tanda y Levyra la
-    agrega mientras suena el ultimo tema.
+    Leandro: *"que agregue automaticamente a la playlist cuando cierra el tema
+    N"*. La app no puede leer la sesion de Levyra, asi que el server lo calcula
+    por duracion: espera (total - ultimo) y ahi avisa cambiando `ts`. La pagina
+    lo ve cada 5 s y le manda la tanda nueva a Levyra MIENTRAS todavia suena el
+    ultimo tema, asi no hay bache ni hay que pedir nada.
+
+    `gen` es el id de la tanda: si en el medio se sirvio otra, este aviso queda
+    viejo y no se manda (evita tandas duplicadas).
     """
     try:
         import threading as _th
         total = sum(_dur_de(t) for t in tanda)
         ultimo = _dur_de(tanda[-1]) if tanda else 0
-        espera = max(15, total - ultimo)
+        espera = max(10, total - ultimo)
 
         def _job():
             time.sleep(espera)
+            d = _leer()
+            if gen is not None and d.get("tanda_id") != gen:
+                print("  [cola-levyra] tope: la tanda cambio, no aviso",
+                      flush=True)
+                return
             _bump_ts()
             print("  [cola-levyra] tope: aviso para la tanda siguiente",
                   flush=True)
@@ -835,6 +870,18 @@ def _programar_tope(tanda):
         print("  [cola-levyra] tope programado en %ds" % espera, flush=True)
     except Exception:  # noqa: BLE001
         pass
+
+
+def _pedir_tanda_ya(d, motivo=""):
+    """Pide la tanda siguiente YA (throttle 30 s). Devuelve True si aviso."""
+    if time.time() - float(d.get("tope_ts") or 0) < 30:
+        return False
+    d["tope_ts"] = time.time()
+    _guardar(d)
+    _bump_ts()
+    print("  [cola-levyra] %s: pido la tanda siguiente"
+          % (motivo or "hace falta"), flush=True)
+    return True
 
 
 def _marcar_pedido():
@@ -875,23 +922,35 @@ def _bump_ts():
         pass
 
 
-def _tanda(n=10):
+def _tanda(n=10, esperar=True):
     """Saca n temas CON video id de la cola y los marca como enviados.
 
-    Devuelve (vibe, tanda) o None si todavia no hay 3 temas con id (en ese caso
-    deja armando/ resolviendo ids en segundo plano).
+    Devuelve (vibe, tanda) o None si todavia no hay suficientes temas con id.
     """
     d = _leer()
     vibe = (d.get("vibe") or "").strip()
     # NUNCA se arma la cola aca (la IA tarda 20-30 s). La mantiene el
     # `_refill_async` de fondo.
     cola = _cola_actual(d)
+    # IDS A MANO ANTES DE SERVIR: la lista solo puede llevar temas con video id
+    # (Levyra abre el video puntual). Si la cola se acaba de reponer, los ids
+    # todavia no estan resueltos y la lista salia con UN SOLO tema: se resolvian
+    # en 2do plano y el pedido por voz llegaba antes. Tardan ~1 s por tema.
+    if esperar:
+        con_id = [x for x in cola if x.get("id")]
+        if len(con_id) < min(n, 5):
+            faltan = [x for x in cola if not x.get("id")]
+            if faltan:
+                _resolver_ids(faltan[:max(0, n - len(con_id))], tope_seg=20)
+                d = _leer()
+                cola = _cola_actual(d)
     # SOLO los temas que YA tienen video id: sin id, Levyra importa la lista
     # VACIA (era el "error" que veia Leandro).
     tanda = [x for x in cola if x.get("id")][:n]
-    # MINIMO 1 (19/12): con 2 temas no se mandaba nada y la radio se
-    # quedaba en uno por uno. Un tema tambien sirve.
-    if len(tanda) < 1:
+    # LISTA CORTA: si quedan temas esperando id, se contesta "armando" y el
+    # cliente reintenta. Antes mandaba una lista de 1 tema y Levyra tocaba uno
+    # solo (Leandro: *"falla encolar"*).
+    if not tanda or len(tanda) < min(3, len(cola)):
         # Se arma/complete en 2do plano y se le dice a la pagina que espere
         # (reintenta cada 3 s). OJO: si la cola esta VACIA tambien hay que
         # llamar al `_refill` (antes se quedaba en "0 de 0" para siempre).
@@ -910,11 +969,24 @@ def _tanda(n=10):
     usados = {t["q"] for t in tanda}
     resto = [x for x in cola if x.get("q") not in usados]
     _guardar_cola(vibe, resto, hist, enviada=tanda)
+    # LA TANDA ARRANCA POR EL PRIMERO: queda en vuelo para que /pendiente no
+    # entregue otro tema encima mientras suena. Y `tope` se rearma.
+    _dd = _leer()
+    _ahora = time.time()
+    _dur0 = _dur_de(tanda[0]) or DUR_DEF
+    _dd["en_curso"] = {"q": tanda[0]["q"], "id": tanda[0].get("id") or "",
+                       "dur": _dur0, "desde": _ahora, "hasta": _ahora + _dur0}
+    _dd["enviada_idx"] = 0
+    _dd["tope_ts"] = 0
+    _dd["entrega_ts"] = _ahora
+    _dd["tanda_id"] = _ahora
+    _guardar(_dd)
+    # AGREGAR SOLA LA SIGUIENTE cuando arranque el ultimo tema.
+    _programar_tope(tanda, _ahora)
     _refill_async(vibe, n)
-    # OJO: NO se programa el "tope" por duracion. Ese timer cambiaba el ts y la
-    # pagina mandaba la lista justo cuando arrancaba el ultimo tema, asi que la
-    # app reproducia EN EL ACTO y cortaba el tema. Ahora el aviso sale de lo que
-    # realmente suena (/now_playing).
+    # SIN tope por duracion (23/12): ese timer cambia el ts y la pagina manda
+    # la lista, y la app la reproduce EN EL ACTO (se encimaba). El aviso sale de
+    # lo que realmente suena (/now_playing) y el play lo hace la app al terminar.
     return (vibe, tanda), None
 
 
@@ -1092,6 +1164,307 @@ def link_de_la_cola(n=10):
     print("  [cola-levyra] link Levyra: %d temas (%d ids)"
           % (len(tanda), sum(1 for t in tanda if t.get("id"))), flush=True)
     return {"ok": bool(link), "link": link, "temas": [t["q"] for t in tanda]}
+
+
+# ---------------------------------------------------------------- COLA UNICA
+# EL ENCOLADO LO MANEJA SOLO EL SERVER, CON UN TEMA "EN VUELO" A LA VEZ.
+#
+# Es el patron de las colas de trabajo (SQS: visibility timeout + ack) y de los
+# reproductores con cola en el servidor (MPD: `next` / `playlistinfo`):
+#   - el server entrega UN tema y lo marca en vuelo hasta que se cumple su
+#     duracion (`hasta`);
+#   - mientras esta en vuelo contesta "sonando" y NO entrega otro;
+#   - el cliente cierra el vuelo cuando termina (`/cola_siguiente`), cuando
+#     avisa que no hay nada sonando (`/pendiente?suena=0`) o cuando arranca
+#     otro tema (`/now_playing` -> confirmar()).
+#
+# POR QUE: antes se entregaba un tema en CADA pedido y la app los iba apilando
+# en la playlist de Levyra ("agrego y suena" cada 2 s), uno encima del otro.
+GRACIA = int(os.environ.get("COLA_GRACIA", "3"))
+_CANDADO = threading.RLock()
+
+
+def _en_vuelo(d=None):
+    """El tema entregado que todavia no se cumple (None si no hay)."""
+    d = d if d is not None else _leer()
+    cur = d.get("en_curso")
+    if not isinstance(cur, dict) or not cur.get("q"):
+        return None
+    if time.time() >= float(cur.get("hasta") or 0) + GRACIA:
+        return None
+    return cur
+
+
+def _faltan(cur):
+    try:
+        return max(0, int(float(cur.get("hasta") or 0) - time.time()))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _sonando(cur):
+    return {"ok": False, "hay": False, "sonando": True,
+            "faltan": _faltan(cur), "q": str(cur.get("q") or "")}
+
+
+def _entregar(d):
+    """Saca UN tema de la cola y lo deja en vuelo. Candado ya tomado."""
+    vibe = (d.get("vibe") or "").strip()
+    cola = _cola_actual(d)
+    idx = next((i for i, x in enumerate(cola) if x.get("id")), None)
+    if idx is None:
+        if cola:
+            threading.Thread(target=_resolver_ids, args=(list(cola),),
+                             daemon=True).start()
+        elif vibe:
+            _refill_async(vibe, 5)
+        return {"ok": False, "hay": False, "sonando": False,
+                "error": "armando (%d ids de %d temas)" % (0, len(cola))}
+    item = cola.pop(idx)
+    dur = _dur_de(item) or DUR_DEF
+    ahora = time.time()
+    d["cola"] = cola
+    d["historial"] = (_hist_limpio(d) + [item["q"]])[-80:]
+    d["enviada"] = [item]
+    d["en_curso"] = {"q": item["q"], "id": item.get("id") or "",
+                     "dur": dur, "desde": ahora, "hasta": ahora + dur}
+    d["entrega_ts"] = ahora
+    _guardar(d)
+    print("  [cola-levyra] entrego: %r (%ds) | quedan %d"
+          % (item["q"], dur, len(cola)), flush=True)
+    if len(cola) < 3 and vibe:
+        _refill_async(vibe, 5)
+    return {"ok": True, "hay": True, "q": item["q"], "dur": dur,
+            "id": item.get("id") or "", "vibe": vibe}
+
+
+def _idx_por_tiempo(d):
+    """Que tema de la tanda deberia estar sonando, por reloj (sin /now_playing)."""
+    env = d.get("enviada") or []
+    cur = d.get("en_curso") or {}
+    desde = float(cur.get("desde") or 0)
+    if len(env) < 2 or not desde:
+        return None
+    acum = 0.0
+    for i, x in enumerate(env):
+        acum += _dur_de(x) or DUR_DEF
+        if time.time() < desde + acum:
+            return i
+    return len(env) - 1
+
+
+SILENCIO_SEG = int(os.environ.get("COLA_SILENCIO_SEG", "8"))
+
+
+def reportar_sonando(suena, pos=None, dur=None):
+    """El cliente avisa si hay musica sonando AHORA (isMusicActive/media session).
+
+    EL SERVER SE GUIA POR ESTO, NO POR RELOJ: si el cliente dice que no suena
+    nada, se entrega el tema siguiente en el acto. Cubre adelantar a mano,
+    mover la barra hasta el final y el fin del tema. Si dice que suena, no se
+    toca nada (el vuelo por duracion sigue mandando).
+    """
+    with _CANDADO:
+        d = _leer()
+        v = bool(suena)
+        prev = d.get("suena") if isinstance(d.get("suena"), dict) else {}
+        desde = (float(prev.get("desde") or 0) if prev.get("v") == v
+                 else time.time())
+        d["suena"] = {"v": v, "ts": time.time(), "desde": desde or time.time()}
+        cur = d.get("en_curso")
+        if isinstance(cur, dict) and cur.get("q"):
+            # CON POSICION: si movio la barra, el fin se recalcula.
+            try:
+                if pos is not None and dur is not None:
+                    falta = max(0.0, float(dur) - float(pos))
+                    cur["hasta"] = time.time() + falta
+                    d["en_curso"] = cur
+            except (TypeError, ValueError):
+                pass
+        _guardar(d)
+        return d["suena"]
+
+
+def _suena_ahora(d):
+    """True/False si el cliente aviso hace poco si hay musica; None si no hay dato."""
+    s = d.get("suena") or {}
+    if not isinstance(s, dict) or s.get("v") is None:
+        return None
+    if time.time() - float(s.get("ts") or 0) > 30:
+        return None
+    return bool(s.get("v"))
+
+
+def _hay_silencio(d):
+    """True si el cliente reporto que NO suena nada y eso ya lleva un rato.
+
+    - el reporte tiene que ser FRESCO (si el cliente dejo de avisar, manda el
+      vuelo por duracion y no el ultimo "no suena" que quedo guardado);
+    - el silencio tiene que haber EMPEZADO despues de la ultima entrega: un solo
+      tema por episodio (si el cliente sigue diciendo "no suena" porque no pudo
+      reproducir, no se drena la cola);
+    - el margen evita reaccionar a la pausa entre dos temas o a un play/pause.
+    """
+    s = d.get("suena") or {}
+    if not isinstance(s, dict) or s.get("v") is not False:
+        return False
+    ahora = time.time()
+    if ahora - float(s.get("ts") or 0) > 30:
+        return False
+    desde = float(s.get("desde") or 0)
+    if desde < float(d.get("entrega_ts") or 0):
+        return False
+    return (ahora - desde) >= SILENCIO_SEG
+
+
+def _tanda_en_curso(d):
+    """True si la tanda que se mando a Levyra todavia tiene temas por sonar."""
+    env = d.get("enviada") or []
+    if len(env) < 2:
+        return False
+    idx = d.get("enviada_idx")
+    if not isinstance(idx, int):
+        return False
+    return idx < len(env) - 1
+
+
+def pendiente():
+    """SONDEO del cliente: entrega SOLO si no hay nada en vuelo."""
+    with _CANDADO:
+        d = _leer()
+        if _hay_silencio(d):
+            # EL CLIENTE ES EL QUE SABE: adelanto a mano, barra al final o fin
+            # del tema. Se cierra el vuelo y se entrega el siguiente.
+            if len(d.get("enviada") or []) > 1:
+                # SE CORTO LA LISTA ANTES DE TIEMPO: se pide la tanda siguiente
+                # para que se agregue sola a la playlist de Levyra.
+                _pedir_tanda_ya(d, "se corto la lista")
+                # El aviso escribio el ts nuevo: hay que releer antes de
+                # guardar, si no la entrega lo pisa con el viejo.
+                d = _leer()
+            d.pop("en_curso", None)
+            print("  [cola-levyra] el cliente dice que no suena nada: "
+                  "entrego el siguiente", flush=True)
+            return _entregar(d)
+        cur = _en_vuelo(d)
+        if cur:
+            return _sonando(cur)
+        # DURA MAS QUE LA DURACION ANUNCIADA: el cliente dice que sigue sonando
+        # y hay un tema entregado hace poco -> se estira el vuelo. Antes se
+        # entregaba otro y se encimaba en el final.
+        raw = d.get("en_curso") or {}
+        if (_suena_ahora(d) is True and raw.get("q")
+                and int(raw.get("estiros") or 0) < 2
+                and time.time() - float(raw.get("hasta") or 0) < 90):
+            raw["hasta"] = time.time() + 30
+            raw["estiros"] = int(raw.get("estiros") or 0) + 1
+            d["en_curso"] = raw
+            _guardar(d)
+            print("  [cola-levyra] sigue sonando %r: estiro el vuelo"
+                  % (str(raw.get("q"))[:30],), flush=True)
+            return _sonando(raw)
+        if _tanda_en_curso(d):
+            _quizas_pedir_tanda(d, _idx_por_tiempo(d))
+            return {"ok": False, "hay": False, "sonando": True, "lista": True,
+                    "faltan": 0, "q": ""}
+        return _entregar(d)
+
+
+def avanzar(edad_min=5):
+    """El cliente dice que termino el tema: cierra el vuelo y entrega otro."""
+    with _CANDADO:
+        d = _leer()
+        cur = _en_vuelo(d)
+        # PEDIDOS REPETIDOS: dos pedidos seguidos (doble clic, dos clientes)
+        # entregarian dos temas juntos y se encimarian.
+        if cur and (time.time() - float(cur.get("desde") or 0)) < edad_min \
+                and not _hay_silencio(d):
+            return _sonando(cur)
+        if _tanda_en_curso(d) and not _hay_silencio(d):
+            _quizas_pedir_tanda(d, _idx_por_tiempo(d))
+            return {"ok": False, "hay": False, "sonando": True, "lista": True,
+                    "faltan": 0, "q": ""}
+        d.pop("en_curso", None)
+        return _entregar(d)
+
+
+def saltear():
+    """Saltear a mano (voz, panel)."""
+    return avanzar(0)
+
+
+def _quizas_pedir_tanda(d, i):
+    """Si quedan pocos temas de la tanda, avisa para que se pida la siguiente.
+
+    Se avisa cambiando `ts`: la pagina lo ve cada 5 s y agrega la tanda nueva a
+    la playlist de Levyra MIENTRAS todavia suenan estos. Asi el salteo a mano
+    siempre tiene un tema siguiente y la radio no se corta.
+    """
+    env = d.get("enviada") or []
+    if len(env) < 2 or not isinstance(i, int) or i < 0:
+        return False
+    if i < len(env) - 2:
+        return False
+    # Reintento cada 60 s: si la pagina estaba dormida, el proximo latido
+    # vuelve a pedir la tanda.
+    if time.time() - float(d.get("tope_ts") or 0) < 60:
+        return False
+    d["tope_ts"] = time.time()
+    _guardar(d)
+    _bump_ts()
+    print("  [cola-levyra] quedan %d: pido la tanda siguiente"
+          % (len(env) - i), flush=True)
+    return True
+
+
+def confirmar(titulo):
+    """Reconcilia con lo que el cliente dice que suena (`/now_playing`).
+
+    - mismo tema que el que esta en vuelo -> renueva el vencimiento (es el ack);
+    - otro tema de la tanda -> ese pasa a estar en vuelo (lo adelantaron);
+    - un tema que no conozco -> no se toca nada (musica ajena).
+    """
+    t = (titulo or "").strip()
+    while t.startswith("-"):
+        t = t[1:].strip()
+    if not t:
+        return "sin titulo"
+    with _CANDADO:
+        d = _leer()
+        cur = _en_vuelo(d)
+        if cur and _mismo_tema(t, cur.get("q") or ""):
+            cur["hasta"] = time.time() + (_dur_de(cur) or DUR_DEF)
+            d["en_curso"] = cur
+            _guardar(d)
+            _quizas_pedir_tanda(d, d.get("enviada_idx"))
+            return "mismo"
+        # LATIDO VIEJO: la pagina republica el ultimo tema cada 25 s. Si el que
+        # ya se cumplio es el mismo, no se re-arma (sino la radio se queda un
+        # tema entero sin avanzar).
+        _raw = d.get("en_curso") or {}
+        if not cur and _raw.get("q") and _mismo_tema(t, _raw.get("q") or ""):
+            if (_suena_ahora(d) is True
+                    and int(_raw.get("estiros") or 0) < 2):
+                _raw["hasta"] = time.time() + (_dur_de(_raw) or DUR_DEF)
+                _raw["estiros"] = int(_raw.get("estiros") or 0) + 1
+                d["en_curso"] = _raw
+                _guardar(d)
+                return "mismo-estirado"
+            return "viejo"
+        env = [x for x in (d.get("enviada") or []) if isinstance(x, dict)]
+        for i, x in enumerate(env):
+            if _mismo_tema(t, x.get("q") or ""):
+                ahora = time.time()
+                dur = _dur_de(x) or DUR_DEF
+                d["en_curso"] = {"q": x["q"], "id": x.get("id") or "",
+                                 "dur": dur, "desde": ahora,
+                                 "hasta": ahora + dur}
+                d["enviada_idx"] = i
+                _guardar(d)
+                if _quizas_pedir_tanda(d, i):
+                    return "tanda-tope"
+                return "tanda"
+    return "ajeno"
 
 
 _yt_cargar()

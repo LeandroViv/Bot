@@ -3010,7 +3010,6 @@ async function _mandarListaAuto(){
       $('musicaEstado').textContent = "armando la lista…";
       // LINK DE LEVYRA (su formato, con video IDs). La cola se arma de fondo:
       // se reintenta hasta ~40 s en vez de rendirse en el primer intento.
-      $('musicaEstado').textContent = "armando la lista…";
       let txt = "";
       for(let i = 0; i < 22; i++){
         try{
@@ -3028,10 +3027,14 @@ async function _mandarListaAuto(){
         return;
       }
       if(txt && txt.trim()){
-        // La lista viene en M3U (#EXTINF + URL por tema): se cuentan los
-        // #EXTINF, no las lineas (si no decia el doble de temas).
-        const _nT = (txt.match(/^#EXTINF/gm) || []).length
-                    || txt.split("\n").filter(l => l.trim() && l[0] !== "#").length;
+        // El link levyra:// es UNA linea: se cuentan los temas que devolvio el
+        // server, no las lineas (antes decia "1 temas" siempre).
+        let _nT = 0;
+        try{
+          const dq = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
+          _nT = ((dq && dq.enviada) || []).length;
+        }catch(e){}
+        if(!_nT) _nT = (txt.match(/^#EXTINF/gm) || []).length || 1;
         const okp = VeraOido.playlist(txt);
         _logCliente("lista automatica: " + _nT + " temas -> " + okp);
         $('musicaEstado').textContent =
@@ -3088,9 +3091,7 @@ window._colaChequear = async function(){
     if(d && d.ts && d.ts !== _colaTs && (d.cola||[]).length){
       _colaTs = d.ts;
       try{ localStorage.setItem("colaTs", String(d.ts)); }catch(e){}
-      // LISTA NUEVA -> PLAYLIST DE LEVYRA (19/12): pide el link de Levyra y
-      // la app lo manda; Levyra baja el .m3u a Descargas, crea la playlist y
-      // la reproduce sola. Si el puente no tiene playlist, cae a uno por uno.
+      // LISTA NUEVA -> PLAYLIST DE LEVYRA: pide el link y la app lo manda.
       if(d.modo === "mas" && VeraOido.colaAgregar){
         VeraOido.colaAgregar(JSON.stringify(d.cola));
       } else if(window.VeraOido && VeraOido.playlist && !_listaEnCurso){
@@ -3150,9 +3151,28 @@ function _npPublicar(d){
     fetch("/now_playing", {method:"POST",
       headers:{"Content-Type":"application/json"},
       body: JSON.stringify({app: d.app||"", titulo: d.titulo||"",
-                           artista: d.artista||""})}).catch(()=>{});
+                           artista: d.artista||"",
+                           suena: (d.suena === undefined ? true : !!d.suena),
+                           pos: d.pos, dur: d.dur})}).catch(()=>{});
   }catch(e){}
 }
+
+// EL SERVER SE GUIA POR "PLAYING" (23/12): se le avisa si hay musica sonando de
+// verdad (`isMusicActive` del puente, no hace falta permiso de notificaciones).
+// Asi entrega el tema siguiente cuando adelantas a mano, moves la barra hasta
+// el final o termina el tema, sin esperar a que se cumpla la duracion.
+let _suenaReportado = null;
+setInterval(()=>{
+  try{
+    if(!(window.VeraOido && VeraOido.suenaMusica)) return;
+    const s = !!VeraOido.suenaMusica();
+    if(s === _suenaReportado) return;
+    _suenaReportado = s;
+    fetch("/now_playing", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({suena: s})}).catch(()=>{});
+  }catch(e){}
+}, 3000);
 // BOTONES DE LA COLA: "Siguiente" saca el proximo de NUESTRA cola (no la de
 // Levyra) y "Parar" corta la radio. Si se saltea desde Levyra, manda la cola de
 // Levyra (por eso conviene saltear desde aca).
