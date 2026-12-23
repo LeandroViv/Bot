@@ -6944,9 +6944,10 @@ class Handler(BaseHTTPRequestHandler):
                 _qs = _ups.parse_qs((self.path or "").split("?", 1)[-1])
                 _sono = (_qs.get("q") or [""])[0].strip()[:80]
                 print("  [sono] Levyra avisa: sono %r" % (_sono,), flush=True)
-                _rls._bump_ts()
-                # DE A UN TEMA (22/12): al completarse la lista, el agente
-                # devuelve UN solo tema para agregar a la playlist y seguir.
+                # SIN `_bump_ts` (22/12): el ts es lo que mira la pagina para
+                # mandar la lista; si cambia aca, la pagina manda y la app
+                # reproduce EN EL ACTO (adelantaba el play). Solo se devuelve
+                # el link a quien pregunto.
                 _lk = _rls.link_de_la_cola(1)
                 self._enviar(200, json.dumps(_lk, ensure_ascii=False))
             except Exception as _es2:  # noqa: BLE001
@@ -9121,7 +9122,13 @@ class Handler(BaseHTTPRequestHandler):
                             if _rln._mismo_tema(_tn, _x.get("q") or ""):
                                 _idx = _i
                                 break
-                        if _idx >= 0 and _idx >= len(_env) - 1:
+                        # UNA SOLA VEZ POR TEMA (22/12): el celular publica lo
+                        # que suena varias veces (play, resume, etc). Si el
+                        # mismo tema ya se programo, no se repite.
+                        _ya = _dd.get("programado") or ""
+                        if _idx >= 0 and _rln._mismo_tema(_tn, _ya):
+                            pass
+                        elif _idx >= 0 and _idx >= len(_env) - 1:
                             # SE ESPERA A QUE TERMINE (22/12): si se marca la
                             # lista nueva justo cuando ARRANCA el ultimo tema, el
                             # autoplay cortaria el tema. Se programa para el
@@ -9132,17 +9139,30 @@ class Handler(BaseHTTPRequestHandler):
                                            or _env[_idx].get("dur") or 0)
                             except (TypeError, ValueError):
                                 _seg = 0
-                            _seg = max(20, _seg - 3) if _seg else 120
+                            # SE LLENA MIENTRAS SUENA (22/12): el pedido se
+                            # marca a los ~15 s de empezar el ultimo tema, asi
+                            # la app agrega el siguiente a la playlist sin
+                            # cortar nada. El play lo dispara la app al final.
+                            _seg = 15
                             print("  [cola] sono el ultimo (%r): pido otro en %ds"
                                   % (_tn, _seg), flush=True)
 
                             def _pedir(_s=_seg):
                                 time.sleep(_s)
-                                _rln._bump_ts()
+                                # SOLO el pedido para Levyra: NO se toca el ts,
+                                # porque eso hacia que la pagina mandara la
+                                # lista y la app la reprodujera en el acto
+                                # (cortaba el tema que estaba sonando).
                                 _rln._marcar_pedido()
                                 print("  [cola] listo el ultimo: pido el siguiente",
                                       flush=True)
 
+                            try:
+                                _dm = _rln._leer()
+                                _dm["programado"] = _tn
+                                _rln._guardar(_dm)
+                            except Exception:  # noqa: BLE001
+                                pass
                             import threading as _thn
                             _thn.Thread(target=_pedir, daemon=True).start()
                 except Exception as _ecn:  # noqa: BLE001

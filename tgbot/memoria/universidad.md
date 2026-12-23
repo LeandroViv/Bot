@@ -8669,3 +8669,175 @@
 - Antes de firmar un alquiler, una cuota o un plazo fijo, preguntá qué inflación se espera para ESE plazo y restá: si la tasa no la supera, cambiá de instrumento o acortá el plazo en vez de perder poder de compra.
 - Armá tu propia planilla con lo que gastás cada mes en los mismos 10-15 productos: tu inflación personal puede ser bastante más alta que el promedio, y con ese número ajustás el presupuesto y pedís aumento.
 - No decidas por el titular de un solo mes ni compares tu país con otro sin verificar canasta y base: esperá el dato del instituto de estadística, mirá tres o cuatro meses juntos y recién ahí sacá conclusiones.
+
+## [Estudios Generales] Huerta urbana: qué se puede cultivar en macetas en un balcón — luz, riego, sustr (2026-12-23)
+- Profundidad de maceta: apuntá a 20-40 cm de sustrato para que las raíces se desarrollen; cuanto más grande el contenedor, más estable el riego y mejor el resultado, aunque lechuga y cebolla andan en tiestos chicos si no les falta agua.
+- Antes de comprar nada, medí las horas de sol del balcón: la mayoría de las hortalizas de fruto (tomate, morrón) necesitan sol directo varias horas, y las de hoja toleran media sombra; sin ese dato elegís mal la especie.
+- Usá sustrato liviano y con buen drenaje (no tierra de jardín pura) y macetas con agujeros: en balcón el error más común no es la falta de abono sino el exceso de agua encharcada, que pudre la raíz.
+- Regá más seguido pero menos cantidad en maceta que en suelo, porque el volumen de sustrato es chico y se seca rápido; en verano puede tocar todos los días, y el mantillo o el riego por goteo casero ahorran fallas.
+- Planificá por estación: hoja en meses frescos y fruto en los cálidos, y no pongas todas las macetas de lo mismo, así si una plaga o un golpe de calor arruina un cultivo te queda cosecha de los otros.
+
+## [Estudios Generales] Consejos sobre Huerta urbana: qué se puede cultivar en macetas en un balcón — luz, riego, sustr (2026-12-23)
+- Antes de comprar semillas o plantines, sentate diez minutos en el balcón y anotá a qué hora le pega el sol y cuántas horas: con ese dato elegís qué sembrar y te evitás perder la temporada entera.
+- Usá macetas grandes y con agujeros de drenaje, y probá el riego con el dedo antes de regar: si el sustrato de abajo está húmedo, esperá; el encharcamiento mata más plantas de balcón que la falta de agua.
+- No siembres todo junto ni todo lo mismo: escaloná las siembras cada dos o tres semanas y mezclá hoja con fruto, así tenés cosecha continua y si una plaga o un golpe de calor voltea un cultivo no te quedás sin nada.
+- Empezá con dos o tres macetas y las especies más fáciles (lechuga, albahaca, acelga): si te va bien, ampliás la temporada siguiente en lugar de frustrarte con veinte tiestos que no podés atender.
+
+## [Turismo y Viajes] Botánica cotidiana: cómo reconocer un árbol por la hoja, la corteza y el fruto — (2026-12-23)
+- Para identificar un árbol, mirá en este orden: hojas (forma, borde, nervaduras, disposición en la rama), después corteza (lisa, agrietada, en placas, con lenticelas) y al final flores y frutos, que son la pista más segura cuando dos especies tienen hojas parecidas.
+- La corteza es la capa de protección del tronco y cambia con la edad: un mismo árbol puede tener corteza lisa de joven y agrietada o en placas de adulto, así que no la uses sola como dato único.
+- Si hay frutos o flores, esos mandan sobre la hoja: hay especies de hoja casi idéntica que se distinguen recién por el fruto (forma, color, cuándo madura).
+- Un dato que conviene anotar siempre: la disposición de las hojas en la rama (alternas u opuestas) y si son simples o compuestas; con eso y el borde de la hoja se descarta la mayoría de las especies urbanas comunes.
+- En vereda, sumá el contexto: muchas ciudades plantan especies por resistencia y porte (fresno, tilo, jacarandá, ceibo, plátano), así que saber qué se planta en tu ciudad reduce mucho el universo de candidatos; el material no alcanza para dar una lista cerrada por ciudad.
+
+## [Turismo y Viajes] Consejos sobre Botánica cotidiana: cómo reconocer un árbol por la hoja, la corteza y el fruto — (2026-12-23)
+- Cuando veas un árbol que no conocés, sacale tres fotos: una de la hoja de cerca (con el borde y la nervadura), una de la rama para ver cómo se disponen las hojas y una del tronco a la altura del pecho; con esas tres resolvés casi cualquier identificación después.
+- No identifiques por la corteza sola ni por una hoja caída del piso: la corteza cambia con la edad y la hoja suelta puede ser de otro árbol; esperá a ver el fruto o la flor si tenés dudas entre dos especies parecidas.
+- Anotá la fecha y el barrio cuando algo te cierra: la época de floración y fructificación es lo que te confirma la especie al año siguiente, y el lugar te dice si es especie plantada de vereda o silvestre.
+- Si vas a plantar en vereda o patio, averiguá primero en el municipio qué especies están permitidas y qué radio necesitan las raíces: elegir mal te cuesta años después, cuando el árbol ya rompió la vereda o el caño.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios en un mercado durante un período, expresado en una determinada unidad monetaria; no es la suba de un producto aislado, y su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México), que estima la evolución de los precios de la canasta que consumen las familias contra un año base; cada país tiene su canasta y su base, así que entre países se comparan variaciones, no niveles.
+- La serie comparable internacionalmente es "inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales) y del Banco Mundial: son variaciones anuales del índice.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que la inflación interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Antes de aceptar o pedir un aumento, pasá tu sueldo de hace doce meses y el de ahora al mismo mes con el índice: si la diferencia no supera la inflación acumulada, en términos reales estás cobrando menos.
+- Si tenés un contrato, alquiler o cuota que se ajusta por inflación pasada, averiguá qué índice usa y cada cuánto: con la inflación bajando ese ajuste te sigue pegando igual, así que conviene renegociarlo antes de que se acumule.
+- No dejes plata quieta en un instrumento cuya tasa no supere la inflación esperada del mismo plazo, y no compares pesos de años distintos sin deflactar: son los dos errores que más caro salen en el bolsillo.
+- Tomá decisiones con el dato del instituto de estadística y la tendencia de tres o cuatro meses, no con el titular de un mes ni con la comparación con otro país, que tiene otra canasta y otra base.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios en un mercado durante un período, expresado en una determinada unidad monetaria; no es la suba de un producto aislado, y su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México), que estima la evolución de los precios de la canasta que consumen las familias contra un año base; cada país tiene su canasta y su base, así que entre países se comparan variaciones, no niveles.
+- La serie comparable internacionalmente es "inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales) y del Banco Mundial: son variaciones anuales del índice.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que la inflación interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Cuando negocies un aumento, llevá el número puesto: cuánto subió el índice desde tu último ajuste y cuánto subió tu sueldo en el mismo período; con esos dos datos la conversación deja de ser opinión.
+- Si tenés cuotas, alquiler o tarifa que se ajustan por inflación pasada, averiguá el índice y la fecha de ajuste: cuando la inflación empieza a bajar, esos contratos te siguen cobrando la suba vieja, así que conviene renegociarlos.
+- Revisá cada tres meses el rendimiento real de tus ahorros (tasa menos inflación esperada del mismo plazo) y movelos si da negativo: dejar la plata quieta "esperando" también es perder.
+- No armes conclusiones con un solo mes ni con lo que dice un vecino sobre otro país: usá el dato del instituto de estadística, compará períodos del mismo tipo y mirá la tendencia de varios meses.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- **Panel goldfish:** una línea, `ARCHIVO: <ruta> | CAMBIO: <qué cambiar>` o `sin fix`.
+- **Composer / ELEPHANT / programador musical:** solo el JSON, sin explicaciones.
+- **Departamentos (Economía, Turismo, etc.) y reflexiones:** líneas que empiezan con `- `.
+- **Vera (temas abiertos / buscar / llamar):** una línea corta en criollo o solo el JSON, según pida.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios en un mercado durante un período, expresado en una determinada unidad monetaria; no es la suba de un producto aislado, y su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue el precio de una canasta fija contra un año base; cada país tiene su canasta y su base, así que entre países solo se comparan variaciones, no niveles.
+- La serie comparable internacionalmente es "inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales) y del Banco Mundial: son variaciones anuales del índice.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que la inflación interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios en un mercado durante un período, expresado en una determinada unidad monetaria; no es la suba de un producto aislado, y su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México), un indicador cuyo fin es estimar la evolución de los precios de los bienes y servicios que consumen las familias contra un año base; cada país tiene su canasta y su base, así que entre países se comparan variaciones, no niveles.
+- La serie comparable internacionalmente es "inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales) y del Banco Mundial: son variaciones anuales del índice.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que la inflación interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios en un mercado durante un período, expresado en una determinada unidad monetaria; no es la suba de un producto aislado, y su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México), un indicador cuyo fin es estimar la evolución de los precios de los bienes y servicios que consumen las familias contra un año base; cada país tiene su canasta y su base, así que entre países se comparan variaciones, no niveles.
+- La serie comparable internacionalmente es "inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales) y del Banco Mundial: son variaciones anuales del índice.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que la inflación interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Turismo y Viajes] Geografía política: por qué las fronteras son donde son — ríos y montañas como l (2026-12-23)
+- Las fronteras se definen como límites geográficos: pueden estar impuestas por rasgos naturales (océanos, ríos, montañas) o por entidades políticas (gobiernos, estados soberanos, estados federados), y las políticas suelen establecerse por guerra, colonización o tratado, no por la geografía sola.
+- Distinguí frontera natural de frontera geométrica: la natural sigue un río o una divisoria de aguas (importa si el límite es la orilla o la línea de mayor profundidad del cauce) y la geométrica se traza con paralelos y meridianos, como varios límites rectos de África y América del Norte.
+- El proceso técnico tiene tres pasos: definir el límite en el texto del tratado, delimitarlo en un mapa y demarcarlo en el terreno con hitos; los conflictos aparecen cuando el texto es ambiguo o el terreno no coincide con el mapa.
+- El caso argentino-chileno se apoya en la divisoria de aguas de la cordillera de los Andes (criterio del tratado de 1881 y del arbitraje general de 1902), y de ahí vienen los litigios por hielos y por tramos donde "divisoria" y "altas cumbres" no coinciden.
+- Formas territoriales que conviene saber: enclave (territorio de un Estado rodeado por otro), exclave (parte de un Estado separada del resto por territorio ajeno) y frontera discontinua por ríos que cambian de cauce, que obliga a renegociar el límite.
+
+## [Turismo y Viajes] Consejos sobre Geografía política: por qué las fronteras son donde son — ríos y montañas como l (2026-12-23)
+- Las fronteras se definen como límites geográficos: pueden estar impuestas por rasgos naturales (océanos, ríos, montañas) o por entidades políticas (gobiernos, estados soberanos, estados federados), y las políticas suelen establecerse por guerra, colonización o tratado, no por la geografía sola.
+- Distinguí frontera natural de frontera geométrica: la natural sigue un río o una divisoria de aguas (importa si el límite es la orilla o la línea de mayor profundidad del cauce) y la geométrica se traza con paralelos y meridianos, como varios límites rectos de África y América del Norte.
+- El proceso técnico tiene tres pasos: definir el límite en el texto del tratado, delimitarlo en un mapa y demarcarlo en el terreno con hitos; los conflictos aparecen cuando el texto es ambiguo o el terreno no coincide con el mapa.
+- El caso argentino-chileno se apoya en la divisoria de aguas de la cordillera de los Andes (criterio del tratado de 1881 y del arbitraje general de 1902), y de ahí vienen los litigios por hielos y por tramos donde "divisoria" y "altas cumbres" no coinciden.
+- Formas territoriales que conviene saber: enclave (territorio de un Estado rodeado por otro), exclave (parte de un Esta
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- **Panel goldfish:** `TimeoutError` del LLM → timeout `(10, 120)` + 2 reintentos con backoff en `tgbot/cerebro_llm.py`; `BrokenPipeError` → try/except `BrokenPipeError`/`ConnectionResetError` + `close_connection = True` + `log_error` sin traceback en `voz/servidor.py`; `self._enviar(400, {"error": "falta texto"})` y los recortes autorreferenciales → `sin fix`.
+- **Composer:** temas nuevos sobre cada semilla, sin repetir bpm ni grillas.
+- **Programador musical:** 4 temas reales por vibra (últimos: blues con Lonnie Brooks, Taj Mahal, Johnny Winter, Canned Heat) y chequeos de duplicados respondidos con `NINGUNO` cuando correspondía.
+- **Universidad:** Economía/Finanzas con líneas '- ' sobre inflación, Turismo sobre transporte y geografía política, y consejos accionables sobre fronteras.
+- **ELEPHANT:** un tema nuevo por pedido (último: historia del café y el té).
+- **Vera:** temas abiertos (música en Levyra / Termux, Toledo y City Tour), `NO` a buscar en internet y decisión de no llamar a las 5:49.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- **Panel goldfish:** `TimeoutError` del LLM → timeout `(10, 120)` + 2 reintentos con backoff en `tgbot/cerebro_llm.py`; `BrokenPipeError` → try/except `BrokenPipeError`/`ConnectionResetError` + `close_connection = True` + `log_error` sin traceback en `voz/servidor.py`; `self._enviar(400, {"error": "falta texto"})` y los recortes autorreferenciales → `sin fix`.
+- **Composer:** temas nuevos sobre cada semilla, sin repetir bpm ni grillas.
+- **Programador musical:** 4 temas reales por vibra (últimos: blues con Lonnie Brooks, Taj Mahal, Johnny Winter, Canned Heat) y chequeos de duplicados respondidos con `NINGUNO` cuando correspondía.
+- **Universidad:** Economía/Finanzas con líneas '- ' sobre inflación, Turismo sobre transporte y geografía política, y consejos accionables sobre fronteras.
+- **ELEPHANT:** un tema nuevo por pedido (
+
+## [Salud] Salud cotidiana y primeros auxilios: cuándo es guardia y cuándo no — RCP, atraga (2026-12-23)
+- RCP en adulto: si la persona no responde y no respira (o respira anormal), pedí ayuda al 107/911 y arrancá con 30 compresiones torácicas + 2 ventilaciones, a 100-120 compresiones por minuto y 5-6 cm de profundidad, sin cortar hasta que llegue la ambulancia o el DEA.
+- Atragantamiento con tos efectiva: dejalo toser, no le metas los dedos; si la tos es débil o no puede hablar, 5 golpes en la espalda entre omóplatos y 5 compresiones abdominales (Heimlich), alternando, y en embarazadas o bebés se cambia la maniobra según el caso.
+- Guardia sí: dolor de pecho opresivo que dura más de 15 minutos, falta de aire en reposo, pérdida de conocimiento, sangrado que no para con presión 10 minutos, signos de ACV (cara caída, brazo débil, habla rara) o fiebre alta con rigidez de nuca.
+- Guardia no: catarro, dolor de garganta sin fiebre alta, golpe leve sin deformidad ni pérdida de conocimiento, diarrea sin deshidratación; eso se resuelve en consultorio o por teléfono con tu médico de cabecera.
+- Botiquín básico: guantes, gasas estériles, cinta hipoalergénica, antiséptico, tijera, termómetro, analgésico/antifebril y la lista de teléfonos de emergencia y del centro de salud más cercano.
+
+## [Salud] Consejos sobre Salud cotidiana y primeros auxilios: cuándo es guardia y cuándo no — RCP, atraga (2026-12-23)
+- Antes de tocar a nadie en una emergencia, asegurate de que el lugar sea seguro y de tener guantes; si estás solo, poné el celular en altavoz y llamá al 107/911 mientras empezás las compresiones.
+- Si alguien se atraganta y tose, no le pegues en la espalda ni le metas los dedos: solo intervení cuando la tos deja de ser efectiva o no puede hablar.
+- Guardá los teléfonos de emergencia y de tu centro de salud en favoritos del celular y armá el botiquín una vez, revisando vencimientos cada tanto; en el momento no se improvisa.
+- Ante la duda de si es guardia o no, llamá igual al servicio de emergencia o a tu médico y describí los síntomas: el que decide es el profesional, no vos.
+
+## [Derecho y Legal] Derechos del consumidor y trámites: cómo hacer un reclamo en Defensa del Consumi (2026-12-23)
+- El reclamo se inicia gratis y online en la Ventanilla Única Federal de Defensa del Consumidor (argentina.gob.ar): ahí cargás tus datos, los del proveedor y el detalle del incumplimiento, y queda el número de expediente para seguirlo.
+- Antes de reclamar, juntá la prueba: factura o ticket, comprobante de pago, capturas de la publicidad o del chat con la empresa y el detalle de fechas; sin eso el caso se cae.
+- La Ley 24.240 de Defensa del Consumidor te da derecho a información clara, a que se cumpla lo publicitado y a la garantía legal; el proveedor responde aunque la compra la haya hecho un tercero o el servicio lo preste un subcontratado.
+- En la audiencia de conciliación podés cerrar un acuerdo; si la empresa no se presenta o no cumple, el expediente sirve como antecedente para ir a la justicia o pedir una multa al organismo.
+- Para la baja de un servicio (telefonía, cable, tarjeta), pedila por escrito y guardá el número de gestión: la empresa tiene que darte un canal y un plazo, y si te siguen cobrando tenés el reclamo armado.
+
+## [Derecho y Legal] Consejos sobre Derechos del consumidor y trámites: cómo hacer un reclamo en Defensa del Consumi (2026-12-23)
+- Guardá todo comprobante apenas comprás o contratás algo (ticket, factura, mails, capturas del chat y de la publicidad): la prueba se arma en el momento, después no te la dan.
+- Antes de ir a Defensa del Consumidor, reclamá primero por escrito a la empresa y anotá número de gestión, fecha y nombre de quien te atendió; ese paso previo y su silencio son tu respaldo.
+- Para dar de baja un servicio, pedila por un canal que deje rastro (mail o formulario) y no por teléfono: si te siguen cobrando, el pedido escrito es lo que te devuelve la plata.
+- No dejes pasar el tiempo: si el problema sigue sin respuesta, cargá el reclamo en la Ventanilla Única Federal en vez de seguir insistiendo por teléfono.
+
+## [Ingenieria] Oficios y reparaciones de la casa: plomería y electricidad básica — cambiar un c (2026-12-23)
+- Antes de meter mano en cualquier cosa eléctrica, bajá la térmica de ese circuito y verificá que no haya tensión con un buscador de polo o una lámpara; la térmica protege el cable, el disyuntor (diferencial de 30 mA) es el que protege a las personas y se prueba con su botón una vez por mes.
+- Secciones de cable típicas: 1,5 mm² para circuitos de iluminación y 2,5 mm² para tomacorrientes; si vas a poner un enchufe nuevo, no lo cuelgues del mismo cable que una heladera o un aire y respetá la tierra (verde-amarillo) y el orden fase/neutro.
+- Para plomería, cortá primero la llave de paso general y abrí una canilla para descargar la presión; recién ahí desarmás la grifería y cambiás el cuerito o el asiento, que es lo que gotea en el 80% de los casos.
+- Desagüe tapado: probá primero con sopapa y después con sonda o alambre; evitá el ácido y los destapadores fuertes en caños de PVC y en baños con cámara séptica, porque dañan juntas y matan las bacterias.
+- Gas y tablero general no son para hacerlos uno mismo: la conexión de gas la hace un gasista matriculado y, si no sabés qué alimenta cada térmica, anotalo con una prueba lámpara por lámpara antes de tocar nada.
+
+## [Ingenieria] Consejos sobre Oficios y reparaciones de la casa: plomería y electricidad básica — cambiar un c (2026-12-23)
+- Antes de desarmar cualquier cosa, cortá el suministro (térmica o llave de paso) y confirmá que quedó sin energía o sin agua; nunca confíes en el interruptor.
+- Tené a mano lo mínimo antes de empezar: buscador de tensión, destornilladores aislados, llave Stillson, teflón y un trapo; si te falta algo, no improvises con lo que hay.
+- Si el problema está en el gas, en el tablero general o en algo que no entendés, frená y llamá a un matriculado: lo que ahorrás en mano de obra no paga el riesgo.
+- Antes de cerrar la pared o el caño, probá que no pierde ni chisporrotea y dejá anotado qué térmica corta qué sector, así la próxima vez no adivinás.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- Inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base.
+- Son tres números distintos y no se suman: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen (10% + 10% = 21%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Efecto directo: cae el poder adquisitivo; el FMI publica la serie anual de inflación por país, comparable entre años.
+- Regla práctica: no compares pesos nominales de épocas distintas, deflactá con el índice; si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Antes de festejar un aumento de sueldo, restale la inflación del mismo período: si no la supera, en la práctica cobrás menos que antes.
+- Fijate siempre qué número te están dando (mensual, interanual o acumulado) antes de comparar: mezclar escalas es el error más común y hace parecer las cosas mejores o peores de lo que son.
+- Si tenés plata guardada en pesos, no la dejes quieta: un ahorro que rinde menos que la inflación pierde valor aunque el saldo no baje.
+- Ajustá tus gastos fijos (alquiler, cuotas, servicios) cada tanto con el índice, no cuando ya te quedó corto el mes.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: IPC en Argentina, INPC en México; el número que sale es un porcentaje por período, no el precio de un producto suelto.
+- Son tres números distintos y no se suman: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen (10% + 10% = 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas (si todos creen que va a subir, remarcan antes y el aumento se cumple solo) y shocks de costos como energía, tipo de cambio o sequía.
+- El efecto directo es la caída del poder adquisitivo; el FMI publica la serie anual de inflación por país, comparable entre años y entre economías.
+- Regla práctica: no compares pesos nominales de épocas distintas, deflactá con el índice; si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Antes de cerrar un presupuesto o un aumento, pasá todos los montos a pesos de hoy con el índice: comparar números de meses distintos te hace creer que ganaste cuando perdiste.
+- Revisá cada mes si tus gastos fijos subieron más que tu ingreso; si pasa dos meses seguidos, ajustá ahí antes de recortar en gustos.
+- Si tenés ahorro en pesos, controlá el rendimiento contra la inflación del mismo período y movelo si queda por debajo: quieto, se descuenta solo.

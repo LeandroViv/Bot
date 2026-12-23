@@ -555,7 +555,8 @@ def lote_json(n=10):
         total += seg
         lineas.append("#EXTINF:%d,%s" % (seg, t["q"]))
         lineas.append("https://www.youtube.com/watch?v=" + str(t["id"]))
-    _bump_ts()
+    # SIN bump: si cambia el ts, la pagina manda la lista y la app la reproduce
+    # en el acto (dos caminos peleando). El que avisa ahora es Levyra.
     print("  [cola-levyra] lote_json de %d (%ds)" % (len(tanda), total),
           flush=True)
     return {"texto": "\n".join(lineas), "total_seg": total,
@@ -910,7 +911,10 @@ def _tanda(n=10):
     resto = [x for x in cola if x.get("q") not in usados]
     _guardar_cola(vibe, resto, hist, enviada=tanda)
     _refill_async(vibe, n)
-    _programar_tope(tanda)
+    # OJO: NO se programa el "tope" por duracion. Ese timer cambiaba el ts y la
+    # pagina mandaba la lista justo cuando arrancaba el ultimo tema, asi que la
+    # app reproducia EN EL ACTO y cortaba el tema. Ahora el aviso sale de lo que
+    # realmente suena (/now_playing).
     return (vibe, tanda), None
 
 
