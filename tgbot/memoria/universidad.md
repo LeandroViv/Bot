@@ -8497,3 +8497,175 @@
 - Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
 - Consecuencia directa: cae el poder adquisitivo — con el mismo dinero comprás menos — y el ahorro quieto en moneda local pierde valor; cuando se encarecen alimentos y energía el golpe se siente antes que en el promedio del índice, porque no son gastos postergables.
 - Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque
+
+## [Turismo y Viajes] Seguridad vial y manejo: cómo se arma la distancia de frenado, por qué el celula (2026-12-22)
+- Separá los tres conceptos que suelen mezclarse: distancia de reacción (lo que recorrés antes de pisar el freno), distancia de frenado (desde que frenás hasta detenerte) y distancia de detención (la suma de las dos); la que importa para no chocar es la última.
+- La distancia de frenado crece con el cuadrado de la velocidad: si duplicás la velocidad, no necesitás el doble de metros sino cuatro veces más, así que bajar 10 km/h rinde mucho más de lo que parece.
+- Usá la regla de los tres segundos para el seguimiento: elegí un punto fijo (un cartel, un poste) y contá "mil uno, mil dos, mil tres" desde que el auto de adelante pasa; si llegás antes al punto, estás demasiado cerca, y con lluvia o de noche sumá un segundo más.
+- La distancia de reacción depende del conductor (sueño, celular, alcohol) y no del auto: por eso el material insiste en separar reacción de frenado, ya que el tiempo perdido antes de frenar es lo que no se recupera.
+- Cubiertas y frenos definen la parte de frenado: el material recomienda revisar el estado y elegir cubiertas adecuadas, porque la misma maniobra con gomas gastadas alarga la distancia real aunque la fórmula no cambie.
+
+## [Turismo y Viajes] Consejos sobre Seguridad vial y manejo: cómo se arma la distancia de frenado, por qué el celula (2026-12-22)
+- Separá los tres conceptos que suelen mezclarse: distancia de reacción (lo que recorrés antes de pisar el freno), distancia de frenado (desde que frenás hasta detenerte) y distancia de detención (la suma de las dos); la que importa para no chocar es la última.
+- La distancia de frenado crece con el cuadrado de la velocidad: si duplicás la velocidad, no necesitás el doble de metros sino cuatro veces más, así que bajar 10 km/h rinde mucho más de lo que parece.
+- Usá la regla de los tres segundos para el seguimiento: elegí un punto fijo (un cartel, un poste) y contá "mil uno, mil dos, mil tres" desde que el auto de adelante pasa; si llegás antes al punto, estás demasiado cerca, y con lluvia o de noche sumá un segundo más.
+- La distancia de reacción depende del conductor (sueño, celular, alcohol) y no del auto: por eso el material insiste en separar reacción de frenado, ya que el tiempo perdido antes de frenar es lo que no se recupera.
+- Cubiertas y frenos definen la parte de frenado: el material recomienda revisar el estado y elegir cubiertas adecuadas, porque la misma maniobra con gomas gastadas alarga la distancia real aunque la fórmula no cambie.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- El IPC es un número índice, no un precio: se compara contra un año base (ej. base 2025 = 100); un valor de 102,951 en mayo 2026 contra 82,032 del año base indica suba de precios, y el % de inflación es la variación del índice entre dos períodos, no el nivel.
+- La inflación se mide relevando una canasta fija de bienes y servicios con ponderaciones según el gasto de los hogares; cambiar la canasta o las ponderaciones cambia el número, por eso hay que mirar qué mide cada índice (IPC nacional vs. uno provincial o privado).
+- La cifra que se publica como "inflación" suele ser la variación anualizada (12 meses) del IPC; para decisiones prácticas conviene mirar además la mensual y la acumulada del año, porque la anual puede ocultar un cambio de tendencia reciente.
+- Noviembre 2026: el IPC de EE.UU. subió 0,4% de septiembre a octubre (dato del Departamento de Trabajo), y el material lo presenta como señal de que el alza de precios sigue siendo un desafío: un 0,4% mensual sostenido equivale a una inflación anual cercana al 5%.
+- Regla práctica para el bolsillo: si la inflación mensual supera el rendimiento nominal de tu ahorro (plazo fijo, cuenta remunerada), estás perdiendo poder de compra; la comparación válida es tasa nominal menos inflación esperada del mismo plazo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Antes de decidir un ahorro o un plazo fijo, restale a la tasa que te ofrecen la inflación mensual esperada del mismo plazo: si te da negativo, cambia de instrumento o acorta el plazo en vez de dejar la plata quieta.
+- No tomes decisiones mirando solo el número anual que publican los diarios: chequeá la inflación del último mes y la acumulada del año, porque la anual puede estar tapando un cambio de tendencia reciente que te conviene aprovechar o anticipar.
+- Arma tu propio "IPC personal" anotando los precios de los 10-15 productos y servicios que más consumís (alquiler, transporte, comida): la inflación oficial es un promedio y tu canasta real puede subir bastante más, así sabés cuánto ajustar tu presupuesto.
+- Evita comparar tasas o aumentos de precios de distintos países o índices sin verificar qué canasta y qué base usan: dos "inflaciones" del mismo mes pueden medir cosas distintas y llevarte a una conclusión equivocada.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado de precios, no la suba de un producto suelto: si sube la nafta y baja la ropa, no es inflación; se mide con el índice general (IPC), y su contracara es la caída del poder adquisitivo (con el mismo sueldo comprás menos).
+- Se mide como variación porcentual del IPC entre dos períodos (mensual, acumulada del año o anualizada); comparar el nivel del índice con otro país no dice nada si no están en la misma base y canasta.
+- Se distingue por causa: inflación de demanda (gasto agregado por encima de la capacidad productiva), de costos (suba de insumos, salarios, energía, tipo de cambio) e inercial (expectativas y contratos indexados que la perpetúan); el diagnóstico cambia el remedio.
+- Los organismos que publican la serie comparable son los institutos de estadística nacionales (el INDEC en Argentina) y el FMI/BM para comparaciones entre países, con la serie "precios al consumidor, % anual".
+- Para el bolsillo: lo que importa es la inflación esperada del mismo plazo que tu ahorro o deuda; si la tasa nominal no la supera, el rendimiento real es negativo aunque el número parezca alto.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-22)
+- Inflación = aumento sostenido y generalizado de precios, no la suba de un producto suelto: si sube la nafta y baja la ropa, no es inflación; se mide con el índice general (IPC), y su contracara es la caída del poder adquisitivo (con el mismo sueldo comprás menos).
+- Se mide como variación porcentual del IPC entre dos períodos (mensual, acumulada del año o anualizada); comparar el nivel del índice con otro país no dice nada si no están en la misma base y canasta.
+- Se distingue por causa: inflación de demanda (gasto agregado por encima de la capacidad productiva), de costos (suba de insumos, salarios, energía, tipo de cambio) e inercial (expectativas y contratos indexados que la perpetúan); el diagnóstico cambia el remedio.
+- Los organismos que publican la serie comparable son los institutos de estadística nacionales (el INDEC en Argentina) y el FMI/BM para comparaciones entre países, con la serie "precios al consumidor, % anual".
+- Para el bolsillo: lo que importa es la inflación esperada del mismo plazo que tu ahorro o deuda; si la tasa nominal no la supera, el rendimiento real es negativo aunque el número parezca alto.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto: se mide con un índice (IPC), y su contracara es la caída del poder adquisitivo (con el mismo billete comprás menos).
+- La serie comparable entre países es "inflación, precios al consumidor (% anual)" del FMI/BM; en Argentina la publica el INDEC, y cada índice tiene su base y su canasta, así que no se comparan niveles, solo variaciones.
+- Distinguí mensual, interanual y acumulada: los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%), y cada una sirve para una decisión distinta.
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real de la producción, expectativas e indexación (salarios y contratos que se ajustan por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía); el diagnóstico cambيا el remedio (monetario, fiscal o de ingresos).
+- Regla práctica: nunca compares pesos de épocas distintas sin deflactar por el índice, y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Antes de aceptar un aumento o comparar tu sueldo viejo con uno nuevo, pasá los dos montos a pesos del mismo mes (deflactá con el IPC) y recién ahí mirá si ganaste: si no, te están pagando lo mismo o menos.
+- Si vas a firmar un alquiler, un contrato o una cuota, fijate si está atado a la inflación pasada (indexación): eso hace que la suba se te vuelva a aplicar aunque la inflación baje, así que dejá por escrito el índice y la frecuencia del ajuste.
+- Llevá tu propia planilla mes a mes con el aumento que pedís o te dan, la inflación mensual y la interanual acumulada: mirando tres o cuatro meses juntos vas a ver la tendencia y no vas a decidir por un solo dato suelto del noticiero.
+- Desconfiá de la comparación fácil con otro país o con "el año pasado a esta altura": si no están en la misma base y canasta, el porcentaje no dice nada útil para tu bolsillo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) y su contracara es la caída del poder adquisitivo.
+- El índice sigue el precio de una canasta fija de bienes y servicios contra un período base: cada país tiene la suya, así que entre países solo se comparan variaciones porcentuales (serie FMI "precios al consumidor, % anual"), nunca niveles.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); usá el mismo tipo de período al comparar.
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real, expectativas e indexación (salarios y contratos atados a la inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) y su contracara es la caída del poder adquisitivo.
+- El índice sigue el precio de una canasta fija de bienes y servicios contra un período base: cada país tiene la suya, así que entre países solo se comparan variaciones porcentuales (serie FMI "precios al consumidor, % anual"), nunca niveles.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); usá el mismo tipo de período al comparar.
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real, expectativas e indexación (salarios y contratos atados a la inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Idiomas y Rioplatense] Idiomas y lenguas: cómo se aprende un idioma de grande — qué es el marco común e (2026-12-23)
+- El MCER/CEFR es el estándar europeo que mide competencia en una lengua en seis niveles: A1 y A2 (básico), B1 y B2 (independiente), C1 y C2 (competencia plena); sirve como referencia de metas, no como examen único, y cada idioma tiene sus propios exámenes certificados.
+- Los descriptores del MCER son de "puedo hacer" (por ejemplo "puedo presentarme", "puedo sostener una conversación sobre trabajo"), y existe una versión con nuevos descriptores publicada como Companion Volume (2018) que agrega mediación y competencia plurilingüe.
+- Se puede autoevaluar con las tablas de descriptores antes de pagar un curso o un examen: sirve para ubicar el nivel real y no arrancar ni muy abajo ni muy arriba.
+- Apuntar a C1/C2 no es necesario para la vida real: mucha gente ni en su lengua materna usa ese vocabulario; si el objetivo es "sentirse cómodo" hablando, el techo práctico suele estar en B1-B2.
+- El nivel se mide por destreza (leer, escribir, escuchar, hablar) y no es uniforme: se puede tener B2 en lectura y A2 en producción oral, así que conviene estudiar la destreza que falta en vez de "el idioma" en bloque.
+
+## [Idiomas y Rioplatense] Consejos sobre Idiomas y lenguas: cómo se aprende un idioma de grande — qué es el marco común e (2026-12-23)
+- Antes de anotarte en un curso o pagar un examen, hacé la autoevaluación de descriptores del MCER separada por destreza: anotá tu nivel en escuchar, hablar, leer y escribir, y estudiá solo la que te falta en vez de repasar todo el idioma.
+- Fijate una meta concreta y medible en "puedo hacer" (“puedo pedir turno en el médico por teléfono”, “puedo leer una noticia sin diccionario”) en lugar de “quiero ser fluido”: eso te dice cuándo parar y te evita perseguir un C1 que no necesitás para tu vida.
+- Reservá el dinero del examen certificado para cuando lo necesites de verdad (trabajo, visa, estudio): para aprender y para hablar con gente, el certificado no cambia nada, y el tiempo rinde más en práctica oral que en preparar el trámite.
+- Si tu problema es hablar, no leas ni mires series como único método: buscá situaciones donde tengas que producir (intercambio, clases 1 a 1, llamadas), porque el nivel de comprensión sube solo y el de producción no.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base.
+- Cada país tiene su propia canasta y base, así que entre países solo se comparan variaciones porcentuales (la serie del FMI "precios al consumidor, % anual"), nunca niveles del índice.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real de la producción, expectativas e indexación (salarios y contratos atados a la inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Antes de opinar si "la inflación bajó o subió", fijate qué período estás comparando: mezclar un dato mensual con uno interanual te hace ver una tendencia que no existe.
+- Anotá en una planilla el precio de los 10-15 productos que comprás siempre y compará esa suba con el IPC del mes: si tu canasta sube más, ajustá el presupuesto por tu número, no por el promedio.
+- No dejes plata quieta ni en un plazo fijo cuya tasa no supere la inflación esperada para ese mismo plazo: aunque el número parezca alto, el rendimiento real puede ser negativo.
+- Si te ofrecen un contrato o un plan de pagos atado a la inflación pasada, preguntá qué índice y cada cuánto se aplica: eso define el costo real, sobre todo cuando la inflación empieza a bajar.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base.
+- Cada país tiene su propia canasta y base, así que entre países solo se comparan variaciones porcentuales (la serie del FMI "precios al consumidor, % anual"), nunca niveles del índice.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real de la producción, expectativas e indexación (salarios y contratos atados a la inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Guardá los precios de tu compra de todos los meses en una planilla y compará contra el IPC del mismo mes: tu inflación personal suele ser distinta del promedio, y con tu número sabés cuánto pedir de aumento.
+- Antes de aceptar un plazo fijo, un bono o una cuota, preguntá cuál es la inflación esperada para ESE plazo y restá: si la tasa no la supera, cambiá de instrumento o acortá el plazo en vez de dejar la plata perdiendo.
+- Si tenés contrato, alquiler o tarifa que se ajusta por inflación pasada, averiguá el índice exacto y la frecuencia: cuando la inflación baja, ese ajuste te sigue pegando igual, así que conviene renegociarlo o pactar un esquema decreciente.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor que sigue una canasta fija contra un período base, y su contracara es la caída del poder adquisitivo.
+- Entre países solo se comparan variaciones porcentuales (la serie del FMI "precios al consumidor, % anual"), nunca niveles de índice: cada país tiene su propia canasta y su base.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); hay que comparar siempre períodos del mismo tipo.
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real de la producción, expectativas e indexación (salarios y contratos atados a la inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que la inflación interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Antes de decir "me aumentaron el sueldo", pasá el sueldo viejo y el nuevo al mismo mes con el índice: si el porcentaje de aumento no supera la inflación acumulada de ese período, en realidad cobrás menos.
+- Si vas a firmar un contrato, un alquiler o una cuota con ajuste, pedí que figure por escrito qué índice se usa y cada cuánto; con inflación bajando, un ajuste atado al pasado te deja pagando de más durante meses.
+- No compares tus números con los de otro país ni con titulares sueltos: si vas a chequear algo, usá la variación del mismo tipo de período (mensual con mensual, doce meses con doce meses) del instituto de estadística que corresponde.
+- Armá un fondo o comprá lo que necesitás antes de los aumentos anunciados solo si tenés dónde guardarlo sin perder valor: tener pesos quietos "esperando" es otra forma de perder poder de compra.
+
+## [Turismo y Viajes] Transporte: cómo funciona el subte y el colectivo en Buenos Aires — qué es la SU (2026-12-23)
+- El sistema tiene tres patas: subte (6 líneas, A a H, más el Premetro), colectivos urbanos y trenes metropolitanos; el subte cubre el centro y los barrios, y los trenes llevan sobre todo al Gran Buenos Aires, así que para cruzar barrios periféricos conviene colectivo.
+- Todo se paga con la tarjeta SUBE (carga en kioscos, estaciones y por app), con tarifa plana por viaje en colectivo y descuentos por combinación; existe tarifa social para jubilados, pensionados y beneficiarios de asignaciones, y la SUBE se registra a nombre del usuario.
+- El transporte de la Ciudad se piensa radial: casi todo converge al centro (y al puerto), porque históricamente el sistema se armó así; eso hace rápidos los viajes al microcentro y lentos los cruces entre barrios del norte y del sur.
+- El 45% de las personas que trabajan en la Ciudad vive en el Gran Buenos Aires y entra a diario: por eso las horas pico (temprano a la mañana y 17-19) son el peor momento para el subte y los accesos por tren.
+- Existe Ecobici/EcoBici como bicicleta pública con bicisendas: sirve para tramos cortos y para conectar estación de subte o tren con destino final, y evita el problema del último kilómetro.
+
+## [Turismo y Viajes] Consejos sobre Transporte: cómo funciona el subte y el colectivo en Buenos Aires — qué es la SU (2026-12-23)
+- El sistema tiene tres patas: subte (6 líneas, A a H, más el Premetro), colectivos urbanos y trenes metropolitanos; el subte cubre el centro y los barrios, y los trenes llevan sobre todo al Gran Buenos Aires, así que para cruzar barrios periféricos conviene colectivo.
+- Todo se paga con la tarjeta SUBE (carga en kioscos, estaciones y por app), con tarifa plana por viaje en colectivo y descuentos por combinación; existe tarifa social para jubilados, pensionados y beneficiarios de asignaciones, y la SUBE se registra a nombre del usuario.
+- El transporte de la Ciudad se piensa radial: casi todo converge al centro (y al puerto), porque históricamente el sistema se armó así; eso hace rápidos los viajes al microcentro y lentos los cruces entre barrios del norte y del sur.
+- El 45% de las personas que trabajan en la Ciudad vive en el Gran Buenos Aires y entra a diario: por eso las horas pico (temprano a la mañana y 17-19) son el peor momento para el subte y los accesos por tren.
+- Existe Ecobici/EcoBici como bicicleta pública con bicisendas: sirve para tramos cortos y para conectar estación de subte o tren con destino final, y evita el problema del último kilómetro.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base.
+- Cada país tiene su canasta y su base, así que entre países solo se comparan variaciones porcentuales (la serie del FMI "precios al consumidor, % anual"), nunca niveles del índice.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real de la producción, expectativas e indexación (salarios y contratos atados a la inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Antes de dar por bueno un aumento, compará tu sueldo de hoy con el de doce meses atrás pasado por el índice: recién ahí sabés si ganaste o perdiste, y con ese número pedís la próxima paritaria.
+- Revisá si tus contratos, alquileres o cuotas se ajustan por inflación pasada: si es así, el ajuste te sigue pegando aunque la inflación baje, y conviene renegociar el índice o la frecuencia antes de que se acumule.
+- No tomes decisiones de compra o ahorro por el titular de un solo mes: esperá el dato del instituto de estadística y mirá la tendencia de tres o cuatro meses, porque un mes bueno o malo no cambia la tendencia.
+- Si tenés plata parada, poné el ojo en la tasa real (rendimiento menos inflación esperada del mismo plazo): si da negativo, moverla o acortar el plazo es mejor que dejarla quieta esperando.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México, publicados por el instituto de estadística de cada país) que sigue una canasta fija contra un año base.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real de la producción, expectativas e indexación (salarios y contratos atados a la inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- La política monetaria (tasa de interés y cantidad de dinero) es el instrumento principal del banco central contra la inflación de demanda, pero actúa con rezago: los efectos se ven meses después.
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México, publicados por el instituto de estadística de cada país) que sigue una canasta fija contra un año base.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); compará siempre períodos del mismo tipo.
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real de la producción, expectativas e indexación (salarios y contratos atados a la inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- La política monetaria (tasa de interés y cantidad de dinero) es el instrumento principal del banco central contra la inflación de demanda, pero actúa con rezago: los efectos se ven meses después.
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-23)
+- La inflación es el aumento sostenido y generalizado de los precios de bienes y servicios en un mercado durante un período, expresado en una unidad monetaria; no es la suba de un producto aislado y su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México), que estima la evolución de los precios de la canasta que consumen las familias contra un año base; cada país tiene su canasta y su base, así que entre países solo se comparan variaciones.
+- La serie comparable internacionalmente es "inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales) y del Banco Mundial: son variaciones anuales, nunca niveles del índice.
+- Mensual, interanual y acumulada del año son tres números distintos y se componen, no se suman (10% + 10% = 21%, no 20%); hay que comparar siempre períodos del mismo tipo.
+- Regla práctica: deflactá antes de comparar pesos de épocas distintas, y si tu sueldo o tu ahorro rinde menos que la inflación interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-23)
+- Antes de firmar un alquiler, una cuota o un plazo fijo, preguntá qué inflación se espera para ESE plazo y restá: si la tasa no la supera, cambiá de instrumento o acortá el plazo en vez de perder poder de compra.
+- Armá tu propia planilla con lo que gastás cada mes en los mismos 10-15 productos: tu inflación personal puede ser bastante más alta que el promedio, y con ese número ajustás el presupuesto y pedís aumento.
+- No decidas por el titular de un solo mes ni compares tu país con otro sin verificar canasta y base: esperá el dato del instituto de estadística, mirá tres o cuatro meses juntos y recién ahí sacá conclusiones.
