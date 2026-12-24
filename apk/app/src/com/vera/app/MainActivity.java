@@ -1253,6 +1253,12 @@ public class MainActivity extends Activity implements RecognitionListener {
                 if (_listaTotal <= 0) {
                     _listaTotal = tt.split("\n").length;
                 }
+                // LINK levyra:// PRIMERO: importa solo, sin pedir "aceptar".
+                String _lk = (jfinal == null) ? "" : jfinal.optString("link", "");
+                if (_lk.startsWith("levyra://")) {
+                    _enviarPlaylist(_lk);
+                    return;
+                }
                 _listaRestantes = _listaTotal;
                 // VENCE por DURACION (no por silencio): Levyra a veces sigue
                 // con la misma lista y nunca se calla.
