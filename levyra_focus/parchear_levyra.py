@@ -544,6 +544,26 @@ parchear(
     "(loop de encolado en la pantalla)",
 )
 
+# ------------------------- 7) UNA SOLA PLAYLIST (Vera): reusar por nombre
+# Levyra crea una lista NUEVA en cada importacion: "Vera blues", "Vera blues (1)",
+# "Vera blues (2)"... El plan de Leandro es UNA playlist que se va ampliando.
+# `create(name, ...)` es el punto unico donde se crean las listas (lo usa tambien
+# `createWithAlbum`), asi que si ya existe una con ese nombre se devuelve ESA y
+# las importaciones siguientes se agregan ahi.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/data/PlaylistStore.kt",
+    "    suspend fun create(name: String, firstTrack: Track? = null): Playlist = withContext(Dispatchers.IO) {\n"
+    "        val now = System.currentTimeMillis()",
+    "    suspend fun create(name: String, firstTrack: Track? = null): Playlist = withContext(Dispatchers.IO) {\n"
+    "        // MISMA PLAYLIST (Vera): si ya hay una con ese nombre, se reusa.\n"
+    "        val _vn = name.trim().ifBlank { \"Playlist\" }\n"
+    "        runCatching { dao.allPlaylists() }.getOrNull()\n"
+    "            ?.firstOrNull { it.name.equals(_vn, ignoreCase = true) }\n"
+    "            ?.let { _ve -> load(_ve.id)?.let { _vp -> return@withContext _vp } }\n"
+    "        val now = System.currentTimeMillis()",
+    "(reusar la playlist por nombre)",
+)
+
 if fallos:
     print("\nFALLARON %d anclas:" % len(fallos))
     for f in fallos:
