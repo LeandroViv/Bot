@@ -1,0 +1,60 @@
+// App minima de Vera: un WebView con la PWA + microfono nativo.
+//
+// Sin dependencias externas a proposito: solo el SDK de Android. Se compila con
+// Gradle en GitHub Actions (no hay Android SDK en el sandbox) y el APK sale sin
+// firmar de release (debug), asi que se instala con `adb install -r`.
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.vera.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.vera.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 35
+        versionName "5.3-link-levyra"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // FIRMA DE RELEASE PROPIA (16/12): la clave NO va en el repo, se pasa por
+    // variables de entorno al compilar. Si no estan, se compila como antes.
+    def _ks = System.getenv("VERA_KEYSTORE")
+    if (_ks) {
+        signingConfigs {
+            release {
+                storeFile file(_ks)
+                storePassword System.getenv("VERA_STOREPASS")
+                keyAlias System.getenv("VERA_KEYALIAS") ?: "vera"
+                keyPassword System.getenv("VERA_KEYPASS")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Sin minificar: el APK es chico y asi el puente JS queda legible.
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            if (_ks) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+        }
+    }
+}

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.vera.app"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- UBICACION (15/12): sin declararla aca, el WebView NO puede pedir el GPS
+         y `navigator.geolocation` falla siempre -> Vera contestaba "sin GPS"
+         aunque Leandro prendiera la ubicacion. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+
+    <!-- ANDROID 11+: sin esto el sistema NO deja ver ni lanzar a Levyra, y el
+         intent se descarta EN SILENCIO (parece que "no hace nada"). -->
+    <queries>
+        <package android:name="com.luc4n3x.levyra" />
+        <!-- ANDROID 11+: para enganchar la MEDIA SESSION de Levyra hay que
+             declarar la accion; sin esto SessionToken falla con "Manifest
+             doesn't declare one of either MediaSessionService...". -->
+        <intent>
+            <action android:name="androidx.media3.session.MediaSessionService" />
+        </intent>
+        <intent>
+            <action android:name="androidx.media3.session.MediaLibraryService" />
+        </intent>
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+        <package android:name="com.luc4n3x.levyra.debug" />
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+        </intent>
+    </queries>
+
+    <application
+        android:label="Vera"
+        android:icon="@android:drawable/sym_def_app_icon"
+        android:usesCleartextTraffic="false"
+        android:hardwareAccelerated="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+    <!-- NOW PLAYING: leer que suena en cualquier app (Jango, Levyra...) -->
+    <service
+        android:name=".MediaWatcher"
+        android:label="Vera"
+        android:exported="true"
+        android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+        <intent-filter>
+            <action android:name="android.service.notification.NotificationListenerService" />
+        </intent-filter>
+    </service>
+
+
+        <!-- Sirve el .m3u a Levyra (importador de playlists ordenadas). -->
+        <provider
+            android:name=".PlaylistProvider"
+            android:authorities="com.vera.app.playlist"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+            android:windowSoftInputMode="adjustResize"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- ABRIR LOS LINKS DE VERA (08/12). SIN esto, el `intent://` de
+                 /llamar NO puede abrir esta app (solo declara MAIN/LAUNCHER) y
+                 Chrome se queda con el WebAPK, que es OTRA app y NO tiene el
+                 oido nativo. Con el filtro, el link de Vera abre ESTA app.
+                 El host es comodin a proposito: la URL del sandbox rota
+                 (work-2-<runtime>.prod-runtime.all-hands.dev), asi que filtrar
+                 por host dejaria de andar en el proximo sandbox. La app igual
+                 solo muestra lo que diga su `url` guardada. -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".SonoReceiver" android:exported="true">
+        <intent-filter>
+            <action android:name="com.vera.sono" />
+        </intent-filter>
+    </receiver>
+</application>
+</manifest>
