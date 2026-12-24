@@ -926,74 +926,15 @@ public class MainActivity extends Activity implements RecognitionListener {
         ui.postDelayed(colaSondeo, 6000);
     }
 
-    /**
-     * AGREGA EL TEMA A LA COLA DE LEVYRA (24/12): es el equivalente automatico
-     * del "Agregar a playlist" del menu de Levyra. Se usa la cola de la sesion
-     * de reproduccion (MediaController.addQueueItem): el tema queda en la
-     * lista y suena cuando le toca, sin cortar lo que esta sonando.
-     * Devuelve false si la sesion no acepta cola (ahi se usa la cola local).
-     */
-    boolean _levyraEncolar(String q) {
-        if (_ctl == null) return false;
-        try {
-            android.media.MediaDescription d =
-                    new android.media.MediaDescription.Builder()
-                            .setMediaId(q)
-                            .setTitle(q)
-                            .build();
-            _ctl.getTransportControls().addQueueItem(d);
-            _logRemoto("agregado a la cola de Levyra: " + q);
-            return true;
-        } catch (Exception e) {
-            _logRemoto("Levyra no acepta cola (" + e.getMessage() + ")");
-            return false;
-        }
-    }
 
     void _colaSondearRemoto() {
-        final String base = (url == null) ? "" : url.trim();
-        if (base.isEmpty() || colaLevyra.size() >= 8) return;
-        new Thread(() -> {
-            String q = "";
-            long durMs = 210000L;
-            try {
-                java.net.URL u = new java.net.URL(
-                        base.replaceAll("/+$", "") + "/pendiente?v=2");
-                java.net.HttpURLConnection c =
-                        (java.net.HttpURLConnection) u.openConnection();
-                c.setConnectTimeout(5000);
-                c.setReadTimeout(8000);
-                int code = c.getResponseCode();
-                java.io.InputStream is = (code < 400) ? c.getInputStream()
-                                                      : c.getErrorStream();
-                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-                byte[] buf = new byte[4096];
-                int n;
-                while (is != null && (n = is.read(buf)) > 0) bo.write(buf, 0, n);
-                org.json.JSONObject j = new org.json.JSONObject(bo.toString("UTF-8"));
-                if (j.optBoolean("ok")) {
-                    q = j.optString("q", "");
-                    durMs = (long) (j.optDouble("dur", 210.0) * 1000.0);
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "sondeo cola", e);
-            }
-            final String qq = q;
-            final long dd = durMs;
-            ui.post(() -> {
-                if (qq.isEmpty()) return;
-                // 1) AGREGAR A LA COLA DE LEVYRA (lo que hace el menu).
-                if (_levyraEncolar(qq)) return;
-                // 2) Si Levyra no acepta cola: cola local + tocar.
-                if (colaLevyra.size() >= 8) return;
-                if (colaLevyra.contains(qq)) return;
-                colaLevyra.add(qq);
-                if (dd > 0) colaDurMs = dd;
-                _logRemoto("encolo " + colaLevyra.size() + ": " + qq);
-                if (colaIdx < 0) _colaSiguiente();   // nada sonando: arranca
-                _colaArrancarTick();
-            });
-        }).start();
+        // Cada 15 s: si no hay una tanda viva (o esta por terminar) se pide una
+        // tanda ENTERA al server y se manda al importador de Levyra. Eso ES el
+        // "Agregar a playlist" pero con N temas de una: quedan en la lista y
+        // Levyra los toca en orden (autoplay). Antes se pedia de a uno y se
+        // tocaba en el acto, por eso no se encolaba nada.
+        if (_modoLista && _listaRestantes > 0) return;
+        _colaPedirLoteRemoto();
     }
 
     // ---------------------------------------------------- COLA DE LEVYRA
