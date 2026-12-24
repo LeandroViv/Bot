@@ -307,7 +307,39 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None,
             _nv_topado = False
         if intento < _reintentos - 1:
             time.sleep(1.5 * (intento + 1))
+    # ULTIMO RECURSO: OLLAMA LOCAL. Vive en este sandbox, no necesita clave ni
+    # tiene 429. Tarda ~2-20 s, pero es mejor que devolver None (la radio se
+    # quedaba sin temas: "no agrega").
+    try:
+        _r = _pedir_llm("http://127.0.0.1:11434/v1/chat/completions",
+                        modelo or os.environ.get("OLLAMA_MODELO", "llama3.2:3b"),
+                        sistema, user, max_tokens,
+                        {"Content-Type": "application/json"}, timeout=90)
+        if _r:
+            print("  [egm] respondio OLLAMA (ultimo recurso)", flush=True)
+            return _guardar(_r)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [egm] ollama (ultimo) fallo: {exc!r}")
     return None
+
+
+def _llm_ollama(sistema, user, max_tokens=250):
+    """Ollama LOCAL, si o si (salteando la cascada).
+
+    POR QUE: el primer proveedor (agente OpenHands/DeepSeek) a veces devuelve el
+    texto del propio agente en vez de la respuesta ("No hay pedido nuevo en este
+    turno..."), y como NO falla la cascada no baja a los demas: la radio se
+    quedaba sin temas. Esto se llama cuando la respuesta no sirvio.
+    """
+    try:
+        return _pedir_llm("http://127.0.0.1:11434/v1/chat/completions",
+                          os.environ.get("OLLAMA_MODELO", "llama3.2:3b"),
+                          sistema, user, max_tokens,
+                          {"Content-Type": "application/json"},
+                          timeout=90) or ""
+    except Exception as exc:  # noqa: BLE001
+        print("  [egm] ollama directo fallo: %r" % (exc,))
+        return ""
 
 
 def _llm_uno(lista, clasificar=True):

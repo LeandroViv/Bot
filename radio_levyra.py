@@ -18,6 +18,7 @@ Estado en /workspace/subwave/cola_levyra.json:
 import json
 import os
 import random
+import re
 import threading
 import time
 
@@ -236,7 +237,34 @@ def _pedir_ia(vibe, evitar, hist):
             except (TypeError, ValueError):
                 dur = DUR_DEF
             out.append((q, max(90, min(420, dur))))
-    # RESCATE: si no vino JSON, se piden de a uno en texto plano.
+    # RESCATE 1: OLLAMA LOCAL DIRECTO. La cascada puede devolver el texto del
+    # agente (basura) sin fallar, y entonces no hay temas ("no agrega").
+    if not out:
+        try:
+            r1 = egm._llm_ollama(sis, pedido, 300) or ""
+            _m1 = re.search(r"\{.*\}", r1, re.S)
+            if _m1:
+                try:
+                    _d1 = json.loads(_m1.group(0))
+                    for it in (_d1.get("temas") or []):
+                        q = str((it or {}).get("q") or "").strip()
+                        if not q or not _es_tema(q):
+                            continue
+                        try:
+                            dur = int(float(it.get("dur") or DUR_DEF))
+                        except (TypeError, ValueError):
+                            dur = DUR_DEF
+                        out.append((q, max(90, min(420, dur))))
+                except ValueError:
+                    pass
+            if not out:
+                for ln in r1.splitlines():
+                    q = ln.strip().strip("-*0123456789. ").strip('"').strip("'")
+                    if _es_tema(q):
+                        out.append((q, DUR_DEF))
+        except Exception:  # noqa: BLE001
+            pass
+    # RESCATE 2: si no vino JSON, se piden de a uno en texto plano.
     if not out:
         try:
             r2 = egm._llm(
@@ -394,15 +422,63 @@ def _refill(vibe=None, objetivo=5):
             print("  [cola-levyra] cola: reciclo %d (historial lleno)" % total,
                   flush=True)
     if total:
-        _guardar_cola(vibe, cola, hist)
+        # FUSIONAR, NO PISAR: la IA tarda 20-30 s y en el medio se pueden haber
+        # entregado temas. Si se guarda la `cola` que armamos al principio,
+        # VUELVEN los ya entregados (se escuchaba el mismo tema dos veces y
+        # parecia que "se cuelga cargando").
+        with _CANDADO:
+            d2 = _leer()
+            actual = _cola_actual(d2)
+            ya = {_norm_tema(x.get("q") or "") for x in actual}
+            ya |= {_norm_tema(x.get("q") or "")
+                   for x in (d2.get("enviada") or []) if isinstance(x, dict)}
+            ya |= {_norm_tema(x.get("q") or "")
+                   for x in (d2.get("buffer") or []) if isinstance(x, dict)}
+            ya |= {_norm_tema(x) for x in _hist_limpio(d2)}
+            nuevos = 0
+            for c in cola:
+                n = _norm_tema(c.get("q") or "")
+                if not n or n in ya:
+                    continue
+                actual.append(c)
+                ya.add(n)
+                nuevos += 1
+            _guardar_cola(d2.get("vibe") or vibe, actual, _hist_limpio(d2))
         print("  [cola-levyra] cola: +%d (quedan %d)"
-              % (total, len(cola)), flush=True)
+              % (nuevos, len(actual)), flush=True)
         # VIDEO IDS por adelantado: resolver 10 temas tarda ~25 s y no se puede
         # hacer cuando Leandro pide la lista ("demora en responder").
         import threading as _th
-        _th.Thread(target=_resolver_ids, args=(list(cola),), daemon=True).start()
+        _th.Thread(target=_resolver_ids, args=(list(actual),),
+                   daemon=True).start()
     else:
-        print("  [cola-levyra] cola: no encontre temas nuevos", flush=True)
+        # IA CAIDA: los proveedores devuelven 410/404/429/timeout y la cola se
+        # queda VACIA -> "no se agregan temas". Se recicla del historial (los
+        # ids ya estan cacheados, se resuelven al toque).
+        d2 = _leer()
+        cola2 = _cola_actual(d2)
+        ya = {_norm_tema(x.get("q") or "") for x in cola2}
+        ya |= {_norm_tema(x.get("q") or "")
+               for x in (d2.get("enviada") or []) if isinstance(x, dict)}
+        ya |= {_norm_tema(x.get("q") or "")
+               for x in (d2.get("buffer") or []) if isinstance(x, dict)}
+        reciclados = 0
+        for q in _hist_limpio(d2):
+            n = _norm_tema(q)
+            if not n or n in ya:
+                continue
+            cola2.append({"q": q, "dur": DUR_DEF})
+            ya.add(n)
+            reciclados += 1
+            if reciclados >= max(3, objetivo):
+                break
+        if reciclados:
+            _guardar_cola(d2.get("vibe") or vibe, cola2, _hist_limpio(d2))
+            print("  [cola-levyra] IA caida: reciclo %d del historial (quedan %d)"
+                  % (reciclados, len(cola2)), flush=True)
+            total = reciclados
+        else:
+            print("  [cola-levyra] cola: no encontre temas nuevos", flush=True)
     return total
 
 
@@ -942,7 +1018,7 @@ def _tanda(n=10, esperar=True):
         if len(con_id) < min(n, 5):
             faltan = [x for x in cola if not x.get("id")]
             if faltan:
-                _resolver_ids(faltan[:max(0, n - len(con_id))], tope_seg=20)
+                _resolver_ids(faltan[:max(0, n - len(con_id))], tope_seg=8)
                 d = _leer()
                 cola = _cola_actual(d)
     # SOLO los temas que YA tienen video id: sin id, Levyra importa la lista
@@ -951,7 +1027,7 @@ def _tanda(n=10, esperar=True):
     # LISTA CORTA: si quedan temas esperando id, se contesta "armando" y el
     # cliente reintenta. Antes mandaba una lista de 1 tema y Levyra tocaba uno
     # solo (Leandro: *"falla encolar"*).
-    if not tanda or len(tanda) < min(3, len(cola)):
+    if not tanda:
         # Se arma/complete en 2do plano y se le dice a la pagina que espere
         # (reintenta cada 3 s). OJO: si la cola esta VACIA tambien hay que
         # llamar al `_refill` (antes se quedaba en "0 de 0" para siempre).
@@ -1186,7 +1262,10 @@ def link_de_la_cola(n=10):
 GRACIA = int(os.environ.get("COLA_GRACIA", "3"))
 # CUANTOS TEMAS VAN POR DELANTE: mientras suena el tema N, la app ya tiene
 # que tener estos agregados a la playlist de Levyra (los toca con autoplay).
-BUFFER = int(os.environ.get("COLA_BUFFER", "3"))
+BUFFER = int(os.environ.get("COLA_BUFFER", "20"))
+# 20 y no 3: el sondeo de la app se corta cuando Levyra pasa adelante
+# (la pagina se congela), asi que la unica ventana para llenar la
+# playlist es mientras pregunta. Se manda todo lo que haya.
 _CANDADO = threading.RLock()
 
 
@@ -1315,31 +1394,20 @@ def _hace_falta_lista(d):
     """True si hay que mandarle una LISTA nueva a Levyra.
 
     Lo decide el server, no la pagina: la pagina queda dormida cuando Levyra
-    esta adelante y al volver pisaba el aviso del ts con el valor guardado en
-    localStorage, asi que la tanda siguiente no se pedia nunca. Ahora la pagina
-    consulta y obedece: si esto es True, manda la lista.
+    esta adelante y al volver pisaba el aviso con el valor guardado, asi que la
+    tanda siguiente no se pedia nunca. Ahora la pagina consulta y obedece.
     """
-    if not d.get("tanda_viva"):
-        # MODO BUFFER: la app ya va agregando de a uno; pedir una lista aca
-        # apilaria playlists.
-        return False
-    cola = _cola_actual(d)
-    if not any(x.get("id") for x in cola):
-        return False
     if time.time() - float(d.get("lista_ts") or 0) < 60:
         return False                      # recien se mando una: no spamear
-    env = d.get("enviada") or []
-    if len(env) < 2:
-        # SIN TANDA VIVA: manda el sondeo de la app (de a un tema). Pedir lista
-        # aca haria que la pagina mande una tanda nueva cada vez que despierta
-        # y se apilarian playlists.
+    if not any(x.get("id") for x in _cola_actual(d)):
         return False
-    idx = d.get("enviada_idx")
-    if not isinstance(idx, int):
-        idx = _idx_por_tiempo(d)
-        if idx is None:
-            idx = 0
-    return idx >= len(env) - 2
+    env = d.get("enviada") or []
+    if d.get("tanda_viva") and len(env) >= 2:
+        idx = _idx_tanda(d)
+        return idx is None or idx >= len(env) - 2
+    # SIN TANDA VIVA: se esta sirviendo de a uno (respaldo). Se pide una lista
+    # para que Levyra baje la tanda entera y no tema por tema.
+    return bool(d.get("buffer"))
 
 
 def _suena_ahora(d):
@@ -1374,15 +1442,30 @@ def _hay_silencio(d):
     return (ahora - desde) >= SILENCIO_SEG
 
 
+def _idx_tanda(d):
+    """Que tema de la tanda deberia estar sonando: lo que avisa el cliente
+    (`enviada_idx`) o, si no avisa, el reloj (`_idx_por_tiempo`).
+
+    Se toma el MAYOR de los dos: si el cliente se queda callado, el reloj
+    igual hace avanzar y la radio no se queda muda al final de la lista.
+    """
+    env = d.get("enviada") or []
+    if len(env) < 2:
+        return None
+    vals = [x for x in (d.get("enviada_idx"), _idx_por_tiempo(d))
+            if isinstance(x, int)]
+    return max(vals) if vals else None
+
+
 def _tanda_en_curso(d):
     """True si la tanda que se mando a Levyra todavia tiene temas por sonar."""
     env = d.get("enviada") or []
     if len(env) < 2:
         return False
-    idx = d.get("enviada_idx")
-    if not isinstance(idx, int):
+    idx = _idx_tanda(d)
+    if idx is None:
         return False
-    return idx < len(env) - 1
+    return idx < len(env) - 2
 
 
 def _buffer_limpio(d):
@@ -1413,6 +1496,12 @@ def pendiente():
     """
     with _CANDADO:
         d = _leer()
+        # LA APP AGREGA A LA PLAYLIST (24/12): se le sigue entregando mientras
+        # suena la lista, asi va sumando temas (era lo que hacia antes con
+        # "LEVYRA PLIST +1"). Se corto y Leandro lo noto: "antes se agregaban
+        # temas en la playlist". El que limita cuanto se agrega es BUFFER.
+        if _tanda_en_curso(d):
+            _quizas_pedir_tanda(d, _idx_por_tiempo(d))
         buf = _buffer_limpio(d)
         d["buffer"] = buf          # el respaldo por tiempo ya desconto
         if len(buf) >= BUFFER:

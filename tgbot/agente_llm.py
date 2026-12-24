@@ -69,6 +69,9 @@ def preguntar(sistema, consulta, max_tokens=200):
     consulta = (consulta or "").strip()
     if not consulta:
         return ""
+    # BASURA DEL AGENTE: a veces devuelve su propio comentario ("No hay pedido
+    # nuevo en este turno...") en vez de la respuesta. Eso NO es una respuesta:
+    # se descarta para que la cascada siga con el proveedor siguiente.
     cacheado = _leer_cache(sistema, consulta)
     if cacheado:
         return cacheado
@@ -127,6 +130,13 @@ def preguntar(sistema, consulta, max_tokens=200):
                 t = " ".join(str(x.get("text") or "") for x in c
                              if isinstance(x, dict)).strip()
                 if t:
+                    # BASURA DEL AGENTE: su propio comentario no es respuesta.
+                    _b = t.lower()
+                    if any(x in _b for x in ("pedido interno",
+                                             "no hay pedido nuevo",
+                                             "aviso por transparencia",
+                                             "estoy esperando el proximo")):
+                        continue
                     t = t[:max(80, int(max_tokens) * 4)]
                     _guardar_cache(sistema, consulta, t)
                     return t

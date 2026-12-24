@@ -3008,13 +3008,9 @@ async function _mandarListaAuto(){
   try{
     if(window.VeraOido && VeraOido.playlist){
       $('musicaEstado').textContent = "armando la lista…";
-      // LINK DE LEVYRA (su formato, con video IDs). La cola se arma de fondo:
-      // se reintenta hasta ~40 s en vez de rendirse en el primer intento.
       let txt = "";
       for(let i = 0; i < 22; i++){
         try{
-          // FORMATO LEVYRA (19/12): el link del codec hace que Levyra guarde la
-          // lista en la biblioteca (con temas) y la reproduzca sola.
           const lk = await (await fetch("/playlist_link?formato=levyra")).json();
           if(lk && lk.ok && lk.link){ txt = lk.link; break; }
         }catch(e){}
@@ -3026,26 +3022,16 @@ async function _mandarListaAuto(){
         _levyraSiguiente();
         return;
       }
-      if(txt && txt.trim()){
-        // El link levyra:// es UNA linea: se cuentan los temas que devolvio el
-        // server, no las lineas (antes decia "1 temas" siempre).
-        let _nT = 0;
-        try{
-          const dq = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
-          _nT = ((dq && dq.enviada) || []).length;
-        }catch(e){}
-        if(!_nT) _nT = (txt.match(/^#EXTINF/gm) || []).length || 1;
-        const okp = VeraOido.playlist(txt);
-        _logCliente("lista automatica: " + _nT + " temas -> " + okp);
-        $('musicaEstado').textContent =
-          "Lista enviada a Levyra (" + _nT + " temas)";
-        return;
-      }
-      // VINO VACIA: no se cuelga, sigue uno por uno.
-      _logCliente("lista automatica: vino vacia, sigo uno por uno");
-      $('musicaEstado').textContent = "No hay lista nueva: sigo tema por tema";
+      let _nT = 0;
+      try{
+        const dq = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
+        _nT = ((dq && dq.enviada) || []).length;
+      }catch(e){}
+      const okp = VeraOido.playlist(txt);
+      _logCliente("lista automatica: " + (_nT || "?") + " temas -> " + okp);
+      $('musicaEstado').textContent = "Lista enviada a Levyra (" + (_nT || "?") + " temas)";
+      return;
     }
-    // sin puente de lista: uno por uno
     _levyraSiguiente();
   }catch(e){ _logCliente("lista automatica fallo: " + e.message); }
 }
@@ -3081,42 +3067,21 @@ let _avisoPuente = false;
 let _listaEnCurso = false;
 window._colaChequear = async function(){
   try{
-    if(!(window.VeraOido && VeraOido.cola)){
-      if(!_avisoPuente){ _avisoPuente = true; _logCliente("cola: NO hay puente VeraOido.cola (APK vieja)"); }
-      return;
-    }
+    if(!(window.VeraOido && VeraOido.playlist)) return;
     const d = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
-    // EL SERVER MANDA: si dice que hace falta una lista nueva, se manda aunque
-    // el ts no haya cambiado. Antes, al volver del segundo plano la pagina
-    // pisaba el aviso con el ts guardado y la lista no se pedia NUNCA.
-    if(d && d.pedir_lista && window.VeraOido && VeraOido.playlist
-       && !_listaEnCurso){
+    if(!d) return;
+    // EL SERVER MANDA: pide lista nueva cuando la tanda esta por terminar.
+    if(d.pedir_lista && !_listaEnCurso){
       _listaEnCurso = true;
       _logCliente("el server pide lista nueva: la mando");
       _mandarListaAuto().finally(function(){ _listaEnCurso = false; });
       return;
     }
-    // modo "uno" lo maneja _levyraSiguiente: no se reenvia como lista.
-    if(d && d.modo === "uno") return;
-    if(d && d.ts && d.ts !== _colaTs && (d.cola||[]).length){
+    if(d.ts && d.ts !== _colaTs && (d.cola||[]).length && !_listaEnCurso){
       _colaTs = d.ts;
       try{ localStorage.setItem("colaTs", String(d.ts)); }catch(e){}
-      // LISTA NUEVA -> PLAYLIST DE LEVYRA: pide el link y la app lo manda.
-      if(d.modo === "mas" && VeraOido.colaAgregar){
-        VeraOido.colaAgregar(JSON.stringify(d.cola));
-      } else if(window.VeraOido && VeraOido.playlist && !_listaEnCurso){
-        _listaEnCurso = true;
-        _mandarListaAuto().finally(function(){ _listaEnCurso = false; });
-      } else {
-        _logCliente("pagina-v2 sin playlist: " +
-          (window.VeraOido ? (VeraOido.playlist ? "puente-si" : "puente-no") : "sin-veraoid") +
-          " curso=" + _listaEnCurso);
-        VeraOido.cola(JSON.stringify(d.cola));
-      }
-      log("cola levyra: "+d.cola.length+" temas a Levyra");
-      _logCliente("cola enviada: "+d.cola.length+" temas ("+(d.modo||"")+")");
-      $('musicaEstado').textContent = "Cola Levyra: "+d.cola.length+
-        " temas ("+(d.vibe||"")+")";
+      _listaEnCurso = true;
+      _mandarListaAuto().finally(function(){ _listaEnCurso = false; });
     }
   }catch(e){ _logCliente("cola: error "+e.message); }
 };

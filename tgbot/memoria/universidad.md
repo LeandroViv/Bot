@@ -9253,3 +9253,127 @@
 - Antes de fijar precios en tu laburo o emprendimiento, mirá el IPC de los últimos meses y el esperado: si remarcás por debajo, estás trabajando gratis sin darte cuenta.
 - Si cobrás un ingreso fijo en pesos, adelantá las compras grandes no perecederas apenas cobrás y evitá dejar plata quieta por meses; lo que queda en el cajón pierde valor.
 - Cuando firmes un contrato largo (alquiler, servicio, sueldo), dejá por escrito el índice y la frecuencia de ajuste antes de empezar: sin esa regla, la inflación la terminás pagando vos.
+
+## [Ciencias] Cuidado de plantas de interior: qué necesita cada una según su luz (sombra, luz  (2026-12-24)
+- La luz manda: elegí la planta según el rincón (sombra, luz indirecta o sol directo) y no al revés; si el sitio es oscuro, ninguna planta de sol va a prosperar ahí por más que la riegues bien.
+- Regá por señales, no por calendario: meté el dedo en el sustrato y regá cuando esté seco; el exceso de agua pudre la raíz y mata más plantas de interior que la sequía.
+- El sustrato tiene que drenar bien y la maceta tener agujero: sin drenaje, el agua se acumula en el fondo y la raíz se ahoga.
+- Aboná suave y solo en primavera y verano (en invierno la planta descansa), y revisá las hojas cada tanto para detectar plagas a tiempo.
+- Si tenés mascotas, chequeá que la especie no sea tóxica antes de comprarla: algunas plantas de interior comunes son peligrosas para perros y gatos.
+
+## [Ciencias] Consejos sobre Cuidado de plantas de interior: qué necesita cada una según su luz (sombra, luz  (2026-12-24)
+- La luz manda: elegí la planta según el rincón (sombra, luz indirecta o sol directo) y no al revés; si el sitio es oscuro, ninguna planta de sol va a prosperar ahí por más que la riegues bien.
+- Regá por señales, no por calendario: meté el dedo en el sustrato y regá cuando esté seco; el exceso de agua pudre la raíz y mata más plantas de interior que la sequía.
+- El sustrato tiene que drenar bien y la maceta tener agujero: sin drenaje, el agua se acumula en el fondo y la raíz se ahoga.
+- Aboná suave y solo en primavera y verano (en invierno la planta descansa), y revisá las hojas cada tanto para detectar plagas a tiempo.
+- Si tenés mascotas, chequeá que la especie no sea tóxica antes de comprarla: algunas plantas de interior comunes son peligrosas para perros y gatos.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios, no la suba de un producto puntual.
+- Se mide con un índice de precios (en Argentina el IPC del INDEC) que compara mes a mes el costo de esa canasta; la "inflación núcleo" excluye estacionales y tarifas reguladas.
+- Causas típicas: exceso de emisión/dinero (monetaria), demanda que supera la oferta, y subas de costos (salarios, insumos, dólar).
+- Efecto central: pérdida de poder de compra del sueldo y del ahorro en pesos, y distorsión de precios relativos que castiga a los ingresos fijos.
+- Se combate con política monetaria (suba de tasas, freno a la emisión) y política fiscal; el FMI publica tasas comparadas por país para ver la inflación global.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios, no la suba de un producto puntual.
+- Se mide con un índice de precios (en Argentina el IPC del INDEC) que compara mes a mes el costo de esa canasta; la "inflación núcleo" excluye estacionales y tarifas reguladas.
+- Causas típicas: exceso de emisión/dinero (monetaria), demanda que supera la oferta, y subas de costos (salarios, insumos, dólar).
+- Efecto central: pérdida de poder de compra del sueldo y del ahorro en pesos, y distorsión de precios relativos que castiga a los ingresos fijos.
+- Se combate con política monetaria (suba de tasas, freno a la emisión) y política fiscal; el FMI publica tasas comparadas por país para ver la inflación global.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios, no la suba de un producto puntual.
+- Se mide con un índice de precios: en Argentina el IPC del INDEC, que compara mes a mes el costo de la misma canasta; la "inflación núcleo" excluye estacionales y tarifas reguladas.
+- Causas típicas: emisión monetaria, demanda que supera la oferta y subas de costos (salarios, insumos, tipo de cambio).
+- Efecto central: pérdida de poder de compra del sueldo y del ahorro en pesos, y distorsión de precios relativos que castiga a los ingresos fijos.
+- Se combate con política monetaria (tasas altas, freno a la emisión) y política fiscal; el FMI publica tasas comparadas por país para ver la inflación global.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Mirá el IPC del INDEC cada mes para saber cuánto subieron los precios y calcular si tu sueldo o jubilación le ganó o perdió.
+- No dejes el ahorro quieto en pesos: si la tasa no le gana a la inflación, ponelo en instrumentos que rindan por encima (plazo fijo, dólar, fondos) según tu riesgo.
+- Evitá endeudarte en cuotas fijas con vencimientos largos si la inflación puede comerte el ingreso; adelantá compras grandes cuando puedas antes de que aumenten.
+- Separá "suba puntual" de inflación real: no corras a comprar por un solo producto que subió, mirá la tendencia de la canasta en varios meses.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- Inflación = suba sostenida y generalizada del nivel de precios, no el encarecimiento de un producto puntual; su espejo es la caída del poder adquisitivo.
+- Se mide con el IPC: se sigue el precio de una canasta fija de bienes y servicios y se calcula la variación porcentual contra el período base.
+- Tres números distintos y no intercambiables: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Distinguir inflación (precios suben) de deflación (bajan) y desinflación (suben más lento): las tres se leen con el mismo índice.
+- El IPC tiene límites como medida del costo de vida: canasta fija que envejece, no captura sustitución de consumo ni calidad, y varía según región; para leerlo bien hay que mirar rubros (alimentos, transporte, vivienda).
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Inflación = suba sostenida y generalizada del nivel de precios, no el encarecimiento de un producto puntual; su espejo es la caída del poder adquisitivo.
+- Se mide con el IPC: se sigue el precio de una canasta fija de bienes y servicios y se calcula la variación porcentual contra el período base.
+- Tres números distintos y no intercambiables: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Distinguir inflación (precios suben) de deflación (bajan) y desinflación (suben más lento): las tres se leen con el mismo índice.
+- El IPC tiene límites como medida del costo de vida: canasta fija que envejece, no captura sustitución de consumo ni calidad, y varía según región; para leerlo bien hay que mirar rubros (alimentos, transporte, vivienda).
+
+## [Derecho y Legal] Defensa del consumidor: cómo reclamar ante un cobro indebido — Ley 24.240, libro (2026-12-24)
+- Ley 24.240: base del reclamo; si el cobro es indebido, primero reclamá por escrito a la empresa (canal oficial o libro de quejas) y guardá número de reclamo, fecha y comprobante: ese registro es la prueba para las instancias siguientes.
+- Art. 52 bis: además del reintegro de lo cobrado de más, podés pedir "daño punitivo" (una multa a favor del consumidor) cuando la empresa actúa con dolo o negligencia grave; se reclama ante la justicia, no en la empresa.
+- Antes de demandar hay instancia obligatoria: COPREC (Ley 26.993) convoca a una audiencia de conciliación gratuita; si la empresa no se presenta o no hay acuerdo, te habilita a ir a juicio o a Defensa del Consumidor.
+- Por vía administrativa podés usar la Ventanilla Única Federal de Defensa del Consumidor (VUCE) para cargar el reclamo y seguir el expediente online; la empresa queda obligada a responder por ese canal.
+- Los reclamos prescriben a los 3 años (art. 50, texto según Ley 26.361) y las cláusulas abusivas del contrato son nulas de pleno derecho (art. 37).
+
+## [Derecho y Legal] Consejos sobre Defensa del consumidor: cómo reclamar ante un cobro indebido — Ley 24.240, libro (2026-12-24)
+- Ley 24.240: base del reclamo; si el cobro es indebido, primero reclamá por escrito a la empresa (canal oficial o libro de quejas) y guardá número de reclamo, fecha y comprobante: ese registro es la prueba para las instancias siguientes.
+- Art. 52 bis: además del reintegro de lo cobrado de más, podés pedir "daño punitivo" (una multa a favor del consumidor) cuando la empresa actúa con dolo o negligencia grave; se reclama ante la justicia, no en la empresa.
+- Antes de demandar hay instancia obligatoria: COPREC (Ley 26.993) convoca a una audiencia de conciliación gratuita; si la empresa no se presenta o no hay acuerdo, te habilita a ir a juicio o a Defensa del Consumidor.
+- Por vía administrativa podés usar la Ventanilla Única Federal de Defensa del Consumidor (VUCE) para cargar el reclamo y seguir el expediente online; la empresa queda obligada a responder por ese canal.
+- Los reclamos prescriben a los 3 años (art. 50, texto según Ley 26.361) y las cláusulas abusivas del contrato son nulas de pleno derecho (art. 37).
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- Inflación por expectativas: si el público anticipa subas fuertes, empresas y sindicatos remarcan y ajustan salarios por adelantado y el aumento se autoconcreta; por eso los bancos centrales comunican metas y "anclan" expectativas.
+- Política monetaria es la herramienta principal de control: subir la tasa de interés encarece el crédito, enfría consumo e inversión y frena la demanda que presiona los precios; bajarla hace lo contrario.
+- Para comparar países usá la serie "Inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales): es la misma base metodológica para todos, así no mezclás índices nacionales distintos.
+- Regla práctica para ahorrar: si la tasa que te paga un plazo fijo o un bono es menor a la inflación esperada del período, estás perdiendo poder de compra; compará siempre tasa nominal vs. inflación, no dos tasas nominales entre sí.
+- Un dato mensual alto no define tendencia: mirá la serie de varios meses y el interanual para saber si la inflación se acelera, se estabiliza o se desinfla.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Antes de poner plata en un plazo fijo o bono, restale la inflación esperada a la tasa: si el resultado es negativo, buscá otra colocación o no inmovilices el dinero tanto tiempo.
+- No decidas por un solo dato del mes: seguí la serie de 6 a 12 meses y el interanual para saber si conviene endeudarse, comprar ahora o esperar.
+- Si tenés deuda a tasa fija y la inflación se acelera, ese pasivo se licúa (pagás con pesos que valen menos): priorizá cancelar deuda a tasa variable o en dólares antes que la fija en pesos.
+- Cuando escuches anuncios de metas de inflación o cambios de tasa del banco central, tomalo como señal de hacia dónde van los precios y adelantá decisiones de compra grande o de ahorro.
+
+## [Turismo y Viajes] Conservación de alimentos: heladera, freezer y despensa — qué va dónde, cuánto d (2026-12-24)
+- Regla de las 2 horas: todo perecedero (carne, pollo, pescado, lácteos, sobras) va a la heladera o freezer dentro de las 2 horas de comprado o cocinado; en días de calor, antes.
+- Temperaturas de referencia: heladera a 4 °C o menos y freezer a −18 °C; el rango 5–60 °C es la "zona de peligro" donde las bacterias se multiplican rápido.
+- Orden de estantes: arriba lo cocido y listo para comer, en el medio lácteos y fiambres, abajo carne y pollo crudos (siempre en recipiente cerrado para que no gotee sobre lo demás), y en los cajones verduras y frutas.
+- Sobras de pollo cocido: 3–4 días en heladera y 4–6 meses en freezer (dato de la guía de conservación difundida por Infobae/ANMAT); etiquetá con la fecha de cocción para no confiar en la memoria.
+- Despensa: lugar seco, fresco y oscuro (bajo 10 °C si se puede), con todo en frascos cerrados; papas, cebollas, ajo y banana no van en la heladera ni junto a otras frutas porque aceleran la maduración.
+
+## [Turismo y Viajes] Consejos sobre Conservación de alimentos: heladera, freezer y despensa — qué va dónde, cuánto d (2026-12-24)
+- Regla de las 2 horas: todo perecedero (carne, pollo, pescado, lácteos, sobras) va a la heladera o freezer dentro de las 2 horas de comprado o cocinado; en días de calor, antes.
+- Temperaturas de referencia: heladera a 4 °C o menos y freezer a −18 °C; el rango 5–60 °C es la "zona de peligro" donde las bacterias se multiplican rápido.
+- Orden de estantes: arriba lo cocido y listo para comer, en el medio lácteos y fiambres, abajo carne y pollo crudos (siempre en recipiente cerrado para que no gotee sobre lo demás), y en los cajones verduras y frutas.
+- Sobras de pollo cocido: 3–4 días en heladera y 4–6 meses en freezer (dato de la guía de conservación difundida por Infobae/ANMAT); etiquetá con la fecha de cocción para no confiar en la memoria.
+- Despensa: lugar seco, fresco y oscuro (bajo 10 °C si se puede), con todo en frascos cerrados; papas, cebollas, ajo y banana no van en la heladera ni junto a otras frutas porque aceleran la maduración.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- Inflación por expectativas: si se espera un salto futuro de precios, las empresas remarcan y los sindicatos ajustan salarios por adelantado "para cubrirse", y el aumento se cumple solo; por eso los bancos centrales publican metas y anclan expectativas.
+- Cuando sube lo esencial (alimentos y energía), el hogar recorta primero ocio y durables y planificar a más de un mes se vuelve inviable sin indexar los montos: presupuestá con el interanual, no con el número nominal del mes.
+- Para comparar entre países usá la serie "Inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales): misma metodología para todos, así no mezclás IPC nacionales con criterios distintos.
+- Regla de ahorro: si la tasa del plazo fijo o del bono no supera la inflación esperada del período, perdés poder de compra aunque el saldo nominal crezca; compará tasa nominal contra inflación, nunca dos tasas nominales entre sí.
+- Un dato mensual aislado no marca tendencia: mirá la serie de varios meses y el interanual para saber si se acelera, se estabiliza o se desinfla antes de decidir compras grandes o endeudarte.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Inflación por expectativas: si se espera un salto futuro de precios, las empresas remarcan y los sindicatos ajustan salarios por adelantado "para cubrirse", y el aumento se cumple solo; por eso los bancos centrales publican metas y anclan expectativas.
+- Cuando sube lo esencial (alimentos y energía), el hogar recorta primero ocio y durables y planificar a más de un mes se vuelve inviable sin indexar los montos: presupuestá con el interanual, no con el número nominal del mes.
+- Para comparar entre países usá la serie "Inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales): misma metodología para todos, así no mezclás IPC nacionales con criterios distintos.
+- Regla de ahorro: si la tasa del plazo fijo o del bono no supera la inflación esperada del período, perdés poder de compra aunque el saldo nominal crezca; compará tasa nominal contra inflación, nunca dos tasas nominales entre sí.
+- Un dato mensual aislado no marca tendencia: mirá la serie de varios meses y el interanual para saber si se acelera, se estabiliza o se desinfla antes de decidir compras grandes o endeudarte.
+
+## [Ingenieria] Agua y saneamiento en casa: de dónde viene el agua de red, cómo detectar una pér (2026-12-24)
+- Recorrido del agua: captación (rio, embalse o pozo) → potabilizadora (coagulación, sedimentación, filtración y cloración) → depósitos de reserva → red de distribución → conexión domiciliaria y tanque de la casa.
+- En la casa la red llega al tanque (de arrastre, en planta baja, o de bombeo, en edificio); de ahí baja por gravedad al medidor y a las canillas. Si el agua sale con poca presión, primero sospechá del tanque y de la bomba, no de la red.
+- Cómo detectar una pérdida: cerrá todas las canillas y mirá el medidor; si la aguja o el último dígito sigue girando, hay fuga. Compará una lectura de noche y otra a la mañana sin usar agua.
+- Una pérdida de una canilla que gotea puede ser decenas de litros por día: cambiá el cuerito o el cartucho cerámico antes de llamar al plomero; en el inodoro, poné colorante en el depósito y, si aparece en la taza sin descargar, la válvula está pasando.
+- Saneamiento: las aguas residuales van por la cloaca (red pública) o a cámara séptica y pozo absorbente; nunca conectes pluviales a la cloaca ni cloaca al pluvial. Revisá y vaciá la cámara séptica cada 1-2 años según uso.
+
+## [Ingenieria] Consejos sobre Agua y saneamiento en casa: de dónde viene el agua de red, cómo detectar una pér (2026-12-24)
+- Recorrido del agua: captación (rio, embalse o pozo) → potabilizadora (coagulación, sedimentación, filtración y cloración) → depósitos de reserva → red de distribución → conexión domiciliaria y tanque de la casa.
+- En la casa la red llega al tanque (de arrastre, en planta baja, o de bombeo, en edificio); de ahí baja por gravedad al medidor y a las canillas. Si el agua sale con poca presión, primero sospechá del tanque y de la bomba, no de la red.
+- Cómo detectar una pérdida: cerrá todas las canillas y mirá el medidor; si la aguja o el último dígito sigue girando, hay fuga. Compará una lectura de noche y otra a la mañana sin usar agua.
+- Una pérdida de una canilla que gotea puede ser decenas de litros por día: cambiá el cuerito o el cartucho cerámico antes de llamar al plomero; en el inodoro, poné colorante en el depósito y, si aparece en la taza sin descargar, la válvula está pasando.
+- Saneamiento: las aguas residuales van por la cloaca (red pública) o a cámara séptica y pozo absorbente; nunca conectes pluviales a la cloaca ni cloaca al pluvial. Revisá y vaciá la cámara séptica cada 1-2 años según uso.
