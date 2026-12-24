@@ -943,6 +943,10 @@ public class MainActivity extends Activity implements RecognitionListener {
                 i.putExtra("levyra.autoplay", false);
                 i.putExtra("levyra.enqueue", true);   // AGREGAR A LA COLA
                 i.putExtra("levyra.auto", false);
+                // CRITERIO DEL SERVER: Levyra pregunta a esta URL
+                // que tema sigue y ENCOLA sola (parche 6).
+                i.putExtra("levyra.server",
+                           (url == null) ? "" : url.trim());
                 i.putExtra("android.intent.extra.focus", "v:music");
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                          | Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -959,43 +963,12 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     void _colaSondearRemoto() {
-        // LAS DOS COSAS, AUTOMATICAS (24/12):
-        //  a) si NO hay lista viva -> GENERA la playlist (pide la tanda entera
-        //     y la manda al importador de Levyra);
-        //  b) si YA hay lista sonando -> ENCOLA el tema siguiente en la cola de
-        //     Levyra (intent con `levyra.enqueue=true`, que el Levyra parcheado
-        //     traduce a su `addToQueue`). Asi la lista se arma sola y ademas se
-        //     va llenando la cola sin cortar lo que suena.
+        // GENERAR LA PLAYLIST SOLA (24/12): si no hay lista viva, pide la tanda
+        // entera y la manda al importador de Levyra. El ENCOLADO de cada tema lo
+        // hace Levyra sola (parche 6: pide /pendiente?v=2 y addToQueue).
         if (!_modoLista || _listaRestantes <= 0) {
             _colaPedirLoteRemoto();
-            return;
         }
-        final String base = (url == null) ? "" : url.trim();
-        if (base.isEmpty()) return;
-        new Thread(() -> {
-            String q = "";
-            try {
-                java.net.URL u = new java.net.URL(
-                        base.replaceAll("/+$", "") + "/pendiente?v=2");
-                java.net.HttpURLConnection c =
-                        (java.net.HttpURLConnection) u.openConnection();
-                c.setConnectTimeout(5000);
-                c.setReadTimeout(8000);
-                int code = c.getResponseCode();
-                java.io.InputStream is = (code < 400) ? c.getInputStream()
-                                                      : c.getErrorStream();
-                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-                byte[] buf = new byte[4096];
-                int n;
-                while (is != null && (n = is.read(buf)) > 0) bo.write(buf, 0, n);
-                org.json.JSONObject j = new org.json.JSONObject(bo.toString("UTF-8"));
-                if (j.optBoolean("ok")) q = j.optString("q", "");
-            } catch (Exception e) {
-                Log.w(TAG, "sondeo cola", e);
-            }
-            final String qq = q;
-            if (!qq.isEmpty()) ui.post(() -> _levyraEncolarTema(qq));
-        }).start();
     }
 
     // ---------------------------------------------------- COLA DE LEVYRA
@@ -1558,6 +1531,10 @@ public class MainActivity extends Activity implements RecognitionListener {
                 // muestre "a continuacion" salvo que pida radio. Se apagan los
                 // dos extras que expone el dex (`autoplay` y `auto`).
                 i.putExtra("levyra.auto", false);
+                // CRITERIO DEL SERVER: Levyra pregunta a esta URL
+                // que tema sigue y ENCOLA sola (parche 6).
+                i.putExtra("levyra.server",
+                           (url == null) ? "" : url.trim());
                 i.putExtra("android.intent.extra.focus", "v:music");
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                          | Intent.FLAG_ACTIVITY_SINGLE_TOP
