@@ -221,8 +221,10 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (delLink != null) {
             url = delLink;
         }
-        // El sondeo que ENCOLA (no toca) arranca con la app.
-        try { _colaSondeoArrancar(); } catch (Exception ignored) { }
+        // SIN SONDEO AUTOMATICO (24/12): antes la app pedia temas sola cada
+        // 15 s y abria Levyra con la importacion. Ahora el encolado lo maneja
+        // /ahora (la pagina) y el unico que abre Levyra es un pedido de musica.
+        // try { _colaSondeoArrancar(); } catch (Exception ignored) { }
 
         FrameLayout raiz = new FrameLayout(this);
         web = new WebView(this);
@@ -1563,10 +1565,9 @@ public class MainActivity extends Activity implements RecognitionListener {
                 } catch (Exception e) {
                     _logRemoto("radio levyra fallo: " + e.getMessage());
                 }
-                // SIN CONTROLLER: se usa el FLOW propio de Levyra (su radio).
-                // `levyra.shortcut=flow` -> viewModel.playDailyFlow(): 30 temas
-                // de la biblioteca, con loopOnCompletion = true (no se corta).
-                _levyraFlow();
+                // NO SE ABRE LEVYRA SOLA (24/12): Leandro pidio que Levyra se
+                // abra UNICAMENTE cuando el pide musica. Si no hay controller,
+                // no se hace nada mas (antes se abria el FLOW de Levyra).
             }, 4000);
         } catch (Exception e) {
             _logRemoto("radio: playFromSearch fallo " + e.getMessage());
