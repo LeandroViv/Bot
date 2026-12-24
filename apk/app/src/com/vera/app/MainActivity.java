@@ -1108,9 +1108,20 @@ public class MainActivity extends Activity implements RecognitionListener {
             // COMPONENTE (no pasa por el chequeo de SessionToken de media3, que
             // fallaba con "Manifest doesn't declare one of either
             // MediaSessionService...") y tiene playFromSearch.
+            // PAQUETE: el release o el .debug. Antes estaba fijo al release y
+            // con el debug instalado la conexion fallaba ("browser NO conecto"),
+            // asi que no se podia mandar NINGUN comando a Levyra.
+            String _pkgL = "com.luc4n3x.levyra";
+            try {
+                getPackageManager().getPackageInfo(_pkgL, 0);
+            } catch (Exception e1) {
+                try {
+                    getPackageManager().getPackageInfo("com.luc4n3x.levyra.debug", 0);
+                    _pkgL = "com.luc4n3x.levyra.debug";
+                } catch (Exception ignored) { }
+            }
             android.content.ComponentName cn = new android.content.ComponentName(
-                    "com.luc4n3x.levyra",
-                    "com.luc4n3x.levyra.player.PlaybackService");
+                    _pkgL, _pkgL + ".player.PlaybackService");
             _browser = new android.media.browse.MediaBrowser(this, cn,
                     new android.media.browse.MediaBrowser.ConnectionCallback() {
                         @Override
@@ -1414,6 +1425,20 @@ public class MainActivity extends Activity implements RecognitionListener {
         try {
             _ctl.getTransportControls().playFromSearch(q, null);
             _logRemoto("radio: playFromSearch " + q);
+            // RADIO PROPIA DE LEVYRA (24/12): a los 4 s se le manda el comando
+            // del boton "Iniciar radio" (`levyra.system.radio.start`). Levyra
+            // busca temas PARECIDOS al que suena y llena su cola sola: no hace
+            // falta que el server mande mas nada.
+            ui.postDelayed(() -> {
+                try {
+                    if (_ctl != null) {
+                        _ctl.sendCommand("levyra.system.radio.start", null, null);
+                        _logRemoto("radio de Levyra: ENCENDIDA");
+                    }
+                } catch (Exception e) {
+                    _logRemoto("radio levyra fallo: " + e.getMessage());
+                }
+            }, 4000);
         } catch (Exception e) {
             _logRemoto("radio: playFromSearch fallo " + e.getMessage());
             _levyraAbrir(q, false);
