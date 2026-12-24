@@ -934,7 +934,7 @@ public class MainActivity extends Activity implements RecognitionListener {
             long durMs = 210000L;
             try {
                 java.net.URL u = new java.net.URL(
-                        base.replaceAll("/+$", "") + "/pendiente");
+                        base.replaceAll("/+$", "") + "/pendiente?v=2");
                 java.net.HttpURLConnection c =
                         (java.net.HttpURLConnection) u.openConnection();
                 c.setConnectTimeout(5000);
