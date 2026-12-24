@@ -80,3 +80,6 @@
 {"t": 1798070955.5720198, "hijo": "Fumet", "padre": "fondo de pescado", "fuente": "universidad"}
 {"t": 1798072870.8112812, "hijo": "inflación por expectativas", "padre": "causa propia", "fuente": "universidad"}
 {"t": 1798113266.2744281, "hijo": "Política monetaria", "padre": "herramienta principal de contr", "fuente": "universidad"}
+{"t": 1798133936.5274303, "hijo": "IPC", "padre": "número índice con año base", "fuente": "universidad"}
+{"t": 1798135215.5482833, "hijo": "IPC", "padre": "número índice con base 100 en", "fuente": "universidad"}
+{"t": 1798135215.5497558, "hijo": "índice", "padre": "promedio ponderado", "fuente": "universidad"}

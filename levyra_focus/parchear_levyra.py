@@ -411,6 +411,139 @@ parchear(
     "(duracion real en el Track)",
 )
 
+# ------------------------------- 5) ENCOLAR ("Agregar a la cola") automatico
+# Levyra tiene esa accion en su menu: `viewModel.addToQueue(track)` (LevyraApp.kt
+# la usa en "Agregar a la cola"). NO hay intent para pedirla desde afuera. Se
+# agrega `levyra.enqueue=true`: la busqueda se RESUELVE y se AGREGA a la cola de
+# reproduccion en vez de sonar. Es lo que necesita Vera para ir encolando tema
+# por tema sin cortar lo que suena.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaModels.kt",
+    "    val autoPlay: Boolean = false\n) {",
+    "    val autoPlay: Boolean = false,\n"
+    "    // ENCOLAR: lo manda Vera (levyra.enqueue=true).\n"
+    "    val enqueue: Boolean = false\n) {",
+    "(campo enqueue)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaModels.kt",
+    "            autoPlay.toString()\n        ).joinToString(\"|\")",
+    "            autoPlay.toString(),\n"
+    "            enqueue.toString()\n        ).joinToString(\"|\")",
+    "(key con enqueue)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "                    autoPlay = true\n",
+    "                    autoPlay = true,\n"
+    "                    enqueue = intent.getBooleanExtra(\"levyra.enqueue\", false)\n",
+    "(enqueue en la busqueda)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
+    "            result.onSuccess { preview ->\n"
+    "                _state.update { it.copy(sharedMediaPreview = preview) }",
+    "            result.onSuccess { preview ->\n"
+    "                // ENCOLAR (Vera): agrega a la cola y no abre el dialogo.\n"
+    "                if (request.enqueue) {\n"
+    "                    preview.tracks.forEach { t -> addToQueue(t) }\n"
+    "                    _state.update { it.copy(sharedMediaPreview = null) }\n"
+    "                    return@onSuccess\n"
+    "                }\n"
+    "                _state.update { it.copy(sharedMediaPreview = preview) }",
+    "(enqueue: agregar a la cola)",
+)
+
+# ------------------------------- 6) LEVYRA ENCOLA SOLA (criterio del server)
+# Pedido de Leandro: *"que el criterio diseñado con IA quede insertado en Levyra
+# y Levyra con ese criterio encole cuando suena N"*. El criterio (que tema sigue)
+# vive en el SERVER; Levyra le pregunta cada 20 s y agrega a su cola con el
+# `addToQueue` de su propio menu. La URL del server llega por el extra
+# `levyra.server` (lo manda la APK de Vera al abrir Levyra).
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    '    private const val EXTRA_SHARED_MEDIA_CONSUMED = "levyra.shared_media_consumed"',
+    '    private const val EXTRA_SHARED_MEDIA_CONSUMED = "levyra.shared_media_consumed"\n'
+    '    const val EXTRA_SERVER = "levyra.server"',
+    "(extra levyra.server)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "    val pendingSharedMedia = mutableStateOf<SharedMediaRequest?>(null)",
+    "    val pendingSharedMedia = mutableStateOf<SharedMediaRequest?>(null)\n"
+    "    // URL del server de Vera (criterio de la radio).\n"
+    "    val pendingServer = mutableStateOf<String?>(null)",
+    "(estado pendingServer)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "    fun consumeFrom(intent: Intent?) {\n        intent ?: return",
+    "    fun consumeFrom(intent: Intent?) {\n        intent ?: return\n"
+    "        intent.getStringExtra(EXTRA_SERVER)\n"
+    "            ?.takeIf { it.startsWith(\"http\") }\n"
+    "            ?.let { pendingServer.value = it }",
+    "(leer levyra.server)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
+    "    fun handleSharedMedia(request: SharedMediaRequest) {",
+    "    /**\n"
+    "     * ENCOLAR CON EL CRITERIO DEL SERVER: le pide el proximo tema y lo agrega\n"
+    "     * a la cola con addToQueue (el mismo camino que el menu).\n"
+    "     */\n"
+    "    fun encolarDelServer(base: String) {\n"
+    "        viewModelScope.launch(Dispatchers.IO) {\n"
+    "            val q = runCatching {\n"
+    "                val c = java.net.URL(base.trimEnd('/') + \"/pendiente?v=2\")\n"
+    "                    .openConnection() as java.net.HttpURLConnection\n"
+    "                c.connectTimeout = 5000\n"
+    "                c.readTimeout = 8000\n"
+    "                val txt = c.inputStream.bufferedReader().readText()\n"
+    "                org.json.JSONObject(txt).optString(\"q\", \"\")\n"
+    "            }.getOrDefault(\"\")\n"
+    "            if (q.isBlank()) return@launch\n"
+    "            viewModelScope.launch(Dispatchers.Main) {\n"
+    "                handleSharedMedia(\n"
+    "                    SharedMediaRequest(\n"
+    "                        rawText = q, url = \"\",\n"
+    "                        kind = com.luc4n3x.levyra.feature.sharedmedia.SharedMediaKind.Search,\n"
+    "                        query = q, autoPlay = false, enqueue = true\n"
+    "                    )\n"
+    "                )\n"
+    "            }\n"
+    "        }\n"
+    "    }\n\n"
+    "    fun handleSharedMedia(request: SharedMediaRequest) {",
+    "(encolarDelServer)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/ui/LevyraApp.kt",
+    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia\n"
+    "    LaunchedEffect(pendingSharedMedia?.key) {\n"
+    "        pendingSharedMedia?.let { request ->\n"
+    "            viewModel.handleSharedMedia(request)\n"
+    "            LevyraLaunchActions.pendingSharedMedia.value = null\n"
+    "        }\n"
+    "    }",
+    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia\n"
+    "    LaunchedEffect(pendingSharedMedia?.key) {\n"
+    "        pendingSharedMedia?.let { request ->\n"
+    "            viewModel.handleSharedMedia(request)\n"
+    "            LevyraLaunchActions.pendingSharedMedia.value = null\n"
+    "        }\n"
+    "    }\n"
+    "    // LEVYRA ENCOLA SOLA: cada 20 s le pide el proximo tema al server.\n"
+    "    val _srv by LevyraLaunchActions.pendingServer\n"
+    "    LaunchedEffect(_srv) {\n"
+    "        val base = _srv ?: return@LaunchedEffect\n"
+    "        while (true) {\n"
+    "            kotlinx.coroutines.delay(20000L)\n"
+    "            runCatching { viewModel.encolarDelServer(base) }\n"
+    "        }\n"
+    "    }",
+    "(loop de encolado en la pantalla)",
+)
+
 if fallos:
     print("\nFALLARON %d anclas:" % len(fallos))
     for f in fallos:

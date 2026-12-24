@@ -3066,18 +3066,21 @@ function _logCliente(msg){
 let _avisoPuente = false;
 let _listaEnCurso = false;
 window._colaChequear = async function(){
+  // LA PLAYLIST SE AMPLIA SOLA (24/12): el server dice `pedir_lista` cuando a
+  // la tanda le quedan 2 temas (o no hay tanda), y aca se pide el link y se
+  // manda al importador de Levyra. Es lo que hacia antes y funcionaba.
   try{
     if(!(window.VeraOido && VeraOido.playlist)) return;
+    if(_listaEnCurso) return;
     const d = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
     if(!d) return;
-    // EL SERVER MANDA: pide lista nueva cuando la tanda esta por terminar.
-    if(d.pedir_lista && !_listaEnCurso){
+    if(d.pedir_lista){
       _listaEnCurso = true;
-      _logCliente("el server pide lista nueva: la mando");
+      _logCliente("el server pide lista: la mando");
       _mandarListaAuto().finally(function(){ _listaEnCurso = false; });
       return;
     }
-    if(d.ts && d.ts !== _colaTs && (d.cola||[]).length && !_listaEnCurso){
+    if(d.ts && d.ts !== _colaTs && (d.cola||[]).length){
       _colaTs = d.ts;
       try{ localStorage.setItem("colaTs", String(d.ts)); }catch(e){}
       _listaEnCurso = true;

@@ -221,6 +221,8 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (delLink != null) {
             url = delLink;
         }
+        // El sondeo que ENCOLA (no toca) arranca con la app.
+        try { _colaSondeoArrancar(); } catch (Exception ignored) { }
 
         FrameLayout raiz = new FrameLayout(this);
         web = new WebView(this);
@@ -905,6 +907,92 @@ public class MainActivity extends Activity implements RecognitionListener {
     // pasa el videoId al servidor/PWA.
     private WebView buscador = null;
 
+    // ------------------------------------------------------- SONDEO COLA
+    /**
+     * ENCOLA Y SUENA POR TURNO (24/12): cada 15 s le pide un tema al server y
+     * lo AGREGA a la cola local (`colaLevyra`); el vigilante (`_colaTick`) va
+     * pasando de tema en tema. Antes cada pedido se TOCABA en el acto, asi que
+     * no habia cola y la lista se cortaba.
+     */
+    final Runnable colaSondeo = new Runnable() {
+        @Override public void run() {
+            _colaSondearRemoto();
+            ui.postDelayed(this, 15000);
+        }
+    };
+
+    void _colaSondeoArrancar() {
+        ui.removeCallbacks(colaSondeo);
+        ui.postDelayed(colaSondeo, 6000);
+    }
+
+
+    /**
+     * ENCOLA EN LEVYRA (24/12): le manda la busqueda con `levyra.enqueue=true`.
+     * Esa extra la entiende el Levyra PARCHEADO (levyra_focus/parchear_levyra.py,
+     * parche 5): resuelve la busqueda y llama a su propio `addToQueue`, o sea el
+     * "Agregar a la cola" del menu, pero automatico. No corta lo que suena.
+     */
+    /** FLOW PROPIO DE LEVYRA: su radio (30 temas de la biblioteca, en loop). */
+    void _levyraFlow() {
+        runOnUiThread(() -> {
+            for (String pkg : new String[]{
+                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+                Intent i = new Intent(Intent.ACTION_MAIN);
+                i.setPackage(pkg);
+                i.putExtra("levyra.shortcut", "flow");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                try {
+                    startActivity(i);
+                    _logRemoto("flow de Levyra: encendido");
+                    return;
+                } catch (Exception e) {
+                    Log.w(TAG, "flow levyra " + pkg, e);
+                }
+            }
+        });
+    }
+
+    void _levyraEncolarTema(final String q) {
+        runOnUiThread(() -> {
+            for (String pkg : new String[]{
+                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+                Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
+                i.setPackage(pkg);
+                i.putExtra(SearchManager.QUERY, q);
+                i.putExtra("levyra.autoplay", false);
+                i.putExtra("levyra.enqueue", true);   // AGREGAR A LA COLA
+                i.putExtra("levyra.auto", false);
+                // CRITERIO DEL SERVER: Levyra pregunta a esta URL
+                // que tema sigue y ENCOLA sola (parche 6).
+                i.putExtra("levyra.server",
+                           (url == null) ? "" : url.trim());
+                i.putExtra("android.intent.extra.focus", "v:music");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                try {
+                    startActivity(i);
+                    _logRemoto("encolado en Levyra: " + q);
+                    return;
+                } catch (Exception e) {
+                    Log.w(TAG, "encolar levyra " + pkg, e);
+                }
+            }
+        });
+    }
+
+    void _colaSondearRemoto() {
+        // GENERAR LA PLAYLIST SOLA (24/12): si no hay lista viva, pide la tanda
+        // entera y la manda al importador de Levyra. El ENCOLADO de cada tema lo
+        // hace Levyra sola (parche 6: pide /pendiente?v=2 y addToQueue).
+        if (!_modoLista || _listaRestantes <= 0) {
+            _colaPedirLoteRemoto();
+        }
+    }
+
     // ---------------------------------------------------- COLA DE LEVYRA
     /** Lanza el tema que sigue de la cola y arma el vigilante. */
     void _colaSiguiente() {
@@ -1042,9 +1130,20 @@ public class MainActivity extends Activity implements RecognitionListener {
             // COMPONENTE (no pasa por el chequeo de SessionToken de media3, que
             // fallaba con "Manifest doesn't declare one of either
             // MediaSessionService...") y tiene playFromSearch.
+            // PAQUETE: el release o el .debug. Antes estaba fijo al release y
+            // con el debug instalado la conexion fallaba ("browser NO conecto"),
+            // asi que no se podia mandar NINGUN comando a Levyra.
+            String _pkgL = "com.luc4n3x.levyra";
+            try {
+                getPackageManager().getPackageInfo(_pkgL, 0);
+            } catch (Exception e1) {
+                try {
+                    getPackageManager().getPackageInfo("com.luc4n3x.levyra.debug", 0);
+                    _pkgL = "com.luc4n3x.levyra.debug";
+                } catch (Exception ignored) { }
+            }
             android.content.ComponentName cn = new android.content.ComponentName(
-                    "com.luc4n3x.levyra",
-                    "com.luc4n3x.levyra.player.PlaybackService");
+                    _pkgL, _pkgL + ".player.PlaybackService");
             _browser = new android.media.browse.MediaBrowser(this, cn,
                     new android.media.browse.MediaBrowser.ConnectionCallback() {
                         @Override
@@ -1154,6 +1253,12 @@ public class MainActivity extends Activity implements RecognitionListener {
                 if (_listaTotal <= 0) {
                     _listaTotal = tt.split("\n").length;
                 }
+                // LINK levyra:// PRIMERO: importa solo, sin pedir "aceptar".
+                String _lk = (jfinal == null) ? "" : jfinal.optString("link", "");
+                if (_lk.startsWith("levyra://")) {
+                    _enviarPlaylist(_lk);
+                    return;
+                }
                 _listaRestantes = _listaTotal;
                 // VENCE por DURACION (no por silencio): Levyra a veces sigue
                 // con la misma lista y nunca se calla.
@@ -1201,6 +1306,11 @@ public class MainActivity extends Activity implements RecognitionListener {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, texto.trim());
+                // AUTOPLAY: con el Levyra parcheado, la lista arranca sola (sin
+                // el cartel de vista previa pidiendo aceptar). El Levyra de
+                // fabrica ignora este extra y siempre muestra el dialogo.
+                i.putExtra("levyra.autoplay", true);
+                i.putExtra("levyra.auto", true);
                 i.setPackage(pkg);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 try {
@@ -1348,6 +1458,25 @@ public class MainActivity extends Activity implements RecognitionListener {
         try {
             _ctl.getTransportControls().playFromSearch(q, null);
             _logRemoto("radio: playFromSearch " + q);
+            // RADIO PROPIA DE LEVYRA (24/12): a los 4 s se le manda el comando
+            // del boton "Iniciar radio" (`levyra.system.radio.start`). Levyra
+            // busca temas PARECIDOS al que suena y llena su cola sola: no hace
+            // falta que el server mande mas nada.
+            ui.postDelayed(() -> {
+                try {
+                    if (_ctl != null) {
+                        _ctl.sendCommand("levyra.system.radio.start", null, null);
+                        _logRemoto("radio de Levyra: ENCENDIDA");
+                        return;
+                    }
+                } catch (Exception e) {
+                    _logRemoto("radio levyra fallo: " + e.getMessage());
+                }
+                // SIN CONTROLLER: se usa el FLOW propio de Levyra (su radio).
+                // `levyra.shortcut=flow` -> viewModel.playDailyFlow(): 30 temas
+                // de la biblioteca, con loopOnCompletion = true (no se corta).
+                _levyraFlow();
+            }, 4000);
         } catch (Exception e) {
             _logRemoto("radio: playFromSearch fallo " + e.getMessage());
             _levyraAbrir(q, false);
@@ -1465,6 +1594,10 @@ public class MainActivity extends Activity implements RecognitionListener {
                 // muestre "a continuacion" salvo que pida radio. Se apagan los
                 // dos extras que expone el dex (`autoplay` y `auto`).
                 i.putExtra("levyra.auto", false);
+                // CRITERIO DEL SERVER: Levyra pregunta a esta URL
+                // que tema sigue y ENCOLA sola (parche 6).
+                i.putExtra("levyra.server",
+                           (url == null) ? "" : url.trim());
                 i.putExtra("android.intent.extra.focus", "v:music");
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                          | Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -1715,6 +1848,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         @JavascriptInterface
         public void colaParar() {
             runOnUiThread(() -> {
+                ui.removeCallbacks(colaSondeo);
                 colaLevyra.clear();
                 colaIdx = -1;
                 _colaPararTick();

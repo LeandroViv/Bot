@@ -367,6 +367,34 @@ def _guardar_cola(vibe, cola, hist, modo="cola", enviada=None, nuevo_pedido=Fals
         _guardar(d)
 
 
+_CATALOGO = {}
+
+
+def _catalogo(vibe):
+    """Temas FIJOS por vibra (catalogo.json). Respaldo cuando la IA no repone.
+
+    POR QUE: los proveedores de IA estan caidos o limitados (410/404/429) y la
+    cola se quedaba en 3 temas: la radio llegaba al tema N y no seguia.
+    """
+    if not _CATALOGO:
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                   "catalogo.json"), encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, dict):
+                _CATALOGO.update(d)
+        except (OSError, ValueError):
+            pass
+    v = (vibe or "").strip().lower()
+    if not v:
+        return []
+    for clave, lista in _CATALOGO.items():
+        c = str(clave).lower()
+        if c in v or v in c:
+            return list(lista)
+    return []
+
+
 def _refill(vibe=None, objetivo=5):
     """Completa la cola hasta `objetivo`. Hasta 3 pedidos a la IA.
 
@@ -443,6 +471,24 @@ def _refill(vibe=None, objetivo=5):
                 actual.append(c)
                 ya.add(n)
                 nuevos += 1
+            if not nuevos:
+                # LA IA SOLO DEVUELVE CLASICOS QUE YA SONARON (pasa con el
+                # modelo chico local y el historial en 80): se recicla del
+                # historial para que la radio NO se quede sin temas.
+                for q in (_catalogo(d2.get("vibe") or vibe)
+                          + _hist_limpio(d2)):
+                    n = _norm_tema(q)
+                    if not n or n in ya:
+                        continue
+                    actual.append({"q": q, "dur": DUR_DEF})
+                    ya.add(n)
+                    nuevos += 1
+                    if nuevos >= max(3, objetivo):
+                        break
+                if nuevos:
+                    print("  [cola-levyra] solo repetidos: reciclo %d del "
+                          "historial (quedan %d)" % (nuevos, len(actual)),
+                          flush=True)
             _guardar_cola(d2.get("vibe") or vibe, actual, _hist_limpio(d2))
         print("  [cola-levyra] cola: +%d (quedan %d)"
               % (nuevos, len(actual)), flush=True)
@@ -463,7 +509,7 @@ def _refill(vibe=None, objetivo=5):
         ya |= {_norm_tema(x.get("q") or "")
                for x in (d2.get("buffer") or []) if isinstance(x, dict)}
         reciclados = 0
-        for q in _hist_limpio(d2):
+        for q in (_catalogo(d2.get("vibe") or vibe) + _hist_limpio(d2)):
             n = _norm_tema(q)
             if not n or n in ya:
                 continue
@@ -654,8 +700,16 @@ def lote_json(n=10):
     # en el acto (dos caminos peleando). El que avisa ahora es Levyra.
     print("  [cola-levyra] lote_json de %d (%ds)" % (len(tanda), total),
           flush=True)
+    # LINK DE LEVYRA (`levyra://playlist?...`): con ESTE formato Levyra importa
+    # la lista SOLA (no abre el importador a pedir "aceptar"). El M3U de texto
+    # queda como respaldo.
+    _lk = ""
+    try:
+        _lk = _link_levyra("Vera " + _vibe, tanda)
+    except Exception:  # noqa: BLE001
+        _lk = ""
     return {"texto": "\n".join(lineas), "total_seg": total,
-            "temas": [t["q"] for t in tanda]}
+            "temas": [t["q"] for t in tanda], "link": _lk}
 
 
 # ── EL FORMATO DE LEVYRA (levyra://playlist?d=...) ──────────────────────────
@@ -1496,10 +1550,10 @@ def pendiente():
     """
     with _CANDADO:
         d = _leer()
-        # LA APP AGREGA A LA PLAYLIST (24/12): se le sigue entregando mientras
-        # suena la lista, asi va sumando temas (era lo que hacia antes con
-        # "LEVYRA PLIST +1"). Se corto y Leandro lo noto: "antes se agregaban
-        # temas en la playlist". El que limita cuanto se agrega es BUFFER.
+        # SIEMPRE SE LE DA UN TEMA (24/12): Levyra pide cada 20 s y lo AGREGA a
+        # su cola con addToQueue. Antes se le contestaba "sonando" mientras
+        # habia una tanda activa y por eso NUNCA encolaba nada. El unico tope es
+        # el BUFFER (no se entrega mas de N por delante).
         if _tanda_en_curso(d):
             _quizas_pedir_tanda(d, _idx_por_tiempo(d))
         buf = _buffer_limpio(d)

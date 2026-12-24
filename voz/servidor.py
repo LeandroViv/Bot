@@ -6551,8 +6551,8 @@ class Handler(BaseHTTPRequestHandler):
                 _sglk.path.insert(0, BASE_PROYECTO)
                 import radio_levyra as _rllk
                 _lfk = "levyra" if "formato=levyra" in (self.path or "") else "m3u"
-                _lk = (_rllk.link_de_la_cola(10) if _lfk == "levyra"
-                       else _rllk.m3u_de_la_cola(10))
+                _lk = (_rllk.link_de_la_cola(20) if _lfk == "levyra"
+                       else _rllk.m3u_de_la_cola(20))
                 self._enviar(200, json.dumps(_lk, ensure_ascii=False))
             except Exception as _elk:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_elk)[:200]}))
@@ -6745,7 +6745,7 @@ class Handler(BaseHTTPRequestHandler):
                 import sys as _sgj
                 _sgj.path.insert(0, BASE_PROYECTO)
                 import radio_levyra as _rlj
-                _tj = _rlj.lote_json(10)
+                _tj = _rlj.lote_json(20)
                 self._enviar(200, json.dumps(_tj, ensure_ascii=False))
             except Exception as _ej:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ej)[:200]}))
@@ -6789,6 +6789,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps(_rlv.estado(), ensure_ascii=False))
             except Exception as _ecl:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ecl)[:200]}))
+            return
+        if ruta in ("/playlists", "/playlists.json"):
+            try:
+                import sys as _sgpl2
+                _sgpl2.path.insert(0, BASE_PROYECTO)
+                import radio_playlist as _rpl2
+                self._enviar(200, json.dumps(_rpl2.listar_playlists(),
+                                             ensure_ascii=False))
+            except Exception as _epl2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_epl2)[:200]}))
             return
         if ruta == "/playlist_estado":
             # Progreso de la playlist que se esta generando sola (vibecoding).
@@ -6929,7 +6939,7 @@ class Handler(BaseHTTPRequestHandler):
                 import sys as _sgl2
                 _sgl2.path.insert(0, BASE_PROYECTO)
                 import radio_levyra as _rll2
-                _lk2 = _rll2.link_de_la_cola(10)
+                _lk2 = _rll2.link_de_la_cola(20)
                 if not _lk2.get("ok"):
                     self._enviar(503, (_lk2.get("error") or "armando") + "\n",
                                  "text/plain; charset=utf-8")
@@ -6949,6 +6959,14 @@ class Handler(BaseHTTPRequestHandler):
                 import radio_levyra as _rlp2
                 from urllib.parse import urlparse as _upp2, parse_qs as _pqp2
                 _qp2 = _pqp2(_upp2(self.path).query)
+                # SOLO LA APK NUEVA (v=2): la vieja pregunta cada 1,5 s y se
+                # lleva los temas para TOCARLOS (no los encola), cortando la
+                # lista. Si no trae v=2 se le contesta "sonando" y no se le da
+                # nada (sigue viva pero no rompe la radio).
+                if (_qp2.get("v") or [""])[0] != "2":
+                    self._enviar(200, json.dumps({"ok": False, "hay": False,
+                                                  "sonando": True, "vieja": True}))
+                    return
                 _suena2 = (_qp2.get("suena") or [""])[0].strip().lower()
                 if _suena2 in ("0", "no", "false"):
                     # El cliente dice que NO suena nada (adelanto a mano, barra
@@ -9337,6 +9355,18 @@ class Handler(BaseHTTPRequestHandler):
                 except OSError:
                     pass
             self._enviar(200, json.dumps({"ok": True}))
+        elif ruta in ("/playlist/lista", "/playlists/lista"):
+            # PLAYLISTS GUARDADAS (24/12): la pagina del reproductor lista
+            # (GET /playlists) y borra/usa listas (POST aca). Sin esto el boton
+            # "Borrar la lista" contestaba "falta texto".
+            try:
+                import sys as _sgpl
+                _sgpl.path.insert(0, BASE_PROYECTO)
+                import radio_playlist as _rpl
+                self._enviar(200, json.dumps(_rpl.lista_accion(datos),
+                                             ensure_ascii=False))
+            except Exception as _epl:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_epl)[:200]}))
         texto = (datos.get("texto") or "").strip()
         if not texto:
             self._enviar(400, json.dumps({"error": "falta texto"}))
@@ -9481,8 +9511,15 @@ class Handler(BaseHTTPRequestHandler):
                         print(f"  [diario stream] {exc!r}")
             except Exception as exc:  # noqa: BLE001
                 _chunk({"error": str(exc)})
-            self.wfile.write(b"0\r\n\r\n")
-            self.wfile.flush()
+            try:
+                try:
+                    self.wfile.write(b"0\r\n\r\n")
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    self.close_connection = True
+            except (BrokenPipeError, ConnectionResetError):
+                # El cliente cerro el stream: no es un error.
+                self.close_connection = True
             return
         if ruta == "/texto":
             # `sistema` (opcional): instrucciones EXTRA de quien llama (ej: la

@@ -196,3 +196,75 @@ _cargar()
 if _EST.get("auto") and _EST.get("vibe"):
     _HILO = threading.Thread(target=_trabajo, name="playlist", daemon=True)
     _HILO.start()
+
+
+# ------------------------------------------------------- PLAYLISTS GUARDADAS
+# La pagina del reproductor (voz/reproductor.html) lista y borra las listas
+# importadas. Faltaba el lado del server: "Borrar la lista" contestaba
+# "falta texto" porque la ruta no existia.
+ARCH_LISTAS = os.environ.get("PLAYLISTS", "/workspace/subwave/playlists.json")
+
+
+def _leer_listas():
+    try:
+        with open(ARCH_LISTAS, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _guardar_listas(ls):
+    os.makedirs(os.path.dirname(ARCH_LISTAS), exist_ok=True)
+    tmp = ARCH_LISTAS + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(ls, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, ARCH_LISTAS)
+
+
+def listar_playlists():
+    return {"playlists": [
+        {"id": x.get("id"), "nombre": x.get("nombre") or "lista",
+         "n": len(x.get("temas") or []), "creado": x.get("creado") or ""}
+        for x in _leer_listas() if isinstance(x, dict)]}
+
+
+def lista_accion(datos):
+    """accion: borrar | agregar | reemplazar | guardar (la usa el reproductor)."""
+    datos = datos or {}
+    accion = str(datos.get("accion") or "").strip().lower()
+    ls = _leer_listas()
+    if accion == "borrar":
+        pid = str(datos.get("id") or "")
+        antes = len(ls)
+        ls = [x for x in ls if str(x.get("id")) != pid]
+        _guardar_listas(ls)
+        return {"ok": True, "borradas": antes - len(ls)}
+    if accion in ("agregar", "reemplazar"):
+        pid = str(datos.get("id") or "")
+        una = next((x for x in ls if str(x.get("id")) == pid), None)
+        if not una:
+            return {"ok": False, "error": "no existe"}
+        temas = [{"q": str(t.get("q") or t.get("titulo") or ""),
+                  "dur": int(t.get("dur") or 210),
+                  **({"id": str(t["id"])} if t.get("id") else {})}
+                 for t in (una.get("temas") or []) if t.get("q") or t.get("titulo")]
+        try:
+            import sys as _s
+            _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import radio_levyra as _rl
+            d = _rl._leer()
+            cola = _rl._cola_actual(d) if accion == "agregar" else []
+            ya = {_rl._norm_tema(x.get("q") or "") for x in cola}
+            for t in temas:
+                if _rl._norm_tema(t["q"]) in ya:
+                    continue
+                cola.append(t)
+                ya.add(_rl._norm_tema(t["q"]))
+            _rl._guardar_cola(d.get("vibe") or "", cola,
+                              _rl._hist_limpio(d))
+            _rl._bump_ts()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc)[:150]}
+        return {"ok": True, "n": len(temas)}
+    return {"ok": False, "error": "accion desconocida"}

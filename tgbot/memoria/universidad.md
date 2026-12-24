@@ -9377,3 +9377,211 @@
 - Cómo detectar una pérdida: cerrá todas las canillas y mirá el medidor; si la aguja o el último dígito sigue girando, hay fuga. Compará una lectura de noche y otra a la mañana sin usar agua.
 - Una pérdida de una canilla que gotea puede ser decenas de litros por día: cambiá el cuerito o el cartucho cerámico antes de llamar al plomero; en el inodoro, poné colorante en el depósito y, si aparece en la taza sin descargar, la válvula está pasando.
 - Saneamiento: las aguas residuales van por la cloaca (red pública) o a cámara séptica y pozo absorbente; nunca conectes pluviales a la cloaca ni cloaca al pluvial. Revisá y vaciá la cámara séptica cada 1-2 años según uso.
+
+## [Ingenieria] Electricidad básica en casa: qué es un cortocircuito, cómo cambiar un enchufe o  (2026-12-24)
+- Cortocircuito: unión directa entre fase y neutro (o fase y tierra) por aislación rota, agua en el toma o un artefacto defectuoso; la corriente se dispara, salta la protección y puede quemar el cable o provocar incendio si no salta.
+- Tres protecciones distintas, no intercambiables: la térmica (llave) corta por sobrecarga, el disyuntor diferencial corta por fuga a tierra (protege personas, 30 mA), y la puesta a tierra deriva la falla; si salta el diferencial y no la térmica, el problema es una fuga, no un consumo alto.
+- Cambiar un enchufe: cortá la térmica y verificá con probador o lámpara que no haya tensión; conectá fase (marrón/negro) al borne derecho, neutro (azul) al izquierdo y tierra (verde-amarillo) al central; el cable pelado justo al largo del borne, sin hebras sueltas.
+- Nunca empalmes con cinta aisladora dentro de la pared ni pongas un cable más fino que el de la térmica: el cable se calienta y es la causa típica de incendio oculto.
+- Si el cortocircuito quema el toma, huele a plástico quemado o salta la protección con todos los artefactos desenchufados, cortá la general y llamá a un electricista matriculado: no es tarea de bricolaje.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: qué es un cortocircuito, cómo cambiar un enchufe o  (2026-12-24)
+- Cortocircuito: unión directa entre fase y neutro (o fase y tierra) por aislación rota, agua en el toma o un artefacto defectuoso; la corriente se dispara, salta la protección y puede quemar el cable o provocar incendio si no salta.
+- Tres protecciones distintas, no intercambiables: la térmica (llave) corta por sobrecarga, el disyuntor diferencial corta por fuga a tierra (protege personas, 30 mA), y la puesta a tierra deriva la falla; si salta el diferencial y no la térmica, el problema es una fuga, no un consumo alto.
+- Cambiar un enchufe: cortá la térmica y verificá con probador o lámpara que no haya tensión; conectá fase (marrón/negro) al borne derecho, neutro (azul) al izquierdo y tierra (verde-amarillo) al central; el cable pelado justo al largo del borne, sin hebras sueltas.
+- Nunca empalmes con cinta aisladora dentro de la pared ni pongas un cable más fino que el de la térmica: el cable se calienta y es la causa típica de incendio oculto.
+- Si el cortocircuito quema el toma, huele a plástico quemado o salta la protección con todos los artefactos desenchufados, cortá la general y llamá a un electricista matriculado: no es tarea de bricolaje.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- Inflación por expectativas: si se anticipa un salto futuro de precios, empresas y sindicatos remarcan y ajustan salarios por adelantado "para cubrirse" y el aumento se autoconcreta; los bancos centrales publican metas de inflación justamente para anclar esas expectativas.
+- La política monetaria es la herramienta principal de control: subir la tasa de interés encarece el crédito y enfría consumo e inversión (baja la demanda que presiona precios); bajarla estimula lo contrario.
+- Para comparar países, la serie "Inflación, precios al consumidor (% anual)" del FMI (Estadísticas Financieras Internacionales) usa la misma base metodológica para todos: sirve para no mezclar IPC nacionales con criterios distintos.
+- Regla práctica de ahorro: si la tasa de un plazo fijo o bono no supera la inflación esperada del período, perdés poder de compra aunque el saldo nominal crezca; compará tasa nominal contra inflación, nunca dos tasas nominales entre sí.
+- Un dato mensual aislado no marca tendencia: mirá la serie de varios meses y el interanual para saber si la inflación se acelera, se estabiliza o se desinfla antes de decidir compras grandes o tomar deuda.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Antes de firmar un préstamo, mirá si la cuota te deja margen: si la inflación o la tasa suben, la cuota a tasa variable te puede comer el sueldo; preferí tasa fija si esperás subas y variable solo si apostás a que bajan.
+- Si el banco central sube la tasa, los plazos fijos se vuelven más atractivos: revisá tus colocaciones en ese momento en vez de dejarlas vencer en silencio.
+- No guardes el ahorro "quieto" mientras esperás una oportunidad: con inflación alta, cada mes parado pierde valor; ponelo en algo que al menos siga el ritmo de los precios.
+- Cuando escuches que "se anclaron las expectativas" o que la inflación se desacelera varios meses seguidos, ese es el momento de planificar compras grandes; si se acelera, adelantá.
+
+## [Estudios Generales] Gas en casa: cómo detectar una pérdida, qué hace el regulador y por qué no se pr (2026-12-24)
+- El gas de red no huele por sí mismo: le agregan mercaptano para que se detecte; si sentís olor a huevo podrido, ya hay fuga y no hay que buscar más.
+- Prueba de la espuma: agua con jabón en la unión del caño y el artefacto; si se forman burbujas que crecen, ahí está la pérdida. Nunca uses fósforo ni encendedor para probar.
+- Llama sana: azul y firme. Llama amarilla, anaranjada o que "flota" indica mala combustión y monóxido de carbono: hay que ventilar y llamar al gasista.
+- Ante fuga: no toques llaves de luz ni enchufes, abrí puertas y ventanas, cerrá la llave general de gas y salí; llamá desde afuera a la distribuidora (en Argentina, el 911 o el número de emergencias de la distribuidora) y a un gasista matriculado.
+- El regulador baja la presión de la red (o del tubo) a la que usan los artefactos; si el calefón no prende, revisá piloto, batería del encendido y llave abierta antes de sospechar del regulador, y no lo desarmes vos: es tarea del matriculado.
+
+## [Estudios Generales] Consejos sobre Gas en casa: cómo detectar una pérdida, qué hace el regulador y por qué no se pr (2026-12-24)
+- Si sentís olor a gas, no busques el origen: apagá lo que esté prendido sin tocar llaves de luz, cerrá la general del gas, ventilá y salí; recién después llamá desde afuera.
+- Hacé la prueba del agua con jabón cada tanto en las uniones del calefón y la cocina; es gratis y detecta la pérdida antes de que sea un problema.
+- Mirá el color de la llama una vez por semana: si dejó de ser azul, ventilá el ambiente y llamá al gasista antes de seguir usando el artefacto, porque el riesgo es el monóxido, no el gas.
+- Antes de llamar al gasista porque el calefón no prende, revisá piloto, batería del encendido y que la llave esté abierta; si con eso no arranca, no desarmes nada: es trabajo de matriculado.
+- Poné un detector de monóxido/gas en el ambiente de la cocina o el calefón, cerca del piso si es de gas (el gas natural es más liviano que el aire en el caso del metano, el envasado es más pesado).
+
+## [Economia y Finanzas] Educación financiera para el día a día: diferencia entre gasto fijo y variable,  (2026-12-24)
+- Gasto fijo = el que se repite igual todos los meses y no depende del consumo (alquiler, expensas, abono de internet, cuota del colegio); gasto variable = el que cambia según uso o precio (luz, gas, agua, comida, nafta, ocio).
+- La distinción sirve para saber qué podés recortar rápido: ante un mes malo, el margen está en los variables; los fijos solo bajan renegociando contrato o cambiando de proveedor.
+- Presupuesto simple: sumá ingresos netos, restá primero los fijos, después los variables reales del mes anterior (no los ideales) y lo que sobra es tu capacidad de ahorro; si da negativo, el problema está en los fijos.
+- Los servicios (luz, gas, agua) son variables con piso: tienen cargo fijo + consumo, así que ajustar el uso baja la factura pero no a cero.
+- Tasa de interés real = tasa nominal menos inflación: si tu ahorro rinde 40% y la inflación fue 50%, perdiste 10 puntos de poder de compra aunque el saldo en pesos haya crecido.
+
+## [Economia y Finanzas] Consejos sobre Educación financiera para el día a día: diferencia entre gasto fijo y variable,  (2026-12-24)
+- Gasto fijo = el que se repite igual todos los meses y no depende del consumo (alquiler, expensas, abono de internet, cuota del colegio); gasto variable = el que cambia según uso o precio (luz, gas, agua, comida, nafta, ocio).
+- La distinción sirve para saber qué podés recortar rápido: ante un mes malo, el margen está en los variables; los fijos solo bajan renegociando contrato o cambiando de proveedor.
+- Presupuesto simple: sumá ingresos netos, restá primero los fijos, después los variables reales del mes anterior (no los ideales) y lo que sobra es tu capacidad de ahorro; si da negativo, el problema está en los fijos.
+- Los servicios (luz, gas, agua) son variables con piso: tienen cargo fijo + consumo, así que ajustar el uso baja la factura pero no a cero.
+- Tasa de interés real = tasa nominal menos inflación: si tu ahorro rinde 40% y la inflación fue 50%, perdiste 10 puntos de poder de compra aunque el saldo en pesos haya crecido.
+
+## [Turismo y Viajes] Bicicleta en la ciudad: cómo elegir el talle, revisar frenos y luces, y circular (2026-12-24)
+- Talle: no se elige por la altura del cuerpo sola sino por la del cuadro; probá con el pie apoyado en el suelo y el tubo horizontal a un par de dedos de la entrepierna, y que con las manos en el manubrio puedas ver el eje delantero sin estirarte.
+- Frenos: para ciudad, V-brake alcanza y es barato de mantener; disco mecánico frena mejor con lluvia (y en calles con lomas, como Medellín, conviene); revisá pastillas y tensión del cable cada mes.
+- Luces obligatorias y útiles: blanca adelante y roja atrás (no solo reflectantes), más ropa clara o chaleco; en ciudad gran parte de los choques ocurren en cruces y giros donde no te ven.
+- Postura urbana: manubrio alto y asiento a la altura que deje la rodilla casi extendida al pedalear abajo; cuadro liviano (aluminio) y cubiertas anchas aguantan mejor los pozos y las vías del tren.
+- Por distancia: hasta ~5 km conviene convencional y simple; más de 10 km o con muchas subidas, una eléctrica con asistencia se amortiza y evita llegar transpirado al trabajo.
+
+## [Turismo y Viajes] Consejos sobre Bicicleta en la ciudad: cómo elegir el talle, revisar frenos y luces, y circular (2026-12-24)
+- Antes de comprar, pedile al vendedor que te deje dar una vuelta de 10 minutos: el talle y la postura se sienten, no se calculan en el papel.
+- Hacé una revisión de 5 minutos cada mes: presión de cubiertas, pastillas de freno, tensión de la cadena y que las luces prendan; es más barato que arreglar una caída.
+- Si vas a pedalear de noche o con lluvia, sumá luces de calidad y ropa reflectante aunque no seas de los que corren: te ven antes en las bocacalles.
+- No compres eléctrica para trayectos cortos: el peso extra y el costo de la batería no se justifican si son menos de 5 km y sin subidas.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- El IPC es un número índice con año base = 100: un IPC de 102,951 contra base 100 indica ~2,95% de suba acumulada desde ese año base, no un porcentaje mensual.
+- La inflación anual que publica el Banco Mundial (inflación, precios al consumidor, % anual) se calcula con el IPC promedio del año contra el del año anterior, así que no coincide con la interanual de un mes puntual.
+- Para pasar un índice a variación porcentual: (IPC actual / IPC anterior − 1) × 100; comparar siempre índices de la misma canasta y misma base.
+- Un mismo nivel de IPC puede convivir con precios relativos muy distintos: el índice es un promedio ponderado por la canasta, y los rubros (alimentos, transporte, vivienda) tienen pesos diferentes según el país.
+- La tasa de interés real ≈ nominal − inflación; si el plazo fijo rinde menos que la inflación anual, el ahorro pierde poder de compra.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Antes de decidir un plazo fijo, restá la inflación anual esperada a la tasa que te ofrecen: si da negativo, buscá otra colocación o no inmovilices la plata ahí.
+- No compares un IPC de un mes con la inflación anual del Banco Mundial: usá siempre la misma fuente, misma canasta y misma base, y calculá la suba con (índice actual / índice anterior − 1).
+- Armá tu propia canasta con los rubros que más pesan en tu bolsillo (alquiler, transporte, comida) y seguí su variación mes a mes: el promedio nacional puede no reflejar lo que sube tu costo de vida.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- El IPC es un número índice con base 100 en un año de referencia: si hoy vale 102,951 y el año base era 100, la suba acumulada es de ~2,95%, no un porcentaje mensual ni anual.
+- Para convertir dos índices en variación porcentual: (IPC actual / IPC anterior − 1) × 100; sólo se comparan índices de la misma canasta y misma base.
+- La serie "inflación, precios al consumidor (% anual)" del Banco Mundial compara el IPC promedio de un año contra el del año anterior, así que no coincide con la interanual de un mes puntual que publica el instituto de estadística de cada país.
+- El índice es un promedio ponderado: cada rubro (alimentos, vivienda, transporte) pesa distinto según el país, así que un mismo nivel de IPC puede esconder precios relativos muy diferentes.
+- Tasa de interés real ≈ nominal − inflación: si el plazo fijo rinde menos que la inflación anual, el ahorro pierde poder de compra aunque el número nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- El IPC es un número índice con base 100 en un año de referencia: si hoy vale 102,951 y el año base era 100, la suba acumulada es de ~2,95%, no un porcentaje mensual ni anual.
+- Para convertir dos índices en variación porcentual: (IPC actual / IPC anterior − 1) × 100; sólo se comparan índices de la misma canasta y misma base.
+- La serie "inflación, precios al consumidor (% anual)" del Banco Mundial compara el IPC promedio de un año contra el del año anterior, así que no coincide con la interanual de un mes puntual que publica el instituto de estadística de cada país.
+- El índice es un promedio ponderado: cada rubro (alimentos, vivienda, transporte) pesa distinto según el país, así que un mismo nivel de IPC puede esconder precios relativos muy diferentes.
+- Tasa de interés real ≈ nominal − inflación: si el plazo fijo rinde menos que la inflación anual, el ahorro pierde poder de compra aunque el número nominal suba.
+
+## [Derecho y Legal] Contratos de alquiler en Argentina: qué dice la ley 27.551 y sus reformas, quién (2026-12-24)
+- La ley 27.551 (sancionada el 30/6/2020) fijó plazo mínimo de 3 años y un ajuste anual por índice oficial (ICL); aplicaba sólo a los contratos firmados desde su entrada en vigencia, no a los anteriores.
+- El DNU 70/2023 (diciembre de 2023) derogó esas reglas: hoy el plazo del contrato y la periodicidad y fórmula de ajuste se acuerdan libremente entre las partes, así que lo que vale es lo que dice el contrato que firmás.
+- Reparaciones: el locador debe conservar el inmueble y hacerse cargo de los deterioros que no sean culpa del inquilino; si ante una reparación urgente no responde, el inquilino puede hacerla por su cuenta y reclamarle el costo (la guía oficial habla de 24 horas de espera).
+- Expensas y servicios: las expensas comunes ordinarias y los servicios los paga el inquilino; las extraordinarias y las mejoras corren por cuenta del propietario, por eso conviene que el contrato aclare qué se considera cada cosa.
+- Rescisión anticipada y depósito de garantía: con el DNU esas condiciones quedaron libradas a lo pactado, así que antes de firmar revisá la cláusula de rescisión, cuánto te retienen de depósito y en qué plazo te lo devuelven.
+
+## [Derecho y Legal] Consejos sobre Contratos de alquiler en Argentina: qué dice la ley 27.551 y sus reformas, quién (2026-12-24)
+- Antes de firmar, leé y negociá las tres cláusulas que más plata te cuestan: cómo y cada cuánto se ajusta el alquiler, cuánto te retienen de depósito y qué multa pagás si te vas antes.
+- Guardá por escrito (mensaje, mail o carta documento) cada pedido de reparación y la fecha: si el dueño no responde en 24 horas ante algo urgente, podés arreglarlo vos y reclamarle el gasto con ese respaldo.
+- Al entrar, sacá fotos del estado del inmueble y pedí que quede por escrito qué expensas y servicios te tocan a vos y cuáles son extraordinarias del propietario, para no pagar de más ni discutirlo al salir.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta, no la suba de un producto suelto; se mide con un índice (IPC) que compara esa canasta contra un período base.
+- Mensual, interanual (12 meses) y acumulada del año son tres números distintos y los porcentajes se componen en vez de sumarse: dos meses seguidos de 10% dan ~21%, no 20%.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios ajustados por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- El FMI publica la serie "inflación, precios al consumidor (% anual)" comparable entre países; sirve para comparar economías, no para medir tu costo de vida, que depende de tu propia canasta.
+- Regla práctica: no compares pesos nominales de épocas distintas, pasalos a moneda constante con el índice; y si tu sueldo o ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- No compares plata de meses distintos por su número: pasala a moneda constante con el índice antes de decidir si ganaste o perdiste.
+- Cuando te suban el sueldo o te ofrezcan una tasa, compará siempre contra la inflación interanual y no contra la mensual: ahí ves si ganaste poder de compra de verdad.
+- Armá tu propia canasta con los gastos que más pesan en tu bolsillo y seguila mes a mes, en vez de guiarte sólo por el promedio nacional.
+
+## [Turismo y Viajes] Trámites del Estado sin vueltas: cómo sacar o renovar DNI y pasaporte, pedir tur (2026-12-24)
+- El turno para DNI y pasaporte se pide desde la app Mi Argentina (o argentina.gob.ar), eligiendo sede y horario; el trámite se hace en las oficinas de RENAPER y en los registros civiles, no en cualquier comisaría.
+- El pasaporte tiene vigencia de 10 años para mayores de edad y de 5 para menores; el DNI también se renueva por vencimiento y hay que revisar la fecha antes de comprar un pasaje al exterior.
+- Para el DNI de un menor de edad tienen que estar los dos padres (o el que tenga la tenencia con la autorización correspondiente): si falta uno, el trámite se traba en la oficina.
+- Llevá el DNI anterior o la constancia de trámite y el comprobante de pago del pasaporte: el pago se hace por boleta y sin él no te toman el trámite.
+- Descarté el resultado sobre "pasaporte sin cita en 64 agencias" porque es de Ecuador, no de Argentina: acá el pasaporte se saca con turno.
+
+## [Turismo y Viajes] Consejos sobre Trámites del Estado sin vueltas: cómo sacar o renovar DNI y pasaporte, pedir tur (2026-12-24)
+- El turno para DNI y pasaporte se pide desde la app Mi Argentina (o argentina.gob.ar), eligiendo sede y horario; el trámite se hace en las oficinas de RENAPER y en los registros civiles, no en cualquier comisaría.
+- El pasaporte tiene vigencia de 10 años para mayores de edad y de 5 para menores; el DNI también se renueva por vencimiento y hay que revisar la fecha antes de comprar un pasaje al exterior.
+- Para el DNI de un menor de edad tienen que estar los dos padres (o el que tenga la tenencia con la autorización correspondiente): si falta uno, el trámite se traba en la oficina.
+- Llevá el DNI anterior o la constancia de trámite y el comprobante de pago del pasaporte: el pago se hace por boleta y sin él no te toman el trámite.
+- Descarté el resultado sobre "pasaporte sin cita en 64 agencias" porque es de Ecuador, no de Argentina: acá el pasaporte se saca con turno.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- El IPC es un número índice con base 100 en un año de referencia: si hoy vale 102,951 y el año base era 100, la suba acumulada es de ~2,95%, no un porcentaje mensual ni anual.
+- Para convertir dos índices en variación porcentual: (IPC actual / IPC anterior − 1) × 100; sólo se comparan índices de la misma canasta y misma base.
+- La serie "inflación, precios al consumidor (% anual)" del Banco Mundial compara el IPC promedio de un año contra el del año anterior, así que no coincide con la interanual de un mes puntual que publica el instituto de estadística de cada país.
+- El índice es un promedio ponderado: cada rubro (alimentos, vivienda, transporte) pesa distinto según el país, así que un mismo nivel de IPC puede esconder precios relativos muy diferentes.
+- Tasa de interés real ≈ nominal − inflación: si el plazo fijo rinde menos que la inflación anual, el ahorro pierde poder de compra aunque el número nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Antes de comparar dos cifras de inflación, fijate que salgan del mismo índice, la misma canasta y la misma base: mezclar fuentes o años te da una variación falsa.
+- Calculá la suba real con (índice de hoy / índice anterior − 1) × 100 en vez de restar los números del índice, que es el error más común.
+- Para ahorrar, restá la inflación anual a la tasa que te ofrecen: si el resultado da negativo, buscá otra colocación o no inmovilices la plata ahí.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta, no la suba de un producto suelto; se mide con un índice de precios al consumidor que compara esa canasta contra un período base.
+- Mensual, interanual (12 meses) y acumulada del año son tres números distintos y los porcentajes se componen en vez de sumarse: dos meses seguidos de 10% dan ~21%, no 20%.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios ajustados por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- El FMI publica la serie "inflación, precios al consumidor (% anual)" comparable entre países; sirve para comparar economías, no para medir tu costo de vida, que depende de tu propia canasta.
+- Regla práctica: no compares pesos nominales de épocas distintas, pasalos a moneda constante con el índice; y si tu sueldo o ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Cuando te ofrezcan un aumento o una tasa, compará siempre contra la inflación interanual y no contra la mensual: ahí ves si ganaste poder de compra de verdad.
+- Anotá los precios de los 5 o 6 productos que más comprás y revisalos cada mes: te avisa antes que el promedio nacional si tu costo de vida se está acelerando.
+- Si vas a firmar un contrato o una cuota larga, fijate qué índice de ajuste usa y cada cuánto se aplica: eso define cuánto vas a pagar de verdad, no el precio del primer mes.
+
+## [Salud] Cuidado de la voz y la garganta: calentar antes de hablar mucho, hidratación, qu (2026-12-24)
+- Calentá 5 a 10 minutos empezando despacio (vocalizaciones suaves, sin forzar el registro agudo) antes de una clase, una llamada larga o una presentación; el calentamiento se hace, no se saltea.
+- Hidratación: agua a temperatura ambiente a lo largo del día, antes y durante el uso intenso de la voz; el café, el alcohol y las bebidas muy frías resecan las cuerdas.
+- Evitá el carraspeo y los gritos: carraspear golpea las cuerdas; en vez de eso tomá un sorbo de agua o tragá saliva.
+- Dale descansos a la voz: si hablás mucho por trabajo, hacé pausas de silencio de 10-15 minutos cada tanto y no fumes ni te expongas al humo.
+- Si la ronquera dura más de tres semanas, sobre todo sin haber estado resfriado, consultá a un otorrinolaringólogo.
+
+## [Salud] Consejos sobre Cuidado de la voz y la garganta: calentar antes de hablar mucho, hidratación, qu (2026-12-24)
+- Antes de una llamada o clase larga, hacé 5 minutos de vocalización suave y tené agua a mano: es más fácil prevenir que recuperar la voz.
+- Si te agarra la costumbre de carraspear, cambiá el reflejo por un sorbo de agua o tragar saliva.
+- Si estás ronco más de tres semanas sin haber estado resfriado, no lo dejes pasar: pedí turno con el otorrino.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- El IPC es un número índice con base 100 en un año de referencia: si hoy vale 102,951 y el año base era 100, la suba acumulada es ~2,95%, no un porcentaje mensual ni anual.
+- Para convertir dos índices en variación porcentual: (IPC actual / IPC anterior − 1) × 100; sólo se comparan índices de la misma canasta y misma base.
+- La serie "inflación, precios al consumidor (% anual)" del Banco Mundial compara el IPC promedio de un año contra el del anterior, así que no coincide con la interanual de un mes puntual que publica el instituto de estadística de cada país.
+- Un shock de oferta como el encarecimiento del petróleo y el gas empuja los costos de energía y se traslada a los precios de casi toda la canasta: es inflación de costos, distinta de la que nace de exceso de demanda.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si el plazo fijo o el ahorro rinde menos que el IPC interanual, perdés poder de compra aunque el número nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- El IPC es un número índice con base 100 en un año de referencia: si hoy vale 102,951 y el año base era 100, la suba acumulada es ~2,95%, no un porcentaje mensual ni anual.
+- Para convertir dos índices en variación porcentual: (IPC actual / IPC anterior − 1) × 100; sólo se comparan índices de la misma canasta y misma base.
+- La serie "inflación, precios al consumidor (% anual)" del Banco Mundial compara el IPC promedio de un año contra el del anterior, así que no coincide con la interanual de un mes puntual que publica el instituto de estadística de cada país.
+- Un shock de oferta como el encarecimiento del petróleo y el gas empuja los costos de energía y se traslada a los precios de casi toda la canasta: es inflación de costos, distinta de la que nace de exceso de demanda.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si el plazo fijo o el ahorro rinde menos que el IPC interanual, perdés poder de compra aunque el número nominal suba.
+
+## [Economia y Finanzas] Manejo del dinero en efectivo y del vuelto: cómo detectar un billete falso (tact (2026-12-24)
+- Revisá el billete en segundos con tres gestos: tocarlo (el relieve de la impresión se siente áspero en el número y el retrato), mirarlo al trasluz (aparece la marca de agua y el hilo de seguridad) y girarlo (la tinta del número cambia de color o brilla).
+- Compará siempre contra un billete de la misma denominación que sepas bueno: la falsificación se detecta por diferencia, no de memoria.
+- En la mano, ordená los billetes en una sola dirección y por denominación antes de contar: contar desordenado es donde se cuelan los falsos y los errores de vuelto.
+- Si dudás, no lo aceptes ni lo devuelvas a otra persona: llevalo a un banco, que lo verifica y lo retira de circulación.
+- Para el vuelto, pagá con el monto justo cuando puedas y contá lo que te dan antes de guardarlo, sobre todo en lugares con poca luz o mucha gente.
+
+## [Economia y Finanzas] Consejos sobre Manejo del dinero en efectivo y del vuelto: cómo detectar un billete falso (tact (2026-12-24)
+- Antes de guardar un billete grande, hacé el chequeo rápido de tacto, trasluz y giro en el momento: después ya no podés reclamar.
+- Si cobrás o das vuelto seguido, tené un billete bueno de cada denominación como referencia y compará contra ese.
+- Cuando te den un billete dudoso, no lo pases a nadie: llevalo al banco y pedí que lo verifiquen.
+
+## [Estudios Generales] Cuidado de los dientes: cepillado correcto, hilo dental, por qué el sangrado de  (2026-12-24)
+- Cepillá dos veces por día, dos minutos, con pasta con flúor y cerdas suaves; el cepillado fuerte o con cerdas duras desgasta el esmalte y lastima la encía en vez de limpiar mejor.
+- El hilo dental va una vez al día, pasándolo entre los dientes y curvado contra el costado de cada pieza: es donde el cepillo no llega y donde arrancan la caries interdental y la enfermedad de encías.
+- Si el hilo se rompe o se traba siempre en el mismo punto, ahí hay algo: una restauración mal pulida, un empaste con borde o caries; conviene que lo revise el odontólogo.
+- El sangrado de encías al cepillar no es normal: es signo de gingivitis y mejora con cepillado correcto y hilo, pero si persiste más de un par de semanas hay que consultar.
+- Sumá una revisión y limpieza profesional al menos una vez al año: los controles detectan caries y problemas de encía antes del dolor y salen mucho más baratos que el tratamiento.
+
+## [Estudios Generales] Consejos sobre Cuidado de los dientes: cepillado correcto, hilo dental, por qué el sangrado de  (2026-12-24)
+- Cepillá dos veces por día, dos minutos, con pasta con flúor y cerdas suaves; el cepillado fuerte o con cerdas duras desgasta el esmalte y lastima la encía en vez de limpiar mejor.
+- El hilo dental va una vez al día, pasándolo entre los dientes y curvado contra el costado de cada pieza: es donde el cepillo no llega y donde arrancan la caries interdental y la enfermedad de encías.
+- Si el hilo se rompe o se traba siempre en el mismo punto, ahí hay algo: una restauración mal pulida, un empaste con borde o caries; conviene que lo revise el odontólogo.
+- El sangrado de encías al cepillar no es normal: es signo de gingivitis y mejora con cepillado correcto y hilo, pero si persiste más de un par de semanas hay que consultar.
+- Sumá una revisión y limpieza profesional al menos una vez al año: los controles detectan caries y problemas de encía antes del dolor y salen mucho más baratos que el tratamiento.
