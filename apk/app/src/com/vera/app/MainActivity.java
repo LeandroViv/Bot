@@ -959,9 +959,17 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     void _colaSondearRemoto() {
-        // Cada 15 s pide UN tema al server (v=2, el server solo le da a esta
-        // APK) y se lo manda a Levyra para que lo AGREGUE A LA COLA. Levyra los
-        // va tocando en orden; aca no se corta nada.
+        // LAS DOS COSAS, AUTOMATICAS (24/12):
+        //  a) si NO hay lista viva -> GENERA la playlist (pide la tanda entera
+        //     y la manda al importador de Levyra);
+        //  b) si YA hay lista sonando -> ENCOLA el tema siguiente en la cola de
+        //     Levyra (intent con `levyra.enqueue=true`, que el Levyra parcheado
+        //     traduce a su `addToQueue`). Asi la lista se arma sola y ademas se
+        //     va llenando la cola sin cortar lo que suena.
+        if (!_modoLista || _listaRestantes <= 0) {
+            _colaPedirLoteRemoto();
+            return;
+        }
         final String base = (url == null) ? "" : url.trim();
         if (base.isEmpty()) return;
         new Thread(() -> {
