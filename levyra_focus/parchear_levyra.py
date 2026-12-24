@@ -1,0 +1,463 @@
+"""Parchea Levyra para Vera: solo CANCIONES, con autoplay.
+
+Tres cosas, verificadas contra el codigo fuente de Levyra
+(LUC4N3X/Levyra-deepsound):
+
+1. AUDIO FOCUS (26/11): ExoPlayer pide audio focus con
+   setAudioAttributes(.., true) y Android le baja el volumen a la musica
+   mientras Vera habla. Se pasa a false.
+
+2. SOLO CANCIONES (04/12): `SharedMediaResolver.resolveSearch` hacia
+   `result.songs.ifEmpty { listOfNotNull(result.topTrack) }`. Cuando no habia
+   canciones abria el topTrack, que puede ser un VIDEO (etiqueta "Video").
+   Se saca el fallback: si no hay cancion, no abre video.
+
+3. AUTOPLAY + BUSQUEDA (04/12): Levyra NO atiende MEDIA_PLAY_FROM_SEARCH (el
+   manifest lo declara, pero `LevyraLaunchActions.consumeFrom` solo mira
+   ACTION_SEND y ACTION_VIEW). Por eso Vera no podia pedirle "busca y suena":
+   habia que mandarle un link, y un link se resuelve como VIDEO.
+   - Se agrega el manejo de MEDIA_PLAY_FROM_SEARCH: toma SearchManager.QUERY y
+     arma un pedido de busqueda (SharedMediaKind.Search).
+   - Se agrega `levyra.autoplay`: con una busqueda, reproduce sola la primera
+     cancion en vez de esperar que el usuario toque "Play".
+
+4. DURACION (17/12): la lista compartida (`levyra://playlist?...`) armaba cada
+   Track con `durationMs = 0L` fijo y el codec no llevaba duracion, asi que en
+   Levyra se veia "caratula pero 0:00" en todos los temas. Se agrega un 4to
+   campo opcional (segundos) al codec y se usa como duracion. La version
+   original de Levyra ignora el campo de mas, asi que el link sigue sirviendo.
+
+Uso:
+    python3 parchear_levyra.py <ruta-al-clon-de-levyra>
+
+Si el fuente cambio y un ancla no aparece, el script FALLA (no parchea a
+medias): es preferible un build roto y visible que un APK que dice "parcheado"
+y sigue abriendo videos.
+"""
+import pathlib
+import sys
+
+raiz = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "levyra")
+cambios = 0
+fallos = []
+
+
+def parchear(rel, viejo, nuevo, nota=""):
+    global cambios
+    ruta = raiz / rel
+    if not ruta.exists():
+        fallos.append(f"{rel}: no existe")
+        print("NO EXISTE:", rel)
+        return
+    texto = ruta.read_text(encoding="utf-8")
+    if viejo not in texto:
+        fallos.append(f"{rel}: no encontre el ancla")
+        print("NO ENCONTRADO en", rel, nota)
+        return
+    ruta.write_text(texto.replace(viejo, nuevo, 1), encoding="utf-8")
+    cambios += 1
+    print("parcheado:", rel, nota)
+
+
+# SDK: NO se toca nada. El focus que funcionaba salia con targetSdk 37,
+# compileSdk 37 y codename 17, y se instalaba bien. Cambiarlo era al reves.
+
+# FIRMA: NO se toca. El focus que funcionaba (3.2.8-autoplay-debug) salia con
+# SOLO v2 (sin META-INF/CERT.SF) y se instalaba bien. Forzar v1 con
+# enableV1Signing agrega un CERT.SF INCONSISTENTE con el v2 y Android rechaza
+# el APK con "problema al analizar el paquete". Se deja el default del proyecto.
+
+# ------------------------------------------------------------ 1) audio focus
+# (06/12) YA NO HACE FALTA: la version actual de Levyra trae
+# `setAudioAttributes(..., false)` en los tres lugares (verificado en el
+# fuente). Si en el futuro vuelve a `true`, este es el parche que hay que
+# reactivar. Se deja como aviso, no como parche.
+
+# ---------------------------------- 2) SOLO CANCIONES (con la busqueda BUENA)
+# OJO (06/12): `searchEverything` es el buscador GENERAL (videos, artistas,
+# playlists); su campo `songs` viene VACIO sin sesion. La busqueda que SI trae
+# el catalogo es `repository.search(query, limit, language)` (la misma que usa
+# la pantalla de busqueda y `searchSongs`). El parche anterior dejaba
+# `tracks = []` -> Levyra abria y no sonaba NADA.
+#
+# 2a) el resolver acepta una busqueda de canciones inyectada
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt",
+    "    private val sharedPlaylistTracks: suspend (LevyraSharedPlaylist, String) -> List<Track> = { _, _ -> emptyList() }\n)",
+    "    private val sharedPlaylistTracks: suspend (LevyraSharedPlaylist, String) -> List<Track> = { _, _ -> emptyList() },\n"
+    "    // Busqueda de CATALOGO (canciones). La inyecta el ViewModel con\n"
+    "    // repository.search(...), que es la que devuelve tracks de verdad.\n"
+    "    private val searchSongs: suspend (String, Int, String) -> List<Track> = { _, _, _ -> emptyList() }\n)",
+    "(resolver: searchSongs inyectable)",
+)
+
+# 2b) resolveSearch usa esa busqueda
+
+# 2c) el ViewModel le pasa repository.search
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
+    "    private val sharedMediaResolver = SharedMediaResolver(\n"
+    "        providerRouter = providerRouter,\n"
+    "        sharedPlaylistTracks = { playlist, languageCode ->\n"
+    "            playlistImporter.resolveSharedPlaylistTracks(playlist, languageCode)\n"
+    "        }\n"
+    "    )",
+    "    private val sharedMediaResolver = SharedMediaResolver(\n"
+    "        providerRouter = providerRouter,\n"
+    "        sharedPlaylistTracks = { playlist, languageCode ->\n"
+    "            playlistImporter.resolveSharedPlaylistTracks(playlist, languageCode)\n"
+    "        },\n"
+    "        // La busqueda de CANCIONES del catalogo (la misma que la pantalla de\n"
+    "        // busqueda): es la unica que devuelve tracks con sesion.\n"
+    "        // `searchSongsPage` es la busqueda DEDICADA a canciones (la que usa\n"
+    "        // la pantalla de busqueda y la importacion de playlists): devuelve\n"
+    "        // `page.items` ya separado del lado de videos.\n"
+
+    "        searchSongs = { query, limit, languageCode ->\n"
+    "            runCatching {\n"
+    "                repository.searchSongsPage(query, languageCode, String()).items\n"
+    "            }.getOrNull()\n"
+    "                ?: runCatching { repository.search(query, limit, languageCode) }\n"
+    "                    .getOrDefault(emptyList())\n"
+    "        }\n"
+    "    )",
+    "(ViewModel: inyecta repository.search)",
+)
+
+# FIRMA: NO se toca. El focus que funcionaba (3.2.8-autoplay-debug) salia con
+# SOLO v2 (sin META-INF/CERT.SF) y se instalaba bien. Forzar v1 con
+# enableV1Signing agrega un CERT.SF INCONSISTENTE con el v2 y Android rechaza
+# el APK con "problema al analizar el paquete". Se deja el default del proyecto.
+
+# ------------------------------------------------------------ 1) audio focus
+PLAYBACK = "app/src/main/java/com/luc4n3x/levyra/player/PlaybackService.kt"
+parchear(PLAYBACK, "                    .build(),\n                true\n            )",
+         "                    .build(),\n                false\n            )",
+         "(audio focus principal)")
+parchear(PLAYBACK, "player.setAudioAttributes(restore, true)",
+         "player.setAudioAttributes(restore, false)", "(restore)")
+parchear("app/src/main/java/com/luc4n3x/levyra/feature/discovery/DiscoveryPreviewPlayer.kt",
+         "                true\n            )",
+         "                false\n            )", "(preview discovery)")
+
+# ---------------------------------- 2) SOLO CANCIONES (con la busqueda BUENA)
+# OJO (06/12): `searchEverything` devuelve el buscador GENERAL (videos,
+# artistas, playlists). La busqueda que SI trae el catalogo es
+# `repository.search(query, limit, language)` (la que usa la pantalla de
+# busqueda de la app y `searchSongs`). Con searchEverything, `songs` venia
+# vacio y el parche anterior dejaba `tracks = []` -> Levyra abria y no sonaba
+# nada. Ahora se usa la busqueda de canciones.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaResolver.kt",
+    "        val result = providerRouter.searchEverything(query, languageCode)\n"
+    "        val tracks = result.songs.ifEmpty { listOfNotNull(result.topTrack) }",
+    "        // FILTRAR LO SUBIDO POR USUARIOS (UGC). Lo que llega sin sesion:\n"
+    "        //   ATV                      -> cancion del catalogo (ideal)\n"
+    "        //   OFFICIAL_SOURCE_MUSIC    -> track del sello (oficial)\n"
+    "        //   OMV                      -> video oficial\n"
+    "        //   UGC                      -> SUBIDO POR UN USUARIO (descartar)\n"
+    "        // Prioridad: ATV -> oficiales -> el resto. Nunca se elige UGC si hay\n"
+    "        // algo oficial, y si SOLO hay UGC se devuelve vacio (el llamador avisa).\n"
+    "        val result = providerRouter.searchEverything(query, languageCode)\n"
+    "        val _cat = runCatching { searchSongs(query, 30, languageCode) }\n"
+    "            .getOrDefault(emptyList())\n"
+    "        val _atv = _cat.filter {\n"
+    "            com.luc4n3x.levyra.domain.YoutubeMusicVideoType.isArtTrack(it.videoType)\n"
+    "        }\n"
+    "        val _oficiales = _cat.filter {\n"
+    "            com.luc4n3x.levyra.domain.YoutubeMusicVideoType.isOfficialVideo(it.videoType)\n"
+    "        }\n"
+    "        val _sinUgc = _cat.filterNot {\n"
+    "            com.luc4n3x.levyra.domain.YoutubeMusicVideoType.isVideo(it.videoType)\n"
+    "        }\n"
+    "        val tracks = _atv.ifEmpty { _oficiales }.ifEmpty { _sinUgc }.ifEmpty { result.songs }",
+    "(solo canciones, busqueda de catalogo)",
+)
+
+# IMPORTS: el bloque nuevo usa SharedMediaKind. Sin este import el build
+# FALLA con "Unresolved reference 'SharedMediaKind'".
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaIntentParser\n"
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaRequest",
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaIntentParser\n"
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaKind\n"
+    "import com.luc4n3x.levyra.feature.sharedmedia.SharedMediaRequest",
+    "(import SharedMediaKind)",
+)
+
+# ---------------------------- 2b) singleTop: que el intent NO se pierda
+# Levyra no declara launchMode, asi que cada intent de busqueda crea una
+# instancia NUEVA (o reusa sin pasar por onNewIntent) y el pedido se pierde:
+# "abre Levyra sin el tema". Con singleTop, el intent llega a onNewIntent de la
+# instancia que ya esta abierta y ahi SI se procesa.
+# OJO: el build usa -PlevyraFdroidBuild=true, asi que el manifest final es la
+# FUSION de app/src/main + app/src/fdroid. El overlay de fdroid puede pisar el
+# atributo. Se fuerza singleTop en el manifest que GANA, con tools:replace.
+parchear(
+    "app/src/main/AndroidManifest.xml",
+    'android:name=".MainActivity"\n'
+    "            android:exported=\"true\"",
+    'android:name=".MainActivity"\n'
+    "            android:launchMode=\"singleTop\"\n"
+    "            android:exported=\"true\"",
+    "(launchMode singleTop, main)",
+)
+# El overlay fdroid: se declara el launchMode con tools:node="merge" para que
+# NO se pierda en la fusion. Sin esto el APK sale con launchMode standard y
+# onNewIntent nunca corre -> "abre Levyra sin el tema".
+# `tools:node="merge"` NO alcanza para AGREGAR un atributo en la fusion:
+# el merger de manifest lo ignora. `tools:replace` SI fuerza el valor del
+# overlay sobre el del main.
+parchear(
+    "app/src/fdroid/AndroidManifest.xml",
+    "    <application>",
+    "    <!-- singleTop: sin esto el intent de busqueda crea otra instancia\n"
+    "         y el tema se pierde. tools:replace lo fuerza en la fusion. -->\n"
+    "    <application>\n"
+    "        <activity\n"
+    "            android:name=\".MainActivity\"\n"
+    "            android:launchMode=\"singleTop\"\n"
+    "            tools:replace=\"android:launchMode\" />",
+    "(launchMode singleTop, fdroid, tools:replace)",
+)
+
+# ----------------------------------------- 3a) atender la BUSQUEDA de Vera
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "        if (\n"
+    "            !intent.getBooleanExtra(EXTRA_SHARED_MEDIA_CONSUMED, false) &&\n"
+    "            (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND_MULTIPLE)\n"
+    "        ) {",
+    "        // BUSQUEDA POR VOZ/ASISTENTE (Vera): el manifest declara\n"
+    "        // MEDIA_PLAY_FROM_SEARCH pero nadie lo atendia. Se toma el texto y\n"
+    "        // se arma un pedido de busqueda; con levyra.autoplay suena sola.\n"
+    # OJO: `android.media.action.MEDIA_PLAY_FROM_SEARCH` NO es una constante de\n"
+    # Kotlin (es solo el string del manifest): referenciarlo da "Unresolved
+    # reference 'action'". Se usa el literal.
+    "        if (intent.action == \"android.media.action.MEDIA_PLAY_FROM_SEARCH\") {\n"
+    "            val texto = intent.getStringExtra(android.app.SearchManager.QUERY)\n"
+    "                ?: intent.getStringExtra(Intent.EXTRA_TEXT)\n"
+    "            if (!texto.isNullOrBlank()) {\n"
+    "                pendingSharedMedia.value = SharedMediaRequest(\n"
+    "                    rawText = texto,\n"
+    "                    url = \"\",\n"
+    "                    kind = SharedMediaKind.Search,\n"
+    "                    query = texto.take(300),\n"
+    # AUTOPLAY POR DEFECTO en busquedas (06/12): antes se leia el extra
+    # `levyra.autoplay`, pero cuando el intent llega por onNewIntent Android
+    # NO siempre copia los extras y quedaba en false -> "abre pero hay que
+    # tocar Play". Un pedido de BUSQUEDA siempre debe arrancar solo: si alguien
+    # quiere el dialogo, que abra Levyra a mano.
+    "                    autoPlay = true\n"
+    "                )\n"
+    "                // OJO: `intent.action = null` NO compila (es val). Se\n"
+    "                // limpia el dato y se marca como consumido, que es lo que\n"
+    "                // evita que se procese dos veces.\n"
+    "                intent.putExtra(EXTRA_SHARED_MEDIA_CONSUMED, true)\n"
+    "                intent.removeExtra(android.app.SearchManager.QUERY)\n"
+    "                intent.removeExtra(Intent.EXTRA_TEXT)\n"
+    "                return\n"
+    "            }\n"
+    "        }\n"
+    "        if (\n"
+    "            !intent.getBooleanExtra(EXTRA_SHARED_MEDIA_CONSUMED, false) &&\n"
+    "            (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND_MULTIPLE)\n"
+    "        ) {",
+    "(MEDIA_PLAY_FROM_SEARCH)",
+)
+
+# -------------------------------------- 3b) el pedido sabe si debe autoplay
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaModels.kt",
+    "    val bulkUnrecognized: Int = 0\n) {",
+    "    val bulkUnrecognized: Int = 0,\n"
+    "    // AUTOPLAY: lo manda Vera (levyra.autoplay=true). Si viene por busqueda,\n"
+    "    // arranca la primera cancion sin esperar que el usuario toque Play.\n"
+    "    val autoPlay: Boolean = false\n) {",
+    "(campo autoPlay)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaModels.kt",
+    "            stableSharedPayloadDigest(bulkUrls.joinToString(\" \"))\n"
+    "        ).joinToString(\"|\")",
+    "            stableSharedPayloadDigest(bulkUrls.joinToString(\" \")),\n"
+    "            autoPlay.toString()\n"
+    "        ).joinToString(\"|\")",
+    "(key con autoPlay)",
+)
+
+# ------------------------------- 3c) al abrir el dialogo, si autoPlay, suena
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "            SharedMediaIntentParser.parse(intent)?.let { request ->\n"
+    "                pendingSharedMedia.value = request",
+    "            SharedMediaIntentParser.parse(intent)?.let { request ->\n"
+    "                pendingSharedMedia.value = request.copy(\n"
+    "                    autoPlay = intent.getBooleanExtra(\"levyra.autoplay\", false)\n"
+    "                )",
+    "(autoplay en SEND/VIEW)",
+)
+
+# ------------------- 3d) al resolver, si autoPlay, reproduce sin dialogo
+# `playSharedMedia()` es el boton "Play" del dialogo: cierra la vista previa y
+# arranca (play si hay un tema, playAll si hay varios). Se llama solo cuando el
+# pedido vino con levyra.autoplay y hay algo para sonar.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
+    "            result.onSuccess { preview ->\n"
+    "                _state.update { it.copy(sharedMediaPreview = preview) }\n"
+    "            }",
+    "            result.onSuccess { preview ->\n"
+    "                _state.update { it.copy(sharedMediaPreview = preview) }\n"
+    # AUTOPLAY (Vera): suena sin tocar el dialogo.
+    # OJO: NO se puede llamar a `playSharedMedia()` aca: ese metodo hace
+    # `dismissSharedMedia()`, que ejecuta `sharedMediaJob?.cancel()` -> CANCELA
+    # ESTE MISMO JOB antes de llegar a play(). Era el bug de "abre pero hay que
+    # tocar Play": el autoplay se mataba a si mismo.
+    # Se reproduce directo, con la misma logica (play si hay uno, playAll si hay
+    # varios), y se cierra el preview a mano sin cancelar el job.
+    "                // AUTOPLAY (Vera): suena sin tocar el dialogo.\n"
+    "                if (request.autoPlay && preview.tracks.isNotEmpty()) {\n"
+    "                    val _tr = preview.tracks\n"
+    "                    _state.update { it.copy(sharedMediaPreview = null) }\n"
+    "                    if (_tr.size == 1) play(_tr.first()) else playAll(_tr)\n"
+    "                }\n"
+    "            }",
+    "(autoplay al resolver)",
+)
+
+# ------------------------------------ 4) DURACION en la lista compartida
+# POR QUE (17/12): Leandro vio la lista importada "con caratula pero duracion
+# cero". No era el server: `UniversalPlaylistImporter.sharedTrack` arma el Track
+# con `durationMs = 0L` FIJO, y el codec (`LevyraPlaylistShareCodec`) solo lleva
+# id, titulo y artista. Se agrega un 4to campo OPCIONAL con los segundos:
+#   - la version original de Levyra ignora el campo de mas (lee 1, 2 y 3),
+#   - esta APK lo lee y lo usa como duracion.
+# Vera manda la duracion REAL (la saca de yt_dlp con el video id).
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/LevyraPlaylistShare.kt",
+    "data class LevyraSharedTrack(\n"
+    "    val id: String,\n"
+    "    val title: String,\n"
+    "    val artist: String\n"
+    ")",
+    "data class LevyraSharedTrack(\n"
+    "    val id: String,\n"
+    "    val title: String,\n"
+    "    val artist: String,\n"
+    "    // Duracion en segundos (campo EXTRA del codec, opcional). 0 = no se sabe.\n"
+    "    val durationSeconds: Int = 0\n"
+    ")",
+    "(campo durationSeconds)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/LevyraPlaylistShare.kt",
+    "                append(track.id)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.title)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.artist)",
+    "                append(track.id)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.title)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.artist)\n"
+    "                append(FIELD_SEPARATOR)\n"
+    "                append(track.durationSeconds.toString())",
+    "(encode: 4to campo)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/LevyraPlaylistShare.kt",
+    "            LevyraSharedTrack(\n"
+    "                id = id,\n"
+    "                title = parts.getOrNull(1).orEmpty(),\n"
+    "                artist = parts.getOrNull(2).orEmpty()\n"
+    "            )",
+    "            LevyraSharedTrack(\n"
+    "                id = id,\n"
+    "                title = parts.getOrNull(1).orEmpty(),\n"
+    "                artist = parts.getOrNull(2).orEmpty(),\n"
+    "                durationSeconds = parts.getOrNull(3)?.trim()?.toIntOrNull() ?: 0\n"
+    "            )",
+    "(decode: 4to campo)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/data/UniversalPlaylistImporter.kt",
+    "if (YOUTUBE_VIDEO_ID.matches(shared.id)) return@async sharedTrack(shared.id, shared.title, shared.artist)",
+    "if (YOUTUBE_VIDEO_ID.matches(shared.id)) return@async sharedTrack(shared.id, shared.title, shared.artist, shared.durationSeconds)",
+    "(pasa la duracion)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/data/UniversalPlaylistImporter.kt",
+    "    private fun sharedTrack(id: String, title: String, artist: String) = Track(\n"
+    "        id = id,\n"
+    "        title = title.ifBlank { id },\n"
+    "        artist = artist,\n"
+    "        album = \"\",\n"
+    "        durationMs = 0L,",
+    "    private fun sharedTrack(\n"
+    "        id: String,\n"
+    "        title: String,\n"
+    "        artist: String,\n"
+    "        durationSeconds: Int = 0\n"
+    "    ) = Track(\n"
+    "        id = id,\n"
+    "        title = title.ifBlank { id },\n"
+    "        artist = artist,\n"
+    "        album = \"\",\n"
+    "        // ANTES: 0L fijo -> la lista importada mostraba 0:00 en todos.\n"
+    "        durationMs = durationSeconds.coerceIn(0, 3600) * 1000L,",
+    "(duracion real en el Track)",
+)
+
+# ------------------------------- 5) ENCOLAR ("Agregar a la cola") automatico
+# Levyra tiene esa accion en su menu: `viewModel.addToQueue(track)` (LevyraApp.kt
+# la usa en "Agregar a la cola"). NO hay intent para pedirla desde afuera. Se
+# agrega `levyra.enqueue=true`: la busqueda se RESUELVE y se AGREGA a la cola de
+# reproduccion en vez de sonar. Es lo que necesita Vera para ir encolando tema
+# por tema sin cortar lo que suena.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaModels.kt",
+    "    val autoPlay: Boolean = false\n) {",
+    "    val autoPlay: Boolean = false,\n"
+    "    // ENCOLAR: lo manda Vera (levyra.enqueue=true).\n"
+    "    val enqueue: Boolean = false\n) {",
+    "(campo enqueue)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/feature/sharedmedia/SharedMediaModels.kt",
+    "            autoPlay.toString()\n        ).joinToString(\"|\")",
+    "            autoPlay.toString(),\n"
+    "            enqueue.toString()\n        ).joinToString(\"|\")",
+    "(key con enqueue)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "                    autoPlay = true\n",
+    "                    autoPlay = true,\n"
+    "                    enqueue = intent.getBooleanExtra(\"levyra.enqueue\", false)\n",
+    "(enqueue en la busqueda)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
+    "            result.onSuccess { preview ->\n"
+    "                _state.update { it.copy(sharedMediaPreview = preview) }",
+    "            result.onSuccess { preview ->\n"
+    "                // ENCOLAR (Vera): agrega a la cola y no abre el dialogo.\n"
+    "                if (request.enqueue) {\n"
+    "                    preview.tracks.forEach { t -> addToQueue(t) }\n"
+    "                    _state.update { it.copy(sharedMediaPreview = null) }\n"
+    "                    return@onSuccess\n"
+    "                }\n"
+    "                _state.update { it.copy(sharedMediaPreview = preview) }",
+    "(enqueue: agregar a la cola)",
+)
+
+if fallos:
+    print("\nFALLARON %d anclas:" % len(fallos))
+    for f in fallos:
+        print("  -", f)
+    raise SystemExit("parche incompleto: no se genera un APK a medias")
+
+print("\nlisto: %d parches" % cambios)

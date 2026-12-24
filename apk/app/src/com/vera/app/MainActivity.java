@@ -927,14 +927,67 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
 
+    /**
+     * ENCOLA EN LEVYRA (24/12): le manda la busqueda con `levyra.enqueue=true`.
+     * Esa extra la entiende el Levyra PARCHEADO (levyra_focus/parchear_levyra.py,
+     * parche 5): resuelve la busqueda y llama a su propio `addToQueue`, o sea el
+     * "Agregar a la cola" del menu, pero automatico. No corta lo que suena.
+     */
+    void _levyraEncolarTema(final String q) {
+        runOnUiThread(() -> {
+            for (String pkg : new String[]{
+                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+                Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
+                i.setPackage(pkg);
+                i.putExtra(SearchManager.QUERY, q);
+                i.putExtra("levyra.autoplay", false);
+                i.putExtra("levyra.enqueue", true);   // AGREGAR A LA COLA
+                i.putExtra("levyra.auto", false);
+                i.putExtra("android.intent.extra.focus", "v:music");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                try {
+                    startActivity(i);
+                    _logRemoto("encolado en Levyra: " + q);
+                    return;
+                } catch (Exception e) {
+                    Log.w(TAG, "encolar levyra " + pkg, e);
+                }
+            }
+        });
+    }
+
     void _colaSondearRemoto() {
-        // Cada 15 s: si no hay una tanda viva (o esta por terminar) se pide una
-        // tanda ENTERA al server y se manda al importador de Levyra. Eso ES el
-        // "Agregar a playlist" pero con N temas de una: quedan en la lista y
-        // Levyra los toca en orden (autoplay). Antes se pedia de a uno y se
-        // tocaba en el acto, por eso no se encolaba nada.
-        if (_modoLista && _listaRestantes > 0) return;
-        _colaPedirLoteRemoto();
+        // Cada 15 s pide UN tema al server (v=2, el server solo le da a esta
+        // APK) y se lo manda a Levyra para que lo AGREGUE A LA COLA. Levyra los
+        // va tocando en orden; aca no se corta nada.
+        final String base = (url == null) ? "" : url.trim();
+        if (base.isEmpty()) return;
+        new Thread(() -> {
+            String q = "";
+            try {
+                java.net.URL u = new java.net.URL(
+                        base.replaceAll("/+$", "") + "/pendiente?v=2");
+                java.net.HttpURLConnection c =
+                        (java.net.HttpURLConnection) u.openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(8000);
+                int code = c.getResponseCode();
+                java.io.InputStream is = (code < 400) ? c.getInputStream()
+                                                      : c.getErrorStream();
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while (is != null && (n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                org.json.JSONObject j = new org.json.JSONObject(bo.toString("UTF-8"));
+                if (j.optBoolean("ok")) q = j.optString("q", "");
+            } catch (Exception e) {
+                Log.w(TAG, "sondeo cola", e);
+            }
+            final String qq = q;
+            if (!qq.isEmpty()) ui.post(() -> _levyraEncolarTema(qq));
+        }).start();
     }
 
     // ---------------------------------------------------- COLA DE LEVYRA
