@@ -933,6 +933,28 @@ public class MainActivity extends Activity implements RecognitionListener {
      * parche 5): resuelve la busqueda y llama a su propio `addToQueue`, o sea el
      * "Agregar a la cola" del menu, pero automatico. No corta lo que suena.
      */
+    /** FLOW PROPIO DE LEVYRA: su radio (30 temas de la biblioteca, en loop). */
+    void _levyraFlow() {
+        runOnUiThread(() -> {
+            for (String pkg : new String[]{
+                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+                Intent i = new Intent(Intent.ACTION_MAIN);
+                i.setPackage(pkg);
+                i.putExtra("levyra.shortcut", "flow");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                try {
+                    startActivity(i);
+                    _logRemoto("flow de Levyra: encendido");
+                    return;
+                } catch (Exception e) {
+                    Log.w(TAG, "flow levyra " + pkg, e);
+                }
+            }
+        });
+    }
+
     void _levyraEncolarTema(final String q) {
         runOnUiThread(() -> {
             for (String pkg : new String[]{
@@ -1434,10 +1456,15 @@ public class MainActivity extends Activity implements RecognitionListener {
                     if (_ctl != null) {
                         _ctl.sendCommand("levyra.system.radio.start", null, null);
                         _logRemoto("radio de Levyra: ENCENDIDA");
+                        return;
                     }
                 } catch (Exception e) {
                     _logRemoto("radio levyra fallo: " + e.getMessage());
                 }
+                // SIN CONTROLLER: se usa el FLOW propio de Levyra (su radio).
+                // `levyra.shortcut=flow` -> viewModel.playDailyFlow(): 30 temas
+                // de la biblioteca, con loopOnCompletion = true (no se corta).
+                _levyraFlow();
             }, 4000);
         } catch (Exception e) {
             _logRemoto("radio: playFromSearch fallo " + e.getMessage());
