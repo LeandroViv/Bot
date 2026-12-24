@@ -9125,3 +9125,131 @@
 - Las expectativas se autorrealizan: si los comercios y asalariados creen que va a haber 30% anual, remarcan y piden aumentos de ese orden, y el índice termina confirmando esa previsión.
 - La inflación no es un número único: golpea distinto según la canasta de cada hogar (alquiler y alimentos pesan más en los hogares pobres que en los ricos), por eso la "inflación propia" puede diferir del IPC general.
 - El dato del IPC es un promedio ponderado: subas fuertes en pocos rubros (ej. carne o tarifas) pueden quedar diluidas en el índice aunque se sientan mucho en el bolsillo.
+
+## [Tecnologia y Software] Seguridad en internet para todos los días: cómo detectar un phishing en un mail  (2026-12-23)
+- El phishing se disfraza de una empresa de confianza (banco, correo, courier, Mercado Libre/Amazon) y busca que vos entregues la contraseña o los datos de la tarjeta, o que descargues un archivo; no hay "hackeo", hay engaño.
+- Señal fuerte: el remitente no coincide con el dominio real (mirá la dirección completa, no el nombre que muestra) y los links llevan a un dominio parecido pero distinto; pasá el mouse por encima sin clickear para ver la URL real.
+- Urgencia y amenaza son la marca del phishing: "tu cuenta será bloqueada en 24 h", "pago rechazado", "paquete retenido" buscan que actúes sin pensar; ningún banco te pide la clave por mail ni por WhatsApp.
+- Nunca abras adjuntos inesperados (facturas, "comprobantes", .zip, .html) y no escanees QR que llegan por mensaje: son el vector típico para robar credenciales o instalar malware.
+- Si dudás, no uses los links del mensaje: entrá a la web oficial escribiendo la dirección a mano o desde la app, y si ya cargaste datos, cambiá la contraseña y activá el doble factor de inmediato.
+
+## [Tecnologia y Software] Consejos sobre Seguridad en internet para todos los días: cómo detectar un phishing en un mail  (2026-12-23)
+- Instalá la regla de "no clickeo nada que me llegue": si el mensaje dice que hay un problema con tu cuenta o un pago, abrí la app del banco o del servicio y fijate ahí, sin usar el link del mail.
+- Cuando algo te apura ("en 24 horas te bloqueamos la cuenta"), tomalo como señal de alarma, no de urgencia: cerrá el mensaje y verificá por otro canal (llamá al número de la tarjeta o entrá a la app).
+- Activá el doble factor en banco, mail y redes hoy mismo, y usá contraseñas distintas por servicio; si una filtración te agarra con la misma clave en todos lados, te entran a todo.
+
+## [Gastronomia] Cocina argentina de todos los días: el fondo de la olla — cómo se hace un buen l (2026-12-24)
+- Un fondo es la base de sabor que después levanta todo: huesos o verduras que se hierven lento y se cuelan; la regla es arrancar con agua fría (para que las impurezas suban y se espumen) y no dejar que hierva fuerte, solo un hervor suave y prolongado.
+- Fondo blanco = huesos de ave o ternera sin tostar, verduras y bouquet garni, 1,5 a 2 horas; fondo oscuro = huesos y verduras dorados en el horno antes de hervir, más tiempo (3 a 4 horas) y color y sabor más intensos.
+- Fumet es el fondo de pescado: cabezas y espinazos, verduras, vino blanco, y solo 20-30 minutos (si lo hervís más se pone amargo).
+- Para el guiso criollo el "fondo de la olla" se arma con sofrito (cebolla, morrón, ajo) + hueso con carne o falda y cocción lenta; el colágeno del hueso y los cortes duros (falda, osobuco, roast beef) es lo que da cuerpo y gelatina al caldo.
+- Conservación: enfriar rápido, desgrasar cuando está frío (la grasa sube y se saca fácil) y guardar 3-4 días en heladera o congelar en porciones; el fondo reducido (glace) aguanta más y ocupa menos lugar.
+
+## [Gastronomia] Consejos sobre Cocina argentina de todos los días: el fondo de la olla — cómo se hace un buen l (2026-12-24)
+- Un fondo es la base de sabor que después levanta todo: huesos o verduras que se hierven lento y se cuelan; la regla es arrancar con agua fría (para que las impurezas suban y se espumen) y no dejar que hierva fuerte, solo un hervor suave y prolongado.
+- Fondo blanco = huesos de ave o ternera sin tostar, verduras y bouquet garni, 1,5 a 2 horas; fondo oscuro = huesos y verduras dorados en el horno antes de hervir, más tiempo (3 a 4 horas) y color y sabor más intensos.
+- Fumet es el fondo de pescado: cabezas y espinazos, verduras, vino blanco, y solo 20-30 minutos (si lo hervís más se pone amargo).
+- Para el guiso criollo el "fondo de la olla" se arma con sofrito (cebolla, morrón, ajo) + hueso con carne o falda y cocción lenta; el colágeno del hueso y los cortes duros (falda, osobuco, roast beef) es lo que da cuerpo y gelatina al caldo.
+- Conservación: enfriar rápido, desgrasar cuando está frío (la grasa sube y se saca fácil) y guardar 3-4 días en heladera o congelar en porciones; el fondo reducido (glace) aguanta más y ocupa menos lugar.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado del nivel de precios: la suba de un solo producto no es inflación, y su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue el precio de una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- La inflación por expectativas es una causa propia: si todos prevén un alza fuerte, remarcan y piden aumentos por adelantado y el índice termina confirmando esa previsión.
+- Distinguí mensual, interanual y acumulada del año: son tres números distintos y los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Regla práctica: compará tu sueldo o el rendimiento de tu ahorro contra el IPC interanual; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Cuando negocies el sueldo o un aumento, pedí el número en porcentaje y medilo contra el IPC interanual esperado, no contra lo que ganabas el año pasado: si no supera ese número, estás perdiendo.
+- No dejes el ahorro quieto en pesos por meses: si no lo vas a usar en el corto plazo, buscalo un instrumento que rinda al menos cerca de la inflación esperada o pasalo a un activo que la siga.
+- Antes de firmar un plan de pagos en cuotas, fijate si las cuotas son fijas o se ajustan: con inflación alta la cuota fija se licúa a tu favor, pero solo si podés pagarla sin tocar el ahorro ni endeudarte de nuevo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: la suba de un producto suelto no es inflación; su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- La inflación por expectativas es causa propia: si todos prevén un alza fuerte, remarcan y piden aumentos por adelantado, y el índice termina confirmando esa previsión.
+- Distinguí mensual, interanual y acumulada del año: son tres números distintos y los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Regla práctica: compará tu sueldo o el rendimiento de tu ahorro contra el IPC interanual; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Cuando negocies un aumento, pedí el número en porcentaje y comparalo con el IPC interanual esperado: si no lo supera, estás perdiendo poder de compra aunque el sueldo suba.
+- No dejes el ahorro quieto en pesos durante meses: si no lo vas a usar en el corto plazo, buscale un instrumento que rinda al menos cerca de la inflación esperada.
+- Antes de aceptar un plan de cuotas, fijate si son fijas o se ajustan: la cuota fija se licúa a tu favor con inflación alta, pero solo si podés pagarla sin tocar el ahorro ni endeudarte de nuevo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: la suba de un producto suelto no es inflación, y su contracara es la caída del poder adquisitivo (con el mismo billete comprás menos).
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- La inflación por expectativas es causa propia: si todos prevén un alza fuerte, remarcan y piden aumentos por adelantado, y el índice termina confirmando esa previsión.
+- Distinguí mensual, interanual y acumulada del año: son tres números distintos y los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Regla práctica: compará tu sueldo o el rendimiento de tu ahorro contra el IPC interanual; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: la suba de un producto suelto no es inflación, y su contracara es la caída del poder adquisitivo (con el mismo billete comprás menos).
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- La inflación por expectativas es causa propia: si todos prevén un alza fuerte, remarcan y piden aumentos por adelantado, y el índice termina confirmando esa previsión.
+- Distinguí mensual, interanual y acumulada del año: son tres números distintos y los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Regla práctica: compará tu sueldo o el rendimiento de tu ahorro contra el IPC interanual; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: la suba de un producto suelto no es inflación, y su contracara es la caída del poder adquisitivo (con el mismo billete comprás menos).
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- La inflación por expectativas es causa propia: si todos prevén un alza fuerte, remarcan y piden aumentos por adelantado, y el índice termina confirmando esa previsión.
+- Distinguí mensual, interanual y acumulada del año: son tres números distintos y los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Regla práctica: compará tu sueldo o el rendimiento de tu ahorro contra el IPC interanual; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: la suba de un producto suelto no es inflación, y su contracara es la caída del poder adquisitivo (con el mismo billete comprás menos).
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- La inflación por expectativas es causa propia: si todos prevén un alza fuerte, remarcan y piden aumentos por adelantado, y el índice termina confirmando esa previsión.
+- Distinguí mensual, interanual y acumulada del año: son tres números distintos y los porcentajes se componen, no se suman (10% + 10% = 21%).
+- Regla práctica: compará tu sueldo o el rendimiento de tu ahorro contra el IPC interanual; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: su efecto directo es que el mismo dinero compra menos, y por eso dificulta planificar el presupuesto del hogar.
+- Las expectativas son causa propia: cuando se prevé un alza fuerte, los precios se ajustan por adelantado "para cubrir costos futuros" y el aumento se cumple solo.
+- El impacto no es parejo: cuando se encarecen alimentos, energía y otros bienes esenciales, el golpe se siente más en los hogares de menores ingresos, que destinan mayor parte del sueldo a eso.
+- Se mide con índices de precios (IPC y variantes) que comparan una canasta contra un período base; sirve para distinguir la inflación general de la suba de un rubro puntual.
+- Regla práctica: armá el presupuesto con el IPC esperado, no con el del año pasado, y revisá cada trimestre si el sueldo o el ahorro le está ganando o perdiendo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Anotá los tres o cuatro gastos que más pesan en tu mes (alquiler, súper, transporte, servicios) y actualizá esos números cada tres meses: así sabés cuánto subió tu costo de vida real y no el promedio del país.
+- Cuando te ofrezcan un aumento o un precio, pedí siempre el porcentaje anual y comparalo con el IPC esperado del año, no con el mes anterior; si queda por debajo, en la práctica estás cobrando menos.
+- No firmes un presupuesto anual con valores "a confirmar": dejá por escrito el criterio de ajuste (índice y frecuencia) antes de empezar, porque si la inflación se acelera, el que no fijó la regla la termina pagando.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: su efecto directo es que el mismo dinero compra menos, y por eso dificulta planificar el presupuesto del hogar.
+- Las expectativas son causa propia: cuando se prevé un alza fuerte, los precios se ajustan por adelantado "para cubrir costos futuros" y el aumento se cumple solo.
+- El impacto no es parejo: cuando se encarecen alimentos, energía y otros bienes esenciales, el golpe se siente más en los hogares de menores ingresos, que destinan mayor parte del sueldo a eso.
+- Se mide con índices de precios (IPC y variantes) que comparan una canasta contra un período base; sirve para distinguir la inflación general de la suba de un rubro puntual.
+- Regla práctica: armá el presupuesto con el IPC esperado, no con el del año pasado, y revisá cada trimestre si el sueldo o el ahorro le está ganando o perdiendo.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: su efecto directo es que el mismo dinero compra menos, y por eso dificulta planificar el presupuesto del hogar.
+- Las expectativas son causa propia: cuando se prevé un alza fuerte, los precios se ajustan por adelantado "para cubrir costos futuros" y el aumento se cumple solo.
+- El impacto no es parejo: cuando se encarecen alimentos, energía y otros bienes esenciales, el golpe se siente más en los hogares de menores ingresos, que destinan mayor parte del sueldo a eso.
+- Se mide con índices de precios (IPC y variantes) que comparan una canasta contra un período base; sirve para distinguir la inflación general de la suba de un rubro puntual.
+- Regla práctica: armá el presupuesto con el IPC esperado, no con el del año pasado, y revisá cada trimestre si el sueldo o el ahorro le está ganando o perdiendo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: la suba de un producto aislado no es inflación, y su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC) sobre una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- Las expectativas son causa propia: si se prevé un alza fuerte, los precios se ajustan por adelantado "para cubrir costos futuros" y el aumento se cumple solo.
+- Se controla con política monetaria: el banco central mueve la tasa de interés para enfriar la demanda y anclar expectativas.
+- Regla práctica: compará tu sueldo o el rendimiento de tu ahorro contra el IPC interanual; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Antes de fijar precios en un laburo o emprendimiento, mirá el IPC de los últimos meses y el esperado: si remarcás por debajo, estás trabajando gratis sin darte cuenta.
+- Si tenés un ingreso fijo en pesos, adelantá las compras grandes no perecederas apenas cobrás y evitá guardar plata quieta por meses; lo que queda en el cajón pierde valor.
+- Cuando negocies un contrato largo (alquiler, servicio, sueldo), dejá por escrito el índice y la frecuencia de ajuste antes de empezar: sin esa regla, la inflación la terminás pagando vos.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado de precios: la suba de un producto aislado no es inflación, y su contracara es la caída del poder adquisitivo.
+- Se mide con un índice de precios al consumidor (IPC) sobre una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- Las expectativas son causa propia: si se prevé un alza fuerte, los precios se ajustan por adelantado "para cubrir costos futuros" y el aumento se cumple solo.
+- Se controla con política monetaria: el banco central mueve la tasa de interés para enfriar la demanda y anclar expectativas.
+- Regla práctica: compará tu sueldo o el rendimiento de tu ahorro contra el IPC interanual; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Antes de fijar precios en tu laburo o emprendimiento, mirá el IPC de los últimos meses y el esperado: si remarcás por debajo, estás trabajando gratis sin darte cuenta.
+- Si cobrás un ingreso fijo en pesos, adelantá las compras grandes no perecederas apenas cobrás y evitá dejar plata quieta por meses; lo que queda en el cajón pierde valor.
+- Cuando firmes un contrato largo (alquiler, servicio, sueldo), dejá por escrito el índice y la frecuencia de ajuste antes de empezar: sin esa regla, la inflación la terminás pagando vos.

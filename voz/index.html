@@ -3085,7 +3085,17 @@ window._colaChequear = async function(){
       if(!_avisoPuente){ _avisoPuente = true; _logCliente("cola: NO hay puente VeraOido.cola (APK vieja)"); }
       return;
     }
-    const d = await (await fetch("/cola_levyra")).json();
+    const d = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
+    // EL SERVER MANDA: si dice que hace falta una lista nueva, se manda aunque
+    // el ts no haya cambiado. Antes, al volver del segundo plano la pagina
+    // pisaba el aviso con el ts guardado y la lista no se pedia NUNCA.
+    if(d && d.pedir_lista && window.VeraOido && VeraOido.playlist
+       && !_listaEnCurso){
+      _listaEnCurso = true;
+      _logCliente("el server pide lista nueva: la mando");
+      _mandarListaAuto().finally(function(){ _listaEnCurso = false; });
+      return;
+    }
     // modo "uno" lo maneja _levyraSiguiente: no se reenvia como lista.
     if(d && d.modo === "uno") return;
     if(d && d.ts && d.ts !== _colaTs && (d.cola||[]).length){
