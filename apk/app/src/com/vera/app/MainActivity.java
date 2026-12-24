@@ -941,7 +941,7 @@ public class MainActivity extends Activity implements RecognitionListener {
                             .setMediaId(q)
                             .setTitle(q)
                             .build();
-            _ctl.addQueueItem(d);
+            _ctl.getTransportControls().addQueueItem(d);
             _logRemoto("agregado a la cola de Levyra: " + q);
             return true;
         } catch (Exception e) {
