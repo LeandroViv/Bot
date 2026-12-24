@@ -926,6 +926,30 @@ public class MainActivity extends Activity implements RecognitionListener {
         ui.postDelayed(colaSondeo, 6000);
     }
 
+    /**
+     * AGREGA EL TEMA A LA COLA DE LEVYRA (24/12): es el equivalente automatico
+     * del "Agregar a playlist" del menu de Levyra. Se usa la cola de la sesion
+     * de reproduccion (MediaController.addQueueItem): el tema queda en la
+     * lista y suena cuando le toca, sin cortar lo que esta sonando.
+     * Devuelve false si la sesion no acepta cola (ahi se usa la cola local).
+     */
+    boolean _levyraEncolar(String q) {
+        if (_ctl == null) return false;
+        try {
+            android.media.MediaDescription d =
+                    new android.media.MediaDescription.Builder()
+                            .setMediaId(q)
+                            .setTitle(q)
+                            .build();
+            _ctl.addQueueItem(d);
+            _logRemoto("agregado a la cola de Levyra: " + q);
+            return true;
+        } catch (Exception e) {
+            _logRemoto("Levyra no acepta cola (" + e.getMessage() + ")");
+            return false;
+        }
+    }
+
     void _colaSondearRemoto() {
         final String base = (url == null) ? "" : url.trim();
         if (base.isEmpty() || colaLevyra.size() >= 8) return;
@@ -957,7 +981,11 @@ public class MainActivity extends Activity implements RecognitionListener {
             final String qq = q;
             final long dd = durMs;
             ui.post(() -> {
-                if (qq.isEmpty() || colaLevyra.size() >= 8) return;
+                if (qq.isEmpty()) return;
+                // 1) AGREGAR A LA COLA DE LEVYRA (lo que hace el menu).
+                if (_levyraEncolar(qq)) return;
+                // 2) Si Levyra no acepta cola: cola local + tocar.
+                if (colaLevyra.size() >= 8) return;
                 if (colaLevyra.contains(qq)) return;
                 colaLevyra.add(qq);
                 if (dd > 0) colaDurMs = dd;
