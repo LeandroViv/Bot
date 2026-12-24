@@ -1306,6 +1306,11 @@ public class MainActivity extends Activity implements RecognitionListener {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, texto.trim());
+                // AUTOPLAY: con el Levyra parcheado, la lista arranca sola (sin
+                // el cartel de vista previa pidiendo aceptar). El Levyra de
+                // fabrica ignora este extra y siempre muestra el dialogo.
+                i.putExtra("levyra.autoplay", true);
+                i.putExtra("levyra.auto", true);
                 i.setPackage(pkg);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 try {
