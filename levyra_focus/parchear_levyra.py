@@ -660,6 +660,12 @@ parchear(
                     req, _state.value.languageCode)
                 playlistStore.addTracks(pid, preview.tracks,
                     skipDuplicates = true)
+                // QUE SIGA EL ORDEN: lo que se agrega va DESPUES del tema que
+                // esta sonando, asi la reproduccion sigue en orden en vez de
+                // volver al principio de la lista.
+                runCatching {
+                    queueEngine.insertRadioTracksAfterCurrent(preview.tracks)
+                }
             }
         }
     }

@@ -10057,3 +10057,17 @@
 - Antes de tocar a nadie, verificá que el lugar sea seguro, comprobá si responde y si respira, y llamá o hacé llamar al 107/911 mientras alguien busca un DEA.
 - Atragantamiento en persona consciente que no puede toser ni hablar: maniobra de Heimlich, puño por encima del ombligo y debajo del esternón, compresiones hacia adentro y arriba hasta que expulse el objeto; si pierde la conciencia, al piso y RCP.
 - En un chico pequeño la maniobra cambia: golpes secos entre los omóplatos con la cabeza hacia abajo y compresiones torácicas con dos dedos en bebés, no Heimlich de adulto.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Se mide con un índice de precios al consumidor (IPC) sobre una canasta ponderada de bienes y servicios, y se publica comparando contra un año base: el FMI y los institutos nacionales de estadística llevan esa serie.
+- Tres causas que se suman: exceso de demanda (más gasto que producción), inflación de costos (insumos, salarios, tipo de cambio) y expectativas (si todos esperan más inflación, remarcan antes y la realizan).
+- La política monetaria del banco central actúa sobre la demanda: subir la tasa de interés encarece el crédito y enfría consumo e inversión, con rezago de meses sobre los precios.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Inflación alta y sostenida se indexa (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan creíble y coordinado, no solo subir la tasa.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Se mide con un índice de precios al consumidor (IPC) sobre una canasta ponderada de bienes y servicios, y se publica comparando contra un año base: el FMI y los institutos nacionales de estadística llevan esa serie.
+- Tres causas que se suman: exceso de demanda (más gasto que producción), inflación de costos (insumos, salarios, tipo de cambio) y expectativas (si todos esperan más inflación, remarcan antes y la realizan).
+- La política monetaria del banco central actúa sobre la demanda: subir la tasa de interés encarece el crédito y enfría consumo e inversión, con rezago de meses sobre los precios.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Inflación alta y sostenida se indexa (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan creíble y coordinado, no solo subir la tasa.
