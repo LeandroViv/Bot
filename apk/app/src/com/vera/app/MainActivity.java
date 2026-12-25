@@ -1963,6 +1963,14 @@ public class MainActivity extends Activity implements RecognitionListener {
                     i.putExtra(Intent.EXTRA_SUBJECT, "Vera "
                             + new java.text.SimpleDateFormat("HH:mm")
                                     .format(new java.util.Date()));
+                    // AUTOPLAY: con el Levyra parcheado la lista arranca SOLA
+                    // (sin la vista previa pidiendo tocar). Faltaba aca: la
+                    // pagina manda la lista por ESTE puente y era el camino que
+                    // se quedaba esperando el toque.
+                    i.putExtra("levyra.autoplay", true);
+                    i.putExtra("levyra.auto", true);
+                    i.putExtra("levyra.server",
+                               (url == null) ? "" : url.trim());
                     i.setPackage(pkg);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     try {
