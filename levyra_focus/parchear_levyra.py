@@ -759,6 +759,15 @@ parchear(
         }
     }
 
+    /** Arranca la playlist que se acaba de importar (autoplay). */
+    fun chequearAutoplayImport() {
+        val pid = com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist
+            ?: return
+        com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist = null
+        _playlistSonando = pid
+        playPlaylist(pid)
+    }
+
     /**
      * AUTOPLAY: si el server ARMO una playlist nueva (voz: "poneme blues" o
      * "generá una cola"), arranca a sonar YA, sin esperar a que termine nada.
@@ -890,6 +899,7 @@ parchear(
             runCatching { viewModel.reportarSonando(baseNp) }
             runCatching { viewModel.cerrarLista(baseNp) }
             runCatching { viewModel.chequearArranque(baseNp) }
+            runCatching { viewModel.chequearAutoplayImport() }
             kotlinx.coroutines.delay(5000L)
         }
     }
@@ -908,6 +918,34 @@ parchear(
     "        configureFastImageLoader()\n        requestNotificationPermission()",
     "        configureFastImageLoader()",
     "(sin cartel de notificaciones)",
+)
+
+# ---------------- 10) AUTOPLAY AL IMPORTAR LA PLAYLIST
+# Leandro: *"autoplay arranca en cuanto se arma playlist"*. Cuando el panel
+# genera la playlist y la manda a Levyra (M3U), el importador la guarda pero se
+# queda en el resumen sin sonar. Aca queda anotada para que la app la arranque.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "object LevyraLaunchActions {",
+    "object LevyraLaunchActions {\n"
+    "    // PLAYLIST RECIEN IMPORTADA (Vera): la app la arranca sola.\n"
+    "    @Volatile var autoplayPlaylist: String? = null\n",
+    "(autoplay de la playlist importada)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/PlaylistImportController.kt",
+    "                    PlaylistImportStep.SAVING,\n"
+    "                    PlaylistImportStep.SUMMARY,\n"
+    "                    PlaylistImportStep.FAILED -> return@launch",
+    "                    PlaylistImportStep.SUMMARY -> {\n"
+    "                        // AUTOPLAY: la playlist recien importada suena sola.\n"
+    "                        com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist =\n"
+    "                            _state.value.summary?.playlistId\n"
+    "                        return@launch\n"
+    "                    }\n"
+    "                    PlaylistImportStep.SAVING,\n"
+    "                    PlaylistImportStep.FAILED -> return@launch",
+    "(marcar autoplay al importar)",
 )
 if fallos:
     print("\nFALLARON %d anclas:" % len(fallos))
