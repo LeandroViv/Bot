@@ -6594,8 +6594,9 @@ class Handler(BaseHTTPRequestHandler):
                 _sglk.path.insert(0, BASE_PROYECTO)
                 import radio_levyra as _rllk
                 _lfk = "levyra" if "formato=levyra" in (self.path or "") else "m3u"
+                _guardar = "guardar=1" in (self.path or "")
                 _lk = (_rllk.link_de_la_cola(20) if _lfk == "levyra"
-                       else _rllk.m3u_de_la_cola(20))
+                       else _rllk.m3u_de_la_cola(20, guardar=_guardar))
                 self._enviar(200, json.dumps(_lk, ensure_ascii=False))
             except Exception as _elk:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_elk)[:200]}))

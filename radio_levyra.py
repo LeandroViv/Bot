@@ -1155,7 +1155,7 @@ def _recordar_tanda(vibe, tanda):
     _ULTIMO["tanda"] = list(tanda)
 
 
-def m3u_de_la_cola(n=10):
+def m3u_de_la_cola(n=10, guardar=False):
     """La tanda como M3U (con `#EXTINF:<seg>,` REAL y la URL de YouTube).
 
     POR QUE M3U Y NO EL LINK `levyra://`: Levyra arma los temas de la lista
@@ -1164,7 +1164,18 @@ def m3u_de_la_cola(n=10):
     camino del archivo M3U (ACTION_VIEW + content://, lo hace la APK de Vera)
     Levyra SI lee el `#EXTINF` y muestra la duracion.
     """
-    par = _tanda_servida(n)
+    par = None
+    if guardar:
+        # EL M3U QUE GUARDA: la misma tanda que se mando por el link.
+        _d = _leer()
+        _gt = _d.get("guardar_tanda")
+        if isinstance(_gt, list) and _gt and \
+                (time.time() - float(_d.get("guardar_ts") or 0)) < 900:
+            par = ((_d.get("vibe") or ""), list(_gt)[:n])
+            _d.pop("guardar_tanda", None)
+            _guardar(_d)
+    if par is None:
+        par = _tanda_servida(n)
     if par is None:
         par, err = _tanda(n)
         if par is None:
@@ -1334,6 +1345,16 @@ def link_de_la_cola(n=10):
         _recordar_tanda(par[0], par[1])
     vibe, tanda = par
     link = _link_levyra("Vera " + vibe, tanda)
+    # GUARDAR DESPUES (25/12): el link hace SONAR; el M3U (que es el que deja la
+    # playlist guardada) se manda cuando la pagina vuelve a estar viva. Se
+    # guarda la tanda para que ese M3U lleve LOS MISMOS temas.
+    try:
+        _d = _leer()
+        _d["guardar_tanda"] = tanda
+        _d["guardar_ts"] = time.time()
+        _guardar(_d)
+    except Exception:  # noqa: BLE001
+        pass
     print("  [cola-levyra] link Levyra: %d temas (%d ids)"
           % (len(tanda), sum(1 for t in tanda if t.get("id"))), flush=True)
     return {"ok": bool(link), "link": link, "temas": [t["q"] for t in tanda]}
