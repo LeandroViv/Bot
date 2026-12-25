@@ -3237,43 +3237,20 @@ async function paso(){
         }
       }catch(e){}
     }
-    // 2) CERRAR LA LISTA (tema N) -> pedir mas y AGREGARLOS a la misma
-    //    playlist. Se manda por el puente (M3U): Levyra la importa sola y el
-    //    parche los SUMA a la lista del mismo nombre. Sin salir de esta pagina.
-    // AVISO EN PANTALLA: se ve cuando la lista esta por cerrar y cuando agrega.
+    // 2) CERRAR LA LISTA (tema N) -> LOS TEMAS LOS SUMA LA APP SOLA.
+    //    El APK (Levyra parcheada) le pide la tanda al server (/tanda) y la
+    //    agrega a la cola que esta sonando. Esta pagina NO abre Levyra ni
+    //    pregunta nada: en Chrome eso era el cartel de "importar temas". Aca
+    //    solo se avisa en pantalla lo que esta pasando.
     try{
       const _av = document.getElementById('av');
-      if(_av && !_agregando){
-        _av.textContent = d.pedir_lista ? 'cierra la lista: pidiendo mas temas…' : '';
+      if(_av){
+        _av.textContent = d.pedir_lista ? 'cierra la lista: la app suma los temas' : '';
       }
     }catch(e){}
-    if(d.pedir_lista && !(window.VeraOido && VeraOido.playlist)){
-      try{ document.getElementById('av').textContent =
-        'abrí esta pagina DENTRO de la app para que agregue los temas'; }catch(e){}
-    }
-    if(d.pedir_lista && !_agregando){
-      _agregando = true;
-      document.getElementById('p').textContent = 'recargando la playlist…';
-      try{
-        // DIRECTO AL SERVER y RECARGA DE LA PLAYLIST: se pide el link de la
-        // lista y se abre; Levyra lo importa solo y los temas se SUMAN.
-        const lk = await (await fetch('/playlist_link?formato=levyra')).json();
-        if(lk && lk.ok && lk.link){
-          try{ document.getElementById('av').textContent =
-            'LISTO: recargando la lista en Levyra'; }catch(e){}
-          if(window.VeraOido && VeraOido.playlist){
-            VeraOido.playlist(lk.link);        // dentro de la app: sin salir
-          }else{
-            window.location.href = lk.link;    // en navegador: abre Levyra
-            return;
-          }
-        }
-      }catch(e){}
-      setTimeout(function(){ _agregando = false; }, 20000);
-    }
   }catch(e){ document.getElementById('t').textContent = 'sin conexion'; }
 }
-let _npUltimo = '', _agregando = false;
+let _npUltimo = '';
 paso(); setInterval(paso, 2000);
 </script></body></html>"""
 
