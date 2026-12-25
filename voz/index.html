@@ -2967,10 +2967,7 @@ async function _generarPlaylist(){
     const d=await r.json();
     if(!d.ok){ est.textContent="No pude: "+(d.error||"error"); b.disabled=false; return; }
     $('promptMusica').value="";
-    // LA LISTA ES LA DE LEVYRA: se arma y se manda (suena + se guarda).
-    est.textContent="armando la lista…";
-    b.disabled=false;
-    try{ _mandarListaAuto(); }catch(e){}
+    _seguirPlaylist();
   }catch(e){ est.textContent="No pude: "+e.message; b.disabled=false; }
 }
 function _seguirPlaylist(){

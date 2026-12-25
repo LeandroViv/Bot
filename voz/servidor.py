@@ -9198,12 +9198,8 @@ class Handler(BaseHTTPRequestHandler):
                 _auto = bool(datos.get("auto"))
                 import sys as _sgpl2
                 _sgpl2.path.insert(0, BASE_PROYECTO)
-                # SIN PLAYLIST PROPIA (26/12): el boton genera la lista de
-                # LEVYRA (temas reales). La musica sintetizada local se saco:
-                # era OTRA playlist distinta de la que suena en Levyra.
-                import radio_levyra as _rlg2
-                _rlg2.fijar_vibe(_vibe)
-                _rp = _rlg2.armar_async(_vibe, _n)
+                import radio_playlist as _rpl2
+                _rp = _rpl2.arrancar(_vibe, _n, _auto)
                 self._enviar(200, json.dumps(_rp, ensure_ascii=False))
             except Exception as _epl2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_epl2)[:300]}))

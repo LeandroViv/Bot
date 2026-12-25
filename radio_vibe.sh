@@ -7,7 +7,6 @@ PID=/tmp/radio_vibe.pid
 LOG=/tmp/radio_vibe.log
 case "${1:-estado}" in
   start)
-    echo "sacado: la playlist local ya no se genera (la arma radio_levyra)"; exit 0
     if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then
       echo "ya anda (pid $(cat "$PID"))"; exit 0
     fi
