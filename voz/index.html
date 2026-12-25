@@ -3035,12 +3035,11 @@ async function _mandarListaAuto(){
       const okp = VeraOido.playlist(lk.link);
       _logCliente("lista automatica (suena): " + (_nT || "?") + " temas -> " + okp);
       $('musicaEstado').textContent = "Suena la lista (" + (_nT || "?") + " temas)";
-      // 2) GUARDA: el M3U deja la playlist "Vera" en Levyra. Se manda cuando la
-      //    pagina vuelve a estar visible (Levyra se queda con la pantalla) o a
-      //    los 50 s si la pagina sigue viva. El server devuelve LA MISMA tanda.
-      try{ localStorage.setItem("veraGuardarPend", "1"); }catch(e){}
-      _pendienteGuardar = Date.now() + 50000;
-      setTimeout(_quizasGuardar, 51000);
+      // 2) GUARDAR: APAGADO (26/12). El M3U lo importa Levyra pero la app
+      //    "empuja" el primer tema 9 s despues (playFromSearch) y eso REEMPLAZA
+      //    la cola: a partir de ahi Levyra sigue con su radio y suenan temas
+      //    AJENOS a la lista. Con el link la lista suena limpia y en orden.
+      try{ localStorage.removeItem("veraGuardarPend"); }catch(e){}
       return;
     }
     _logCliente("lista: NO hay puente VeraOido.playlist");
