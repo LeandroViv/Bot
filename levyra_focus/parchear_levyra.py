@@ -668,9 +668,9 @@ parchear(
     /**
      * CIERRA LA LISTA: APENAS EMPIEZA el ULTIMO tema de la lista se pide la
      * tanda completa (varios temas de una, los elige la IA en ese momento) y se
-     * SUMAN a la playlist de Levyra: ya estan cuando el tema termina. Al
-     * terminar, la reproduccion sigue por el PRIMER tema nuevo (no vuelve al
-     * principio). En cualquier otro tema no hace nada.
+     * SUMA A LA COLA QUE ESTA SONANDO: cuando el tema termina, Levyra sigue con
+     * la tanda sin cortar, sin reiniciar y sin preguntar nada.
+     * En cualquier otro tema no hace nada.
      */
     fun cerrarLista(base: String) {
         val st = _state.value
@@ -693,11 +693,10 @@ parchear(
                 }.getOrNull()
             try {
                 if (pid == null) return@launch
-                // LA TANDA COMPLETA DE UNA (no un tema cada 5 s): el server se
-                // la pide a la IA en el momento y la suma a la playlist.
+                // LA TANDA COMPLETA DE UNA (no un tema cada 5 s).
                 val temas = pedirTanda(base, 8)
                 if (temas.isEmpty()) return@launch   // reintenta mas adelante
-                var primero: String? = null
+                val nuevos = mutableListOf<Track>()
                 for (t in temas) {
                     val q = t.optString("q", "").trim()
                     if (q.isEmpty()) continue
@@ -706,15 +705,19 @@ parchear(
                             kind = SharedMediaKind.Search, query = q)
                         val preview = sharedMediaResolver.resolve(
                             req, _state.value.languageCode)
-                        if (primero == null) {
-                            primero = preview.tracks.firstOrNull()?.id
-                        }
-                        playlistStore.addTracks(pid, preview.tracks,
-                            skipDuplicates = true)
+                        preview.tracks.firstOrNull()?.let { nuevos.add(it) }
                     }
                 }
-                val arranque = primero ?: return@launch
-                // ESPERA EL FINAL DEL TEMA mirando el estado (no a ciegas).
+                if (nuevos.isEmpty()) return@launch
+                // QUEDA EN LA PLAYLIST (para la proxima) Y EN LA COLA VIVA.
+                runCatching {
+                    playlistStore.addTracks(pid, nuevos, skipDuplicates = true)
+                }
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    runCatching { agregarTandaALaCola(nuevos) }
+                }
+                // RED DE SEGURIDAD: si al terminar el tema la cola no avanzo
+                // sola, se arranca la tanda a mano.
                 var ultimaPos = _state.value.positionMs
                 var termino = false
                 var salteado = false
@@ -728,7 +731,7 @@ parchear(
                         termino = true
                         break
                     }
-                    if (s.positionMs >= durCierre - 1500L) {
+                    if (s.positionMs >= durCierre - 1200L) {
                         termino = true
                         break
                     }
@@ -736,14 +739,38 @@ parchear(
                     kotlinx.coroutines.delay(400L)
                 }
                 if (termino && !salteado) {
-                    kotlinx.coroutines.delay(1200L)
-                    kotlinx.coroutines.withContext(Dispatchers.Main) {
-                        runCatching { playPlaylist(pid, startTrackId = arranque) }
+                    kotlinx.coroutines.delay(2500L)
+                    if (_state.value.currentTrack?.id == tr.id) {
+                        val arranque = nuevos.firstOrNull()?.id
+                        if (arranque != null) {
+                            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                runCatching {
+                                    playPlaylist(pid, startTrackId = arranque)
+                                }
+                            }
+                        }
                     }
                 }
             } finally {
                 _cerrandoLista = false
             }
+        }
+    }
+
+    /** Suma la tanda a la cola que esta sonando, sin preguntar destino. */
+    fun agregarTandaALaCola(tracks: List<Track>) {
+        val clean = tracks.distinctBy {
+            it.id.ifBlank { it.title + "|" + it.artist }
+        }
+        if (clean.isEmpty()) return
+        val preserved = liveRadio.liveRadioQueueSnapshot
+        if (preserved != null) {
+            liveRadio.liveRadioQueueSnapshot = preserved.copy(
+                tracks = queueTracksAfterAddLast(preserved.tracks, clean),
+                generation = preserved.generation + 1L)
+        } else {
+            queueEngine.addLast(clean)
+            refreshQueuePrefetch()
         }
     }
 
@@ -790,6 +817,18 @@ parchear(
     "(loop: reportar + cerrar lista)",
 )
 
+
+# ---------------- 9) SIN CARTEL DE PERMISOS
+# Leandro: *"las que agrega me pide permiso ... que entre directo"*. El unico
+# pedido de permiso de la app es el de notificaciones en onCreate: se saca para
+# que no aparezca el cartel cuando se suman los temas. Las notificaciones de
+# MediaSession estan exentas, asi que la reproduccion no cambia.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/MainActivity.kt",
+    "        configureFastImageLoader()\n        requestNotificationPermission()",
+    "        configureFastImageLoader()",
+    "(sin cartel de notificaciones)",
+)
 if fallos:
     print("\nFALLARON %d anclas:" % len(fallos))
     for f in fallos:
