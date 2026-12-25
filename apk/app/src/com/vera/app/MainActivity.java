@@ -1089,10 +1089,19 @@ public class MainActivity extends Activity implements RecognitionListener {
         }
         String t = "";
         try {
-            androidx.media3.common.MediaItem it = _m3.getCurrentMediaItem();
-            if (it != null && it.mediaMetadata != null
-                    && it.mediaMetadata.title != null) {
-                t = it.mediaMetadata.title.toString().trim();
+            // SOLO SI ESTA REPRODUCIENDO: si esta pausado/detendido no se
+            // publica nada (antes publicaba "cualquier cosa").
+            androidx.media3.common.PlaybackState ps = _m3.getPlaybackState();
+            if (ps == null
+                    || ps.state != androidx.media3.common.Player.STATE_PLAYING) {
+                return;
+            }
+            // `getMediaMetadata()` es la metadata del tema QUE SUENA (la misma
+            // que muestra la notificacion de Levyra), no la del item que se
+            // encolo.
+            androidx.media3.common.MediaMetadata md = _m3.getMediaMetadata();
+            if (md != null && md.title != null) {
+                t = md.title.toString().trim();
             }
         } catch (Exception e) {
             return;
