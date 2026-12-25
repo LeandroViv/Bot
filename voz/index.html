@@ -3013,9 +3013,11 @@ async function _mandarListaAuto(){
       // MAS INTENTOS: la cola puede estar armandose (la IA tarda 10-30 s).
       for(let i = 0; i < 40; i++){
         try{
-          // M3U (25/12): Leandro quiere el camino del ARCHIVO M3U; con el
-          // Levyra parcheado el boton "Importar" se aprieta solo.
-          const lk = await (await fetch("/playlist_link")).json();
+          // LINK levyra:// (25/12): es el unico camino que ademas ARRANCA la
+          // lista sola. Con el M3U el importador la guardaba y quedaba sin
+          // sonar (Leandro: "continua sin empezar cuando importa"). La APK lo
+          // manda con `levyra.autoplay` y el parche reproduce al resolver.
+          const lk = await (await fetch("/playlist_link?formato=levyra")).json();
           if(lk && lk.ok && lk.link){ txt = lk.link; break; }
         }catch(e){}
         await new Promise(r => setTimeout(r, 3000));
