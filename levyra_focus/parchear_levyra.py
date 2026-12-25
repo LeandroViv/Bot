@@ -513,6 +513,13 @@ parchear(
     "                kotlinx.coroutines.delay(1000)\n"
     "                when (_state.value.step) {\n"
     "                    PlaylistImportStep.REVIEW -> { runCatching { confirm() }; return@launch }\n"
+    # INCOMPLETE: quedaron temas sin resolver y la pantalla espera que el usuario
+    # toque "continuar/importar". Se pasa a REVIEW y se importa lo que resolvio.
+    "                    PlaylistImportStep.INCOMPLETE -> {\n"
+    "                        _state.update { it.copy(step = PlaylistImportStep.REVIEW) }\n"
+    "                        runCatching { confirm() }\n"
+    "                        return@launch\n"
+    "                    }\n"
     "                    PlaylistImportStep.SAVING,\n"
     "                    PlaylistImportStep.SUMMARY,\n"
     "                    PlaylistImportStep.FAILED -> return@launch\n"
