@@ -985,7 +985,7 @@ public class MainActivity extends Activity implements RecognitionListener {
                 } catch (Exception ignored) { }
             }
             android.content.ComponentName cn = new android.content.ComponentName(
-                    pkg, pkg + ".player.PlaybackService");
+                    pkg, "com.luc4n3x.levyra.player.PlaybackService");
             androidx.media3.session.SessionToken tok =
                     new androidx.media3.session.SessionToken(this, cn);
             com.google.common.util.concurrent.ListenableFuture<
@@ -1320,7 +1320,7 @@ public class MainActivity extends Activity implements RecognitionListener {
                 } catch (Exception ignored) { }
             }
             android.content.ComponentName cn = new android.content.ComponentName(
-                    _pkgL, _pkgL + ".player.PlaybackService");
+                    _pkgL, "com.luc4n3x.levyra.player.PlaybackService");
             _browser = new android.media.browse.MediaBrowser(this, cn,
                     new android.media.browse.MediaBrowser.ConnectionCallback() {
                         @Override
