@@ -606,7 +606,13 @@ parchear(
     "     * (addTracks, sin duplicados).\n"
     "     */\n"
     "    fun agregarAPlaylistActual(base: String) {\n"
-    "        val pid = _playlistSonando ?: return\n"
+    "        val pid = _playlistSonando\n"
+    "            ?: runCatching {\n"
+    "                playlistStore.loadAll().firstOrNull {\n"
+    "                    it.name.equals(\"Vera\", ignoreCase = true)\n"
+    "                }?.id\n"
+    "            }.getOrNull()\n"
+    "            ?: return\n"
     "        viewModelScope.launch(Dispatchers.IO) {\n"
     "            val q = runCatching {\n"
     "                val c = java.net.URL(base.trimEnd('/') + \"/pendiente?v=2\")\n"
@@ -693,6 +699,27 @@ parchear(
     "(reportarSonando)",
 )
 parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
+    "    fun reportarSonando(base: String) {",
+    "    private var _cerrandoLista = false\n\n"
+    "    /**\n"
+    "     * CIERRA LA LISTA: cuando el tema que suena esta por terminar (faltan\n"
+    "     * <=30 s), se piden temas y se SUMAN a la playlist de Levyra.\n"
+    "     */\n"
+    "    fun cerrarLista(base: String) {\n"
+    "        val st = _state.value\n"
+    "        if (st.currentTrack == null || st.durationMs <= 0L) return\n"
+    "        if (st.positionMs < st.durationMs - 30000L) return\n"
+    "        if (_cerrandoLista) return\n"
+    "        _cerrandoLista = true\n"
+    "        repeat(5) { runCatching { agregarAPlaylistActual(base) } }\n"
+    "        android.os.Handler(android.os.Looper.getMainLooper())\n"
+    "            .postDelayed({ _cerrandoLista = false }, 60000L)\n"
+    "    }\n\n"
+    "    fun reportarSonando(base: String) {",
+    "(cerrarLista: suma temas al cerrar)",
+)
+parchear(
     "app/src/main/java/com/luc4n3x/levyra/ui/LevyraApp.kt",
     "    // CADA 20 s: si hay una playlist sonando, se le agrega un tema del server.\n"
     "    val _srvPl by LevyraLaunchActions.pendingServer",
@@ -703,6 +730,7 @@ parchear(
     "            ?: \"https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev\"\n"
     "        while (true) {\n"
     "            runCatching { viewModel.reportarSonando(baseNp) }\n"
+    "            runCatching { viewModel.cerrarLista(baseNp) }\n"
     "            kotlinx.coroutines.delay(5000L)\n"
     "        }\n"
     "    }\n"
