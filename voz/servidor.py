@@ -6998,6 +6998,11 @@ class Handler(BaseHTTPRequestHandler):
                 import sys as _sgar
                 _sgar.path.insert(0, BASE_PROYECTO)
                 import radio_levyra as _rlar
+                _ra = _rlar.arranque()
+                if _ra.get("hay"):
+                    print("  [arranque] ts=%.1f vibe=%r"
+                          % (float(_ra.get("ts") or 0), _ra.get("vibe")),
+                          flush=True)
                 self._enviar(200, json.dumps(_rlar.arranque(),
                                              ensure_ascii=False))
             except Exception as _ear:  # noqa: BLE001
@@ -7019,6 +7024,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 _ntd = (_qtd.get("n") or ["8"])[0]
                 _rtd = _rltd.tanda(_ntd)
+                print("  [tanda] %s" % json.dumps(_rtd)[:200], flush=True)
                 self._enviar(200, json.dumps(_rtd, ensure_ascii=False))
             except Exception as _etd:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_etd)[:160]}))

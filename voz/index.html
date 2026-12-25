@@ -3074,9 +3074,11 @@ function _logCliente(msg){
 let _avisoPuente = false;
 let _listaEnCurso = false;
 window._colaChequear = async function(){
-  // LA PLAYLIST SE AMPLIA SOLA (24/12): el server dice `pedir_lista` cuando a
-  // la tanda le quedan 2 temas (o no hay tanda), y aca se pide el link y se
-  // manda al importador de Levyra. Es lo que hacia antes y funcionaba.
+  // LA LISTA LA MANEJA LA APP (25/12): esta pagina NO manda listas sola. Antes,
+  // al entrar a la app, el server decia `pedir_lista` y la pagina abria Levyra
+  // con la lista: la musica arrancaba sin pedirla. Lo unico que manda lista es
+  // un pedido explicito ("poneme una lista de blues en levyra").
+  return;
   try{
     if(!(window.VeraOido && VeraOido.playlist)) return;
     if(_listaEnCurso) return;

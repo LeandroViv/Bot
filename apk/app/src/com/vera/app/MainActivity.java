@@ -931,6 +931,7 @@ public class MainActivity extends Activity implements RecognitionListener {
      */
     final Runnable colaSondeo = new Runnable() {
         @Override public void run() {
+        if (true) return;  // COLA PROPIA ELIMINADA: la cola la maneja Levyra (25/12)
             _colaSondearRemoto();
             ui.postDelayed(this, 15000);
         }
@@ -1032,6 +1033,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     void _levyraEncolarTema(final String q) {
+        if (true) return;  // COLA PROPIA ELIMINADA: la cola la maneja Levyra (25/12)
         _m3Conectar();
         if (_m3Encolar(q)) return;
         runOnUiThread(() -> {
@@ -1147,6 +1149,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     private String _npRealUltimo = "";
 
     void _colaSondearRemoto() {
+        if (true) return;  // COLA PROPIA ELIMINADA: la cola la maneja Levyra (25/12)
         // a) sin lista viva -> GENERA la playlist (importador de Levyra);
         // b) con lista sonando -> ENCOLA el siguiente con la API estandar
         //    (media3 addMediaItem -> onAddMediaItems de Levyra).
@@ -1185,6 +1188,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     // ---------------------------------------------------- COLA DE LEVYRA
     /** Lanza el tema que sigue de la cola y arma el vigilante. */
     void _colaSiguiente() {
+        if (true) return;  // COLA PROPIA ELIMINADA: la cola la maneja Levyra (25/12)
         colaIdx++;
         if (colaIdx >= colaLevyra.size()) {
             // SE TERMINO LA LISTA: se piden MAS temas de la misma vibra y se
@@ -1585,7 +1589,7 @@ public class MainActivity extends Activity implements RecognitionListener {
             // CAMBIO DE TEMA: si estamos en modo lista, se descuenta. Cuando no
             // queda ninguno se pide la tanda siguiente (aunque se adelante a
             // mano, los temas cambian mas rapido y llega antes).
-            if (_modoLista && _listaRestantes > 0) {
+            if (false && _modoLista && _listaRestantes > 0) {
                 _listaRestantes--;
                 _logRemoto("lista: quedan " + _listaRestantes + "/" + _listaTotal);
                 if (_listaRestantes <= 0) {
@@ -1702,6 +1706,7 @@ public class MainActivity extends Activity implements RecognitionListener {
      * el JavaScript de la pagina deja de correr. La app, en cambio, sigue viva.
      */
     void _colaPedirRemoto() {
+        if (true) return;  // COLA PROPIA ELIMINADA: la cola la maneja Levyra (25/12)
         final String base = (url == null) ? "" : url.trim();
         if (base.isEmpty()) {
             colaEsperando = false;
