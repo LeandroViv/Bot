@@ -569,174 +569,145 @@ parchear(
     "(sumar en vez de reemplazar)",
 )
 
-# ---------------- 8) AGREGAR A LA MISMA PLAYLIST (mientras suena esa lista)
-# Leandro: *"ponele el agregado en la misma playlist segun ahora suena"*.
-# `playPlaylist(playlistId)` guarda cual es la lista que esta sonando; despues,
-# cada 20 s se le pide un tema al server (el criterio) y se AGREGA a ESA lista
-# con `playlistStore.addTracks` (sin duplicados). No hay boton ni dialogo.
+# ---------------- 8) LA COLA / EL NOW PLAYING LOS MANEJA LEVYRA
+# Pedidos de Leandro:
+#  * "playlist por voz que se amplia automaticamente"
+#  * "cuando esta cerrando la lista se agreguen temas en la playlist"
+#  * "la comunicacion entre levyra y la pagina es el asunto"
+# Todo esto lo hace LEVYRA, que es el unico que sabe que suena de verdad.
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
-    "    fun playPlaylist(\n"
-    "        playlistId: String,\n"
-    "        startTrackId: String? = null,",
-    "    // PLAYLIST QUE ESTA SONANDO (para agregarle temas).\n"
-    "    private var _playlistSonando: String? = null\n\n"
-    "    fun playPlaylist(\n"
-    "        playlistId: String,\n"
-    "        startTrackId: String? = null,",
+    "    fun playPlaylist(\n",
+    """    // PLAYLIST QUE ESTA SONANDO (para agregarle temas).
+    private var _playlistSonando: String? = null
+    private var _cerrandoLista = false
+
+    fun playPlaylist(
+""",
     "(recordar la playlist que suena)",
 )
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
-    "    ) {\n"
-    "        viewModelScope.launch {\n"
-    "            val pl = playlistStore.load(playlistId) ?: return@launch",
-    "    ) {\n"
-    "        _playlistSonando = playlistId\n"
-    "        viewModelScope.launch {\n"
-    "            val pl = playlistStore.load(playlistId) ?: return@launch",
+    """    ) {
+        viewModelScope.launch {
+            val pl = playlistStore.load(playlistId) ?: return@launch""",
+    """    ) {
+        _playlistSonando = playlistId
+        viewModelScope.launch {
+            val pl = playlistStore.load(playlistId) ?: return@launch""",
     "(set _playlistSonando)",
 )
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
     "    fun handleSharedMedia(request: SharedMediaRequest) {",
-    "    /**\n"
-    "     * AGREGA UN TEMA A LA PLAYLIST QUE ESTA SONANDO, con el criterio del\n"
-    "     * server: pide `/pendiente?v=2`, resuelve la busqueda y lo suma a la lista\n"
-    "     * (addTracks, sin duplicados).\n"
-    "     */\n"
-    "    fun agregarAPlaylistActual(base: String) {\n"
-    "        val pid = _playlistSonando\n"
-    "            ?: runCatching {\n"
-    "                playlistStore.loadAll().firstOrNull {\n"
-    "                    it.name.equals(\"Vera\", ignoreCase = true)\n"
-    "                }?.id\n"
-    "            }.getOrNull()\n"
-    "            ?: return\n"
-    "        viewModelScope.launch(Dispatchers.IO) {\n"
-    "            val q = runCatching {\n"
-    "                val c = java.net.URL(base.trimEnd('/') + \"/pendiente?v=2\")\n"
-    "                    .openConnection() as java.net.HttpURLConnection\n"
-    "                c.connectTimeout = 5000\n"
-    "                c.readTimeout = 8000\n"
-    "                org.json.JSONObject(c.inputStream.bufferedReader().readText())\n"
-    "                    .optString(\"q\", \"\")\n"
-    "            }.getOrDefault(\"\")\n"
-    "            if (q.isBlank()) return@launch\n"
-    "            runCatching {\n"
-    "                val req = SharedMediaRequest(rawText = q, url = \"\",\n"
-    "                    kind = SharedMediaKind.Search, query = q)\n"
-    "                val preview = sharedMediaResolver.resolve(\n"
-    "                    req, _state.value.languageCode)\n"
-    "                playlistStore.addTracks(pid, preview.tracks,\n"
-    "                    skipDuplicates = true)\n"
-    "            }\n"
-    "        }\n"
-    "    }\n\n"
-    "    fun handleSharedMedia(request: SharedMediaRequest) {",
-    "(agregarAPlaylistActual)",
-)
-parchear(
-    "app/src/main/java/com/luc4n3x/levyra/ui/LevyraApp.kt",
-    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia",
-    "    // CADA 20 s: si hay una playlist sonando, se le agrega un tema del server.\n"
-    "    val _srvPl by LevyraLaunchActions.pendingServer\n"
-    "    LaunchedEffect(_srvPl) {\n"
-    "        val base = _srvPl\n"
-    "            ?: \"https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev\"\n"
-    "        while (true) {\n"
-    "            kotlinx.coroutines.delay(20000L)\n"
-    "            runCatching { viewModel.agregarAPlaylistActual(base) }\n"
-    "        }\n"
-    "    }\n"
-    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia",
-    "(loop: agregar a la playlist que suena)",
-)
+    """    /**
+     * LE AVISA AL SERVER QUE SUENA (para la pagina /ahora): el que sabe el
+     * tema real es Levyra, incluso cuando se saltea a mano.
+     */
+    fun reportarSonando(base: String) {
+        val st = _state.value
+        val tr = st.currentTrack ?: return
+        if (!st.isPlaying) return
+        val titulo = tr.title
+        val artista = tr.artist
+        val pos = st.positionMs / 1000L
+        val dur = st.durationMs / 1000L
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val c = java.net.URL(base.trimEnd('/') + "/now_playing")
+                    .openConnection() as java.net.HttpURLConnection
+                c.requestMethod = "POST"
+                c.doOutput = true
+                c.connectTimeout = 5000
+                c.readTimeout = 5000
+                c.setRequestProperty("Content-Type", "application/json")
+                val j = org.json.JSONObject()
+                j.put("app", "Levyra")
+                j.put("titulo", titulo)
+                j.put("artista", artista)
+                j.put("suena", true)
+                j.put("pos", pos)
+                j.put("dur", dur)
+                c.outputStream.write(j.toString().toByteArray())
+                c.responseCode
+            }
+        }
+    }
 
-# ---------------- 9) LEVYRA LE AVISA AL SERVER QUE SUENA (la pagina lo muestra)
-# Leandro: *"la comunicacion entre el levyra y la pagina es el asunto"*. El que
-# sabe que suena es Levyra (incluso cuando saltea a mano), asi que es Levyra la
-# que lo publica en `<server>/now_playing` cada 5 s, con titulo, artista y
-# posicion. La pagina /ahora lo lee de ahi.
-parchear(
-    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
-    "    fun handleSharedMedia(request: SharedMediaRequest) {",
-    "    /**\n"
-    "     * LE AVISA AL SERVER QUE SUENA (para la pagina /ahora).\n"
-    "     * Sale de aca porque Levyra es el que sabe el tema real, incluidos los\n"
-    "     * salteos a mano.\n"
-    "     */\n"
-    "    fun reportarSonando(base: String) {\n"
-    "        val st = _state.value\n"
-    "        val tr = st.currentTrack ?: return\n"
-    "        if (!st.isPlaying) return\n"
-    "        val titulo = tr.title\n"
-    "        val artista = tr.artist\n"
-    "        val pos = st.positionMs / 1000L\n"
-    "        val dur = st.durationMs / 1000L\n"
-    "        viewModelScope.launch(Dispatchers.IO) {\n"
-    "            runCatching {\n"
-    "                val c = java.net.URL(base.trimEnd('/') + \"/now_playing\")\n"
-    "                    .openConnection() as java.net.HttpURLConnection\n"
-    "                c.requestMethod = \"POST\"\n"
-    "                c.doOutput = true\n"
-    "                c.connectTimeout = 5000\n"
-    "                c.readTimeout = 5000\n"
-    "                c.setRequestProperty(\"Content-Type\", \"application/json\")\n"
-    "                val j = org.json.JSONObject()\n"
-    "                j.put(\"app\", \"Levyra\")\n"
-    "                j.put(\"titulo\", titulo)\n"
-    "                j.put(\"artista\", artista)\n"
-    "                j.put(\"suena\", true)\n"
-    "                j.put(\"pos\", pos)\n"
-    "                j.put(\"dur\", dur)\n"
-    "                c.outputStream.write(j.toString().toByteArray())\n"
-    "                c.responseCode\n"
-    "            }\n"
-    "        }\n"
-    "    }\n\n"
-    "    fun handleSharedMedia(request: SharedMediaRequest) {",
-    "(reportarSonando)",
-)
-parchear(
-    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
-    "    fun reportarSonando(base: String) {",
-    "    private var _cerrandoLista = false\n\n"
-    "    /**\n"
-    "     * CIERRA LA LISTA: cuando el tema que suena esta por terminar (faltan\n"
-    "     * <=30 s), se piden temas y se SUMAN a la playlist de Levyra.\n"
-    "     */\n"
-    "    fun cerrarLista(base: String) {\n"
-    "        val st = _state.value\n"
-    "        if (st.currentTrack == null || st.durationMs <= 0L) return\n"
-    "        if (st.positionMs < st.durationMs - 30000L) return\n"
-    "        if (_cerrandoLista) return\n"
-    "        _cerrandoLista = true\n"
-    "        repeat(5) { runCatching { agregarAPlaylistActual(base) } }\n"
-    "        android.os.Handler(android.os.Looper.getMainLooper())\n"
-    "            .postDelayed({ _cerrandoLista = false }, 60000L)\n"
-    "    }\n\n"
-    "    fun reportarSonando(base: String) {",
-    "(cerrarLista: suma temas al cerrar)",
+    /** Pide UN tema al server y lo SUMA a la playlist que suena. */
+    fun agregarAPlaylistActual(base: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val pid = _playlistSonando
+                ?: runCatching {
+                    playlistStore.loadAll().firstOrNull {
+                        it.name.equals("Vera", ignoreCase = true)
+                    }?.id
+                }.getOrNull()
+                ?: return@launch
+            val q = runCatching {
+                val c = java.net.URL(base.trimEnd('/') + "/pendiente?v=2")
+                    .openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 5000
+                c.readTimeout = 8000
+                org.json.JSONObject(c.inputStream.bufferedReader().readText())
+                    .optString("q", "")
+            }.getOrDefault("")
+            if (q.isBlank()) return@launch
+            runCatching {
+                val req = SharedMediaRequest(rawText = q, url = "",
+                    kind = SharedMediaKind.Search, query = q)
+                val preview = sharedMediaResolver.resolve(
+                    req, _state.value.languageCode)
+                playlistStore.addTracks(pid, preview.tracks,
+                    skipDuplicates = true)
+            }
+        }
+    }
+
+    /**
+     * CIERRA LA LISTA: cuando el tema que suena esta por terminar (faltan
+     * <=30 s) se piden temas y se SUMAN a la playlist de Levyra.
+     */
+    fun cerrarLista(base: String) {
+        val st = _state.value
+        if (st.currentTrack == null || st.durationMs <= 0L) return
+        if (st.positionMs < st.durationMs - 30000L) return
+        if (_cerrandoLista) return
+        _cerrandoLista = true
+        repeat(5) { runCatching { agregarAPlaylistActual(base) } }
+        android.os.Handler(android.os.Looper.getMainLooper())
+            .postDelayed({ _cerrandoLista = false }, 60000L)
+    }
+
+    fun handleSharedMedia(request: SharedMediaRequest) {""",
+    "(reportarSonando + agregarAPlaylistActual + cerrarLista)",
 )
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/ui/LevyraApp.kt",
-    "    // CADA 20 s: si hay una playlist sonando, se le agrega un tema del server.\n"
-    "    val _srvPl by LevyraLaunchActions.pendingServer",
-    "    // CADA 5 s: LEVYRA LE AVISA AL SERVER QUE SUENA (lo muestra /ahora).\n"
-    "    val _srvNp by LevyraLaunchActions.pendingServer\n"
-    "    LaunchedEffect(_srvNp) {\n"
-    "        val baseNp = _srvNp\n"
-    "            ?: \"https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev\"\n"
-    "        while (true) {\n"
-    "            runCatching { viewModel.reportarSonando(baseNp) }\n"
-    "            runCatching { viewModel.cerrarLista(baseNp) }\n"
-    "            kotlinx.coroutines.delay(5000L)\n"
-    "        }\n"
-    "    }\n"
-    "    // CADA 20 s: si hay una playlist sonando, se le agrega un tema del server.\n"
-    "    val _srvPl by LevyraLaunchActions.pendingServer",
-    "(loop: Levyra reporta lo que suena)",
+    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia",
+    """    // CADA 5 s: LEVYRA AVISA QUE SUENA y, si esta cerrando la lista, SUMA
+    // temas a la playlist. (La URL del server: la que mando Vera o la de casa.)
+    val _srvNp by LevyraLaunchActions.pendingServer
+    LaunchedEffect(_srvNp) {
+        val baseNp = _srvNp
+            ?: "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev"
+        while (true) {
+            runCatching { viewModel.reportarSonando(baseNp) }
+            runCatching { viewModel.cerrarLista(baseNp) }
+            kotlinx.coroutines.delay(5000L)
+        }
+    }
+    // CADA 20 s: si hay una playlist sonando, se le agrega un tema.
+    LaunchedEffect(_srvNp) {
+        val basePl = _srvNp
+            ?: "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev"
+        while (true) {
+            kotlinx.coroutines.delay(20000L)
+            runCatching { viewModel.agregarAPlaylistActual(basePl) }
+        }
+    }
+    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia""",
+    "(loops: reportar + cerrar + agregar)",
 )
 
 if fallos:
