@@ -474,6 +474,56 @@ parchear(
     "(reusar la playlist por nombre)",
 )
 
+# ------------------------- 7b) LA URL DEL SERVER (levyra.server)
+# La APK de Vera manda su URL al abrir Levyra; se guarda en `pendingServer` y la
+# usan los loops que le piden temas al server (el criterio de la radio).
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    '    private const val EXTRA_SHARED_MEDIA_CONSUMED = "levyra.shared_media_consumed"',
+    '    private const val EXTRA_SHARED_MEDIA_CONSUMED = "levyra.shared_media_consumed"\n'
+    '    const val EXTRA_SERVER = "levyra.server"',
+    "(extra levyra.server)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "    val pendingSharedMedia = mutableStateOf<SharedMediaRequest?>(null)",
+    "    val pendingSharedMedia = mutableStateOf<SharedMediaRequest?>(null)\n"
+    "    // URL del server de Vera (criterio de la radio).\n"
+    "    val pendingServer = mutableStateOf<String?>(null)",
+    "(estado pendingServer)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "    fun consumeFrom(intent: Intent?) {\n        intent ?: return",
+    "    fun consumeFrom(intent: Intent?) {\n        intent ?: return\n"
+    "        intent.getStringExtra(EXTRA_SERVER)\n"
+    "            ?.takeIf { it.startsWith(\"http\") }\n"
+    "            ?.let { pendingServer.value = it }",
+    "(leer levyra.server)",
+)
+
+# ------------------- 8a) AUTO-IMPORTAR: el boton "Importar" se aprieta solo
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/PlaylistImportController.kt",
+    "        start()\n    }\n\n    fun setPreference(preference: ResolutionPreference) {",
+    "        start()\n"
+    "        // AUTO-IMPORTAR (Vera): aprieta solo el boton \"Importar\".\n"
+    "        scope.launch {\n"
+    "            repeat(90) {\n"
+    "                kotlinx.coroutines.delay(1000)\n"
+    "                when (_state.value.step) {\n"
+    "                    PlaylistImportStep.REVIEW -> { runCatching { confirm() }; return@launch }\n"
+    "                    PlaylistImportStep.SAVING,\n"
+    "                    PlaylistImportStep.SUMMARY,\n"
+    "                    PlaylistImportStep.FAILED -> return@launch\n"
+    "                    else -> Unit\n"
+    "                }\n"
+    "            }\n"
+    "        }\n"
+    "    }\n\n    fun setPreference(preference: ResolutionPreference) {",
+    "(auto-importar el M3U)",
+)
+
 # ---------------- 8) AGREGAR A LA MISMA PLAYLIST (mientras suena esa lista)
 # Leandro: *"ponele el agregado en la misma playlist segun ahora suena"*.
 # `playPlaylist(playlistId)` guarda cual es la lista que esta sonando; despues,
