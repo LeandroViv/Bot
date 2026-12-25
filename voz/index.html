@@ -210,6 +210,26 @@
   <button id="enviar">Enviar</button>
 </div>
 
+<div class="escribir" style="margin-top:2px">
+  <input id="promptMusica" placeholder="describí la playlist (ej: cumbia espacial para el mate)…" autocomplete="off">
+  <button id="generarMusica">Generar playlist</button>
+</div>
+<div class="nota" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <label>temas <select id="playlistN" style="background:#161a21;color:#eef1f6;border:1px solid #2a3140;border-radius:8px;padding:4px 6px">
+    <option>4</option><option selected>8</option><option>12</option><option>16</option></select></label>
+  <label><input type="checkbox" id="playlistAuto"> que siga generando sola</label>
+  <button id="playlistParar" style="display:none">Parar</button>
+</div>
+<div class="nota" id="musicaEstado" style="min-height:16px"></div>
+<div class="nota" id="colaEnviados" style="min-height:14px;color:#8b93a1"></div>
+<div class="nota" style="display:flex;gap:8px;align-items:center">
+  <button id="colaSig" class="chip">⏭ Siguiente</button>
+  <button id="colaStop" class="chip">⏹ Parar radio</button>
+  <button id="colaMandar" class="chip">📤 Mandar playlist a Levyra</button>
+</div>
+<div class="nota"><a href="#" id="npPermiso" style="color:#cfb755">Activar
+"acceso a notificaciones" (para ver qué suena en Jango/Levyra)</a></div>
+
 <div class="nota">
   El <b>oído</b> usa el reconocimiento del navegador (instantáneo y gratis; es lo que
   permite el <b>barge-in</b>). La <b>voz</b> la genera Piper en el servidor. El cerebro
@@ -252,6 +272,25 @@ const log=m=>{
 };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
+// VENTANA DE SORDERA (09/12). `sordoHasta` se escribia en 8 lugares y NO SE
+// LEIA EN NINGUNO. Es justo el hueco del eco: Vera TERMINA de hablar, pero su
+// audio sigue viajando (300-800 ms por la red y el buffer) y el micro lo capta.
+// Mientras siga la ventana, lo que entra por el micro es la voz de Vera.
+function _sordo(){
+  // ANCORADA AL FIN REAL (10/12, paneles de goldfish). `sordoHasta` es una
+  // ESTIMACION (fin agendado + margen). Si el audio real sigue sonando cuando
+  // vence la estimacion (buffer, red, cola), igual es la voz de Vera.
+  try{
+    // Fuente que YA paso su fin y sigue en la lista = `onended` que no llego.
+    // No puede seguir bloqueando el micro para siempre.
+    if(vozCtx && _vozFuentes.length && _vozFin < vozCtx.currentTime) _vozFuentes.length=0;
+    // VOZ DEL NAVEGADOR: `speechSynthesis.speaking` es el fin REAL (antes se
+    // estimaba con `2500 + largo*90` y la estimacion larga se comia el arranque
+    // del pedido del usuario).
+    if(window.speechSynthesis && speechSynthesis.speaking) return true;
+  }catch(e){}
+  return Date.now() < sordoHasta || _vozFuentes.length > 0;
+}
 let _ecoIgnorados=0;   // diagnostico: cuantos resultados ignoramos por eco
 let _ultimoTurnoTexto="", _ultimoTurnoTs=0;   // guarda anti-replica de turnos
 let _streamCtl=null;   // AbortController del stream EN CURSO (para el barge-in)
@@ -461,12 +500,79 @@ function _sacarEcoInicial(t){
   if(!n || !d || !_recienteVoz()) return "";
   const w = n.split(" ").filter(Boolean);
   const dw = d.split(" ").filter(Boolean);
+  // LITERAL, no "similar" (08/12). Con `_ecoSimilar` y 3 palabras, un pedido
+  // que empezaba parecido a lo de Vera perdia su comienzo. Ahora exige 5
+  // palabras EXACTAS iguales: eso si es su voz pegada al principio.
   let k = 0;
-  while(k < w.length && k < dw.length &&
-        (w[k] === dw[k] || _ecoSimilar(w[k], dw[k]))) k++;
-  // 3+ palabras del comienzo son de Vera, y queda algo despues
-  if(k >= 3 && k < w.length) return w.slice(k).join(" ");
+  while(k < w.length && k < dw.length && w[k] === dw[k]) k++;
+  if(k >= 5 && k < w.length) return w.slice(k).join(" ");
   return "";
+}
+
+// SACA EL ECO DE CUALQUIER POSICION (08/12). El caso real que lo motivo:
+//   Vera dijo "Todo bien por aca, vos como andas"
+//   el ASR entrego  "por aca Vos como andas Yo aca viendo si hay eco"
+// El eco ("por aca vos como andas") esta EN EL MEDIO: `_sacarEcoInicial` solo
+// mira el comienzo y no lo saca. Aca se busca el TRAMO MAS LARGO de palabras
+// que ya dijo Vera y se lo quita, dejando lo que es del usuario.
+function _sacarEcoEnMedio(t){
+  const n = _normTxt(t);
+  const d = _normTxt(_dichoReciente);
+  if(!n || !d || !_recienteVoz()) return "";
+  const w = n.split(" ").filter(Boolean);
+  const dw = d.split(" ").filter(Boolean);
+  if(w.length < 3 || !dw.length) return "";
+  // Para cada posicion, cuantas palabras SEGUIDAS de `w` aparecen en `d`
+  // (en el mismo orden, con match difuso). Se marca el tramo mas largo.
+  let mejorLargo = 0, mejorDesde = -1;
+  for(let i = 0; i < w.length; i++){
+    // busco el mejor arranque de `d` para esta posicion
+    for(let j = 0; j < dw.length; j++){
+      let k = 0;
+      // LITERAL, no `_ecoSimilar` (09/12). Leandro: *"me saca palabras: dije
+      // 'que tal quiero ver si hay eco' y anoto 'que tal quiero ver si hay'"*.
+      // El match difuso hacia que "que tal" (comun en cualquier charla) contara
+      // como eco y borraba el final de la frase. El eco de verdad es LITERAL.
+      while(i + k < w.length && j + k < dw.length && w[i+k] === dw[j+k]) k++;
+      if(k > mejorLargo){ mejorLargo = k; mejorDesde = i; }
+    }
+  }
+  // 4+ palabras EXACTAS seguidas: menos que eso es casualidad entre dos frases
+  // que hablan de lo mismo (antes 3, y "que tal quiero" ya daba 3).
+  if(mejorLargo < 4) return "";
+  // EL ECO TIENE QUE DOMINAR (09/12). Calibrado con los dos casos reales:
+  //   a) "hola que tal decime" vs "que tal quiero ver si hay eco"  -> 2 seguidas
+  //      (no llega a 4: NO se toca).
+  //   b) "todo bien por aca vos como andas" vs "por aca vos como andas yo aca
+  //      viendo si hay eco" -> 5 seguidas de 8 (el eco es minoria pero pesa).
+  // Se exige que el tramo sea al menos 40% de la frase Y 4+ palabras: asi una
+  // coincidencia corta al principio ("que tal") no borra nada, y el eco de
+  // verdad (5 de 8) si se saca.
+  if(mejorLargo * 100 < w.length * 40) return "";
+  // DOS CONDICIONES para cortar (si no, borra pedidos buenos):
+  //  a) el tramo tiene que tener CONTENIDO propio: 2+ palabras de 4+ letras.
+  //     Medido: "quiero saber si me ESCUCHAS BIEN CLARO" contra "todo BIEN por
+  //     aca" daba 3 seguidas ("si me bien") y borraba el pedido entero.
+  //  b) el eco tiene que estar PEGADO a una punta (arranca la frase o la
+  //     termina). Un tramo en el MEDIO de la frase del usuario suele ser
+  //     casualidad ("...escuchas BIEN CLARO..."), no eco.
+  // OJO: NO se exige que el eco sea "mayor" que el resto. El caso real era
+  // "por aca vos como andas" (5) + "yo aca viendo si hay eco y eso" (8): el eco
+  // es MINORIA y aun asi hay que sacarlo.
+  const tramo = w.slice(mejorDesde, mejorDesde + mejorLargo);
+  // 2+ palabras de contenido (>=4 letras) dentro del tramo: evita que un tramo
+  // armado solo con "que tal", "si hay" o "y eso" borre parte de la frase.
+  const conContenido = tramo.filter(x => x.length >= 4).length;
+  if(conContenido < 2) return "";
+  const tocaPunta = (mejorDesde === 0) ||
+                    (mejorDesde + mejorLargo === w.length);
+  if(!tocaPunta) return "";
+  const queda = w.slice(0, mejorDesde).concat(w.slice(mejorDesde + mejorLargo));
+  const texto = queda.join(" ").trim();
+  // Si lo que queda es MUY corto, era casi todo eco: se descarta entero.
+  const pal = texto.split(" ").filter(Boolean).length;
+  if(pal <= 1) return "";
+  return texto;
 }
 
 // Evalua SOLO el resto de una frase que arranco con eco (sin recursion).
@@ -474,7 +580,35 @@ function _esEcoResto(resto){
   if(_loDijoElUsuario(resto)) return false;
   if(_normTxt(resto).split(" ").filter(Boolean).length <= 1) return false;
   if(_ecoEsUsuario(resto)) return false;
-  return _pEco(resto) > 0.62;
+  // 0.45 (09/12): el caso "dale gracias DE NADA LEANDRO" (eco del final de una
+  // despedida) daba pEco=0.50 y con 0.62 se escapaba; el caso bueno
+  // ("que tal quiero ver si hay eco") da 0.00, asi que 0.45 los separa bien.
+  return _pEco(resto) > 0.45;
+}
+
+// ECO CONSERVADOR (08/12). Leandro: *"me sigue frenando las frases que escriba
+// literal lo que digo"*. El filtro viejo comparaba por PALABRAS SIMILARES: si
+// decias algo que compartia 3 palabras con lo ultimo de Vera, te borraba la
+// frase ENTERA. Ahora solo se descarta si es CASI IDENTICO (85%+ de las
+// palabras, en el mismo orden) a lo que Vera acaba de decir: eso es eco de
+// verdad. Cualquier frase distinta PASA, aunque comparta palabras.
+function _esEcoEstricto(t){
+  const n = _normTxt(t);
+  const d = _normTxt(_dichoReciente);
+  if(!n || !d) return false;
+  if(!_recienteVoz()) return false;
+  const w = n.split(" ").filter(Boolean);
+  if(w.length < 3) return false;
+  const dw = d.split(" ").filter(Boolean);
+  // Todas las palabras de `t` estan en lo que dijo Vera (match exacto) y ademas
+  // aparecen en el mismo orden relativo -> es SU voz repetida.
+  let j = 0, hits = 0;
+  for(const x of w){
+    for(let k = j; k < dw.length; k++){
+      if(dw[k] === x){ hits++; j = k + 1; break; }
+    }
+  }
+  return hits / w.length >= 0.85;
 }
 
 function _esEco(t){
@@ -530,7 +664,24 @@ let pensandoDesde=0;   // cuando arranco el turno (para el WATCHDOG anti-traba)
 const QS=new URLSearchParams(location.search);
 let rec=null, timer=null, audio=null;
 let med={oido:0,cerebro:0,voz:0};
+// PERSISTIDO (08/12): el contexto de la charla sobrevive al cierre de la app.
 let historial=[];
+try{
+  const _h = JSON.parse(localStorage.getItem("vera_hist_v1") || "[]");
+  if(Array.isArray(_h)) historial = _h.filter(x=>x&&x.role&&typeof x.content==="string");
+}catch(e){}
+function _histGuardar(){
+  try{ localStorage.setItem("vera_hist_v1", JSON.stringify(historial)); }catch(e){}
+  // MARCA DE ACTIVIDAD: sirve para decidir si corresponde saludar al arrancar.
+  try{ localStorage.setItem("vera_ultimo_ms", String(Date.now())); }catch(e){}
+}
+// ¿Hace rato que no hablamos? (o es la primera vez). Lo usa el saludo.
+function _haceRatoSinHablar(ms){
+  try{
+    const t = Number(localStorage.getItem("vera_ultimo_ms") || 0);
+    return !t || (Date.now() - t) > (ms || 120000);
+  }catch(e){ return true; }
+}
 
 function pintar(cl, txt, tipo=""){
   $('stage').className="card stage "+(cl||"");
@@ -538,12 +689,48 @@ function pintar(cl, txt, tipo=""){
   $('estadoT').textContent=txt;
 }
 function pill(el, txtEl, txt, tipo){ el.className="pill"+(tipo?" "+tipo:""); txtEl.textContent=txt; }
+// PERSISTENCIA DEL CHAT (08/12): antes el historial vivia SOLO en memoria
+// (`let historial=[]`), asi que al minimizar y que Android matara la app se
+// perdia la conversacion entera y habia que "reentrar". Se guarda en
+// localStorage (que el WebView conserva) y se restaura al abrir.
+const _CHAT_KEY = "vera_chat_v1";
+
+function _chatGuardar(quien, txt){
+  try{
+    const arr = JSON.parse(localStorage.getItem(_CHAT_KEY) || "[]");
+    // SIN TOPE (pedido de Leandro): se guardan TODAS las frases del agente.
+    arr.push([quien, String(txt||"")]);
+    localStorage.setItem(_CHAT_KEY, JSON.stringify(arr));
+  }catch(e){}
+}
+
+function _chatRestaurar(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(_CHAT_KEY) || "[]");
+    if(!arr.length) return;
+    const caja = $('chat');
+    for(const par of arr){
+      if(!Array.isArray(par)) continue;
+      const [quien, txt] = par;
+      const d=document.createElement('div');
+      d.className="lin "+(quien==="yo"?"yo":"ag");
+      const q=document.createElement('span'); q.className="quien";
+      q.textContent=quien==="yo"?"Vos":"Vera";
+      d.appendChild(q); d.appendChild(document.createTextNode(txt));
+      caja.appendChild(d);
+    }
+    caja.scrollTop=1e6;
+    log("chat restaurado: " + arr.length + " mensajes");
+  }catch(e){}
+}
+
 function chat(quien, txt){
   const d=document.createElement('div');
   d.className="lin "+(quien==="yo"?"yo":"ag");
   const q=document.createElement('span'); q.className="quien"; q.textContent=quien==="yo"?"Vos":"Vera";
   d.appendChild(q); d.appendChild(document.createTextNode(txt));
   $('chat').appendChild(d); $('chat').scrollTop=1e6;
+  _chatGuardar(quien, txt);
 }
 
 // BURBUJA QUE SE ESCRIBE SOLA: la respuesta de Vera aparece letra por letra,
@@ -658,7 +845,7 @@ function decir(txt){
     // voz del navegador
     if(!window.speechSynthesis){ log('sin voz del navegador'); return res(); }
     let terminado=false;
-    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; sordoHasta=Date.now()+2000; med.voz=(ahora()-t)/1000; medir(); res(); };
+    const terminar=()=>{ if(terminado) return; terminado=true; decirFin=null; hablando=false; sordoHasta=Date.now()+_colaEcoMs(); med.voz=(ahora()-t)/1000; medir(); res(); };
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(txt);
@@ -673,7 +860,11 @@ function decir(txt){
         // micro captaba su final -> eco.
         try{
           const _ms=Math.min(60000, 2500 + txt.length*90);
-          sordoHasta=Math.max(sordoHasta, Date.now()+_ms);
+          _durVozMs=_ms;
+          // La sordera REAL la da `speechSynthesis.speaking` (ver _sordo). Aca
+          // solo dejo la cola corta: con la estimacion larga, lo que decias
+          // justo despues de que Vera terminaba se descartaba entero.
+          sordoHasta=Math.max(sordoHasta, Date.now()+_colaEcoMs());
           _dichoMarca=Math.max(_dichoMarca, Date.now()+_ms);
         }catch(e){}
       };
@@ -759,9 +950,44 @@ function _pedirVoz(txt){
 // vivos van en `_vozFuentes` (para poder cortarlos todos con callar()).
 let _vozFin=0;               // ctx.currentTime en que TERMINA lo agendado
 const _vozFuentes=[];
+// ═══ FUENTE DEL AUDIO: ¿es Vera o el micrófono? ═══
+// Leandro: *"el eco que lo detecte por fuente, que distinga voz de agente de
+// micrófono"*. Dos fuentes posibles, y ahora se consultan LAS DOS:
+//   1) LOCAL (`vozCtx`): el buffer que este dispositivo está reproduciendo.
+//   2) SERVIDOR (`/audio` -> `hablando`): la verdad autoritativa. El servidor
+//      marca `_marcar_hablando()` cada vez que manda audio a sintetizar, asi que
+//      sabe si Vera esta sonando aunque el buffer local ya haya terminado (cola,
+//      red, otro dispositivo).
+// Si CUALQUIERA dice que Vera habla, el audio que entra es ECO y se descarta.
+let _srvHablandoHasta = 0;   // timestamp (ms) hasta cuando el server dice que habla
+let _srvHablandoUltimo = 0;  // ultima vez que se consulto
+
 function _vozSonando(){
-  try{ const c=vozCtx; return !!c && c.currentTime < _vozFin - 0.02; }catch(e){ return false; }
+  try{
+    const c = vozCtx;
+    if(c && c.currentTime < _vozFin - 0.02) return true;
+  }catch(e){}
+  // Fuente del SERVIDOR (con 300 ms de gracia: el audio tarda en viajar).
+  return Date.now() < _srvHablandoHasta + 300;
 }
+
+// Consulta la fuente del servidor. Va liviano (1 pedido cada ~800 ms como
+// maximo) y solo mientras hay llamada activa.
+async function _estadoAudioServidor(){
+  if(!activo) return;
+  const ahora = Date.now();
+  if(ahora - _srvHablandoUltimo < 700) return;
+  _srvHablandoUltimo = ahora;
+  try{
+    const r = await fetch("/audio");
+    const d = await r.json();
+    if(d && d.hablando){
+      const ms = Math.max(300, Number(d.falta || 0) * 1000);
+      _srvHablandoHasta = Math.max(_srvHablandoHasta, Date.now() + ms);
+    }
+  }catch(e){}
+}
+setInterval(()=>{ try{ _estadoAudioServidor(); }catch(e){} }, 900);
 function _reproducirBuffer(buf){
   try{
     const ctx=desbloquearVoz();
@@ -774,6 +1000,7 @@ function _reproducirBuffer(buf){
     const t0=Math.max(ctx.currentTime+0.02, _vozFin||0);
     src.start(t0);
     _vozFin=t0+ab.duration;
+    _durVozMs=ab.duration*1000;
     // SORDERA hasta que TERMINE el audio agendado + un margen CORTO (350ms) que
     // solo cubre el RETRASO del reconocimiento. OJO: si el margen es largo, lo
     // que decis JUSTO DESPUES de que Vera termina se pierde entero ("hablo y no
@@ -787,7 +1014,12 @@ function _reproducirBuffer(buf){
       _dichoMarca=Math.max(_dichoMarca, Date.now()+_restoMs+400);
     }catch(e){}
     _vozFuentes.push(src);
-    src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); };
+    src.onended=()=>{
+      const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1);
+      // FIN REAL del audio: la ventana de sordera arranca aca, no en el
+      // fin estimado (el panel: "no solo el fin del buffer").
+      if(!_vozFuentes.length) sordoHasta=Math.max(sordoHasta, Date.now()+350);
+    };
     vozActual=src;
     _hablandoOn();   // marca "hablando". El SR queda ABIERTO (para el barge-in).
   }catch(e){ log("reproducirBuffer fallo: "+e.message); }
@@ -802,7 +1034,7 @@ function _decirPiperEntera(txt, t, res){
   decirFin=res;                 // para poder RESOLVERLA si cortan (barge-in)
   const terminar=()=>{
     if(terminado) return; terminado=true; decirFin=null;
-    hablando=false; sordoHasta=Date.now()+2000; med.voz=(ahora()-t)/1000; medir(); res();
+    hablando=false; sordoHasta=Date.now()+_colaEcoMs(); med.voz=(ahora()-t)/1000; medir(); res();
   };
   _pedirVoz(txt)
     .then(async buf=>{
@@ -815,7 +1047,12 @@ function _decirPiperEntera(txt, t, res){
           try{
             const src=ctx.createBufferSource();
             src.buffer=ab; src.connect(ctx.destination);
-            src.onended=terminar;
+            // FIN REAL: mientras la fuente viva, Vera esta sonando (aunque la
+            // estimacion de `terminar` ya haya vencido).
+            src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); terminar(); };
+            _vozFuentes.push(src);
+            _vozFin=Math.max(_vozFin, ctx.currentTime+ab.duration);
+            _durVozMs=ab.duration*1000;
             vozActual=src;                    // <-- para poder CORTARLO al interrumpir
             _hablandoOn();
             // ECO DEL PRINCIPIO (era el bug del saludo en Android): extiendo la
@@ -838,7 +1075,17 @@ function _decirPiperEntera(txt, t, res){
         const url=URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
         const a=new Audio(url);
         vozAudio=a;                          // <-- para cortarlo tambien
-        a.onplay=()=>{ _hablandoOn(); };
+        a.onplay=()=>{
+          _hablandoOn();
+          // RELOJ DE AUDIO tambien en este camino: sin esto la guarda dura de
+          // `_oidoNativoOn` no tenia contra que comparar.
+          try{
+            const c=vozCtx;
+            const dur=(isFinite(a.duration) && a.duration>0) ? a.duration : Math.min(60, txt.length*0.09);
+            if(c) _vozFin=Math.max(_vozFin, c.currentTime+dur);
+            _durVozMs=dur*1000;
+          }catch(e){}
+        };
         a.onended=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
         a.onerror=()=>{ URL.revokeObjectURL(url); vozAudio=null; terminar(); };
         const p=a.play();
@@ -866,7 +1113,7 @@ function callar(){
   if(vozActual){ try{ vozActual.onended=null; vozActual.stop(); }catch(e){} vozActual=null; }
   // corto TODOS los audios agendados (gapless agenda varios) y reseteo el reloj.
   try{ _vozFuentes.forEach(f=>{ try{ f.onended=null; f.stop(); }catch(e){} }); _vozFuentes.length=0; }catch(e){}
-  _vozFin=0;
+  _vozFin=0; _pendAudio=0;
   if(vozAudio){ try{ vozAudio.pause(); }catch(e){} vozAudio=null; }
   if(audio){ try{audio.pause();}catch(e){} audio=null; }
   hablando=false;
@@ -886,6 +1133,7 @@ const ES_WEBVIEW = /; wv\)/i.test(navigator.userAgent);
 let activoRec=false, silencioTimer=null, dichoAcum="";
 let streamPerm=null, streamMicro=null, medRec=null, trozos=[], audioCtx=null, analizador=null;
 let hayVoz=false, silencioDesde=0, usandoServidor=false, _grabDesde=0, _piso=0;
+let _vozInterrupDesde=0;   // desde cuando hay voz sostenida mientras Vera habla
 // Fallos de RED del Web Speech (transcribe en los servidores de Google) y marca
 // de "ya me pase al oido del servidor" para no hacerlo dos veces.
 let _fallosRed=0, _paseAServidor=false;
@@ -893,24 +1141,384 @@ let _fallosRed=0, _paseAServidor=false;
 // OIDO DEL SERVIDOR (Whisper). Es MUCHO mas sensible que el de Chrome: transcribe
 // bien audio al 15% de volumen, mientras que el Web Speech del navegador exige
 // hablar fuerte. Se elige con OIDO_MOTOR ("servidor" por defecto en el celu).
-function oidoServidorElegido(){
-  // DEFAULT = NAVEGADOR (Web Speech), por pedido de Leandro. Es instantaneo
-  // (se ve el texto mientras hablas) pero necesita hablar fuerte y depende de
-  // los servidores de Google (si la red falla, tira "network").
-  // El del SERVIDOR (Whisper) queda disponible con el boton y es el que hay que
-  // usar si el del navegador falla: va por nuestra conexion y transcribe al 10%
-  // de volumen.
-  try{
-    return localStorage.getItem("oido_motor") === "servidor";
-  }catch(e){ return false; }
+// OIDO NATIVO (dentro de la APK): SpeechRecognizer de Android por el puente
+// `VeraOido`. Es el unico que NO depende del VAD de Google del navegador, y ese
+// VAD es el que obliga a "gritar" (`webkitSpeechRecognition` no deja tocarlo).
+// La APK ya tenia `escuchar()`/`parar()`; la PWA nunca los llamaba.
+function oidoNativoDisponible(){
+  return !!(window.VeraOido && VeraOido.escuchar);
+}
+// MOTOR ELEGIDO. Tres motores DISTINTOS, no confundirlos:
+//   "nativo"   -> SpeechRecognizer de Android, dentro de la APK (VeraOido).
+//                 Es el de la APK: no pasa el audio por ninguna red.
+//   "servidor" -> Whisper en el servidor de Vera (MediaRecorder + /oido).
+//                 Es OTRA cosa: manda el audio por internet.
+//   "navegador"-> Web Speech de Chrome (solo sirve fuera de la APK).
+// La clave lleva _v2 a proposito: la version anterior guardaba "servidor"
+// automaticamente, y eso dejaba el celu pegado al oido del servidor para
+// siempre aunque reinstalaras. Con clave nueva, arranca en el motor correcto.
+const _CLAVE_MOTOR = "oido_motor_v2";
+function motorOido(){
+  try{ return localStorage.getItem(_CLAVE_MOTOR) || ""; }catch(e){ return ""; }
 }
 function fijarOidoMotor(m){
-  try{ localStorage.setItem("oido_motor", m); }catch(e){}
+  try{ localStorage.setItem(_CLAVE_MOTOR, m); }catch(e){}
+}
+function oidoServidorElegido(){ return motorOido() === "servidor"; }
+// En la APK el DEFAULT es el NATIVO. Fuera de la APK nunca hay nativo.
+function oidoNativoElegido(){
+  if(!oidoNativoDisponible()) return false;
+  const m = motorOido();
+  return m !== "servidor" && m !== "navegador";
+}
+
+// --- PUENTE DEL OIDO NATIVO (lo llama la APK) ---
+// La APK cierra el reconocedor en cada `onResults` y en cada `onError`, asi que
+// la PWA tiene que REARMARLO sola: si no, el oido queda sordo tras la 1ra frase.
+// `_nativoArmando` evita que dos rearmes se pisen (el nativo tarda en arrancar).
+let _nativoArmando=false;
+// NIVEL DE SONIDO que manda la APK (`onRmsChanged` de Android). Se usa para
+// CERRAR EL TURNO POR SONIDO: cuando de verdad dejaste de hablar, no cuando
+// vence un reloj fijo (eso "talaba frases" a la mitad).
+let _nivelSonido=-2, _nivelCuando=0;
+window.veraOidoNivel = function(n){
+  _nivelSonido = (typeof n === "number") ? n : -2;
+  _nivelCuando = Date.now();
+  // Se refleja en la pildora: se VE que te esta escuchando.
+  try{
+    if(_nivelSonido >= 1){ pill($('pOido'), $('pOidoT'), "oído: te escucho", "ok"); }
+  }catch(e){}
+};
+// TEXTO EN VIVO DEL OIDO NATIVO (15/12): la APK manda los parciales MIENTRAS
+// hablas (antes no se veia nada hasta el final). Solo se MUESTRA: el turno lo
+// cierra el silencio real, no el parcial.
+window.veraOidoParcial = function(t){
+  const x=(t||"").trim();
+  if(!x) return;
+  if(hablando || pensando || mudo) return;
+  try{ vivo(x); }catch(e){}
+};
+// CONSULTA DE ECO A LA IA: manda lo que transcribio el micro y la ultima
+// respuesta de Vera; el servidor contesta "eco" o "usuario". Si la consulta
+// falla (sin red, server caido) se TOMA IGUAL: nunca se pierde una frase.
+async function _consultarEco(t){
+  let ultima = "";
+  try{
+    for(let i=historial.length-1;i>=0;i--){
+      if(historial[i].role==="assistant"){ ultima = historial[i].content || ""; break; }
+    }
+  }catch(e){}
+  let decision = "usuario";
+  try{
+    // El servidor ya tenia el arbitro (arbitrar_eco): recibe `dicho_ia`/`oido`
+    // y contesta {"veredicto": "eco"|"usuario"|"duda"}. "duda" = se toma.
+    const r = await fetch("/eco", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({dicho_ia: ultima.slice(0,500), oido: t})});
+    const d = await r.json();
+    decision = (d && d.veredicto) || "usuario";
+  }catch(e){
+    log("eco: no pude consultar (" + e.message + "), tomo la frase igual");
+    decision = "usuario";
+  }
+  if(decision === "eco"){
+    log("eco: la IA dice que es eco, lo ignoro");
+    return;
+  }
+  log("eco: la IA dice que es del usuario, lo tomo");
+  _fallosNativo = 0;
+  log("oido nativo: " + t);
+  try{ turno(t); }catch(e){ log("turno fallo: " + e.message); }
+}
+
+window.veraOidoResultado = function(texto){
+  activoRec=false; _nativoArmando=false;
+  const t=(texto||"").trim();
+  // SIN TEXTO = LA SESION TERMINO (la APK entrega vacio al cerrar el turno):
+  // hay que soltar `_sesionViva` o el micro queda sordo hasta el timeout de 3 s.
+  if(!t){ _sesionViva=false; rearmarNativo(300); return; }
+  // ECO: el SpeechRecognizer de Android NO tiene cancelacion de eco y oye a
+  // Vera por el parlante. Se filtra con las MISMAS funciones que el navegador.
+  // OJO: no alcanza con DESCARTAR todo. Si el ASR pega el eco ADELANTE del
+  // pedido ("hola que tal decime poneme musica"), tirar el turno completo hace
+  // que Vera "no escuche". Se RECORTA el eco del comienzo y se sigue con el
+  // resto (es la misma logica que usa el oido del navegador).
+  // GUARDA DE FUENTE (09/12): se descarta si Vera esta hablando, pensando,
+  // sonando, **o si todavia dura la ventana de sordera** (su audio en camino).
+  // Antes faltaba `_sordo()` y su ultima frase entraba como si fuera del
+  // usuario (Leandro: *"no hay eco de mi lado..."* -> lo anoto como suyo).
+  // GENERACION (10/12, paneles de goldfish): si Vera EMPEZO a hablar despues de
+  // que arranco esta escucha, el audio se capturo antes o durante su voz -> eco.
+  // `stopListening()` NO descarta lo que Android ya tiene en el buffer: el
+  // resultado llega DESPUES, cuando `hablando` ya volvio a false.
+  _sesionViva=false;
+  const _genEste = _genPend.length ? _genPend.shift() : -1;
+  const _generacionCambio=(_genEste<0 || _genEste!==_genVoz);
+  // ECO POR INICIO DE HABLA (10/12): la APK dice el instante exacto en que el
+  // usuario empezo a hablar. Si ese instante cae mientras Vera sonaba, lo que
+  // se capturo es SU voz (aunque el resultado llegue despues, cuando ya no
+  // suena). No depende de flags ni de estimaciones.
+  const _ecoPorInicio = !!(_hablaInicio && _vozSonandoEn(_hablaInicio));
+  _hablaInicio = 0;
+  // LA IA DECIDE (pedido de Leandro: *"que la IA interprete si hay eco, sin
+  // reglas"*). Si alguna senal de fuente dice "posible eco", NO se tira la
+  // frase: se le pregunta al servidor (texto del micro + ultima respuesta de
+  // Vera). Si la IA contesta USUARIO, la frase entra igual.
+  // `pensando` es distinto: hay un turno en curso y `turno()` la ignoraria.
+  if(pensando){
+    log("nativo: hay un turno en curso, lo ignoro");
+    rearmarNativo(400); return;
+  }
+  if(hablando || _vozSonando() || _sordo() || _generacionCambio || _ecoPorInicio){
+    log("nativo: posible eco, consulto a la IA: " + t.slice(0,40));
+    try{ _consultarEco(t); }catch(e){}
+    rearmarNativo(400); return;
+  }
+  // NO SE RECORTA NADA DEL TEXTO (08/12). Leandro: *"me tala frases"*.
+  // Antes aca se aplicaban `_sacarEcoInicial` y `_sacarEcoEnMedio`, que BORRABAN
+  // pedazos del pedido cuando compartian palabras con lo que dijo Vera.
+  // El eco ahora se saca por AUDIO (AEC del sistema con VOICE_COMMUNICATION +
+  // MODE_IN_COMMUNICATION), no recortando el texto. Se manda TAL CUAL.
+  _fallosNativo=0;
+  log("oido nativo: "+t);
+  try{ turno(t); }catch(e){ log("turno fallo: "+e.message); }
+};
+
+// CIERRE POR SONIDO (08/12). Mientras el nativo escucha, se mira el NIVEL real
+// que manda Android: si hubo voz y despues hay SILENCIO sostenido, se cierra el
+// turno. Asi no se corta por reloj (que "talaba frases") ni se espera de mas.
+let _vigiaSonido=null;
+function _arrancarVigiaSonido(){
+  if(_vigiaSonido) clearInterval(_vigiaSonido);
+  _vigiaSonido=setInterval(()=>{
+    try{
+      if(hablando) return;   // MIC CERRADO MIENTRAS VERA HABLA
+      if(!activo || mudo || !activoRec || !oidoNativoDisponible()) return;
+      // Solo si la APK sabe medir (si no manda nivel, no se hace nada).
+      if(!_nivelCuando) return;
+      const hace = Date.now() - _nivelCuando;
+      // Sin datos frescos o con voz: no se toca.
+      if(hace > 1500) return;
+      if(_nivelSonido >= 1) { _sonidoHuboVoz = true; return; }
+      // Nivel bajo: si ANTES hubo voz y el silencio se sostiene, cerrar.
+      if(_sonidoHuboVoz && _nivelSonido < 0.5){
+        _silencioSonidoMs = (_silencioSonidoMs||0) + 250;
+        // 1200 ms TALABA FRASES (08/12). 2200 ms TAMBIEN (10/12): Leandro dictó
+        // "qué tal, mirá, te cuento, tengo un viaje a Madrid, yo quiero que..."
+        // y el turno se cerró en la pausa, a mitad de la idea; con media frase
+        // el clasificador entendio "viaje" y abrio el mapa. 3500 ms deja pensar.
+        // El cierre por SONIDO sigue mandando: no es un reloj fijo.
+        // 6,5 s: es SOLO respaldo. La APK cierra antes con su regla
+        // (2 s si la frase esta completa, 4 s si parece a medias).
+        if(_silencioSonidoMs >= 6500){
+          log("cierre por sonido: "+_silencioSonidoMs+" ms de silencio real");
+          _sonidoHuboVoz=false; _silencioSonidoMs=0;
+          clearInterval(_vigiaSonido); _vigiaSonido=null;
+          try{ _oidoNativoOff(); }catch(e){}
+          rearmarNativo(250);
+        }
+      }
+    }catch(e){}
+  }, 250);
+}
+let _sonidoHuboVoz=false, _silencioSonidoMs=0;
+window.veraOidoError = function(codigo){
+  activoRec=false; _nativoArmando=false;
+  _sesionViva=false; _hablaInicio=0;
+  if(_genPend.length) _genPend.shift();   // esa sesion termino (sin texto)
+  // error_7 (NO_MATCH) = oyo y no entendio: es SILENCIO normal, no un error.
+  // Loguearlo en cada rearme llenaba el log (40+ seguidas) y disparaba la
+  // auto-mejora en bucle. Solo se avisa si se repite mucho.
+  if(codigo === "error_7"){
+    _e7=(_e7||0)+1;
+    if(_e7 % 20 === 1) log("oido nativo: sin voz ("+_e7+" seguidas)");
+  } else if(codigo === "error_5"){
+    // error_5 (CLIENT) = lo cortamos nosotros con parar(): tambien es normal.
+    _e5=(_e5||0)+1;
+    if(_e5 % 20 === 1) log("oido nativo: corte propio ("+_e5+")");
+  } else {
+    log("oido nativo error: "+codigo);
+  }
+  // LA APK YA RECREA EL RECONOCEDOR cuando el servicio se cae (error_11
+  // = SERVER_DISCONNECTED). Aca solo hay que ESPERAR MAS: el servicio tarda un
+  // par de segundos en levantar. Si se reintenta a los 500 ms, se pisa el
+  // arranque y vuelve el mismo error en bucle (visto en una llamada real:
+  // decenas de error_11 seguidos y la app quedaba sorda).
+  // OJO: NO se cambia al oido del servidor. El oido es el de la APK.
+  const _roto = (codigo === "error_11" || codigo === "error_8"
+                 || codigo === "error_4");
+  if(_roto){
+    _fallosNativo=(_fallosNativo||0)+1;
+    // 1.2s, 2.4s, 3.6s... con tope de 6s: le damos tiempo al servicio.
+    const espera=Math.min(6000, 1200*_fallosNativo);
+    log("oido nativo: servicio caido, reintento en "+espera+" ms");
+    rearmarNativo(espera);
+    return;
+  }
+  // error_5 (CLIENT) = la app corto el reconocimiento (somos nosotros con
+  // `parar()`), error_7 (NO_MATCH) = oyo pero no entendio. Se reintenta, pero
+  // con backoff: reintentar a los 500 ms sobre un reconocedor que todavia se
+  // esta cerrando da OTRO error_5 y se arma un bucle (visto en el log real).
+  rearmarNativo(codigo === "error_5" ? 1500 : 600);
+};
+// ¿Se puede abrir el micro ANTES de que termine el audio? Solo si el AEC del
+// sistema esta andando (si no, captaria la voz de Vera) y esta por terminar la
+// ULTIMA frase de la respuesta.
+function _prearmePosible(){
+  try{
+    // El AEC se pregunta ANTES de abrir, y en ese momento el modo de llamada
+    // todavia esta apagado (se prende recien en `dictar()`), asi que `aec()`
+    // devuelve false aunque el APK SI lo vaya a prender. Por eso alcanza con
+    // estar DENTRO del APK (`plataforma()==="android"`): el APK prende
+    // MODE_IN_COMMUNICATION + VOICE_COMMUNICATION antes de cada startListening.
+    const _enApk = !!(window.VeraOido && VeraOido.plataforma && VeraOido.plataforma()==="android");
+    const _aecAhora = !!(window.VeraOido && VeraOido.aec && VeraOido.aec());
+    if(!_enApk && !_aecAhora) return false;
+    if(!_finStream || _pendAudio>0) return false;
+    const c=vozCtx; if(!c) return false;
+    const faltaMs=Math.max(0,(_vozFin-c.currentTime))*1000;
+    return faltaMs>0 && faltaMs<=PREARME_MS;
+  }catch(e){ return false; }
+}
+// TICK DEL PRE-ARME (10/12). Mientras Vera habla nadie rearmaba el oido, asi
+// que el micro abria recien DESPUES del silencio y el arranque del
+// SpeechRecognizer (~200 ms) se comia la primera palabra del pedido. Este tick
+// mira si falta poquito de la ULTIMA frase: si el AEC del sistema esta activo,
+// abre el micro ahi. Si el AEC no esta (otro telefono, navegador), no hace nada.
+setInterval(()=>{
+  try{
+    if(!activo || mudo || activoRec || _sesionViva || _nativoArmando) return;
+    if(!oidoNativoElegido() || !_prearmePosible()) return;
+    _oidoNativoOn();
+  }catch(e){}
+}, 100);
+
+function rearmarNativo(ms, intento){
+  // NO se abre el micro mientras Vera habla: ahi es JUSTO cuando el microfono
+  // la capta y el ASR mezcla su voz con la del usuario (el "por aca" pegado).
+  // Si esta hablando, se REINTENTA (controlado): antes se abandonaba y el oido
+  // quedaba cerrado para siempre si el rearme caia mientras sonaba la cola.
+  intento = intento || 0;
+  setTimeout(()=>{
+    try{
+      if(!activo || mudo) return;
+      if(hablando || pensando || _vozSonando()){
+        // SIN PRE-ARME (13/12): abrir el micro antes de que termine su audio
+        // capturaba la COLA de su voz -> eco. Se espera al fin real.
+        if(intento>=25){ log("nativo: no rearmo (Vera sigue sonando)"); return; }
+        rearmarNativo(300, intento+1); return;
+      }
+      const ok = _oidoNativoOn();
+      // Si no abrio por una guarda transitoria (anti-tic, sesion anterior sin
+      // contestar, cola de audio), se reintenta: antes se abandonaba y el oido
+      // quedaba cerrado hasta que el usuario tocara el micro.
+      if(!ok && activo && !mudo && intento<60){ rearmarNativo(120, intento+1); }
+    }catch(e){}
+  }, ms||0);
+}
+// ANTI-TIC: no reabrir el micro si se cerro hace menos de 40 ms (ver guarda
+// abajo). Antes eran 1200 ms y era una de las esperas que "talaba" la primera
+// palabra del pedido.
+let _ultimoCierreMs = 0;
+function _oidoNativoOn(){
+  if(mudo || activoRec || _nativoArmando) return false;
+  if(_sesionViva) return false;   // la anterior todavia no contesto
+  // ESPACIADO MINIMO (10/12): dos `escuchar()` seguidos hacen que Android
+  // responda error_5 (CLIENT) y el bucle se retroalimenta. Una frase real no
+  // puede volver en menos de 700 ms, asi que no se pierde nada.
+  if(Date.now() - _ultimoEscucharMs < 700) return false;
+  if(!oidoNativoDisponible()) return false;
+  // ANTI-TIC (1200 -> 40 ms el 10/12): con 1.2 s el micro se abria TARDE y se
+  // comia la primera palabra del pedido ("que tal quiero ver si hay eco" ->
+  // "quiero ver si hay eco"). La doble apertura ya la impiden `activoRec`,
+  // `_nativoArmando` y `_sesionViva`; 40 ms alcanza para el aviso del sistema.
+  if(Date.now() - _ultimoCierreMs < 40){ return false; }
+  // Si Vera esta sonando, el micro captaria SU voz: no se abre. Se usa
+  // `_vozSonando()` (FIN REAL del audio), NO `_sordo()`: la ventana de sordera
+  // tiene 400 ms de margen para ACEPTAR resultados y esperarla para ABRIR era
+  // justo lo que se comia la primera palabra del pedido.
+  // Excepcion: PRE-ARME (AEC activo + ultima frase por terminar).
+  // MIC CERRADO MIENTRAS VERA HABLA (13/12): se saco el PRE-ARME. Abria el
+  // micro antes de que terminara su audio para "no comerse la primera
+  // palabra", pero capturaba la COLA de su voz -> eco. Ahora se espera al
+  // fin real.
+  if(hablando || pensando || _vozSonando()){ return false; }
+  const _pre = false;   // sin PRE-ARME (13/12): no se abre antes del fin real
+  // GUARDA DURA (10/12): ademas de los flags, se mira el RELOJ DE AUDIO. Si
+  // `_vozFin` dice que todavia suena (o sono hace menos de 150 ms), no se abre
+  // aunque los flags digan cualquier cosa. Es el unico dato que no miente.
+  // (El PRE-ARME es la unica excepcion: es a proposito, con AEC.)
+  if(!_pre){
+    try{
+      const _c=vozCtx;
+      if(_c && _vozFin && _c.currentTime < _vozFin + 0.06) return false;
+    }catch(e){}
+  }
+  _nativoArmando=true;
+  try{
+    VeraOido.escuchar();
+    _ultimoEscucharMs=Date.now();
+    activoRec=true;
+    _genPend.push(_genVoz);   // esta escucha es de esta generacion
+    _hablaInicio=0;           // el aviso de la APK es por sesion
+    _sesionViva=true;
+    clearTimeout(window._sesVivaT);
+    window._sesVivaT=setTimeout(()=>{ if(_sesionViva){ _sesionViva=false; log("oido: la sesion no contesto en 3 s"); } }, 3000);
+    // Si el APK se comio un callback, la cola se desincroniza: se recorta y
+    // queda la mas nueva (mejor perder un turno que aceptar eco para siempre).
+    if(_genPend.length > 4){ _genPend.splice(0, _genPend.length-1); log("oido: cola de sesiones desincronizada, la recorto"); }
+    try{ log("nativo: micro abierto (gen="+_genVoz+", espera="+(Date.now()-_ultimoCierreMs)+"ms)"); }catch(e){}
+    pill($('pOido'), $('pOidoT'), "oído nativo", "ok");
+    // Cierre por SONIDO: mira el nivel real que manda Android.
+    _sonidoHuboVoz=false; _silencioSonidoMs=0;
+    try{ _arrancarVigiaSonido(); }catch(e){}
+    // VIGILANTE: si la APK no contesta (p. ej. falta el permiso de microfono),
+    // `escuchar()` no llama a ningun callback. NO se cambia de motor: se
+    // REINTENTA el nativo, que es el oido de la APK. Cambiar solo al de
+    // Whisper seria cambiar de oido sin que el usuario lo pida.
+    clearTimeout(window._natVigia);
+    window._natVigia=setTimeout(()=>{
+      if(activoRec && !mudo && activo && oidoNativoElegido()){
+        // SI HUBO VOZ, NO SE TOCA: el reconocedor esta capturando una frase
+        // larga. Antes se reiniciaba a los 6 s y TE CORTABA LA FRASE (era el
+        // "me frena"). Solo se reintenta si nunca entro sonido.
+        const _huboVoz = _sonidoHuboVoz || (Date.now() - _nivelCuando < 2500);
+        if(_huboVoz){
+          log("oido nativo: sigue capturando (hubo voz), no lo reinicio");
+          return;
+        }
+        log("oido nativo: no contesto en 20 s y no hubo voz -> lo reintento");
+        activoRec=false; _nativoArmando=false; _sesionViva=false;
+        try{ VeraOido.parar && VeraOido.parar(); }catch(e){}
+        pintar("escuchando","oído de la APK: reintentando…","warn");
+        _oidoNativoOn();
+      }
+    }, 20000);
+    return true;
+  }catch(e){ activoRec=false; _nativoArmando=false; return false; }
+}
+function _oidoNativoOff(motivo){
+  _ultimoCierreMs = Date.now();
+  try{ if(motivo) log("nativo: cierro el micro ("+motivo+")"); }catch(e){}
+  // `stopListening()` ENTREGA un resultado: hasta que llegue, el reconocedor
+  // esta cerrandose y abrir otra sesion da error_5 -> bucle -> el oido queda
+  // sordo varios segundos (log real: 7 s sin escuchar). Se espera el callback.
+  if(activoRec){
+    _sesionViva = true;
+    clearTimeout(window._sesVivaT);
+    window._sesVivaT=setTimeout(()=>{ if(_sesionViva){ _sesionViva=false; log("oido: la sesion no contesto en 3 s"); } }, 3000);
+  }
+  clearTimeout(window._natVigia);
+  try{ if(_vigiaSonido){ clearInterval(_vigiaSonido); _vigiaSonido=null; } }catch(e){}
+  try{ if(oidoNativoDisponible() && VeraOido.parar) VeraOido.parar(); }catch(e){}
+  activoRec=false; _nativoArmando=false;
 }
 
 async function arrancarMicro(){
-  // OIDO del SERVIDOR primero (Whisper): no hace falta gritar. El de Chrome
-  // queda como alternativa (es instantaneo pero exige volumen alto).
+  // ORDEN (08/12): NATIVO -> SERVIDOR (Whisper) -> NAVEGADOR (Web Speech).
+  // El NATIVO va primero: en la APK no existe `webkitSpeechRecognition`, asi
+  // que sin esto la PWA caia SIEMPRE a Whisper y el micro nativo de Android
+  // (que no obliga a gritar) nunca se usaba.
+  if(oidoNativoElegido()){ _oidoNativoOn(); return; }
   if(oidoServidorElegido()){ await arrancarMicroServidor(); return; }
   // Web Speech (el del NAVEGADOR). Es instantaneo (interimResults, se ve
   // mientras hablas) pero necesita hablar FUERTE. Eco filtrado por TEXTO.
@@ -933,9 +1541,77 @@ async function arrancarMicro(){
 // (era el bug: el saludo iba por otro lado y no cerraba el SR).
 // UNICO lugar que marca "Vera hablando". NO cierra el SR: el oido tiene que
 // quedar ABIERTO para poder detectar tu INTERRUPCION (barge-in por texto).
+// CONTADOR DE GENERACION (10/12, lo pidieron los paneles de goldfish).
+// Cada vez que Vera EMPIEZA a hablar sube `_genVoz`. El reconocedor recuerda con
+// que generacion arranco; si al volver el resultado la generacion cambio, ese
+// audio se capturo antes o durante la voz de Vera -> ES ECO, se descarta.
+// Por que hace falta: `stopListening()` NO descarta lo que Android ya tiene en
+// el buffer. El resultado llega DESPUES de apagar el micro, cuando `hablando`
+// ya esta en false, y entraba como turno del usuario.
+let _sesionViva = false;  // hay una escucha abierta esperando resultado/error
+let _ultimoEscucharMs = 0;   // ultima vez que se llamo a VeraOido.escuchar()
+let _hablaInicio = 0;        // instante en que el usuario EMPEZO a hablar (lo manda la APK)
+let _durVozMs = 0;           // cuanto duro la ultima locucion (para la cola de eco)
+let _inicioVozMs = 0;        // cuando arranco ESTA locucion (grace period)
+
+// COLA DE ECO ADAPTATIVA (10/12, patron de los agentes de voz open source:
+// Pipecat/LiveKit/Vapi resuelven el eco en capas). La ultima capa es la ventana
+// de sordera DESPUES de hablar. Fija en 400 ms fallaba en los dos extremos:
+//   - respuesta LARGA: la reverberacion del parlante dura mas -> eco.
+//   - respuesta CORTA: la ventana se comia la primera palabra del usuario.
+// Se usa 10% de lo que hablo, acotado entre 300 y 1000 ms.
+function _colaEcoMs(){
+  const d = Math.max(0, Number(_durVozMs) || 0);
+  return Math.max(300, Math.min(1000, Math.round(d * 0.10)));
+}
+
+// ¿Vera estaba sonando en el instante `t` (ms absolutos)? Se compara contra el
+// fin REAL del audio agendado, no contra el momento de llegada del resultado.
+function _vozSonandoEn(t){
+  try{
+    const c=vozCtx;
+    if(c && _vozFin){
+      const finAbs=Date.now()+(_vozFin-c.currentTime)*1000;
+      if(t < finAbs+80) return true;
+    }
+  }catch(e){}
+  return t < _srvHablandoHasta + 300;
+}
+
+// La APK avisa cuando el usuario empieza a hablar (onBeginningOfSpeech).
+window.veraOidoHablo = function(ts){
+  try{ _hablaInicio = Number(ts) || Date.now(); }catch(e){}
+};
+let _finStream = false;   // ya llego el `fin` del stream de esta respuesta
+let _pendAudio = 0;       // frases de esta respuesta que todavia no sonaron
+const PREARME_MS = 0;     // 0 = pre-arme APAGADO (ver nota en _prearmePosible)
+let _genVoz = 0;    // sube cada vez que Vera EMPIEZA a hablar
+// COLA DE SESIONES (10/12). El APK entrega UN resultado por cada `escuchar()`,
+// pero no dice de que sesion es. Con un solo `_genRec` global, el resultado
+// ATRASADO de una sesion vieja se comparaba contra la generacion de la sesion
+// NUEVA y pasaba como bueno (era justo el eco que se colaba). Ahora cada
+// `escuchar()` encola su generacion y cada resultado desencola la mas vieja.
+const _genPend = [];
 function _hablandoOn(){
-  if(hablando) return;
-  hablando=true; pintar("hablando","hablando…");
+  const yaHablaba = hablando;
+  hablando = true;
+  if(!yaHablaba) _inicioVozMs = Date.now();   // arranque de la locucion
+  if(!yaHablaba) pintar("hablando","hablando…");
+  // SIEMPRE (aunque ya estuviera hablando): cada frase nueva invalida lo que el
+  // reconocedor tenga en vuelo. Si no, el resultado de una escucha abierta al
+  // final de la frase anterior se aceptaba como pedido del usuario.
+  _genVoz++;
+  try{ log("fuente: Vera " + (yaHablaba?"sigue":"empieza") + " hablando (gen=" + _genVoz + ")"); }catch(e){}
+  // MIC CERRADO MIENTRAS VERA HABLA (pedido de Leandro, 13/12): el ASR seguia
+  // escuchando y capturaba SU PROPIA VOZ; la pegaba al pedido del usuario
+  // ("necesitas cerca de plaza españa y te oriento..." + el pedido real).
+  // Antes se dejaba abierto para barge-in; ahora se cierra y se rearma recien
+  // cuando termina. El barge-in queda desactivado mientras habla (trade-off
+  // pedido: mejor que no se mezcle el eco).
+  try{ if(oidoNativoElegido()) _oidoNativoOff("hablando"); }catch(e){}
+  try{ _oidoOff(); }catch(e){}
+  try{ if(_vigiaSonido){ clearInterval(_vigiaSonido); _vigiaSonido=null; } }catch(e){}
+  try{ if(medRec && medRec.state==="recording"){ medRec.stop(); } }catch(e){}
 }
 function _hablandoOff(){
   hablando=false;
@@ -946,6 +1622,15 @@ function _hablandoOff(){
   // (Sin esto, el eco del saludo "hola que tal" se colaba: llegaba fuera de la
   // ventana de 4+2 s porque el saludo tarda en decirse.)
   _dichoMarca = Date.now();
+  // Reabrir el oido recien cuando termino de hablar (si no, se oye a si
+  // misma). Se espera un toque para que no agarre la cola del audio.
+  try{
+    if(oidoNativoElegido()){
+      rearmarNativo(0);
+    } else if(SR && !mudo && activo && !pensando){
+      setTimeout(()=>{ if(!hablando && !pensando) _oidoOn(); }, 300);
+    }
+  }catch(e){}
 }
 // ---- BARGE-IN ----
 // OJO (error repetido): NO se puede pedir `getUserMedia` APARTE para medir
@@ -961,7 +1646,8 @@ function _interrumpir(){
   try{ callar(); }catch(e){}
   try{ if(_streamCtl){ _streamCtl.abort(); _streamCtl=null; } }catch(e){}
   pensando=false;
-  sordoHasta=0;
+  sordoHasta=0;              // reset DURO del estado de eco al interrumpir
+  _durVozMs=0; _inicioVozMs=0; _vozInterrupDesde=0;
   if(activo && !mudo && !activoRec){ _oidoOn(); }
   silencioTimer = setTimeout(cerrarTurno, 1400);
   pintar("escuchando","te escucho…","");
@@ -1105,6 +1791,11 @@ function _hayMusica(){
   try{
     if(window.radioEl && !radioEl.paused) return true;
   }catch(e){}
+  // 4) OTRA APP (Levyra): el <audio> de esta pagina no la ve. En la APK se le
+  //    pregunta al sistema con AudioManager.isMusicActive(), que si la ve.
+  try{
+    if(window.VeraOido && VeraOido.suenaMusica && VeraOido.suenaMusica()) return true;
+  }catch(e){}
   return false;
 }
 
@@ -1136,6 +1827,7 @@ function _oidoOn(){
   // quedar ABIERTO mientras Vera habla, si no NO puedo detectar tu INTERRUPCION
   // (barge-in). El eco de ella se filtra por TEXTO (`_esEco`).
   if(!SR || activoRec || mudo) return false;
+  if(hablando || _sordo()) return false;   // MIC CERRADO MIENTRAS VERA HABLA
   // OJO: NO se bloquea por musica. Antes lo bloqueaba y el oido del navegador
   // quedaba SORDO (el SR se cierra solo y no habia quien lo reabra). Ahora se
   // rearma siempre; el micro se suelta solo en cada `onend`. Con musica el
@@ -1189,16 +1881,13 @@ function armarRec(){
     // separarlo: el pedido arrastraba el eco.
     // AHORA: cada trozo FINAL se limpia ANTES de acumular. Si es eco de Vera se
     // descarta ahi mismo; lo unico que entra a `dichoAcum` es lo del usuario.
-    const _finLimpios = [];
-    for(const _f of _fin){
-      let _t = _f;
-      // 1) eco al comienzo de ESTE trozo (Vera + pedido pegados)
-      const _s = _sacarEcoInicial(_t);
-      if(_s && _s !== _t){ _t = _s; log("trozo: recorto eco, queda: " + _t); }
-      // 2) el trozo ENTERO es eco de Vera -> no entra nunca
-      if(_esEco(_t)){ _ecoIgnorados++; log("trozo descartado (eco): " + _f); continue; }
-      _finLimpios.push(_t);
-    }
+    // SIN FILTRO POR TEXTO (09/12). Leandro: *"igual dijimos de sacar el filtro
+    // por texto"*. El eco se detecta por FUENTE: si Vera esta sonando
+    // (`_vozSonando()`, que consulta /audio del servidor), el audio es suyo.
+    // Comparar palabras borraba partes del pedido ("que tal quiero ver si hay"
+    // -> perdia "eco"). Ahora los trozos entran TAL CUAL: si llego a haber eco
+    // en la mezcla, `_esEcoEstricto` lo atrapa abajo (solo si es ~identico).
+    const _finLimpios = _fin.slice();
     // ACUMULO (no reconstruyo): junto lo ya dicho con los finales NUEVOS. Asi cada
     // final entra UNA vez y el cierre del turno NO se vuelve a armar.
     dichoAcum = _unirFinales([dichoAcum].concat(_finLimpios));
@@ -1209,7 +1898,14 @@ function armarRec(){
     const _todo=_conInterino(_oigo, _inter);
     // EN TURNO (Vera habla/piensa): el SR esta ABIERTO para detectar INTERRUPCION.
     if(hablando || pensando || _vozSonando()){
-      if(_esEco(_todo)) return;               // eco de Vera -> ignoro
+      // MIENTRAS PIENSA (todavia no hay voz) NO se puede cancelar por texto:
+      // el micro abierto transcribia musica/ruido ("por que esta jesus") y
+      // abortaba la respuesta pendiente -> "pregunto y no contesta". Solo se
+      // interrumpe cuando Vera YA esta hablando (o su audio esta sonando).
+      const _puedeCortar = hablando || _vozSonando();
+      // La FUENTE manda: mientras Vera suena, solo cuenta como interrupcion lo
+      // que aporta palabras que ella NO dijo (eso lo decide `_soloPalabrasDichas`,
+      // mas abajo). No se borra nada por comparacion de texto.
       // ===== RAIZ DEL ECO EN EL BARGE-IN (medido) =====
       // `_esEco` depende de la VENTANA DE ECO (6 s). Si Vera habla MAS de 6 s
       // (cualquier frase larga), la ventana vence MIENTRAS todavia esta sonando
@@ -1223,9 +1919,10 @@ function armarRec(){
       // sea su propia voz -> exijo MAS palabras (5) y un pEco BAJO. Solo interrumpo
       // de verdad si Vera ya CALLO o si el texto es claramente del usuario.
       const _ecoProbable = _vozSonando();
-      const _minPalabras = _ecoProbable ? 5 : 4;
+      const _minPalabras = _ecoProbable ? 6 : 5;
       const _pEcoTxt = (typeof _pEco==="function") ? _pEco(_todo) : 0;
-      if(_w.length>=_minPalabras && _pEcoTxt < 0.45 && !_interrumpido){
+      if(_puedeCortar && _w.length>=_minPalabras && _pEcoTxt < 0.35
+         && !_interrumpido){
         log("barge-in: te escucho, me callo (pal="+_w.length+" pEco="+_pEcoTxt.toFixed(2)+")");
         _interrumpido=true;
         setTimeout(()=>_interrumpir(), 0);
@@ -1238,33 +1935,21 @@ function armarRec(){
     // toda la frase ya dicha si UNA parte parecia eco ("poneme silencio ...
     // poneme": la segunda parte matcheaba y se perdia la primera). Si es eco se
     // ignora ESTE evento y listo: lo acumulado queda.
-    // ECO PEGADO AL PEDIDO: se recorta el comienzo eco y se sigue con el resto.
-    // ECO PEGADO AL PEDIDO: se recorta el comienzo y sigue el resto.
-    // OJO: si el RESTO es muy corto (1-2 palabras) es sospechoso: casi siempre
-    // es el eco pegado al final de la frase de Vera ("hola que tal DECIME" ->
-    // queda "decime"). Eso NO se muestra como turno del usuario: se DESCARTA.
-    // (Era el bug: Vera decia "Hola, ¿que tal? Decime." y aparecia una burbuja
-    // DEL USUARIO con "hola que tal decime", que el usuario NUNCA dijo.)
-    const _sinEco = _sacarEcoInicial(_todo);
-    if(_sinEco && _sinEco !== _todo){
-      const _pal = _sinEco.split(" ").filter(Boolean).length;
-      if(_pal <= 2 && _sinEco.length < 15){
-        log("eco recortado y descartado (queda muy corto): " + _sinEco);
-        _ecoIgnorados++;
-        return;
-      }
-      log("eco recortado al comienzo; queda: " + _sinEco);
-      _todo = _sinEco;
-      dichoAcum = _sinEco;
-    }
-    if(_esEco(_todo)){ _ecoIgnorados++; return; }
+    // SIN RECORTES NI DESCARTES POR TEXTO (09/12). Leandro: *"igual dijimos de
+    // sacar el filtro por texto"* y *"me saca palabras"*. La frase del usuario
+    // se manda COMPLETA y tal cual. El eco se evita en la FUENTE: no se abre el
+    // micro mientras Vera suena (`_vozSonando()` consulta /audio del servidor)
+    // y el AEC del sistema cancela el resto.
     if(!_turnoUsuarioDesde) _turnoUsuarioDesde=Date.now();   // arrancaste a hablar
     vivo(_conInterino(dichoAcum, _inter));
     if(silencioTimer) clearTimeout(silencioTimer);
     // 1400 ms cortaba la frase cuando haces una pausa para pensar ("poneme
-    // silencio... [pausa] ...poneme otro"). 2600 ms deja respirar sin que se
-    // sienta lento. La pausa LARGA se sigue detectando igual.
-    silencioTimer = setTimeout(cerrarTurno, 2600);
+    // silencio... [pausa] ...poneme otro"). Con 2600 TODAVIA tala frases:
+    // Leandro: *"me tala frases que van"*. Una pausa natural al hablar (respirar,
+    // buscar la palabra) pasa de 2 s. Ahora 3500 ms: se siente un toque mas
+    // lento, pero NO corta a la mitad. El corte real lo decide el SONIDO cuando
+    // el oido es el de la APK.
+    silencioTimer = setTimeout(cerrarTurno, 3500);
   };
   r.onerror=(e)=>{
     if(e.error==="no-speech"||e.error==="aborted") return;
@@ -1286,11 +1971,13 @@ function armarRec(){
       // lo hacia: solo se avisaba. En la llamada real salieron ~80 "oido error:
       // network" seguidos y Vera quedo SORDA -> no tomo el pedido ("me pedido
       // actual sin captarlo"). Ahora a los 5 fallos cambia solo y sigue.
-      if(_fallosRed>=5 && !oidoServidorElegido()){
+      // OJO: esto es SOLO para el oido del NAVEGADOR (Chrome). Dentro de la APK
+      // nunca se llega aca porque no existe `webkitSpeechRecognition`.
+      if(_fallosRed>=5 && !oidoServidorElegido() && !oidoNativoElegido()){
         _fallosRed=0;
         fijarOidoMotor("servidor");
-        try{ $('oidoSens').textContent = "oído: sensible"; }catch(_){}
-        log("oido: el navegador no tiene red -> paso al SENSIBLE automaticamente");
+        try{ $('oidoSens').textContent = "oído: servidor"; }catch(_){}
+        log("oido: el navegador no tiene red -> paso al SERVIDOR automaticamente");
         pintar("escuchando","oído sensible (el del navegador no tenía red)");
         try{ pararOido(); }catch(_){}
         setTimeout(()=>{ try{ if(activo && !mudo) arrancarMicro(); }catch(_){} }, 400);
@@ -1351,8 +2038,10 @@ function cerrarTurno(){
   }
   let txt=(dichoAcum||"").trim();
   dichoAcum="";
-  // ULTIMA RED: si lo que quedo es eco de lo que dije, lo tiro.
-  if(txt && _esEco(txt)){ _ecoIgnorados++; log("(eco al cerrar, lo descarto)"); txt=""; }
+  // SIN FILTRO POR TEXTO (09/12): si el usuario hablo, su frase se manda
+  // COMPLETA. El eco se evita en la FUENTE (no se abre el micro mientras Vera
+  // suena y el AEC del sistema cancela el resto). Comparar palabras borraba
+  // partes del pedido.
   vivoFin();          // saco la burbuja en vivo: el turno pone la definitiva
   _turnoUsuarioDesde=0;
   // GUARDA DE CONTINUACION (el bug de ANDROID: la MISMA frase crece y cierra el
@@ -1403,6 +2092,8 @@ function _oidoOff(){
 
 // --- Oido por MediaRecorder -> Whisper LOCAL del servidor (Android) ---
 async function arrancarMicroServidor(){
+  // MIC CERRADO MIENTRAS VERA HABLA: no se abre el oido del servidor.
+  if(hablando || _vozSonando()){ return; }
   usandoServidor=true;
   // Reusa el stream persistente si ya esta (no re-pide permiso).
   streamMicro = streamPerm;
@@ -1445,17 +2136,39 @@ async function arrancarMicroServidor(){
     // frase -> "me tala las frases". Ahora exige 1.6x el piso (mas tolerante con
     // voz suave) y 1600 ms de silencio real antes de cerrar el turno.
     const umbral = hablando ? 0.20 : Math.max(0.02, _piso * 1.6);
-    const silencioMin = hablando ? 3500 : 1600;
+    // SIN TOPES (pedido de Leandro): 1.6 s cortaba la frase en una pausa normal
+    // (respirar, pensar la palabra). 3 s de silencio real para cerrar; 4.5 s
+    // mientras Vera habla.
+    const silencioMin = hablando ? 4500 : 3000;
     if(rms>umbral){
       hayVoz=true; silencioDesde=0;
       if(!_grabDesde) _grabDesde=ahoraMs;
-      if(hablando){ callar(); log("barge-in"); }
+      if(hablando){
+        // GRACE PERIOD (LiveKit `aec_warmup_duration`): los primeros 500 ms de
+        // su voz no cuentan como interrupcion: ahi esta el golpe del parlante.
+        if(ahoraMs - _inicioVozMs < 900){ _vozInterrupDesde=0; }
+        else{
+          if(!_vozInterrupDesde) _vozInterrupDesde=ahoraMs;
+          // MINIMO DE HABLA (LiveKit `min_duration` 0.5 s, Pipecat
+          // `MinWordsUserTurnStartStrategy`): un cuadro de reverberacion no la corta.
+          if(ahoraMs - _vozInterrupDesde >= 900){
+            callar(); log("barge-in ("+Math.round(ahoraMs-_vozInterrupDesde)+" ms de voz)");
+            _vozInterrupDesde=0;
+          }
+        }
+      }
     }else if(hayVoz){
+      _vozInterrupDesde=0;
       if(!silencioDesde) silencioDesde=ahoraMs;
       if(ahoraMs-silencioDesde>silencioMin){ hayVoz=false; silencioDesde=0; cortarGrabacion(); }
     }
-    // TOPE: si llevo >12s grabando sin cerrar (VAD roto por ruido), corto igual.
-    if(_grabDesde && (ahoraMs-_grabDesde) > 12000){ _grabDesde=0; cortarGrabacion(); }
+    // SIN TOPE DE DURACION (pedido de Leandro: *"que sea sin topes"*). Antes
+    // cortaba a los 12 s y te tala la frase si hablabas largo. Ahora solo hay
+    // una red de seguridad de 5 MINUTOS (por si el VAD se rompe con ruido).
+    if(_grabDesde && (ahoraMs-_grabDesde) > 300000){
+      log("corte de seguridad: 5 min grabando sin cerrar");
+      _grabDesde=0; cortarGrabacion();
+    }
     requestAnimationFrame(mirar);
   };
   mirar();
@@ -1480,14 +2193,23 @@ function empezarGrabacion(){
 // TRANSCRIPCION EN VIVO: cada ~1.2s mando TODO lo grabado a /oido_parcial
 // (Whisper rapido, sin auditoria) y muestro el texto mientras hablas.
 let _vivoTimer=null, _vivoBusy=false, _ultimoTxt="", _ultimoCambio=0, _cerradoPorTexto="";
+// Ultimo audio YA mandado y cuando: el parcial no re-manda lo mismo.
+let _vivoUltTrozos=0, _vivoUltEnvio=0;
 function _enVivoArrancar(){
   _enVivoParar();
-  _ultimoTxt=""; _ultimoCambio=0;
+  _ultimoTxt=""; _ultimoCambio=0; _vivoUltTrozos=0; _vivoUltEnvio=0;
   _vivoTimer=setInterval(_enVivoPaso, 300);
 }
 function _enVivoParar(){ if(_vivoTimer){ clearInterval(_vivoTimer); _vivoTimer=null; } }
 async function _enVivoPaso(){
   if(_vivoBusy || !trozos.length || hablando || pensando) return;
+  // SIN RE-TRANSCRIBIR LO MISMO: antes mandaba TODO lo grabado cada 300 ms y
+  // con una frase larga el CPU no daba abasto (transcribia 20 veces el mismo
+  // audio creciente) -> "se demora demasiado". Ahora: solo si hay audio NUEVO
+  // y como mucho una vez por segundo.
+  if(trozos.length === _vivoUltTrozos) return;
+  if(Date.now() - _vivoUltEnvio < 1000) return;
+  _vivoUltTrozos = trozos.length; _vivoUltEnvio = Date.now();
   _vivoBusy=true;
   try{
     const blob=new Blob(trozos,{type:'audio/webm'});
@@ -1501,7 +2223,12 @@ async function _enVivoPaso(){
     // ECO POR TEXTO: si lo transcripto coincide con lo que Vera ACABA de decir,
     // es su propia voz -> lo descarto. (Antes se usaba `ultimaVera`/`_ecoDeVera`,
     // que NUNCA se definieron -> el filtro no hacia nada y pasaba el eco.)
-    if(txt && _esEco(txt)){ _ecoIgnorados++; _vivoBusy=false; return; }
+    // GUARDA DE FUENTE (09/12): si Vera habla o dura la sordera, el parcial es
+    // su voz (el audio tarda en volver). Se ignora.
+    if(txt && (hablando || pensando || _vozSonando() || _sordo())){
+      log("oido vivo: fuente=Vera, ignoro el parcial");
+      _vivoBusy=false; return;
+    }
     if(txt && !_basura(txt)){
       vivo(txt);
       if(txt !== _ultimoTxt){ _ultimoTxt=txt; _ultimoCambio=Date.now(); }
@@ -1511,7 +2238,10 @@ async function _enVivoPaso(){
     // CIERRE POR TEXTO: tiene que ser MAYOR que lo que tarda el parcial (~1s con
     // Whisper en CPU). Si es menor, cierra ANTES de que llegue el proximo parcial
     // -> no se ve el texto en vivo. 2.2s = seguro.
-    if(_ultimoTxt && _ultimoCambio && (Date.now()-_ultimoCambio) > 2200){
+    // CIERRE POR TEXTO SOLO EN SILENCIO REAL: si estas hablando (hayVoz), el
+    // parcial se queda quieto porque Whisper viene atrasado, NO porque hayas
+    // terminado. Leandro: *"que el oido tome mi frase dure lo que dure"*.
+    if(_ultimoTxt && _ultimoCambio && !hayVoz && (Date.now()-_ultimoCambio) > 2500){
       _enVivoParar();
       _cerradoPorTexto=_ultimoTxt;
       cortarGrabacion();
@@ -1552,8 +2282,14 @@ async function procesarTurno(){
       med.oido=(ahora()-t)/1000;
       const txt=(d.texto||'').trim();
       log("oido: "+(txt||"(nada)"));
-      // ECO POR TEXTO: si lo transcripto es lo que Vera acaba de decir, lo tiro.
-      if(txt && _esEco(txt)){ _ecoIgnorados++; log("(eco, lo descarto)"); empezarGrabacion(); return; }
+      // GUARDA DE FUENTE, RE-CHEQUEADA (09/12): entre que se mando el audio y
+      // volvio la transcripcion pasaron 1-3 s. En ese rato Vera pudo EMPEZAR a
+      // hablar, o todavia dura su ventana de sordera. Si es asi, el texto es
+      // eco de su voz y se descarta.
+      if(txt && (hablando || pensando || _vozSonando() || _sordo())){
+        log("oido servidor: la fuente es Vera (llego tarde), lo ignoro");
+        empezarGrabacion(); return;
+      }
       if(txt && !pensando){ turno(txt); return; }
       empezarGrabacion();
       return;
@@ -1585,16 +2321,26 @@ async function avisarQuePiensa(texto){
   }catch(e){ /* si falla, sigue derecho: no traba el turno */ }
 }
 
+
 async function turno(texto){
   if(pensando) return;
+  try{ log("turno (" + (texto||"") + ")"); }catch(e){}
   pensando=true; pensandoDesde=Date.now();
   _interrumpido=false;
-  pararOido();
+  // RUIDITO DEL MICROFONO (08/12). Leandro: *"sácame el ruidito de que se abre
+  // y cierra micrófono, me tiene harto"*. Cada cierre/apertura del
+  // SpeechRecognizer hace sonar el aviso del sistema (ese "tic"). Antes se
+  // CERRABA el oido al empezar el turno y se REABRIA al terminar: dos tics por
+  // turno. Si NO hay musica sonando, se deja el reconocedor ABIERTO (no hace
+  // falta liberar el audio focus) y se evita el tic. Con musica SI se cierra,
+  // porque si no la musica se pausa.
+  if(_musicaSonando){ try{ pararOido(); }catch(e){} }
+  else { try{ _silencioSonidoMs=0; _sonidoHuboVoz=false; }catch(e){} }
   chat("yo", texto);
   // Me acuerdo de lo que DIJISTE: si Vera despues repite tu pedido, no hay que
   // confundir tu proximo pedido igual con eco de ella.
   try{ _anotarDichoUsuario(texto); }catch(e){}
-  historial.push({role:"user",content:texto});
+  historial.push({role:"user",content:texto}); _histGuardar();
   pintar("pensando","pensando…","warn");
 
   // El AVISO de "lo pienso" lo manda el SERVIDOR al principio del stream
@@ -1606,6 +2352,7 @@ async function turno(texto){
     // STREAMING: pido la respuesta por TROZOS y la VOY DICIENDO a medida que
     // llega (pensar y decir juntos), en vez de esperar toda la respuesta.
     let primera=true, primeraBurbuja=true, _acumVoz="", _revisarAlFinal=false;
+    _finStream=false; _pendAudio=0;
     const cola=[];        // frases a decir
     let diciendo=false;
     // COLA DE AUDIO (buffers WAV que ya vienen del servidor) + su reproduccion.
@@ -1614,7 +2361,7 @@ async function turno(texto){
       if(diciendoVoz) return;
       diciendoVoz=true;
       while(colaVoz.length){
-        const buf=colaVoz.shift();
+        const buf=colaVoz.shift(); _pendAudio=Math.max(0,_pendAudio-1);
         try{ await _reproducirBuffer(buf); }catch(e){}
       }
       diciendoVoz=false;
@@ -1630,7 +2377,7 @@ async function turno(texto){
       if(diciendo) return;
       diciendo=true;
       while(cola.length){
-        const fr=cola.shift();
+        const fr=cola.shift(); _pendAudio=Math.max(0,_pendAudio-1);
         const limpio=_paraVoz(fr);
         if(!limpio) continue;
         // PREFETCH: pido YA el audio de la proxima frase (si hay) mientras suena
@@ -1647,7 +2394,9 @@ async function turno(texto){
       _streamCtl=new AbortController();
       const r=await fetch("/texto_stream",{method:"POST",headers:{"Content-Type":"application/json"},
         signal:_streamCtl.signal,
-        body:JSON.stringify({texto, historial:historial.slice(-8,-1)})});
+        body:JSON.stringify({texto, historial:historial.slice(-8,-1),
+          // `app: true` cuando la APK puede abrir Levyra por el puente nativo.
+          app: !!(window.VeraOido && VeraOido.levyra)})});
       const lector=r.body.getReader();
       const dec=new TextDecoder();
       let buf="";
@@ -1687,6 +2436,14 @@ async function turno(texto){
             // suena": antes el texto salia 1s antes que la voz.
             if(primeraBurbuja){ chat("ag", ""); primeraBurbuja=false; }
             const _ult=$('chat').lastElementChild;
+            // MARCO "HABLANDO" APENAS LLEGA EL TEXTO (09/12). Leandro: la
+            // ultima frase de Vera entraba como suya. Causa: `_hablandoOn()`
+            // se llamaba al EMPEZAR A REPRODUCIR, pero el texto (y el audio)
+            // ya habia llegado por la red. En ese hueco Vera no estaba marcada
+            // como "hablando" y el micro captaba su propia voz.
+            // Adelantarlo aca cierra el hueco: si el modelo escribio algo, Vera
+            // va a hablar.
+            if(!hablando){ try{ _hablandoOn(); }catch(e){} }
             if(_ult) _ult.appendChild(document.createTextNode(d.delta));
             $('chat').scrollTop=1e6;
             // VOZ JUNTO AL TEXTO: el servidor manda el audio ya sintetizado en
@@ -1697,7 +2454,7 @@ async function turno(texto){
               try{
                 const bin=atob(d.wav); const u8=new Uint8Array(bin.length);
                 for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
-                colaVoz.push(u8.buffer); bombearVoz();
+                colaVoz.push(u8.buffer); _pendAudio++; bombearVoz();
               }catch(e){ log("wav decode fallo: "+e.message); }
               _acumVoz="";
             }else{
@@ -1711,10 +2468,41 @@ async function turno(texto){
                 const _sp=_acumVoz.lastIndexOf(" ");
                 if(_sp>=12){ _trozo=_acumVoz.slice(0,_sp+1); _acumVoz=_acumVoz.slice(_sp+1); }
               }
-              if(_trozo){ cola.push(_trozo); bombear(); }
+              if(_trozo){ cola.push(_trozo); _pendAudio++; bombear(); }
             }
           }
-          if(d.fin){ resp=(d.respuesta||resp).trim(); }
+          if(d.fin){ _finStream=true;
+            resp=(d.respuesta||resp).trim();
+            // MUSICA EN LA PROPIA APP (06/12): la pagina busca la CANCION
+            // con la sesion del telefono y la reproduce con su <audio>.
+            // NO se abre Levyra: ese era el cartel "shared with levyra".
+            // PAUSA / SILENCIO (08/12): el server no puede tocar otra app; la
+            // APK manda las teclas de media (STOP / PLAY_PAUSE).
+            if(d.control && window.VeraOido && VeraOido.control){
+              try{
+                VeraOido.control(d.control);
+                log("control(" + d.control + ") enviado");
+              }catch(e){ log("control fallo: " + e.message); }
+            }
+            // CON LEVYRA (06/12): Leandro lo quiere por el salteo de publicidad.
+            // Vera le pasa el pedido por el puente nativo y Levyra busca+suena.
+            // LEVYRA DE A UNO: el server avisa que el turno es de Levyra; se
+            // pide UN tema y se manda. El orden es exacto (Leandro: *"si de a
+            // uno"*). El boton de playlist queda para cuando lo pida.
+            if(d.levyraLista){ try{ _mandarListaAuto(); }catch(e){} }
+            else if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
+            if(d.tema){
+              if(window.VeraOido && VeraOido.levyra){
+                try{
+                  const ok = VeraOido.levyra(d.tema);
+                  log("levyra(" + d.tema + ") -> " + ok);
+                }catch(e){ log("levyra fallo: " + e.message); }
+              }else{
+                // sin el puente (navegador): se intenta aca.
+                tocarTemaEnLaApp(d.tema);
+              }
+            }
+          }
         }
       }
       if(_acumVoz){ cola.push(_acumVoz); _acumVoz=""; bombear(); }
@@ -1728,7 +2516,7 @@ async function turno(texto){
     const _ini=ahora();
     while((diciendo||cola.length||diciendoVoz||colaVoz.length||_vozSonando()) && (ahora()-_ini)<_tope){ await new Promise(r=>setTimeout(r,50)); }
     callar();
-    sordoHasta=Math.max(sordoHasta, Date.now()+600);   // margen anti-eco corto al cerrar
+    sordoHasta=Math.max(sordoHasta, Date.now()+_colaEcoMs());   // cola adaptativa (el fin REAL ya lo cubre _sordo)
 
     // REVISION DEL GOLDFISH: si el servidor lo pidio, mando lo que dije a
     // revisar. Si lo corrigen, aviso y digo la version corregida.
@@ -1754,7 +2542,7 @@ async function turno(texto){
     }
 
     if(!resp){ pintar("","no pude pensar, che","err"); return; }
-    historial.push({role:"assistant",content:resp});
+    historial.push({role:"assistant",content:resp}); _histGuardar();
     medir();
   } finally {
     // Al terminar la voz, completo lo que falte (asi nunca queda a medias).
@@ -1780,6 +2568,12 @@ async function turno(texto){
       // OIDO NAVEGADOR: rearmo, pero ESPERANDO a que Vera termine de sonar (si
       // arranco mientras suena, captura SU voz -> ECO). Reintento hasta que el
       // audio termina y recien ahi escucho. Asi no pierdo tus palabras.
+      // OIDO NATIVO (APK): `_hablandoOn()` lo apago para no oirse a si misma y
+      // NADIE lo volvia a abrir -> quedaba sordo tras el primer turno. Se rearma
+      // con reintento hasta que Vera termine de sonar.
+      else if(oidoNativoElegido() && !mudo && !_interrumpido){
+        rearmarNativo(0);
+      }
       else if(SR && !mudo && !_interrumpido){
         // Vera CALLO: paro el medidor de barge-in y reabro el reconocimiento.
         const _rearmar=()=>{
@@ -1842,7 +2636,9 @@ setInterval(()=>{
   if(Date.now()-_ultimaSenal > 2500){
     log("watchdog oido: rearmo (no habia reconocimiento vivo)");
     _ultimaSenal=Date.now();
-    _oidoOn();
+    // En la APK el motor es el NATIVO: `_oidoOn()` es Web Speech y ahi no
+    // existe (quedaba sin rearmar nunca).
+    if(oidoNativoElegido()){ _oidoNativoOn(); } else { _oidoOn(); }
   }
 }, 1500);
 
@@ -1880,20 +2676,32 @@ async function iniciarLlamada(saludar){
     const s=Math.floor((Date.now()-ini)/1000);
     $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+":"+String(s%60).padStart(2,'0');
   },500);
-  if(saludar && !historial.length){
+  // SALUDO AL ARRANCAR (10/12, pedido de Leandro: "que arranque saludandome o
+  // diciendome lo que sea"): antes solo saludaba si `historial` estaba VACIO;
+  // con el chat restaurado (localStorage) no saludaba nunca. Ahora saluda si
+  // hace mas de 2 minutos que no hablamos, tenga o no historial.
+  if(saludar && (!historial.length || _haceRatoSinHablar(120000))){
     pintar("hablando","hola…");
     // Saludo FRESCO: lo decide el modelo (no hay texto fijo).
     let saludo = "Hola, ¿qué tal?";
     try{
       const motivo = QS.get("motivo") || "";
-      const r = await fetch("/saludo" + (motivo ? "?motivo=" + encodeURIComponent(motivo) : ""));
+      const motivoId = QS.get("motivo_id") || "";
+      const _qsMotivo = motivoId
+        ? "?motivo_id=" + encodeURIComponent(motivoId)
+        : (motivo ? "?motivo=" + encodeURIComponent(motivo) : "");
+      const r = await fetch("/saludo" + _qsMotivo);
       const d = await r.json();
       if(d && d.saludo) saludo = d.saludo;
     }catch(e){ log("no pude traer el saludo: "+e.message); }
     chat("ag", saludo);
     historial.push({role:"assistant", content:saludo});
+    _histGuardar();          // deja la marca de actividad (para no repetir el saludo)
     _anotarDicho(saludo);
-    try{ await decir(saludo); }finally{ _hablandoOff(); sordoHasta=Date.now()+600; }
+    // `_finStream` = "no viene mas audio": el saludo es una sola frase, asi
+    // que el pre-arme (AEC) puede abrir el micro en sus ultimos ms.
+    _finStream=true; _pendAudio=0;
+    try{ await decir(saludo); }finally{ _finStream=false; _hablandoOff(); sordoHasta=Date.now()+_colaEcoMs(); }
     if(activo){ pintar("escuchando","te escucho…"); }
   }
 }
@@ -2075,8 +2883,11 @@ $('mic').onclick=()=>{
   if(mudo){
     // CERRAR EL OIDO DE VERDAD (antes solo limpiaba el turno y el micro
     // seguia tomado: Android pausaba la musica de las otras apps).
+    try{ _oidoNativoOff(); }catch(e){}
     try{ _oidoOff(); }catch(e){}
     pararOido();
+  }else if(oidoNativoElegido()){
+    _oidoNativoOn();
   }else if(oidoServidorElegido()){
     arrancarMicro();
   }else if(SR){
@@ -2099,28 +2910,334 @@ $('mic').onclick=()=>{
   pintar($('stage').className.includes('hablando')?"hablando":"escuchando",
          mudo?"micrófono en silencio":"te escucho…", mudo?"warn":"");
 };
-// OIDO SENSIBLE: alterna entre el de Chrome (rapido, hay que hablar fuerte) y el
-// del SERVIDOR (Whisper, transcribe bien aunque hables bajito).
+// OIDO SENSIBLE: rota el motor de escucha. En la APK: NATIVO <-> SENSIBLE
+// (Whisper del servidor). En el navegador: NAVEGADOR <-> SENSIBLE.
+// El nativo es el que NO depende del VAD de Google del navegador: es el que
+// evita "tener que gritar" sin pasar el audio por nuestra red.
 $('oidoSens').onclick=()=>{
-  const eraServidor=oidoServidorElegido();
-  fijarOidoMotor(eraServidor?"navegador":"servidor");
-  $('oidoSens').textContent = eraServidor ? "oído: navegador" : "oído: sensible";
+  // Rota entre los motores que EXISTEN en este dispositivo. En la APK son dos:
+  // el de la APK (Android, no usa internet) y el del servidor (Whisper).
+  const enApk = oidoNativoDisponible();
+  let nuevo;
+  if(oidoNativoElegido()){ nuevo="servidor"; }
+  else if(oidoServidorElegido()){ nuevo = enApk ? "nativo" : "navegador"; }
+  else { nuevo = enApk ? "nativo" : "servidor"; }
+  fijarOidoMotor(nuevo);
+  try{ _oidoNativoOff(); }catch(e){}
   try{ pararOido(); }catch(e){}
   setTimeout(()=>{ try{ if(activo && !mudo) arrancarMicro(); }catch(e){} }, 400);
-  log("oido: " + (eraServidor?"navegador (hablá fuerte)":"sensible (hablá normal)"));
-  pintar("escuchando", eraServidor
-    ? "oído del navegador: hablá fuerte"
-    : "oído sensible: hablá normal");
+  log("oido: "+nuevo);
+  pintar("escuchando", _cartelOido());
+  try{ $('oidoSens').textContent=_textoBotonOido(); }catch(e){}
 };
+function _cartelOido(){
+  if(oidoNativoElegido()) return "oído de la APK (hablá normal)";
+  if(oidoServidorElegido()) return "oído del servidor: Whisper";
+  return "oído del navegador: hablá fuerte";
+}
 // El boton tiene que decir la VERDAD desde que abre la pagina (no esperar a
 // que lo toques para reflejar el oido que esta en uso).
-$('oidoSens').textContent = oidoServidorElegido()
-  ? "oído: sensible" : "oído: navegador";
+function _textoBotonOido(){
+  if(oidoNativoElegido()) return "oído: APK";
+  if(oidoServidorElegido()) return "oído: servidor";
+  return "oído: navegador";
+}
+$('oidoSens').textContent = _textoBotonOido();
 
 $('cortar').onclick=()=>{ callar(); log("cortaste la voz de Vera"); };
 $('colgar').onclick=()=>{ terminarLlamada(); log("colgaste la llamada"); };
 $('enviar').onclick=()=>{ const t=$('texto').value.trim(); if(!t) return; $('texto').value=""; turno(t); };
 $('texto').addEventListener('keydown',e=>{ if(e.key==="Enter") $('enviar').click(); });
+
+// PLAYLIST POR VIBECODING (15/12). Leandro: *"en lugar de elegir tema de
+// musica, que pueda elegir por vibecoding la playlist que se va a auto generar
+// radio"*. El texto es la VIBRA: el servidor arma N temas en segundo plano y
+// aca se mira el progreso. No se espera la generacion en el pedido.
+let _plTimer=null;
+async function _generarPlaylist(){
+  const t=($('promptMusica').value||"").trim(); if(!t) return;
+  const est=$('musicaEstado'), b=$('generarMusica');
+  const n=parseInt(($('playlistN')||{}).value||"8",10);
+  const auto=!!(($('playlistAuto')||{}).checked);
+  est.textContent="armando la playlist…";
+  b.disabled=true;
+  try{
+    const r=await fetch("/generar_playlist",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:t,n:n,auto:auto})});
+    const d=await r.json();
+    if(!d.ok){ est.textContent="No pude: "+(d.error||"error"); b.disabled=false; return; }
+    $('promptMusica').value="";
+    _seguirPlaylist();
+  }catch(e){ est.textContent="No pude: "+e.message; b.disabled=false; }
+}
+function _seguirPlaylist(){
+  clearInterval(_plTimer);
+  const est=$('musicaEstado'), b=$('generarMusica');
+  const paso=async()=>{
+    try{
+      const d=await (await fetch("/playlist_estado")).json();
+      const hechos=(d.hechos||[]).length, total=(d.n||0);
+      const parar=$('playlistParar');
+      if(parar) parar.style.display = d.auto ? "" : "none";
+      if(d.generando || hechos<total){
+        est.textContent="generando… "+hechos+"/"+total+" temas"+(d.ultimo?(" (último: "+d.ultimo+")"):"");
+      }else{
+        est.textContent="Playlist lista: "+hechos+" temas en la radio"+(d.auto?" · sigue sola":"");
+        b.disabled=false;
+        if(!d.auto) clearInterval(_plTimer);
+      }
+      if(d.error) est.textContent += " · " + String(d.error).slice(0,90);
+    }catch(e){}
+  };
+  paso(); _plTimer=setInterval(paso, 2500);
+}
+$('generarMusica').onclick=_generarPlaylist;
+const _bp=$('playlistParar');
+if(_bp) _bp.onclick=async()=>{ try{ await fetch("/playlist_parar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}); }catch(e){} $('musicaEstado').textContent="Listo, corté el modo auto."; _bp.style.display="none"; };
+$('promptMusica').addEventListener('keydown',e=>{ if(e.key==="Enter") _generarPlaylist(); });
+// Si ya hay una playlist generandose (se recargo la pagina), se retoma el aviso.
+try{ fetch("/playlist_estado").then(r=>r.json()).then(d=>{ if(d && (d.generando || (d.n||0)>(d.hechos||[]).length)) _seguirPlaylist(); }).catch(()=>{}); }catch(e){}
+// COLA DE LEVYRA: la IA arma la lista y la APK la pasa (Levyra no tiene cola).
+// La pagina mira si cambio y se la manda al puente `VeraOido.cola(...)`.
+// El ts de la ultima cola mandada se guarda: si la pagina se recarga (el
+// WebView lo hace), NO se vuelve a mandar la misma lista y no se reinicia.
+let _colaTs = 0;
+try{ _colaTs = parseFloat(localStorage.getItem("colaTs")||"0") || 0; }catch(e){}
+// LISTA AUTOMATICA: pide una tanda al server y se la manda a Levyra sin que
+// Leandro toque nada. Si la APK no tiene el puente, cae a uno-por-uno.
+async function _mandarListaAuto(){
+  try{
+    if(window.VeraOido && VeraOido.playlist){
+      $('musicaEstado').textContent = "armando la lista…";
+      let txt = "";
+      // MAS INTENTOS: la cola puede estar armandose (la IA tarda 10-30 s).
+      for(let i = 0; i < 40; i++){
+        try{
+          // M3U (25/12): Leandro quiere el camino del ARCHIVO M3U; con el
+          // Levyra parcheado el boton "Importar" se aprieta solo.
+          const lk = await (await fetch("/playlist_link")).json();
+          if(lk && lk.ok && lk.link){ txt = lk.link; break; }
+        }catch(e){}
+        await new Promise(r => setTimeout(r, 3000));
+      }
+      if(!txt){
+        // NO se cae a "tema por tema": si pidio LISTA, se avisa y se reintenta
+        // en 10 s (antes caia a uno por uno y parecia que ignoraba el pedido).
+        _logCliente("lista automatica: no hubo link, reintento en 10 s");
+        $('musicaEstado').textContent = "Todavia no hay temas: reintento…";
+        setTimeout(function(){ try{ _mandarListaAuto(); }catch(e){} }, 10000);
+        return;
+      }
+      let _nT = 0;
+      try{
+        const dq = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
+        _nT = ((dq && dq.enviada) || []).length;
+      }catch(e){}
+      const okp = VeraOido.playlist(txt);
+      _logCliente("lista automatica: " + (_nT || "?") + " temas -> " + okp);
+      $('musicaEstado').textContent = "Lista enviada a Levyra (" + (_nT || "?") + " temas)";
+      return;
+    }
+    _logCliente("lista: NO hay puente VeraOido.playlist");
+    $('musicaEstado').textContent = "Necesito la APK nueva para mandar la lista";
+    return;
+  }catch(e){ _logCliente("lista automatica fallo: " + e.message); }
+}
+
+// UNO POR UNO (15/12): la IA elige el proximo tema y se lo pasamos a Levyra.
+// Nada de lista fija: se pide cuando hace falta, con lo que ya sono.
+async function _levyraSiguiente(){
+  try{
+    if(!(window.VeraOido && VeraOido.levyra)){
+      _logCliente("levyra: NO hay puente VeraOido.levyra (APK vieja)");
+      return;
+    }
+    const r = await fetch("/cola_siguiente", {method:"POST",
+      headers:{"Content-Type":"application/json"}, body:"{}"});
+    const d = await r.json();
+    if(d && d.ok && d.q){
+      const ok = VeraOido.levyra(d.q);
+      _logCliente("levyra uno: " + d.q + " -> " + ok);
+      try{ $('musicaEstado').textContent = "Levyra: " + d.q; }catch(e){}
+    }else{
+      _logCliente("levyra uno: sin tema (" + ((d&&d.error)||"?") + ")");
+    }
+  }catch(e){ _logCliente("levyra uno fallo: " + e.message); }
+}
+window._levyraSiguiente = _levyraSiguiente;
+
+// LOG AL SERVIDOR: asi se ve desde afuera si el puente existe y si la cola salio.
+function _logCliente(msg){
+  try{ fetch("/log_cliente", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({msg: msg})}).catch(()=>{}); }catch(e){}
+}
+let _avisoPuente = false;
+let _listaEnCurso = false;
+window._colaChequear = async function(){
+  // LA PLAYLIST SE AMPLIA SOLA (24/12): el server dice `pedir_lista` cuando a
+  // la tanda le quedan 2 temas (o no hay tanda), y aca se pide el link y se
+  // manda al importador de Levyra. Es lo que hacia antes y funcionaba.
+  try{
+    if(!(window.VeraOido && VeraOido.playlist)) return;
+    if(_listaEnCurso) return;
+    const d = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
+    if(!d) return;
+    if(d.pedir_lista){
+      _listaEnCurso = true;
+      _logCliente("el server pide lista: la mando");
+      _mandarListaAuto().finally(function(){ _listaEnCurso = false; });
+      return;
+    }
+    if(d.ts && d.ts !== _colaTs && (d.cola||[]).length){
+      _colaTs = d.ts;
+      try{ localStorage.setItem("colaTs", String(d.ts)); }catch(e){}
+      _listaEnCurso = true;
+      _mandarListaAuto().finally(function(){ _listaEnCurso = false; });
+    }
+  }catch(e){ _logCliente("cola: error "+e.message); }
+};
+// A PEDIDO (19/12): al abrir la app NO se manda nada; se marca la cola actual
+// como vista y solo se manda cuando cambia DESPUES (o sea, cuando pedis una).
+(async ()=>{ try{
+  const d = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
+  if(d && d.ts){ _colaTs = d.ts; localStorage.setItem("colaTs", String(d.ts)); }
+}catch(e){} })();
+setInterval(()=>{ try{ _colaChequear(); }catch(e){} }, 5000);
+
+// AVISO DE LEVYRA (19/12): Levyra abre esta pagina con ?sono=<tema> cuando
+// arranca el ultimo tema de la lista. Se pide la tanda siguiente y se manda.
+try{
+  const _sp = new URLSearchParams(location.search);
+  const _sono = _sp.get("sono");
+  if(_sono){
+    _logCliente("sono desde Levyra: " + _sono);
+    history.replaceState({}, "", location.pathname);
+    setTimeout(()=>{ try{ _mandarListaAuto(); }catch(e){} }, 1500);
+  }
+}catch(e){}
+
+// BOTON: abre la pantalla de Acceso a notificaciones (now playing de otras apps).
+try{
+  const _npb = document.getElementById("npPermiso");
+  if(_npb) _npb.onclick = (ev)=>{ ev.preventDefault();
+    try{ if(window.VeraOido && VeraOido.abrirAjustesNotificaciones){
+      VeraOido.abrirAjustesNotificaciones();
+    } else { alert("Abrilo a mano: Ajustes > Apps > Vera > Notificaciones > Acceso especial"); } }catch(e){}
+  };
+}catch(e){}
+
+// NOW PLAYING: que suena en el celu (Levyra, Jango, lo que sea). Se muestra
+// en la linea de estado. Para Jango hace falta darle "Acceso a notificaciones"
+// a Vera una vez (Ajustes -> Apps -> Vera -> Notificaciones -> Acceso especial).
+let _npUltimo = "";
+let _npUltimoD = null;
+function _npPublicar(d){
+  try{
+    _npUltimoD = d;
+    fetch("/now_playing", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({app: d.app||"", titulo: d.titulo||"",
+                           artista: d.artista||"",
+                           suena: (d.suena === undefined ? true : !!d.suena),
+                           pos: d.pos, dur: d.dur})}).catch(()=>{});
+  }catch(e){}
+}
+
+// EL SERVER SE GUIA POR "PLAYING" (23/12): se le avisa si hay musica sonando de
+// verdad (`isMusicActive` del puente, no hace falta permiso de notificaciones).
+// Asi entrega el tema siguiente cuando adelantas a mano, moves la barra hasta
+// el final o termina el tema, sin esperar a que se cumpla la duracion.
+let _suenaReportado = null;
+setInterval(()=>{
+  try{
+    if(!(window.VeraOido && VeraOido.suenaMusica)) return;
+    const s = !!VeraOido.suenaMusica();
+    if(s === _suenaReportado) return;
+    _suenaReportado = s;
+    fetch("/now_playing", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({suena: s})}).catch(()=>{});
+  }catch(e){}
+}, 3000);
+// BOTONES DE LA COLA: "Siguiente" saca el proximo de NUESTRA cola (no la de
+// Levyra) y "Parar" corta la radio. Si se saltea desde Levyra, manda la cola de
+// Levyra (por eso conviene saltear desde aca).
+try{
+  const _cs = document.getElementById("colaSig");
+  if(_cs) _cs.onclick = ()=>{ try{ _levyraSiguiente(); }catch(e){} };
+  const _cm = document.getElementById("colaMandar");
+  if(_cm) _cm.onclick = async ()=>{
+    try{
+      if(!(window.VeraOido && VeraOido.playlist)){
+        alert("Necesitás la APK nueva (v4.1)"); return;
+      }
+      const txt = await (await fetch("/cola_texto")).text();
+      if(!txt.trim()){ alert("La cola está vacía"); return; }
+      VeraOido.playlist(txt);
+      $('musicaEstado').textContent = "Playlist enviada a Levyra";
+    }catch(e){ alert("No pude: " + e.message); }
+  };
+  const _ct = document.getElementById("colaStop");
+  if(_ct) _ct.onclick = ()=>{ try{
+    if(window.VeraOido && VeraOido.colaParar) VeraOido.colaParar();
+    $('musicaEstado').textContent = "Radio parada.";
+  }catch(e){} };
+}catch(e){}
+
+// QUE LE MANDAMOS A LEVYRA: los ultimos temas de la cola (para comparar con
+// lo que muestra Levyra en SU cola).
+setInterval(async ()=>{
+  try{
+    const d = await (await fetch("/cola_levyra")).json();
+    // DOS LISTAS CLARAS: la que esta SONANDO en Levyra y la que VIENE despues.
+    const env = (d.enviada||[]).map(x => (x && x.q) ? x.q : String(x));
+    const cola = (d.cola||[]).map(x => (x && x.q) ? x.q : String(x));
+    const el = document.getElementById("colaEnviados");
+    if(el){
+      let t = "";
+      if(env.length) t += "En Levyra (" + env.length + "): " + env.join(" · ");
+      if(cola.length) t += (t ? "\n" : "") + "Después (" + cola.length +
+                           "): " + cola.join(" · ");
+      el.textContent = t;
+      el.style.whiteSpace = "pre-line";
+    }
+  }catch(e){}
+}, 15000);
+
+// LATIDO: aunque el tema no cambie, se republica cada 25 s (si no, a los 2
+// minutos el server lo daba por viejo y la webapp decia "nada sonando").
+setInterval(()=>{ if(_npUltimoD) _npPublicar(_npUltimoD); }, 25000);
+setInterval(()=>{
+  try{
+    if(!(window.VeraOido && VeraOido.sonando)) return;
+    const j = VeraOido.sonando();
+    if(!j || j === _npUltimo) return;
+    _npUltimo = j;
+    const d = JSON.parse(j);
+    const t = ((d.artista||"") + (d.artista && d.titulo ? " - " : "") +
+               (d.titulo||"")).trim();
+    if(t){ try{ $('musicaEstado').textContent = "▶ " + t; }catch(e){} }
+    // PUBLICARLO: la webapp /ahora lo muestra desde cualquier dispositivo.
+    _npPublicar(d);
+  }catch(e){}
+}, 8000);
+
+// LA COLA SE TERMINO: la APK avisa y se piden mas temas de la misma vibra.
+window.veraColaFin = function(){
+  try{
+    log("levyra: pido el proximo tema");
+    _levyraSiguiente();
+  }catch(e){}
+};
+// Y si la playlist la pediste POR VOZ ("generame cumbia lenta"), la pagina se
+// entera igual: mira cada 15 s si hay algo generandose.
+setInterval(async()=>{
+  try{
+    if(_plTimer) return;
+    const d=await (await fetch("/playlist_estado")).json();
+    if(d && (d.generando || (d.n||0)>(d.hechos||[]).length)) _seguirPlaylist();
+  }catch(e){}
+}, 15000);
 
 // ---------------- arranque ----------------
 pintar("","tocá Hablar para empezar","dim");
@@ -2176,7 +3293,9 @@ async function _autoArranque(){
   // devuelve "prompt" AUNQUE el permiso este dado -> nunca arrancaba sola.
   asegurarCtx();
   try{
-    await iniciarLlamada(QS.has("saluda"));
+    // SIEMPRE pide saludo: el que decide si conviene es `iniciarLlamada`
+    // (historial vacio o hace rato que no hablamos).
+    await iniciarLlamada(true);
     log("arranque automatico: escuchando");
     return true;
   }catch(e){
@@ -2310,6 +3429,74 @@ let _auUrl = "";
 // Marca para no pedir la URL directa en bucle cada 3 s.
 let _pediDirecta = false;
 
+// BUSCAR EN YOUTUBE MUSIC CON LA SESION DEL TELEFONO (06/12).
+// El servidor NO esta logueado: su busqueda devuelve solo videos. El telefono
+// si lo esta, asi que la busqueda se hace ACA y se elige la que diga "Cancion".
+let _busquedaPend = null;
+
+// La APK llama a esto cuando termina de leer la pagina de resultados.
+window.veraBusqueda = function(json){
+  let rs = [];
+  try{ rs = JSON.parse(json); }catch(e){ rs = []; }
+  if(rs && rs.error){ log("busqueda: " + rs.error); rs = []; }
+  const cancion = (rs || []).find(x => (x.etiqueta || "").toLowerCase().startsWith("canci"));
+  log("busqueda: " + (rs||[]).length + " resultados, cancion=" + (cancion ? cancion.id : "no"));
+  if(_busquedaPend){
+    const cb = _busquedaPend; _busquedaPend = null;
+    cb(cancion || null, rs || []);
+  }
+};
+
+function buscarEnElTelefono(consulta){
+  return new Promise(resolve => {
+    if(!(window.VeraOido && VeraOido.buscar)){
+      resolve(null); return;
+    }
+    _busquedaPend = resolve;
+    try{ VeraOido.buscar(consulta); }
+    catch(e){ _busquedaPend = null; resolve(null); }
+    // tope: si la pagina no carga en 25 s, se sigue con el servidor.
+    setTimeout(()=>{ if(_busquedaPend){ _busquedaPend = null; resolve(null); } }, 25000);
+  });
+}
+
+// PEDIR LA URL AL SERVIDOR Y SONAR ACA (camino APK unica).
+// El server resuelve la URL de googlevideo con yt-dlp; la pagina la mete en
+// su <audio>. Si la URL vence o da 403, se pide de nuevo una vez.
+let _temaPedido = "";
+async function tocarTemaEnLaApp(consulta){
+  if(!consulta) return false;
+  _temaPedido = consulta;
+  try{
+    pintar("hablando","buscando " + consulta.slice(0,30) + "…");
+
+    // 1) BUSCAR EN EL TELEFONO (tiene la sesion -> devuelve CANCIONES).
+    const cancion = await buscarEnElTelefono(consulta);
+    if(cancion && cancion.id){
+      log("cancion encontrada: " + cancion.id + " (" + (cancion.canal||"") + ")");
+      const r = await fetch("/audio_url?v=" + encodeURIComponent(cancion.id));
+      const d = await r.json();
+      if(d.url){
+        pintar("hablando","sonando " + (cancion.titulo||"").slice(0,28));
+        return ponerTemaDirecto(d.url);
+      }
+      log("audio_url(v): " + (d.error || "sin url"));
+    }else{
+      log("el telefono no encontro cancion; pruebo el servidor");
+    }
+
+    // 2) RESPALDO: el servidor (sin sesion -> puede no haber cancion).
+    const r2 = await fetch("/audio_url?q=" + encodeURIComponent(consulta));
+    const d2 = await r2.json();
+    if(!d2.url){ log("audio_url: " + (d2.error || "sin url")); return false; }
+    log("audio_url OK: " + (d2.titulo || consulta));
+    return ponerTemaDirecto(d2.url);
+  }catch(e){
+    log("tema fallo: " + e.message);
+    return false;
+  }
+}
+
 function ponerTemaDirecto(url){
   if(!auTema || !url){ log("AUDIO: no hay elemento o url"); return false; }
   try{
@@ -2387,6 +3574,27 @@ function ytParar(){
   try{ if(ytPlayer&&ytPlayer.stopVideo) ytPlayer.stopVideo(); }catch(e){}
   try{ if(ytPlayer&&ytPlayer.pauseVideo) ytPlayer.pauseVideo(); }catch(e){}
 }
+
+// CONTROL (pausa/silencio) DESDE EL SERVER (08/12): la PWA pregunta cada 2 s
+// si hay una orden y la ejecuta ELLA MISMA. Asi funciona sin Termux y sin
+// instalar otra APK. El server solo deja la orden pendiente.
+setInterval(()=>{
+  fetch("/control").then(r=>r.json()).then(d=>{
+    const a = d && d.accion;
+    if(!a) return;
+    try{
+      if(a === "silencio" || a === "pausa"){
+        ytParar();                    // corta <audio> y el iframe
+        try{ if(auTema) auTema.pause(); }catch(e){}
+        log("control(" + a + "): musica detenida");
+      }else if(a === "reanudar"){
+        reanudarTema();
+        log("control(reanudar): musica reanudada");
+      }
+    }catch(e){ log("control fallo: " + e.message); }
+    fetch("/control?hecho=1").catch(()=>{});
+  }).catch(()=>{});
+}, 2000);
 
 // VIGIA: cada 3 s mira si la voz dejo un tema pendiente.
 setInterval(()=>{
@@ -2570,16 +3778,44 @@ try{ _vigMusicaArrancar(); }catch(e){}
 
 // REPORTAR LA UBICACION AL SERVIDOR: asi "llevame a X" por VOZ sabe de donde
 // salir, sin tener que tocar el mapa. Se manda al abrir y cada 2 minutos.
+// UBICACION (15/12): antes se reportaba cada 2 MINUTOS y el error se ignoraba,
+// asi que si prendias el GPS la app seguia contestando "sin GPS" hasta el
+// proximo envio. Ahora: reintenta al fallar, reporta al volver a la app (recien
+// salis de Ajustes) y ademas escucha cuando el SERVER la pide.
 if (navigator.geolocation) {
-  const _reportarUbi = () => {
+  let _ubiUltimoPedido = 0;
+  const _reportarUbi = (intento) => {
+    intento = intento || 0;
     navigator.geolocation.getCurrentPosition(p => {
+      _ubiUltimoPedido = 0;
       fetch('/ubicacion?lat=' + p.coords.latitude + '&lon=' +
             p.coords.longitude).catch(()=>{});
       log('ubicacion reportada al servidor');
-    }, ()=>{}, {enableHighAccuracy: false, maximumAge: 120000, timeout: 20000});
+    }, (e)=>{
+      // SIN GPS: se reintenta con espera (antes se tiraba y quedaba sin nada).
+      if(intento < 3){ setTimeout(()=>_reportarUbi(intento+1), 2500*(intento+1)); }
+      else { log('ubicacion: no la pude leer ('+((e&&e.code)||'?')+')'); }
+    }, {enableHighAccuracy: false, maximumAge: 30000, timeout: 15000});
   };
-  setTimeout(_reportarUbi, 4000);
-  setInterval(_reportarUbi, 120000);
+  window._reportarUbi = _reportarUbi;
+  // La APK avisa cuando diste el permiso (o volviste de Ajustes): al toque.
+  window.veraUbiPermiso = ()=>{ try{ _reportarUbi(0); }catch(e){} };
+  setTimeout(()=>_reportarUbi(0), 2000);
+  setInterval(()=>_reportarUbi(0), 60000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) _reportarUbi(0); });
+  window.addEventListener('focus', ()=>_reportarUbi(0));
+  window.addEventListener('pageshow', ()=>_reportarUbi(0));
+  // EL SERVER PIDE: cuando contesta "no se donde estas" deja el pedido puesto.
+  setInterval(async ()=>{
+    try{
+      const d = await (await fetch('/ubicacion?get=1')).json();
+      if(d && d.pedir && Date.now()-_ubiUltimoPedido > 8000){
+        _ubiUltimoPedido = Date.now();
+        log('el servidor pide la ubicacion: la mando');
+        _reportarUbi(0);
+      }
+    }catch(e){}
+  }, 5000);
 }
 
 // AVISO CHIQUITO (una sola linea, no tapa la llamada) con el boton para abrir.
@@ -2624,6 +3860,18 @@ function _mapaAviso(url, consulta){
     d.appendChild(t); d.appendChild(b); d.appendChild(x);
     document.body.appendChild(d);
     log("mapa: aviso con boton (no se abre solo)");
+    // AVISAR POR VOZ (08/12). Leandro: *"avisá cuando abre"*. Antes solo
+    // aparecia el cartelito y si estabas escuchando (o con el celu lejos) no te
+    // enterabas. Ahora Vera lo dice: "te abrí el mapa" + el trayecto.
+    try{
+      if(activo && !mudo){
+        const _f = consulta ? ("Te abrí el mapa de " + consulta + ". Ahí lo tenés.")
+                            : "Te abrí el mapa. Ahí lo tenés.";
+        chat("ag", _f);
+        historial.push({role:"assistant", content:_f});
+        decir(_f);
+      }
+    }catch(e){}
   }catch(e){}
 }
 
@@ -2849,6 +4097,14 @@ function _mapaBoton(url, consulta){
     });
     bar.addEventListener('pointermove', e=>{
       if(!_moviendo) return;
+      // Si estaba a pantalla completa y lo arrastran, vuelve a ser ventana:
+      // si no, el "mover" no se ve (esta pegado a los 4 bordes).
+      if(p.dataset.grande === "1"){
+        p.dataset.grande = "";
+        p.style.width = ""; p.style.height = "";
+        p.style.right = "auto"; p.style.bottom = "auto";
+        p.style.borderRadius = "16px";
+      }
       const nl = Math.max(0, Math.min(window.innerWidth - 80, _dx + e.clientX - _x0));
       const nt = Math.max(0, Math.min(window.innerHeight - 80, _dy + e.clientY - _y0));
       p.style.left = nl + 'px'; p.style.top = nt + 'px';
@@ -2857,6 +4113,14 @@ function _mapaBoton(url, consulta){
     const soltar = ()=>{ _moviendo = false; };
     bar.addEventListener('pointerup', soltar);
     bar.addEventListener('pointercancel', soltar);
+    // ASA VISIBLE (08/12). Leandro: *"todas las ventanas del mapa tengan asas
+    // y sean movibles"*. La barra ya arrastraba, pero no se VEIA que se podia:
+    // ahora tiene el ⠿ de asa adelante.
+    const asa = document.createElement('div');
+    asa.textContent = '⠿';
+    asa.title = 'Arrastrá para mover';
+    asa.style.cssText = "flex:0 0 auto;font-size:17px;color:#cfb755;" +
+      "cursor:move;line-height:1;padding:0 2px";
     const t = document.createElement('div');
     t.textContent = '🗺️ ' + (consulta || 'Mapa');
     t.style.cssText = "flex:1;font-size:13px;color:#eef1f6;white-space:nowrap;" +
@@ -2916,7 +4180,7 @@ function _mapaBoton(url, consulta){
     x.style.cssText = "background:#333;color:#ddd;border:0;border-radius:9px;" +
       "padding:7px 12px;font-size:15px";
     x.onclick = ()=>{ try{ p.remove(); }catch(e){} _panelMapa = null; };
-    bar.appendChild(t); bar.appendChild(pip); bar.appendChild(pip2); bar.appendChild(x);
+    bar.appendChild(asa); bar.appendChild(t); bar.appendChild(pip); bar.appendChild(pip2); bar.appendChild(x);
     const f = document.createElement('iframe');
     f.src = url;
     f.style.cssText = "border:0;width:100%;flex:1 1 auto;background:#181818";
@@ -2951,7 +4215,8 @@ function _mapaBoton(url, consulta){
 // el reconocimiento.
 function _soltarMicroFoco(){
   try{
-    // 1) cortar el reconocimiento de verdad
+    // 1) cortar el reconocimiento de verdad (nativo Y navegador)
+    try{ if(typeof _oidoNativoOff==="function") _oidoNativoOff(); }catch(e){}
     try{ if(typeof _oidoOff==="function") _oidoOff(); }catch(e){}
     try{ if(rec){ rec.onend=null; rec.onerror=null; rec.onresult=null;
                   rec.abort&&rec.abort(); rec.stop&&rec.stop(); } }catch(e){}
@@ -3024,4 +4289,8 @@ setInterval(()=>{
     fetch("/micro?" + (escuchando ? "seg=6" : "off=1")).catch(()=>{});
   }catch(e){}
 },4000);
+
+// RESTAURAR EL CHAT AL ABRIR (08/12): si Android mato la app al minimizar,
+// al volver la conversacion sigue ahi. Sin esto se perdia todo.
+try{ _chatRestaurar(); }catch(e){}
 </script></body></html>
