@@ -1561,13 +1561,11 @@ public class MainActivity extends Activity implements RecognitionListener {
                     _logRemoto("playlist M3U (" + n + " temas) -> " + pkg);
                     // EMPUJON: Levyra importa pero NO arranca. A los 9 s se le
                     // manda el primer tema para que empiece a sonar.
-                    final String _primero = _primerTema(texto);
-                    if (!_primero.isEmpty()) {
-                        ui.postDelayed(() -> {
-                            _logRemoto("empujon: " + _primero);
-                            _radioTocar(_primero);
-                        }, 9000);
-                    }
+                    // SIN EMPUJON (26/12): 9 s despues de importar, la app
+                    // abria el primer tema con playFromSearch y eso REEMPLAZA
+                    // la cola de Levyra: a partir de ahi sonaban temas AJENOS
+                    // (la radio de Levyra). El import ya deja la lista.
+                    _logRemoto("m3u importado (sin empujon)");
                     return;
                 } catch (Exception e) {
                     Log.w(TAG, "m3u " + pkg, e);
