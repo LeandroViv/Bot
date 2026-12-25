@@ -25,6 +25,11 @@ LIMITE: el GTFS trae horarios PROGRAMADOS (no retrasos en vivo). Para tiempo
 real esta `/colectivos/arribos` de la API de CABA (pide client_id gratis).
 """
 import json
+# Distancia maxima CAMINANDO entre estaciones de dos lineas para considerarlas
+# combinables. B->C: Carlos Pellegrini -> Diagonal Norte = 231 m. Antes solo se
+# aceptaba el MISMO nombre de estacion, asi que B y C nunca combinaban
+# (Leandro: "combinar B con C, esa era la que decia").
+TRANSB_CAMINA_M = 600
 import os
 import re
 import zipfile
@@ -40,10 +45,20 @@ DIR = next((d for d in _DIRS if os.path.isdir(d)), _DIRS[0])
 CIUDADES = {
     "ba": {
         "dir": DIR,
-        "zips": ["colectivos-gtfs.zip"],
-        "urls": ["https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
-                 "transporte-y-obras-publicas/colectivos-gtfs/"
-                 "colectivos-gtfs.zip"],
+        # SUBTE incluido (08/12). Leandro: "descarga gtfs subte y metro".
+        # OJO con la URL: la vieja (`transporte-y-obras-publicas/subte-gtfs/
+        # subte-gtfs-zip.zip`) da **404**. La buena es `sbase/subte-gtfs/...`
+        # (la saque de data.buenosaires.gob.ar/api/3/action/package_show?id=
+        # subte-gtfs). Y el zip trae OTRO zip adentro (`subte_gtfs`): hay que
+        # desanidarlo o el lector no encuentra los .txt.
+        "zips": ["colectivos-gtfs.zip", "subte-gtfs.zip"],
+        "urls": [
+            "https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
+            "transporte-y-obras-publicas/colectivos-gtfs/"
+            "colectivos-gtfs.zip",
+            "https://cdn.buenosaires.gob.ar/datosabiertos/datasets/"
+            "sbase/subte-gtfs/subte-gtfs-zip.zip",
+        ],
     },
     "madrid": {
         # OJO: DIR ya es `<proyecto>/gtfs` -> Madrid va en `gtfs/madrid`.
@@ -195,6 +210,55 @@ def _construir_de_zips(zips, out):
             k = v[0] + "|" + x["stop_id"]
             horarios.setdefault(k, []).append(s)
 
+    # FREQUENCIES (08/12): el SUBTE no trae horarios en stop_times; trae UNA
+    # corrida de ejemplo (todo a las 12:00) y las FRECUENCIAS reales en
+    # frequencies.txt (cada 327 s, 420 s...). Sin esto el subte tenia UN solo
+    # pase falso y "Obelisco -> Retiro" nunca lo ofrecia.
+    # Se expande: para cada trip con frecuencia, se generan los pases entre
+    # start_time y end_time cada headway_secs, y se suman a las paradas de ese
+    # trip (con el desfase de cada parada respecto de la primera).
+    try:
+        with z.open("frequencies.txt") as f:
+            _freq = list(csv.DictReader(io.TextIOWrapper(f,
+                                                         encoding="utf-8-sig")))
+    except (KeyError, OSError):
+        _freq = []
+    if _freq:
+        # trip_id -> [(stop_id, offset_seg)] con el desfase desde la 1ra parada
+        _paradas_de_trip = {}
+        for k, horas in list(horarios.items()):
+            pass
+        with z.open("stop_times.txt") as f:
+            for x in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
+                v = viajes.get(x.get("trip_id"))
+                if not v:
+                    continue
+                _s = _seg(x.get("departure_time") or x.get("arrival_time"))
+                if _s is None:
+                    continue
+                _paradas_de_trip.setdefault(x["trip_id"], []).append(
+                    (x["stop_id"], _s, v[0]))
+        for fr in _freq:
+            _tid = fr.get("trip_id")
+            _ini = _seg(fr.get("start_time"))
+            _fin = _seg(fr.get("end_time"))
+            try:
+                _hw = int(float(fr.get("headway_secs") or 0))
+            except (TypeError, ValueError):
+                _hw = 0
+            if not _tid or _ini is None or _fin is None or _hw <= 0:
+                continue
+            _pl = _paradas_de_trip.get(_tid)
+            if not _pl:
+                continue
+            _base = min(p[1] for p in _pl)   # hora de la 1ra parada del trip
+            _t = _ini
+            while _t <= _fin:
+                for _sid, _s0, _lin in _pl:
+                    _paso = _t + (_s0 - _base)
+                    horarios.setdefault(_lin + "|" + _sid, []).append(_paso)
+                _t += _hw
+
     # Se ordenan y se dejan solo las horas (sin duplicados exactos).
     for k in horarios:
         horarios[k] = sorted(set(horarios[k]))
@@ -259,6 +323,7 @@ def _construir_de_zips(zips, out):
                              float(x["shape_pt_lon"])))
                     except (KeyError, ValueError):
                         continue
+            _st2 = []
             with _z2.open("stop_times.txt") as f:
                 for x in csv.DictReader(io.TextIOWrapper(f,
                                                          encoding="utf-8-sig")):
@@ -268,8 +333,41 @@ def _construir_de_zips(zips, out):
                     _sg = _seg(x.get("departure_time") or x.get("arrival_time"))
                     if _sg is None:
                         continue
+                    _st2.append((x["trip_id"], x["stop_id"], _sg, _lin))
                     horarios.setdefault(_lin + "|" + x["stop_id"],
                                         []).append(_sg)
+            # FREQUENCIES del 2do zip (08/12): el SUBTE de CABA viene aca y
+            # trae UNA corrida de ejemplo en stop_times + las frecuencias
+            # reales en frequencies.txt. Sin expandirlas, el subte tenia UN
+            # solo pase (12:00) y "Obelisto -> Retiro" nunca lo ofrecia.
+            try:
+                with _z2.open("frequencies.txt") as f:
+                    _f2 = list(csv.DictReader(io.TextIOWrapper(
+                        f, encoding="utf-8-sig")))
+            except (KeyError, OSError):
+                _f2 = []
+            if _f2:
+                _por_trip2 = {}
+                for _tid2, _sid2, _sg2, _lin2 in _st2:
+                    _por_trip2.setdefault(_tid2, []).append((_sid2, _sg2, _lin2))
+                for fr in _f2:
+                    _t2 = fr.get("trip_id")
+                    _i2 = _seg(fr.get("start_time"))
+                    _e2 = _seg(fr.get("end_time"))
+                    try:
+                        _hw2 = int(float(fr.get("headway_secs") or 0))
+                    except (TypeError, ValueError):
+                        _hw2 = 0
+                    _pl2 = _por_trip2.get(_t2)
+                    if not _pl2 or _i2 is None or _e2 is None or _hw2 <= 0:
+                        continue
+                    _base2 = min(p[1] for p in _pl2)
+                    _tt = _i2
+                    while _tt <= _e2:
+                        for _sid2, _sg2, _lin2 in _pl2:
+                            horarios.setdefault(_lin2 + "|" + _sid2,
+                                                []).append(_tt + (_sg2 - _base2))
+                        _tt += _hw2
             # BUG (30/11): `_r2` (las rutas del 2do zip) NUNCA se sumaba a
             # `rutas`. Se usaba solo para los viajes, asi que el indice de
             # Madrid quedaba con 13 rutas (solo metro) y 238 lineas en los
@@ -459,18 +557,33 @@ def horarios_en_parada(lat, lon, linea=None, radio_m=400, limite=6,
     # con `limite=6` la parada de la linea buscada quedaba afuera (la 45 esta
     # a 289 m, pero habia 6 paradas mas cerca). Ahora se recorren TODAS las
     # del radio; el `limite` se aplica al final, a los resultados.
+    # OJO (08/12): el SUBTE duplica las paradas con sufijo de sentido
+    # (`1099` y `1099E` en las MISMAS coordenadas), pero los horarios solo
+    # estan bajo el sufijado. `_cerca` devuelve primero `1099` -> la linea C
+    # nunca encontraba horarios y "Obelisco -> Retiro" no ofrecia el subte.
+    # Se acepta la parada exacta O la misma con sufijo E/O.
     for dist, sid, nom in _cerca(lat, lon, radio_m, 999, ciudad):
+        _variantes = (sid, sid + "E", sid + "O", sid + "N", sid + "S")
         for k, horas in ind["horarios"].items():
             lin, sid_k = k.split("|", 1)
-            if sid_k != sid:
+            if sid_k not in _variantes:
                 continue
             if linea and lin != linea:
                 continue
             # el proximo pase despues de ahora
+            # OJO (08/12): si la linea YA NO CIRCULA hoy (subte a las 2 de la
+            # mañana), el primer pase es el de MAÑANA y la resta daba 197-198
+            # minutos. Leandro: *"confunde metros con minutos"*. Eso no es una
+            # espera util: se DESCARTA (mejor no ofrecer esa linea que decir un
+            # numero absurdo). Tope: 90 min, que cubre frecuencias nocturnas
+            # reales de colectivo.
             for h in horas:
                 if h >= seg_ahora:
+                    _espera = h - seg_ahora
+                    if _espera > 90 * 60:
+                        break
                     out.append({"parada": nom, "dist_m": int(dist),
-                                "linea": lin, "seg": h - seg_ahora,
+                                "linea": lin, "seg": _espera,
                                 "hora": "%02d:%02d" % (h // 3600 % 24,
                                                        (h % 3600) // 60)})
                     break
@@ -587,25 +700,65 @@ def recorrido(linea, origen, destino, radio_m=1200, ciudad=None,
                               ciudad)
     baja = parada_mas_cercana(destino["lat"], destino["lon"], linea, radio_m,
                               ciudad, nombre_destino)
+    # SEGUNDO INTENTO CON MAS RADIO (08/12). Leandro: *"que dibuje si o si"*.
+    # La parada de subida salia None (a mas de 700 m del punto que devolvio el
+    # paso) -> `recorrido` devolvia None -> el tramo quedaba SIN geometria y el
+    # mapa no dibujaba nada. Con 3 km de radio SIEMPRE encuentra la parada de
+    # esa linea, y el shape se dibuja igual.
+    if not sube:
+        sube = parada_mas_cercana(origen["lat"], origen["lon"], linea,
+                                  max(radio_m, 3000), ciudad)
+    if not baja:
+        baja = parada_mas_cercana(destino["lat"], destino["lon"], linea,
+                                  max(radio_m, 3000), ciudad, nombre_destino)
     if not sube or not baja or sube["stop_id"] == baja["stop_id"]:
         return None
     # Se elige el sentido cuyo shape pase mas cerca de las dos puntas.
+    # OJO (09/12): el shape tiene que PASAR POR LAS PARADAS. En el GTFS hay
+    # lineas con el shape de OTRO ramal: la 57 tiene shapes que pasan a 4,5 km
+    # de sus propias paradas. Antes se usaba igual -> el mapa dibujaba un
+    # "recorrido" que daba una vuelta rara por Villa Crespo/Flores, lejisimos
+    # del viaje real (Leandro: *"da un rodeo rarisimo en el dibujo"*).
+    # Si NINGUN shape pasa cerca (150 m) de las dos paradas, se devuelve None:
+    # el mapa NO dibuja el tramo (mejor sin linea que con una mentira).
     mejor = None
     for _dirn, sh in fd.items():
         pts = (ind.get("formas") or {}).get(sh)
         if not pts or len(pts) < 10:
             continue
-        _d = (_dist_min(pts, sube) + _dist_min(pts, baja))
+        _ds = _dist_min(pts, sube)
+        _db = _dist_min(pts, baja)
+        if _ds > 150 or _db > 150:
+            continue
+        _d = _ds + _db
         if mejor is None or _d < mejor[0]:
             mejor = (_d, pts)
     if not mejor:
+        print("  [gtfs] shape de %s no pasa por las paradas (%.0f/%.0f m): "
+              "no dibujo el tramo" % (linea,
+                                      _dist_min_mejor(fd, ind, sube),
+                                      _dist_min_mejor(fd, ind, baja)))
         return None
     pts = mejor[1]
     # Recortar entre las dos paradas.
     i_s = _idx_min(pts, sube)
     i_b = _idx_min(pts, baja)
     if i_s == i_b:
-        return None
+        # MISMO PUNTO DEL SHAPE (08/12). Leandro: *"revisa el dibujo de la
+        # linea"*. Cuando las dos paradas caian en el mismo indice, esto
+        # devolvia None -> el paso quedaba SIN geometria y el mapa dibujaba una
+        # RECTA entre las paradas (el "trayecto ridiculo"). Ahora se busca el
+        # segundo punto mas cercano y se recorta aunque sea corto: mejor un
+        # tramo corto real que una recta inventada.
+        if len(pts) > 2:
+            _orden = sorted(range(len(pts)),
+                            key=lambda i: _dist(pts[i], (baja["lat"], baja["lon"])))
+            for _i in _orden:
+                if _i != i_s:
+                    i_b = _i
+                    break
+        if i_s == i_b:
+            return None
     a, b = (i_s, i_b) if i_s < i_b else (i_b, i_s)
     trozo = pts[a:b + 1]
     if i_s > i_b:
@@ -623,6 +776,16 @@ def recorrido(linea, origen, destino, radio_m=1200, ciudad=None,
             "baja": {"lat": baja["lat"], "lon": baja["lon"],
                      "dist_m": baja["dist_m"], "nombre": baja["nombre"],
                      "donde": baja["nombre"]}}
+
+
+def _dist_min_mejor(fd, ind, p):
+    """La menor distancia entre una parada y CUALQUIER shape de la linea."""
+    _m = 9e9
+    for _sh in (fd or {}).values():
+        _pts = (ind.get("formas") or {}).get(_sh)
+        if _pts:
+            _m = min(_m, _dist_min(_pts, p))
+    return _m
 
 
 def _idx_min(pts, p):
@@ -657,12 +820,24 @@ def lineas_directas(origen, destino, radio_m=700, limite=6, ciudad=None):
     if not o_sids or not d_sids:
         return []
     # Una linea sirve si tiene parada en el origen Y en el destino.
+    # OJO (08/12): el SUBTE guarda las paradas con sufijo de sentido
+    # (`1102E`/`1102O`) y `_cerca` devuelve el id PELADO (`1102`). Comparando
+    # literal, NINGUNA linea de subte matcheaba: "Obelisco -> Retiro" solo
+    # ofrecia colectivos. Se compara sin el sufijo final E/O/N/S.
+    def _sin_sufijo(_sid):
+        if len(_sid) > 1 and _sid[-1] in "EONSeons" and _sid[-2].isdigit():
+            return _sid[:-1]
+        return _sid
+
+    _o_base = {_sin_sufijo(x) for x in o_sids}
+    _d_base = {_sin_sufijo(x) for x in d_sids}
     por_linea = {}
     for k in ind["horarios"]:
         lin, sid = k.split("|", 1)
-        if sid in o_sids:
+        _b = _sin_sufijo(sid)
+        if sid in o_sids or _b in _o_base:
             por_linea.setdefault(lin, set()).add("o")
-        if sid in d_sids:
+        if sid in d_sids or _b in _d_base:
             por_linea.setdefault(lin, set()).add("d")
     out = []
     _rutas = ind.get("rutas") or {}
@@ -736,12 +911,24 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
     if not o_sids or not d_sids:
         return []
     # Lineas que pasan por el origen y lineas que pasan por el destino.
+    # OJO (08/12): MISMO bug del sufijo E/O que en las otras dos funciones. El
+    # SUBTE guarda `1083S`/`1083N` y `_cerca` devuelve `1083` pelado -> ninguna
+    # linea de subte entraba en el transbordo. "Castillo 15 -> Retiro" no
+    # ofrecia la linea B (Angel Gallardo esta a 297 m del origen).
+    def _sin_sufijo(_sid):
+        if len(_sid) > 1 and _sid[-1] in "EONSeons" and _sid[-2].isdigit():
+            return _sid[:-1]
+        return _sid
+
+    _o_base = {_sin_sufijo(x) for x in o_sids}
+    _d_base = {_sin_sufijo(x) for x in d_sids}
     lin_o, lin_d = {}, {}
     for k in ind["horarios"]:
         lin, sid = k.split("|", 1)
-        if sid in o_sids:
+        _b = _sin_sufijo(sid)
+        if sid in o_sids or _b in _o_base:
             lin_o.setdefault(lin, sid)
-        if sid in d_sids:
+        if sid in d_sids or _b in _d_base:
             lin_d.setdefault(lin, sid)
     # Una misma linea en las dos puntas ya la resuelve `lineas_directas`.
     comunes = set(lin_o) & set(lin_d)
@@ -774,7 +961,12 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
             if l1 == l2:
                 continue
             p2 = _par(l2)
-            # Estaciones compartidas por NOMBRE (asi se llama el transbordo).
+            # TRANSBORDO: mismo nombre O estaciones CERCANAS.
+            # OJO (08/12): antes solo se aceptaba el MISMO nombre. La B y la C
+            # no comparten ninguna estacion, pero Carlos Pellegrini (B) y
+            # Diagonal Norte (C) estan a 231 m caminando. Leandro:
+            # "combinar B con C, esa era la que decia". Ahora tambien vale
+            # caminar hasta TRANSB_CAMINA_M entre estaciones.
             nombres2 = {}
             for _sid2, _nom2 in p2.items():
                 nombres2.setdefault(_norm_est(_nom2), _sid2)
@@ -782,7 +974,27 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
                       for sid1, nom1 in p1.items()
                       if _norm_est(nom1) in nombres2]
             if not _inter:
-                continue
+                # Cercania: cualquier par de estaciones (una de cada linea)
+                # a menos de TRANSB_CAMINA_M. Se toma la mas cercana.
+                _cercanas = []
+                for sid1 in p1:
+                    _q1 = ind["paradas"].get(sid1)
+                    if not _q1:
+                        continue
+                    for sid2 in p2:
+                        _q2 = ind["paradas"].get(sid2)
+                        if not _q2:
+                            continue
+                        _dm = _dist((_q1[0], _q1[1]), (_q2[0], _q2[1]))
+                        if _dm <= TRANSB_CAMINA_M:
+                            _cercanas.append((_dm, sid1, sid2))
+                if not _cercanas:
+                    continue
+                _cercanas.sort()
+                _inter = [(c[1], c[2]) for c in _cercanas[:2]]
+                _transb_caminando = _cercanas[0][0]
+            else:
+                _transb_caminando = 0
             # La estacion de transbordo mas cercana al destino (menos tramo).
             _mejor = None
             for sid1, sid2 in _inter:
@@ -796,7 +1008,16 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
                 continue
             _dd, sid1, sid2, _pp = _mejor
             # Horario del 2do tramo en la estacion de transbordo.
-            _hs2 = ind["horarios"].get(l2 + "|" + sid2) or []
+            # OJO (08/12): se buscaba EXACTO `l2|sid2`. El subte guarda sus
+            # paradas con sufijo (`...E`/`...O`) y el id que devuelve `_cerca`
+            # puede ser el pelado -> no encontraba horario y el viaje se
+            # descartaba o quedaba sin espera. Se prueban las variantes.
+            _hs2 = []
+            for _cut in (sid2, sid2 + "E", sid2 + "O", sid2 + "N",
+                         sid2 + "S", _sin_sufijo(sid2)):
+                _hs2 = ind["horarios"].get(l2 + "|" + _cut) or []
+                if _hs2:
+                    break
             _espera2 = None
             for h in _hs2:
                 if h >= seg_ahora:
@@ -805,20 +1026,71 @@ def lineas_con_transbordo(origen, destino, radio_m=700, limite=6,
             if _espera2 is not None and _espera2 > max_espera_s:
                 continue
             # Minutos: se estiman con la distancia (18 km/h) + caminata.
-            _m1 = int(round(_dist((ind["paradas"][s1][0], ind["paradas"][s1][1]),
-                                  (_pp[0], _pp[1])) / 1000.0 / 18.0 * 60))
+            _q1 = ind["paradas"].get(s1) or _pp
+            _m1 = int(round(_dist((_q1[0], _q1[1]), (_pp[0], _pp[1]))
+                            / 1000.0 / 18.0 * 60))
             _m2 = int(round(_dd / 1000.0 / 18.0 * 60))
-            _tot = _m1 + _m2 + ((_espera2 or 0) // 60) + 5  # 5 min de enlace
+            # ESPERA DEL SEGUNDO TRAMO (08/12). OJO: si la linea NO CIRCULA
+            # ahora (subte a las 2:30), el primer pase es el de MAÑANA y la
+            # espera daba 167-198 min. Eso inflaba `min_total` a 180 y la
+            # combinacion se caia del filtro "mejor que la directa": Leandro
+            # pedia Congreso->Retiro y NUNCA veia combinar A con C.
+            # Si la espera es absurda, se usa la FRECUENCIA TIPICA (6 min) para
+            # estimar el viaje; el texto aparte avisa que esta fuera de servicio.
+            _espera_min = (None if _espera2 is None else _espera2 // 60)
+            _fuera_servicio = _espera_min is not None and _espera_min > 90
+            # HORA EN QUE ABRE (08/12): Leandro: *"que avise cuando abre la
+            # linea de subte"*. Si esta fuera de servicio, se calcula a que hora
+            # arranca el primer servicio (GTFS: 05:30) y se muestra eso en vez
+            # de un numero de minutos absurdo.
+            _abre = ""
+            if _fuera_servicio:
+                try:
+                    _primeros = []
+                    for _kk, _hh in ind["horarios"].items():
+                        if _kk.split("|", 1)[0] == l2 and _hh:
+                            _primeros.append(min(_hh))
+                    if _primeros:
+                        _p = min(_primeros)
+                        _abre = "%02d:%02d" % (_p // 3600 % 24, (_p % 3600) // 60)
+                except Exception:  # noqa: BLE001
+                    _abre = ""
+            _espera_para_total = 6 if _fuera_servicio else (_espera_min or 0)
+            _tot = _m1 + _m2 + _espera_para_total + 5  # 5 min de enlace
             out.append({
                 "linea1": l1, "linea2": l2,
                 "tipo1": _tipo_de(l1), "tipo2": _tipo_de(l2),
                 "transbordo": _pp[2],
                 "transbordo_lat": _pp[0], "transbordo_lon": _pp[1],
-                "espera2_min": (None if _espera2 is None else _espera2 // 60),
+                "espera2_min": _espera_min,
+                "fuera_servicio": _fuera_servicio,
+                "abre": _abre,
                 "min_total": _tot,
             })
+    # ORDEN POR TIEMPO (como siempre), pero SIN PERDER EL SUBTE.
+    # POR QUE (08/12): con solo colectivos en el top, las combinaciones de
+    # subte nunca entraban. Ejemplo real: "Castillo 15 -> Retiro" tiene B+C en
+    # 25 min, pero hay 25 pares de colectivos de 21-22 min -> quedaba afuera.
+    # Se reservan 2 lugares para los mejores viajes CON SUBTE. El orden dentro
+    # de la lista NO cambia: sigue mandando el tiempo.
     out.sort(key=lambda x: x["min_total"])
-    out = out[:limite]
+    def _es_subte(x):
+        return ("subway" in (x.get("tipo1") or "")
+                or "subway" in (x.get("tipo2") or ""))
+    def _dos_subtes(x):
+        return ("subway" in (x.get("tipo1") or "")
+                and "subway" in (x.get("tipo2") or ""))
+    _subs = [x for x in out if _es_subte(x)]
+    # Prioridad de la reserva: primero las de SUBTE+SUBTE (se combinan en el
+    # anden), despues las de un solo tramo en subte.
+    _subs.sort(key=lambda x: (0 if _dos_subtes(x) else 1,
+                              x["min_total"]))
+    _cabeza = out[:limite]
+    for _s in _subs[:3]:
+        if _s not in _cabeza:
+            _cabeza.append(_s)
+    _cabeza.sort(key=lambda x: x["min_total"])
+    out = _cabeza
     _cache_guardar(_ck, out)
     return out
 

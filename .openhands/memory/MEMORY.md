@@ -1,5 +1,126 @@
 # MEMORY — bot de voz "Vera" (proyecto de Leandro)
 
+## ▓▓ RADIO (SUB/WAVE) — leer RADIO.md ▓▓
+Hay una **radio continua con DJ de IA** (SUB/WAVE en Docker) publicada en
+**work-1** (12000). Vera sigue en **work-2** (12001); la agenda se movio al
+**12010 interno**. Todo el detalle operativo (plugins de musica, voz, LLM,
+comandos y trampas) esta en **`RADIO.md`** en la raiz del proyecto.
+Resumen: `docker` no arranca solo (usar `setsid dockerd`); el vigilante ya lo
+levanta; fuentes `ccmixter` y `audius` (sin descargar) o `navidrome` (su musica);
+voz `es_AR-daniela-high`; LLM = Ollama local `llama3.2:1b` en 172.18.0.1:11434.
+
+
+## ▓▓ ESTADO AL 09/12 — LEER ESTO PRIMERO ▓▓
+**Proyecto vivo**: `/workspace/project/46f8fa06c9da45968718351458471c11`
+(symlinks: `/workspace/voz`, `/workspace/agenda`, `/workspace/tgbot`).
+**Levantar todo**: `bash arrancar.sh` (~5 min, instala deps). Verificar:
+`curl 127.0.0.1:12001/salud` y `:12000/salud` (los dos 200).
+**Detalle del dia**: `.openhands/memory/2026-12-08.md` (813 lineas, todo el 08
+y 09 de diciembre).
+
+**10/12 — ECO POR FUENTE, ronda 3 (generacion + fin real)**: detalle en
+`.openhands/memory/2026-12-10.md`. En `voz/index.html`: `_genVoz`/`_genRec`
+(descarta el resultado de una escucha anterior a que Vera hable), `_sordo()`
+ancorada a `_vozFuentes` (fin REAL del audio, no la estimacion), rearme del oido
+nativo con reintento controlado y watchdog que respeta el motor NATIVO.
+
+### REGLA DE ORO: LA APK NO SE RECOMPILA PARA CAMBIOS DE PWA/SERVIDOR
+La APK es solo el WebView y recarga siempre (`LOAD_NO_CACHE` + cache-buster).
+Cambios en `voz/index.html`, `agenda/mapa.html`, `tgbot/*.py` o `voz/servidor.py`
+se aplican SOLOS. Recompilar la APK **solo** por cambios en `apk/` (Java o
+manifiesto). El boton "Instalar la app de Vera" del bot entrega `/vera.apk`.
+
+### QUE SE HIZO EL 08-09/12 (todo verificado en vivo)
+1. **Union de todo**: 336 archivos que solo estaban en el respaldo se copiaron
+   al vivo; 114 versiones que diferian quedaron en `_versiones_respaldo/`.
+2. **Respaldo automatico REAL**: `respaldo.yml` en `main` (GitHub solo agenda
+   los schedule de la rama default), elige el sandbox que TIENE el proyecto,
+   y `GH_PAT` (no `GH_TOKEN`, que no existe). Guardian con **auto-disparo cada
+   9 min** porque el `schedule` de GitHub corrio 3 veces en 24 h (11 h caido).
+3. **Oido**: la APK usa `VOICE_COMMUNICATION` + `MODE_IN_COMMUNICATION` (AEC del
+   sistema) y `recrearReconocedor()` ante error 11. El tic del micro se silencia
+   con `STREAM_SYSTEM=0` mientras escucha.
+4. **Eco**: `_esEcoEstricto` (85% de palabras identicas) reemplazo el filtro por
+   palabras "similares" que borraba frases del usuario. `_sacarEcoInicial` exige
+   5 palabras LITERALES. Cierre por SONIDO (`onRmsChanged` -> `veraOidoNivel`),
+   2200 ms de silencio real.
+5. **Intencion por IA**: `_intencion(texto)` en `voz/servidor.py` (viaje, mapa,
+   musica, silencio, volumen, hora, agenda, estudiar, llamada, lugar,
+   autocodigo, charla, pedido). Reemplaza las listas de triggers: *"sos un
+   pelotudo"* -> charla (NO abre mapa). Las listas viejas son respaldo.
+6. **Auditor de respuestas**: `_auditar_respuesta()` antes de contestar, en los
+   DOS caminos del agente. Mapas -> contrasta con `mapas.tramo` (Atocha
+   inventado se corrige); hora -> `_hora_ba()`; cualquier otro asunto -> la IA
+   audita su propia salida.
+7. **Mapas**: `LUGARES_FIJOS` (coordenadas exactas, ~45 de BA + ~25 de Madrid)
+   aplicado en `geocodificar()` (la base de TODO). "Congreso" = de la Nacion;
+   "Congreso de Tucuman" = Belgrano; "Avenida Congreso" = la calle.
+8. **Dibujo del recorrido**: `gtfs_ba.recorrido` solo acepta shapes que pasen
+   a <=150 m de las DOS paradas; `_geo_tramo` audita puntas (<=700 m) y largo
+   (<=3x la recta). La 57 tenia el shape de otro ramal (pasaba a 4523 m) y
+   dibujaba un rodeo por Villa Crespo.
+9. **Transporte en el mapa**: `EN TRANSPORTE PUBLICO` con `gtfs_ba.lineas_directas`
+   (2 s la 1ra, 0.00 s con cache). NO usar `pasos_viaje` para eso (34 s).
+   "Abre a las 05:30" cuando la linea esta fuera de servicio.
+10. **Mapa web**: centro CABA (era CORDOBA), panel de navegacion ABIERTO,
+    campos Desde/Hasta con **autocompletado mientras escribis** (los dos),
+    buscador acotado a la zona (Nominatim NO hace prefijos: se resuelve por
+    prefijo contra `LUGARES_FIJOS`).
+11. **GET y POST de `/mapa` usan la MISMA funcion** (`_datos_mapa`).
+12. **APK + Telegram**: el boton Atender abre la APK (`com.vera.app`) por el
+    filtro VIEW; la APK lee el link (`urlDeIntent`, `onNewIntent`).
+
+### TRAMPAS QUE YA ME COSTARON TIEMPO (no repetir)
+- **`tgbot/memoria/mapas.jsonl` es CACHE**: despues de tocar mapas/geocoding hay
+  que purgar `dir:`, `transb:`, `gtfsdir:`, `pasos:`, `geo:`, `pts:`,
+  `geocerca:`, `partiria:` o el servidor sigue devolviendo lo viejo.
+- **Arreglar el endpoint NO alcanza**: hay que abrir `mapa.html` con Chromium
+  (CDP), esperar ~15 s y leer `#info.innerText` + `map.getCenter()`.
+  `curl` al endpoint miente sobre lo que el usuario ve.
+- **`ast.parse` no alcanza**: al mover funciones grandes se pierden helpers y el
+  `NameError` sale recien al ejecutar. Probar la LLAMADA.
+- **`ciudad_de()` devuelve la CLAVE del GTFS** (`"ba"`), no un nombre de ciudad.
+- **`_pedido_pesado`** decide si avisa "lo pienso": mapas tarda 8-15 s, asi que
+  las marcas de mapa estan incluidas.
+- **Nombrar el archivo de la conversacion**: los sandboxes se reciclan; el
+  codigo vive en `/workspace/project/<id>` y se respalda en `vera-backup`.
+
+
+## RESPALDO AUTOMATICO (08/12): como esta armado y por que
+- **Dos capas**: `respaldo.sh` adentro del sandbox (cada 2 h) y el workflow
+  `.github/workflows/respaldo.yml` en GitHub (cada 6 h, sin OpenHands).
+- **`respaldo.yml` TIENE que estar en `main`**: GitHub solo agenda los `schedule`
+  de la rama DEFAULT. Estuvo solo en `vera-backup` y el cron NUNCA corrio.
+- El workflow **elige el sandbox que tiene el proyecto** (`voz/servidor.py`), no
+  "el primero RUNNING" (hay 5 vivos). Probado: run `48186142869`.
+- `vigilante.sh` tiene `flock` (se apilaba 4-5 copias). Relanza `respaldo.sh`.
+- El log de respaldo va a `respaldo.log` del proyecto (no `/tmp`: se lo lleva el
+  reciclado).
+- **PROYECTO VIVO = `46f8fa06c9da45968718351458471c11`** y ahora tiene TODO:
+  se le sumaron los 336 archivos que solo estaban en el respaldo (politica,
+  convocar, conducta, cuantica, mirofish/, vibecoding, tests...). Las 114
+  versiones que diferian quedaron en `_versiones_respaldo/2026-12-08/`.
+- Detalle completo y trampas: `.openhands/memory/2026-12-08.md`.
+
+## RESPALDO (04/12): lo que NO hay que volver a romper
+- **El proyecto vivo es `46f8fa06...`** (original completo). `e2f10438...` es la
+  reconstruccion del 30/11 y es PEOR, pero tiene los modulos del 03/12
+  (`politica.py`, `convocar.py`, `conducta.py`, `cuantica.py`, `mirofish/`,
+  `voz/mirofish.html`) que al vivo le faltan.
+- **Las charlas se "borraban" por `podar_charlas.sh`**: `vigilante.sh` lo corria
+  cada 5 min y hacia `rm` de los eventos viejos. DESACTIVADO (linea comentada);
+  el script ahora exige `--si`. Los eventos SON la charla.
+- **`guardar_github.sh` ya NO usa `--force`** (borraba el historial en cada
+  push), **fusiona** (parte del arbol de la rama y encima el disco) y **resucita
+  borrados** desde `${commit_que_borro}^`. Ver `.openhands/memory/2026-12-04.md`.
+- **Token**: el `GITHUB_TOKEN` del entorno es `ghu_` = SOLO LECTURA. El que
+  escribe es `GH_TOKEN` (`ghp_`) en `/workspace/.env.voz`.
+- El helper de credenciales GLOBAL de OpenHands pisa el token de la URL: en el
+  repo temporal hay que hacer `git config --local credential.helper ""`.
+- Red de seguridad: `.github/workflows/respaldo.yml` (GitHub, cada 6 h, sin
+  OpenHands). Si no hay sandbox vivo, avisa y NO toca el repo.
+- `tools/traer_charlas.py` archiva las conversaciones a `charlas/` (nunca borra).
+
 ## SANDBOX ACTUAL (el de aswrhciktrzuaris MURIO)
 - Runtime **`cggskukbpfpfmajs`**, repo en **`/workspace/project/46f8fa06c9da45968718351458471c11`**
   (NO en `/workspace`; solo hay symlinks de agenda/tgbot/voz).
@@ -2041,3 +2162,76 @@ ARREGLO PENSADO: usar el `video_id` de la cola si viene; si no, resolver.
 - En el celu cada `python3 -c` es CARO: juntar todo en UNA llamada.
 - No anidar heredocs `<<'PY'` dentro de `python3 - <<'PY'`.
 - El servidor NO espera a Overpass: GTFS primero (0,05 s).
+
+## 12/12: "me frena" y APK 7 s
+El vigilante nativo cortaba a los 6 s aunque hubiera voz -> ahora 20 s y solo sin voz. APK: silencio 4 s -> 7 s (build 48922020101). Detalle: .openhands/memory/2026-12-12.md
+
+## 2026-12-14: estado y pedidos (ver 2026-12-14.md)
+Voz sin topes, mic off al hablar, IA con contexto, mapas a pie/transporte, radio IA continua, llamadas solo a pedido con motivo corto.
+## 2026-12-15: un clasificador y un agente (regla)
+UN clasificador (`_clasificar_todo`, modelo chico local, 1 pedido cacheado) y UN agente (la conversacion de OpenHands). Clasificar NO va al agente ni tiene conversacion propia: eso creaba "Clasificador de Vera" a mansalva y costaba 2-6 s por frase. Oido: 1 pasada de whisper salvo texto raro; parcial sin re-transcribir; cierre por silencio real. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (2): el oido es el de la APK
+El oido que importa es el SpeechRecognizer nativo (puente VeraOido), NO Whisper. La APK ahora ACUMULA el turno entre sesiones y entrega una sola vez con 7 s de silencio real (antes Android cerraba a los 1-2 s y cortaba la frase). Parciales a `veraOidoParcial`. APK v2.1 compilada local (firma debug distinta: desinstalar la vieja). Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (3): playlist por vibecoding
+El cuadro de musica ya no genera UN tema: el prompt define una VIBRA y `radio_playlist.py` arma una playlist (N temas) en segundo plano; con "auto" sigue generando tandas cada 30 s con variaciones locales (sin pedirle nada al agente). Endpoints /generar_playlist, /playlist_estado, /playlist_parar. Detalle: RADIO.md + .openhands/memory/2026-12-15.md
+## 2026-12-15 (4): playlist por voz
+Intencion nueva `generar`: "generame cumbia lenta con ia" arranca la playlist (n por voz, modo auto con "que siga sola") y contesta en ~2 s. `_generar_por_voz` va antes del agente en pensar/pensar_stream. "poneme X" sigue yendo a la musica de siempre (respaldo estructural). Detalle: RADIO.md
+## 2026-12-15 (5): GPS en la APK
+El WebView no daba el GPS: faltaban los permisos de ubicacion en el manifest y `onGeolocationPermissionsShowPrompt` (la respuesta por defecto es NO). APK v2.3-gps con permisos + callback + codigo 8; PWA reintenta y reporta al volver de Ajustes; el server marca `pedir` en /ubicacion y la pagina la manda en <=5 s. Build tools en /workspace/.herramientas. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (6): frases cortadas a la mitad
+La APK ya no cierra el turno si la frase parece a medias (`pareceIncompleta()`: termina en conector o <=2 palabras -> espera 4 s en vez de 2). Y `_pide_navegar` acepta rutas SIN verbo ("del X hasta Y"), asi una frase a la que el oido le comio el principio igual navega. APK v2.4-oido-frase. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (7): mapa, "Ir" dos veces
+El boton "Ir" del mapa recalculaba en cada toque y cambiaba los pasos/viaje elegido. Ahora hay firma (destino+origen+ciudad): mismo pedido -> solo repinta el panel. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (8): desde donde estoy
+donde
+estoy se geocodificaba como lugar (hay un pueblo asi en Cuba) y el destino podia caer en un homonimo lejano (Portugal). Ahora: donde estoy -> GPS, y si el destino queda a >300 km del GPS sin ciudad nombrada, se busca a <60 km. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (9): velocidad e inventos
+Cortesia -> modelo chico local (1,3 s en vez de 8); aviso a los 1,5 s si el agente tarda; auditor salteado en respuestas cortas. Y el bug de fondo de inventa
+cosas: la respuesta del agente se leia POR HORA, asi que agarraba la del loop de automejora; ahora hay marca unica por pedido. Detalle: .openhands/memory/2026-12-15.md
+## 2026-12-15 (10): cola de Levyra
+Levyra no tiene extra de cola: la IA arma la lista (radio_levyra.py), la PWA la manda con VeraOido.cola() y la APK avanza cuando isMusicActive() da false 12 s. Por voz: armame
+una
+cola
+de
+X
+con
+levyra -> temas reales; generame
+una
+playlist
+de
+X -> musica sintetizada. APK v2.5. OJO: edge-tts se pierde al reciclar (Vera muda) -> agregado a reiniciar_voz.sh. Detalle: RADIO.md
+## 2026-12-15 (11): radio continua Levyra
+Al terminar la cola, la APK avisa veraColaFin -> /cola_mas arma 6 temas nuevos de la misma vibra (sin repetir los que sonaron) y se agregan con VeraOido.colaAgregar. Espera 90 s; si no llegan, corta. APK v2.6-radio-levyra.
+## 2026-12-15 (12): Levyra radio continua
+El tilde de radio continua es Personal
+Levyra
+radio DENTRO de Levyra (no hay extra para prenderlo). Y un
+tema
+sin
+playlist era porque mandabamos levyra.autoplay=true: Levyra encadenaba su radio, nunca habia silencio y la cola no avanzaba. Ahora autoplay=false, avance a los 4 s de silencio y tope duro de 8 min. APK v2.7.
+
+## CONTEXTO: RADIO DE LEVYRA (estado 17/12, leer esto primero)
+- **Regla de Leandro**: UN clasificador y UN agente. El agente (DeepSeek) elige
+  los temas; clasificar no pasa por el agente.
+- **`radio_levyra.py`**: mantiene una cola de 10 adelantados en
+  `/workspace/subwave/cola_levyra.json` (`{"vibe","cola":[{"q","dur"}],"historial"}`).
+  `siguiente()` saca el primero (instantaneo); `lote_json()` entrega una tanda de
+  10 con `total_seg` y repone en segundo plano.
+- **Sin repetir**: `_mismo_tema` (igualdad / uno contenido en otro / difflib
+  0.85) + **`_ia_verificar`** (la IA decide si es la misma cancion, aunque sea
+  version/cover) + `_artista_reciente` (no repite artista en 15 temas).
+  `_es_tema` descarta respuestas tipo "NINGUNO".
+- **Como se le pasa a Levyra**: `ACTION_SEND` + `text/plain` (una linea por
+  tema) — es lo UNICO que acepta de terceros. Su `PlaybackService` (media3 y
+  MediaBrowser) **rechaza clientes externos**: no se puede controlar su cola.
+- **Encadenado**: la app cuenta los cambios de tema del now playing
+  (`_listaRestantes`); al llegar a 0 manda la tanda siguiente. Respaldo por
+  DURACION (`_listaVenceMs = now + total_seg`) y por silencio 30 s.
+  OJO: Levyra sigue con SU lista si no se le manda otra (por eso el conteo).
+- **Now playing**: `MediaWatcher` (NotificationListenerService + acceso a
+  notificaciones) lee la sesion de CUALQUIER app -> `POST /now_playing` ->
+  webapp `/ahora` (publica la app cada tick; la PWA si esta despierta).
+- **APK**: release firmada (`/workspace/.herramientas/vera-release.keystore`,
+  pass en `/workspace/.vera-release.txt`), v4.6. Se instala encima (misma firma).
+- **Play Protect** bloquea por origen desconocido: "Mas detalles -> Instalar de
+  todos modos" o `adb install`.

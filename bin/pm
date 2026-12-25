@@ -1,0 +1,4 @@
+
+#!/bin/bash
+echo "cmd: Failure calling service package: Failed transaction (2147483646)" >&2
+exit 1

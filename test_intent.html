@@ -1,0 +1,19 @@
+
+<!DOCTYPE html><html><body><div id="out">...</div>
+<script>
+// MEDIA_PLAY_FROM_SEARCH: la accion ESTANDAR de Android que le dice a un
+// reproductor "busca esto y ponelo". OuterTune e InnerTune la aceptan.
+const out=[];
+const q = "The Thrill Is Gone BB King";
+// el query va como EXTRA_QUERY (texto libre) y EXTRA_FOCUS (musica)
+const intent =
+  "intent:#Intent;" +
+  "action=android.media.action.MEDIA_PLAY_FROM_SEARCH;" +
+  "S.android.intent.extra.focus=vnd.android.cursor.item%2Fmusic;" +
+  "S.query=" + encodeURIComponent(q) + ";" +
+  "component=com.github.innertune/.ui.MainActivity;" +
+  "end";
+out.push("intent armado: " + intent.length + " chars");
+out.push("tiene action: " + intent.includes("MEDIA_PLAY_FROM_SEARCH"));
+document.getElementById('out').textContent = "R::" + out.join(" | ");
+</script></body></html>

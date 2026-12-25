@@ -1,0 +1,12 @@
+
+name = "lv-vibebot"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+# El bot es serverless: Telegram manda cada mensaje por webhook.
+# Los secrets se cargan con: wrangler secret put <NOMBRE>
+#   TELEGRAM_TOKEN
+#   OPENROUTER_KEY
+#   ALLOWED_CHAT_IDS   (opcional)
+#   SISTEMA            (opcional)
+#   MODELO             (opcional, default deepseek/deepseek-v4.1-flash)

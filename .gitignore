@@ -22,6 +22,8 @@ tgbot/memoria/agente_conv.json
 ollama2/
 apk/*.AppImage
 apk/*.apk
+# La APK de Vera (19 KB) SI va: es la que sirve /vera.apk. Las pesadas no.
+!apk/vera.apk
 
 # CREDENCIALES (29/11): estaban VERSIONADAS y el repo de respaldo es PUBLICO.
 # Los archivos siguen en disco; git ya no los sigue.
@@ -39,3 +41,13 @@ gtfs/indice.json
 # `python3 tgbot/gtfs_ba.py --madrid`
 gtfs/madrid/*.zip
 gtfs/madrid/indice.json
+
+# archivo de charlas (se regenera con tools/traer_charlas.py)
+charlas/
+
+# cookies de YouTube Music (SECRETO: nunca al repo)
+.ytmusic_cookies.txt
+
+# artefactos de build de la APK (van por release)
+apk/app/build/
+apk/.gradle/

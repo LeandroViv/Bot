@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiroFish · Vera</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --borde:#2b3442;
+  --texto:#e6edf3; --tenue:#8b98a9; --acento:#4aa8ff; --ok:#3fb950;
+  --alerta:#f0883e; --mal:#f85149; --radio:14px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--texto);
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(13,17,23,.92);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--borde);
+  padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+header h1 span{color:var(--acento)}
+.crece{flex:1}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--borde);background:var(--panel2);
+  border-radius:10px;padding:8px 13px;transition:.15s}
+button:hover{border-color:var(--acento)}
+button.principal{background:var(--acento);border-color:var(--acento);color:#04121f;
+  font-weight:650}
+button.peligro{color:var(--mal)}
+select,input[type=text],input[type=number],textarea{background:var(--panel);
+  border:1px solid var(--borde);border-radius:10px;padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:90px}
+main{max-width:1080px;margin:0 auto;padding:18px 16px 80px}
+.tarjeta{background:var(--panel);border:1px solid var(--borde);
+  border-radius:var(--radio);padding:16px;margin-bottom:14px}
+.fila{display:flex;gap:10px;flex-wrap:wrap}
+.fila>*{flex:1;min-width:130px}
+label{display:block;font-size:12.5px;color:var(--tenue);margin:0 0 5px 2px;
+  text-transform:uppercase;letter-spacing:.06em}
+.tabs{display:flex;gap:6px;overflow:auto;margin:18px 0 14px;padding-bottom:2px}
+.tabs button{border-radius:999px;padding:7px 14px;font-size:14px;white-space:nowrap}
+.tabs button.activo{background:var(--acento);color:#04121f;border-color:var(--acento);
+  font-weight:650}
+.oculto{display:none!important}
+.barra{height:7px;background:var(--panel2);border-radius:99px;overflow:hidden;
+  margin:10px 0}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f81f7,#3fb950);
+  transition:width .4s}
+.estado{font-size:13px;color:var(--tenue)}
+.chip{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;
+  background:var(--panel2);border:1px solid var(--borde);color:var(--tenue);
+  margin:0 6px 6px 0}
+.chip.ok{color:var(--ok);border-color:#2b4c33}
+.chip.error{color:var(--mal);border-color:#5a2626}
+.chip.corriendo{color:var(--alerta);border-color:#5a3a1c}
+#lienzo{width:100%;height:440px;background:radial-gradient(circle at 50% 40%,#141b26,#0b0f15);
+  border:1px solid var(--borde);border-radius:var(--radio);display:block;cursor:grab}
+.agentes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.agente{background:var(--panel);border:1px solid var(--borde);border-radius:var(--radio);
+  padding:13px}
+.agente h3{margin:0 0 2px;font-size:15px}
+.agente .rol{font-size:12.5px;color:var(--tenue);margin-bottom:8px}
+.agente p{font-size:13px;color:#c4cedb;margin:6px 0}
+.mini{font-size:12px;color:var(--tenue)}
+.feed{display:flex;flex-direction:column;gap:10px}
+.post{background:var(--panel);border:1px solid var(--borde);border-left:3px solid var(--borde);
+  border-radius:12px;padding:11px 13px}
+.post.twitter{border-left-color:#1d9bf0}
+.post.reddit{border-left-color:#ff4500}
+.post.sistema{border-left-color:#a371f7;background:#1a1526}
+.post .cab{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+.post .quien{font-weight:650}
+.post .accion{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--tenue)}
+.post .cuerpo{margin:6px 0 0;white-space:pre-wrap}
+.post .pie{display:flex;gap:14px;font-size:12px;color:var(--tenue);margin-top:7px}
+.informe h2{font-size:17px;margin:22px 0 8px;padding-bottom:5px;
+  border-bottom:1px solid var(--borde)}
+.informe h3{font-size:15px;margin:16px 0 6px}
+.informe ul{padding-left:22px}
+.charla{display:flex;flex-direction:column;height:420px}
+.charla .hilo{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;
+  padding:8px 2px}
+.msg{max-width:78%;padding:9px 12px;border-radius:13px;font-size:14px}
+.msg.yo{align-self:flex-end;background:#1f6feb;color:#fff;border-bottom-right-radius:4px}
+.msg.el{align-self:flex-start;background:var(--panel2);border-bottom-left-radius:4px}
+.msg .n{font-size:11px;opacity:.7;display:block;margin-bottom:3px}
+.vacio{color:var(--tenue);text-align:center;padding:34px 10px;font-size:14px}
+.pista{font-size:12.5px;color:var(--tenue);margin-top:6px}
+@media(max-width:640px){header h1{font-size:15px}#lienzo{height:340px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Miro<span>Fish</span></h1>
+  <select id="selRun" style="max-width:300px"></select>
+  <button id="btnNueva">Nueva simulación</button>
+  <span class="crece"></span>
+  <span class="estado" id="estadoCab">sin corridas</span>
+</header>
+
+<main>
+  <section id="panelNueva" class="tarjeta oculto">
+    <h2 style="margin:0 0 12px;font-size:16px">Simular un tema</h2>
+    <label for="tema">Tema / pregunta de predicción</label>
+    <input type="text" id="tema" placeholder="Ej: aumento de la tarifa de electricidad">
+    <div style="height:10px"></div>
+    <label for="material">Material semilla (texto, ruta de archivo o URL)</label>
+    <textarea id="material" placeholder="Pegá la noticia, el informe o la historia. Si lo dejás vacío se simula solo con el tema."></textarea>
+    <div class="fila" style="margin-top:12px">
+      <div><label for="n">Agentes</label><input type="number" id="n" value="6" min="2" max="5000"></div>
+      <div><label for="rondas">Rondas</label><input type="number" id="rondas" value="3" min="1" max="12"></div>
+      <div><label for="modo">Modo</label>
+        <select id="modo">
+          <option value="auto">Auto (masivo si hay +40)</option>
+          <option value="masivo">Masivo (turnos)</option>
+          <option value="chico">Chico (LLM por agente)</option>
+        </select></div>
+      <div><label for="llmN">Piensan por ronda</label>
+        <input type="number" id="llmN" value="10" min="0" max="40"></div>
+      <div><label for="turnos">Oleadas</label>
+        <input type="number" id="turnos" value="6" min="1" max="24"></div>
+      <div><label>Plataformas</label>
+        <div style="display:flex;gap:14px;padding-top:9px">
+          <label style="text-transform:none;font-size:14px;color:var(--texto)">
+            <input type="checkbox" id="plTwitter" checked> Twitter</label>
+          <label style="text-transform:none;font-size:14px;color:var(--texto)">
+            <input type="checkbox" id="plReddit" checked> Reddit</label>
+        </div>
+      </div>
+      <div><label>Revisión EGM</label>
+        <div style="padding-top:9px"><label style="text-transform:none;font-size:14px;color:var(--texto)">
+          <input type="checkbox" id="egm"> goldfish</label></div>
+      </div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px">
+      <button class="principal" id="btnCrear">Empezar</button>
+      <button id="btnCancelar">Cerrar</button>
+    </div>
+    <p class="pista">El grafo, las personas, la simulación y el informe corren acá mismo: sin Docker, sin Neo4j y sin Zep.</p>
+  </section>
+
+  <section id="panelCorrida" class="tarjeta oculto">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <b id="tituloCorrida">—</b><span class="crece"></span>
+      <span class="estado" id="estadoCorrida"></span>
+    </div>
+    <div class="barra"><i id="progreso"></i></div>
+    <div id="fases"></div>
+  </section>
+
+  <nav class="tabs oculto" id="tabs">
+    <button data-tab="grafo" class="activo">Grafo</button>
+    <button data-tab="agentes">Agentes</button>
+    <button data-tab="simulacion">Simulación</button>
+    <button data-tab="informe">Informe</button>
+    <button data-tab="charlar">Charlar</button>
+  </nav>
+
+  <section id="tab-grafo" class="oculto">
+    <canvas id="lienzo"></canvas>
+    <div class="tarjeta" style="margin-top:12px" id="fichaNodo">
+      <span class="vacio">Tocá un nodo para ver qué sabe el grafo.</span>
+    </div>
+  </section>
+
+  <section id="tab-agentes" class="oculto"><div class="agentes" id="listaAgentes"></div></section>
+
+  <section id="tab-simulacion" class="oculto">
+    <div class="tarjeta">
+      <div class="fila">
+        <div><label>Plataforma</label>
+          <select id="fPlataforma"><option value="">Todas</option>
+            <option value="twitter">Twitter</option><option value="reddit">Reddit</option>
+            <option value="sistema">Sistema</option></select></div>
+        <div><label>Ronda</label><select id="fRonda"><option value="">Todas</option></select></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="inyectarTexto" placeholder="Variable del ojo de Dios (ej: se filtra que la suba era del 60%)" style="flex:2;min-width:220px">
+        <input type="number" id="inyectarRonda" placeholder="ronda" min="1" style="max-width:110px">
+        <button id="btnInyectar">Inyectar</button>
+      </div>
+      <p class="pista">La variable entra al feed y todos los agentes la ven desde esa ronda.</p>
+    </div>
+    <div id="resumenSim" class="tarjeta" style="display:none"></div>
+    <div class="feed" id="feed"></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+      <button id="masFeed" class="oculto">Cargar más</button>
+      <span class="mini" id="resumenFeed"></span>
+    </div>
+  </section>
+
+  <section id="tab-informe" class="oculto">
+    <div class="tarjeta informe" id="informe"></div>
+  </section>
+
+  <section id="tab-charlar" class="oculto">
+    <div class="tarjeta">
+      <label for="selAgente">Agente</label>
+      <select id="selAgente"></select>
+      <div class="charla" style="margin-top:12px">
+        <div class="hilo" id="hilo"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input type="text" id="mensaje" placeholder="Preguntale algo al agente...">
+          <button class="principal" id="btnEnviar">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let run = null, estado = null, timer = null, datosGrafo = null;
+
+async function api(ruta, opciones) {
+  const r = await fetch(ruta, opciones);
+  const tipo = r.headers.get('content-type') || '';
+  if (tipo.includes('json')) return r.json();
+  return r.text();
+}
+function esc(t) {
+  return String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function mdAHtml(md) {
+  const lineas = String(md || '').split('\n');
+  let salida = '', enLista = false;
+  for (let l of lineas) {
+    const t = l.trim();
+    if (t.startsWith('### ')) { if (enLista){salida+='</ul>';enLista=false;} salida += `<h3>${esc(t.slice(4))}</h3>`; }
+    else if (t.startsWith('## ')) { if (enLista){salida+='</ul>';enLista=false;} salida += `<h2>${esc(t.slice(3))}</h2>`; }
+    else if (t.startsWith('# ')) { salida += `<h2>${esc(t.slice(2))}</h2>`; }
+    else if (/^[-*]\s+/.test(t)) { if(!enLista){salida+='<ul>';enLista=true;} salida += `<li>${esc(t.replace(/^[-*]\s+/,''))}</li>`; }
+    else if (!t) { if (enLista){salida+='</ul>';enLista=false;} }
+    else { if (enLista){salida+='</ul>';enLista=false;} salida += `<p>${esc(t)}</p>`; }
+  }
+  if (enLista) salida += '</ul>';
+  return salida.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+}
+
+// ---------- lista de corridas ----------
+async function cargarLista(autoAbrir = true) {
+  const lista = await api('/mirofish/lista');
+  const sel = $('#selRun');
+  sel.innerHTML = (lista || []).map(r =>
+    `<option value="${esc(r.id)}">${esc(r.tema || r.id)} · ${esc(r.estado || '')}</option>`).join('');
+  if (!sel.options.length) {
+    $('#estadoCab').textContent = 'sin corridas';
+    return;
+  }
+  const guardada = localStorage.getItem('mirofish.run');
+  if (guardada && (lista || []).some(r => r.id === guardada)) sel.value = guardada;
+  if (autoAbrir) abrir(sel.value);
+}
+async function abrir(id) {
+  run = id; localStorage.setItem('mirofish.run', id);
+  clearInterval(timer);
+  $('#tabs').classList.remove('oculto');
+  $('#panelCorrida').classList.remove('oculto');
+  await refrescar();
+  if (estado && estado.estado === 'corriendo') {
+    timer = setInterval(refrescar, 2500);
+  }
+  cargarTab($$('.tabs button.activo')[0]?.dataset.tab || 'grafo');
+}
+async function refrescar() {
+  const actual = run;
+  const datos = await api('/mirofish/estado?run=' + encodeURIComponent(actual));
+  if (actual !== run) return;
+  estado = datos;
+  if (!estado || estado.error) return;
+  $('#tituloCorrida').textContent = estado.tema || run;
+  $('#estadoCab').textContent = `${estado.estado} · ${estado.eventos} acciones`;
+  $('#estadoCorrida').textContent = estado.estado === 'corriendo'
+    ? `fase: ${estado.fase}` : `${estado.estado}${estado.error ? ' · ' + estado.error : ''}`;
+  const fases = estado.fases || {};
+  const hechas = Object.values(fases).filter(v => v === 'ok').length;
+  $('#progreso').style.width = Math.round(100 * hechas / Math.max(1, Object.keys(fases).length)) + '%';
+  $('#fases').innerHTML = Object.entries(fases).map(([f, v]) =>
+    `<span class="chip ${v === 'ok' ? 'ok' : v === 'error' ? 'error' : v === 'corriendo' ? 'corriendo' : ''}">${esc(f)}: ${esc(v)}</span>`).join('');
+  if (estado.estado !== 'corriendo' && timer) {
+    clearInterval(timer); timer = null;
+    cargarTab($$('.tabs button.activo')[0]?.dataset.tab || 'grafo');
+  }
+}
+
+// ---------- grafo ----------
+const lienzo = $('#lienzo'), ctx = lienzo.getContext('2d');
+let nodos = [], aristas = [], animando = null, arrastrado = null, seleccion = null;
+const PALETA = ['#4aa8ff','#f0883e','#3fb950','#a371f7','#e3b341','#ff7b72',
+  '#56d4dd','#db6d28','#7ee787','#d2a8ff'];
+const COLORES = {persona:'#4aa8ff', organizacion:'#f0883e', lugar:'#3fb950',
+  evento:'#a371f7', tema:'#e3b341'};
+const _colores = {};
+function color(t){
+  const clave = String(t || 'otro').toLowerCase();
+  if (COLORES[clave]) return COLORES[clave];
+  if (!_colores[clave]) {
+    let h = 0;
+    for (const c of clave) h = (h * 31 + c.charCodeAt(0)) % 997;
+    _colores[clave] = PALETA[h % PALETA.length];
+  }
+  return _colores[clave];
+}
+
+function medida() {
+  const r = lienzo.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  lienzo.width = r.width * dpr; lienzo.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return r;
+}
+function armarGrafo(datos) {
+  const r = medida();
+  const viejos = new Map(nodos.map(n => [n.nombre, n]));
+  nodos = (datos.nodos || []).map((n, i) => {
+    const prev = viejos.get(n.nombre);
+    return {...n, x: prev ? prev.x : r.width/2 + Math.cos(i*2.4)*r.width*0.3,
+      y: prev ? prev.y : r.height/2 + Math.sin(i*2.4)*r.height*0.3, vx:0, vy:0};
+  });
+  const nombres = new Set(nodos.map(n => n.nombre));
+  aristas = (datos.aristas || []).filter(a => nombres.has(a.origen) && nombres.has(a.destino));
+  if (!animando) animar();
+}
+function paso() {
+  const r = lienzo.getBoundingClientRect(), cx = r.width/2, cy = r.height/2;
+  for (let i = 0; i < nodos.length; i++) {
+    const a = nodos[i];
+    for (let j = i+1; j < nodos.length; j++) {
+      const b = nodos[j], dx = b.x-a.x, dy = b.y-a.y;
+      const d2 = dx*dx + dy*dy || 1, f = 1600/d2;
+      if (d2 < 90000) { a.vx -= dx*f; a.vy -= dy*f; b.vx += dx*f; b.vy += dy*f; }
+    }
+    a.vx += (cx - a.x) * 0.0035; a.vy += (cy - a.y) * 0.0035;
+  }
+  for (const e of aristas) {
+    const a = nodos.find(n => n.nombre === e.origen), b = nodos.find(n => n.nombre === e.destino);
+    if (!a || !b) continue;
+    const dx = b.x-a.x, dy = b.y-a.y, d = Math.hypot(dx, dy) || 1;
+    const f = (d - 105) * 0.012;
+    a.vx += dx/d*f; a.vy += dy/d*f; b.vx -= dx/d*f; b.vy -= dy/d*f;
+  }
+  for (const n of nodos) {
+    n.vx *= 0.82; n.vy *= 0.82;
+    if (n === arrastrado) continue;
+    n.x += n.vx; n.y += n.vy;
+    n.x = Math.max(30, Math.min(r.width-30, n.x));
+    n.y = Math.max(26, Math.min(r.height-34, n.y));
+  }
+}
+function dibujar() {
+  const r = lienzo.getBoundingClientRect();
+  ctx.clearRect(0, 0, r.width, r.height);
+  ctx.lineWidth = 1;
+  for (const e of aristas) {
+    const a = nodos.find(n => n.nombre === e.origen), b = nodos.find(n => n.nombre === e.destino);
+    if (!a || !b) continue;
+    ctx.strokeStyle = 'rgba(120,145,180,.28)';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  for (const n of nodos) {
+    const radio = Math.min(22, 10 + (n.peso || 1) * 1.4);
+    ctx.beginPath(); ctx.arc(n.x, n.y, radio, 0, 7);
+    ctx.fillStyle = color(n.tipo); ctx.globalAlpha = .9; ctx.fill(); ctx.globalAlpha = 1;
+    if (n === seleccion) { ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+    ctx.font = '11.5px system-ui'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(230,237,243,.9)';
+    const etiqueta = n.nombre.length > 22 ? n.nombre.slice(0, 21) + '…' : n.nombre;
+    ctx.fillText(etiqueta, n.x, n.y + radio + 13);
+  }
+}
+function animar() {
+  paso(); dibujar();
+  animando = requestAnimationFrame(animar);
+}
+function nodoEn(x, y) {
+  return nodos.find(n => Math.hypot(n.x-x, n.y-y) < 20);
+}
+lienzo.addEventListener('pointerdown', ev => {
+  const r = lienzo.getBoundingClientRect();
+  const n = nodoEn(ev.clientX - r.left, ev.clientY - r.top);
+  if (!n) return;
+  arrastrado = n; seleccion = n; lienzo.setPointerCapture(ev.pointerId);
+  $('#fichaNodo').innerHTML = `<b>${esc(n.nombre)}</b> <span class="chip">${esc(n.tipo)}</span>
+    <p>${esc(n.resumen || 'sin resumen')}</p>
+    <p class="mini">aparece ${esc(n.peso)} veces en el material</p>`;
+});
+lienzo.addEventListener('pointermove', ev => {
+  if (!arrastrado) return;
+  const r = lienzo.getBoundingClientRect();
+  arrastrado.x = ev.clientX - r.left; arrastrado.y = ev.clientY - r.top;
+  arrastrado.vx = arrastrado.vy = 0;
+});
+lienzo.addEventListener('pointerup', () => { arrastrado = null; });
+addEventListener('resize', () => { if (datosGrafo) armarGrafo(datosGrafo); });
+
+// ---------- pestañas ----------
+function cargarTab(nombre) {
+  $$('.tabs button').forEach(b => b.classList.toggle('activo', b.dataset.tab === nombre));
+  $$('main > section[id^="tab-"]').forEach(s => s.classList.toggle('oculto', s.id !== 'tab-' + nombre));
+  if (nombre === 'grafo') cargarGrafo();
+  if (nombre === 'agentes') cargarAgentes();
+  if (nombre === 'simulacion') cargarFeed();
+  if (nombre === 'informe') cargarInforme();
+  if (nombre === 'charlar') cargarCharla();
+}
+$$('.tabs button').forEach(b => b.onclick = () => cargarTab(b.dataset.tab));
+
+async function cargarGrafo() {
+  if (!run) return;
+  const actual = run;
+  datosGrafo = await api('/mirofish/grafo?run=' + encodeURIComponent(actual));
+  if (actual !== run) return;
+  armarGrafo(datosGrafo || {});
+  const e = datosGrafo?.estadisticas || {};
+  $('#fichaNodo').innerHTML = `<span class="chip">${e.entidades || 0} entidades</span>
+    <span class="chip">${e.aristas || 0} relaciones</span>
+    <span class="chip">${e.episodios || 0} episodios</span>
+    <p class="mini" style="margin-top:8px">Tocá un nodo para ver el detalle. Arrastralo para acomodar.</p>`;
+}
+async function cargarAgentes() {
+  const d = await api('/mirofish/detalle?run=' + encodeURIComponent(run));
+  const gente = d.agentes || [];
+  const total = d.total_agentes || gente.length;
+  const nota = document.getElementById('notaAgentes') || (() => {
+    const el = document.createElement('p');
+    el.id = 'notaAgentes'; el.className = 'mini';
+    el.style.margin = '0 0 12px';
+    $('#tab-agentes').prepend(el);
+    return el;
+  })();
+  nota.textContent = total > gente.length
+    ? `Mostrando ${gente.length} de ${total} agentes (los que más participan).`
+    : `${total} agentes.`;
+  $('#listaAgentes').innerHTML = gente.length ? gente.map(p => {
+    const tw = p.perfiles?.twitter || {}, rd = p.perfiles?.reddit || {};
+    return `<div class="agente">
+      <h3>${esc(p.nombre)}</h3>
+      <div class="rol">${esc(p.profesion)} · ${esc(p.edad)} años · ${esc(p.sesgo)}</div>
+      <p>${esc(p.persona || p.bio)}</p>
+      <p class="mini">twitter: ${esc(tw.usuario)}<br>reddit: ${esc(rd.usuario)}</p>
+      <p class="mini">actividad ${esc(p.actividad)} · influencia ${esc(p.influencia)}</p>
+    </div>`;
+  }).join('') : '<div class="vacio">Todavía no hay agentes.</div>';
+  const sel = $('#selAgente');
+  sel.innerHTML = gente.map(p => `<option>${esc(p.nombre)}</option>`).join('');
+}
+let feedDesde = 0, feedTotal = 0, rondasRun = null;
+function postHtml(e) {
+  return `
+    <div class="post ${esc(e.plataforma)}">
+      <div class="cab"><span class="quien">${esc(e.agente)}</span>
+        <span class="mini">${esc(e.usuario || '')} · ronda ${esc(e.ronda)} · ${esc(e.hora || '')}</span>
+        <span class="crece"></span><span class="accion">${esc(e.accion)}${e.objetivo && e.accion !== 'publicar' ? ' → ' + esc(e.objetivo) : ''}</span></div>
+      ${e.titulo && e.plataforma === 'reddit' ? `<p class="cuerpo"><b>${esc(e.titulo)}</b></p>` : ''}
+      ${e.texto ? `<p class="cuerpo">${esc(e.texto)}</p>` : ''}
+      <div class="pie"><span>likes ${esc(e.likes || 0)}</span><span>dislikes ${esc(e.dislikes || 0)}</span>
+        <span>reposts ${esc(e.reposteos || 0)}</span><span>respuestas ${esc(e.respuestas || 0)}</span></div>
+    </div>`;
+}
+function pintarResumen(st) {
+  const caja = $('#resumenSim');
+  if (!st || !st.acciones) { caja.style.display = 'none'; return; }
+  caja.style.display = '';
+  caja.innerHTML = `
+    <span class="chip">${esc(st.acciones)} acciones</span>
+    <span class="chip">${esc(st.publicaciones || 0)} publicaciones</span>
+    <span class="chip">${esc(st.agentes_distintos || 0)} agentes activos</span>
+    <span class="chip">sentimiento ${esc(st.sentimiento_promedio)}</span>
+    ${Object.entries(st.por_plataforma || {}).map(([k, v]) =>
+      `<span class="chip">${esc(k)}: ${esc(v)}</span>`).join('')}`;
+}
+async function cargarFeed(acumular = false) {
+  const plataforma = $('#fPlataforma').value, ronda = $('#fRonda').value;
+  if (!acumular) feedDesde = 0;
+  const qs = new URLSearchParams({run, desde: feedDesde, limite: 60});
+  if (plataforma) qs.set('plataforma', plataforma);
+  if (ronda) qs.set('ronda', ronda);
+  const datos = await api('/mirofish/feed?' + qs) || {};
+  const eventos = datos.eventos || [];
+  feedTotal = datos.total || 0;
+  if (acumular) $('#feed').insertAdjacentHTML('beforeend', eventos.map(postHtml).join(''));
+  else $('#feed').innerHTML = eventos.length
+    ? eventos.map(postHtml).join('')
+    : '<div class="vacio">Sin acciones todavía.</div>';
+  feedDesde += eventos.length;
+  $('#masFeed').classList.toggle('oculto', feedDesde >= feedTotal);
+  $('#resumenFeed').textContent = `mostrando ${feedDesde} de ${feedTotal}`;
+  pintarResumen(estado && estado.estadisticas);
+  if (rondasRun !== run) {
+    rondasRun = run;
+    const nRondas = (estado && estado.config && estado.config.rondas) || 0;
+    const sel = $('#fRonda');
+    sel.innerHTML = '<option value="">Todas</option>' +
+      Array.from({length: nRondas}, (_, i) => i + 1)
+        .map(r => `<option value="${r}">${r}</option>`).join('');
+  }
+}
+$('#masFeed').onclick = () => cargarFeed(true);
+$('#fPlataforma').onchange = () => cargarFeed();
+$('#fRonda').onchange = () => cargarFeed();
+$('#btnInyectar').onclick = async () => {
+  const texto = $('#inyectarTexto').value.trim();
+  if (!texto || !run) return;
+  await api('/mirofish/inyectar', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({run, texto, ronda: Number($('#inyectarRonda').value) || null})});
+  $('#inyectarTexto').value = ''; $('#inyectarRonda').value = '';
+  cargarFeed();
+};
+async function cargarInforme() {
+  const d = await api('/mirofish/informe?run=' + encodeURIComponent(run));
+  $('#informe').innerHTML = d.markdown
+    ? mdAHtml(d.markdown)
+    : '<div class="vacio">El informe aparece cuando termina la simulación.</div>';
+}
+async function cargarCharla() {
+  if (!$('#selAgente').options.length) await cargarAgentes();
+  pintarHilo();
+}
+async function pintarHilo() {
+  const agente = $('#selAgente').value;
+  if (!agente || !run) return;
+  const d = await api(`/mirofish/charla?run=${encodeURIComponent(run)}&agente=${encodeURIComponent(agente)}`);
+  $('#hilo').innerHTML = (d.turnos || []).length ? d.turnos.map(t => `
+    <div class="msg ${t.quien === 'usuario' ? 'yo' : 'el'}">
+      <span class="n">${esc(t.quien)}</span>${esc(t.texto)}</div>`).join('')
+    : '<div class="vacio">Preguntale algo a este agente.</div>';
+  $('#hilo').scrollTop = $('#hilo').scrollHeight;
+}
+$('#selAgente').onchange = pintarHilo;
+$('#btnEnviar').onclick = async () => {
+  const texto = $('#mensaje').value.trim(), agente = $('#selAgente').value;
+  if (!texto || !agente) return;
+  $('#mensaje').value = '';
+  const hilo = $('#hilo');
+  hilo.insertAdjacentHTML('beforeend', `<div class="msg yo"><span class="n">vos</span>${esc(texto)}</div>`);
+  hilo.scrollTop = hilo.scrollHeight;
+  const d = await api('/mirofish/charla', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({run, agente, texto})});
+  hilo.insertAdjacentHTML('beforeend', `<div class="msg el"><span class="n">${esc(agente)}</span>${esc(d.respuesta || d.error || '')}</div>`);
+  hilo.scrollTop = hilo.scrollHeight;
+};
+$('#mensaje').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#btnEnviar').click(); });
+
+// ---------- nueva corrida ----------
+$('#btnNueva').onclick = () => $('#panelNueva').classList.toggle('oculto');
+$('#btnCancelar').onclick = () => $('#panelNueva').classList.add('oculto');
+$('#btnCrear').onclick = async () => {
+  const tema = $('#tema').value.trim();
+  if (!tema) { $('#tema').focus(); return; }
+  const plataformas = [];
+  if ($('#plTwitter').checked) plataformas.push('twitter');
+  if ($('#plReddit').checked) plataformas.push('reddit');
+  const cuerpo = {tema, material: $('#material').value.trim(),
+    n: Number($('#n').value) || 6, rondas: Number($('#rondas').value) || 3,
+    plataformas: plataformas.length ? plataformas : ['twitter'],
+    egm: $('#egm').checked, modo: $('#modo').value,
+    turnos: Number($('#turnos').value) || 6,
+    llm_por_turno: Number($('#llmN').value) || 10};
+  $('#btnCrear').disabled = true; $('#btnCrear').textContent = 'Creando…';
+  try {
+    const d = await api('/mirofish', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(cuerpo)});
+    if (d.error) { alert(d.error); return; }
+    $('#panelNueva').classList.add('oculto');
+    await cargarLista(false);
+    $('#selRun').value = d.run;
+    abrir(d.run);
+  } finally {
+    $('#btnCrear').disabled = false; $('#btnCrear').textContent = 'Empezar';
+  }
+};
+$('#selRun').onchange = () => abrir($('#selRun').value);
+
+cargarLista();
+</script>
+</body>
+</html>

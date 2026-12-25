@@ -124,6 +124,12 @@ def _pedir_llm(url, modelo, sistema, user, max_tokens, headers, timeout=45):
     OJO: ante un error (429 incluido) LANZA la excepcion de urllib; NO devuelve
     una tupla. El docstring anterior decia otra cosa y confundia."""
     import urllib.request
+    # RECORTE (15/12): con prompts largos NVIDIA devuelve HTTP 400 y el log se
+    # llenaba de "[egm] ... fallo: HTTPError 400" en cada vuelta. Se corta el
+    # texto a un presupuesto fijo (~6000 caracteres por lado) en vez de mandar
+    # todo: el pedido igual entra y el 400 desaparece.
+    sistema = (sistema or "")[:6000]
+    user = (user or "")[:6000]
     body = {"model": modelo,
             "messages": [{"role": "system", "content": sistema},
                          {"role": "user", "content": user}],
@@ -174,7 +180,8 @@ def _agente_llm(sistema, user, max_tokens=200):
         return ""
 
 
-def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
+def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None,
+         clasificar=False):
     """Pedido al cerebro. `modelo` = cual usar en Ollama (None -> el de siempre).
 
     IMPORTANTE: para CLASIFICAR (SI/NO, elegir una clave) va el modelo CHICO
@@ -186,7 +193,9 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     (backoff) y prueba el siguiente; si TODOS topan, devuelve None (el que llama
     decide). Cachea lo que sale bien.
     """
-    clave = (sistema[:400], user[:800], max_tokens)
+    # El MODELO entra en la clave: antes una respuesta del chico se le devolvia
+    # al grande (y al reves) porque el cache no lo distinguia.
+    clave = (sistema[:400], user[:800], max_tokens, modelo or "")
     if clave in _CACHE_LLM:
         return _CACHE_LLM[clave]
 
@@ -223,10 +232,12 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
     # agente que resuelve satura su cola -> "turno interrumpido (se colgo)" en
     # cadena y el turno real queda sin respuesta. Se deja el codigo para usarlo
     # cuando haya una segunda conversacion dedicada (OPENHANDS_LLM=1).
-    if os.environ.get("OPENHANDS_LLM", "1") == "1" and len(user) < 1600:
+    if not clasificar and os.environ.get("OPENHANDS_LLM", "1") == "1":
         try:
-            sys_ag = ("Contesta en UNA linea, sin explicar: "
-                      + sistema.strip()[:300])
+            # El system NO se recorta: si recortamos, el esquema JSON y el
+            # campo `espera_min` se pierden y el agente no los devuelve.
+            sys_ag = ("Segui estas instrucciones al pie de la letra (si piden "
+                      "JSON, responde SOLO el JSON): " + sistema.strip())
             _r = _agente_llm(sys_ag, user, max_tokens)
             if _r:
                 return _guardar(_r)
@@ -237,7 +248,7 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
         # 0) OLLAMA LOCAL: solo si NVIDIA esta topado o no hay clave.
         # MEDIDO 28/11: Ollama tarda ~19 s por llamada (CPU del sandbox) y NVIDIA
         # ~0.5 s. Poner Ollama primero convertia cualquier respuesta en ~40 s.
-        if (not nv) or os.environ.get("OLLAMA_PRIMERO", "0") == "1":
+        if clasificar or (not nv) or os.environ.get("OLLAMA_PRIMERO", "0") == "1":
             try:
                 _r = _pedir_llm("http://127.0.0.1:11434/v1/chat/completions",
                                 modelo or os.environ.get("OLLAMA_MODELO",
@@ -270,6 +281,8 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
                         print("  [egm] NVIDIA topado: salto al respaldo 5 min")
                         break
         # 2) LLM7 (mejor esfuerzo: hoy exige cuenta paga -> 400).
+        if clasificar:
+            continue
         try:
             _r = _pedir_llm(_LLM7, _LLM7_MODELO, sistema, user, min(max_tokens, 200),
                             {"Content-Type": "application/json"}, timeout=20)
@@ -294,10 +307,42 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None):
             _nv_topado = False
         if intento < _reintentos - 1:
             time.sleep(1.5 * (intento + 1))
+    # ULTIMO RECURSO: OLLAMA LOCAL. Vive en este sandbox, no necesita clave ni
+    # tiene 429. Tarda ~2-20 s, pero es mejor que devolver None (la radio se
+    # quedaba sin temas: "no agrega").
+    try:
+        _r = _pedir_llm("http://127.0.0.1:11434/v1/chat/completions",
+                        modelo or os.environ.get("OLLAMA_MODELO", "llama3.2:3b"),
+                        sistema, user, max_tokens,
+                        {"Content-Type": "application/json"}, timeout=90)
+        if _r:
+            print("  [egm] respondio OLLAMA (ultimo recurso)", flush=True)
+            return _guardar(_r)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [egm] ollama (ultimo) fallo: {exc!r}")
     return None
 
 
-def _llm_uno(lista):
+def _llm_ollama(sistema, user, max_tokens=250):
+    """Ollama LOCAL, si o si (salteando la cascada).
+
+    POR QUE: el primer proveedor (agente OpenHands/DeepSeek) a veces devuelve el
+    texto del propio agente en vez de la respuesta ("No hay pedido nuevo en este
+    turno..."), y como NO falla la cascada no baja a los demas: la radio se
+    quedaba sin temas. Esto se llama cuando la respuesta no sirvio.
+    """
+    try:
+        return _pedir_llm("http://127.0.0.1:11434/v1/chat/completions",
+                          os.environ.get("OLLAMA_MODELO", "llama3.2:3b"),
+                          sistema, user, max_tokens,
+                          {"Content-Type": "application/json"},
+                          timeout=90) or ""
+    except Exception as exc:  # noqa: BLE001
+        print("  [egm] ollama directo fallo: %r" % (exc,))
+        return ""
+
+
+def _llm_uno(lista, clasificar=True):
     """BATCH: manda VARIAS consultas en UN SOLO request y devuelve la lista.
 
     POR QUE (pedido de Leandro: *"metele algun batch a algo para ahorrar
@@ -315,7 +360,8 @@ def _llm_uno(lista):
     if len(lista) == 1:
         # Idem: un solo intento y con el modelo chico.
         return [_llm(lista[0][0], lista[0][1], 40, _reintentos=1,
-                     modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b")) or ""]
+                     modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b"),
+                     clasificar=clasificar) or ""]
     partes = []
     for i, (sis, usu) in enumerate(lista, 1):
         partes.append(f"{i}) {sis.strip()}\n   ENTRADA: {usu.strip()}")
@@ -330,7 +376,8 @@ def _llm_uno(lista):
     # MODELO CHICO para clasificar: qwen2.5:0.5b contesta en ~110 ms contra
     # ~22 s del llama3.2:3b (medido). Para un SI/NO alcanza y sobra.
     r = _llm(sistema, "\n\n".join(partes), max_tokens=30 + 12 * len(lista),
-             _reintentos=1, modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b"))
+             _reintentos=1, modelo=os.environ.get("OLLAMA_CHICO", "qwen2.5:0.5b"),
+             clasificar=clasificar)
     if not r:
         return [""] * len(lista)
     import re as _re

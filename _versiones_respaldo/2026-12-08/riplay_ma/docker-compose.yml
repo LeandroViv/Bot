@@ -1,0 +1,19 @@
+services:
+  music-assistant:
+    # 2.11 es la primera version con catalogo comunitario / Marketplace.
+    # Si preferis fijar una version, cambia :beta por :2.11.0b11
+    image: ghcr.io/music-assistant/server:beta
+    container_name: music-assistant
+    restart: unless-stopped
+    ports:
+      - "8095:8095"
+    environment:
+      - TZ=America/Argentina/Buenos_Aires
+      # Modo dev: es lo que permite cargar el provider desde ./provider.
+      # Hace falta porque el 0.2.0 publicado en el catalogo NO trae setup_flow.py
+      # y Music Assistant 2.11 solo deja agregar providers por el setup flow.
+      - PYTHONDEVMODE=1
+    volumes:
+      - ./data:/data
+      - ./provider:/providers:ro
+    command: ["--dev-providers-dir", "/providers"]

@@ -1,0 +1,96 @@
+[
+ {
+  "nombre": "Elena Ríos",
+  "edad": 58,
+  "genero": "Femenino",
+  "pais": "México",
+  "ciudad": "Guadalajara",
+  "profesion": "Jubilada/Asesora Comunitaria",
+  "mbti": "ESFJ",
+  "bio": "Defensora de los pequeños y crítica de las grandes corporaciones.",
+  "persona": "Es empática y muy vocal en defensa de los vulnerables. Habla con tono firme pero respetuoso.",
+  "sesgo": "Pro-consumidor/Social",
+  "intereses": [
+   "Huertos urbanos",
+   "Derechos del consumidor",
+   "Comunidades locales"
+  ],
+  "actividad": 0.8,
+  "influencia": 0.5,
+  "sentimiento_base": 0.3,
+  "postura": "El aumento es injusto y afecta desproporcionadamente a los jubilados y familias de bajos ingresos.",
+  "comunidad": "Guadalajara",
+  "es_referente": false,
+  "plataforma_preferida": "twitter",
+  "perfiles": {
+   "twitter": {
+    "usuario": "@elenarios",
+    "bio": "Defensora de los pequeños y crítica de las grandes corporaciones.",
+    "intereses": [
+     "Huertos urbanos",
+     "Derechos del consumidor",
+     "Comunidades locales"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/elenarios",
+    "bio": "Defensora de los pequeños y crítica de las grandes corporaciones.",
+    "intereses": [
+     "Huertos urbanos",
+     "Derechos del consumidor",
+     "Comunidades locales"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "aumento de la tarifa de electricidad"
+ },
+ {
+  "nombre": "Javier Soto",
+  "edad": 28,
+  "genero": "Masculino",
+  "pais": "España",
+  "ciudad": "Madrid",
+  "profesion": "Ingeniero de Energías Renovables",
+  "mbti": "INTJ",
+  "bio": "Analista técnico enfocado en la sostenibilidad a largo plazo.",
+  "persona": "Es lógico, directo y prioriza la viabilidad técnica sobre la opinión popular. Su tono es mesurado y basado en datos.",
+  "sesgo": "Pro-infraestructura/Tecnológico",
+  "intereses": [
+   "Energías renovables",
+   "Eficiencia energética",
+   "Modelos de mercado"
+  ],
+  "actividad": 0.5,
+  "influencia": 0.6,
+  "sentimiento_base": 0.1,
+  "postura": "El aumento es necesario para financiar la transición energética y modernizar la infraestructura obsoleta.",
+  "comunidad": "Madrid",
+  "es_referente": false,
+  "plataforma_preferida": "twitter",
+  "perfiles": {
+   "twitter": {
+    "usuario": "@javiersoto",
+    "bio": "Analista técnico enfocado en la sostenibilidad a largo plazo.",
+    "intereses": [
+     "Energías renovables",
+     "Eficiencia energética",
+     "Modelos de mercado"
+    ],
+    "estilo": "mensajes cortos, hashtags, ironia"
+   },
+   "reddit": {
+    "usuario": "u/javiersoto",
+    "bio": "Analista técnico enfocado en la sostenibilidad a largo plazo.",
+    "intereses": [
+     "Energías renovables",
+     "Eficiencia energética",
+     "Modelos de mercado"
+    ],
+    "estilo": "posts con titulo y cuerpo, tono de foro, respuestas largas"
+   }
+  },
+  "tema": "aumento de la tarifa de electricidad"
+ }
+]

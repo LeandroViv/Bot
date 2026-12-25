@@ -135,3 +135,17 @@
 {"t": 1795934214.9011564, "canal": "voz", "pedido": "hola che como estas", "respuesta": "Todo bien che, ¿vos cómo andás? Decime qué necesitás y te lo resuelvo.", "corregido": false}
 {"t": 1795934344.493665, "canal": "voz", "pedido": "hola che como estas", "respuesta": "Todo bien che, ¿vos cómo andás?", "corregido": false}
 {"t": 1795934345.490585, "canal": "voz", "pedido": "me entendiste lo que te dije", "respuesta": "Sí, te entendí perfecto che.", "corregido": false}
+{"t": 1796778978.6250606, "canal": "voz", "pedido": "que hora es", "respuesta": "Son las 22:16 de Buenos Aires, martes 8 de diciembre.", "corregido": false}
+{"t": 1796783745.8569636, "canal": "voz", "pedido": "qué tal estás ahí", "respuesta": "Estoy bien che gracias por preguntar.", "corregido": false}
+{"t": 1796783746.8426292, "canal": "voz", "pedido": "gracias", "respuesta": "De nada che cualquier cosa decime", "corregido": false}
+{"t": 1796837065.7854834, "canal": "voz", "pedido": "gracias", "respuesta": "De nada, hablamos luego.", "corregido": false}
+{"t": 1796837107.8633661, "canal": "voz", "pedido": "gracias", "respuesta": "De nada, cualquier cosa decime.", "corregido": false}
+{"t": 1796837190.6234148, "canal": "voz", "pedido": "gracias", "respuesta": "De nada.", "corregido": false}
+{"t": 1796837264.1097007, "canal": "voz", "pedido": "gracias", "respuesta": "De nada, hablamos luego.", "corregido": false}
+{"t": 1796837265.364149, "canal": "voz", "pedido": "dale", "respuesta": "Che decime qué querés.", "corregido": false}
+{"t": 1796837266.7998862, "canal": "voz", "pedido": "hola che", "respuesta": "Hola, ¿cómo andás?", "corregido": false}
+{"t": 1796837344.6185656, "canal": "voz", "pedido": "gracias", "respuesta": "De nada, cualquier cosa decime.", "corregido": false}
+{"t": 1796837345.8783853, "canal": "voz", "pedido": "hola che", "respuesta": "Hola, ¿cómo andás?", "corregido": false}
+{"t": 1796837490.0045254, "canal": "voz", "pedido": "que hora es", "respuesta": "Son las dos y media y treinta y uno de la tarde de hoy 9 de diciembre.", "corregido": false}
+{"t": 1796837530.610966, "canal": "voz", "pedido": "que hora es", "respuesta": "Son las trece y treinta y dos de la tarde hora de Buenos Aires.", "corregido": false}
+{"t": 1796867613.2367117, "canal": "egm", "pedido": "Por que falla la deteccion de eco por fuente en Vera y como arreglarlo de raiz. Contexto: SpeechRecognizer nativo de Android capta la voz de Vera por el parlante. Ya se sacaron los filtros por texto. Defensa por fuente: _hablandoOn, _vozSonando, _sordo.", "respuesta": "Usar `AudioRecord` y Coherencia Cruzada es la solución de raíz, pero se debe priorizar el uso de los estados de Vera ($\\_hablandoOn$, etc.) como filtro de contexto antes de procesar las señales PCM crudas.", "corregido": false}

@@ -1,0 +1,473 @@
+{"cuando": "2026-11-30T23:43:56", "quien": "voz", "tipo": "pedido", "texto": "¿Qué tengo hoy y qué me conviene hacer primero?"}
+{"cuando": "2026-11-30T23:43:56", "quien": "voz", "tipo": "respuesta", "texto": "No tenés nada programado hoy. Conviene revisar GitHub."}
+{"cuando": "2026-11-30T23:44:06", "quien": "voz", "tipo": "panel", "texto": "panel: ¿me conviene aceptar un trabajo en Madrid?"}
+{"cuando": "2026-11-30T23:44:06", "quien": "voz", "tipo": "panel", "texto": "🐠 SWARM: 2 paneles con el MISMO plantel (3 goldfish)\nPlantel (igual en todos los paneles): Esceptico, Verificador, Experto del tema\n\n=== PANEL A (3/3 voces) ===\nNuestra postura conjunta es que **no podemos dar una respuesta definitiva sin conocer tus prioridades, perfil y expectativas**. Madrid ofrece grandes oportunidades profesionales y dinamismo, pero su alto coste de vida y ritmo intenso deben sopesarse cuidadosamente. Te recomendamos **investigar ofertas concretas en tu sector y realizar un análisis comparativo** (salario vs. coste de vida) antes de tomar una decisión.\n\n=== PANEL B (3/3 voces) ===\nNuestra postura conjunta es que **no podemos dar una respuesta definitiva** sin conocer tus prioridades (salario, objetivos, estilo de vida) y detalles del paquete laboral. Madrid ofrece oportunidades profesionales y culturales, pero requiere una **evaluación rigurosa del coste de vida** frente a la compensación. Te recomendamos investigar ofertas concretas y sopesar tus necesidades personales antes de aceptar."}
+{"cuando": "2026-11-30T23:45:15", "quien": "voz", "tipo": "pedido", "texto": "¿me conviene sacar un crédito al 60% para invertir?"}
+{"cuando": "2026-11-30T23:45:15", "quien": "voz", "tipo": "respuesta", "texto": "No sé si te conviene, depende de tu análisis de inversión y de las tasas de interés."}
+{"cuando": "2026-11-30T23:45:46", "quien": "voz", "tipo": "pedido", "texto": "¿me conviene sacar un crédito al 60% para invertir?"}
+{"cuando": "2026-11-30T23:45:46", "quien": "voz", "tipo": "respuesta", "texto": "No, compará el costo total incluyendo intereses y oportunidad, no solo el precio del crédito."}
+{"cuando": "2026-11-30T23:49:56", "quien": "vibecoding", "tipo": "codigo", "texto": "auto: agregá al final del docstring la palabra AUTO-TEST"}
+{"cuando": "2026-11-30T23:49:56", "quien": "vibecoding", "tipo": "codigo", "texto": "OK aplicado en tgbot/oido.py"}
+{"cuando": "2026-11-30T23:50:20", "quien": "agenda", "tipo": "pedido", "texto": "hola, ¿cómo va todo?"}
+{"cuando": "2026-11-30T23:50:20", "quien": "agenda", "tipo": "respuesta", "texto": "Todo bien."}
+{"cuando": "2026-11-30T23:55:22", "quien": "voz", "tipo": "pedido", "texto": "poneme ala delta de divididos"}
+{"cuando": "2026-11-30T23:55:22", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: ala delta de divididos. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-11-30T23:55:58", "quien": "voz", "tipo": "mapa", "texto": "mapa: como llego a Puerta del Sol desde Atocha"}
+{"cuando": "2026-11-30T23:55:58", "quien": "voz", "tipo": "mapa", "texto": "mapa: que colectivo me tomo"}
+{"cuando": "2026-12-01T00:19:21", "quien": "voz", "tipo": "pedido", "texto": "mostrame el mapa por favor"}
+{"cuando": "2026-12-01T00:19:21", "quien": "voz", "tipo": "respuesta", "texto": "No tengo acceso a mapas en tiempo real."}
+{"cuando": "2026-12-01T00:20:27", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T00:20:27", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T00:20:30", "quien": "voz", "tipo": "mapa", "texto": "cuanto tardo de Atocha a Puerta del Sol caminando"}
+{"cuando": "2026-12-01T00:20:30", "quien": "voz", "tipo": "mapa", "texto": "No encontré ese lugar. Fijate el nombre en el mapa."}
+{"cuando": "2026-12-01T00:20:49", "quien": "voz", "tipo": "mapa", "texto": "cuanto tardo de Atocha a Puerta del Sol caminando"}
+{"cuando": "2026-12-01T00:20:49", "quien": "voz", "tipo": "mapa", "texto": "Son 2.38 km, unos 6 minutos. Te lo abro en el mapa."}
+{"cuando": "2026-12-01T00:20:51", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T00:20:51", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T00:39:41", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa por favor"}
+{"cuando": "2026-12-01T00:39:41", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T00:43:39", "quien": "voz", "tipo": "pedido", "texto": "poneme simpmusic ala delta"}
+{"cuando": "2026-12-01T00:43:39", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: Relaxing Music for Deep Sleep. Delta Waves. Calm Background for Sleeping, Meditation , Yoga. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T00:44:00", "quien": "voz", "tipo": "pedido", "texto": "poneme simpmusic ala delta de divididos"}
+{"cuando": "2026-12-01T00:44:00", "quien": "voz", "tipo": "respuesta", "texto": "Modo simple: Divididos - Aladelta - Pepsi Music 2009. El celu lo abre al toque."}
+{"cuando": "2026-12-01T00:58:27", "quien": "voz", "tipo": "mapa", "texto": "poneme el mapa por favor"}
+{"cuando": "2026-12-01T00:58:27", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T00:59:07", "quien": "voz", "tipo": "pedido", "texto": "pausa"}
+{"cuando": "2026-12-01T00:59:07", "quien": "voz", "tipo": "respuesta", "texto": "Pausado."}
+{"cuando": "2026-12-01T00:59:26", "quien": "voz", "tipo": "pedido", "texto": "reanudar"}
+{"cuando": "2026-12-01T00:59:26", "quien": "voz", "tipo": "respuesta", "texto": "¿Qué querés reanudar?"}
+{"cuando": "2026-12-01T01:01:37", "quien": "voz", "tipo": "pedido", "texto": "poneme simpmusic the thrill is gone"}
+{"cuando": "2026-12-01T01:01:37", "quien": "voz", "tipo": "respuesta", "texto": "Modo simple: BB King & Gary Moore - The Thrill is Gone ( live & HQ sound ). El celu lo abre al toque."}
+{"cuando": "2026-12-01T01:03:44", "quien": "voz", "tipo": "mapa", "texto": "abrime el mapa por favor"}
+{"cuando": "2026-12-01T01:03:44", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T01:03:58", "quien": "voz", "tipo": "pedido", "texto": "gracias"}
+{"cuando": "2026-12-01T01:03:58", "quien": "voz", "tipo": "respuesta", "texto": "De nada."}
+{"cuando": "2026-12-01T01:07:23", "quien": "voz", "tipo": "pedido", "texto": "Qué tal Me escuchas"}
+{"cuando": "2026-12-01T01:07:23", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T01:07:28", "quien": "voz", "tipo": "pedido", "texto": "sí te escucho"}
+{"cuando": "2026-12-01T01:07:28", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T01:07:34", "quien": "voz", "tipo": "pedido", "texto": "si eso es seco"}
+{"cuando": "2026-12-01T01:07:34", "quien": "voz", "tipo": "respuesta", "texto": "Es directo y al hueso."}
+{"cuando": "2026-12-01T01:07:42", "quien": "voz", "tipo": "pedido", "texto": "quiero decir"}
+{"cuando": "2026-12-01T01:07:42", "quien": "voz", "tipo": "respuesta", "texto": "Decí qué querés."}
+{"cuando": "2026-12-01T01:07:57", "quien": "voz", "tipo": "pedido", "texto": "ahí me escuchas"}
+{"cuando": "2026-12-01T01:07:57", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T01:11:06", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-01T01:11:06", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T01:11:13", "quien": "voz", "tipo": "pedido", "texto": "Qué bueno Che gracias"}
+{"cuando": "2026-12-01T01:11:13", "quien": "voz", "tipo": "respuesta", "texto": "De nada."}
+{"cuando": "2026-12-01T01:11:17", "quien": "voz", "tipo": "pedido", "texto": "de nada"}
+{"cuando": "2026-12-01T01:11:17", "quien": "voz", "tipo": "respuesta", "texto": "De nada."}
+{"cuando": "2026-12-01T01:22:20", "quien": "voz", "tipo": "pedido", "texto": "me escuchas"}
+{"cuando": "2026-12-01T01:22:20", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T01:23:02", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-01T01:23:02", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T01:27:14", "quien": "voz", "tipo": "pedido", "texto": "me escuchas"}
+{"cuando": "2026-12-01T01:27:14", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T01:27:21", "quien": "voz", "tipo": "pedido", "texto": "Qué bueno"}
+{"cuando": "2026-12-01T01:27:21", "quien": "voz", "tipo": "respuesta", "texto": "Sí."}
+{"cuando": "2026-12-01T01:29:29", "quien": "voz", "tipo": "pedido", "texto": "hola, ¿cómo estás?"}
+{"cuando": "2026-12-01T01:29:29", "quien": "voz", "tipo": "respuesta", "texto": "Bien."}
+{"cuando": "2026-12-01T01:29:31", "quien": "voz", "tipo": "pedido", "texto": "poneme the thrill is gone"}
+{"cuando": "2026-12-01T01:29:31", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: BB King & Gary Moore - The Thrill is Gone ( live & HQ sound ). Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T01:57:03", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa por favor"}
+{"cuando": "2026-12-01T01:57:03", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T01:57:11", "quien": "voz", "tipo": "pedido", "texto": "gracias"}
+{"cuando": "2026-12-01T01:57:11", "quien": "voz", "tipo": "respuesta", "texto": "De nada."}
+{"cuando": "2026-12-01T02:00:56", "quien": "voz", "tipo": "pedido", "texto": "que los goldfis vayan a estudiar en la universidad de internet que estudien métodos de pago en Madrid y de edimburgo y me puedan asesorar con eso"}
+{"cuando": "2026-12-01T02:00:56", "quien": "voz", "tipo": "respuesta", "texto": "No tengo información sobre eso."}
+{"cuando": "2026-12-01T02:01:02", "quien": "voz", "tipo": "pedido", "texto": "no tengo información sobre eso"}
+{"cuando": "2026-12-01T02:01:02", "quien": "voz", "tipo": "respuesta", "texto": "No tengo información sobre eso."}
+{"cuando": "2026-12-01T02:01:07", "quien": "voz", "tipo": "pedido", "texto": "no tengo información sobre eso"}
+{"cuando": "2026-12-01T02:01:07", "quien": "voz", "tipo": "respuesta", "texto": "Ya te lo había dicho antes."}
+{"cuando": "2026-12-01T02:01:12", "quien": "voz", "tipo": "pedido", "texto": "ya te lo había dicho antes"}
+{"cuando": "2026-12-01T02:01:12", "quien": "voz", "tipo": "respuesta", "texto": "No tengo contexto previo sobre a qué te refieres."}
+{"cuando": "2026-12-01T02:01:15", "quien": "voz", "tipo": "pedido", "texto": "no tengo"}
+{"cuando": "2026-12-01T02:01:15", "quien": "voz", "tipo": "respuesta", "texto": "¿Necesitás algo más?"}
+{"cuando": "2026-12-01T02:04:39", "quien": "voz", "tipo": "pedido", "texto": "me escuchas"}
+{"cuando": "2026-12-01T02:04:39", "quien": "voz", "tipo": "respuesta", "texto": "Sí."}
+{"cuando": "2026-12-01T02:04:47", "quien": "voz", "tipo": "pedido", "texto": "Qué bueno"}
+{"cuando": "2026-12-01T02:04:47", "quien": "voz", "tipo": "respuesta", "texto": "Sí."}
+{"cuando": "2026-12-01T02:04:52", "quien": "voz", "tipo": "pedido", "texto": "sí"}
+{"cuando": "2026-12-01T02:04:52", "quien": "voz", "tipo": "respuesta", "texto": "¿Necesitás algo más?"}
+{"cuando": "2026-12-01T02:04:57", "quien": "voz", "tipo": "pedido", "texto": "Necesitas algo más"}
+{"cuando": "2026-12-01T02:04:57", "quien": "voz", "tipo": "respuesta", "texto": "No."}
+{"cuando": "2026-12-01T02:05:01", "quien": "voz", "tipo": "pedido", "texto": "no"}
+{"cuando": "2026-12-01T02:05:01", "quien": "voz", "tipo": "respuesta", "texto": "¿Necesitás algo más?"}
+{"cuando": "2026-12-01T02:05:06", "quien": "voz", "tipo": "pedido", "texto": "Necesitas algo más"}
+{"cuando": "2026-12-01T02:05:06", "quien": "voz", "tipo": "respuesta", "texto": "No."}
+{"cuando": "2026-12-01T02:05:10", "quien": "voz", "tipo": "pedido", "texto": "no"}
+{"cuando": "2026-12-01T02:05:10", "quien": "voz", "tipo": "respuesta", "texto": "¿Necesitás algo más?"}
+{"cuando": "2026-12-01T02:06:08", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-01T02:06:08", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T02:06:17", "quien": "voz", "tipo": "pedido", "texto": "Qué bueno"}
+{"cuando": "2026-12-01T02:06:17", "quien": "voz", "tipo": "respuesta", "texto": "Sí."}
+{"cuando": "2026-12-01T02:08:18", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-01T02:08:18", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T02:08:22", "quien": "voz", "tipo": "pedido", "texto": "sí te escucho"}
+{"cuando": "2026-12-01T02:08:22", "quien": "voz", "tipo": "respuesta", "texto": "Sí, te escucho."}
+{"cuando": "2026-12-01T02:08:27", "quien": "voz", "tipo": "pedido", "texto": "Qué bueno"}
+{"cuando": "2026-12-01T02:08:27", "quien": "voz", "tipo": "respuesta", "texto": "Sí."}
+{"cuando": "2026-12-01T02:56:09", "quien": "voz", "tipo": "pedido", "texto": "Qué tal Me escuchas"}
+{"cuando": "2026-12-01T02:56:09", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-01T02:56:43", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-01T02:56:43", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-01T02:56:51", "quien": "voz", "tipo": "pedido", "texto": "Ah qué bueno"}
+{"cuando": "2026-12-01T02:56:51", "quien": "voz", "tipo": "respuesta", "texto": "Sí."}
+{"cuando": "2026-12-01T03:13:58", "quien": "voz", "tipo": "musica", "texto": "playlist + Divididos - Ala delta"}
+{"cuando": "2026-12-01T03:16:06", "quien": "voz", "tipo": "pedido", "texto": "dónde vive King"}
+{"cuando": "2026-12-01T03:16:06", "quien": "voz", "tipo": "respuesta", "texto": "No tengo información sobre dónde vive King."}
+{"cuando": "2026-12-01T03:16:19", "quien": "voz", "tipo": "pedido", "texto": "poneme de is gone de BB King"}
+{"cuando": "2026-12-01T03:16:19", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: B.B. King - The thrill is gone (letra español/ingles). Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T03:20:42", "quien": "voz", "tipo": "pedido", "texto": "Poneme the thrill Is gone de BB king"}
+{"cuando": "2026-12-01T03:20:42", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: The Thrill is Gone (Bm) (B.B. King) : Backing Track. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T03:26:27", "quien": "voz", "tipo": "pedido", "texto": "poneme de sri listón de BB King"}
+{"cuando": "2026-12-01T03:26:27", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: Gary Moore & BB King The Thrill is Gone Live London 1992 High Quality Video/Sound.mpg. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T03:29:11", "quien": "voz", "tipo": "pedido", "texto": "poneme de sri listón de BB King"}
+{"cuando": "2026-12-01T03:29:11", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: Gary Moore & BB King The Thrill is Gone Live London 1992 High Quality Video/Sound.mpg. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T03:32:45", "quien": "voz", "tipo": "pedido", "texto": "poneme de free is gone de BB King"}
+{"cuando": "2026-12-01T03:32:45", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: B.B. King - The Thrill Is Gone [Crossroads 2010] (Official Live Video). Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T03:32:55", "quien": "voz", "tipo": "pedido", "texto": "2010 oficial Life video"}
+{"cuando": "2026-12-01T03:32:55", "quien": "voz", "tipo": "respuesta", "texto": "Está en la cola."}
+{"cuando": "2026-12-01T03:34:18", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-01T03:34:18", "quien": "voz", "tipo": "respuesta", "texto": "Sí."}
+{"cuando": "2026-12-01T03:36:09", "quien": "voz", "tipo": "oido", "texto": "oido aprende: 'Me escuchas ahí' -> 'Me poneme de free is gone de BB King ahí'"}
+{"cuando": "2026-12-01T03:36:10", "quien": "voz", "tipo": "pedido", "texto": "Me poneme de free is gone de BB King ahí"}
+{"cuando": "2026-12-01T03:36:10", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: BB King & Solange_The Thrill Is Gone. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T03:37:02", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-01T03:37:02", "quien": "voz", "tipo": "respuesta", "texto": "Me poneme de free is gone de BB King ahí."}
+{"cuando": "2026-12-01T03:40:53", "quien": "voz", "tipo": "pedido", "texto": "poneme de srilis donde viví King"}
+{"cuando": "2026-12-01T03:40:53", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: BB King - I Like To Live The Love - Live in Africa 1974. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T03:42:29", "quien": "voz", "tipo": "oido", "texto": "oido aprende: 'poneme de srilis donde viví King' -> 'Poneme the thrill Is gone de BB king'"}
+{"cuando": "2026-12-01T03:42:29", "quien": "voz", "tipo": "pedido", "texto": "Poneme the thrill Is gone de BB king"}
+{"cuando": "2026-12-01T03:42:29", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: B B King The Thrill Is Gone Live From Crossroads Festival 2010 YouTube. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T03:47:41", "quien": "voz", "tipo": "pedido", "texto": "Poneme the thrill Is gone the BB king"}
+{"cuando": "2026-12-01T03:47:41", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: B.B. King - The thrill is gone (letra español/ingles). Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T04:16:04", "quien": "voz", "tipo": "pedido", "texto": "Poneme the thrill Is gone de BB king"}
+{"cuando": "2026-12-01T04:16:04", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: B B King The Thrill Is Gone Live From Crossroads Festival 2010 YouTube. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T04:25:20", "quien": "voz", "tipo": "pedido", "texto": "Poneme the thrill Is gone de BB king"}
+{"cuando": "2026-12-01T04:25:20", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: B B King The Thrill Is Gone Live From Crossroads Festival 2010 YouTube. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-01T04:27:01", "quien": "voz", "tipo": "musica", "texto": "playlist + Soda Stereo - Prófugos (Gira Me Verás Volver)(Audio Consola)"}
+{"cuando": "2026-12-01T07:06:12", "quien": "voz", "tipo": "pedido", "texto": "mandá a los goldfish a la universidad a estudiar fotosíntesis"}
+{"cuando": "2026-12-01T07:06:12", "quien": "voz", "tipo": "respuesta", "texto": "La universidad no devolvio apuntes."}
+{"cuando": "2026-12-01T07:06:42", "quien": "voz", "tipo": "pedido", "texto": "mandá a los goldfish a la universidad a estudiar fotosíntesis"}
+{"cuando": "2026-12-01T07:06:42", "quien": "voz", "tipo": "respuesta", "texto": "Universidad · Estudios Generales. Ocurre principalmente en cloroplastos de células vegetales. Requiere dióxido de carbono ($\\text{CO}_2$), agua ($\\text{H}_2\\text{O}$) y luz solar. Produce glucosa ($\\text{C}_6\\text{H}_{12}\\text{O}_6$) y oxígeno ($\\text{O}_2$). La fase luminosa convierte energía lumínica en energía química (ATP y NADPH)."}
+{"cuando": "2026-12-01T07:07:08", "quien": "voz", "tipo": "pedido", "texto": "mandá a los goldfish a la universidad a estudiar fotosíntesis"}
+{"cuando": "2026-12-01T07:07:08", "quien": "voz", "tipo": "respuesta", "texto": "Universidad · Estudios Generales. Ocurre principalmente en cloroplastos de células vegetales. Requiere dióxido de carbono (text{CO}_2), agua (text{H}_2text{O}) y luz solar. Produce glucosa (text{C}_6text{H}_{12}text{O}_6) y oxígeno (text{O}_2). La fase luminosa convierte energía lumínica en energía química (ATP y NADPH)."}
+{"cuando": "2026-12-01T07:07:36", "quien": "voz", "tipo": "pedido", "texto": "mandá a los goldfish a la universidad a estudiar fotosíntesis"}
+{"cuando": "2026-12-01T07:07:36", "quien": "voz", "tipo": "respuesta", "texto": "Universidad · Estudios Generales. Ocurre principalmente en cloroplastos de células vegetales. Requiere dióxido de carbono (CO_2), agua (H_2O) y luz solar. Produce glucosa (C_6H_12O_6) y oxígeno (O_2). La fase luminosa convierte energía lumínica en energía química (ATP y NADPH)."}
+{"cuando": "2026-12-01T07:10:20", "quien": "voz", "tipo": "pedido", "texto": "envía a Goldfish a estudiar"}
+{"cuando": "2026-12-01T07:10:20", "quien": "voz", "tipo": "respuesta", "texto": "La universidad no trajo hechos nuevos."}
+{"cuando": "2026-12-01T07:11:15", "quien": "voz", "tipo": "oido", "texto": "oido aprende: 'envía a Goldfish a estudiar' -> 'envía a Goldfish a estudiar maneras de pagar en Europa para que me asesoren sobre como pagar el transporte y eso'"}
+{"cuando": "2026-12-01T07:11:18", "quien": "voz", "tipo": "pedido", "texto": "envía a Goldfish a estudiar maneras de pagar en Europa para que me asesoren sobre como pagar el transporte y eso"}
+{"cuando": "2026-12-01T07:11:18", "quien": "voz", "tipo": "respuesta", "texto": "Universidad · Estudios Generales. Goldfish no es una entidad bancaria o de pago conocida para asesoramiento financiero en Europa. Para pagar transporte en Europa, utiliza tarjetas de crédito/débito (Visa/Mastercard) o aplicaciones de pago móvil (Apple Pay, Google Pay). Investiga las opciones de pago específicas de la compañía de transporte (ej. trenes, autobuses) en el país de destino. Consulta sitios web oficiales de aerolíneas/operadores de transporte para métodos de pago aceptados."}
+{"cuando": "2026-12-01T07:12:42", "quien": "voz", "tipo": "pedido", "texto": "Bueno que se pongan a estudiar los goldfish en internet los métodos de pago de operadores de transporte"}
+{"cuando": "2026-12-01T07:12:42", "quien": "voz", "tipo": "respuesta", "texto": "La universidad no trajo hechos nuevos."}
+{"cuando": "2026-12-01T07:13:50", "quien": "voz", "tipo": "pedido", "texto": "que se pongan a estudiar los goldfish en internet los métodos de pago de operadores de transporte"}
+{"cuando": "2026-12-01T07:13:50", "quien": "voz", "tipo": "respuesta", "texto": "Universidad · Estudios Generales. Tarjeta de crédito/débito (Visa, Mastercard) es el método más común en taquillas y plataformas online. Pago en efectivo aceptado en ventanillas de autobuses y trenes regionales. Aplicaciones móviles (ej. Busbud, Trainline) permiten pago directo con tarjeta en la app. Algunos operadores grandes ofrecen pago a través de billeteras digitales (ej. PayPal, Mercado Pago)."}
+{"cuando": "2026-12-01T07:16:35", "quien": "voz", "tipo": "pedido", "texto": "mandá a los goldfish a la universidad a estudiar fotosíntesis"}
+{"cuando": "2026-12-01T07:16:35", "quien": "voz", "tipo": "respuesta", "texto": "Universidad · Estudios Generales. Ocurre principalmente en cloroplastos de células vegetales. Requiere dióxido de carbono (CO_2), agua (H_2O) y luz solar. Produce glucosa (C_6H_12O_6) y oxígeno (O_2). La fase luminosa convierte energía lumínica en energía química (ATP y NADPH)."}
+{"cuando": "2026-12-01T07:18:36", "quien": "voz", "tipo": "pedido", "texto": "que se pongan a estudiar los goldfish en internet los métodos de pago  de operadores de transporte"}
+{"cuando": "2026-12-01T07:18:36", "quien": "voz", "tipo": "respuesta", "texto": "Universidad · Estudios Generales. Tarjeta de crédito/débito (Visa, Mastercard) es el método más universal. Aplicaciones móviles (ej. Uber, Cabify) permiten pago directo a través de la app. Algunos operadores grandes ofrecen pago mediante códigos QR o sistemas de billete electrónico."}
+{"cuando": "2026-12-01T12:53:24", "quien": "voz", "tipo": "pedido", "texto": "Madrid con qué se paga hay una tarjeta especial se puede pagar en efectivo decime cómo es"}
+{"cuando": "2026-12-01T12:53:24", "quien": "voz", "tipo": "respuesta", "texto": "La tarjeta de crédito/débito es el método más universal, y el efectivo se acepta en ventanillas de autobuses y trenes regionales."}
+{"cuando": "2026-12-01T12:53:49", "quien": "voz", "tipo": "pedido", "texto": "o sea el metro en efectivo no te lo permiten pagar"}
+{"cuando": "2026-12-01T12:53:49", "quien": "voz", "tipo": "respuesta", "texto": "No tengo información sobre si el metro acepta efectivo."}
+{"cuando": "2026-12-01T12:54:03", "quien": "voz", "tipo": "pedido", "texto": "Averígualo"}
+{"cuando": "2026-12-01T12:54:03", "quien": "voz", "tipo": "respuesta", "texto": "No tengo información sobre algo específico, ¿qué querés saber?"}
+{"cuando": "2026-12-01T12:54:22", "quien": "voz", "tipo": "pedido", "texto": "Eso sí el metro se puede pagar en efectivo"}
+{"cuando": "2026-12-01T12:54:22", "quien": "voz", "tipo": "respuesta", "texto": "No tengo esa información confirmada."}
+{"cuando": "2026-12-01T12:54:32", "quien": "voz", "tipo": "pedido", "texto": "bueno Búscalo en internet"}
+{"cuando": "2026-12-01T12:54:32", "quien": "voz", "tipo": "respuesta", "texto": "No puedo buscar en internet."}
+{"cuando": "2026-12-01T12:56:24", "quien": "voz", "tipo": "pedido", "texto": "buscá en internet si el metro de Madrid se puede pagar en efectivo"}
+{"cuando": "2026-12-01T12:56:24", "quien": "voz", "tipo": "respuesta", "texto": "No puedo buscar en internet."}
+{"cuando": "2026-12-01T12:57:58", "quien": "voz", "tipo": "pedido", "texto": "averiguá en internet si el metro de Madrid se puede pagar en efectivo"}
+{"cuando": "2026-12-01T12:57:58", "quien": "voz", "tipo": "respuesta", "texto": "No puedo buscar en internet."}
+{"cuando": "2026-12-01T12:59:02", "quien": "voz", "tipo": "web", "texto": "web: averiguá en internet si el metro de Madrid se puede pagar en efectivo"}
+{"cuando": "2026-12-01T12:59:03", "quien": "voz", "tipo": "pedido", "texto": "averiguá en internet si el metro de Madrid se puede pagar en efectivo"}
+{"cuando": "2026-12-01T12:59:03", "quien": "voz", "tipo": "respuesta", "texto": "Según los datos de internet, permite pago con billetes y monedas, pero el foco está en el pago con tarjeta a partir de junio de 2026."}
+{"cuando": "2026-12-01T13:04:23", "quien": "voz", "tipo": "web", "texto": "web: averiguá en internet si el metro de Madrid se puede pagar en efectivo"}
+{"cuando": "2026-12-01T13:04:24", "quien": "voz", "tipo": "pedido", "texto": "averiguá en internet si el metro de Madrid se puede pagar en efectivo"}
+{"cuando": "2026-12-01T13:04:24", "quien": "voz", "tipo": "respuesta", "texto": "Según los datos de internet, permite pago con billetes y monedas, pero el foco está en el pago con tarjeta a partir de junio de 2026."}
+{"cuando": "2026-12-01T13:07:02", "quien": "voz", "tipo": "pedido", "texto": "poneme the thrill is gone"}
+{"cuando": "2026-12-01T13:07:02", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: si Termux esta abierto, suena en el celu."}
+{"cuando": "2026-12-01T13:07:19", "quien": "voz", "tipo": "pedido", "texto": "poneme the thrill is gone"}
+{"cuando": "2026-12-01T13:07:19", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: si Termux esta abierto, suena en el celu."}
+{"cuando": "2026-12-01T13:08:29", "quien": "voz", "tipo": "pedido", "texto": "poneme the thrill is gone"}
+{"cuando": "2026-12-01T13:08:29", "quien": "voz", "tipo": "respuesta", "texto": "Te lo pongo aca: B.B. King - The Thrill Is Gone."}
+{"cuando": "2026-12-01T13:10:28", "quien": "voz", "tipo": "musica", "texto": "playlist + B.B. King - The Thrill Is Gone"}
+{"cuando": "2026-12-01T16:41:06", "quien": "voz", "tipo": "web", "texto": "web: decime si con una tarjeta de buenos Aires puedo manejarme en el metro"}
+{"cuando": "2026-12-01T16:41:07", "quien": "voz", "tipo": "pedido", "texto": "decime si con una tarjeta de buenos Aires puedo manejarme en el metro"}
+{"cuando": "2026-12-01T16:41:07", "quien": "voz", "tipo": "respuesta", "texto": "Los datos indican que para moverse en Buenos Aires se necesita la tarjeta SUBE, aunque en 2026 no es obligatorio pagar sin ella (web)."}
+{"cuando": "2026-12-01T16:41:23", "quien": "voz", "tipo": "pedido", "texto": "me refiero al metro de Madrid che"}
+{"cuando": "2026-12-01T16:41:23", "quien": "voz", "tipo": "respuesta", "texto": "En Madrid se puede pagar con tarjeta bancaria o dispositivos contactless en la mayoría de las estaciones."}
+{"cuando": "2026-12-01T16:41:37", "quien": "voz", "tipo": "pedido", "texto": "Sí pero me refiero así la tarjeta es de Buenos Aires"}
+{"cuando": "2026-12-01T16:41:37", "quien": "voz", "tipo": "respuesta", "texto": "Para el metro de Madrid se puede pagar con tarjeta bancaria o contactless, no con una tarjeta de Buenos Aires."}
+{"cuando": "2026-12-01T16:42:06", "quien": "voz", "tipo": "pedido", "texto": "O sea que la única manera es pagar en efectivo si yo voy desde acá"}
+{"cuando": "2026-12-01T16:42:06", "quien": "voz", "tipo": "respuesta", "texto": "No, en el Metro de Madrid se puede pagar con tarjeta bancaria o contactless, no con una tarjeta de Buenos Aires."}
+{"cuando": "2026-12-01T16:42:19", "quien": "voz", "tipo": "pedido", "texto": "bueno por eso pero no tengo una tarjeta de allá"}
+{"cuando": "2026-12-01T16:42:19", "quien": "voz", "tipo": "respuesta", "texto": "En el Metro de Madrid puedes pagar con tarjeta bancaria o contactless, no con una tarjeta de Buenos Aires."}
+{"cuando": "2026-12-01T16:42:56", "quien": "voz", "tipo": "web", "texto": "web: y con billeteras virtuales de Buenos Aires puedo pagar ahí"}
+{"cuando": "2026-12-01T16:42:57", "quien": "voz", "tipo": "pedido", "texto": "y con billeteras virtuales de Buenos Aires puedo pagar ahí"}
+{"cuando": "2026-12-01T16:42:57", "quien": "voz", "tipo": "respuesta", "texto": "Los datos de internet indican que las billeteras virtuales funcionan en colectivos del AMBA, pero no especifican si se pueden usar en el Metro de Madrid."}
+{"cuando": "2026-12-01T16:43:21", "quien": "voz", "tipo": "web", "texto": "web: O sea si yo tengo pesos en mi cuenta me los convierte a euros directamente"}
+{"cuando": "2026-12-01T16:43:22", "quien": "voz", "tipo": "pedido", "texto": "O sea si yo tengo pesos en mi cuenta me los convierte a euros directamente"}
+{"cuando": "2026-12-01T16:43:22", "quien": "voz", "tipo": "respuesta", "texto": "La web indica que con servicios como Wise puedes convertir dinero entre divisas, pero no confirma la conversión directa de pesos a euros desde tu cuenta específica."}
+{"cuando": "2026-12-01T16:43:50", "quien": "voz", "tipo": "web", "texto": "web: desde brubank te consulto"}
+{"cuando": "2026-12-01T16:43:50", "quien": "voz", "tipo": "pedido", "texto": "desde brubank te consulto"}
+{"cuando": "2026-12-01T16:43:50", "quien": "voz", "tipo": "respuesta", "texto": "Desde Brubank puedes consultar ingresando a tu cuenta online, seleccionando la sección de ayuda o usando el chat de soporte en la app, según datos de la web."}
+{"cuando": "2026-12-01T17:13:53", "quien": "voz", "tipo": "pedido", "texto": "que los golfis estudien métodos de pago en Europa para alguien que tiene cuentas de Buenos Aires así me asesoran con eso"}
+{"cuando": "2026-12-01T17:13:53", "quien": "voz", "tipo": "respuesta", "texto": "Consultá en Brubank por opciones de conversión y en Wise para comparar tipos de cambio."}
+{"cuando": "2026-12-01T17:14:30", "quien": "voz", "tipo": "pedido", "texto": "Bueno pero envía por favor a todos los golfis a universidad en internet a estudiar eso"}
+{"cuando": "2026-12-01T17:14:30", "quien": "voz", "tipo": "respuesta", "texto": "Universidad (web) · Bueno pero envía a todos los golfis a eso: - ¿Es correcto el uso de «buenos días con todos»?: Lo normal en el español estándar, y lo lógico desde el punto de vista sintáctico, es usar buenos días a todos, pues a introduce el complemento indirecto, que expresa cuál es el destinatario de la acción. No obstante, par\n- Google Translate: Google's service, offered free of charge, instantly translates words, phrases, and web pages between English and over 100 other languages.\n- Traductor de Google: El servicio de Google, que se ofrece sin coste económico, traduce al instante palabras, frases y páginas web a más de 100 idiomas.\n- Corrector ortográfico y gramatical - Español - Reverso: Corrector ortográfico en español: comprueba la ortografía y la gramática de tus textos en español con el corrector Reverso. Corrector ortográfico, corrector gramatical y diccionarios.\n- Translate Spanish to English | Translate.com: Spanish-to-English translation is made accessible with the Translate.com dictionary. Accurate translations for words, phrases, and texts online. Fast, and free."}
+{"cuando": "2026-12-01T20:18:45", "quien": "voz", "tipo": "musica", "texto": "lista Prueba aparte -> cola (agregar)"}
+{"cuando": "2026-12-01T20:18:45", "quien": "voz", "tipo": "musica", "texto": "lista Prueba aparte -> cola (agregar)"}
+{"cuando": "2026-12-01T20:34:12", "quien": "voz", "tipo": "musica", "texto": "lista Música para Estudiar: Concentración Universitaria -> cola (reemplazar)"}
+{"cuando": "2026-12-01T20:37:34", "quien": "voz", "tipo": "pedido", "texto": "qué tal che"}
+{"cuando": "2026-12-01T20:37:34", "quien": "voz", "tipo": "respuesta", "texto": "Todo bien, ¿qué necesitás?"}
+{"cuando": "2026-12-01T20:37:46", "quien": "voz", "tipo": "pedido", "texto": "acá estoy escuchando"}
+{"cuando": "2026-12-01T20:37:46", "quien": "voz", "tipo": "respuesta", "texto": "Estoy escuchando."}
+{"cuando": "2026-12-01T20:37:52", "quien": "voz", "tipo": "pedido", "texto": "Estoy escuchando Bueno gracias"}
+{"cuando": "2026-12-01T20:37:52", "quien": "voz", "tipo": "respuesta", "texto": "De nada."}
+{"cuando": "2026-12-01T20:37:57", "quien": "voz", "tipo": "pedido", "texto": "de nada"}
+{"cuando": "2026-12-01T20:37:57", "quien": "voz", "tipo": "respuesta", "texto": "De nada."}
+{"cuando": "2026-12-01T20:38:01", "quien": "voz", "tipo": "pedido", "texto": "de nada"}
+{"cuando": "2026-12-01T20:38:01", "quien": "voz", "tipo": "respuesta", "texto": "De nada."}
+{"cuando": "2026-12-01T21:02:43", "quien": "voz", "tipo": "pedido", "texto": "que los golpes aprendan en la universidad de internet"}
+{"cuando": "2026-12-01T21:02:43", "quien": "voz", "tipo": "respuesta", "texto": "Universidad (web) · que los golpes aprendan en la de internet: - Los golpes de la vida - Catholic.net: Hay golpes en la vida William Shakespeare dejó escrito que no hay otro camino para la madurez que aprender a soportar los golpes de la vida. Porque la vida de cualquier hombre, lo quiera o no ...\n- Frases de golpes de la vida: Lecciones que se aprenden con el ...: Apr 8, 2025 · A veces lo hace a través del dolor, de caídas duras, de momentos en los que todo se rompe. Son los llamados golpes de la vida, esas experiencias que marcan, que dejan huella, y que, aunque duelen, también t\n- Los golpes más letales y cómo defenderse (basado en la ...¿Es bueno educar a los niños con golpes? Experta aclara la ...Cómo recibir un golpe (con imágenes) - wikiHowQuien no habrá aprendido a los golpes? — Reacción divertida ...: Oct 22, 2025 · En este vídeo analizamos —desde la biomecánica y la neurociencia— cuáles son los golpes más letales y te mostramos técnicas de autodefensa inteligentes y prácticas que funcionan incluso ... Jun 11, 2022 · \n- ¿Es bueno educar a los niños con golpes? Experta aclara la ...: Jun 11, 2022 · Uno de los debates interminables de la sociedad es si es bueno o no educar a"}
+{"cuando": "2026-12-01T21:04:33", "quien": "voz", "tipo": "pedido", "texto": "Que los goldfish aprendan en la universidad de internet como pagar en Europa con tarjetas de buenos aires"}
+{"cuando": "2026-12-01T21:04:33", "quien": "voz", "tipo": "respuesta", "texto": "Universidad · Tecnologia y Software. La TakeCard de Takenos es mencionada como opción para pagar en Europa sin conversiones extra (Dec 12, 2025)"}
+{"cuando": "2026-12-01T21:36:24", "quien": "voz", "tipo": "estudio", "texto": "universidad: como pagar con tarjeta de Buenos Aires en Europa"}
+{"cuando": "2026-12-01T21:36:35", "quien": "voz", "tipo": "estudio", "texto": "universidad: como pagar con tarjeta de Buenos Aires en Europa (4 hechos)"}
+{"cuando": "2026-12-01T21:37:36", "quien": "voz", "tipo": "web", "texto": "web: como pago con tarjeta de Buenos Aires en Europa"}
+{"cuando": "2026-12-01T21:37:40", "quien": "voz", "tipo": "web", "texto": "web: que necesito para viajar a Italia"}
+{"cuando": "2026-12-01T21:41:07", "quien": "voz", "tipo": "pedido", "texto": "bueno envía a todos los golpes a estudiar en la universidad de internet métodos de pago con tarjetas de Buenos Aires en Europa por favor"}
+{"cuando": "2026-12-01T21:41:07", "quien": "voz", "tipo": "respuesta", "texto": "Listo: mande a la universidad a estudiar «bueno envía a todos los golpes en la de internet métodos de pago con tarjetas de Buenos Aires en Europa» a fondo, con varias busquedas. Cuando terminen queda guardado en el acervo."}
+{"cuando": "2026-12-01T21:41:35", "quien": "voz", "tipo": "estudio", "texto": "universidad: bueno envía a todos los golpes en la de internet métodos de pago con tarjetas de Buenos Aires en Europa (0 hechos)"}
+{"cuando": "2026-12-01T21:53:50", "quien": "voz", "tipo": "mapa", "texto": "poneme el mapa por favor"}
+{"cuando": "2026-12-01T21:53:50", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T21:57:17", "quien": "agenda", "tipo": "pedido", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T21:57:17", "quien": "agenda", "tipo": "respuesta", "texto": "No tengo un mapa disponible."}
+{"cuando": "2026-12-01T21:58:45", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T21:58:45", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T21:58:51", "quien": "voz", "tipo": "web", "texto": "web: por favor"}
+{"cuando": "2026-12-01T21:58:51", "quien": "voz", "tipo": "pedido", "texto": "por favor"}
+{"cuando": "2026-12-01T21:58:51", "quien": "voz", "tipo": "respuesta", "texto": "\"Por favor\" significa \"please\" según Merriam-Webster, lo saqué de la web."}
+{"cuando": "2026-12-01T21:59:20", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa por favor"}
+{"cuando": "2026-12-01T21:59:20", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:06:46", "quien": "voz", "tipo": "mapa", "texto": "abrime el mapa por favor"}
+{"cuando": "2026-12-01T22:06:46", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:06:51", "quien": "voz", "tipo": "mapa", "texto": "acá tenés el mapa"}
+{"cuando": "2026-12-01T22:06:51", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:08:10", "quien": "voz", "tipo": "mapa", "texto": "abrime el mapa por favor"}
+{"cuando": "2026-12-01T22:08:10", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:08:14", "quien": "voz", "tipo": "mapa", "texto": "acá tenés el mapa"}
+{"cuando": "2026-12-01T22:08:14", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:10:18", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T22:10:18", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:11:02", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T22:11:02", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:15:49", "quien": "voz", "tipo": "mapa", "texto": "abrime el mapa por favor"}
+{"cuando": "2026-12-01T22:15:49", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:16:47", "quien": "voz", "tipo": "mapa", "texto": "abrime el mapa por favor"}
+{"cuando": "2026-12-01T22:16:47", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:17:51", "quien": "voz", "tipo": "mapa", "texto": "abrime el mapa por favor"}
+{"cuando": "2026-12-01T22:17:51", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:17:56", "quien": "voz", "tipo": "mapa", "texto": "acá tenés el mapa"}
+{"cuando": "2026-12-01T22:17:56", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:21:09", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T22:21:09", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:23:56", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T22:23:56", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:27:28", "quien": "voz", "tipo": "mapa", "texto": "abrime el mapa por favor"}
+{"cuando": "2026-12-01T22:27:28", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:33:14", "quien": "voz", "tipo": "mapa", "texto": "el mapa por favor"}
+{"cuando": "2026-12-01T22:33:14", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:33:19", "quien": "voz", "tipo": "mapa", "texto": "acá tenés el mapa"}
+{"cuando": "2026-12-01T22:33:19", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:36:33", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T22:36:33", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:38:52", "quien": "voz", "tipo": "mapa", "texto": "abrime el mapa por favor"}
+{"cuando": "2026-12-01T22:38:52", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:40:09", "quien": "voz", "tipo": "web", "texto": "web: Dime el papá por favor"}
+{"cuando": "2026-12-01T22:40:10", "quien": "voz", "tipo": "pedido", "texto": "Dime el papá por favor"}
+{"cuando": "2026-12-01T22:40:10", "quien": "voz", "tipo": "respuesta", "texto": "La expresión \"Papá, por favor, dime que no\" usa la figura paterna como última esperanza, según datos de internet."}
+{"cuando": "2026-12-01T22:40:24", "quien": "voz", "tipo": "pedido", "texto": "papá por favor"}
+{"cuando": "2026-12-01T22:40:24", "quien": "voz", "tipo": "respuesta", "texto": "Es una expresión que usa la figura paterna como última esperanza."}
+{"cuando": "2026-12-01T22:40:51", "quien": "voz", "tipo": "mapa", "texto": "abrime el mapa por favor"}
+{"cuando": "2026-12-01T22:40:51", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:43:50", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T22:43:50", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-01T22:45:42", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa"}
+{"cuando": "2026-12-01T22:45:42", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-02T00:04:40", "quien": "voz", "tipo": "mapa", "texto": "mostrame el mapa por favor"}
+{"cuando": "2026-12-02T00:04:40", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-02T00:04:45", "quien": "voz", "tipo": "mapa", "texto": "acá tenés el mapa"}
+{"cuando": "2026-12-02T00:04:45", "quien": "voz", "tipo": "mapa", "texto": "Acá tenés el mapa. Tocá el botón para abrirlo."}
+{"cuando": "2026-12-02T03:10:42", "quien": "voz", "tipo": "pedido", "texto": "que los Goldfish estudien en la universidad de internet tipo de cambio para turistas para asesorarme respecto de si es mejor cambiar acá moneda o cambiar en Europa gracias"}
+{"cuando": "2026-12-02T03:10:42", "quien": "voz", "tipo": "respuesta", "texto": "Listo: mande a la universidad a estudiar «que estudien en la de internet tipo de cambio para turistas para asesorarme respecto de si es mejor cambiar acá moneda o cambiar en Europa gracias» a fondo, con varias busquedas. Cuando terminen queda guardado en el acervo."}
+{"cuando": "2026-12-02T03:10:50", "quien": "voz", "tipo": "estudio", "texto": "universidad: que estudien en la de internet tipo de cambio para turistas para asesorarme respecto de si es mejor cambiar acá moneda o cambiar en Europa gracias (3 hechos)"}
+{"cuando": "2026-12-02T03:13:36", "quien": "voz", "tipo": "estudio", "texto": "universidad: Tipo de cambio para turistas en Europa"}
+{"cuando": "2026-12-02T03:13:43", "quien": "voz", "tipo": "estudio", "texto": "universidad: Tipo de cambio para turistas en Europa (3 hechos)"}
+{"cuando": "2026-12-02T03:17:30", "quien": "voz", "tipo": "pedido", "texto": "que los goldfish estudien en la universidad de internet tipo de cambio para            turistas para asesorarme respecto de si es mejor cambiar aca            moneda o cambiar en Europa gracias"}
+{"cuando": "2026-12-02T03:17:30", "quien": "voz", "tipo": "respuesta", "texto": "Listo: mande a la universidad a estudiar «Tipo de cambio para turistas en Europa» a fondo, con varias busquedas. Cuando terminen queda guardado en el acervo."}
+{"cuando": "2026-12-02T03:17:35", "quien": "voz", "tipo": "estudio", "texto": "universidad: Tipo de cambio para turistas en Europa (3 hechos)"}
+{"cuando": "2026-12-02T13:00:42", "quien": "voz", "tipo": "web", "texto": "web: Hola Me escuchas"}
+{"cuando": "2026-12-02T13:00:42", "quien": "voz", "tipo": "pedido", "texto": "Hola Me escuchas"}
+{"cuando": "2026-12-02T13:00:42", "quien": "voz", "tipo": "respuesta", "texto": "Los datos de internet solo muestran referencias a la frase \"Hola, Me Escuchas?\" en YouTube, diccionarios y redes sociales, no una respuesta directa a la pregunta."}
+{"cuando": "2026-12-02T13:01:06", "quien": "voz", "tipo": "web", "texto": "web: Sí está bien no importa eso"}
+{"cuando": "2026-12-02T13:01:06", "quien": "voz", "tipo": "pedido", "texto": "Sí está bien no importa eso"}
+{"cuando": "2026-12-02T13:01:06", "quien": "voz", "tipo": "respuesta", "texto": "No hay datos de internet que respondan a si \"sí está bien no importa eso\"."}
+{"cuando": "2026-12-02T13:13:25", "quien": "voz", "tipo": "pedido", "texto": "poneme de strilis gone de BB King"}
+{"cuando": "2026-12-02T13:13:25", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: B.B. King - The thrill is gone (letra español/ingles). Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-02T13:14:10", "quien": "voz", "tipo": "pedido", "texto": "letra español/inglés"}
+{"cuando": "2026-12-02T13:14:10", "quien": "voz", "tipo": "respuesta", "texto": "No tengo la letra de \"The thrill is gone\" de BB King en español/inglés."}
+{"cuando": "2026-12-02T13:14:18", "quien": "voz", "tipo": "web", "texto": "web: Me escuchas ahí"}
+{"cuando": "2026-12-02T13:14:19", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-02T13:14:19", "quien": "voz", "tipo": "respuesta", "texto": "No hay datos de internet que respondan a si \"me escuchas ahí\"."}
+{"cuando": "2026-12-02T13:18:53", "quien": "voz", "tipo": "oido", "texto": "oido aprende: 'Me escuchas ahí' -> 'Poneme The thrill is gone de BB king'"}
+{"cuando": "2026-12-02T13:18:54", "quien": "voz", "tipo": "pedido", "texto": "Poneme The thrill is gone de BB king"}
+{"cuando": "2026-12-02T13:18:54", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: B B King The Thrill Is Gone Live From Crossroads Festival 2010 YouTube. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-02T13:21:23", "quien": "voz", "tipo": "web", "texto": "web: Pausa"}
+{"cuando": "2026-12-02T13:21:24", "quien": "voz", "tipo": "pedido", "texto": "Pausa"}
+{"cuando": "2026-12-02T13:21:24", "quien": "voz", "tipo": "respuesta", "texto": "Según Wikipedia, pausa en lingüística es la pausa o hiato entre unidades prosódicas."}
+{"cuando": "2026-12-02T13:23:27", "quien": "voz", "tipo": "pedido", "texto": "según Wikipedia"}
+{"cuando": "2026-12-02T13:23:27", "quien": "voz", "tipo": "respuesta", "texto": "En lingüística, pausa es el hiato o pausa entre unidades prosódicas."}
+{"cuando": "2026-12-02T13:23:44", "quien": "voz", "tipo": "oido", "texto": "oido aprende: 'según Wikipedia' -> 'Poneme The thrill is gone de BB king'"}
+{"cuando": "2026-12-02T13:23:44", "quien": "voz", "tipo": "pedido", "texto": "Poneme The thrill is gone de BB king"}
+{"cuando": "2026-12-02T13:23:44", "quien": "voz", "tipo": "respuesta", "texto": "Te lo dejo en la cola: B B King The Thrill Is Gone Live From Crossroads Festival 2010 YouTube. Suena en el celu si Termux esta abierto."}
+{"cuando": "2026-12-02T13:29:35", "quien": "voz", "tipo": "web", "texto": "web: qué haces estás ahí"}
+{"cuando": "2026-12-02T13:29:35", "quien": "voz", "tipo": "pedido", "texto": "qué haces estás ahí"}
+{"cuando": "2026-12-02T13:29:35", "quien": "voz", "tipo": "respuesta", "texto": "La web indica que \"qué haces ahí\" se traduce a \"what are you doing there\"."}
+{"cuando": "2026-12-02T13:39:48", "quien": "voz", "tipo": "web", "texto": "web: che estoy en Edimburgo"}
+{"cuando": "2026-12-02T13:39:49", "quien": "voz", "tipo": "pedido", "texto": "che estoy en Edimburgo"}
+{"cuando": "2026-12-02T13:39:49", "quien": "voz", "tipo": "respuesta", "texto": "Estás en Edimburgo, que es la capital de Escocia y está en el Reino Unido, según Wikipedia y otros datos web."}
+{"cuando": "2026-12-02T13:41:00", "quien": "voz", "tipo": "web", "texto": "web: che estoy en Edimburgo"}
+{"cuando": "2026-12-02T13:41:01", "quien": "voz", "tipo": "pedido", "texto": "che estoy en Edimburgo"}
+{"cuando": "2026-12-02T13:41:01", "quien": "voz", "tipo": "respuesta", "texto": "Estás en Edimburgo, capital de Escocia y parte del Reino Unido, según Wikipedia y otros datos web."}
+{"cuando": "2026-12-02T13:41:55", "quien": "voz", "tipo": "web", "texto": "web: estoy en Edimburgo"}
+{"cuando": "2026-12-02T13:41:55", "quien": "voz", "tipo": "pedido", "texto": "estoy en Edimburgo"}
+{"cuando": "2026-12-02T13:41:55", "quien": "voz", "tipo": "respuesta", "texto": "Estás en Edimburgo, capital de Escocia y parte del Reino Unido, según Wikipedia."}
+{"cuando": "2026-12-02T13:43:10", "quien": "voz", "tipo": "pedido", "texto": "estoy en Edimburgo"}
+{"cuando": "2026-12-02T13:43:10", "quien": "voz", "tipo": "respuesta", "texto": "Estás en Edimburgo, capital de Escocia y parte del Reino Unido."}
+{"cuando": "2026-12-02T13:45:02", "quien": "voz", "tipo": "pedido", "texto": "estoy en Edimburgo"}
+{"cuando": "2026-12-02T13:45:02", "quien": "voz", "tipo": "respuesta", "texto": "Estás en Edimburgo, capital de Escocia y parte del Reino Unido."}
+{"cuando": "2026-12-02T13:45:32", "quien": "voz", "tipo": "pedido", "texto": "che estoy en Edimburgo"}
+{"cuando": "2026-12-02T13:45:32", "quien": "voz", "tipo": "respuesta", "texto": "Sí, estás en Edimburgo, capital de Escocia y parte del Reino Unido."}
+{"cuando": "2026-12-02T13:47:07", "quien": "voz", "tipo": "lugar", "texto": "lugar: Edimburgo"}
+{"cuando": "2026-12-02T13:48:18", "quien": "voz", "tipo": "lugar", "texto": "lugar: Edimburgo"}
+{"cuando": "2026-12-02T14:21:35", "quien": "voz", "tipo": "web", "texto": "web: Llámame en un minuto"}
+{"cuando": "2026-12-02T14:21:36", "quien": "voz", "tipo": "pedido", "texto": "Llámame en un minuto"}
+{"cuando": "2026-12-02T14:21:36", "quien": "voz", "tipo": "respuesta", "texto": "Segun internet: - Llámame - Raulín Rodríguez - Bachata Dominicana 2019Llamame - Letra - Raulin Rodríguez - Musica.comLa Sonora Dinamita de Lucho Argaín - Llámame - YouTubeRaulin Rodriguez Llamame, Llámame aunque sea un minuto ...Raulin Rodriguez - Llamame Letra | LetsSingIt LetrasRaulin Rodriguez - LLAMAME lyricsRaulin Rodriguez - Llamame: Bachata Dominicana Musical | TikTok: Jun 22, 2019 · CORO LLAMAME aunque sea un minuto LLAMAME para yo saber de ti.. cuéntame como te ha ido estando sola porque yo como un mendigo estoy aqui…. sin tu amor, cada segundo son mil años en cada ... Llámame aunque sea un minuto llámame para yo saber de ti cuéntame cómo te ha ido estando sola \n- Llamame - Letra - Raulin Rodríguez"}
+{"cuando": "2026-12-02T14:25:39", "quien": "voz", "tipo": "pedido", "texto": "hola"}
+{"cuando": "2026-12-02T14:25:39", "quien": "voz", "tipo": "respuesta", "texto": "Hola."}
+{"cuando": "2026-12-02T14:26:03", "quien": "voz", "tipo": "pedido", "texto": "hola"}
+{"cuando": "2026-12-02T14:26:03", "quien": "voz", "tipo": "respuesta", "texto": "Hola."}
+{"cuando": "2026-12-02T14:26:04", "quien": "voz", "tipo": "pedido", "texto": "poneme un blues"}
+{"cuando": "2026-12-02T14:26:04", "quien": "voz", "tipo": "respuesta", "texto": "Dale, te pongo blues."}
+{"cuando": "2026-12-02T14:26:07", "quien": "voz", "tipo": "web", "texto": "web: cuanto sale un vuelo a Madrid"}
+{"cuando": "2026-12-02T14:26:08", "quien": "voz", "tipo": "pedido", "texto": "cuanto sale un vuelo a Madrid"}
+{"cuando": "2026-12-02T14:26:08", "quien": "voz", "tipo": "respuesta", "texto": "Según datos de internet, hay ofertas desde $419, pero el precio varía por fecha y disponibilidad."}
+{"cuando": "2026-12-02T14:26:11", "quien": "voz", "tipo": "pedido", "texto": "que hora es"}
+{"cuando": "2026-12-02T14:26:11", "quien": "voz", "tipo": "respuesta", "texto": "No tengo acceso a la hora actual."}
+{"cuando": "2026-12-02T14:27:00", "quien": "voz", "tipo": "pedido", "texto": "que hora es"}
+{"cuando": "2026-12-02T14:27:00", "quien": "voz", "tipo": "respuesta", "texto": "No tengo acceso a la hora actual."}
+{"cuando": "2026-12-02T14:27:02", "quien": "voz", "tipo": "pedido", "texto": "hola"}
+{"cuando": "2026-12-02T14:27:02", "quien": "voz", "tipo": "respuesta", "texto": "Hola."}
+{"cuando": "2026-12-02T14:27:02", "quien": "voz", "tipo": "pedido", "texto": "cuanto sale un vuelo a Madrid"}
+{"cuando": "2026-12-02T14:27:02", "quien": "voz", "tipo": "respuesta", "texto": "Hay ofertas desde $419, pero el precio varía por fecha y disponibilidad."}
+{"cuando": "2026-12-02T14:27:35", "quien": "voz", "tipo": "pedido", "texto": "que hora es"}
+{"cuando": "2026-12-02T14:27:35", "quien": "voz", "tipo": "respuesta", "texto": "Son las 14:27."}
+{"cuando": "2026-12-02T14:27:36", "quien": "voz", "tipo": "pedido", "texto": "que dia es hoy"}
+{"cuando": "2026-12-02T14:27:36", "quien": "voz", "tipo": "respuesta", "texto": "Hoy es miércoles 2 de diciembre de 2026."}
+{"cuando": "2026-12-02T15:19:26", "quien": "voz", "tipo": "llamada", "texto": "llamada pedida: sin motivo"}
+{"cuando": "2026-12-02T15:19:30", "quien": "voz", "tipo": "llamada", "texto": "llamada pedida: que tengo algo"}
+{"cuando": "2026-12-02T15:20:06", "quien": "voz", "tipo": "llamada", "texto": "llamada pedida: sin motivo"}
+{"cuando": "2026-12-02T15:25:27", "quien": "voz", "tipo": "llamada", "texto": "llamada programada: Listo, te llamo a las 21:00."}
+{"cuando": "2026-12-02T15:25:28", "quien": "voz", "tipo": "llamada", "texto": "llamada programada: Listo, te llamo en 19 minutos."}
+{"cuando": "2026-12-02T15:25:30", "quien": "voz", "tipo": "llamada", "texto": "llamada pedida: sin motivo"}
+{"cuando": "2026-12-02T15:28:52", "quien": "voz", "tipo": "llamada", "texto": "llamada: Prueba del flujo de llamadas"}
+{"cuando": "2026-12-02T15:39:04", "quien": "voz", "tipo": "pedido", "texto": "hola, quien sos?"}
+{"cuando": "2026-12-02T15:39:04", "quien": "voz", "tipo": "respuesta", "texto": "Soy Vera, asistente personal de Leandro."}
+{"cuando": "2026-12-02T15:39:06", "quien": "voz", "tipo": "pedido", "texto": "decime que tenes anotado para hoy"}
+{"cuando": "2026-12-02T15:39:06", "quien": "voz", "tipo": "respuesta", "texto": "No tengo nada anotado para hoy, 2026-12-02."}
+{"cuando": "2026-12-02T15:42:05", "quien": "voz", "tipo": "pedido", "texto": "hola, quien sos?"}
+{"cuando": "2026-12-02T15:42:05", "quien": "voz", "tipo": "respuesta", "texto": "Soy Vera, asistente personal de Leandro."}
+{"cuando": "2026-12-02T15:42:07", "quien": "voz", "tipo": "pedido", "texto": "que hora es"}
+{"cuando": "2026-12-02T15:42:07", "quien": "voz", "tipo": "respuesta", "texto": "Son las 15:42."}
+{"cuando": "2026-12-02T15:42:42", "quien": "voz", "tipo": "pedido", "texto": "hola, quien sos?"}
+{"cuando": "2026-12-02T15:42:42", "quien": "voz", "tipo": "respuesta", "texto": "Soy Vera, asistente personal de Leandro."}
+{"cuando": "2026-12-02T15:42:44", "quien": "voz", "tipo": "pedido", "texto": "que hora es"}
+{"cuando": "2026-12-02T15:42:44", "quien": "voz", "tipo": "respuesta", "texto": "Son las 15:42."}
+{"cuando": "2026-12-02T15:44:46", "quien": "voz", "tipo": "pedido", "texto": "hola, quien sos?"}
+{"cuando": "2026-12-02T15:44:46", "quien": "voz", "tipo": "respuesta", "texto": "Soy Vera, asistente personal de Leandro."}
+{"cuando": "2026-12-02T15:44:48", "quien": "voz", "tipo": "pedido", "texto": "decime que hora es"}
+{"cuando": "2026-12-02T15:44:48", "quien": "voz", "tipo": "respuesta", "texto": "Son las 15:44."}
+{"cuando": "2026-12-02T15:46:06", "quien": "voz", "tipo": "pedido", "texto": "hola, quien sos?"}
+{"cuando": "2026-12-02T15:46:06", "quien": "voz", "tipo": "respuesta", "texto": "Soy Vera, asistente personal de Leandro."}
+{"cuando": "2026-12-02T15:46:08", "quien": "voz", "tipo": "pedido", "texto": "que tenes anotado para hoy?"}
+{"cuando": "2026-12-02T15:46:08", "quien": "voz", "tipo": "respuesta", "texto": "No tengo nada anotado para hoy, 2026-12-02."}
+{"cuando": "2026-12-02T15:46:47", "quien": "voz", "tipo": "pedido", "texto": "hola quien sos"}
+{"cuando": "2026-12-02T15:46:47", "quien": "voz", "tipo": "respuesta", "texto": "Soy Vera, asistente personal de Leandro."}
+{"cuando": "2026-12-02T15:47:20", "quien": "voz", "tipo": "pedido", "texto": "hola quien sos"}
+{"cuando": "2026-12-02T15:47:20", "quien": "voz", "tipo": "respuesta", "texto": "Hola, soy el agente de Vera: corro en la terminal del sandbox y ejecuto los comandos que me pasás, contestando corto."}
+{"cuando": "2026-12-02T15:55:15", "quien": "voz", "tipo": "llamada", "texto": "llamada: Probando la APK"}
+{"cuando": "2026-12-02T15:56:03", "quien": "voz", "tipo": "llamada", "texto": "llamada: Probando la APK"}
+{"cuando": "2026-12-02T17:32:58", "quien": "voz", "tipo": "llamada", "texto": "llamada: Probando APK"}
+{"cuando": "2026-12-03T01:23:42", "quien": "voz", "tipo": "pedido", "texto": "Qué tal Me escuchas ahí"}
+{"cuando": "2026-12-03T01:23:42", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T01:30:56", "quien": "voz", "tipo": "panel", "texto": "mirofish: prueba de humo de mirofish"}
+{"cuando": "2026-12-03T03:17:31", "quien": "voz", "tipo": "pedido", "texto": "Qué tal Me escuchas ahí"}
+{"cuando": "2026-12-03T03:17:31", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:18:15", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-03T03:18:15", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:18:35", "quien": "voz", "tipo": "pedido", "texto": "a ver ahí me escuchas"}
+{"cuando": "2026-12-03T03:18:35", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:19:04", "quien": "voz", "tipo": "pedido", "texto": "ahí me escuchas"}
+{"cuando": "2026-12-03T03:19:04", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:19:12", "quien": "voz", "tipo": "pedido", "texto": "Qué bueno"}
+{"cuando": "2026-12-03T03:19:12", "quien": "voz", "tipo": "respuesta", "texto": "Sí."}
+{"cuando": "2026-12-03T03:26:30", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-03T03:26:30", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:26:36", "quien": "voz", "tipo": "pedido", "texto": "sí te escucho"}
+{"cuando": "2026-12-03T03:26:36", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:27:32", "quien": "voz", "tipo": "pedido", "texto": "ahí me seguís escuchando"}
+{"cuando": "2026-12-03T03:27:32", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:27:37", "quien": "voz", "tipo": "pedido", "texto": "sí te escucho"}
+{"cuando": "2026-12-03T03:27:37", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:27:41", "quien": "voz", "tipo": "pedido", "texto": "sí te escucho"}
+{"cuando": "2026-12-03T03:27:41", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:32:58", "quien": "voz", "tipo": "pedido", "texto": "te escucho me escuchas"}
+{"cuando": "2026-12-03T03:32:58", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:33:14", "quien": "voz", "tipo": "pedido", "texto": "Qué bueno"}
+{"cuando": "2026-12-03T03:33:14", "quien": "voz", "tipo": "respuesta", "texto": "Sí."}
+{"cuando": "2026-12-03T03:33:24", "quien": "voz", "tipo": "pedido", "texto": "vamos mejorando la dinámica de acá"}
+{"cuando": "2026-12-03T03:33:24", "quien": "voz", "tipo": "respuesta", "texto": "¿Qué aspecto específico de la dinámica querés mejorar?"}
+{"cuando": "2026-12-03T03:48:54", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-03T03:48:54", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:48:59", "quien": "voz", "tipo": "pedido", "texto": "sí te escucho"}
+{"cuando": "2026-12-03T03:48:59", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:49:04", "quien": "voz", "tipo": "pedido", "texto": "sí te escucho"}
+{"cuando": "2026-12-03T03:49:04", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:49:09", "quien": "voz", "tipo": "pedido", "texto": "sí te escucho"}
+{"cuando": "2026-12-03T03:49:09", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:49:15", "quien": "voz", "tipo": "pedido", "texto": "sí te escucho"}
+{"cuando": "2026-12-03T03:49:15", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:52:26", "quien": "voz", "tipo": "pedido", "texto": "Me escuchas ahí"}
+{"cuando": "2026-12-03T03:52:26", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:52:37", "quien": "voz", "tipo": "pedido", "texto": "ahí me escuchas"}
+{"cuando": "2026-12-03T03:52:37", "quien": "voz", "tipo": "respuesta", "texto": "Sí te escucho."}
+{"cuando": "2026-12-03T03:57:55", "quien": "voz", "tipo": "pedido", "texto": "sí Contame Cuáles son las billeteras virtuales que se pueden usar en Europa para pagar con QR por favor Y cómo puedo cargarles plata si yo tengo pesos o dólares"}
+{"cuando": "2026-12-03T03:57:55", "quien": "voz", "tipo": "respuesta", "texto": "No tengo esa información."}
+{"cuando": "2026-12-03T03:58:19", "quien": "voz", "tipo": "pedido", "texto": "bueno que los golfis vayan a ver en la universidad de internet información respecto de billeteras virtuales para pagar con QR en Europa gracias"}
+{"cuando": "2026-12-03T03:58:19", "quien": "voz", "tipo": "respuesta", "texto": "Listo: mande a la universidad a estudiar «Billeteras virtuales para pago con QR en Europa» a fondo, con varias busquedas. Cuando terminen queda guardado en el acervo."}
+{"cuando": "2026-12-03T03:58:30", "quien": "voz", "tipo": "pedido", "texto": "listo mande a la universidad a estudiar billeteras virtuales para pago con QR en Europa a fondo con varias búsquedas"}
+{"cuando": "2026-12-03T03:58:30", "quien": "voz", "tipo": "respuesta", "texto": "Listo: mande a la universidad a estudiar «Billeteras virtuales para pago con QR en Europa» a fondo, con varias busquedas. Cuando terminen queda guardado en el acervo."}
+{"cuando": "2026-12-03T03:59:10", "quien": "voz", "tipo": "web", "texto": "web: bueno a ver cómo puedo pagar en Europa con qué billetera virtual puedo pagar con QR en Europa por favor"}
+{"cuando": "2026-12-03T03:59:11", "quien": "voz", "tipo": "pedido", "texto": "bueno a ver cómo puedo pagar en Europa con qué billetera virtual puedo pagar con QR en Europa por favor"}
+{"cuando": "2026-12-03T03:59:11", "quien": "voz", "tipo": "respuesta", "texto": "Los datos de internet mencionan opciones como Takenos que permite pagos con QR, pero no especifican qué billeteras virtuales son compatibles con QR en Europa."}
+{"cuando": "2026-12-03T04:00:00", "quien": "voz", "tipo": "web", "texto": "web: a ver Contame algo más de eso"}
+{"cuando": "2026-12-03T04:00:01", "quien": "voz", "tipo": "pedido", "texto": "a ver Contame algo más de eso"}
+{"cuando": "2026-12-03T04:00:01", "quien": "voz", "tipo": "respuesta", "texto": "La web dice que \"Tal cual lo contamos\" fue un programa de televisión español en Antena 3 con Cristina Lasvignes, Víctor Sandoval e Isabel Rábago."}
+{"cuando": "2026-12-03T04:00:28", "quien": "voz", "tipo": "estudio", "texto": "universidad: Billeteras virtuales para pago con QR en Europa (0 hechos)"}
+{"cuando": "2026-12-03T04:01:38", "quien": "voz", "tipo": "estudio", "texto": "universidad: Billeteras virtuales para pago con QR en Europa (0 hechos)"}

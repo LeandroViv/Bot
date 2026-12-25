@@ -47,7 +47,37 @@ def _key():
 
 
 def _llm(sistema, user, max_tokens=400, temperatura=0.4):
-    """Un pedido al cerebro (NVIDIA gemma). Devuelve texto o None."""
+    """Un pedido al cerebro. Usa la CASCADA de `egm` (NVIDIA/LLM7/Ollama/
+    OpenRouter): el NVIDIA directo (`nemotron-bolt`) devolvia HTTP 400 el
+    13/12 y el llamador no podia razonar (no llamaba nunca)."""
+    try:
+        import egm as _eg
+        r = _eg._llm(sistema, user, max_tokens=max_tokens, _reintentos=1)
+        if r:
+            return r.strip()
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [cerebro] egm fallo: {exc!r}")
+    # OLLAMA LOCAL: la voz lo usa y no da 400/429. Es el respaldo confiable
+    # cuando NVIDIA/LLM7/OpenRouter estan caidos o rate-limitados.
+    try:
+        import json as _json
+        _body = {"model": os.environ.get("OLLAMA_RAZONA", "llama3.2:3b"),
+                 "messages": [{"role": "system", "content": sistema},
+                              {"role": "user", "content": user}],
+                 "stream": False,
+                 "options": {"num_predict": max_tokens}}
+        _req = urllib.request.Request(
+            "http://127.0.0.1:11434/api/chat",
+            data=_json.dumps(_body).encode(),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(_req, timeout=150) as _r:
+            _d = _json.loads(_r.read().decode())
+            _c = ((_d.get("message") or {}).get("content") or "").strip()
+            if _c:
+                return _c
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [cerebro] ollama fallo: {exc!r}")
+    # Respaldo: NVIDIA directo (por si la cascada no esta disponible).
     body = {"model": NV_MODELO, "messages": [
         {"role": "system", "content": sistema},
         {"role": "user", "content": user}],
@@ -310,7 +340,7 @@ def buscar_web(consulta):
                 continue
             res = _utiles
             print(f"  [web] {len(res)} resultados (backend={backend})")
-            _txt = "\n".join(f"- {r.get('title','')}: {r.get('body','')[:180]}"
+            _txt = "\n".join(f"- {r.get('title','')}: {r.get('body','')[:400]}"
                               for r in res)
             try:
                 _web_cache_put(_ck, _txt)
@@ -347,6 +377,57 @@ def contexto():
 
 
 # ---------------- RAZONAR ENCADENADO ----------------
+_ESPERA_MIN = 0
+
+
+def espera_min():
+    """Cuantos minutos dijo el MODELO que hay que esperar para revisar."""
+    return _ESPERA_MIN
+
+
+def _motivo_corto(t):
+    """Motivo breve y natural para la llamada (no la frase literal)."""
+    import re as _rem
+    t = (t or "").strip()
+    for _pre in ("me pediste que te llame por: ", "me pediste que te llame por ",
+                 "quiero que me llames para ", "quiero que me llames y ",
+                 "que me llames para ", "que me llames y ",
+                 "llamame para ", "llámame para ", "llamame y ", "llámame y ",
+                 "llamame ", "llámame "):
+        if t.lower().startswith(_pre):
+            t = t[len(_pre):]
+            break
+    for _fr in ("llamame durante el dia", "llamame durante el día",
+                "llámame durante el dia", "llámame durante el día",
+                "llamáme durante el dia", "llamáme durante el día",
+                "y contame"):
+        t = t.replace(_fr, " ")
+    t = t.strip()
+    for _pre2 in ("cuando tengas ", "cuando haya ", "durante el dia ",
+                  "durante el día ", "todo el dia ", "todo el día "):
+        if t.lower().startswith(_pre2):
+            t = t[len(_pre2):]
+            break
+
+    # QUEDARSE CON EL TEMA: lo que viene ANTES de "quiero que me cuentes..."
+    for _k in ("quiero que me cuentes", "que me cuentes", "contame",
+               "contarme"):
+        _i = t.lower().find(_k)
+        if _i > 0:
+            t = t[:_i]
+            break
+    # Sacar verbos de arranque ("me voy a tomar ...", "contarme ...").
+    t = _rem.sub(r"^(me voy a tomar|voy a|quiero|me gustaria|necesito)\s+",
+                 "", t, flags=_rem.I)
+    t = _rem.sub(r"^(contame|contarme|contarte)\s+", "", t, flags=_rem.I)
+    t = _rem.sub(r"\bcontarme\b", "contarte", t, flags=_rem.I)
+    t = _rem.sub(r"\bcontame\b", "contarte", t, flags=_rem.I)
+    t = _rem.sub(r"\b(gracias|che)\b", " ", t, flags=_rem.I)
+    t = " ".join(t.split()).strip(" ,.;")
+    t = _rem.split(r"[.;]", t)[0].strip()
+    return (t[:140] or "lo que me pediste")
+
+
 def razonar_llamada():
     """Encadena pasos para decidir si llamar y con que motivo.
 
@@ -357,6 +438,34 @@ def razonar_llamada():
     ctx = contexto()
     diario = resumen_diario(20)
     refl = leer_reflexiones() or "(sin reflexiones todavia)"
+    # CONSIGNAS PENDIENTES: lo que Leandro pidio explicitamente que le cuentes
+    # (recordatorios). Manda sobre cualquier tema del diario.
+    try:
+        import recordatorios as _rec
+        _pend = _rec.pendientes()
+        consignas = "\n".join(
+            "- " + (r.get("motivo") or r.get("tema") or "")
+            for r in _pend[:6]) or "(ninguna)"
+    except Exception:  # noqa: BLE001
+        consignas = "(ninguna)"
+    # Si no hay recordatorio, se busca en el DIARIO el ultimo pedido de que le
+    # cuentes algo ("quiero que me cuentes de Madrid", "llamame y contame...").
+    if consignas == "(ninguna)":
+        try:
+            for _t in reversed(leer_diario(30)):
+                _u = (_t.get("usuario") or "").strip()
+                _ul = _u.lower()
+                if not _u:
+                    continue
+                # SOLO si pide que la LLAMEN ("llamame para..."). Un simple
+                # "quiero que me cuentes X" NO es consigna de llamada.
+                if any(k in _ul for k in (
+                        "llamame", "llamáme", "llámame", "que me llames",
+                        "que me llame", "quiero que me llames")):
+                    consignas = "- " + _u[:220]
+                    break
+        except Exception:  # noqa: BLE001
+            pass
 
     # PASO 1: observar (que se esta cociendo)
     # Encadeno: traigo los ultimos razonamientos para no repetir y mejorar.
@@ -372,7 +481,10 @@ def razonar_llamada():
         "(2 lineas max).",
         f"Contexto: {ctx}\n\nMis reflexiones:\n{refl}\n\n"
         f"Lo que ya pense antes:\n{previos or '(nada)'}\n\n"
-        f"Ultimas charlas:\n{diario}",
+        f"Ultimas charlas:\n{diario}\n\n"
+        f"CONSIGNAS PENDIENTES (lo que Leandro te pidio que le cuentes):\n"
+        f"{consignas}\n"
+        "Si hay una consigna, el TEMA ABIERTO es ESA; no la cambies por otro.",
         max_tokens=180)
     cadena.append(f"OBSERVAR: {p1 or '(nada)'}")
 
@@ -399,8 +511,20 @@ def razonar_llamada():
         "verdad tenes algo que valga la pena decirle. Lo que aprendiste de el "
         "te ayuda a juzgar (esta en tus reflexiones). Ante la duda, mejor no "
         "molestar. Piensa un paso y responde al final SOLO un JSON: "
-        "{\"llamar\": true/false, \"motivo\": \"...\"}",
-        f"Contexto: {ctx}\nObservacion: {p1 or ''}\nDatos de web: {web or '(ninguno)'}",
+        "{\"llamar\": true/false, \"motivo\": \"...\", \"espera_min\": N}. "
+        "`espera_min` = en cuantos minutos volver a revisar (5 a 360), segun "
+        "la consigna, la hora y lo que tenga sentido. VOS decidis el momento; "
+        "no uses un numero fijo.",
+        f"Contexto: {ctx}\nObservacion: {p1 or ''}\nDatos de web: {web or '(ninguno)'}\n"
+        f"CONSIGNAS PENDIENTES (lo que Leandro te pidio):\n{consignas}\n"
+        "REGLA: si hay una consigna pendiente (ej. 'durante el dia'), el tema "
+        "de la llamada ES esa consigna. Si tenes algo interesante para "
+        "contarle, LLAMALO durante el dia; vos decidis el momento (mira la "
+        "hora, la ultima llamada y si vale la pena). No esperes a que sea "
+        "urgente ni uses otro tema del diario (ej. inflacion). "
+        "El 'motivo' del JSON tiene que ser CORTO y CONCRETO: si el tema es "
+        "amplio (ej. 'cosas de Madrid'), nombra 2 cosas concretas que le vas a "
+        "contar (ej. 'el Prado y el Palacio Real'), NO repitas el tema.",
         max_tokens=300, temperatura=0.4)
     llamar_si, motivo = False, ""
     if p3:
@@ -411,8 +535,26 @@ def razonar_llamada():
                 d = json.loads(m.group(0))
                 llamar_si = bool(d.get("llamar"))
                 motivo = str(d.get("motivo", "")).strip()
+                try:
+                    _e = int(d.get("espera_min") or 0)
+                except (TypeError, ValueError):
+                    _e = 0
+                if 5 <= _e <= 360:
+                    global _ESPERA_MIN
+                    _ESPERA_MIN = _e
             except ValueError:
                 pass
+        # CONSIGNA MANDA: si hay una pendiente, el motivo ES esa (el modelo
+        # chico a veces elige un tema random del diario).
+        if llamar_si and consignas != "(ninguna)":
+            _primera = consignas.splitlines()[0].lstrip("- ").strip()
+            if _primera:
+                motivo = _primera
+        # SIN REGLAS DE HORARIO: el MODELO decide cuando llamar. La consigna
+        # ("durante el dia", "cuando tengas algo interesante") va en el prompt;
+        # el agente considera la hora, la ultima llamada y el material.
+        if motivo:
+            motivo = _motivo_corto(motivo)
         cadena.append(f"DECIDIR: {'llamar' if llamar_si else 'no llamar'} | {motivo}")
 
     # guardo la cadena (asi el razonamiento queda encadenado entre corridas)

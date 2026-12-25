@@ -11,6 +11,7 @@ echo "=== reinicio voz $(date) ===" > "$LOG"
 python3 -c "import piper" 2>/dev/null || pip install --quiet piper-tts >> "$LOG" 2>&1
 python3 -c "import faster_whisper" 2>/dev/null || pip install --quiet faster-whisper >> "$LOG" 2>&1
 python3 -c "import ddgs" 2>/dev/null || pip install --quiet ddgs >> "$LOG" 2>&1
+python3 -c "import edge_tts" 2>/dev/null || pip install --quiet edge-tts >> "$LOG" 2>&1
 
 # Mata solo lo que escucha en 12001 (fuser puede no estar instalado).
 matar_puerto() {

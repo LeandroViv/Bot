@@ -1,0 +1,3 @@
+
+#!/bin/bash
+echo "   [input] $*" >> /tmp/kt8/input.log

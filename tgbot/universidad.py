@@ -270,8 +270,20 @@ def _ia_depto(tema):
         return ""
 
 
-def profes(depto):
-    """Los goldfish FIJOS del departamento (lista de (nombre, especialidad))."""
+def profes(depto, tema=None):
+    """Los goldfish del departamento (lista de (nombre, especialidad)).
+
+    Con `depto="goldfish"` se arman EN EL MOMENTO con el plantel espontaneo de
+    `swarm`, que es el mismo que usan los paneles: asi el departamento no tiene
+    una lista fija. `tema` solo hace falta para ese caso.
+    """
+    if depto == "goldfish":
+        try:
+            import swarm as _sw
+            return [(g["nombre"], (g.get("persona") or "")[:120])
+                    for g in _sw.plantel(tema or "tema general", n=3)]
+        except Exception:  # noqa: BLE001
+            pass
     return DEPARTAMENTOS.get(depto, DEPARTAMENTOS["general"])["profs"]
 
 

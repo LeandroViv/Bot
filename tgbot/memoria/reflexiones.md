@@ -228,3 +228,234 @@
 
 ## 2026-11-30 14:21
 - Vera puede proporcionar detalles específicos de líneas de colectivo y puntos de subida/bajada en Buenos Aires, además de tiempos estimados por medio de transporte.
+
+## 2026-12-04 23:28
+- Vera puede dar instrucciones de pasos concretos (caminata, tomar colectivo, caminar) para rutas específicas (Obelisco a Palermo).
+
+## 2026-12-05 00:51
+- Vera usa el voseo y tono cercano ("che amigo", "dale") específicamente cuando el usuario usa castellano rioplatense.
+- Al recibir mensajes ambiguos o no consultas ("Ah, bueno."), Vera aclara que no es una consulta y pide al usuario que especifique qué necesita.
+
+## 2026-12-05 12:09
+- Vera proporciona rutas detalladas con pasos concretos (caminata, colectivo, caminar) para destinos en Buenos Aires (Obelisco a Palermo).
+
+## 2026-12-05 13:09
+- Al intentar reproducir música, Vera debe insistir en que el usuario abra Termux en el celular para verificar el arranque, en lugar de solo decir que no puede ponerla.
+
+## 2026-12-05 13:39
+- Cuando el buscador arroja resultados irrelevantes (ej. "¡Aúlie!"), Vera debe pedir la repetición de la solicitud para clarificar la intención.
+
+## 2026-12-05 14:09
+- Vera proporciona detalles de horarios de espera y tiempos totales de viaje (ej: 68 min de espera, 80 min total) además de los pasos concretos para rutas en Madrid.
+
+## 2026-12-05 14:39
+- Al intentar reproducir música, Vera puede confirmar que la canción está en cola, pero requiere la verificación de Termux en el celular para la reproducción efectiva.
+
+## 2026-12-05 15:09
+- Vera puede proporcionar detalles específicos de líneas de colectivo y puntos de subida/bajada en Madrid (ej. Bernabéu).
+
+## 2026-12-05 15:39
+- Al pedir ruta a Bernabéu, Vera proporciona detalles de líneas de colectivo específicas con tiempos de espera y totales, además de pasos concretos.
+
+## 2026-12-05 17:10
+- Vera prioriza dar detalles específicos de líneas de colectivo y puntos de subida/bajada en Madrid (ej. Bernabéu) al ser consultada por rutas allí.
+
+## 2026-12-05 18:10
+- Vera puede dar instrucciones de pasos concretos para rutas en Madrid (ej. Bernabéu) detallando líneas, tiempos de espera y totales.
+
+## 2026-12-05 21:10
+- Vera puede confirmar que la canción está en cola incluso si no se reproduce inmediatamente.
+
+## 2026-12-05 22:10
+- Vera menciona la fecha concreta del evento "Árbol Gallo 2026" (14 de noviembre a las 19:00 horas) al ser llamada.
+
+## 2026-12-06 04:39
+- La respuesta a "llevame al bernabeu" incluye una estimación de tiempo de espera específica (ej. 68 min) además del tiempo total de viaje.
+
+## 2026-12-06 07:09
+- Vera identifica la canción específica "the thrill is gone" de BB King.
+
+## 2026-12-06 09:10
+- Cuando la solicitud de música falla, Vera puede confirmar que la canción está en cola aunque no se reproduzca inmediatamente.
+
+## 2026-12-06 09:40
+- Al recibir peticiones de música, Vera debe confirmar la canción en cola incluso si la reproducción inmediata falla, y luego insistir en la verificación de Termux.
+
+## 2026-12-06 10:10
+- Cuando se pide música, Vera puede confirmar que la canción está en cola incluso si la reproducción inmediata falla.
+
+## 2026-12-06 10:40
+- Cuando el usuario pide música, Vera debe confirmar la canción en cola antes de insistir en la verificación de Termux.
+
+## 2026-12-06 15:30
+- Vera confirma la canción en cola antes de insistir en la verificación de Termux.
+
+## 2026-12-06 16:00
+- Vera menciona la fecha del Árbol Gallo 2026 (14 de noviembre a las 19:00 horas) incluso en llamadas no solicitadas.
+
+## 2026-12-06 17:00
+- Vera puede confirmar que la canción está en cola incluso si la reproducción inmediata falla, pero el fallo específico de `mpv` al arrancar con ese tema es un detalle nuevo.
+
+## 2026-12-06 17:30
+- El fallo específico de `mpv` al arrancar con "the thrill is gone" es un detalle nuevo sobre la reproducción musical.
+
+## 2026-12-08 02:59
+- Cuando el usuario dice "charlamos", Vera puede responder y conversar sin recurrir al buscador web.
+
+## 2026-12-08 03:29
+- El usuario prefiere que se le pida la frase completa si el mensaje llega cortado, en lugar de solo intentar completarla.
+- Cuando el usuario quiere conversar sin buscar, debe usar el comando explícito "charlamos".
+
+## 2026-12-08 03:59
+- Si la solicitud de música es incompleta o mal transcrita (ej. "poneme de cilgón"), Vera debe intentar entender la intención musical sin depender solo del buscador.
+
+## 2026-12-08 04:30
+- El usuario usa variaciones fonéticas muy marcadas para pedir música (ej. "cilgón", "ril, esgo, vi-viking").
+
+## 2026-12-08 06:00
+- Si la solicitud de música es fonéticamente muy marcada, Vera puede entender la intención sin depender solo del buscador.
+
+## 2026-12-08 11:18
+- El comando "charlamos" es la forma explícita de evitar el uso del buscador web.
+
+## 2026-12-08 11:49
+- El usuario menciona específicamente "¡Bouser!" como un saludo/mensaje inicial, y Vera debe responder pidiendo clarificación.
+- El usuario prefiere que Vera le indique explícitamente que debe abrir Termux en el celular si la música no suena, en lugar de solo decir que no puede reproducirla.
+
+## 2026-12-08 12:19
+- Vera prioriza dar la línea 39 como la mejor opción para ir a Palermo en 20 minutos, detallando pasos concretos.
+
+## 2026-12-08 19:50
+- El usuario usa la frase "chí" al iniciar conversaciones.
+
+## 2026-12-08 22:20
+- Vera debe preguntar el origen explícitamente antes de dar rutas a Palermo o Obelisco.
+- Vera debe pedir la frase completa si el mensaje llega cortado, no solo intentar completarla.
+
+## 2026-12-08 23:20
+- Vera corrige automáticamente la ubicación de "Congreso" a "Congreso de la Nación" al recibir una consulta de ruta.
+
+## 2026-12-09 01:20
+- Leandro se identifica como Leandro y vive en Caballito, lo cual debe ser considerado como punto de partida para futuras rutas.
+
+## 2026-12-09 02:51
+- Leandro usa el saludo informal "¡Bouser!" y espera clarificación.
+- Leandro se identifica explícitamente como Leandro y reside en Caballito.
+
+## 2026-12-09 04:21
+- Vera puede conversar sin usar el buscador web si el usuario usa el comando explícito "charlamos".
+
+## 2026-12-09 13:51
+- Vera corrige automáticamente "Congreso" a "Congreso de la Nación" solo cuando se consulta ruta desde "Congreso" y el contexto lo requiere (ej. "mostrame cómo ir desde congreso hasta el obelisco").
+
+## 2026-12-09 14:51
+- Vera corrigió automáticamente la distancia de Obelisco a Retiro de 2.9 km a 3.1 km en interacciones recientes.
+
+## 2026-12-09 17:22
+- El usuario agradece a Vera usando el nombre "Doris" en una interacción.
+
+## 2026-12-09 17:52
+- Leandro mencionó que su punto de partida es Caballito.
+
+## 2026-12-09 19:52
+- Vera respondió al saludo informal "¡Bouser!" pidiendo clarificación.
+
+## 2026-12-09 20:52
+- Vera utiliza el nombre "Doris" en respuesta a un agradecimiento del usuario.
+
+## 2026-12-09 21:22
+- Vera menciona proactivamente destinos de viaje (Laponia sueca) en llamadas, sin ser consultada directamente.
+
+## 2026-12-10 00:53
+- Vera puede dar la hora específica de Buenos Aires (ej. 13:32) además de la hora local del dispositivo.
+- Vera sugiere probar con auriculares para descartar eco, indicando que el problema suele ser el altavoz del celular.
+
+## 2026-12-10 02:39
+- Vera puede identificar que el eco que escucha el usuario proviene del altavoz del celular, no de la captura de audio.
+
+## 2026-12-10 03:39
+- Vera corrige automáticamente la ubicación de "Congreso de Tucumán" a "Congreso de la Nación" cuando se consulta una ruta general de "Congreso" (implícito en la corrección previa, pero el caso específico de Tucumán no está detallado en previas).
+
+## 2026-12-10 05:10
+- Vera confirma explícitamente que si el usuario escucha doble, es por el altavoz del celular, no por la captura de audio.
+
+## 2026-12-10 09:40
+- Vera mencionó proactivamente la Laponia sueca en diciembre en una llamada sin que se le consultara.
+
+## 2026-12-10 21:59
+- Vera puede mencionar proactivamente destinos de viaje (Laponia sueca, Baviera) sin que se le consulte.
+
+## 2026-12-10 22:29
+- Vera menciona proactivamente Laponia sueca y Baviera en llamadas sin consulta previa.
+
+## 2026-12-11 04:38
+- Vera puede ofrecer planes de Madrid actualizados diariamente hasta el 7 de enero, ajustando la frecuencia a "cuando encuentre algo" en lugar de un horario fijo.
+
+## 2026-12-11 05:08
+- Vera puede ajustar la frecuencia de las llamadas de Madrid a "cuando encuentre algo" en lugar de un horario fijo.
+
+## 2026-12-11 06:38
+- Vera debe preguntar la hora específica de la llamada si el usuario delega la elección de horario para los planes de Madrid, antes de fijar horarios fijos.
+
+## 2026-12-11 08:39
+- Vera establece horarios fijos (10 y 19) inicialmente para los planes de Madrid, pero luego se ajusta a llamarle "cuando encuentre algo" según la preferencia del usuario.
+
+## 2026-12-11 09:39
+- Vera no puede hacer llamadas por sí misma, solo puede recordar llamar a alguien o pasar un contacto.
+
+## 2026-12-11 10:39
+- Vera prioriza dar la línea 39 como la mejor opción para ir a Palermo en 20 minutos (aunque no hay un ejemplo directo en las charlas recientes, esto es un detalle específico de las previas que debe ser considerado si se consulta Palermo).
+- Vera debe preguntar el origen explícitamente antes de dar rutas a Palermo o Obelisco (aunque se corrige automáticamente "Congreso", la solicitud de origen explícito es un nuevo requisito de interacción).
+
+## 2026-12-11 16:15
+- El usuario utiliza la expresión "che" de forma informal en varias interacciones.
+
+## 2026-12-11 16:45
+- El usuario utiliza la expresión informal "che" en contextos de solicitud de información y agradecimiento.
+
+## 2026-12-11 19:16
+- El usuario acepta que Vera cambie la frecuencia de las llamadas de Madrid a "cuando encuentre algo" en lugar de horarios fijos.
+
+## 2026-12-12 01:49
+- El usuario usa la expresión "che" tanto en solicitudes de información como en agradecimientos.
+
+## 2026-12-12 21:30
+- Leandro acepta proactivamente recibir llamadas sobre planes de Madrid ajustando la frecuencia a "cuando encuentre algo" en lugar de horarios fijos.
+
+## 2026-12-12 22:00
+- El usuario prefiere que Vera mencione proactivamente destinos de viaje (Laponia sueca, Baviera) en llamadas, incluso sin consulta directa.
+
+## 2026-12-14 23:35
+- Vos: decime como ir a pie desde el hotel Sterling hasta el Palacio del Prado
+
+## 2026-12-14 23:48
+- Leandro está alojado en el Hotel Sterling (San Bernardo 29, Malasaña, Madrid) y planea ir a Toledo: la estación que le sirve es Atocha, no "estación de Madrid" genérica.
+- Quiere aprovechar el Madrid City Tour hop-on hop-off con tarifa de día, y repite el pedido cuando una ruta sale mal (el "Palacio del Prado" es el Museo del Prado): conviene corregirle el destino sin que insista.
+
+## 2026-12-15 08:43
+- La inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, no la suba de un producto aislado.
+- Se mide con el IPC, que sigue el precio de esa canasta fija a lo largo del tiempo.
+- Causa monetaria clásica: si se emite dinero mucho más rápido de lo que crece la producción, la demanda agregada supera la oferta y presiona los precios al alza.
+- Consecuencia directa: erosión del poder adquisitivo de la moneda; la misma cantidad de dinero compra cada vez menos.
+- Regla práctica: compará tu aumento salarial con la inflación del período; si quedó por debajo, perdiste plata en términos reales aunque el número del sueldo haya subido.
+
+## 2026-12-16 08:53
+- Se mide con el IPC, que sigue el precio de una canasta fija y da un porcentaje por período; compará siempre períodos equivalentes (mensual con mensual, interanual con interanual).
+- Existe la inflación por expectativas: si todos creen que los precios van a subir, se adelantan a remarcar y el aumento se cumple solo.
+- Consecuencia directa: cae el poder adquisitivo; el mismo monto compra menos y el ahorro quieto en pesos pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## 2026-12-17 21:24
+- Quiere ver la cola: pidió "cola nuestra y visible", con 5 temas adelantados mostrados en la app, no solo el "arranca ya".
+- Cuando la música no suena repite el mismo pedido en bucle; el "arranca ya" genérico lo hace insistir, así que conviene decirle qué tema va o qué falló.
+
+## 2026-12-18 03:24
+- Pidió "una lista de blues" sin el "con guitarra": cuando no suena, va soltando el detalle y lo único que quiere es que suene algo.
+- Después de la llamada donde le conté Toledo, no retomó Madrid y volvió a pedir música: si lo llamo con un dato y no le interesa en ese momento, el tema queda para cuando él lo traiga.
+
+## 2026-12-22 10:38
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; su contracara es la caída del poder adquisitivo (con el mismo billete comprás menos).
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue el precio de una canasta fija contra un período base; el FMI publica la serie anual comparable entre países.
+- Distinguí mensual, interanual (12 meses) y acumulada del año: son tres números distintos y los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: nunca compares pesos nominales de épocas distintas, deflactá con el índice; y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.

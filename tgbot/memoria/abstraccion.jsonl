@@ -4,3 +4,15 @@
 {"t": 1794530748.1637998, "subidas": [], "reglas": ["SI todo A es B Y todo C es B ENTONCES no se puede concluir que todo A es C"]}
 {"t": 1795691051.7568698, "subidas": [], "reglas": ["SI algo es pera ENTONCES es fruta"]}
 {"t": 1795800330.4884076, "subidas": [], "reglas": ["SI algo es banana ENTONCES es fruta"]}
+{"t": 1796533783.2370067, "subidas": [], "reglas": ["SI algo es subcampo de la Inteligencia Artificial ENTONCES es un área especializada de IA"]}
+{"t": 1796553622.7004597, "subidas": [], "reglas": ["SI algo es subcampo de Inteligencia Artificial ENTONCES es NLP"]}
+{"t": 1797040183.9291155, "subidas": [], "reglas": ["SI algo es PLN ENTONCES es subcampo de la Inteligencia Ar"]}
+{"t": 1797454613.0247047, "subidas": [], "reglas": ["SI algo es figura del folclore ENTONCES es Pombero"]}
+{"t": 1797498728.5412254, "subidas": [], "reglas": ["SI algo es un tipo de inflación ENTONCES es un aumento sostenido y generalizado"]}
+{"t": 1797500543.950895, "subidas": [], "reglas": ["SI algo es aumento sostenido y generalizado ENTONCES es inflación"]}
+{"t": 1797530572.735076, "subidas": [], "reglas": ["SI algo es inflación ENTONCES es aumento generalizado y sostenido", "SI algo es leyenda ENTONCES pertenece a un contexto cultural específico"]}
+{"t": 1797585902.3736212, "subidas": [], "reglas": ["SI algo es un tipo de cambio ENTONCES es un canal hacia los precios"]}
+{"t": 1797586168.4289134, "subidas": [], "reglas": ["SI algo es aumento sostenido del nivel general de precios ENTONCES causa caída del poder adquisitivo"]}
+{"t": 1797591594.3550997, "subidas": [], "reglas": ["SI algo es único medio de pago ENTONCES es SUBE"]}
+{"t": 1797593403.875717, "subidas": [], "reglas": ["SI algo es SUBE ENTONCES es único medio de pago en subte"]}
+{"t": 1797616834.29682, "subidas": [], "reglas": ["SI algo es astillero ENTONCES es oficio que sostiene todo", "SI algo es lancha colectiva ENTONCES es embarcación que define el tran"]}

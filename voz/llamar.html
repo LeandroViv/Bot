@@ -40,21 +40,27 @@
 //   1) El WEBVIEW de Telegram NO entiende `intent://` (ERR_UNKNOWN_URL_SCHEME).
 //      Entonces, desde el webview, salgo a CHROME con ?app=1 (openLink).
 //   2) Ya en CHROME, disparo `intent://<host><path>#Intent;scheme=https;
-//      package=<WebAPK>;S.browser_fallback_url=<destino>;end`: Chrome abre la
-//      APP INSTALADA o cae solo al destino (nunca queda pagina de error).
+//      package=com.vera.app;S.browser_fallback_url=<destino>;end`: Chrome abre
+//      la APK DE VERA (la del oido nativo) o cae solo al destino (nunca queda
+//      pagina de error).
 const QS=new URLSearchParams(location.search);
 const BASE=QS.get("destino")||(location.origin+"/");
 const DEST=BASE+(BASE.includes("?")?"&":"?")+"saluda=1";
 const APP_MODE=QS.get("app")==="1";
 const HOST=location.host;
-// Paquete del WebAPK de Vera (ver /.well-known/assetlinks.json).
-const PKG="org.chromium.webapk.a3d5e577d05b1157a_v2";
+// PAQUETE: la APK de Vera (com.vera.app), NO el WebAPK de Chrome.
+// POR QUE (08/12): el WebAPK (`org.chromium.webapk....`) es OTRA app: es Chrome
+// con una caparazon, y ahi NO existe `VeraOido`, asi que NO tiene el oido
+// nativo. El boton de Telegram tiene que abrir LA APK, que es la que escucha
+// sin gritar. La APK ya declara el filtro VIEW para los links de Vera.
+const PKG="com.vera.app";
 // El intent lleva PATH+QUERY (/?saluda=1) para que la app abra YA la llamada.
 const _U=new URL(DEST);
 const PATHY=_U.pathname+_U.search;
 const INTENT="intent://"+HOST+PATHY+"#Intent;scheme=https;package="+PKG+
              ";S.browser_fallback_url="+encodeURIComponent(DEST)+";end";
-const URL_APP=location.origin+"/llamar?app=1";
+const URL_APP=location.origin+"/llamar?app=1"+
+  (QS.get("destino") ? "&destino="+encodeURIComponent(QS.get("destino")) : "");
 // Si YA estoy DENTRO de la app instalada (standalone), no hago intent (loop).
 const EN_APP=(window.matchMedia && matchMedia("(display-mode: standalone)").matches)
              || navigator.standalone===true;

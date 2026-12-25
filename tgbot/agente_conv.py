@@ -31,6 +31,7 @@ TOPE_TOKENS = int(os.environ.get("AGENTE_TOPE_TOKENS", "600000"))
 # Cuanto se cachea la verificacion (seg): no se consulta la API en cada pedido.
 TTL_CHEQUEO = int(os.environ.get("AGENTE_TTL_CHEQUEO", "300"))
 _ULT_CHEQUEO = 0.0
+_AVISOS_ROTAR = 0
 _ULT_CONV = ""
 
 API = "https://app.all-hands.dev/api/v1/app-conversations"
@@ -117,10 +118,47 @@ def _resolver_tarea(tarea, intentos=20):
     return ""
 
 
+def _sandbox_existe(sandbox_id, tok):
+    """True si el sandbox existe. Ante la duda (error de red) devuelve False:
+    es preferible NO crear la conversacion a arriesgar un sandbox nuevo."""
+    try:
+        url = ("https://app.all-hands.dev/api/v1/sandboxes?id=" + sandbox_id)
+        r = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok})
+        with urllib.request.urlopen(r, timeout=20) as resp:
+            d = json.loads(resp.read().decode("utf-8", "replace") or "{}")
+        if isinstance(d, dict):
+            return bool(d.get("id") or d.get("sandbox_id"))
+        return bool(d)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _crear(sandbox_id):
-    """Crea una conversacion NUEVA en el MISMO sandbox. "" si no pudo."""
+    """Crea una conversacion NUEVA en el MISMO sandbox. "" si no pudo.
+
+    CANDADO (08/12): esta funcion es la UNICA que hace `POST /app-conversations`
+    y, si el `sandbox_id` no existe, OpenHands CREA UN SANDBOX NUEVO. Como
+    `arrancar.sh` corre cada 5 min por el /ping, se convirtio en una fabrica de
+    sandboxes que agotaba la cuota de 20/dia.
+    Ahora NO se crea nada salvo que se pida EXPLICITAMENTE con
+    VERA_PERMITIR_SANDBOX_NUEVO=1. Por defecto, no hace nada.
+    """
+    if os.environ.get("VERA_PERMITIR_SANDBOX_NUEVO", "0") != "1":
+        # SOLO se bloquea si el sandbox NO esta identificado. Con un
+        # `sandbox_id` real, `POST /app-conversations` abre la conversacion en
+        # ESE sandbox (que es lo que queremos al rotar por contexto lleno);
+        # el peligro era crear sandboxes NUEVOS cuando el id venia vacio.
+        if not (sandbox_id or "").strip():
+            print("  [conv] creacion DESACTIVADA (sin sandbox_id: evita "
+                  "sandboxes nuevos)")
+            return ""
     tok = _token()
     if not (tok and sandbox_id):
+        return ""
+    # GUARDA EXTRA: si el sandbox no existe, `POST /app-conversations` crearia
+    # uno NUEVO (la fabrica que agoto la cuota). Se verifica ANTES.
+    if not _sandbox_existe(sandbox_id, tok):
+        print("  [conv] el sandbox %s no existe; no creo nada" % sandbox_id[:12])
         return ""
     cuerpo = json.dumps({
         "sandbox_id": sandbox_id,
@@ -177,7 +215,15 @@ def rotar_si_hace_falta(forzar=False):
           % (conv[:12], tokens, TOPE_TOKENS))
     nueva = _crear(sandbox)
     if not nueva:
-        print("  [conv] no pude rotar; sigo con la vieja")
+        # El candado de `_crear` (VERA_PERMITIR_SANDBOX_NUEVO) esta apagado a
+        # proposito, asi que esto NO es un fallo de red: es lo esperado y
+        # ensuciaba el log en cada pedido. Se avisa cada 20 veces y se aclara
+        # que la rotacion esta desactivada, no "rota".
+        global _AVISOS_ROTAR
+        _AVISOS_ROTAR += 1
+        if _AVISOS_ROTAR % 20 == 1:
+            print("  [conv] rotacion desactivada (candado de sandbox): sigo con "
+                  "la vieja (%d avisos)" % _AVISOS_ROTAR)
         return conv
     _guardar(nueva, {"anterior": conv, "tokens_previos": tokens})
     _ULT_CHEQUEO, _ULT_CONV = time.time(), nueva

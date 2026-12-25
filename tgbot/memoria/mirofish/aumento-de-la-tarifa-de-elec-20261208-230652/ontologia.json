@@ -1,0 +1,78 @@
+{
+ "entidades": [
+  {
+   "tipo": "Gobierno",
+   "descripcion": "Entidad que anuncia decisiones políticas",
+   "atributos": [
+    "anuncio",
+    "porcentaje_aumento"
+   ]
+  },
+  {
+   "tipo": "TarifaElectricidad",
+   "descripcion": "Costo del servicio eléctrico",
+   "atributos": [
+    "valor_actual",
+    "porcentaje_aumento"
+   ]
+  },
+  {
+   "tipo": "Distribuidoras",
+   "descripcion": "Empresas encargadas de la distribución",
+   "atributos": [
+    "postura",
+    "justificacion"
+   ]
+  },
+  {
+   "tipo": "AsociacionesConsumidores",
+   "descripcion": "Grupos que representan a los usuarios",
+   "atributos": [
+    "postura",
+    "peticion"
+   ]
+  },
+  {
+   "tipo": "Aumento",
+   "descripcion": "Incremento en la tarifa",
+   "atributos": [
+    "monto",
+    "tipo_porcentaje"
+   ]
+  },
+  {
+   "tipo": "AudienciaPublica",
+   "descripcion": "Reunión para debate público",
+   "atributos": [
+    "solicitud",
+    "estado"
+   ]
+  }
+ ],
+ "relaciones": [
+  {
+   "tipo": "ANUNCIA",
+   "descripcion": "El Gobierno comunica un cambio en la tarifa."
+  },
+  {
+   "tipo": "JUSTIFICA",
+   "descripcion": "Las distribuidoras explican la necesidad del ajuste."
+  },
+  {
+   "tipo": "RECHAZA",
+   "descripcion": "Las asociaciones de consumidores se oponen al aumento."
+  },
+  {
+   "tipo": "SOLICITA",
+   "descripcion": "Las asociaciones piden un espacio de debate."
+  },
+  {
+   "tipo": "AFECTA",
+   "descripcion": "El aumento impacta directamente en la tarifa."
+  },
+  {
+   "tipo": "REQUIERE",
+   "descripcion": "El ajuste necesita una justificación."
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+
+[out:json][timeout:25];
+(
+  node[highway=bus_stop](around:600,-34.6037,-58.3816);
+  node[public_transport=platform](around:600,-34.6037,-58.3816);
+);
+out body 60;

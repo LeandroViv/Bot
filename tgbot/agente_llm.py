@@ -13,7 +13,10 @@ al DeepSeek free es pedirselo AL AGENTE, que si tiene acceso.
 
 COMO: se le manda un pedido corto a la conversacion del agente con `run:false`
 (publica sin disparar herramientas) y se lee su respuesta. Todo va CACHEADO por
-(sistema, consulta): la misma clasificacion no se paga dos veces.
+(sistema, consulta): el mismo pedido no se paga dos veces.
+
+OJO: esto NO es el clasificador. Clasificar (intencion, a donde va el pedido) lo
+hace el modelo chico local (`egm._llm_uno`), para no llenar esta conversacion.
 
 OJO: esto es para preguntas CORTAS (clasificar, elegir, resumir). Para resolver
 un pedido de verdad esta `agente_general.resolver`, que manda el encargo con
@@ -56,22 +59,6 @@ def _guardar_cache(sistema, consulta, txt):
     _CACHE[_cache_clave(sistema, consulta)] = (txt, time.time())
 
 
-def _conv_clasificador():
-    """La conversacion DEDICADA al clasificador ("" si no hay).
-
-    Se guarda en `memoria/agente_conv.json` bajo la clave `clasificador`. Si no
-    existe, se usa la principal (peor, pero funciona).
-    """
-    try:
-        import json as _j
-        ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "memoria", "agente_conv.json")
-        with open(ruta, encoding="utf-8") as f:
-            return (json.load(f).get("clasificador") or "").strip()
-    except (OSError, ValueError):
-        return ""
-
-
 def preguntar(sistema, consulta, max_tokens=200):
     """Le pregunta al AGENTE y devuelve su respuesta ("" si no pudo).
 
@@ -82,6 +69,9 @@ def preguntar(sistema, consulta, max_tokens=200):
     consulta = (consulta or "").strip()
     if not consulta:
         return ""
+    # BASURA DEL AGENTE: a veces devuelve su propio comentario ("No hay pedido
+    # nuevo en este turno...") en vez de la respuesta. Eso NO es una respuesta:
+    # se descarta para que la cascada siga con el proveedor siguiente.
     cacheado = _leer_cache(sistema, consulta)
     if cacheado:
         return cacheado
@@ -90,10 +80,13 @@ def preguntar(sistema, consulta, max_tokens=200):
         k = _ag._key()
         if not k:
             return ""
-        # CONVERSACION DEDICADA (segunda, solo para clasificar). Asi no compite
-        # con la que resuelve pedidos: antes, usar la misma saturaba la cola y
-        # salian "turno interrumpido (se colgo)" en cadena.
-        conv = _conv_clasificador()
+        # UNA SOLA CONVERSACION DE AGENTE (Leandro: *"uno de clasificador, uno
+        # de agente y punto"*). Ya no hay conversacion aparte para clasificar:
+        # clasificar no pasa por aca (lo hace el modelo chico local).
+        try:
+            conv = _ag._conv()
+        except Exception:  # noqa: BLE001
+            conv = ""
         ev = ("%s/api/conversations/%s/events"
               % (_ag.BASE, conv or _ag.CONV))
         cuerpo_txt = (
@@ -137,6 +130,13 @@ def preguntar(sistema, consulta, max_tokens=200):
                 t = " ".join(str(x.get("text") or "") for x in c
                              if isinstance(x, dict)).strip()
                 if t:
+                    # BASURA DEL AGENTE: su propio comentario no es respuesta.
+                    _b = t.lower()
+                    if any(x in _b for x in ("pedido interno",
+                                             "no hay pedido nuevo",
+                                             "aviso por transparencia",
+                                             "estoy esperando el proximo")):
+                        continue
                     t = t[:max(80, int(max_tokens) * 4)]
                     _guardar_cache(sistema, consulta, t)
                     return t

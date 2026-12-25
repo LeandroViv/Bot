@@ -1550,13 +1550,12 @@ def pendiente():
     """
     with _CANDADO:
         d = _leer()
-        # CON LISTA SONANDO EL SONDEO CALLA: la app NO agrega lo que recibe por
-        # aca (medido: 0 "LEVYRA PLIST +1" en todo el dia), solo lo toca y corta
-        # la lista. Lo unico que agrega es la importacion de la pagina.
+        # SIEMPRE SE LE DA UN TEMA (24/12): Levyra pide cada 20 s y lo AGREGA a
+        # su cola con addToQueue. Antes se le contestaba "sonando" mientras
+        # habia una tanda activa y por eso NUNCA encolaba nada. El unico tope es
+        # el BUFFER (no se entrega mas de N por delante).
         if _tanda_en_curso(d):
             _quizas_pedir_tanda(d, _idx_por_tiempo(d))
-            return {"ok": False, "hay": False, "sonando": True, "lista": True,
-                    "faltan": 0, "q": ""}
         buf = _buffer_limpio(d)
         d["buffer"] = buf          # el respaldo por tiempo ya desconto
         if len(buf) >= BUFFER:

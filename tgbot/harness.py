@@ -30,6 +30,8 @@ _DERIVA = (
     "te recomiendo buscar", "te recomiendo que busques",
     "lo mejor es que le pidas", "pedile la ruta", "usa google maps",
     "usá google maps", "consulta un mapa", "fijate en un mapa",
+    "revisa una app", "revisá una app", "consulta una app",
+    "consulta una aplicación", "revisar una app", "en una app como",
 )
 _INCAPAZ = (
     "no tengo acceso a mapas", "no tengo acceso a un mapa",
@@ -37,6 +39,10 @@ _INCAPAZ = (
     "no puedo buscar", "no tengo acceso a internet",
     "no tengo herramientas", "soy una persona atendiendo",
     "soy una asistente", "no puedo acceder",
+    # 13/12: el agente contestaba "no puedo confirmar nombres de locales ni
+    # rankings" y derivaba a una app en vez de usar el resultado del buscador.
+    "no puedo confirmar", "no puedo verificar", "no puedo asegurar",
+    "no tengo forma de confirmar",
 )
 # Pedirle al usuario lo que el sistema deberia resolver solo.
 _PIDE_AL_USUARIO = (
@@ -165,7 +171,9 @@ def relajar_encargo(encargo, veredicto):
             "; ".join(veredicto.get("motivos") or []) + ".\n"
             "TENES las herramientas para resolver esto. PROHIBIDO derivar al "
             "usuario a Google/Maps/Booking o pedirle datos que podes averiguar. "
-            "Corre el comando, elegi VOS, y da el dato concreto.\n")
+            "Corre el comando, elegi VOS, y da el dato concreto. Si la salida "
+            "trae NOMBRES (lugares, hoteles, restaurantes), nombralos: leerlos "
+            "no es inventar.\n")
     return (encargo or "") + nota
 
 

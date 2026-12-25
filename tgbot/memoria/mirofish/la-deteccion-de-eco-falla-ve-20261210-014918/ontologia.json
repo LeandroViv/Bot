@@ -1,0 +1,83 @@
+{
+ "entidades": [
+  {
+   "tipo": "Componente",
+   "descripcion": "Pieza del sistema de voz (PWA, oido nativo VeraOido, servidor)",
+   "atributos": [
+    "nombre",
+    "rol",
+    "tecnologia"
+   ]
+  },
+  {
+   "tipo": "SenalFuente",
+   "descripcion": "Indicador de estado de audio usado para detectar eco por fuente",
+   "atributos": [
+    "_hablandoOn",
+    "_vozSonando",
+    "_sordo"
+   ]
+  },
+  {
+   "tipo": "Enunciado",
+   "descripcion": "Frase de habla atribuida a Vera o al usuario",
+   "atributos": [
+    "texto",
+    "origen",
+    "timestamp"
+   ]
+  },
+  {
+   "tipo": "Endpoint",
+   "descripcion": "Ruta del servidor que informa estado de audio",
+   "atributos": [
+    "/audio",
+    "hablando",
+    "falta"
+   ]
+  },
+  {
+   "tipo": "FuncionInterna",
+   "descripcion": "Funcion del servidor que marca el estado de habla",
+   "atributos": [
+    "_marcar_hablando",
+    "sintetizar_edge"
+   ]
+  },
+  {
+   "tipo": "EventoError",
+   "descripcion": "Falla registrada en logs del bot",
+   "atributos": [
+    "codigo",
+    "repeticiones",
+    "hora"
+   ]
+  }
+ ],
+ "relaciones": [
+  {
+   "tipo": "detecta_eco_por",
+   "descripcion": "La PWA detecta eco usando las senales de fuente"
+  },
+  {
+   "tipo": "emite_audio",
+   "descripcion": "Vera emite audio que el servidor marca como hablando"
+  },
+  {
+   "tipo": "expone_estado",
+   "descripcion": "El endpoint /audio expone hablando y falta"
+  },
+  {
+   "tipo": "confunde_origen",
+   "descripcion": "El oido nativo atribuye la frase de Vera al usuario"
+  },
+  {
+   "tipo": "previene_eco",
+   "descripcion": "Una senal de fuente activa evita procesar el audio propio"
+  },
+  {
+   "tipo": "registra_error",
+   "descripcion": "Un componente genera un evento de error repetido en los logs"
+  }
+ ]
+}

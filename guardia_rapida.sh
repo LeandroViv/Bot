@@ -31,8 +31,27 @@ for _p in $(pgrep -f '[a]rrancar\.sh' 2>/dev/null); do
 done
 
 if [ "$VOZ" != "200" ] || [ "$AGENDA" != "200" ]; then
+  # OJO (07/12): antes, si habia un `arrancar.sh` vivo decia "arranque ya en
+  # curso" y SALIA. Pero ese arranque podia ser de un pod ANTERIOR (proceso
+  # zombi): el guardian informaba 200 y el stack nunca subia -> 502 eterno.
+  # Ahora se ESPERA a que termine y, si igual no responde, se relanza.
   if pgrep -f '[a]rrancar\.sh' >/dev/null; then
-    echo "arranque ya en curso"
+    echo "arranque en curso: espero hasta 120s a que conteste"
+    _i=0
+    while [ "$_i" -lt 40 ]; do
+      sleep 3
+      _i=$((_i + 1))
+      if ! pgrep -f '[a]rrancar\.sh' >/dev/null; then break; fi
+    done
+    VOZ="$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:12001/salud)"
+    AGENDA="$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:12000/salud)"
+    if [ "$VOZ" = "200" ] && [ "$AGENDA" = "200" ]; then
+      echo "arranque termino OK"
+    else
+      echo "el arranque NO dejo el stack arriba -> relanzo"
+      pkill -9 -f '[a]rrancar\.sh' 2>/dev/null
+      setsid bash "$AQUI/arrancar.sh" >> "$LOG" 2>&1 < /dev/null &
+    fi
   else
     echo "faltaba el stack -> lanzo arrancar.sh desprendido"
     setsid bash "$AQUI/arrancar.sh" >> "$LOG" 2>&1 < /dev/null &

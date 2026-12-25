@@ -1,0 +1,35 @@
+{
+ "id": "la-deteccion-de-eco-falla-ve-20261210-014918",
+ "tema": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario",
+ "pedido": "La deteccion de eco falla: Vera toma su propia voz como si fuera del usuario",
+ "creado": 1796867358.1083443,
+ "estado": "listo",
+ "fase": "informe",
+ "fases": {
+  "ingesta": "ok",
+  "ontologia": "ok",
+  "grafo": "ok",
+  "personas": "ok",
+  "simulacion": "ok",
+  "informe": "ok"
+ },
+ "config": {
+  "agentes": 8,
+  "rondas": 2,
+  "plataformas": [
+   "twitter",
+   "reddit"
+  ],
+  "modo": "chico",
+  "turnos": null,
+  "llm_por_turno": null
+ },
+ "error": "",
+ "actualizado": 1796867422.990526,
+ "grafo": {
+  "entidades": 0,
+  "aristas": 0,
+  "episodios": 1,
+  "tipos": {}
+ }
+}

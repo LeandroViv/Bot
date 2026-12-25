@@ -1,0 +1,99 @@
+{
+ "acciones": 21,
+ "publicaciones": 21,
+ "agentes_distintos": 8,
+ "sentimiento_promedio": 0.2,
+ "positivas": 9,
+ "negativas": 2,
+ "neutras": 10,
+ "por_ronda": {
+  "1": 13,
+  "2": 8
+ },
+ "por_plataforma": {
+  "twitter": 9,
+  "reddit": 12
+ },
+ "por_agente": {
+  "Buamas Druanan": 4,
+  "Grichue Gesin": 3,
+  "Fluassutu Falas": 3,
+  "Fuadpruas Giero": 3,
+  "Carplonior Lluerari": 2,
+  "Drusllol Pladero": 2,
+  "Tetro Biedos": 2,
+  "Piacue Lleretti": 2
+ },
+ "temas": {
+  "Defensa de Paraje Tuecia": 3,
+  "Vida cotidiana y defensa de Paraje Tuecia": 3,
+  "Vida cotidiana en Paraje Tuecia": 3,
+  "Situación cotidiana y percepción del barrio Cludma": 2,
+  "Fallo de detección de eco en la comunicación local de Paraje Suprad": 2,
+  "Problemas cotidianos en Barrio Cludma": 1,
+  "cotidiano de Paraje Suprad": 1,
+  "Vida en Paraje Tuecia": 1,
+  "Vida en Villa Cludar": 1,
+  "cotidiano de Barrio Chietatol": 1,
+  "Fallo de detección de eco en la PWA": 1,
+  "Comunicación cotidiana en Barrio Chietatol": 1
+ },
+ "top": [
+  {
+   "id": "p0005",
+   "agente": "Buamas Druanan",
+   "plataforma": "twitter",
+   "texto": "Paraje Tuecia no es un postal. Es vida real, con sus ritmos y sus batallas diarias. ✊ #Tuecia #VidaLocal",
+   "puntaje": 2
+  },
+  {
+   "id": "p0009",
+   "agente": "Fuadpruas Giero",
+   "plataforma": "reddit",
+   "texto": "Qué tranquilidad tener nuestro Paraje Tuecia. A veces siento que la gente de fuera no entiende lo que realmente vivimos aquí, lo cotidiano, lo nuestro. No es solo un lugar, es una forma de vida que hay que defender con cariño y con voz. Lo que pasa aquí es importante, no es solo un detalle más en un",
+   "puntaje": 2
+  },
+  {
+   "id": "p0001",
+   "agente": "Grichue Gesin",
+   "plataforma": "twitter",
+   "texto": "Cludma se está volviendo insostenible. ¿Alguien más nota el cambio en la rutina diaria? 🙄 #BarrioCrudma #VidaCotidiana",
+   "puntaje": 0
+  },
+  {
+   "id": "p0002",
+   "agente": "Fluassutu Falas",
+   "plataforma": "twitter",
+   "texto": "Otro día en Paraje Suprad. Lo cotidiano es lo que más te define, ¿no? ☕️ #VidaSuprad #LoDiario",
+   "puntaje": 0
+  },
+  {
+   "id": "p0003",
+   "agente": "Carplonior Lluerari",
+   "plataforma": "twitter",
+   "texto": "Otro día en Tuecia, lo cotidiano que nos define. 🏘️ #ParajeTuecia #VidaReal",
+   "puntaje": 0
+  },
+  {
+   "id": "p0004",
+   "agente": "Drusllol Pladero",
+   "plataforma": "twitter",
+   "texto": "Villa Cludar sigue igual. Lo cotidiano es lo más raro. 🤷‍♂️ #VillaCludar #Cuestionando",
+   "puntaje": 0
+  },
+  {
+   "id": "p0006",
+   "agente": "Tetro Biedos",
+   "plataforma": "twitter",
+   "texto": "Paraje Tuecia no es un problema, es vida. 🏘️ #TueciaFuerte",
+   "puntaje": 0
+  },
+  {
+   "id": "p0007",
+   "agente": "Piacue Lleretti",
+   "plataforma": "twitter",
+   "texto": "Otro día en Chietatol, lo mismo de siempre. El ritmo cotidiano que no cambia, ni se nota. 🫠 #BarrioChietatol #VidaDiaria",
+   "puntaje": 0
+  }
+ ]
+}

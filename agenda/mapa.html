@@ -115,20 +115,28 @@
 <div id="barra">
   <div style="display:flex;gap:6px;width:100%">
     <div style="flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:4px">
+      <!-- DESDE: se puede ESCRIBIR o ELEGIR de la lista (08/12). El boton ▾
+           abre un desplegable con TODOS los lugares: antes era un `datalist`,
+           que solo aparecia al empezar a escribir y parecia que no habia lista.
+           Leandro: *"lista desplegable en desde y hacia"*. -->
       <div style="display:flex;gap:4px">
-        <input id="desde" list="desdeLista"
-               placeholder="Desde (o 📍 mi ubicación)" autocomplete="off"
+        <input id="desde" placeholder="Desde (o 📍 mi ubicación)"
+               autocomplete="off"
                style="flex:1;min-width:0;padding:9px 12px;border-radius:9px;
                       border:1px solid #444;background:#252525;color:#eee;
                       font-size:14px">
         <button id="desdePick" class="sec" title="Elegir de la lista"
                 style="padding:9px 10px">▾</button>
       </div>
-      <datalist id="desdeLista"></datalist>
-      <input id="q" list="qLista" placeholder="Hasta: destino" autocomplete="off"
-             style="padding:9px 12px;border-radius:9px;border:1px solid #444;
-                    background:#252525;color:#eee;font-size:15px">
-      <datalist id="qLista"></datalist>
+      <!-- HACIA: igual, con su propio boton de lista. -->
+      <div style="display:flex;gap:4px">
+        <input id="q" placeholder="Hasta: destino" autocomplete="off"
+               style="flex:1;min-width:0;padding:9px 12px;border-radius:9px;
+                      border:1px solid #444;background:#252525;color:#eee;
+                      font-size:15px">
+        <button id="qPick" class="sec" title="Elegir de la lista"
+                style="padding:9px 10px">▾</button>
+      </div>
     </div>
   </div>
   <!-- SEGUNDA FILA: botones + ciudad. Antes el selector quedaba al costado del
@@ -156,30 +164,9 @@
 // LUGARES FRECUENTES POR CIUDAD (para el desplegable de "Desde" y "Hasta").
 // Leandro: *"en desde ponele también lista desplegable"*. Con la ciudad en
 // "Auto" no se sabe cual mostrar, asi que se muestran las dos listas.
-const _LUGARES = {
-  ba: ['Obelisco, Buenos Aires', 'Plaza de Mayo, Buenos Aires',
-       'Retiro, Buenos Aires', 'Palermo, Buenos Aires',
-       'Belgrano, Buenos Aires', 'La Boca, Buenos Aires',
-       'Caballito, Buenos Aires', 'Congreso, Buenos Aires',
-       'Aeroparque, Buenos Aires', 'Ezeiza, Buenos Aires',
-       'Terminal de Ómnibus de Retiro', 'Estadio Monumental'],
-  madrid: ['Puerta del Sol, Madrid', 'Plaza Mayor, Madrid',
-           'Atocha, Madrid', 'Gran Vía, Madrid',
-           'Santiago Bernabéu, Madrid', 'Nuevos Ministerios, Madrid',
-           'Moncloa, Madrid', 'Chamartín, Madrid',
-           'Aeropuerto Madrid-Barajas T4', 'IFEMA, Madrid',
-           'Plaza de Cibeles, Madrid', 'La Latina, Madrid'],
-};
-
-function _llenarLugares() {
-  const sel = document.getElementById('ciudad');
-  const c = sel ? (sel.value || '') : '';
-  const lista = c ? (_LUGARES[c] || []) : [..._LUGARES.ba, ..._LUGARES.madrid];
-  const dl = document.getElementById('desdeLista');
-  if (dl) dl.innerHTML = lista.map(x => '<option value="' + x + '">').join('');
-  const dl2 = document.getElementById('qLista');
-  if (dl2) dl2.innerHTML = lista.map(x => '<option value="' + x + '">').join('');
-}
+// NO HAY LISTA DE LUGARES HARDCODEADA (08/12). Leandro: *"sin hardcodear que
+// sea la lista"* / *"igual que Google Maps"*. Los lugares salen de `/sugerir`,
+// que busca de verdad y ACOTADO a la zona del usuario. Ver `_abrirBuscador`.
 
 // OJO: `params` va PRIMERO. Estaba definido al final del script, pero `buscar()`
 // lo usa; con un `const` mas abajo, llamar a buscar() antes daba ReferenceError
@@ -193,7 +180,12 @@ const _capaGiro = document.createElement('div');
 _capaGiro.id = 'giroCapa';
 const _contMapa = document.getElementById('map');
 _contMapa.appendChild(_capaGiro);
-const map = L.map(_capaGiro, {zoomControl:true}).setView([-31.42,-64.18], 12);
+// CENTRO INICIAL = CABA (08/12). Antes decia `[-31.42, -64.18]`, que es
+// CORDOBA CAPITAL: si por cualquier motivo no se llegaba a dibujar la ruta, el
+// usuario veia el mapa abierto en CORDOBA (Leandro: "se sigue abriendo en
+// Cordoba"). Ahora arranca donde vive y viaja, y si la ruta se dibuja, se
+// reencuadra igual.
+const map = L.map(_capaGiro, {zoomControl:true}).setView([-34.6037,-58.3816], 12);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© OpenStreetMap'
 }).addTo(map);
@@ -265,6 +257,40 @@ function _puntoYoSeguir() {
 function mostrarInfo(html){
   const el = document.getElementById('info');
   el.innerHTML = html; el.style.display = 'block';
+  // TODAS las ventanas del mapa tienen asa y se mueven (08/12). Antes el asa
+  // se agregaba a mano SOLO en el panel de transporte y en el de navegacion;
+  // todo lo que usa mostrarInfo() directo (ficha, ruta, street view, pasos,
+  // errores...) quedaba clavado en el rincon sin poder moverlo.
+  try { _infoAsegurarAsa(el); } catch (e) {}
+}
+
+// Le pone un asa a CUALQUIER panel que no la tenga. Los paneles que ya traen
+// la suya (`#asaFlotante`, `#navAsa`) se respetan: no se duplica.
+function _infoAsegurarAsa(el) {
+  if (!el) return;
+  const propia = el.querySelector('#asaFlotante, #navAsa, .asaMapa');
+  if (propia) {
+    // Ya tiene cabecera propia: solo se engancha el arrastre (idempotente).
+    _panelArrastrable(propia);
+    _panelPinza(el);
+    return;
+  }
+  const asa = document.createElement('div');
+  asa.className = 'asaMapa';
+  asa.style.cssText = 'display:flex;align-items:center;gap:6px;margin:-4px 0 8px;' +
+    'padding:2px 0;cursor:move;touch-action:none;user-select:none;' +
+    'border-bottom:1px solid #2b3140;padding-bottom:6px';
+  asa.innerHTML =
+    '<span style="font-size:15px;color:#cfb755">⠿</span>' +
+    '<span style="flex:1;min-width:0;font-size:11.5px;color:#8b93a1;' +
+    'white-space:nowrap;overflow:hidden;text-overflow:ellipsis">arrastrá para mover</span>' +
+    '<span style="font-size:11.5px;color:#8b93a1">⌖</span>';
+  el.insertBefore(asa, el.firstChild);
+  _panelArrastrable(asa);
+  _panelPinza(el);
+  // Doble toque en el asa = volver al lugar de siempre (por si la pierde).
+  asa.addEventListener('dblclick', () => { _panelPos = null; _panelAplicar(); _panelGuardar(); });
+  _panelAplicar();
 }
 
 // Pide al servidor el dato REAL (no inventa nada: es el mismo motor que usa Vera)
@@ -425,26 +451,121 @@ async function _ubiAlCentro() {
 }
 
 document.getElementById('ubi').onclick = _ubiResolver;
-// Boton "▾" de Desde: enfoca el input y despliega la lista (en el celu el
-// datalist no se abre solo al tocar el campo).
-try {
-  document.getElementById('desdePick').onclick = () => {
-    const i = document.getElementById('desde');
-    i.focus();
-    try { i.showPicker(); } catch (e) {
-      // Fallback: alternar un <select> oculto con los mismos lugares.
-      const sel = document.getElementById('ciudad');
-      const c = sel ? (sel.value || '') : '';
-      const lista = c ? (_LUGARES[c] || []) : [..._LUGARES.ba, ..._LUGARES.madrid];
-      mostrarInfo('<b>¿Desde dónde salís?</b><br>' + lista.map(x =>
-        '<button class="chip" onclick="document.getElementById(\'desde\').value=' +
-        JSON.stringify(x) + '">' + x + '</button>').join(''));
+// ═══ BUSCADOR DE LUGARES tipo GOOGLE MAPS (08/12) ═══
+// Leandro: *"sin hardcodear que sea la lista"* y *"igual que Google Maps"*.
+// NO hay lista fija: se escribe y el servidor devuelve las coincidencias
+// REALES de la zona del usuario (`/sugerir`, acotado por su ubicacion).
+// Se puede elegir de la lista o escribir libre y buscar.
+let _buscTimer = null;
+
+function _abrirBuscador(idInput, titulo) {
+  const inp = document.getElementById(idInput);
+  if (!inp) return;
+  const prev = document.getElementById('buscadorLugar');
+  if (prev) {
+    const mismo = prev.dataset.para === idInput;
+    prev.remove();
+    if (mismo) return;
+  }
+  const p = document.createElement('div');
+  p.id = 'buscadorLugar';
+  p.dataset.para = idInput;
+  p.style.cssText = 'position:fixed;left:8px;right:8px;top:10%;bottom:14%;' +
+    'z-index:9999;background:#1b2029;border:1px solid #cfb755;' +
+    'border-radius:14px;display:flex;flex-direction:column;overflow:hidden;' +
+    'box-shadow:0 12px 40px rgba(0,0,0,.7)';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;' +
+    'background:#232a36;border-bottom:1px solid #333;flex:0 0 auto';
+  const tt = document.createElement('div');
+  tt.textContent = titulo;
+  tt.style.cssText = 'flex:1;font-size:13px;font-weight:700;color:#cfb755';
+  const x = document.createElement('button');
+  x.textContent = '✕';
+  x.style.cssText = 'background:#333;color:#ddd;border:0;border-radius:8px;' +
+    'padding:6px 12px;font-size:14px';
+  x.onclick = () => p.remove();
+  bar.appendChild(tt); bar.appendChild(x);
+
+  const cajaBusq = document.createElement('div');
+  cajaBusq.style.cssText = 'padding:8px 10px;flex:0 0 auto';
+  const q = document.createElement('input');
+  q.type = 'text';
+  q.placeholder = 'Escribí un lugar, calle o barrio…';
+  q.value = inp.value || '';
+  q.autocomplete = 'off';
+  q.style.cssText = 'width:100%;box-sizing:border-box;padding:11px 12px;' +
+    'border-radius:9px;border:1px solid #444;background:#252525;color:#eee;' +
+    'font-size:15px';
+  cajaBusq.appendChild(q);
+
+  const caja = document.createElement('div');
+  caja.style.cssText = 'flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch';
+  p.appendChild(bar); p.appendChild(cajaBusq); p.appendChild(caja);
+  document.body.appendChild(p);
+  q.focus();
+
+  const elegir = (nombre) => { inp.value = nombre; p.remove(); };
+
+  function pintar(lista) {
+    caja.innerHTML = '';
+    if (!lista.length) {
+      const d = document.createElement('div');
+      d.textContent = 'Escribí para buscar…';
+      d.style.cssText = 'padding:14px;color:#8b93a1;font-size:14px';
+      caja.appendChild(d);
+      return;
     }
-  };
+    lista.forEach(it => {
+      const b = document.createElement('button');
+      b.textContent = it.nombre;
+      b.style.cssText = 'display:block;width:100%;text-align:left;' +
+        'padding:12px 14px;background:transparent;color:#eef1f6;border:0;' +
+        'border-bottom:1px solid #252b36;font-size:14px;cursor:pointer';
+      b.onclick = () => elegir(it.nombre);
+      caja.appendChild(b);
+    });
+  }
+  pintar([]);
+
+  async function buscar(txt) {
+    if ((txt || '').trim().length < 2) { pintar([]); return; }
+    const sel = document.getElementById('ciudad');
+    const c = sel ? (sel.value || '') : '';
+    // La ZONA: la ubicacion que ya tiene el mapa (o la ciudad elegida).
+    let extra = '&ciudad=' + encodeURIComponent(c);
+    try {
+      if (_yo && _yo.lat) extra += '&lat=' + _yo.lat + '&lon=' + _yo.lon;
+      else { const ct = map.getCenter(); extra += '&lat=' + ct.lat + '&lon=' + ct.lng; }
+    } catch (e) {}
+    try {
+      const r = await fetch('/sugerir?q=' + encodeURIComponent(txt) + extra);
+      const d = await r.json();
+      pintar(d.sugerencias || []);
+    } catch (e) { pintar([]); }
+  }
+
+  q.addEventListener('input', () => {
+    clearTimeout(_buscTimer);
+    _buscTimer = setTimeout(() => buscar(q.value), 320);
+  });
+  q.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      if (q.value.trim()) { elegir(q.value.trim()); }
+    }
+  });
+  if (q.value.trim().length >= 2) buscar(q.value);
+}
+
+try {
   const _selC = document.getElementById('ciudad');
-  if (_selC) _selC.onchange = _llenarLugares;
+  document.getElementById('desdePick').onclick = () =>
+    _abrirBuscador('desde', '¿Desde dónde salís?');
+  document.getElementById('qPick').onclick = () =>
+    _abrirBuscador('q', '¿A dónde vas?');
 } catch (e) {}
-_llenarLugares();
+
 // Atajo: "¿dónde estoy?" por parametro (?ubi=1) para abrirlo desde un mensaje.
 if (new URLSearchParams(location.search).get('ubi')) _ubiResolver();
 // PUNTO MOVIL SIEMPRE: apenas abre el mapa se empieza a seguir el GPS (si el
@@ -822,7 +943,11 @@ _barraG.appendChild(_btnGi); _barraG.appendChild(_btnUp); _barraG.appendChild(_b
 // coincidencias a /sugerir y se despliega una lista; al tocar una, se elige.
 // Tambien se puede dictar: el boton 🎤 usa el reconocimiento del navegador y
 // llena el buscador como si hubieras escrito.
-let _sugTimer = null, _sugActual = [];
+// ═══ AUTOCOMPLETADO EN LOS DOS CAMPOS (09/12) ═══
+// Leandro: *"a medida que escribo en desde y hasta se tienen que desplegar los
+// lugares"*. El autocompletado viejo solo estaba en "Hasta" (`q`), no en
+// "Desde", y ademas no acotaba a la zona (devolvia Obel de Uganda).
+let _sugTimer = null, _sugActual = [], _sugCampo = 'q';
 
 function _sugCerrar() {
   const d = document.getElementById('sugerencias');
@@ -831,55 +956,81 @@ function _sugCerrar() {
 }
 
 function _sugElegir(s) {
+  const idC = _sugCampo || 'q';
   _sugCerrar();
-  document.getElementById('q').value = s.nombre || '';
+  document.getElementById(idC).value = s.nombre || '';
+  // En DESDE solo se completa el campo; en HASTA ademas se muestra el lugar.
+  if (idC === 'desde') return;
   limpiar();
   marcador(s.lat, s.lon, '<b>' + (s.nombre || '').split(',')[0] + '</b>', '#cfb755');
   map.setView([s.lat, s.lon], 16);
   _ficha({lat: s.lat, lon: s.lon, nombre: s.nombre});
 }
 
-function _sugPintar(lista) {
+function _sugPintar(lista, idInput) {
   _sugCerrar();
   if (!lista || !lista.length) return;
   _sugActual = lista;
-  const inp = document.getElementById('q');
+  _sugCampo = idInput || 'q';
+  const inp = document.getElementById(_sugCampo);
+  const r0 = inp.getBoundingClientRect();
   const d = document.createElement('div');
   d.id = 'sugerencias';
-  // Se pega debajo del buscador.
-  d.style.cssText = 'position:absolute;z-index:1200;left:10px;right:10px;' +
-    'top:' + (inp.getBoundingClientRect().bottom + 2) + 'px;background:#1b2029;' +
-    'border:1px solid #3a3a3a;border-radius:10px;overflow:hidden;' +
-    'box-shadow:0 10px 30px rgba(0,0,0,.6);max-height:45vh;overflow-y:auto';
-  lista.forEach((s, i) => {
+  // PEGADA AL CAMPO (fixed + coordenadas reales). Antes era `absolute` contra
+  // el body y con el layout en columnas quedaba en otro lado.
+  d.style.cssText = 'position:fixed;z-index:9999;' +
+    'left:' + Math.max(6, r0.left) + 'px;' +
+    'top:' + Math.round(r0.bottom + 2) + 'px;' +
+    'width:' + Math.round(r0.width) + 'px;max-height:40vh;overflow-y:auto;' +
+    'background:#1b2029;border:1px solid #cfb755;border-radius:10px;' +
+    'box-shadow:0 10px 30px rgba(0,0,0,.65)';
+  lista.forEach((s) => {
     const row = document.createElement('div');
     const corto = (s.nombre || '').split(',')[0];
     const resto = (s.nombre || '').split(',').slice(1).join(',').trim();
     row.innerHTML = '<div style="padding:10px 12px;border-bottom:1px solid #252b36;' +
-      'cursor:pointer"><b style="font-size:14px">📍 ' + corto + '</b>' +
+      'cursor:pointer"><b style="font-size:14px">📍 ' +
+      corto.replace(/</g, '&lt;') + '</b>' +
       '<div style="font-size:11.5px;color:#8b93a1;margin-top:2px">' +
-      resto.slice(0, 90) + '</div></div>';
-    row.onclick = () => _sugElegir(s);
+      resto.slice(0, 80).replace(/</g, '&lt;') + '</div></div>';
+    // mousedown: el click se pierde porque el input dispara blur antes.
+    row.addEventListener('mousedown', (ev) => { ev.preventDefault(); _sugElegir(s); });
     d.appendChild(row);
   });
   document.body.appendChild(d);
 }
 
-async function _sugBuscar(txt) {
-  if (txt.trim().length < 3) return _sugCerrar();
+async function _sugBuscar(txt, idInput) {
+  if ((txt || '').trim().length < 2) return _sugCerrar();
+  // ZONA: GPS del mapa o la ciudad elegida (igual que el buscador grande).
+  const sel = document.getElementById('ciudad');
+  const c = sel ? (sel.value || '') : '';
+  let extra = '&ciudad=' + encodeURIComponent(c);
   try {
-    const u = '/sugerir?q=' + encodeURIComponent(txt);
-    const r = await fetch(u);
+    if (_yo && _yo.lat) { extra += '&lat=' + _yo.lat + '&lon=' + _yo.lon; }
+    else { const ct = map.getCenter(); extra += '&lat=' + ct.lat + '&lon=' + ct.lng; }
+  } catch (e) {}
+  try {
+    const r = await fetch('/sugerir?q=' + encodeURIComponent(txt) + extra);
     const d = await r.json();
-    _sugPintar(d.sugerencias || []);
+    // Si mientras llegaba la respuesta el usuario ya escribio otra cosa, se tira.
+    const inpAhora = document.getElementById(idInput || 'q');
+    if (!inpAhora || (inpAhora.value || '').trim() !== (txt || '').trim()) return;
+    _sugPintar(d.sugerencias || [], idInput);
   } catch (e) { _sugCerrar(); }
 }
 
-// Se engancha al input: 350 ms de espera para no pedir en cada tecla.
-document.getElementById('q').addEventListener('input', (e) => {
-  const v = e.target.value;
-  if (_sugTimer) clearTimeout(_sugTimer);
-  _sugTimer = setTimeout(() => _sugBuscar(v), 350);
+// Se engancha a LOS DOS campos: 320 ms de espera para no pedir en cada tecla.
+['desde', 'q'].forEach((id) => {
+  const i = document.getElementById(id);
+  if (!i) return;
+  i.addEventListener('input', (e) => {
+    const v = e.target.value;
+    if (_sugTimer) clearTimeout(_sugTimer);
+    _sugTimer = setTimeout(() => _sugBuscar(v, id), 320);
+  });
+  i.addEventListener('keydown', (e) => { if (e.key === 'Escape') _sugCerrar(); });
+  i.addEventListener('blur', () => setTimeout(_sugCerrar, 220));
 });
 // Enter: si hay sugerencias, elige la primera (como Google).
 document.getElementById('desde').addEventListener('keydown', (e) => {
@@ -975,6 +1126,16 @@ let _navPasos = [], _navIdx = 0, _navWatch = null, _navVoz = false;
 // Leandro: *"los pasos me indica uno solo de los colectivos, que se pueda poner
 // en todos"* -> el panel muestra un chip por linea y cambia los pasos.
 let _navViajes = [], _navViajeIdx = 0, _navMarcas = [], _navTodas = false;
+// FIRMA del ultimo pedido (destino + origen + ciudad). Sirve para que tocar "Ir"
+// dos veces NO vuelva a pedir la ruta: antes recalculaba, traia otros tiempos y
+// te cambiaba los pasos y el viaje elegido (Leandro: *"cuando toco nuevamente el
+// auto me cambia pasos"*).
+let _navFirma = "", _navFirmaPend = "";
+function _firmaNav(dest, desde) {
+  const c = (document.getElementById('ciudad') || {}).value || '';
+  return (dest || '').trim().toLowerCase() + '|' +
+         (desde || '').trim().toLowerCase() + '|' + c;
+}
 // Capa del RECORRIDO de colectivo (para poder reemplazarla sin apilar).
 // Es un layerGroup: puede tener VARIAS lineas a la vez.
 let capaRecorrido = null;
@@ -984,6 +1145,14 @@ let _recCapa = {};
 async function navegar(destino) {
   const dest = (destino || document.getElementById('q').value || '').trim();
   if (!dest) return mostrarInfo('Decime a dónde querés ir.');
+  // MISMO PEDIDO QUE EL QUE YA ESTA EN PANTALLA: no se recalcula nada. Tocar
+  // "Ir" de nuevo repinta lo mismo (con el viaje que elegiste), no te cambia
+  // los pasos por otros tiempos ni te vuelve al primer colectivo.
+  const _desdeYa = (document.getElementById('desde').value || '').trim();
+  if (_firmaNav(dest, _desdeYa) === _navFirma && _navPasos && _navPasos.length) {
+    try { _navPintarPanel(); } catch (e) {}
+    return;
+  }
   mostrarInfo('Calculando la ruta a ' + dest + '…');
   // Origen: lo que se escriba en "Desde"; si esta vacio, tu GPS.
   let o = _yo;
@@ -1015,6 +1184,7 @@ async function navegar(destino) {
       return;
     }
   }
+  _navFirmaPend = _firmaNav(dest, desdeTxt);
   return _navPedir(o.lat, o.lon, dest);
 }
 
@@ -1038,7 +1208,6 @@ function _ciudadQS() {
 }
 
 
-document.addEventListener('DOMContentLoaded', _llenarLugares);
 
 async function _navPedir(lat, lon, dest) {
   try {
@@ -1054,6 +1223,7 @@ async function _navPedir(lat, lon, dest) {
 
 function _pintarNav(nav) {
   limpiar();
+  if (_navFirmaPend) { _navFirma = _navFirmaPend; _navFirmaPend = ""; }
   _navViajes = nav.viajes || [];
   // Arranca mostrando TODAS las alternativas si hay mas de una (Leandro:
   // *"me tira dos alternativas y los pasos me muestran una"*).
@@ -1065,9 +1235,22 @@ function _pintarNav(nav) {
   _navDestino = nav.destino || null;
   const pts = nav.ruta || [];
   if (pts.length > 1) {
-    capaRuta = L.polyline(pts, {color:'#cfb755', weight:6, opacity:.9}).addTo(map);
+    const _esPie = (nav.perfil === 'foot' || nav.fuente === 'pie');
+    capaRuta = L.polyline(pts, {color: _esPie ? '#8b93a1' : '#cfb755',
+                                weight:6, opacity:.9,
+                                dashArray: _esPie ? '7,7' : null}).addTo(map);
     map.fitBounds(capaRuta.getBounds(), {padding:[50,90]});
   }
+  // TRAMOS A PIE: punteados, para que se vean distintos del tramo en
+  // metro/bondi (hasta la parada y desde la parada al destino).
+  _navPasos.forEach((p) => {
+    const rp = p.ruta || [];
+    if (rp.length < 2) return;
+    if (p.tipo === 'caminar' || p.tipo === 'walk' || p.tipo === 'walking') {
+      L.polyline(rp, {color:'#8b93a1', weight:5, opacity:.95,
+                      dashArray:'7,7'}).addTo(map);
+    }
+  });
   // Punto de salida y destino.
   if (pts.length) {
     const _mO = marcador(pts[0][0], pts[0][1], '<b>Salís de acá</b>', '#7ee787');
@@ -1102,10 +1285,13 @@ function _pintarNav(nav) {
     });
     _navMarcas.push(_mkPaso);
   });
-  // MINIMIZABLE (pedido de Leandro: *"los pasos tapan el mapa"*).
-  // Arranca MINIMIZADO: una linea con el resumen y el boton de expandir.
-  // Expandido muestra la lista, pero con tope 30vh y scroll.
-  _navMin = true;
+  // ARRANCA ABIERTO (08/12). Antes arrancaba MINIMIZADO en una sola linea
+  // ("10 min en total (linea 10+106)") y eso era TODO lo que se veia: Leandro
+  // pedia "obelisco a retiro" y creia que el mapa no le mostraba nada, cuando
+  // el panel SI tenia todas las lineas (subte C, colectivos 5, 6, 7, 9, 23...)
+  // y sus pasos. Ahora se abre mostrando las lineas; el ▼ sigue ahi para
+  // achicarlo si tapa el mapa.
+  _navMin = false;
   _navResumen = nav.resumen || '';
   // El punto azul en TODA navegacion (si ya hay ubicacion conocida).
   if (_yo) _puntoYoPintar(_yo.lat, _yo.lon);
@@ -1141,6 +1327,19 @@ function _panelGuardar() {
 function _panelAplicar() {
   const el = document.getElementById('info');
   if (!el) return;
+  // ESCRITORIO: el panel es una COLUMNA al costado (CSS `position:static`), no
+  // flota sobre el mapa. Ahi no hay que tocar posicion ni alto: si se le pone
+  // `max-height` o `left/top` inline, se rompe la grilla y la columna se achica.
+  // OJO: en el celu el panel flota con `position:absolute` (no `fixed`); en
+  // escritorio la media query lo deja `static` (columna). Comparar contra
+  // 'fixed' daba FALSO en el celu y no se movia nunca (bug medido en Chromium).
+  const flotante = getComputedStyle(el).position !== 'static';
+  if (!flotante) {
+    el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = '';
+    el.style.maxHeight = '';
+    el.style.transform = '';
+    return;
+  }
   // El panel escala desde su esquina inferior izquierda para no salirse.
   el.style.transformOrigin = 'left bottom';
   el.style.transform = _panelEsc === 1 ? '' : 'scale(' + _panelEsc.toFixed(2) + ')';
@@ -1200,7 +1399,11 @@ function _panelArrastrable(el) {
   el.style.cursor = 'move';
   el.style.touchAction = 'none';
   el.addEventListener('pointerdown', (e) => {
-    if (e.target.tagName === 'BUTTON') return;
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
+    // ESCRITORIO: el panel es una columna al costado, no flota: arrastrarlo no
+    // tiene sentido y ademas romperia la grilla. Se deja scrollear nomas.
+    const caja = document.getElementById('info');
+    if (caja && getComputedStyle(caja).position === 'static') return;
     const r = el.getBoundingClientRect();
     _x0 = e.clientX; _y0 = e.clientY; _l = r.left; _t = r.top; _mov = true;
     try { el.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1418,6 +1621,7 @@ function _navPintarPanel() {
   html += '</div>';
   html += '<button id="navEscuchar" class="chip">🔊 Escuchar</button>' +
           '<button id="navVozBtn" class="chip">🚗 Navegar con voz</button>' +
+          '<button id="navPieBtn" class="chip">🚶 A pie</button>' +
           '<button id="navParar" class="chip" style="display:none">⏹ Parar</button>';
   mostrarInfo(html);
   _panelAplicar();
@@ -1443,6 +1647,7 @@ function _navPintarPanel() {
   if (_bTodas) _bTodas.onclick = () => { _navTodas = !_navTodas; _navPintarPanel(); };
   document.getElementById('navEscuchar').onclick = () => _navDecir(_navPasos.length);
   document.getElementById('navVozBtn').onclick = _navEmpezarVoz;
+  document.getElementById('navPieBtn').onclick = _navModoPie;
   document.getElementById('navParar').onclick = _navPararVoz;
 }
 
@@ -1485,18 +1690,32 @@ function _navElegirViaje(i) {
 }
 
 function _navDecir(cuantos) {
-  if (!('speechSynthesis' in window)) return;
   const partes = _navPasos.slice(0, cuantos || 4)
-    .map((p, i) => (i + 1) + '. ' + p.texto + (p.dist ? ', ' + p.dist : ''));
-  const u = new SpeechSynthesisUtterance(partes.join('. '));
-  u.lang = 'es-AR';
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
+    .map((p, i) => 'Paso ' + (i + 1) + ': ' + p.texto +
+         (p.dist ? ', ' + p.dist : ''));
+  _navTTS(partes.join('. '));
+}
+
+async function _navModoPie(){
+  if(!_navDestino) return;
+  const _o = _yo || (_navRuta && _navRuta.length
+    ? {lat:_navRuta[0][0], lon:_navRuta[0][1]} : null);
+  if(!_o) return mostrarInfo('Necesito el origen para la ruta a pie.');
+  try{
+    const r = await fetch('/navegar?desde=' + _o.lat + ',' + _o.lon +
+                          '&hasta=' + _navDestino.lat + ',' + _navDestino.lon +
+                          '&perfil=foot' + _ciudadQS());
+    const d = await r.json();
+    if(d && d.pasos){ _pintarNav(d); _navEmpezarVoz(); }
+    else mostrarInfo('No pude calcular la ruta a pie.');
+  }catch(e){ mostrarInfo('Error: ' + e.message); }
 }
 
 function _navEmpezarVoz() {
   // Navegacion por voz: sigue tu posicion y va diciendo el paso que toca.
-  if (!('speechSynthesis' in window)) return;
+  // OJO: NO se exige `speechSynthesis`: el WebView de Android lo tiene pero
+  // queda MUDO. La voz la sintetiza el servidor (`/decir`) y la reproduce
+  // `_navTTS` (Web Audio).
   if (!navigator.geolocation) return mostrarInfo('Sin GPS no puedo navegar.');
   _navVoz = true;
   try {
@@ -1654,14 +1873,48 @@ function _flechaQuitar() {
 let _navUltimoAviso = "";
 let _navAvisado = {};
 
+// VOZ DE LA NAVEGACION: la sintetiza el SERVIDOR (Piper/edge) y se reproduce
+// con Web Audio. El `speechSynthesis` del WebView de Android suele quedar
+// MUDO; por eso la navegacion "no hablaba". Fallback: speechSynthesis.
+let _navAudioCtx = null, _navAudioEl = null;
+async function _navTTS(txt){
+  if(!txt) return;
+  try{
+    if(!_navAudioCtx && window.AudioContext) _navAudioCtx = new AudioContext();
+    if(_navAudioCtx && _navAudioCtx.state === 'suspended'){ await _navAudioCtx.resume(); }
+    const r = await fetch('/decir', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({texto: txt})});
+    if(r.ok){
+      const buf = await r.arrayBuffer();
+      if(_navAudioCtx){
+        const ab = await _navAudioCtx.decodeAudioData(buf.slice(0));
+        const src = _navAudioCtx.createBufferSource();
+        src.buffer = ab; src.connect(_navAudioCtx.destination); src.start();
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([buf], {type:'audio/wav'}));
+      if(_navAudioEl){ try{ _navAudioEl.pause(); }catch(e){} }
+      _navAudioEl = new Audio(url);
+      _navAudioEl.play();
+      return;
+    }
+  }catch(e){}
+  try{
+    if('speechSynthesis' in window){
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'es-AR'; u.rate = 1.02;
+      speechSynthesis.speak(u);
+    }
+  }catch(e){}
+}
+
 function _navHablar(txt) {
-  if (!txt || !('speechSynthesis' in window)) return;
+  if (!txt) return;
   if (txt === _navUltimoAviso) return;     // no repetir
   _navUltimoAviso = txt;
-  const u = new SpeechSynthesisUtterance(txt);
-  u.lang = 'es-AR';
-  u.rate = 1.02;
-  try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  _navTTS(txt);
 }
 
 function _navDecirPaso(p) {
@@ -1734,26 +1987,49 @@ document.getElementById('barra').appendChild(_btnNav);
 // PERO si trae origen Y destino (olat/olon/dlat/dlon) es una NAVEGACION: se abre
 // con los pasos, el panel minimizado y la flecha -> no con `buscar()`.
 const _conOrigen = params.get('olat') && params.get('dlat');
+// NOMBRES LEGIBLES DE ORIGEN Y DESTINO (08/12). Antes solo se llenaba el campo
+// "Hasta" y el "Desde" quedaba VACIO, aunque el link traia las coordenadas del
+// origen: Leandro veia el mapa sin saber de donde salia. Ahora se completan los
+// DOS campos con el nombre real del lugar (lo manda el servidor en oNombre /
+// dNombre; si no viene, se usa el texto del link).
+const _oNom = params.get('oNombre') || params.get('q') || '';
+const _dNom = params.get('dNombre') || params.get('q') || '';
 if(params.get('q')){
-  document.getElementById('q').value = params.get('q');
+  const _desdeEl = document.getElementById('desde');
+  if(_desdeEl && params.get('olat')){ _desdeEl.value = _oNom; }
+  document.getElementById('q').value = _dNom;
   if(_conOrigen){
-    // Se arma el destino desde las coordenadas del link (ya resueltas por Vera)
-    // y se navega directo.
+    // NAVEGACION desde el link. OJO (08/12): antes se llamaba SOLO a
+    // `/navegar` y se pintaba el PRIMER viaje ("6 min en total (linea 10)"),
+    // sin dibujar la ruta y sin mostrar las otras lineas. Leandro: "le digo
+    // obelisco a retiro y no me muestra el transporte o el trayecto".
+    // AHORA: primero se dibuja el recorrido con `buscar()` (que trae /mapa y
+    // /geo: marcadores + polilinea + km) y despues se agrega el panel de
+    // navegacion con TODAS las lineas.
     const _d = {lat: parseFloat(params.get('dlat')),
                 lon: parseFloat(params.get('dlon')),
                 nombre: params.get('q')};
     const _o = {lat: parseFloat(params.get('olat')),
                 lon: parseFloat(params.get('olon')), nombre: 'Salida'};
     _yo = _o;
+    const _perfilQS = params.get('perfil')
+      ? ('&perfil=' + encodeURIComponent(params.get('perfil'))) : '';
     (async () => {
+      // 1) EL RECORRIDO EN EL MAPA (marcadores + ruta dibujada + km).
+      // A PIE: NO se dibuja la ruta en auto de `buscar()`; la dibuja el
+      // /navegar con perfil=foot (punteada).
+      if(params.get('perfil') !== 'foot'){
+        try { await buscar(); } catch (e) {}
+      }
+      // 2) EL PANEL DE VIAJES (todas las lineas, con sus minutos).
       try {
+        _navFirmaPend = _firmaNav(_dNom, _oNom);
         const r = await fetch('/navegar?desde=' + _o.lat + ',' + _o.lon +
-                              '&hasta=' + encodeURIComponent(params.get('q')) +
-                              _ciudadQS());
+                              '&hasta=' + _d.lat + ',' + _d.lon +
+                              _ciudadQS() + _perfilQS);
         const nav = await r.json();
-        if (nav && nav.pasos) { _pintarNav(nav); return; }
+        if (nav && (nav.viajes || nav.pasos)) { _pintarNav(nav); return; }
       } catch (e) {}
-      buscar();   // si falla, al menos el mapa
     })();
   } else {
     buscar();

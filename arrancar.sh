@@ -9,7 +9,8 @@
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 for _n in agenda tgbot voz vigilante.sh latido.sh supervisor_voz.sh arrancar.sh \
           urls.sh podar_charlas.sh reiniciar_voz.sh ver_resolver.py vera_musica.js \
-          termux_musica2.sh ollama2 ver_audio_url.py descargar.sh; do
+          termux_musica2.sh ollama2 ver_audio_url.py descargar.sh \
+          radio_vibe.py radio_vibe_loop.py radio_vibe.sh; do
   if [ -e "$AQUI/$_n" ] && [ ! -e "/workspace/$_n" ]; then
     ln -s "$AQUI/$_n" "/workspace/$_n" 2>/dev/null
   fi
@@ -36,14 +37,17 @@ if [ -f "$AQUI/renovar_key.sh" ]; then
     bash "$AQUI/renovar_key.sh" || true
 fi
 
-# 0b) CONVERSACION DEL AGENTE: si se le lleno el contexto (limite 1M del
-#     modelo), cada pedido devuelve 400 y Vera "falla en contestar". Se rota
-#     por una nueva en el mismo sandbox. Es idempotente: si hay aire, no hace
-#     nada. OJO: `renovar_key.sh` va ANTES, la rotacion necesita la API.
-if [ -f "$AQUI/tgbot/agente_conv.py" ]; then
-    ( cd "$AQUI/tgbot" && python3 -c "import agente_conv as a; print('  [conv] activa:', a.rotar_si_hace_falta())" ) \
-        >> "$LOG" 2>&1 || true
-fi
+# 0b) ROTACION DE LA CONVERSACION DEL AGENTE: DESACTIVADA (08/12).
+# Leandro: "los automatizados tuyos generan sandboxes, borra automatizacion".
+# Esta llamada hace `POST /app-conversations`, y si el `sandbox_id` no es
+# valido OpenHands CREA UN SANDBOX NUEVO. Como `arrancar.sh` corre cada 5 min
+# por el /ping, era una fabrica de sandboxes (y consume la cuota de 20/dia).
+# Si algun dia se quiere reactivar, tiene que ser A MANO y con el sandbox_id
+# verificado: no automatico.
+# if [ -f "$AQUI/tgbot/agente_conv.py" ]; then
+#     ( cd "$AQUI/tgbot" && python3 -c "import agente_conv as a; print('  [conv] activa:', a.rotar_si_hace_falta())" ) \
+#         >> "$LOG" 2>&1 || true
+# fi
 
 # 1) dependencias que el reciclado se lleva
 python3 -c "import piper" 2>/dev/null || pip install --quiet piper-tts >> "$LOG" 2>&1
@@ -58,13 +62,13 @@ python3 -c "import telegram" 2>/dev/null || pip install --quiet python-telegram-
 # 2) Ollama (cerebro local, sin topes)
 if ! curl -s -m 3 http://127.0.0.1:11434/api/version >/dev/null 2>&1; then
   echo "levantando ollama…" >> "$LOG"
-  (cd /workspace/ollama2 && setsid env OLLAMA_MODELS=/workspace/ollama2/models OLLAMA_HOST=127.0.0.1:11434 ./bin/ollama serve >> "$LOG" 2>&1 < /dev/null &)
+  (cd /workspace/ollama2 && setsid env OLLAMA_MODELS=/workspace/ollama2/models OLLAMA_HOST=0.0.0.0:11434 ./bin/ollama serve >> "$LOG" 2>&1 < /dev/null &)
 fi
 
 # 3) Agenda (12000)
 if ! curl -s -m 3 http://127.0.0.1:12000/salud >/dev/null 2>&1; then
   echo "levantando agenda…" >> "$LOG"
-  (cd /workspace/agenda && setsid python3 servidor.py >> "$LOG" 2>&1 < /dev/null &)
+  (cd /workspace/agenda && setsid env PUERTO=12010 python3 servidor.py >> "$LOG" 2>&1 < /dev/null &)
 fi
 
 # 4) Voz (12001) — via SUPERVISOR, que la revive sola si se cae.
@@ -118,6 +122,13 @@ fi
 if ! pgrep -f 'latido.sh' >/dev/null; then
   echo "levantando latido…" >> "$LOG"
   setsid bash /workspace/latido.sh >> "$LOG" 2>&1 < /dev/null &
+fi
+
+# 5e) GENERADOR CONTINUO DE MUSICA IA (cada 5 min, sin presets).
+#     Si el sandbox se recicla, los procesos mueren: el latido vuelve a correr
+#     arrancar.sh y esto lo levanta. `radio_vibe.sh start` es idempotente.
+if [ -f /workspace/radio_vibe.sh ]; then
+  bash /workspace/radio_vibe.sh start >> "$LOG" 2>&1 || true
 fi
 
 sleep 8

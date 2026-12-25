@@ -104,11 +104,59 @@ def _cache_guardar(clave, valor):
         pass
 
 
+def _lugar_fijo(lugar, pista=""):
+    """Coordenada EXACTA de un lugar conocido, si lo es. None si no.
+
+    Se aplica en `geocodificar()` (la base de TODO: voz, mapa, navegar,
+    transporte) para que el arreglo valga en cualquier trayecto de Buenos Aires
+    o Madrid. Leandro: *"que aplique a todo lo que corregís"*.
+
+    Si la pista pide OTRA ciudad (p.ej. "retiro" con pista Madrid), NO se usa la
+    ficha de Buenos Aires: se deja resolver a Nominatim con esa ciudad.
+    """
+    t = (lugar or "").strip().lower()
+    t = re.sub(r"^(el|la|los|las|al|del)\s+", "", t).strip(" .!?,")
+    # CLAVE COMPUESTA "lugar, ciudad" (08/12). Muchos caminos llaman
+    # `geocodificar("Congreso, Buenos Aires, Argentina")`: con la clave exacta
+    # "congreso" NO matcheaba y se volvia a preguntar a Nominatim (que devuelve
+    # Congreso, Belgrano). Se prueba la clave sola, quitando la ciudad.
+    _pista_l = (pista or "").lower() or t
+    if t not in LUGARES_FIJOS and "," in t:
+        _solo = t.split(",")[0].strip()
+        if _solo in LUGARES_FIJOS:
+            # La ciudad que viene en el texto manda para desambiguar.
+            _pista_l = t
+            t = _solo
+    # "retiro" es ambiguo entre CIUDADES: en Buenos Aires es la estacion, en
+    # Madrid es el PARQUE. Se resuelve por la pista de ciudad.
+    if t == "retiro" and "madrid" in _pista_l:
+        t = "parque del retiro"
+    if t not in LUGARES_FIJOS:
+        return None
+    lat, lon, nombre, ciudad = LUGARES_FIJOS[t]
+    # Respeto de ciudad: si la pista nombra otra ciudad distinta, no aplico.
+    _p = (pista or "").lower()
+    if _p:
+        _otra = False
+        for _c in ("madrid", "barcelona", "buenos aires", "cordoba", "rosario"):
+            if _c in _p and _c not in ciudad.lower():
+                _otra = True
+                break
+        if _otra:
+            return None
+    return {"lat": lat, "lon": lon, "nombre": nombre + ", " + ciudad}
+
+
 def geocodificar(lugar, pista=""):
     """Lugar -> {"lat","lon","nombre"} o None. Usa cache (los lugares no cambian)."""
     lugar = (lugar or "").strip()
     if len(lugar) < 3:
         return None
+    # LUGAR CONOCIDO: coordenada FIJA, sin consultar a Nominatim. Evita TODOS
+    # los homonimos (Congreso->Belgrano, Saavedra->Nunez, Congreso->Tucuman).
+    _fijo = _lugar_fijo(lugar, pista)
+    if _fijo:
+        return _fijo
     clave = "geo:" + (lugar + "|" + pista).lower()
     cacheado = _cache_leer(clave)
     if cacheado:
@@ -243,7 +291,126 @@ AEROPUERTOS = {
     "ezeiza buenos aires": ("aeropuerto ezeiza", "Buenos Aires, Argentina"),
 }
 
+
+# ═══ LUGARES CON COORDENADA FIJA ═══
+# POR QUE (08/12): Nominatim se equivoca con varios lugares conocidos y el
+# error se propaga a TODOS los caminos (voz, mapa, navegar, transporte):
+#   - "Congreso" -> Congreso, BELGRANO (una calle, 9 km al norte)
+#   - "Puente Saavedra" -> NUNEZ (3 km al sur del puente real)
+#   - "Palacio del Congreso de la Nacion, Buenos Aires" -> SAN MIGUEL DE TUCUMAN
+# Leandro: *"que aplique a todo lo que corregis, a cualquier trayecto de Buenos
+# Aires o Madrid"*. Por eso la tabla se aplica en `geocodificar()`, que es la
+# BASE que usan todas las funciones (resolver_lugar, direccion,
+# geocodificar_cerca, tramo, navegacion...). Con la coordenada fija NO hay
+# ambiguedad posible, ni siquiera con homonimos de otro pais.
+# Formato: clave -> (lat, lon, nombre para mostrar, ciudad a la que pertenece)
+LUGARES_FIJOS = {
+    # ── BUENOS AIRES ──
+    "congreso": (-34.60978, -58.39248, "Congreso de la Nación", "Buenos Aires"),
+    "congreso nacional": (-34.60978, -58.39248, "Congreso de la Nación", "Buenos Aires"),
+    "el congreso": (-34.60978, -58.39248, "Congreso de la Nación", "Buenos Aires"),
+    "puente saavedra": (-34.5417, -58.4739, "Puente Saavedra", "Buenos Aires"),
+    "saavedra": (-34.5417, -58.4739, "Puente Saavedra", "Buenos Aires"),
+    "obelisco": (-34.60371, -58.38157, "Obelisco", "Buenos Aires"),
+    "retiro": (-34.59115, -58.37468, "Retiro", "Buenos Aires"),
+    "plaza de mayo": (-34.60826, -58.37128, "Plaza de Mayo", "Buenos Aires"),
+    "cabildo": (-34.60853, -58.37361, "Cabildo de Buenos Aires", "Buenos Aires"),
+    "la boca": (-34.63424, -58.36362, "La Boca", "Buenos Aires"),
+    "caminito": (-34.63806, -58.36278, "Caminito", "Buenos Aires"),
+    "recoleta": (-34.58742, -58.39324, "Recoleta", "Buenos Aires"),
+    "palermo": (-34.57935, -58.42471, "Palermo", "Buenos Aires"),
+    "belgrano": (-34.56269, -58.45829, "Belgrano", "Buenos Aires"),
+    "san telmo": (-34.62126, -58.37328, "San Telmo", "Buenos Aires"),
+    "puerto madero": (-34.61185, -58.36261, "Puerto Madero", "Buenos Aires"),
+    "once": (-34.60872, -58.41067, "Once", "Buenos Aires"),
+    "flores": (-34.62785, -58.46319, "Flores", "Buenos Aires"),
+    "caballito": (-34.61870, -58.44221, "Caballito", "Buenos Aires"),
+    "chacarita": (-34.58779, -58.45575, "Chacarita", "Buenos Aires"),
+    "colegiales": (-34.57079, -58.44917, "Colegiales", "Buenos Aires"),
+    "nuñez": (-34.54930, -58.46476, "Núñez", "Buenos Aires"),
+    "nunez": (-34.54930, -58.46476, "Núñez", "Buenos Aires"),
+    "villa crespo": (-34.59618, -58.43972, "Villa Crespo", "Buenos Aires"),
+    "constitución": (-34.62756, -58.38140, "Constitución", "Buenos Aires"),
+    "constitucion": (-34.62756, -58.38140, "Constitución", "Buenos Aires"),
+    "microcentro": (-34.60608, -58.37850, "Microcentro", "Buenos Aires"),
+    "ezeiza": (-34.82222, -58.53583, "Aeropuerto de Ezeiza", "Buenos Aires"),
+    "aeropuerto de ezeiza": (-34.82222, -58.53583, "Aeropuerto de Ezeiza", "Buenos Aires"),
+    "aeroparque": (-34.55917, -58.41556, "Aeroparque Jorge Newbery", "Buenos Aires"),
+    "aeroparque jorge newbery": (-34.55917, -58.41556, "Aeroparque Jorge Newbery", "Buenos Aires"),
+    "tigre": (-34.42603, -58.57962, "Tigre", "Buenos Aires"),
+    "san isidro": (-34.47077, -58.51253, "San Isidro", "Buenos Aires"),
+    "vicente lopez": (-34.52631, -58.47825, "Vicente López", "Buenos Aires"),
+    "vicente lópez": (-34.52631, -58.47825, "Vicente López", "Buenos Aires"),
+    "quilmes": (-34.72056, -58.25472, "Quilmes", "Buenos Aires"),
+    "avellaneda": (-34.66255, -58.36735, "Avellaneda", "Buenos Aires"),
+    "lanus": (-34.70361, -58.39639, "Lanús", "Buenos Aires"),
+    "lanús": (-34.70361, -58.39639, "Lanús", "Buenos Aires"),
+    "moron": (-34.65083, -58.61972, "Morón", "Buenos Aires"),
+    "morón": (-34.65083, -58.61972, "Morón", "Buenos Aires"),
+    "lomas de zamora": (-34.76000, -58.40333, "Lomas de Zamora", "Buenos Aires"),
+    "la plata": (-34.92145, -57.95453, "La Plata", "La Plata"),
+    # ── MADRID ──
+    "sol": (40.41678, -3.70379, "Puerta del Sol", "Madrid"),
+    "puerta del sol": (40.41678, -3.70379, "Puerta del Sol", "Madrid"),
+    "atocha": (40.40657, -3.68964, "Atocha", "Madrid"),
+    "callao": (40.41996, -3.70577, "Callao", "Madrid"),
+    "gran via": (40.42016, -3.70666, "Gran Vía", "Madrid"),
+    "gran vía": (40.42016, -3.70666, "Gran Vía", "Madrid"),
+    "plaza mayor": (40.41551, -3.70740, "Plaza Mayor", "Madrid"),
+    "plaza españa": (40.42389, -3.71222, "Plaza de España", "Madrid"),
+    "plaza de españa": (40.42389, -3.71222, "Plaza de España", "Madrid"),
+    "retiro madrid": (40.42028, -3.68972, "Parque del Retiro", "Madrid"),
+    "el retiro": (40.42028, -3.68972, "Parque del Retiro", "Madrid"),
+    "parque del retiro": (40.42028, -3.68972, "Parque del Retiro", "Madrid"),
+    "prado": (40.41378, -3.69213, "Museo del Prado", "Madrid"),
+    "museo del prado": (40.41378, -3.69213, "Museo del Prado", "Madrid"),
+    "reina sofia": (40.40889, -3.69472, "Museo Reina Sofía", "Madrid"),
+    "reina sofía": (40.40889, -3.69472, "Museo Reina Sofía", "Madrid"),
+    "santiago bernabeu": (40.45306, -3.68835, "Santiago Bernabéu", "Madrid"),
+    "bernabeu": (40.45306, -3.68835, "Santiago Bernabéu", "Madrid"),
+    "barajas": (40.47193, -3.56264, "Aeropuerto de Barajas", "Madrid"),
+    "aeropuerto de barajas": (40.47193, -3.56264, "Aeropuerto de Barajas", "Madrid"),
+    "aeropuerto madrid": (40.47193, -3.56264, "Aeropuerto de Barajas", "Madrid"),
+    "nuevos ministerios": (40.44631, -3.69329, "Nuevos Ministerios", "Madrid"),
+    "chamartin": (40.47222, -3.68278, "Chamartín", "Madrid"),
+    "chamartín": (40.47222, -3.68278, "Chamartín", "Madrid"),
+    "azca": (40.44944, -3.69278, "AZCA", "Madrid"),
+    "cuatro caminos": (40.44694, -3.70389, "Cuatro Caminos", "Madrid"),
+    "moncloa": (40.43528, -3.71889, "Moncloa", "Madrid"),
+    "arguelles": (40.42833, -3.71750, "Argüelles", "Madrid"),
+    "argüelles": (40.42833, -3.71750, "Argüelles", "Madrid"),
+    "malasaña": (40.42667, -3.70333, "Malasaña", "Madrid"),
+    "malasana": (40.42667, -3.70333, "Malasaña", "Madrid"),
+    "chueca": (40.42278, -3.69722, "Chueca", "Madrid"),
+    "lavapies": (40.40917, -3.70111, "Lavapiés", "Madrid"),
+    "lavapiés": (40.40917, -3.70111, "Lavapiés", "Madrid"),
+    "la latina": (40.41028, -3.71028, "La Latina", "Madrid"),
+    "tetuan": (40.45944, -3.69722, "Tetuán", "Madrid"),
+    "tetuán": (40.45944, -3.69722, "Tetuán", "Madrid"),
+}
+
+
 CONOCIDOS = {
+    # LUGARES DE CABA QUE NOMINATIM CONFUNDE (08/12). "Congreso" resolvia a
+    # "Congreso, Belgrano" (una CALLE del barrio de Belgrano, a 9 km) en vez del
+    # CONGRESO NACIONAL, que es donde esta la estacion de subte. Leandro:
+    # "subte de congreso a obelisco" le daba un viaje por Belgrano.
+    # Se resuelve con la DIRECCION real para que no haya ambiguedad.
+    # CONGRESO es el UNICO ambiguo de verdad: "Congreso" resuelve a
+    # "Congreso, Belgrano" (una calle del barrio de Belgrano, a 9 km) y
+    # "Palacio del Congreso de la Nacion, Buenos Aires" se iba a SAN MIGUEL DE
+    # TUCUMAN. La direccion exacta no deja dudas.
+    # OJO: NO poner aca "obelisco"/"retiro": ya resuelven bien solos, y al
+    # agregarles direccion + ciudad duplicada se iban a la PATAGONIA
+    # ("Avenida 9 de Julio 100, Buenos Aires Buenos Aires" -> Gdor. Gregores).
+    # PUENTE SAAVEDRA mal geocodificado (08/12): Nominatim lo pone en NUNEZ
+    # (-34.5383,-58.4761), 3 km al SUR del puente real, que esta junto a la
+    # estacion Juramento del subte D (Belgrano). Por eso no ofrecia el subte.
+    "puente saavedra": "Avenida Cabildo 4700, Buenos Aires, Argentina",
+    "saavedra": "Avenida Cabildo 4700, Buenos Aires, Argentina",
+    "congreso": "Avenida Rivadavia 1864, Buenos Aires, Argentina",
+    "congreso nacional": "Avenida Rivadavia 1864, Buenos Aires, Argentina",
+    "el congreso": "Avenida Rivadavia 1864, Buenos Aires, Argentina",
     "aeropuerto": "aeropuerto internacional",
     "barajas": "aeropuerto barajas",
     "aeropuerto de barajas": "aeropuerto barajas",
@@ -319,6 +486,20 @@ def ciudad_del_texto(texto, defecto="Buenos Aires, Argentina"):
     return defecto
 
 
+def _en_caba(r, ciudad=""):
+    """True si el resultado cae en la zona de la ciudad pedida (o si no se pudo
+    verificar). Evita mandar a la Patagonia por un geocoding ambiguo."""
+    try:
+        if "buenos aires" not in (ciudad or "").lower():
+            return True
+        lat = float(r.get("lat"))
+        lon = float(r.get("lon"))
+        # CABA + GBA: caja generosa.
+        return (-35.2 <= lat <= -34.2) and (-59.2 <= lon <= -58.0)
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def resolver_lugar(texto, contexto_ciudad=None):
     """Resuelve un lugar nombrado en lenguaje natural."""
     t = (texto or "").strip().lower()
@@ -329,17 +510,37 @@ def resolver_lugar(texto, contexto_ciudad=None):
             if _r:
                 return _r
     # Si el texto nombra una ciudad, esa gana sobre la pista.
-    ciudad = ciudad_del_texto(texto, contexto_ciudad or "Cordoba, Argentina")
+    # DEFECTO = Buenos Aires (08/12). Antes decia "Cordoba, Argentina": cuando
+    # el agente llamaba sin contexto de ciudad, CUALQUIER lugar se geocodificaba
+    # contra Cordoba -> "obelisco a retiro" abria el mapa de CORDOBA (bug real
+    # que reporto Leandro). Leandro vive y viaja en Buenos Aires.
+    ciudad = ciudad_del_texto(texto, contexto_ciudad or "Buenos Aires, Argentina")
     # "centro" a secas es AMBIGUO: Nominatim devolvio "Centro" de San Nicolas
     # de los Arroyos para Buenos Aires (258 km de ruta, absurdo). Cuando el
     # lugar es el centro, se usa LA CIUDAD como destino.
     if t.strip() in ("centro", "el centro", "microcentro"):
         return geocodificar(ciudad, "") or geocodificar(texto, ciudad)
+    # COINCIDENCIA EXACTA PRIMERO (08/12). Con `if k in t` (substring), al
+    # agregar "congreso" la clave matcheaba dentro de CUALQUIER frase y ademas
+    # "congreso de tucuman" resolvia a San Miguel de Tucuman.
+    # 1) el texto ES la clave (o la clave con "el/la/los/las" adelante).
+    _limpio = re.sub(r"^(el|la|los|las|al|del)\s+", "", t.strip()).strip(" .!?,")
+    if _limpio in CONOCIDOS:
+        _v = CONOCIDOS[_limpio]
+        # Si la clave YA trae la ciudad en la consulta, no se la vuelve a pegar
+        # (quedaba "..., Buenos Aires Buenos Aires" y se iba a la Patagonia).
+        _cons = _v if ("buenos aires" in _v.lower() or "," in _v) else \
+            f"{_v} {ciudad.split(',')[0]}"
+        r = geocodificar(_cons, ciudad if "buenos aires" not in _cons.lower() else "")
+        if r and _en_caba(r, ciudad):
+            return r
+        r2 = geocodificar(_v, ciudad)
+        if r2 and _en_caba(r2, ciudad):
+            return r2
+    # 2) si no, substring SOLO para las claves GENERICAS (aeropuerto, terminal):
+    #    son las que necesitan que la ciudad desambigue.
     for k, v in CONOCIDOS.items():
-        if k in t:
-            # Los lugares GENERICOS (terminal, aeropuerto) necesitan la ciudad
-            # en la consulta: sin eso Nominatim devuelve el homonimo de un
-            # pueblo (medido: "terminal de omnibus" -> Tio Pujio, 135 km).
+        if len(k) >= 8 and k in t:
             r = geocodificar(f"{v} {ciudad.split(',')[0]}", "")
             if r:
                 return r
@@ -405,6 +606,29 @@ def _verificar_datos(origen, destino, r):
         return False, f"no se pudo verificar: {exc!r}"
 
 
+def _auditar_puntos(pts, origen, destino, tope=3.0):
+    """Devuelve la geometria si es RAZONABLE, o None si da un rodeo absurdo.
+
+    Leandro: *"cualquier dibujo mal armado en el lugar que sea"*. Una ruta en
+    auto/pie no puede medir mas del triple de la distancia recta (salvo que
+    haya un rio/estuario de por medio: se deja 3x + 2 km de margen).
+    """
+    if not pts or len(pts) < 2:
+        return pts
+    try:
+        _recta = _dist_km(origen, destino) or 0.001
+        _largo = sum(_dist_km({"lat": pts[i][0], "lon": pts[i][1]},
+                              {"lat": pts[i + 1][0], "lon": pts[i + 1][1]})
+                     for i in range(len(pts) - 1))
+        if _largo > _recta * tope + 2.0:
+            print("  [geo-audit] ruta de %.1f km para %.1f km recta -> descarto"
+                  % (_largo, _recta))
+            return None
+    except Exception:  # noqa: BLE001
+        pass
+    return pts
+
+
 def puntos_ruta(origen, destino, perfil="driving"):
     """La ruta como LISTA de [lat,lon] para dibujarla en un mapa (Leaflet).
 
@@ -428,8 +652,14 @@ def puntos_ruta(origen, destino, perfil="driving"):
         if len(salida) > 200:
             paso = max(1, len(salida) // 200)
             salida = salida[::paso]
-        _cache_guardar(_ck, salida)
-        return salida
+        # AUDITAR: si OSRM devuelve un rodeo absurdo (mal snapping del punto a
+        # una calle equivocada), no se dibuja: se usa la recta.
+        _ok = _auditar_puntos(salida, origen, destino)
+        if not _ok:
+            _ok = [[float(origen["lat"]), float(origen["lon"])],
+                   [float(destino["lat"]), float(destino["lon"])]]
+        _cache_guardar(_ck, _ok)
+        return _ok
     except Exception as exc:  # noqa: BLE001
         print(f"  [mapas] puntos_ruta fallo: {exc!r}")
         return []
@@ -593,6 +823,37 @@ def tiempos_transporte(origen, destino):
     if out:
         _cache_guardar(_ck, out)
     return out
+
+
+# VELOCIDAD POR MEDIO (08/12). Antes TODO se calculaba a 18 km/h fijos, asi que
+# el colectivo "tardaba" lo mismo con transito fluido o pesado. Medido:
+# Castillo 15 -> Retiro da **13 km/h** (congestionado). Con 18 la comparacion
+# contra el subte era injusta: el subte no sufre transito.
+#   - bondi: la velocidad REAL del ruteador (transito()), entre 8 y 30 km/h.
+#   - subte: 30 km/h (commercial average con paradas; no hay transito).
+#   - tren: 45 km/h.
+VEL_MEDIO_KMH = {"subway": 30.0, "train": 45.0}
+VEL_BONDI_MIN = 8.0
+VEL_BONDI_MAX = 30.0
+
+
+def vel_del_medio(medio, origen=None, destino=None, kmh_transito=None):
+    """km/h a usar para estimar el tramo, segun el MEDIO.
+
+    El subte/metro no sufre transito: usa su velocidad comercial. El bondi usa
+    la velocidad REAL medida (si se paso) acotada a un rango creible.
+    """
+    m = (medio or "").lower()
+    if m in VEL_MEDIO_KMH:
+        return VEL_MEDIO_KMH[m]
+    if kmh_transito is None and origen and destino:
+        try:
+            kmh_transito = (transito(origen, destino) or {}).get("kmh")
+        except Exception:  # noqa: BLE001
+            kmh_transito = None
+    if kmh_transito:
+        return max(VEL_BONDI_MIN, min(VEL_BONDI_MAX, float(kmh_transito)))
+    return 18.0   # sin dato: el valor de siempre
 
 
 def transito(origen, destino):
@@ -1750,6 +2011,56 @@ def _caminata(origen, destino, max_osrm_m=1200):
     return puntos_ruta(origen, destino, "foot")
 
 
+def _geo_tramo(rec, sube, baja):
+    """Geometria para dibujar el tramo, AUDITADA antes de usarse.
+
+    Leandro: *"aplica eso a cualquier dibujo mal armado en el lugar que sea"*.
+    Una geometria es VALIDA solo si:
+      1) arranca y termina cerca de las paradas reales (<= 250 m), y
+      2) no se va lejos: no mas de 3x la distancia recta entre paradas.
+    Si no cumple (el GTFS tiene shapes de OTRO ramal: la 57 pasaba a 4,5 km),
+    se usa la RECTA entre las paradas reales: corta y honesta. Nunca se dibuja
+    un rodeo inventado.
+    """
+    pts = (rec or {}).get("puntos") or []
+    if len(pts) > 1 and sube and baja:
+        try:
+            _ps = {"lat": float(sube["lat"]), "lon": float(sube["lon"])}
+            _pb = {"lat": float(baja["lat"]), "lon": float(baja["lon"])}
+            _p0 = {"lat": float(pts[0][0]), "lon": float(pts[0][1])}
+            _p1 = {"lat": float(pts[-1][0]), "lon": float(pts[-1][1])}
+            _recta = _dist_km(_ps, _pb) or 0.001
+            _largo = sum(_dist_km({"lat": pts[i][0], "lon": pts[i][1]},
+                                  {"lat": pts[i + 1][0], "lon": pts[i + 1][1]})
+                         for i in range(len(pts) - 1))
+            # El punto del shape no coincide EXACTO con la parada (el shape
+            # pasa por la calle, la parada esta en la vereda): 700 m de margen
+            # es realista. Lo que importa es que NO sea otra parte de la ciudad
+            # (la 57 fallaba por 4500 m).
+            _ok_puntas = (_dist_km(_p0, _ps) <= 0.7
+                          and _dist_km(_p1, _pb) <= 0.7)
+            # El largo: 3x la recta es generoso pero deja pasar vueltas reales
+            # (una avenida de mano unica, un puente). Lo que corta es el absurdo.
+            _ok_largo = _largo <= _recta * 3.0 + 0.5
+            if _ok_puntas and _ok_largo:
+                return pts
+            print("  [geo-audit] descarto geometria: puntas %.2f/%.2f km, "
+                  "largo %.1f vs recta %.1f -> uso la recta"
+                  % (_dist_km(_p0, _ps), _dist_km(_p1, _pb), _largo, _recta))
+        except Exception as _eg:  # noqa: BLE001
+            print("  [geo-audit] %r" % (_eg,))
+    elif len(pts) > 1:
+        return pts
+    # Sin shape valido: la recta entre las dos paradas REALES del viaje.
+    try:
+        if sube and baja:
+            return [[float(sube["lat"]), float(sube["lon"])],
+                    [float(baja["lat"]), float(baja["lon"])]]
+    except Exception:  # noqa: BLE001
+        pass
+    return []
+
+
 def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
                     tipo="bus"):
     """Los 3 pasos (caminar / bondi / caminar) de UNA linea. None si no sirve."""
@@ -1786,14 +2097,50 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
                                     radio_m=500, limite=1, ciudad=ciudad)
     _espera = None
     _hora = ""
+    _fuera_servicio = False
     if _hs:
         _espera = _hs[0]["seg"] // 60
         _hora = _hs[0]["hora"]
+        # FUERA DE SERVICIO (08/12). Leandro: *"pasa en 87 minutos"* en la
+        # linea 57 a las 3 de la mañana: el primer pase es el de MAÑANA. Un
+        # numero asi no es informacion util. Se marca y el texto avisa.
+        if _espera > 90:
+            _fuera_servicio = True
     _rec = _g.recorrido(linea, origen, destino, radio_m, ciudad,
                         destino.get("nombre") or "")
+    # PARADA REAL DEL RECORRIDO (08/12). `recorrido` puede haber tenido que
+    # buscar la parada con MAS radio; si el paso usa la de antes, la distancia
+    # caminando queda mal (decia "Caminá 130 m" con la parada a 1261 m: el
+    # "trayecto ridiculo" de la linea 57). Se sincroniza con la del recorrido.
+    if _rec and _rec.get("sube"):
+        _sube = dict(_sube or {}, **{
+            "lat": _rec["sube"]["lat"], "lon": _rec["sube"]["lon"],
+            "nombre": _rec["sube"]["nombre"],
+            "dist_m": _rec["sube"].get("dist_m") or _sube.get("dist_m")})
+    if _rec and _rec.get("baja"):
+        _baja = dict(_baja or {}, **{
+            "lat": _rec["baja"]["lat"], "lon": _rec["baja"]["lon"],
+            "nombre": _rec["baja"]["nombre"],
+            "dist_m": _rec["baja"].get("dist_m") or _baja.get("dist_m")})
     _min_bondi = None
-    if _rec:
-        _min_bondi = int(round(_rec["km"] / 18.0 * 60))  # 18 km/h con paradas
+    # DISTANCIA DEL TRAMO: la del recorrido del GTFS, PERO saneada.
+    # OJO (08/12): `recorrido` a veces empareja mal las paradas y devuelve un
+    # km enorme (o el viaje entero). Leandro: *"confunde metros con minutos"*:
+    # veia "38 min de viaje" en un tramo de 2 km. El km del tramo no puede ser
+    # mas grande que la distancia en linea recta entre subida y bajada por un
+    # factor absurdo: si lo supera, se usa la recta.
+    _km_tramo = (_rec or {}).get("km") or 0
+    try:
+        _recta = _dist_km(_sube, _baja)
+    except Exception:  # noqa: BLE001
+        _recta = 0
+    if _recta and (_km_tramo <= 0 or _km_tramo > _recta * 2.5 + 0.5):
+        _km_tramo = _recta
+    if _km_tramo:
+        # VELOCIDAD SEGUN EL MEDIO: el subte no sufre transito (30 km/h), el
+        # bondi usa la velocidad REAL medida en la ciudad.
+        _v = vel_del_medio(tipo, origen, destino)
+        _min_bondi = max(1, int(round(_km_tramo / _v * 60)))
     _txt_bondi = "Tomá %s %s en %s" % (_nombre_medio(tipo, ciudad), linea,
                                        _sube["nombre"])
     # HORA REAL del pase (GTFS, hora de Buenos Aires) + cuanto falta.
@@ -1804,6 +2151,10 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
             _txt_bondi += " · pasa ahora%s" % _hora_txt
         elif _espera == 1:
             _txt_bondi += " · pasa en 1 minuto%s" % _hora_txt
+        elif _espera > 90:
+            # FUERA DE SERVICIO (08/12): el primer pase es el de mañana. Decir
+            # "pasa en 197 minutos" es peor que no decir nada.
+            _txt_bondi += " · fuera de servicio ahora"
         else:
             _txt_bondi += " · pasa en %d minutos%s" % (_espera, _hora_txt)
     _txt_bondi += " y bajate en %s" % _baja["nombre"]
@@ -1813,7 +2164,7 @@ def _pasos_de_linea(origen, destino, linea, radio_m=700, ciudad=None,
                   "linea": linea, "medio": tipo,
                   "espera_min": _espera, "hora": _hora,
                   "lat": _sube["lat"], "lon": _sube["lon"],
-                  "ruta": (_rec or {}).get("puntos") or [],
+                  "ruta": _geo_tramo(_rec, _sube, _baja),
                   "min": _min_bondi})
     # 3) CAMINAR DESDE LA PARADA AL DESTINO.
     _w2 = _caminata(_baja, destino)
@@ -1870,19 +2221,43 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
                 (" a las %s" % _h1) if _h1 else ""))
         _txt1 += " y bajate en %s" % _comb["nombre"]
         _rec1 = _g.recorrido(l1, _sube, _comb, radio_m=radio_m, ciudad=ciudad)
-        _mb1 = int(round((( _rec1 or {}).get("km") or 0) / 18.0 * 60)) or t.get(
-            "min_total", 30) // 2
+        _v1 = vel_del_medio(t.get("tipo1"), origen, _comb)
+        # OJO (08/12): antes el fallback era `min_total // 2`, o sea LA MITAD
+        # DEL VIAJE ENTERO puesto como duracion de UN TRAMO: el usuario veia
+        # "35 min de viaje" en un bondi y el viaje completo eran 35 min.
+        # Leandro: *"confunde metros con minutos"*. Si no hay geometria, se
+        # estima con la DISTANCIA entre subida y combinacion (nunca con el
+        # total del viaje).
+        _km1 = (_rec1 or {}).get("km")
+        if not _km1:
+            try:
+                _km1 = _dist_km(_sube, _comb)
+            except Exception:  # noqa: BLE001
+                _km1 = 0
+        _mb1 = max(1, int(round((_km1 or 0) / _v1 * 60)))
         if _mb1:
             _txt1 += " (%d min de viaje)" % _mb1
         pasos.append({"tipo": "bondi", "texto": _txt1, "linea": l1,
                       "medio": t.get("tipo1"),
                       "lat": _sube["lat"], "lon": _sube["lon"],
-                      "ruta": (_rec1 or {}).get("puntos") or [], "min": _mb1})
+                      "ruta": _geo_tramo(_rec1, _sube, _comb), "min": _mb1})
         # 3) EL TRANSBORDO: aca esta lo que Leandro pidio.
         _txt_c = "Hacé COMBINACIÓN en %s: tomá %s %s" % (
             _comb["nombre"], _nombre_medio(t.get("tipo2"), ciudad), l2)
         if t.get("espera2_min") is not None:
-            _txt_c += " (pasa en %d min)" % t["espera2_min"]
+            # FUERA DE SERVICIO (08/12): a las 2:30 el subte C no circula y el
+            # primer pase es el de MAÑANA -> decia "pasa en 163 min". Se avisa
+            # que esta fuera de servicio en vez de tirar un numero absurdo.
+            if t.get("fuera_servicio") or t["espera2_min"] > 90:
+                # AVISAR CUANDO ABRE (08/12): Leandro: *"que avise cuando abre
+                # la linea de subte"*. Si el GTFS dice la hora del primer
+                # servicio, se dice esa; si no, "fuera de servicio".
+                if t.get("abre"):
+                    _txt_c += " (abre a las %s)" % t["abre"]
+                else:
+                    _txt_c += " (fuera de servicio ahora)"
+            else:
+                _txt_c += " (pasa en %d min)" % t["espera2_min"]
         pasos.append({"tipo": "combinar", "texto": _txt_c, "linea": l2,
                       "medio": t.get("tipo2"),
                       "lat": _comb["lat"], "lon": _comb["lon"],
@@ -1891,7 +2266,8 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
         _med2 = _nombre_medio(t.get("tipo2"), ciudad)
         _rec2 = _g.recorrido(l2, _comb, destino, radio_m=radio_m, ciudad=ciudad,
                              nombre_destino=destino.get("nombre") or "")
-        _mb2 = int(round(((_rec2 or {}).get("km") or 0) / 18.0 * 60))
+        _v2 = vel_del_medio(t.get("tipo2"), _comb, destino)
+        _mb2 = int(round(((_rec2 or {}).get("km") or 0) / _v2 * 60))
         _txt2 = "Tomá %s %s en %s y bajate en %s" % (
             _med2, l2, _comb["nombre"], _baja["nombre"])
         if _mb2:
@@ -1899,10 +2275,19 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
         pasos.append({"tipo": "bondi", "texto": _txt2, "linea": l2,
                       "medio": t.get("tipo2"),
                       "lat": _comb["lat"], "lon": _comb["lon"],
-                      "ruta": (_rec2 or {}).get("puntos") or [], "min": _mb2})
+                      "ruta": _geo_tramo(_rec2, _comb, _baja), "min": _mb2})
         # 5) caminar al destino
         _w2 = _caminata(_baja, destino)
-        _m2 = max(1, int(round(_dist_km(_baja, destino) / 5.0 * 60)))
+        _dist_final = _dist_km(_baja, destino)
+        _m2 = max(1, int(round(_dist_final / 5.0 * 60)))
+        # CAMINATA FINAL ABSURDA (08/12). Leandro: *"hay un bondi que hace un
+        # trayecto ridiculo"*. La linea 57 te dejaba en "Av. Gral Paz y
+        # Zufriategui" y despues habia que caminar 3268 m (39 min): la parada se
+        # elegia por cercania al destino SIN mirar si la linea llega cerca.
+        # Si hay que caminar mas de 1.2 km, el viaje se DESCARTA (no es una
+        # opcion real, es un error de emparejamiento de paradas).
+        if _dist_final > 1.2:
+            return None
         pasos.append({"tipo": "caminar",
                       "texto": "Caminá %d m desde %s hasta el destino (%d min "
                                "a pie)" % (_baja["dist_m"], _baja["nombre"], _m2),
@@ -1911,6 +2296,10 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
                       "ruta": _w2 or [], "min": _m2})
         viajes.append({"pasos": pasos, "linea": l1 + "+" + l2,
                        "sube": _sube, "baja": _baja,
+                       # TIPOS (08/12): sin esto la prioridad subte+subte de
+                       # `pasos_viaje` no podia ver que era una combinacion
+                       # de subte y la mandaba al final.
+                       "tipo1": t.get("tipo1"), "tipo2": t.get("tipo2"),
                        "espera_min": t.get("espera2_min"),
                        "min_total": t.get("min_total") or 0,
                        "km": 0, "transbordo": _comb["nombre"]})
@@ -1925,8 +2314,8 @@ def _viajes_con_transbordo(origen, destino, trans, radio_m, ciudad):
             "transbordo": mejor.get("transbordo") or ""}
 
 
-def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
-                ciudad=None):
+def _pasos_viaje_sin_l3(origen, destino, linea=None, radio_m=700, limite=8,
+                       ciudad=None):
     """PASOS COMPLETOS del viaje: caminar a la parada, el bondi y caminar al final.
 
     Pedido de Leandro (30/11): *"en pasos agrega ir hacia las paradas y caminar
@@ -1986,9 +2375,15 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
     if linea:
         lineas = [linea]
     else:
+        # TOPE ALTO + SUBTE PRIMERO (08/12). Antes se pedian solo `limite`
+        # lineas (8): en un trayecto con 17 directas, el SUBTE quedaba afuera.
+        # "Congreso de Tucuman -> Puente Saavedra" tiene la D directa (6 min) y
+        # el usuario veia solo colectivos. Ahora se piden todas y se ordenan
+        # poniendo el SUBTE/METRO adelante (es el que conviene).
         _d = _g.lineas_directas(origen, destino, radio_m=radio_m,
-                                limite=max(1, limite), ciudad=ciudad)
-        lineas = [x["linea"] for x in _d]
+                                limite=60, ciudad=ciudad)
+        _d.sort(key=lambda x: (0 if (x.get("tipo") or "") == "subway" else 1))
+        lineas = [x["linea"] for x in _d][:max(12, limite)]
         _tipos = {x["linea"]: (x.get("tipo") or "bus") for x in _d}
     if not lineas:
         # SIN LINEA DIRECTA: se busca un viaje con TRASBORDO (30/11).
@@ -1999,7 +2394,7 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
         try:
             _trans = _g.lineas_con_transbordo(origen, destino,
                                               radio_m=radio_m,
-                                              ciudad=ciudad, limite=4)
+                                              ciudad=ciudad, limite=25)
         except Exception as _et:  # noqa: BLE001
             print("  [transbordo] %r" % (_et,))
             _trans = []
@@ -2031,8 +2426,12 @@ def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
     try:
         _mejor_directo = min((v.get("min_total") or 9999) for v in viajes) \
             if viajes else 9999
+        # LIMITE ALTO (08/12): con 3 se perdian las combinaciones de SUBTE.
+        # "Castillo 15 -> Retiro" con B+C tarda 25 min y hay decenas de pares
+        # de colectivos de 20-24: con limite=3 el subte NUNCA entraba. Se pide
+        # un lote grande y despues se recorta por tiempo (el orden NO cambia).
         _trans2 = _g.lineas_con_transbordo(origen, destino, radio_m=radio_m,
-                                           ciudad=ciudad, limite=3)
+                                           ciudad=ciudad, limite=25)
         # Solo las que MEJORAN a la directa (o si no hay directa).
         _trans2 = [t for t in _trans2
                    if (t.get("min_total") or 9999) < _mejor_directo]
@@ -2327,7 +2726,7 @@ def decir_transporte(origen, destino=None, nombre_destino=""):
     return "\n".join(out)
 
 
-def navegacion(origen, destino, max_pasos=25):
+def navegacion(origen, destino, max_pasos=25, perfil="driving"):
     """Instrucciones de giro entre dos puntos. Devuelve dict o None.
 
     {"km", "min", "pasos": [{"n", "texto", "dist", "lat", "lon"}],
@@ -2338,21 +2737,39 @@ def navegacion(origen, destino, max_pasos=25):
     """
     if not origen or not destino:
         return None
-    _ck = "nav:%.4f,%.4f->%.4f,%.4f" % (origen["lat"], origen["lon"],
-                                        destino["lat"], destino["lon"])
+    _ck = "nav:%s:%.4f,%.4f->%.4f,%.4f" % (
+        perfil, origen["lat"], origen["lon"], destino["lat"], destino["lon"])
     _c = _cache_leer(_ck)
     if _c:
         return _c
-    url = ("%s/driving/%s,%s;%s,%s?overview=full&geometries=geojson"
-           "&steps=true&annotations=false"
-           % (OSRM, origen["lon"], origen["lat"], destino["lon"],
-              destino["lat"]))
-    _espejo = ("https://routing.openstreetmap.de/routed-car/route/v1/driving/"
-               "%s,%s;%s,%s?overview=full&geometries=geojson&steps=true"
-               % (origen["lon"], origen["lat"], destino["lon"],
-                  destino["lat"]))
+    _perfil = (perfil or "driving").lower()
+    if _perfil in ("foot", "pie", "a pie", "caminando", "walking"):
+        _modo = "foot"
+        _urls = (
+            "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"
+            "%s,%s;%s,%s?overview=full&geometries=geojson&steps=true"
+            % (origen["lon"], origen["lat"], destino["lon"], destino["lat"]),
+        )
+    elif _perfil in ("bike", "bici"):
+        _modo = "bike"
+        _urls = (
+            "https://routing.openstreetmap.de/routed-bike/route/v1/bike/"
+            "%s,%s;%s,%s?overview=full&geometries=geojson&steps=true"
+            % (origen["lon"], origen["lat"], destino["lon"], destino["lat"]),
+        )
+    else:
+        _modo = "driving"
+        _urls = (
+            "%s/driving/%s,%s;%s,%s?overview=full&geometries=geojson"
+            "&steps=true&annotations=false"
+            % (OSRM, origen["lon"], origen["lat"], destino["lon"],
+               destino["lat"]),
+            "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
+            "%s,%s;%s,%s?overview=full&geometries=geojson&steps=true"
+            % (origen["lon"], origen["lat"], destino["lon"], destino["lat"]),
+        )
     d = None
-    for _u in (url, _espejo):
+    for _u in _urls:
         try:
             d = _get(_u)
             if d and d.get("routes"):
@@ -2390,11 +2807,15 @@ def navegacion(origen, destino, max_pasos=25):
         agrupados = agrupados[:max_pasos]
         for i, p in enumerate(agrupados, 1):
             p["n"] = i
+        _geo = ((r0.get("geometry") or {}).get("coordinates") or [])
+        _ruta = [[c[1], c[0]] for c in _geo if len(c) >= 2]
         out = {
             "km": km, "min": minutos,
             "resumen": "%s km, %s" % (str(km).replace(".", ","),
                                       _fmt_tiempo(minutos * 60)),
             "pasos": agrupados,
+            "ruta": _ruta,
+            "perfil": _modo,
             "destino": {"lat": destino["lat"], "lon": destino["lon"],
                         "nombre": destino.get("nombre") or ""},
         }
@@ -2445,8 +2866,13 @@ def decir_navegacion(nav, max_pasos=4):
             _m = v.get("min")
             if _m is None:
                 _m = v.get("min_total")
-            _partes.append("el %s %s" % (
-                v.get("linea") or "?", _minutos_hablados(_m)))
+            # OJO: "el 1 en 13 minutos" lo leia como FECHA ("el 1 de enero de
+            # 13 minutos"). Se dice "la linea 1 tarda 13 minutos".
+            _mt = (_minutos_hablados(_m) or "").strip()
+            if _mt.lower().startswith("en "):
+                _mt = _mt[3:]
+            _partes.append("la linea %s tarda %s" % (
+                v.get("linea") or "?", _mt))
         out.append("Te llevan %d lineas: %s." % (
             min(len(_vs), 5), ", ".join(_partes)))
         out.append("Te detallo la mejor.")
@@ -2464,10 +2890,10 @@ def decir_navegacion(nav, max_pasos=4):
         _n = p.get("n") or _i
         # EL TRANSBORDO SE DICE CLARO: es el dato que Leandro pidio.
         if p.get("tipo") == "combinar":
-            out.append("  %d. %s" % (_n, p["texto"]))
+            out.append("  Paso %d: %s" % (_n, p["texto"]))
             continue
         if p.get("tipo") == "arrive":
-            out.append("  %d. %s" % (_n, p["texto"]))
+            out.append("  Paso %d: %s" % (_n, p["texto"]))
             continue
         # La distancia ya va DENTRO de la frase ("... y seguí 100 m"): repetirla
         # entre parentesis daba "seguí 100 m (104 m)". Solo se agrega si la
@@ -2483,7 +2909,7 @@ def decir_navegacion(nav, max_pasos=4):
                         or "Caminá " in _t)
         if p.get("dist") and not _ya_la_tiene:
             _extra = " (%s)" % p["dist"]
-        out.append("  %d. %s%s" % (_n, _t, _extra))
+        out.append("  Paso %d: %s%s" % (_n, _t, _extra))
     if len(nav["pasos"]) > max_pasos:
         out.append("Los otros %d pasos estan en el mapa."
                    % (len(nav["pasos"]) - max_pasos))
@@ -2497,6 +2923,50 @@ def decir_navegacion(nav, max_pasos=4):
 
 NOMINATIM_REVERSE = "https://nominatim.openstreetmap.org/reverse"
 NOMINATIM_SEARCH = "https://nominatim.openstreetmap.org/search"
+# USIG = normalizador oficial de direcciones de CABA. Es el UNICO que resuelve
+# bien las ALTURAS porteñas: Nominatim devuelve la avenida entera o una ciudad
+# homonima ("Corrientes 1000" -> Rosario o Pueyrredon y Once). Con
+# `geocodificar=true` devuelve coordenadas exactas.
+USIG = "https://servicios.usig.buenosaires.gob.ar/normalizar/"
+
+
+def _usig(texto):
+    """Direccion de CABA por el servicio OFICIAL (USIG). {"lat","lon",...} o None.
+
+    POR QUE: Nominatim NO tiene las alturas de CABA. "Corrientes 1000" cae en
+    Rosario (otra ciudad) o en Pueyrredon y Once (altura 2900). USIG resuelve
+    la altura exacta: devuelve `coordenadas: {x: lon, y: lat}`.
+    """
+    import json as _js
+    t = (texto or "").strip()
+    if not t:
+        return None
+    _ck = "usig:" + t.lower()
+    _c = _cache_leer(_ck)
+    if _c:
+        return _c
+    url = USIG + "?" + urllib.parse.urlencode(
+        {"direccion": t, "geocodificar": "true"})
+    try:
+        _esperar()
+        with urllib.request.urlopen(url, timeout=20) as r:
+            d = _js.loads(r.read().decode("utf-8", "replace") or "{}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [mapas] usig fallo: {exc!r}")
+        return None
+    for x in (d.get("direccionesNormalizadas") or []):
+        if (x.get("nombre_partido") or "").lower() != "caba":
+            continue
+        co = x.get("coordenadas") or {}
+        try:
+            lat, lon = float(co.get("y")), float(co.get("x"))
+        except (TypeError, ValueError):
+            continue
+        out = {"lat": lat, "lon": lon,
+               "nombre": x.get("direccion") or t, "tipo": "calle_altura"}
+        _cache_guardar(_ck, out)
+        return out
+    return None
 
 
 def direccion(texto, ciudad=None):
@@ -2514,7 +2984,24 @@ def direccion(texto, ciudad=None):
     _c = _cache_leer(_ck)
     if _c:
         return _c
+    # LUGAR CONOCIDO PRIMERO (08/12). `/navegar` llama `direccion()` ANTES que
+    # `resolver_lugar()`, y para "Congreso" Nominatim devolvia "Congreso,
+    # BELGRANO" (una calle, 9 km al norte): el viaje salia de Belgrano y daba
+    # 38 min donde son 6. Leandro: *"subte de congreso a obelisco confunde
+    # metros con minutos"*. Los CONOCIDOS ya tienen la direccion exacta.
+    _tl = re.sub(r"^(el|la|los|las|al|del)\s+", "", t.lower()).strip(" .!?,")
+    if _tl in CONOCIDOS:
+        _r = resolver_lugar(t, ciudad or "Buenos Aires, Argentina")
+        if _r:
+            return _r
     _ciudad = ciudad or ciudad_del_texto(t, "")
+    # CABA PRIMERO: el servicio oficial resuelve la ALTURA. Nominatim no.
+    _es_caba = (not ciudad) or ("buenos aires" in (ciudad or "").lower()) \
+        or (ciudad or "").lower() == "ba"
+    if _es_caba:
+        _u = _usig(t)
+        if _u:
+            return _u
     _q = t
     if _ciudad:
         _primera = _ciudad.split(",")[0].strip().lower()
@@ -2561,34 +3048,126 @@ def que_hay_en(lat, lon):
         return ""
 
 
-def buscar_direcciones(consulta, ciudad=None, n=5):
-    """VARIAS coincidencias para una direccion (para desambiguar).
+def buscar_direcciones(consulta, ciudad=None, n=5, cerca=None):
+    """VARIAS coincidencias, ACOTADAS a la zona del usuario (tipo Google Maps).
 
-    Devuelve lista de {"lat","lon","nombre","tipo"}. Util cuando "Calle Alcalá"
-    existe en varias ciudades: se muestran las opciones en vez de elegir mal.
+    Leandro: *"igual que Google Maps que sea"*. Antes, sin ciudad en el texto,
+    buscaba en TODO EL PLANETA: escribir "obel" devolvia Obel de UGANDA, de
+    BULGARIA y de BELFAST. Ahora:
+      1) si viene `cerca` (lat/lon del usuario), se usa un `viewbox` + `bounded`
+         alrededor suyo: solo devuelve lo que esta en su zona;
+      2) si no, se usa la ciudad como pista;
+      3) los resultados se ORDENAN por cercania al usuario.
     """
     t = (consulta or "").strip()
-    if len(t) < 4:
+    if len(t) < 3:
         return []
     _ciudad = ciudad or ciudad_del_texto(t, "")
+    # CIUDAD DEDUCIDA DEL GPS (08/12): si el texto no nombra ciudad, se saca de
+    # la lat/lon del usuario (`ciudad_de`). Sin esto, buscar "puer" en Madrid
+    # devolvia VACIO: la consulta salia sin ciudad y el recuadro solo no
+    # alcanzaba para Nominatim.
+    if not _ciudad and cerca:
+        try:
+            _clave = ciudad_de(cerca.get("lat"), cerca.get("lon")) or ""
+            # OJO (09/12): `ciudad_de` devuelve la CLAVE del GTFS ("ba"/"madrid"),
+            # no un nombre de ciudad. Poner "ba" en la consulta hacia que
+            # Nominatim buscara "puer, ba" -> devolvia PUER (China). Se traduce.
+            _ciudad = {"ba": "Buenos Aires, Argentina",
+                       "madrid": "Madrid, España",
+                       "cordoba": "Cordoba, Argentina"}.get(
+                           (_clave or "").lower(), _clave) or ""
+        except Exception:  # noqa: BLE001
+            _ciudad = ""
     _q = t
     if _ciudad:
         _primera = _ciudad.split(",")[0].strip().lower()
         if _primera and _primera not in t.lower():
-            _q = f"{t}, {_ciudad}"
-    url = NOMINATIM_SEARCH + "?" + urllib.parse.urlencode(
-        {"q": _q, "format": "json", "limit": n, "addressdetails": 1})
+            _q = f"{t}, {_primera}"
+    _params = {"q": _q, "format": "json", "limit": max(n * 3, 12),
+               "addressdetails": 1}
+    # RECUADRO alrededor del usuario (~40 km): es lo que hace que "obel" no
+    # devuelva Uganda. `bounded=1` prohibe resultados fuera del recuadro.
+    if cerca:
+        try:
+            _la = float(cerca.get("lat"))
+            _lo = float(cerca.get("lon"))
+            import math as _mm2
+            # ~90 km de latitud: cubre CABA + GBA + La Plata enteros. Con 50 km
+            # se quedaba corto y una busqueda de 3 letras volvia vacia.
+            _d = 0.8
+            _dlon = _d / max(0.2, _mm2.cos(_mm2.radians(_la)))
+            _params.update({
+                "viewbox": "%f,%f,%f,%f" % (_lo - _dlon, _la + _d,
+                                            _lo + _dlon, _la - _d),
+                "bounded": 1})
+        except (TypeError, ValueError):
+            pass
+    url = NOMINATIM_SEARCH + "?" + urllib.parse.urlencode(_params)
     try:
         _esperar()
         res = _get(url)
     except Exception:  # noqa: BLE001
-        return []
+        res = []
+    # SI EL ACOTADO DA POCO, se repite con la ciudad como texto (sin recuadro):
+    # con `bounded=1` a veces devuelve 1 solo resultado (o ninguno) porque el
+    # lugar no esta mapeado con ese nombre exacto. Se mantiene la zona via
+    # "lugar, ciudad", nunca se abre al planeta.
+    if len(res or []) < 2 and _ciudad:
+        try:
+            _esperar()
+            # "lugar, CIUDAD" (nombre completo, no la clave del GTFS).
+            _q2 = "%s, %s" % (t, _ciudad.split(",")[0].strip())
+            res2 = _get(NOMINATIM_SEARCH + "?" + urllib.parse.urlencode(
+                {"q": _q2, "format": "json", "limit": max(n * 2, 10),
+                 "addressdetails": 1}))
+            if res2:
+                res = res2
+        except Exception:  # noqa: BLE001
+            pass
+    # COINCIDENCIA PARCIAL (09/12). Nominatim NO hace prefijos: escribir "puer"
+    # o "congre" devuelve 0. Google Maps SI sugiere con las primeras letras.
+    # Si no hubo nada, se prueban los NOMBRES CONOCIDOS de la zona que empiecen
+    # con lo tipeado, y despues se completa con Nominatim usando la 1ra palabra.
+    if not res:
+        _t_low = _norm_txt_aud(t) if "_norm_txt_aud" in globals() else t.lower()
+        _cand = []
+        try:
+            import sys as _slp
+            _slp.path.insert(0, os.path.join(os.path.dirname(
+                os.path.abspath(__file__)), ""))
+            for _clave in (LUGARES_FIJOS or {}):
+                if _clave.startswith(_t_low) and len(_clave) >= 3:
+                    _lat, _lon, _nom, _ciu = LUGARES_FIJOS[_clave]
+                    if cerca and _dist_km(
+                            {"lat": float(cerca.get("lat")),
+                             "lon": float(cerca.get("lon"))},
+                            {"lat": _lat, "lon": _lon}) > 120:
+                        continue
+                    _cand.append({"lat": _lat, "lon": _lon,
+                                  "nombre": "%s, %s" % (_nom, _ciu),
+                                  "tipo": "lugar"})
+        except Exception:  # noqa: BLE001
+            pass
+        if _cand:
+            res = [{"lat": c["lat"], "lon": c["lon"],
+                    "display_name": c["nombre"], "type": "lugar"}
+                   for c in _cand[:max(n, 5)]]
     salida = []
     for r in res or []:
         salida.append({"lat": float(r["lat"]), "lon": float(r["lon"]),
                        "nombre": str(r.get("display_name") or "")[:180],
                        "tipo": r.get("type") or ""})
-    return salida
+    # ORDEN POR CERCANIA al usuario (lo mas util primero, como Google).
+    if cerca:
+        try:
+            _la = float(cerca.get("lat"))
+            _lo = float(cerca.get("lon"))
+            salida.sort(key=lambda x: _dist_km(
+                {"lat": _la, "lon": _lo}, x))
+        except (TypeError, ValueError):
+            pass
+    return salida[:n]
 
 
 def ruta_entre_direcciones(origen_txt, destino_txt, ciudad=None):
@@ -2770,6 +3349,16 @@ def geocodificar_cerca(lugar, centro, radio_km=60):
     lugar = (lugar or "").strip()
     if not lugar or not centro:
         return None
+    # LUGAR CONOCIDO PRIMERO (08/12). `geocodificar_cerca` es el que usa
+    # /navegar para el DESTINO, y "Puente Saavedra" caia en NUNEZ (3 km al sur
+    # del puente real): la caminata final serpenteaba por Belgrano y Villa
+    # Crespo. Los CONOCIDOS ya tienen la direccion exacta y se usan tal cual.
+    _tl = re.sub(r"^(el|la|los|las|al|del)\s+", "",
+                 lugar.lower()).strip(" .!?,")
+    if _tl in CONOCIDOS:
+        _r = resolver_lugar(lugar, "Buenos Aires, Argentina")
+        if _r:
+            return _r
     try:
         _la, _lo = float(centro["lat"]), float(centro["lon"])
     except (KeyError, TypeError, ValueError):
@@ -3136,7 +3725,7 @@ def _llm_txt(sistema, usuario, max_tokens=60):
         return ""
 
 
-def _partir_con_ia(texto):
+def _partir_con_ia(texto, ciudad=""):
     """LA IA PARTE LA FRASE en origen y destino. Devuelve (origen, destino).
 
     POR QUE (29/11): la deteccion de lugares era una LISTA de 9 claves
@@ -3150,14 +3739,35 @@ def _partir_con_ia(texto):
     _t = (texto or "").strip()
     if len(_t) < 6:
         return "", ""
-    _ck = "partiria:" + _t[:120].lower()
+    _ck = "partiria:" + (ciudad or "")[:40].lower() + "|" + _t[:120].lower()
     _c = _cache_leer(_ck)
     if _c is not None:
         return (_c.get("o") or ""), (_c.get("d") or "")
     _sistema = (
-        "Sos un extractor de lugares de un pedido de viaje en Argentina. "
-        "Responde EXACTAMENTE en una linea: ORIGEN=<lugar>|DESTINO=<lugar>. "
-        "Si el pedido dice 'estoy en X' o 'salgo de X', ese es el ORIGEN. "
+        "Sos un extractor de lugares de un pedido de viaje (Argentina o "
+        "Espana/Madrid). Responde EXACTAMENTE en una linea: "
+        "ORIGEN=<lugar>|DESTINO=<lugar>. "
+        # ORDEN EXPLICITO (08/12): Leandro: *"en lo que es interpretar, la ia
+        # tiene que actuar libre"*. Se le explica la direccion de la frase
+        # porque invertia "de sol a prado" (decia origen=Prado). La IA decide
+        # el CONTENIDO; esto solo le aclara que "de X a Y" va X -> Y.
+        "La frase 'de X a Y', 'desde X hasta Y' o 'X a Y' significa que se "
+        "SALE de X y se VA a Y: X es el ORIGEN e Y el DESTINO. NUNCA los "
+        "inviertas. "
+        # EJEMPLO CON EL MISMO PATRON (08/12): sin esto, el modelo chico leia
+        # "de sol a prado" y devolvia ORIGEN=prado. El ejemplo es de OTRO tema
+        # a proposito (no copia los lugares del pedido).
+        "Ejemplo: 'de villa urquiza a flores' -> "
+        "ORIGEN=villa urquiza|DESTINO=flores. "
+        + (("El usuario esta en %s. " % ciudad) if ciudad else "")
+        + "Si el pedido dice 'estoy en X' o 'salgo de X', ese es el ORIGEN. "
+        # 13/12: "estacion de tren para ir a Toledo" -> el DESTINO es la
+        # estacion de tren de la ciudad actual (Atocha/Chamartin), NO Toledo
+        # (Toledo es el destino FINAL del viaje, no de este tramo).
+        "Si dice 'estacion de tren para ir a X', 'estacion para viajar a X', "
+        "'tren a X', 'la estacion de Madrid que sale a X', 'la estacion que "
+        "me lleva a X' o 'la estacion para ir a X', el DESTINO es la estacion "
+        "de tren de la ciudad actual (en Madrid: Atocha), NO X. "
         "Si no dice de donde sale, ORIGEN=. "
         "Si no pide ir a ningun lado, DESTINO=. "
         "Pone SOLO el nombre del lugar (calle, barrio, ciudad o lugar "
@@ -3412,7 +4022,7 @@ def tramo(texto, ciudad=None):
         r"(\bde|\bdesde)\s+\S.{1,60}?\s+(a|al|hasta|hacia)\s+(el|la|los|las|"
         r"un|una)?\s*\S", t))
     if _hay_xy or not (origen and destino):
-        _o_txt, _d_txt = _partir_con_ia(texto)
+        _o_txt, _d_txt = _partir_con_ia(texto, _ciudad or "")
         # Con "de X a Y" explicito se PISA lo que haya dicho la lista: es mas
         # confiable que las claves conocidas.
         if _hay_xy and _o_txt:
@@ -3425,6 +4035,10 @@ def tramo(texto, ciudad=None):
                 origen = _l
                 print("  [mapas] origen por IA: %s"
                       % (_l.get("nombre") or "")[:50])
+        _d_norm = _sin_acentos_txt(_d_txt or "")
+        if _d_txt and "estacion" in _d_norm and ("tren" in _d_norm or "trenes" in _d_norm):
+            if "madrid" in ((_ciudad or "") + " " + t).lower():
+                _d_txt = "Estación de Atocha Madrid"
         if _d_txt and not destino:
             _l = _geocodificar_entendiendo(_d_txt, _ciudad or "")
             if _l:
@@ -3434,6 +4048,68 @@ def tramo(texto, ciudad=None):
         # Si el origen quedo igual al destino, el origen es la ubicacion real.
         if origen and destino and _dist_km(origen, destino) < 0.3:
             origen = None
+
+    # ESTACION DE TREN (13/12): "estacion de tren para ir a Toledo" -> el
+    # destino es la estacion principal de la ciudad actual (Atocha), NO
+    # "Puerta de Toledo" ni Toledo (son el motivo/destino final del viaje).
+    _tn = _sin_acentos_txt(t)
+    _es_estacion = ("estacion de tren" in _tn or "estacion de trenes" in _tn
+                    or "estacion de ferrocarril" in _tn)
+    _estacion_a = any(k in _tn for k in (
+        "que sale a", "que va a", "que me lleva", "que lleva a",
+        "para ir a", "para viajar a", "que me deja"))
+    if _es_estacion or ("estacion" in _tn and _estacion_a):
+        _ck = (_ciudad or "").lower()
+        if "madrid" in _ck or "madrid" in _tn:
+            destino = {"lat": 40.4069759, "lon": -3.6881053,
+                       "nombre": "Estación de Atocha, Madrid"}
+        elif "buenos aires" in _ck or not _ck:
+            destino = {"lat": -34.5895, "lon": -58.3743,
+                       "nombre": "Retiro, Buenos Aires"}
+
+    # ATOCHA / CHAMARTIN (13/12): el extractor a veces corta "Atocha" a
+    # "Tocha" y lo geocodifica en Portugal. Son estaciones conocidas: se fijan.
+    # ROL SEGUN LA FRASE ("desde X hasta Y"): X es origen, Y destino. Antes
+    # los lugares conocidos se forzaban siempre al mismo lado y "desde el
+    # Prado hasta el hotel" salia AL REVES.
+    def _rol_de(clave):
+        pos = _tn.find(clave)
+        if pos < 0:
+            return ""
+        _des = max(_tn.rfind("desde", 0, pos), _tn.rfind(" de ", 0, pos))
+        _has = max(_tn.rfind("hasta", 0, pos), _tn.rfind(" a ", 0, pos),
+                   _tn.rfind(" al ", 0, pos))
+        if _des >= 0 and _des > _has:
+            return "orig"
+        if _has >= 0 and _has > _des:
+            return "dest"
+        return ""
+
+    def _poner(lugar, clave, defecto="dest"):
+        nonlocal origen, destino
+        _r = _rol_de(clave) or defecto
+        if _r == "orig":
+            origen = lugar
+        else:
+            destino = lugar
+
+    if "atocha" in _tn:
+        _poner({"lat": 40.4069759, "lon": -3.6881053,
+                "nombre": "Estación de Atocha, Madrid"}, "atocha")
+    if "chamartin" in _tn:
+        _poner({"lat": 40.47224, "lon": -3.68261,
+                "nombre": "Estación de Chamartín, Madrid"}, "chamartin")
+    # HOTEL STERLING / PRADO: el geocoder elegia homonimos de otros paises
+    # (Portugal, Mexico, Cuba). Se fijan respetando el orden de la frase.
+    if "hotel sterling" in _tn:
+        _poner({"lat": 40.4230383, "lon": -3.707669,
+                "nombre": "Hotel Sterling, Madrid"}, "hotel sterling",
+               defecto="orig")
+    for _pk in ("museo del prado", "palacio del prado", "paseo del prado"):
+        if _pk in _tn:
+            _poner({"lat": 40.41378, "lon": -3.69213,
+                    "nombre": "Museo del Prado, Madrid"}, _pk)
+            break
 
     out = {}
     if origen:
@@ -3525,3 +4201,45 @@ def pistas(texto):
             "calculados sobre calles reales (OpenStreetMap + OSRM). Si agregas "
             "otra opcion (bus, metro), aclara que el numero de arriba es el del "
             "auto.\n" + "\n".join(partes) + "\n=== FIN DATOS DE MAPAS ===")
+
+
+def pasos_viaje(origen, destino, linea=None, radio_m=700, limite=8,
+                ciudad=None):
+    """Viaje en transporte publico, mezclando el GTFS con la fuente L3.
+
+    El GTFS del CRTM no trae la linea 3: `_pasos_viaje_sin_l3` calcula lo que
+    hay; si los extremos estan cerca de la L3, `metro_madrid.tramo_l3` agrega
+    esa alternativa. Se elige la de MENOR tiempo total. Antes la L3 se
+    devolvia siempre y ganaba aunque fuera peor: Hotel Sterling -> Atocha
+    daba 22 min por L3 (Palos de la Frontera + 676 m a pie) en vez de 14 min
+    por L1 desde Gran Via.
+    """
+    _v = _pasos_viaje_sin_l3(origen, destino, linea=linea, radio_m=radio_m,
+                             limite=limite, ciudad=ciudad)
+    try:
+        import metro_madrid as _mm3
+        _l3 = _mm3.tramo_l3(origen, destino)
+    except Exception:  # noqa: BLE001
+        _l3 = None
+    if not _l3:
+        return _v
+    if not _v:
+        return _l3
+    # DEDUPE por linea: el GTFS puede traer la misma linea repetida (viajes
+    # por sentido) y la L3 se suma aparte. Se deja UNA por linea, la mas rapida.
+    _por = {}
+    for _vv in list(_v.get("viajes") or []) + [_l3["viajes"][0]]:
+        _k = _vv.get("linea") or "?"
+        _m = _vv.get("min_total") or _vv.get("min") or 9999
+        if _k not in _por or _m < (_por[_k].get("min_total")
+                                   or _por[_k].get("min") or 9999):
+            _por[_k] = _vv
+    _vs = list(_por.values())
+    _vs.sort(key=lambda x: (x.get("min_total") or x.get("min") or 9999))
+    _v["viajes"] = _vs
+    _mejor = _vs[0]
+    if (_mejor.get("linea") == "3"
+            and (_mejor.get("min_total") or 0) == _l3["min_total"]):
+        for _k in ("pasos", "linea", "min_total", "resumen", "ruta", "km"):
+            _v[_k] = _l3.get(_k)
+    return _v

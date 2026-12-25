@@ -1,0 +1,138 @@
+{
+ "sistema": "republica_parlamentaria",
+ "sancionada": "2026-12-08",
+ "articulos": [
+  {
+   "id": "art-1",
+   "rango": "fundamental",
+   "reformable": false,
+   "titulo": "Verificacion",
+   "texto": "Toda decision tecnica se verifica con una herramienta formal cuando el tema lo permite (Sympy, Z3 o simulacion exacta).",
+   "efecto": {
+    "verificar": true
+   }
+  },
+  {
+   "id": "art-2",
+   "rango": "fundamental",
+   "reformable": false,
+   "titulo": "Fuentes",
+   "texto": "Se confia en fuentes de expertos y se descartan las genericas.",
+   "efecto": {
+    "web": "expertos"
+   }
+  },
+  {
+   "id": "art-3",
+   "rango": "fundamental",
+   "reformable": true,
+   "titulo": "Autocritica",
+   "texto": "Toda respuesta pasa por goldfish con ojos frescos antes de entregarse.",
+   "efecto": {
+    "autocritica": true
+   }
+  },
+  {
+   "id": "art-4",
+   "rango": "fundamental",
+   "reformable": true,
+   "titulo": "Popper",
+   "texto": "Las conjeturas se someten a refutacion; si un ejemplo las rompe, se reformulan (no se defienden).",
+   "efecto": {
+    "popper": true
+   }
+  },
+  {
+   "id": "art-5",
+   "rango": "fundamental",
+   "reformable": true,
+   "titulo": "Dos equipos",
+   "texto": "Dos equipos distintos se critican y mejoran entre si antes de decidir.",
+   "efecto": {
+    "dos_equipos": true
+   }
+  },
+  {
+   "id": "art-6",
+   "rango": "fundamental",
+   "reformable": false,
+   "titulo": "Acervo",
+   "texto": "El acervo compartido es la memoria comun: no se borra ni se ignora.",
+   "efecto": {
+    "acervo": true
+   }
+  },
+  {
+   "id": "art-7",
+   "rango": "fundamental",
+   "reformable": true,
+   "titulo": "Reforma",
+   "texto": "El sistema politico puede cambiarse por reforma constitucional con la mayoria agravada que fija esta constitucion.",
+   "efecto": {}
+  }
+ ],
+ "partidos": [
+  {
+   "id": "orden",
+   "nombre": "Partido del Orden",
+   "bancas": 28,
+   "ideologia": {
+    "orden": 0.9,
+    "cambio": 0.2,
+    "tecnica": 0.5,
+    "libertad": 0.3,
+    "igualdad": 0.4
+   }
+  },
+  {
+   "id": "progreso",
+   "nombre": "Frente del Progreso",
+   "bancas": 24,
+   "ideologia": {
+    "orden": 0.4,
+    "cambio": 0.9,
+    "tecnica": 0.5,
+    "libertad": 0.6,
+    "igualdad": 0.8
+   }
+  },
+  {
+   "id": "tecnica",
+   "nombre": "Alianza Tecnica",
+   "bancas": 20,
+   "ideologia": {
+    "orden": 0.6,
+    "cambio": 0.5,
+    "tecnica": 0.95,
+    "libertad": 0.5,
+    "igualdad": 0.5
+   }
+  },
+  {
+   "id": "libertad",
+   "nombre": "Movimiento Libertario",
+   "bancas": 16,
+   "ideologia": {
+    "orden": 0.3,
+    "cambio": 0.6,
+    "tecnica": 0.4,
+    "libertad": 0.95,
+    "igualdad": 0.2
+   }
+  },
+  {
+   "id": "comun",
+   "nombre": "Bloque Comun",
+   "bancas": 12,
+   "ideologia": {
+    "orden": 0.5,
+    "cambio": 0.7,
+    "tecnica": 0.4,
+    "libertad": 0.5,
+    "igualdad": 0.95
+   }
+  }
+ ],
+ "jefe": null,
+ "historial": []
+}

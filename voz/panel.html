@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vera · panel</title>
+<style>
+body{background:#0b0f14;color:#e9eef5;font:15px/1.5 system-ui,sans-serif;margin:0;padding:16px}
+h1{font-size:17px;margin:0 0 12px}
+.caja{background:#141b24;border:1px solid #26303d;border-radius:14px;padding:12px;margin-bottom:14px}
+.t{font-size:12px;color:#93a1b3;letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+.f{display:flex;gap:8px;align-items:center;background:#1c2431;border-radius:9px;padding:6px 8px;margin:4px 0}
+.f img{width:34px;height:34px;border-radius:7px}
+.id{font-family:monospace;font-size:12px;color:#93a1b3}
+.d{margin-left:auto;color:#93a1b3;font-size:13px}
+b.ok{color:#3ddc97}b.mal{color:#ff6b6b}
+button{background:#1c2431;color:inherit;border:1px solid #26303d;border-radius:10px;padding:8px 13px;font:inherit;margin-right:8px}
+pre{white-space:pre-wrap;font-size:12px;color:#a9b6c6;margin:0;max-height:340px;overflow:auto}
+</style></head><body>
+<h1>Vera · panel de la lista</h1>
+<div class="caja"><div class="t">Cola del servidor</div><div id="cola">cargando…</div></div>
+<div class="caja"><div class="t">Link de Levyra (test)</div>
+<button id="b">Probar link</button><button id="lb">Ver log del celu</button>
+<div id="r" style="margin-top:8px"></div><div id="lk"></div></div>
+<div class="caja"><div class="t">Log del celu (Levyra)</div><pre id="log">tocá "Ver log del celu"</pre></div>
+<div class="caja"><div class="t">Panel de goldfish (EGM)</div>
+<textarea id="ped" style="width:100%;min-height:70px;background:#0b0f14;color:#e9eef5;
+  border:1px solid #26303d;border-radius:10px;padding:8px;font:inherit">La lista de Levyra no se guarda.
+Contexto: Vera manda un link levyra://playlist con 8 temas; la app tiene que crear la playlist
+en la biblioteca (PlaylistStore.createWithTracks) y reproducirla. A veces queda vacia o tira error.
+Que revisar y como arreglarlo, concreto.</textarea>
+<div style="margin-top:8px"><button id="be">Debatir en goldfish</button></div>
+<pre id="egm" style="margin-top:10px">(todavía no corrí el panel)</pre></div>
+<script>
+function mm(s){s=Math.round(s||0);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+function fila(t){
+  var id=t.id||"", q=t.q||"", p=q.split(" - ");
+  var art=p.length>1?p[0]:"", tit=p.length>1?p.slice(1).join(" - "):q;
+  var img=id?'<img src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg">':'';
+  return '<div class="f">'+img+'<div><div>'+tit+'</div><div class="id">'+(id||"sin id")+' '+(art?("· "+art):"")+'</div></div><div class="d">'+(t.dur?mm(t.dur):"—")+'</div></div>';
+}
+function cargar(){
+  var caja=document.getElementById("cola");
+  fetch("/cola_levyra",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    var cola=d.cola||[], env=d.enviada||[];
+    var html='<div><b>vibra:</b> '+(d.vibe||"-")+' · <b>modo:</b> '+(d.modo||"-")+
+      ' · <b>pendientes:</b> '+cola.length+' · <b>enviada:</b> '+env.length+'</div>';
+    html+='<div class="t" style="margin-top:10px">Pendientes</div>';
+    html+=cola.length?cola.map(fila).join(""):'<div class="id">vacía</div>';
+    html+='<div class="t" style="margin-top:10px">Enviada a Levyra</div>';
+    html+=env.length?env.map(fila).join(""):'<div class="id">nada todavía</div>';
+    caja.innerHTML=html;
+  }).catch(function(e){ caja.textContent="error: "+e.message; });
+}
+document.getElementById("b").onclick=function(){
+  var r=document.getElementById("r"), lk=document.getElementById("lk");
+  r.textContent="pidiendo…";
+  fetch("/playlist_link?formato=levyra&v="+Date.now(),{cache:"no-store"}).then(function(x){return x.json();}).then(function(d){
+    if(!d.ok){ r.textContent=d.error||"no vino link"; return; }
+    r.innerHTML='<b class="ok">link ok</b> ('+(d.temas||[]).length+' temas)';
+    lk.innerHTML="<pre>"+(d.temas||[]).join("\n")+"</pre>";
+  }).catch(function(e){ r.textContent="error: "+e.message; });
+};
+document.getElementById("lb").onclick=function(){
+  var p=document.getElementById("log");
+  p.textContent="cargando…";
+  fetch("/log_cel?v="+Date.now(),{cache:"no-store"}).then(function(x){return x.text();}).then(function(t){
+    var l=t.split("\n").filter(function(x){return /LEVYRA|PLIST|VERAYT|playlist|levyra/i.test(x);});
+    p.textContent=l.length?l.join("\n"):"(no hay lineas de Levyra en el log todavia)";
+  }).catch(function(e){ p.textContent="error: "+e.message; });
+};
+document.getElementById("be").onclick=function(){
+  var out=document.getElementById("egm");
+  out.textContent="pensando (el panel tarda un rato)…";
+  var ped=document.getElementById("ped").value;
+  fetch("/egm?pedido="+encodeURIComponent(ped),{cache:"no-store"})
+    .then(function(r){return r.json();})
+    .then(function(d){ out.textContent = d.texto || d.error || "(sin respuesta)"; })
+    .catch(function(e){ out.textContent="error: "+e.message; });
+};
+cargar();
+</script></body></html>

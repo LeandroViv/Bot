@@ -6,3 +6,17 @@
 {"t": 1794530748.1634948, "mayor": "todo A es B Y todo C es B", "menor": "algo cumple la condicion", "conclusion": "no se puede concluir que todo A es C", "forma": "Ilícita", "fuente": "reflexion"}
 {"t": 1795691051.7565286, "mayor": "algo es pera", "menor": "algo cumple la condicion", "conclusion": "es fruta", "forma": "Barbara", "fuente": "reflexion"}
 {"t": 1795800330.4880672, "mayor": "algo es banana", "menor": "algo cumple la condicion", "conclusion": "es fruta", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1796533783.2366114, "mayor": "algo es subcampo de la Inteligencia Artificial", "menor": "algo cumple la condicion", "conclusion": "es un área especializada de IA", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1796553622.7000976, "mayor": "algo es subcampo de Inteligencia Artificial", "menor": "algo cumple la condicion", "conclusion": "es NLP", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797040183.9267275, "mayor": "algo es PLN", "menor": "algo cumple la condicion", "conclusion": "es subcampo de la Inteligencia Ar", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797454613.0235128, "mayor": "algo es figura del folclore", "menor": "algo cumple la condicion", "conclusion": "es Pombero", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797498728.5408292, "mayor": "algo es un tipo de inflación", "menor": "algo cumple la condicion", "conclusion": "es un aumento sostenido y generalizado", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797500543.9505725, "mayor": "algo es aumento sostenido y generalizado", "menor": "algo cumple la condicion", "conclusion": "es inflación", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797530572.7340393, "mayor": "algo es inflación", "menor": "algo cumple la condicion", "conclusion": "es aumento generalizado y sostenido", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797530572.7346168, "mayor": "algo es leyenda", "menor": "algo cumple la condicion", "conclusion": "pertenece a un contexto cultural específico", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797585902.3732262, "mayor": "algo es un tipo de cambio", "menor": "algo cumple la condicion", "conclusion": "es un canal hacia los precios", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797586168.4282107, "mayor": "algo es aumento sostenido del nivel general de precios", "menor": "algo cumple la condicion", "conclusion": "causa caída del poder adquisitivo", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797591594.3546999, "mayor": "algo es único medio de pago", "menor": "algo cumple la condicion", "conclusion": "es SUBE", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797593403.8751428, "mayor": "algo es SUBE", "menor": "algo cumple la condicion", "conclusion": "es único medio de pago en subte", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797616834.2957697, "mayor": "algo es astillero", "menor": "algo cumple la condicion", "conclusion": "es oficio que sostiene todo", "forma": "Barbara", "fuente": "reflexion"}
+{"t": 1797616834.2965055, "mayor": "algo es lancha colectiva", "menor": "algo cumple la condicion", "conclusion": "es embarcación que define el tran", "forma": "Barbara", "fuente": "reflexion"}

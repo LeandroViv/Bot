@@ -3205,11 +3205,13 @@ def _html_ahora():
  .d{display:inline-block;width:10px;height:10px;border-radius:50%;
     background:#3a4250;margin-right:8px;vertical-align:middle}
  .on{background:#a5e75e;box-shadow:0 0 12px #a5e75e}
+ .av{margin-top:14px;font-size:15px;color:#a5e75e;min-height:20px}
 </style></head><body><div class="c">
  <div class="k"><span id="d" class="d"></span>ahora suena</div>
  <div class="t" id="t">—</div>
  <div class="a" id="a"></div>
  <div class="p" id="p"></div>
+ <div class="av" id="av"></div>
 </div>
 <script>
 async function paso(){
@@ -3221,9 +3223,58 @@ async function paso(){
     document.getElementById('d').className = 'd' + (d.fresco ? ' on' : '');
     const app = (d.app||'').replace('com.luc4n3x.levyra','Levyra');
     document.getElementById('p').textContent = d.fresco && app ? ('desde ' + app) : '';
+    // CUANDO SUENA EL TEMA N: se pide la tanda siguiente y se manda a Levyra
+    // con SU link (`levyra://playlist?...`): se abre sola y la agrega a la
+    // playlist. Es el "pedir mas temas cuando suena N" de esta pagina.
+    // 1) MANDAR AL SERVER LO QUE SUENA (si el puente de la app lo sabe).
+    if(window.VeraOido && VeraOido.sonando){
+      try{
+        const j = VeraOido.sonando();
+        if(j && j.length > 2 && j !== _npUltimo){
+          _npUltimo = j;
+          await fetch('/now_playing', {method:'POST',
+            headers:{'Content-Type':'application/json'}, body: j});
+        }
+      }catch(e){}
+    }
+    // 2) CERRAR LA LISTA (tema N) -> pedir mas y AGREGARLOS a la misma
+    //    playlist. Se manda por el puente (M3U): Levyra la importa sola y el
+    //    parche los SUMA a la lista del mismo nombre. Sin salir de esta pagina.
+    // AVISO EN PANTALLA: se ve cuando la lista esta por cerrar y cuando agrega.
+    try{
+      const _av = document.getElementById('av');
+      if(_av && !_agregando){
+        _av.textContent = d.pedir_lista ? 'cierra la lista: pidiendo mas temas…' : '';
+      }
+    }catch(e){}
+    if(d.pedir_lista && !(window.VeraOido && VeraOido.playlist)){
+      try{ document.getElementById('av').textContent =
+        'abrí esta pagina DENTRO de la app para que agregue los temas'; }catch(e){}
+    }
+    if(d.pedir_lista && !_agregando){
+      _agregando = true;
+      document.getElementById('p').textContent = 'recargando la playlist…';
+      try{
+        // DIRECTO AL SERVER y RECARGA DE LA PLAYLIST: se pide el link de la
+        // lista y se abre; Levyra lo importa solo y los temas se SUMAN.
+        const lk = await (await fetch('/playlist_link?formato=levyra')).json();
+        if(lk && lk.ok && lk.link){
+          try{ document.getElementById('av').textContent =
+            'LISTO: recargando la lista en Levyra'; }catch(e){}
+          if(window.VeraOido && VeraOido.playlist){
+            VeraOido.playlist(lk.link);        // dentro de la app: sin salir
+          }else{
+            window.location.href = lk.link;    // en navegador: abre Levyra
+            return;
+          }
+        }
+      }catch(e){}
+      setTimeout(function(){ _agregando = false; }, 20000);
+    }
   }catch(e){ document.getElementById('t').textContent = 'sin conexion'; }
 }
-paso(); setInterval(paso, 4000);
+let _npUltimo = '', _agregando = false;
+paso(); setInterval(paso, 2000);
 </script></body></html>"""
 
 
@@ -4314,12 +4365,15 @@ def _generar_por_voz(texto):
             # UNO POR UNO: se guarda la vibra y la pagina pide el tema que
             # sigue. Nada de lista fija (Levyra la repetia en versiones).
             _rlv3.fijar_vibe(vibe)
+            # LISTA, NO TEMA POR TEMA (25/12): la pagina manda la lista entera
+            # al importador de Levyra (y el server la va ampliando).
             try:
-                _EXTRA.levyra_cola = True
+                _EXTRA.levyra_lista = True
+                _EXTRA.levyra_cola = False
             except Exception:  # noqa: BLE001
                 pass
-            print("  [generar] Levyra uno por uno para %r" % (vibe,))
-            return ("Dale: te pongo %s en Levyra, tema por tema. Arranca ya."
+            print("  [generar] Levyra: LISTA para %r" % (vibe,))
+            return ("Dale: te armo la lista de %s en Levyra. Arranca ya."
                     % vibe)
         except Exception as _egl:  # noqa: BLE001
             print("  [generar] cola levyra fallo: %r" % (_egl,))
@@ -6521,6 +6575,18 @@ class Handler(BaseHTTPRequestHandler):
                 # 3 min: la pagina manda un latido cada 25 s, pero si el
                 # telefono se durmio un toque no queremos decir "nada sonando".
                 _n["fresco"] = (time.time() - float(_n.get("ts") or 0)) < 180
+                # SI HACE FALTA OTRA TANDA: lo decide el encolado (radio_levyra)
+                # y lo usa la pagina /ahora para pedirla y mandarla a Levyra.
+                try:
+                    import sys as _sgnp
+                    _sgnp.path.insert(0, BASE_PROYECTO)
+                    import radio_levyra as _rlnp
+                    _n["pedir_lista"] = bool(_rlnp.estado().get("pedir_lista"))
+                except Exception:  # noqa: BLE001
+                    _n["pedir_lista"] = False
+                # NO SE INVENTA: si el celular no reporta, la pagina muestra
+                # "nada sonando". Antes se completaba con lo que el server HABIA
+                # ENTREGADO y no tenia nada que ver con lo que suena.
                 self._enviar(200, json.dumps(_n, ensure_ascii=False))
             except Exception as _enp:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_enp)[:150]}))
@@ -6789,6 +6855,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps(_rlv.estado(), ensure_ascii=False))
             except Exception as _ecl:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ecl)[:200]}))
+            return
+        if ruta in ("/playlists", "/playlists.json"):
+            try:
+                import sys as _sgpl2
+                _sgpl2.path.insert(0, BASE_PROYECTO)
+                import radio_playlist as _rpl2
+                self._enviar(200, json.dumps(_rpl2.listar_playlists(),
+                                             ensure_ascii=False))
+            except Exception as _epl2:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_epl2)[:200]}))
             return
         if ruta == "/playlist_estado":
             # Progreso de la playlist que se esta generando sola (vibecoding).
@@ -9345,6 +9421,18 @@ class Handler(BaseHTTPRequestHandler):
                 except OSError:
                     pass
             self._enviar(200, json.dumps({"ok": True}))
+        elif ruta in ("/playlist/lista", "/playlists/lista"):
+            # PLAYLISTS GUARDADAS (24/12): la pagina del reproductor lista
+            # (GET /playlists) y borra/usa listas (POST aca). Sin esto el boton
+            # "Borrar la lista" contestaba "falta texto".
+            try:
+                import sys as _sgpl
+                _sgpl.path.insert(0, BASE_PROYECTO)
+                import radio_playlist as _rpl
+                self._enviar(200, json.dumps(_rpl.lista_accion(datos),
+                                             ensure_ascii=False))
+            except Exception as _epl:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_epl)[:200]}))
         texto = (datos.get("texto") or "").strip()
         if not texto:
             self._enviar(400, json.dumps({"error": "falta texto"}))
@@ -9446,7 +9534,9 @@ class Handler(BaseHTTPRequestHandler):
                 # para que ELLA abra Levyra por el puente nativo. La PWA sola
                 # no puede lanzar intents a otras apps.
                 _fin = {"fin": True, "respuesta": respuesta,
-                        "levyra": bool(getattr(_EXTRA, "levyra_cola", False))}
+                        "levyra": bool(getattr(_EXTRA, "levyra_cola", False)),
+                        "levyraLista": bool(getattr(_EXTRA, "levyra_lista",
+                                                    False))}
                 try:
                     # CONTROL (pausa/silencio): se deja PENDIENTE en el server
                     # y la PWA lo levanta en su vigia (cada 3 s). Asi funciona
@@ -9470,6 +9560,7 @@ class Handler(BaseHTTPRequestHandler):
                 _chunk(_fin)
                 try:
                     _EXTRA.levyra_cola = False
+                    _EXTRA.levyra_lista = False
                 except Exception:  # noqa: BLE001
                     pass
                 # CHAT DEL AGENTE: tambien el camino de VOZ publica el turno.
@@ -9490,8 +9581,11 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:  # noqa: BLE001
                 _chunk({"error": str(exc)})
             try:
-                self.wfile.write(b"0\r\n\r\n")
-                self.wfile.flush()
+                try:
+                    self.wfile.write(b"0\r\n\r\n")
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    self.close_connection = True
             except (BrokenPipeError, ConnectionResetError):
                 # El cliente cerro el stream: no es un error.
                 self.close_connection = True
