@@ -1099,6 +1099,12 @@ public class MainActivity extends Activity implements RecognitionListener {
             androidx.media3.common.MediaItem it = _m3.getCurrentMediaItem();
             if (it != null && it.mediaId != null) mid = it.mediaId;
         } catch (Exception e) {
+            // SI FALLA, QUE SE VEA: antes volvia en silencio y no sabiamos nada.
+            String fe = "err|" + e;
+            if (!fe.equals(_npRealUltimo)) {
+                _npRealUltimo = fe;
+                _logRemoto("RT: error " + e);
+            }
             return;
         }
         // DIAGNOSTICO: se loguea TODO cuando cambia algo, para saber si el
