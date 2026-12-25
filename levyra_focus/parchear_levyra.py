@@ -660,12 +660,6 @@ parchear(
                     req, _state.value.languageCode)
                 playlistStore.addTracks(pid, preview.tracks,
                     skipDuplicates = true)
-                // QUE SIGA EL ORDEN: lo que se agrega va DESPUES del tema que
-                // esta sonando, asi la reproduccion sigue en orden en vez de
-                // volver al principio de la lista.
-                runCatching {
-                    queueEngine.insertRadioTracksAfterCurrent(preview.tracks)
-                }
             }
         }
     }
@@ -684,9 +678,51 @@ parchear(
         if (st.positionMs < st.durationMs - 30000L) return
         if (_cerrandoLista) return
         _cerrandoLista = true
-        repeat(5) { runCatching { agregarAPlaylistActual(base) } }
-        android.os.Handler(android.os.Looper.getMainLooper())
-            .postDelayed({ _cerrandoLista = false }, 60000L)
+        val faltaMs = (st.durationMs - st.positionMs).coerceAtLeast(0L)
+        viewModelScope.launch(Dispatchers.IO) {
+            val pid = _playlistSonando
+                ?: runCatching {
+                    playlistStore.loadAll().firstOrNull {
+                        it.name.equals("Vera", ignoreCase = true)
+                    }?.id
+                }.getOrNull()
+            var primero: String? = null
+            if (pid != null) {
+                repeat(5) {
+                    val q = runCatching {
+                        val c = java.net.URL(base.trimEnd('/') + "/pendiente?v=2")
+                            .openConnection() as java.net.HttpURLConnection
+                        c.connectTimeout = 5000
+                        c.readTimeout = 8000
+                        org.json.JSONObject(c.inputStream.bufferedReader().readText())
+                            .optString("q", "")
+                    }.getOrDefault("")
+                    if (q.isNotBlank()) {
+                        runCatching {
+                            val req = SharedMediaRequest(rawText = q, url = "",
+                                kind = SharedMediaKind.Search, query = q)
+                            val preview = sharedMediaResolver.resolve(
+                                req, _state.value.languageCode)
+                            if (primero == null) {
+                                primero = preview.tracks.firstOrNull()?.id
+                            }
+                            playlistStore.addTracks(pid, preview.tracks,
+                                skipDuplicates = true)
+                        }
+                    }
+                }
+                // AL TERMINAR EL TEMA: se sigue por la lista desde el PRIMER
+                // tema nuevo (asi continua el orden y no vuelve al principio).
+                val arranque = primero
+                if (arranque != null) {
+                    kotlinx.coroutines.delay(faltaMs + 1500L)
+                    kotlinx.coroutines.withContext(Dispatchers.Main) {
+                        runCatching { playPlaylist(pid, startTrackId = arranque) }
+                    }
+                }
+            }
+            _cerrandoLista = false
+        }
     }
 
     fun handleSharedMedia(request: SharedMediaRequest) {""",

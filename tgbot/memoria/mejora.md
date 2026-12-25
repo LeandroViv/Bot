@@ -6590,3 +6590,12 @@
 - (Consejo/Economia y Finanzas: inflacion y precios) La política monetaria del banco central actúa sobre la demanda: subir la tasa de interés encarece el crédito y enfría consumo e inversión, con rezago de meses sobre los precios.
 - (Consejo/Economia y Finanzas: inflacion y precios) Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
 - (Consejo/Economia y Finanzas: inflacion y precios) Inflación alta y sostenida se indexa (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan creíble y coordinado, no solo subir la tasa.
+
+## 2026-12-25 16:40
+- (Universidad/Economia y Finanzas: inflacion y precios) La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos, energía), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- (Universidad/Economia y Finanzas: inflacion y precios) El efecto directo es sobre el poder adquisitivo: cuando se encarecen primero los alimentos y la energía, el mismo ingreso compra menos y se complica planificar el presupuesto del hogar.
+- (Universidad/Economia y Finanzas: inflacion y precios) Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+- (Consejo/Economia y Finanzas: inflacion y precios) Antes de dejar plata quieta en un plazo fijo, restale la inflación esperada: si la tasa no le gana, estás perdiendo aunque el número de pesos crezca.
+- (Consejo/Economia y Finanzas: inflacion y precios) Anotá lo que gastás en supermercado, transporte y servicios mes a mes: tu propio registro te dice si tu canasta sube más que el índice general.
+- (Consejo/Economia y Finanzas: inflacion y precios) Si vas a firmar alquiler, crédito o plan de cuotas, leé la cláusula de ajuste antes de firmar: ahí está el precio real que vas a pagar en doce meses.
+- (Consejo/Economia y Finanzas: inflacion y precios) No cambies tus decisiones de ahorro o gasto por el dato de un solo mes: esperá la tendencia de varios meses para saber si la inflación se está desacelerando o no.
