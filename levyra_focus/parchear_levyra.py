@@ -757,19 +757,17 @@ parchear(
         }
     }
 
-    /** Suma la tanda a la cola que esta sonando, sin preguntar destino. */
+    /** Suma la tanda JUSTO DESPUES del tema que suena (sigue la lista). */
     fun agregarTandaALaCola(tracks: List<Track>) {
         val clean = tracks.distinctBy {
             it.id.ifBlank { it.title + "|" + it.artist }
         }
         if (clean.isEmpty()) return
-        val preserved = liveRadio.liveRadioQueueSnapshot
-        if (preserved != null) {
-            liveRadio.liveRadioQueueSnapshot = preserved.copy(
-                tracks = queueTracksAfterAddLast(preserved.tracks, clean),
-                generation = preserved.generation + 1L)
-        } else {
-            queueEngine.addLast(clean)
+        // "REPRODUCIR A CONTINUACION": la tanda queda inmediatamente despues
+        // del tema de cierre. Con `addLast` quedaba al final de la cola y
+        // sonaban antes los temas que habia encolado la app de voz.
+        if (!liveRadio.playNextInPreservedLiveRadioQueue(clean)) {
+            queueEngine.playNext(clean)
             refreshQueuePrefetch()
         }
     }
