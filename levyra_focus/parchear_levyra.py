@@ -757,19 +757,36 @@ parchear(
         }
     }
 
-    /** Suma la tanda JUSTO DESPUES del tema que suena (sigue la lista). */
+    /**
+     * Deja la cola con SOLO lo que sigue en la playlist: BORRA lo que habia
+     * encolado la app de voz y mete la tanda justo despues del tema actual.
+     */
     fun agregarTandaALaCola(tracks: List<Track>) {
         val clean = tracks.distinctBy {
             it.id.ifBlank { it.title + "|" + it.artist }
         }
         if (clean.isEmpty()) return
-        // "REPRODUCIR A CONTINUACION": la tanda queda inmediatamente despues
-        // del tema de cierre. Con `addLast` quedaba al final de la cola y
-        // sonaban antes los temas que habia encolado la app de voz.
-        if (!liveRadio.playNextInPreservedLiveRadioQueue(clean)) {
-            queueEngine.playNext(clean)
-            refreshQueuePrefetch()
+        if (liveRadio.liveRadioQueueSnapshot != null) {
+            // Radio en vivo: se respeta su cola, solo se encadena.
+            if (!liveRadio.playNextInPreservedLiveRadioQueue(clean)) {
+                queueEngine.playNext(clean)
+                refreshQueuePrefetch()
+            }
+            return
         }
+        val q = queueEngine.state.value
+        val desde = q.currentIndex + 1
+        if (q.currentIndex >= 0 && desde < q.tracks.size) {
+            // LA COLA QUEDA SOLO CON LA PLAYLIST: se borra lo que venia
+            // encolado por la app de voz (levyra.enqueue).
+            runCatching {
+                queueEngine.removeIndices((desde until q.tracks.size).toList())
+            }
+        }
+        queueEngine.playNext(clean)
+        refreshQueuePrefetch()
+        // SI ESTABA EN PAUSA, ARRANCA ACA MISMO.
+        if (!_state.value.isPlaying) runCatching { play() }
     }
 
     /** La tanda (varios temas) que el server le pide a la IA al cerrar. */
