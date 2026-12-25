@@ -3017,7 +3017,7 @@ async function _mandarListaAuto(){
           // lista sola. Con el M3U el importador la guardaba y quedaba sin
           // sonar (Leandro: "continua sin empezar cuando importa"). La APK lo
           // manda con `levyra.autoplay` y el parche reproduce al resolver.
-          const lk = await (await fetch("/playlist_link?formato=levyra")).json();
+          const lk = await (await fetch("/playlist_link")).json();
           if(lk && lk.ok && lk.link){ txt = lk.link; break; }
         }catch(e){}
         await new Promise(r => setTimeout(r, 3000));
@@ -3035,9 +3035,23 @@ async function _mandarListaAuto(){
         const dq = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
         _nT = ((dq && dq.enviada) || []).length;
       }catch(e){}
+      // 1) M3U: la lista queda GUARDADA en Levyra (playlist "Vera").
       const okp = VeraOido.playlist(txt);
-      _logCliente("lista automatica: " + (_nT || "?") + " temas -> " + okp);
-      $('musicaEstado').textContent = "Lista enviada a Levyra (" + (_nT || "?") + " temas)";
+      _logCliente("lista automatica (guarda): " + (_nT || "?") + " temas -> " + okp);
+      $('musicaEstado').textContent = "Lista guardada (" + (_nT || "?") + " temas)";
+      // 2) A LOS 46 s, EL LINK levyra://: la lista SUENA sola (autoplay).
+      //    El server devuelve LA MISMA tanda (cache), asi lo guardado es lo
+      //    que suena. 46 s porque la APK ignora dos envios seguidos (<45 s).
+      setTimeout(async function(){
+        try{
+          const lk2 = await (await fetch("/playlist_link?formato=levyra")).json();
+          if(lk2 && lk2.ok && lk2.link){
+            const ok2 = VeraOido.playlist(lk2.link);
+            _logCliente("lista automatica (suena): -> " + ok2);
+            try{ $('musicaEstado').textContent = "Suena la lista"; }catch(e){}
+          }
+        }catch(e){ _logCliente("autoplay lista fallo: " + e.message); }
+      }, 46000);
       return;
     }
     _logCliente("lista: NO hay puente VeraOido.playlist");

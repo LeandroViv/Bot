@@ -1133,6 +1133,28 @@ def _dur_de(t):
         return 0
 
 
+# ULTIMA TANDA SERVIDA (25/12): la pagina pide el M3U (para GUARDAR la lista en
+# Levyra) y ~45 s despues el link `levyra://` (para QUE SUENE). Si cada pedido
+# sacara temas nuevos, la playlist guardada no seria la que suena.
+_ULTIMO = {"ts": 0.0, "vibe": "", "tanda": []}
+
+
+def _tanda_servida(n, max_edad=300):
+    """La tanda que se acaba de servir (M3U/link), si es reciente."""
+    try:
+        if _ULTIMO["tanda"] and time.time() - float(_ULTIMO["ts"] or 0) < max_edad:
+            return _ULTIMO["vibe"], list(_ULTIMO["tanda"])[:n]
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _recordar_tanda(vibe, tanda):
+    _ULTIMO["ts"] = time.time()
+    _ULTIMO["vibe"] = vibe
+    _ULTIMO["tanda"] = list(tanda)
+
+
 def m3u_de_la_cola(n=10):
     """La tanda como M3U (con `#EXTINF:<seg>,` REAL y la URL de YouTube).
 
@@ -1142,9 +1164,12 @@ def m3u_de_la_cola(n=10):
     camino del archivo M3U (ACTION_VIEW + content://, lo hace la APK de Vera)
     Levyra SI lee el `#EXTINF` y muestra la duracion.
     """
-    par, err = _tanda(n)
+    par = _tanda_servida(n)
     if par is None:
-        return err
+        par, err = _tanda(n)
+        if par is None:
+            return err
+        _recordar_tanda(par[0], par[1])
     vibe, tanda = par
     lineas = []
     for t in tanda:
@@ -1292,9 +1317,12 @@ def json_de_la_cola(n=10, con_dur=True):
 
 def link_de_la_cola(n=10):
     """Link `levyra://playlist?...` (solo sirve con la APK parcheada)."""
-    par, err = _tanda(n)
+    par = _tanda_servida(n)
     if par is None:
-        return err
+        par, err = _tanda(n)
+        if par is None:
+            return err
+        _recordar_tanda(par[0], par[1])
     vibe, tanda = par
     link = _link_levyra("Vera " + vibe, tanda)
     print("  [cola-levyra] link Levyra: %d temas (%d ids)"
