@@ -3039,6 +3039,18 @@ async function _mandarListaAuto(){
       const okp = VeraOido.playlist(txt);
       _logCliente("lista automatica (guarda): " + (_nT || "?") + " temas -> " + okp);
       $('musicaEstado').textContent = "Lista guardada (" + (_nT || "?") + " temas)";
+      // 2) ARRANCA YA, con LA MISMA lista (el server devuelve la tanda cacheada).
+      //    `VeraOido.cola` no tiene el freno de 45 s que tiene `playlist`, asi
+      //    que se puede mandar en el acto; la app la pasa tema por tema.
+      try{
+        const _temas = (lk && lk.temas) ? lk.temas : [];
+        if(_temas.length && window.VeraOido && VeraOido.cola){
+          const okc = VeraOido.cola(JSON.stringify(_temas));
+          if(okc) _pendienteLink = 0;   // ya arranco: no hace falta el link
+          _logCliente("arranque cola: " + okc + " (" + _temas.length + " temas)");
+          $('musicaEstado').textContent = "Suena la lista (" + _temas.length + " temas)";
+        }
+      }catch(e){ _logCliente("arranque cola fallo: " + e.message); }
       // 2) EL LINK levyra:// (autoplay): hace sonar LA MISMA tanda (cache del
       //    server). La APK ignora dos envios seguidos (<45 s), asi que se
       //    manda a los 46 s... y si la pagina quedo dormida (Levyra adelante),
