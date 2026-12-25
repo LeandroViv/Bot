@@ -104,7 +104,9 @@ def fijar_vibe(vibe):
     if not vibe:
         return {"ok": False, "error": "falta la vibra"}
     d = _leer()
-    d.update({"vibe": vibe, "modo": "vibe", "ts": time.time()})
+    # PLAYLIST NUEVA ARMADA: la APK arranca a sonar sola.
+    d.update({"vibe": vibe, "modo": "vibe", "ts": time.time(),
+              "arranque": time.time()})
     _guardar(d)
     # Se arma la primera tanda YA, en segundo plano (20-30 s): cuando la pide,
     # esta lista.
@@ -612,7 +614,8 @@ def armar(vibe, n=10):
     cola = _lista(vibe, max(3, min(MAX, int(n or 10))))
     if not cola:
         return {"ok": False, "error": "la IA no devolvio temas"}
-    _guardar({"vibe": vibe, "cola": cola, "modo": "nueva", "ts": time.time()})
+    _guardar({"vibe": vibe, "cola": cola, "modo": "nueva",
+              "ts": time.time(), "arranque": time.time()})
     return {"ok": True, "vibe": vibe, "cola": cola}
 
 
@@ -1632,6 +1635,23 @@ def tanda(n=8):
     print("  [cola-levyra] tanda: %d temas (vibra %r)" % (len(temas), vibe),
           flush=True)
     return {"ok": True, "hay": True, "vibe": vibe, "temas": temas}
+
+
+def arranque():
+    """MARCA DE "PLAYLIST NUEVA": la APK arranca a sonar apenas se arma.
+
+    La pone `fijar_vibe` (voz: "poneme blues") y `armar` (/generar_cola). La
+    APK la consulta cada 5 s y, si cambio, pide la tanda, deja la cola con esos
+    temas y arranca a tocar. La primera vez cada app solo la anota (no arranca
+    con una lista vieja).
+    """
+    d = _leer()
+    try:
+        ts = float(d.get("arranque") or 0)
+    except (TypeError, ValueError):
+        ts = 0.0
+    return {"ok": True, "hay": ts > 0, "ts": ts,
+            "vibe": (d.get("vibe") or "")}
 
 
 def avanzar(edad_min=0):

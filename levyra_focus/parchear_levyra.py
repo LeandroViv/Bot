@@ -582,6 +582,8 @@ parchear(
     private var _playlistSonando: String? = null
     private var _cerrandoLista = false
     private var _intentoLista = 0L
+    private var _intentoArranque = 0L
+    private var _arranqueVisto = -1.0
 
     fun playPlaylist(
 """,
@@ -758,6 +760,68 @@ parchear(
     }
 
     /**
+     * AUTOPLAY: si el server ARMO una playlist nueva (voz: "poneme blues" o
+     * "generá una cola"), arranca a sonar YA, sin esperar a que termine nada.
+     */
+    fun chequearArranque(base: String) {
+        if (System.currentTimeMillis() - _intentoArranque < 5000L) return
+        _intentoArranque = System.currentTimeMillis()
+        viewModelScope.launch(Dispatchers.IO) {
+            val j = runCatching {
+                val c = java.net.URL(base.trimEnd('/') + "/arranque?v=2")
+                    .openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 5000
+                c.readTimeout = 8000
+                org.json.JSONObject(c.inputStream.bufferedReader().readText())
+            }.getOrNull() ?: return@launch
+            if (!j.optBoolean("hay")) return@launch
+            val marca = j.optDouble("ts", 0.0)
+            if (marca <= 0.0) return@launch
+            // LA PRIMERA VEZ SOLO SE ANOTA: no se arranca por una lista vieja.
+            if (_arranqueVisto < 0.0) {
+                _arranqueVisto = marca
+                return@launch
+            }
+            if (marca <= _arranqueVisto) return@launch
+            val temas = pedirTanda(base, 8)
+            if (temas.isEmpty()) return@launch
+            val nuevos = mutableListOf<Track>()
+            for (t in temas) {
+                val q = t.optString("q", "").trim()
+                if (q.isEmpty()) continue
+                runCatching {
+                    val req = SharedMediaRequest(rawText = q, url = "",
+                        kind = SharedMediaKind.Search, query = q)
+                    val preview = sharedMediaResolver.resolve(
+                        req, _state.value.languageCode)
+                    preview.tracks.firstOrNull()?.let { nuevos.add(it) }
+                }
+            }
+            if (nuevos.isEmpty()) return@launch
+            _arranqueVisto = marca
+            val pid = _playlistSonando
+                ?: runCatching {
+                    playlistStore.loadAll().firstOrNull {
+                        it.name.equals("Vera", ignoreCase = true)
+                    }?.id
+                }.getOrNull()
+            if (pid != null) {
+                runCatching {
+                    playlistStore.addTracks(pid, nuevos, skipDuplicates = true)
+                }
+            }
+            val arranque = nuevos.first()
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                runCatching {
+                    // LA COLA PASA A SER SOLO LA PLAYLIST NUEVA Y SUENA YA.
+                    playFrom(nuevos, arranque, loopOnCompletion = true)
+                    if (pid != null) _playlistSonando = pid
+                }
+            }
+        }
+    }
+
+    /**
      * Deja la cola con SOLO lo que sigue en la playlist: BORRA lo que habia
      * encolado la app de voz y mete la tanda justo despues del tema actual.
      */
@@ -825,6 +889,7 @@ parchear(
         while (true) {
             runCatching { viewModel.reportarSonando(baseNp) }
             runCatching { viewModel.cerrarLista(baseNp) }
+            runCatching { viewModel.chequearArranque(baseNp) }
             kotlinx.coroutines.delay(5000L)
         }
     }
