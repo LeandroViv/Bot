@@ -221,8 +221,10 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (delLink != null) {
             url = delLink;
         }
-        // El sondeo que ENCOLA (no toca) arranca con la app.
-        try { _colaSondeoArrancar(); } catch (Exception ignored) { }
+        // SIN SONDEO AUTOMATICO (24/12): antes la app pedia temas sola cada
+        // 15 s y abria Levyra con la importacion. Ahora el encolado lo maneja
+        // /ahora (la pagina) y el unico que abre Levyra es un pedido de musica.
+        // try { _colaSondeoArrancar(); } catch (Exception ignored) { }
 
         FrameLayout raiz = new FrameLayout(this);
         web = new WebView(this);
@@ -955,7 +957,71 @@ public class MainActivity extends Activity implements RecognitionListener {
         });
     }
 
+    // ------------------------------------------------ MEDIA3 (cola de Levyra)
+    private androidx.media3.session.MediaController _m3 = null;
+    private boolean _m3Conectando = false;
+
+    /** Conecta con la sesion de Levyra por media3 (API estandar). */
+    void _m3Conectar() {
+        if (_m3 != null || _m3Conectando) return;
+        _m3Conectando = true;
+        try {
+            String pkg = "com.luc4n3x.levyra";
+            try {
+                getPackageManager().getPackageInfo(pkg, 0);
+            } catch (Exception e1) {
+                try {
+                    getPackageManager().getPackageInfo("com.luc4n3x.levyra.debug", 0);
+                    pkg = "com.luc4n3x.levyra.debug";
+                } catch (Exception ignored) { }
+            }
+            android.content.ComponentName cn = new android.content.ComponentName(
+                    pkg, pkg + ".player.PlaybackService");
+            androidx.media3.session.SessionToken tok =
+                    new androidx.media3.session.SessionToken(this, cn);
+            com.google.common.util.concurrent.ListenableFuture<
+                    androidx.media3.session.MediaController> f =
+                    new androidx.media3.session.MediaController.Builder(this, tok)
+                            .buildAsync();
+            final String pkgF = pkg;
+            f.addListener(() -> {
+                _m3Conectando = false;
+                try {
+                    _m3 = f.get();
+                    _logRemoto("media3: conectado con " + pkgF);
+                } catch (Exception e) {
+                    _logRemoto("media3: no conecto (" + e.getMessage() + ")");
+                }
+            }, r -> ui.post(r));
+        } catch (Exception e) {
+            _m3Conectando = false;
+            _logRemoto("media3: error " + e.getMessage());
+        }
+    }
+
+    /** AGREGA el tema a la cola de Levyra con la API estandar (addMediaItem). */
+    boolean _m3Encolar(String q) {
+        if (_m3 == null) return false;
+        try {
+            androidx.media3.common.MediaItem mi =
+                    new androidx.media3.common.MediaItem.Builder()
+                            .setMediaId(q)
+                            .setMediaMetadata(
+                                    new androidx.media3.common.MediaMetadata.Builder()
+                                            .setTitle(q).build())
+                            .build();
+            _m3.addMediaItem(mi);
+            _logRemoto("media3: encolado " + q);
+            return true;
+        } catch (Exception e) {
+            _logRemoto("media3: addMediaItem fallo " + e.getMessage());
+            return false;
+        }
+    }
+
     void _levyraEncolarTema(final String q) {
+        _m3Conectar();
+        if (_m3Encolar(q)) return;
         runOnUiThread(() -> {
             for (String pkg : new String[]{
                     "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
@@ -985,12 +1051,39 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     void _colaSondearRemoto() {
-        // GENERAR LA PLAYLIST SOLA (24/12): si no hay lista viva, pide la tanda
-        // entera y la manda al importador de Levyra. El ENCOLADO de cada tema lo
-        // hace Levyra sola (parche 6: pide /pendiente?v=2 y addToQueue).
+        // a) sin lista viva -> GENERA la playlist (importador de Levyra);
+        // b) con lista sonando -> ENCOLA el siguiente con la API estandar
+        //    (media3 addMediaItem -> onAddMediaItems de Levyra).
         if (!_modoLista || _listaRestantes <= 0) {
             _colaPedirLoteRemoto();
+            return;
         }
+        final String base = (url == null) ? "" : url.trim();
+        if (base.isEmpty()) return;
+        new Thread(() -> {
+            String q = "";
+            try {
+                java.net.URL u = new java.net.URL(
+                        base.replaceAll("/+$", "") + "/pendiente?v=2");
+                java.net.HttpURLConnection c =
+                        (java.net.HttpURLConnection) u.openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(8000);
+                int code = c.getResponseCode();
+                java.io.InputStream is = (code < 400) ? c.getInputStream()
+                                                      : c.getErrorStream();
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while (is != null && (n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                org.json.JSONObject j = new org.json.JSONObject(bo.toString("UTF-8"));
+                if (j.optBoolean("ok")) q = j.optString("q", "");
+            } catch (Exception e) {
+                Log.w(TAG, "sondeo cola", e);
+            }
+            final String qq = q;
+            if (!qq.isEmpty()) ui.post(() -> _levyraEncolarTema(qq));
+        }).start();
     }
 
     // ---------------------------------------------------- COLA DE LEVYRA
@@ -1472,10 +1565,9 @@ public class MainActivity extends Activity implements RecognitionListener {
                 } catch (Exception e) {
                     _logRemoto("radio levyra fallo: " + e.getMessage());
                 }
-                // SIN CONTROLLER: se usa el FLOW propio de Levyra (su radio).
-                // `levyra.shortcut=flow` -> viewModel.playDailyFlow(): 30 temas
-                // de la biblioteca, con loopOnCompletion = true (no se corta).
-                _levyraFlow();
+                // NO SE ABRE LEVYRA SOLA (24/12): Leandro pidio que Levyra se
+                // abra UNICAMENTE cuando el pide musica. Si no hay controller,
+                // no se hace nada mas (antes se abria el FLOW de Levyra).
             }, 4000);
         } catch (Exception e) {
             _logRemoto("radio: playFromSearch fallo " + e.getMessage());

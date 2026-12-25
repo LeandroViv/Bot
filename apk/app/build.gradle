@@ -51,6 +51,13 @@ android {
         }
     }
 
+    // media3: la API ESTANDAR para hablar con la sesion de Levyra
+    // (MediaController.addMediaItem -> su onAddMediaItems).
+    dependencies {
+        implementation "androidx.media3:media3-session:1.4.1"
+        implementation "androidx.media3:media3-common:1.4.1"
+    }
+
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'

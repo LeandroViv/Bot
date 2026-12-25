@@ -454,12 +454,29 @@ parchear(
     "(enqueue: agregar a la cola)",
 )
 
-# ------------------------------- 6) LEVYRA ENCOLA SOLA (criterio del server)
-# Pedido de Leandro: *"que el criterio diseñado con IA quede insertado en Levyra
-# y Levyra con ese criterio encole cuando suena N"*. El criterio (que tema sigue)
-# vive en el SERVER; Levyra le pregunta cada 20 s y agrega a su cola con el
-# `addToQueue` de su propio menu. La URL del server llega por el extra
-# `levyra.server` (lo manda la APK de Vera al abrir Levyra).
+# ------------------------- 7) UNA SOLA PLAYLIST (Vera): reusar por nombre
+# Levyra crea una lista NUEVA en cada importacion: "Vera blues", "Vera blues (1)",
+# "Vera blues (2)"... El plan de Leandro es UNA playlist que se va ampliando.
+# `create(name, ...)` es el punto unico donde se crean las listas (lo usa tambien
+# `createWithAlbum`), asi que si ya existe una con ese nombre se devuelve ESA y
+# las importaciones siguientes se agregan ahi.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/data/PlaylistStore.kt",
+    "    suspend fun create(name: String, firstTrack: Track? = null): Playlist = withContext(Dispatchers.IO) {\n"
+    "        val now = System.currentTimeMillis()",
+    "    suspend fun create(name: String, firstTrack: Track? = null): Playlist = withContext(Dispatchers.IO) {\n"
+    "        // MISMA PLAYLIST (Vera): si ya hay una con ese nombre, se reusa.\n"
+    "        val _vn = name.trim().ifBlank { \"Playlist\" }\n"
+    "        runCatching { dao.allPlaylists() }.getOrNull()\n"
+    "            ?.firstOrNull { it.name.equals(_vn, ignoreCase = true) }\n"
+    "            ?.let { _ve -> load(_ve.id)?.let { _vp -> return@withContext _vp } }\n"
+    "        val now = System.currentTimeMillis()",
+    "(reusar la playlist por nombre)",
+)
+
+# ------------------------- 7b) LA URL DEL SERVER (levyra.server)
+# La APK de Vera manda su URL al abrir Levyra; se guarda en `pendingServer` y la
+# usan los loops que le piden temas al server (el criterio de la radio).
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
     '    private const val EXTRA_SHARED_MEDIA_CONSUMED = "levyra.shared_media_consumed"',
@@ -484,64 +501,111 @@ parchear(
     "            ?.let { pendingServer.value = it }",
     "(leer levyra.server)",
 )
+
+# ------------------- 8a) AUTO-IMPORTAR: el boton "Importar" se aprieta solo
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/PlaylistImportController.kt",
+    "        start()\n    }\n\n    fun setPreference(preference: ResolutionPreference) {",
+    "        start()\n"
+    "        // AUTO-IMPORTAR (Vera): aprieta solo el boton \"Importar\".\n"
+    "        scope.launch {\n"
+    "            repeat(90) {\n"
+    "                kotlinx.coroutines.delay(1000)\n"
+    "                when (_state.value.step) {\n"
+    "                    PlaylistImportStep.REVIEW -> { runCatching { confirm() }; return@launch }\n"
+    # INCOMPLETE: quedaron temas sin resolver y la pantalla espera que el usuario
+    # toque "continuar/importar". Se pasa a REVIEW y se importa lo que resolvio.
+    "                    PlaylistImportStep.INCOMPLETE -> {\n"
+    "                        _state.update { it.copy(step = PlaylistImportStep.REVIEW) }\n"
+    "                        runCatching { confirm() }\n"
+    "                        return@launch\n"
+    "                    }\n"
+    "                    PlaylistImportStep.SAVING,\n"
+    "                    PlaylistImportStep.SUMMARY,\n"
+    "                    PlaylistImportStep.FAILED -> return@launch\n"
+    "                    else -> Unit\n"
+    "                }\n"
+    "            }\n"
+    "        }\n"
+    "    }\n\n    fun setPreference(preference: ResolutionPreference) {",
+    "(auto-importar el M3U)",
+)
+
+# ---------------- 8) AGREGAR A LA MISMA PLAYLIST (mientras suena esa lista)
+# Leandro: *"ponele el agregado en la misma playlist segun ahora suena"*.
+# `playPlaylist(playlistId)` guarda cual es la lista que esta sonando; despues,
+# cada 20 s se le pide un tema al server (el criterio) y se AGREGA a ESA lista
+# con `playlistStore.addTracks` (sin duplicados). No hay boton ni dialogo.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
+    "    fun playPlaylist(\n"
+    "        playlistId: String,\n"
+    "        startTrackId: String? = null,",
+    "    // PLAYLIST QUE ESTA SONANDO (para agregarle temas).\n"
+    "    private var _playlistSonando: String? = null\n\n"
+    "    fun playPlaylist(\n"
+    "        playlistId: String,\n"
+    "        startTrackId: String? = null,",
+    "(recordar la playlist que suena)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
+    "    ) {\n"
+    "        viewModelScope.launch {\n"
+    "            val pl = playlistStore.load(playlistId) ?: return@launch",
+    "    ) {\n"
+    "        _playlistSonando = playlistId\n"
+    "        viewModelScope.launch {\n"
+    "            val pl = playlistStore.load(playlistId) ?: return@launch",
+    "(set _playlistSonando)",
+)
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
     "    fun handleSharedMedia(request: SharedMediaRequest) {",
     "    /**\n"
-    "     * ENCOLAR CON EL CRITERIO DEL SERVER: le pide el proximo tema y lo agrega\n"
-    "     * a la cola con addToQueue (el mismo camino que el menu).\n"
+    "     * AGREGA UN TEMA A LA PLAYLIST QUE ESTA SONANDO, con el criterio del\n"
+    "     * server: pide `/pendiente?v=2`, resuelve la busqueda y lo suma a la lista\n"
+    "     * (addTracks, sin duplicados).\n"
     "     */\n"
-    "    fun encolarDelServer(base: String) {\n"
+    "    fun agregarAPlaylistActual(base: String) {\n"
+    "        val pid = _playlistSonando ?: return\n"
     "        viewModelScope.launch(Dispatchers.IO) {\n"
     "            val q = runCatching {\n"
     "                val c = java.net.URL(base.trimEnd('/') + \"/pendiente?v=2\")\n"
     "                    .openConnection() as java.net.HttpURLConnection\n"
     "                c.connectTimeout = 5000\n"
     "                c.readTimeout = 8000\n"
-    "                val txt = c.inputStream.bufferedReader().readText()\n"
-    "                org.json.JSONObject(txt).optString(\"q\", \"\")\n"
+    "                org.json.JSONObject(c.inputStream.bufferedReader().readText())\n"
+    "                    .optString(\"q\", \"\")\n"
     "            }.getOrDefault(\"\")\n"
     "            if (q.isBlank()) return@launch\n"
-    "            viewModelScope.launch(Dispatchers.Main) {\n"
-    "                handleSharedMedia(\n"
-    "                    SharedMediaRequest(\n"
-    "                        rawText = q, url = \"\",\n"
-    "                        kind = com.luc4n3x.levyra.feature.sharedmedia.SharedMediaKind.Search,\n"
-    "                        query = q, autoPlay = false, enqueue = true\n"
-    "                    )\n"
-    "                )\n"
+    "            runCatching {\n"
+    "                val req = SharedMediaRequest(rawText = q, url = \"\",\n"
+    "                    kind = SharedMediaKind.Search, query = q)\n"
+    "                val preview = sharedMediaResolver.resolve(\n"
+    "                    req, _state.value.languageCode)\n"
+    "                playlistStore.addTracks(pid, preview.tracks,\n"
+    "                    skipDuplicates = true)\n"
     "            }\n"
     "        }\n"
     "    }\n\n"
     "    fun handleSharedMedia(request: SharedMediaRequest) {",
-    "(encolarDelServer)",
+    "(agregarAPlaylistActual)",
 )
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/ui/LevyraApp.kt",
-    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia\n"
-    "    LaunchedEffect(pendingSharedMedia?.key) {\n"
-    "        pendingSharedMedia?.let { request ->\n"
-    "            viewModel.handleSharedMedia(request)\n"
-    "            LevyraLaunchActions.pendingSharedMedia.value = null\n"
-    "        }\n"
-    "    }",
-    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia\n"
-    "    LaunchedEffect(pendingSharedMedia?.key) {\n"
-    "        pendingSharedMedia?.let { request ->\n"
-    "            viewModel.handleSharedMedia(request)\n"
-    "            LevyraLaunchActions.pendingSharedMedia.value = null\n"
-    "        }\n"
-    "    }\n"
-    "    // LEVYRA ENCOLA SOLA: cada 20 s le pide el proximo tema al server.\n"
-    "    val _srv by LevyraLaunchActions.pendingServer\n"
-    "    LaunchedEffect(_srv) {\n"
-    "        val base = _srv ?: return@LaunchedEffect\n"
+    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia",
+    "    // CADA 20 s: si hay una playlist sonando, se le agrega un tema del server.\n"
+    "    val _srvPl by LevyraLaunchActions.pendingServer\n"
+    "    LaunchedEffect(_srvPl) {\n"
+    "        val base = _srvPl ?: return@LaunchedEffect\n"
     "        while (true) {\n"
     "            kotlinx.coroutines.delay(20000L)\n"
-    "            runCatching { viewModel.encolarDelServer(base) }\n"
+    "            runCatching { viewModel.agregarAPlaylistActual(base) }\n"
     "        }\n"
-    "    }",
-    "(loop de encolado en la pantalla)",
+    "    }\n"
+    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia",
+    "(loop: agregar a la playlist que suena)",
 )
 
 if fallos:

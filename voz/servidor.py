@@ -3221,6 +3221,13 @@ async function paso(){
     document.getElementById('d').className = 'd' + (d.fresco ? ' on' : '');
     const app = (d.app||'').replace('com.luc4n3x.levyra','Levyra');
     document.getElementById('p').textContent = d.fresco && app ? ('desde ' + app) : '';
+    // CUANDO SUENA EL TEMA N: se pide la tanda siguiente y se manda a Levyra
+    // con SU link (`levyra://playlist?...`): se abre sola y la agrega a la
+    // playlist. Es el "pedir mas temas cuando suena N" de esta pagina.
+    // La importacion y el agregado a la playlist los hace LEVYRA sola (parches
+    // de auto-importar y de agregar a la playlist que suena). Esta pagina SOLO
+    // muestra: antes navegaba a Levyra y se quedaba sin pagina ("estaba
+    // fallando").
   }catch(e){ document.getElementById('t').textContent = 'sin conexion'; }
 }
 paso(); setInterval(paso, 4000);
@@ -6521,6 +6528,15 @@ class Handler(BaseHTTPRequestHandler):
                 # 3 min: la pagina manda un latido cada 25 s, pero si el
                 # telefono se durmio un toque no queremos decir "nada sonando".
                 _n["fresco"] = (time.time() - float(_n.get("ts") or 0)) < 180
+                # SI HACE FALTA OTRA TANDA: lo decide el encolado (radio_levyra)
+                # y lo usa la pagina /ahora para pedirla y mandarla a Levyra.
+                try:
+                    import sys as _sgnp
+                    _sgnp.path.insert(0, BASE_PROYECTO)
+                    import radio_levyra as _rlnp
+                    _n["pedir_lista"] = bool(_rlnp.estado().get("pedir_lista"))
+                except Exception:  # noqa: BLE001
+                    _n["pedir_lista"] = False
                 self._enviar(200, json.dumps(_n, ensure_ascii=False))
             except Exception as _enp:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_enp)[:150]}))

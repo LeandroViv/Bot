@@ -9585,3 +9585,203 @@
 - Si el hilo se rompe o se traba siempre en el mismo punto, ahí hay algo: una restauración mal pulida, un empaste con borde o caries; conviene que lo revise el odontólogo.
 - El sangrado de encías al cepillar no es normal: es signo de gingivitis y mejora con cepillado correcto y hilo, pero si persiste más de un par de semanas hay que consultar.
 - Sumá una revisión y limpieza profesional al menos una vez al año: los controles detectan caries y problemas de encía antes del dolor y salen mucho más baratos que el tratamiento.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba de un producto suelto; se mide con un índice de precios al consumidor que compara esa canasta contra un período base.
+- Mensual, interanual (12 meses) y acumulada del año son tres números distintos y los porcentajes se componen en vez de sumarse: dos meses seguidos de 10% dan ~21%, no 20%.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos como energía, tipo de cambio o sequía.
+- El FMI publica la serie "inflación, precios al consumidor (% anual)" comparable entre países; sirve para comparar economías, no para medir tu costo de vida, que depende de tu propia canasta.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si tu sueldo o ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba de un producto suelto; se mide con un índice de precios al consumidor que compara esa canasta contra un período base.
+- Mensual, interanual (12 meses) y acumulada del año son tres números distintos y los porcentajes se componen en vez de sumarse: dos meses seguidos de 10% dan ~21%, no 20%.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos como energía, tipo de cambio o sequía.
+- El FMI publica la serie "inflación, precios al consumidor (% anual)" comparable entre países; sirve para comparar economías, no para medir tu costo de vida, que depende de tu propia canasta.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si tu sueldo o ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Gastronomia] Cocina de olla a presión: cómo usarla sin riesgo, cuánto tiempo lleva cada cosa  (2026-12-24)
+- Llená la olla como máximo hasta dos tercios, y si cocinás legumbres o algo que hace espuma, hasta la mitad: el vapor necesita espacio libre y si se tapa la válvula sube la presión de más.
+- Nunca abras la tapa antes de que baje la presión: esperá el descenso natural o liberá el vapor por la válvula, y recién cuando no salga nada y el indicador baje, abrí.
+- Usá siempre un mínimo de líquido (agua o caldo) según el manual, normalmente medio vaso o más: sin líquido no se genera vapor y se quema el fondo.
+- Revisá antes de cada uso la junta de goma (que no esté reseca ni partida) y la válvula (que no esté tapada), y cambiá la junta cuando se vea endurecida.
+- Los tiempos son mucho más cortos que en olla común: legumbres remojadas en 20-25 minutos, lentejas en 8-10, un guiso de carne en 25-30 y el arroz en 6-8, siempre contando desde que empieza a salir vapor.
+
+## [Gastronomia] Consejos sobre Cocina de olla a presión: cómo usarla sin riesgo, cuánto tiempo lleva cada cosa  (2026-12-24)
+- Llená la olla como máximo hasta dos tercios, y si cocinás legumbres o algo que hace espuma, hasta la mitad: el vapor necesita espacio libre y si se tapa la válvula sube la presión de más.
+- Nunca abras la tapa antes de que baje la presión: esperá el descenso natural o liberá el vapor por la válvula, y recién cuando no salga nada y el indicador baje, abrí.
+- Usá siempre un mínimo de líquido (agua o caldo) según el manual, normalmente medio vaso o más: sin líquido no se genera vapor y se quema el fondo.
+- Revisá antes de cada uso la junta de goma (que no esté reseca ni partida) y la válvula (que no esté tapada), y cambiá la junta cuando se vea endurecida.
+- Los tiempos son mucho más cortos que en olla común: legumbres remojadas en 20-25 minutos, lentejas en 8-10, un guiso de carne en 25-30 y el arroz en 6-8, siempre contando desde que empieza a salir vapor.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-24)
+- El IPC es un número índice con base 100 en un año de referencia: si hoy vale 102,951 y la base era 100, la suba acumulada es ~2,95%, no un porcentaje mensual ni anual.
+- Para convertir dos índices en variación porcentual: (IPC actual / IPC anterior − 1) × 100; sólo se comparan índices de la misma canasta y misma base.
+- La serie "inflación, precios al consumidor (% anual)" del Banco Mundial compara el IPC promedio de un año contra el del anterior, así que no coincide con la interanual de un mes puntual que publica el instituto de estadística de cada país.
+- Un shock de oferta como el encarecimiento del petróleo y el gas empuja los costos de energía y se traslada a casi toda la canasta: es inflación de costos, distinta de la que nace de exceso de demanda.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si el plazo fijo o el ahorro rinde menos que el IPC interanual, perdés poder de compra aunque el número nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-24)
+- Cuando sube la nafta o la luz, adelantá el ajuste de tu presupuesto: ese encarecimiento llega al transporte y a los alimentos en pocas semanas.
+- Antes de inmovilizar plata en un plazo fijo, restá la inflación anual a la tasa: si da negativo, estás perdiendo aunque el número suba.
+- Compará siempre cifras del mismo mes del año anterior y del mismo índice: mezclar series o bases distintas te da una variación que no existe.
+
+## [Gastronomia] Higiene y conservación de los alimentos en la heladera: qué va en cada estante,  (2026-12-25)
+- La puerta es la zona más caliente y con más vaivén de temperatura: ahí van bebidas, aderezos y manteca, nunca huevos, leche ni carne.
+- Los estantes de arriba son los más fríos y estables: guardá lácteos, fiambres y comidas cocidas; los de abajo, carnes y pescados crudos, siempre en recipiente cerrado para que no goteen sobre lo de arriba.
+- Los cajones de abajo están pensados para frutas y verduras: sepáralas en dos cajones distintos y no laves la verdura antes de guardarla, porque la humedad la hace fermentar.
+- Cocido arriba, crudo abajo y todo tapado: la contaminación cruzada se evita por orden y por recipiente cerrado, no por limpiar más seguido.
+- No llenes la heladera de más ni dejes que se forme escarcha gruesa: el aire tiene que circular, y si el frío no llega a todos lados, la comida se conserva menos aunque esté fría al tacto.
+
+## [Gastronomia] Consejos sobre Higiene y conservación de los alimentos en la heladera: qué va en cada estante,  (2026-12-25)
+- La puerta es la zona más caliente y con más vaivén de temperatura: ahí van bebidas, aderezos y manteca, nunca huevos, leche ni carne.
+- Los estantes de arriba son los más fríos y estables: guardá lácteos, fiambres y comidas cocidas; los de abajo, carnes y pescados crudos, siempre en recipiente cerrado para que no goteen sobre lo de arriba.
+- Los cajones de abajo están pensados para frutas y verduras: sepáralas en dos cajones distintos y no laves la verdura antes de guardarla, porque la humedad la hace fermentar.
+- Cocido arriba, crudo abajo y todo tapado: la contaminación cruzada se evita por orden y por recipiente cerrado, no por limpiar más seguido.
+- No llenes la heladera de más ni dejes que se forme escarcha gruesa: el aire tiene que circular, y si el frío no llega a todos lados, la comida se conserva menos aunque esté fría al tacto.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba de un producto suelto; se mide con un índice de precios al consumidor que compara esa canasta contra un período base.
+- Mensual, interanual (12 meses) y acumulada del año son tres números distintos y los porcentajes se componen en vez de sumarse: dos meses seguidos de 10% dan ~21%, no 20%.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos como energía, tipo de cambio o sequía.
+- El FMI publica la serie "inflación, precios al consumidor (% anual)" comparable entre países; sirve para comparar economías, no para medir tu costo de vida, que depende de tu propia canasta.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si tu sueldo o ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba de un producto suelto; se mide con un índice de precios al consumidor que compara esa canasta contra un período base.
+- Mensual, interanual (12 meses) y acumulada del año son tres números distintos y los porcentajes se componen en vez de sumarse: dos meses seguidos de 10% dan ~21%, no 20%.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos como energía, tipo de cambio o sequía.
+- El FMI publica la serie "inflación, precios al consumidor (% anual)" comparable entre países; sirve para comparar economías, no para medir tu costo de vida, que depende de tu propia canasta.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si tu sueldo o ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Estudios Generales] Seguridad en el hogar con chicos: cómo cubrir enchufes y esquinas, fijar muebles (2026-12-25)
+- Cubrí todos los enchufes que estén al alcance de los chicos con protectores, no sólo los del piso: también los de mesas de luz y alargues.
+- Anclá a la pared las bibliotecas, cómodas y el televisor: un chico que trepa puede hacerlo caer encima, y ese es uno de los accidentes graves más comunes.
+- Guardá medicamentos, productos de limpieza, pilas y objetos chicos (botones, imanes) en armarios con traba o arriba de 1,5 m: no alcanza con "bien guardado" si está a la vista.
+- Poné trabas en los cajones y en la puerta del lavadero, y revisá que las ventanas que dan a balcones tengan traba o reja.
+- Instalá un detector de humo y uno de monóxido de carbono en cada piso, y probalos una vez al mes.
+
+## [Estudios Generales] Consejos sobre Seguridad en el hogar con chicos: cómo cubrir enchufes y esquinas, fijar muebles (2026-12-25)
+- Poné primero las trabas y anclajes donde el chico pasa más tiempo (living y su cuarto) y después el resto: no hace falta hacer toda la casa el mismo día.
+- Agachate a su altura y recorré la casa mirando desde ahí: vas a ver enchufes, cables y objetos chicos que de pie no ves.
+- Fijate una fecha fija por mes para probar detectores y revisar trabas: es lo que se olvida y lo que más protege.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba de un producto suelto; se mide con un índice de precios al consumidor que compara esa canasta contra un período base.
+- Mensual, interanual (12 meses) y acumulada del año son tres números distintos y los porcentajes se componen en vez de sumarse: dos meses seguidos de 10% dan ~21%, no 20%.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos como energía, tipo de cambio o sequía.
+- El FMI publica la serie "inflación, precios al consumidor (% anual)" comparable entre países; sirve para comparar economías, no para medir tu costo de vida, que depende de tu propia canasta.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si tu sueldo o ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de aceptar una tasa o un aumento, hacé la cuenta restando la inflación interanual: si da negativo, no es ganancia.
+- Guardá los precios de los cinco productos que más comprás y revisalos cada mes: es tu propio índice, más fiel que el promedio.
+- Si vas a firmar algo con ajuste, fijate qué índice usa y cada cuánto se aplica: ahí está la plata que vas a pagar de verdad.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- El IPC es un número índice con base 100 en un año de referencia: si hoy vale 102,951 y la base era 100, la suba acumulada es ~2,95%, no un porcentaje mensual ni anual.
+- Para convertir dos índices en variación porcentual: (IPC actual / IPC anterior − 1) × 100; sólo se comparan índices de la misma canasta y misma base.
+- La serie "inflación, precios al consumidor (% anual)" del Banco Mundial compara el IPC promedio de un año contra el del anterior, así que no coincide con la interanual de un mes puntual que publica el instituto de estadística de cada país.
+- Un shock de oferta como el encarecimiento del petróleo y el gas empuja los costos de energía y se traslada a casi toda la canasta: es inflación de costos, distinta de la que nace de exceso de demanda.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si el plazo fijo o el ahorro rinde menos que el IPC interanual, perdés poder de compra aunque el número nominal suba.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba de un producto suelto; se mide con un índice de precios al consumidor que compara esa canasta contra un período base.
+- Mensual, interanual (12 meses) y acumulada del año son tres números distintos y los porcentajes se componen en vez de sumarse: dos meses seguidos de 10% dan ~21%, no 20%.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos como energía, tipo de cambio o sequía.
+- El FMI publica la serie "inflación, precios al consumidor (% anual)" comparable entre países; sirve para comparar economías, no para medir tu costo de vida, que depende de tu propia canasta.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si tu sueldo o ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de firmar un contrato con ajuste, averiguá qué índice usa y cada cuánto se aplica: eso decide cuánto vas a pagar de verdad, no el primer mes.
+- Anotá los precios de lo que comprás seguido y revisalos cada mes: te avisa antes que el promedio nacional si tu costo de vida se está acelerando.
+- Si te ofrecen una tasa para un plazo fijo, restale la inflación interanual antes de decidir: si da negativo, no es ahorro, es pérdida.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- El IPC es un número índice con base 100 en un año de referencia: si hoy vale 102,951 y la base era 100, la suba acumulada es ~2,95%, no un porcentaje mensual ni anual.
+- Para convertir dos índices en variación porcentual: (IPC actual / IPC anterior − 1) × 100; sólo se comparan índices de la misma canasta y misma base.
+- La serie "inflación, precios al consumidor (% anual)" del Banco Mundial compara el IPC promedio de un año contra el del anterior, así que no coincide con la interanual de un mes puntual que publica el instituto de estadística de cada país.
+- Un shock de oferta como el encarecimiento del petróleo y el gas empuja los costos de energía y se traslada a casi toda la canasta: es inflación de costos, distinta de la que nace de exceso de demanda.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si el plazo fijo o el ahorro rinde menos que el IPC interanual, perdés poder de compra aunque el número nominal suba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- El IPC es un número índice con base 100 en un año de referencia: si hoy vale 102,951 y la base era 100, la suba acumulada es ~2,95%, no un porcentaje mensual ni anual.
+- Para convertir dos índices en variación porcentual: (IPC actual / IPC anterior − 1) × 100; sólo se comparan índices de la misma canasta y misma base.
+- La serie "inflación, precios al consumidor (% anual)" del Banco Mundial compara el IPC promedio de un año contra el del anterior, así que no coincide con la interanual de un mes puntual que publica el instituto de estadística de cada país.
+- Un shock de oferta como el encarecimiento del petróleo y el gas empuja los costos de energía y se traslada a casi toda la canasta: es inflación de costos, distinta de la que nace de exceso de demanda.
+- Regla práctica: tasa de interés real ≈ nominal − inflación; si el plazo fijo o el ahorro rinde menos que el IPC interanual, perdés poder de compra aunque el número nominal suba.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento sostenido y generalizado de precios de una canasta de bienes y servicios en un período; un aumento puntual de un solo producto no es inflación.
+- Se mide con índices de precios: el IPC (canasta de consumo de los hogares) y el IPIM o mayorista (precios antes de llegar al consumidor); la variación se calcula contra el mismo mes del año anterior (interanual).
+- Causas típicas que distinguen los manuales: inflación de demanda (se emite o se gasta más de lo que produce la economía), de costos (suben insumos, energía o salarios) e inercial (expectativas y indexación: los precios de hoy se fijan mirando la inflación de ayer).
+- Efecto central: pérdida de poder adquisitivo del dinero; si el sueldo sube menos que el IPC, el salario real cae aunque el nominal aumente.
+- Regla práctica para el bolsillo: comparar siempre tasas nominales contra la inflación esperada para saber el rendimiento real, y revisar la frecuencia de ajuste de ingresos y contratos (alquileres, cuotas) porque la inflación castiga los ingresos fijos.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de aceptar un aumento de sueldo o un plazo fijo, restale la inflación esperada: si te ofrecen 40% y estimás 50%, en realidad perdés plata.
+- Evitá dejar pesos quietos en la cuenta sin interés: pasalos a algo que rinda al menos la inflación o adelantá compras de lo que vas a necesitar igual (insumos, stock, arreglos).
+- Revisá cada cuánto se ajustan tus contratos (alquiler, cuotas, colegio): si el ajuste es anual o trimestral, calculá el salto que se te viene y negociá el índice o la frecuencia antes de firmar.
+
+## [Gastronomia] Cocina de olla a presión: tiempos por alimento, cuánto líquido lleva y por qué n (2026-12-25)
+- Líquido: nunca menos de ~1/4 a 1/2 taza y siempre por debajo de la rejilla; la olla necesita vapor para presurizar y sin líquido se quema y se deforma.
+- Llenado: no pasar de 2/3 de la capacidad (y 1/2 si es un alimento que hace espuma o se expande, como legumbres o guisos con harina), para no tapar la válvula.
+- Tiempos de referencia desde que toma presión: legumbres remojadas ~20 min, gambas ~2 min, carnes de guiso 20-30 min, callos de ternera ~30 min, arroz y verduras pocos minutos.
+- El tiempo empieza a contar cuando la válvula ya sostiene presión, no al poner al fuego; antes hay que esperar el "chucho" y después bajar el fuego.
+- Para abrir: despresurizar del todo, por vapor (válvula) o por agua fría en el exterior; nunca forzar la tapa, y si es de válvula de peso, esperar a que caiga el indicador.
+
+## [Gastronomia] Consejos sobre Cocina de olla a presión: tiempos por alimento, cuánto líquido lleva y por qué n (2026-12-25)
+- Líquido: nunca menos de ~1/4 a 1/2 taza y siempre por debajo de la rejilla; la olla necesita vapor para presurizar y sin líquido se quema y se deforma.
+- Llenado: no pasar de 2/3 de la capacidad (y 1/2 si es un alimento que hace espuma o se expande, como legumbres o guisos con harina), para no tapar la válvula.
+- Tiempos de referencia desde que toma presión: legumbres remojadas ~20 min, gambas ~2 min, carnes de guiso 20-30 min, callos de ternera ~30 min, arroz y verduras pocos minutos.
+- El tiempo empieza a contar cuando la válvula ya sostiene presión, no al poner al fuego; antes hay que esperar el "chucho" y después bajar el fuego.
+- Para abrir: despresurizar del todo, por vapor (válvula) o por agua fría en el exterior; nunca forzar la tapa, y si es de válvula de peso, esperar a que caiga el indicador.
+
+## [Turismo y Viajes] Primeros auxilios: cómo hacer RCP, reconocer un paro cardíaco y usar un DEA (2026-12-25)
+- Antes de tocar a nadie: verificá que no responde y que no respira con normalidad (jadeos sueltos no cuentan como respiración) — eso es un paro cardíaco y hay que actuar ya, sin esperar a que "reaccione".
+- RCP solo con las manos: talón de la mano en el centro del pecho, brazos rectos, comprimí fuerte y rápido a 100-120 por minuto y unos 5-6 cm de profundidad, dejando que el pecho vuelva a subir entre compresiones y sin cortar hasta que llegue ayuda o un DEA.
+- Pedí el DEA en voz alta y que alguien llame al 107/911: el desfibrilador es lo que más cambia el pronóstico y hoy hay en muchos lugares públicos; encendelo y seguí sus instrucciones de voz, pegá las paletas en el pecho desnudo y seco y no toques a la persona mientras analiza o descarga.
+- Un curso acreditado de RCP y DEA (Cruz Roja, AHA) es la diferencia entre saber y creer que sabés: la guía de la AHA 2025 y los manuales de la Cruz Roja insisten en practicar con maniquí, no solo mirar videos.
+
+## [Turismo y Viajes] Consejos sobre Primeros auxilios: cómo hacer RCP, reconocer un paro cardíaco y usar un DEA (2026-12-25)
+- Anotá ahora en el celular el número de emergencias de tu ciudad (107 SAME en Argentina, 911) y ubicalo como acceso rápido: en el momento no vas a estar buscando.
+- Si dudás, arrancá las compresiones igual: en un paro, hacer RCP de más no lastima tanto como no hacer nada — lo que mata es perder minutos esperando certeza.
+- Sumate a un curso presencial con maniquí (Cruz Roja o AHA) y renovalo cada dos años; mirar videos no alcanza para saber si estás comprimiendo con la fuerza y el ritmo correctos.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período; la suba de un solo producto no es inflación.
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; se compara contra el mismo mes del año anterior (interanual).
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar la demanda.
+- Efecto central: pérdida de poder adquisitivo; si el ingreso sube menos que el IPC, el salario real cae aunque el nominal aumente.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios durante un período; la suba de un solo producto no es inflación.
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; se compara contra el mismo mes del año anterior (interanual).
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar la demanda.
+- Efecto central: pérdida de poder adquisitivo; si el ingreso sube menos que el IPC, el salario real cae aunque el nominal aumente.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período; la suba de un solo producto no es inflación (definición común a Wikipedia, Economipedia y BBVA).
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- Efecto central: pérdida de poder adquisitivo del dinero y dificultad para planificar el presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía, que son gastos esenciales y poco eludibles.
+- Regla práctica: comparar siempre tasas nominales (sueldo, plazo fijo, cuotas) contra la inflación anual del IPC; si no la superan, el resultado real es negativo aunque el número parezca alto.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Armá el presupuesto del mes en base a lo que gastaste el mes pasado y sumale la inflación esperada, no a lo que te gustaría gastar: así no te agarra en curva a mitad de mes.
+- Adelantá compras de lo que sabés que vas a consumir igual (alimentos no perecederos, insumos, arreglos pendientes) en lugar de guardar pesos que pierden valor mientras esperás.
+- Si te ofrecen pagar en cuotas sin interés, compará el precio de contado: si la diferencia es menor que la inflación del período, conviene financiar; si es mayor, no.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, medido en una unidad monetaria; la suba de un solo producto no cuenta como inflación (definición común a Wikipedia, Economipedia y BBVA).
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- Efecto central: pérdida de poder adquisitivo del dinero y dificultad para planificar el presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía, que son gastos esenciales y poco eludibles.
+- Regla práctica de inversión: comparar siempre tasas nominales (plazo fijo, sueldo, cuotas) contra la inflación anual del IPC; si no la superan, el rendimiento real es negativo aunque el número parezca alto.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Anotá tus gastos fijos del mes y adelantá el pago o la compra de lo esencial (alimentos, medicamentos, insumos) antes de que remarquen, en vez de acumular pesos que pierden valor.
+- Si tenés que elegir entre cuotas y contado, hacé la cuenta con la inflación esperada del período: financiar conviene solo si el recargo es menor que esa inflación.
+- Revisá cada tres meses si tu ingreso creció al ritmo del IPC; si quedó atrás, negociá un aumento o buscá un ingreso extra antes de que el desfasaje se acumule.
