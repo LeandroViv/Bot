@@ -230,7 +230,10 @@ public class MainActivity extends Activity implements RecognitionListener {
                 }
             };
             ui.postDelayed(_rt, 4000);
-        } catch (Exception ignored) { }
+            _logRemoto("RT: loop iniciado (cada 5 s)");
+        } catch (Exception e) {
+            _logRemoto("RT: no pude arrancar el loop: " + e);
+        }
         // SIN SONDEO AUTOMATICO (24/12): antes la app pedia temas sola cada
         // 15 s y abria Levyra con la importacion. Ahora el encolado lo maneja
         // /ahora (la pagina) y el unico que abre Levyra es un pedido de musica.
