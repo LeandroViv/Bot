@@ -9785,3 +9785,192 @@
 - Anotá tus gastos fijos del mes y adelantá el pago o la compra de lo esencial (alimentos, medicamentos, insumos) antes de que remarquen, en vez de acumular pesos que pierden valor.
 - Si tenés que elegir entre cuotas y contado, hacé la cuenta con la inflación esperada del período: financiar conviene solo si el recargo es menor que esa inflación.
 - Revisá cada tres meses si tu ingreso creció al ritmo del IPC; si quedó atrás, negociá un aumento o buscá un ingreso extra antes de que el desfasaje se acumule.
+
+## [Tecnologia y Software] Seguridad digital para principiantes: contraseñas fuertes, doble factor y cómo d (2026-12-25)
+- La contraseña maestra del gestor es la que más importa: tiene que ser larga y única, y con 2FA activado en la app del gestor, porque ahí adentro están todas las demás.
+- 2FA (autenticación de dos factores) es la medida de mayor impacto por esfuerzo: activala primero en el correo, el banco y el gestor de contraseñas, que son las cuentas que permiten recuperar o vaciar todo lo demás.
+- Preferí passkeys o llaves físicas FIDO2/WebAuthn (YubiKey) sobre el código por SMS: el SMS se puede interceptar o simular por SIM swapping, la llave física no.
+- Usá un gestor de contraseñas y contraseñas únicas por sitio: reusar la misma clave hace que una filtración en un servicio comprometa todas tus cuentas a la vez.
+- Ninguna empresa legítima te pide la contraseña ni el código de 2FA por teléfono, mail o WhatsApp: si te apuran con urgencia o con "hay un problema con tu cuenta", cortá y entrá vos directo por la app o la web oficial.
+
+## [Tecnologia y Software] Consejos sobre Seguridad digital para principiantes: contraseñas fuertes, doble factor y cómo d (2026-12-25)
+- La contraseña maestra del gestor es la que más importa: tiene que ser larga y única, y con 2FA activado en la app del gestor, porque ahí adentro están todas las demás.
+- 2FA (autenticación de dos factores) es la medida de mayor impacto por esfuerzo: activala primero en el correo, el banco y el gestor de contraseñas, que son las cuentas que permiten recuperar o vaciar todo lo demás.
+- Preferí passkeys o llaves físicas FIDO2/WebAuthn (YubiKey) sobre el código por SMS: el SMS se puede interceptar o simular por SIM swapping, la llave física no.
+- Usá un gestor de contraseñas y contraseñas únicas por sitio: reusar la misma clave hace que una filtración en un servicio comprometa todas tus cuentas a la vez.
+- Ninguna empresa legítima te pide la contraseña ni el código de 2FA por teléfono, mail o WhatsApp: si te apuran con urgencia o con "hay un problema con tu cuenta", cortá y entrá vos directo por la app o la web oficial.
+
+## [Gastronomia] Cocina de olla a presión: tiempos por alimento, cuánto líquido lleva y por qué n (2026-12-25)
+- Líquido: el sistema cerrado mantiene el volumen casi invariable durante la cocción, así que no hace falta reponer agua; con 1/4 a 1/2 taza y siempre por debajo de la rejilla alcanza para presurizar, y sin líquido la olla se quema.
+- Llenado: no pasar de 2/3 de la capacidad (y 1/2 si el alimento hace espuma o se expande, como legumbres o guisos con harina), para no tapar la válvula.
+- Tiempos de referencia desde que toma presión: camarones ~2 min, legumbres remojadas ~20 min, guisos la mitad que a fuego normal, lengua hasta ~70 min; el rango útil va de 2 a 70 minutos según el alimento.
+- Contraintuitivo pero práctico: en altura el agua hierve a menor temperatura, así que la olla tarda menos en hervir pero cocina más lento los alimentos y hay que sumar tiempo.
+- Seguridad: el tiempo cuenta desde que la válvula sostiene presión (no desde el fuego), y para abrir hay que despresurizar del todo, por vapor o agua fría por fuera; nunca forzar la tapa.
+
+## [Gastronomia] Consejos sobre Cocina de olla a presión: tiempos por alimento, cuánto líquido lleva y por qué n (2026-12-25)
+- Líquido: el sistema cerrado mantiene el volumen casi invariable durante la cocción, así que no hace falta reponer agua; con 1/4 a 1/2 taza y siempre por debajo de la rejilla alcanza para presurizar, y sin líquido la olla se quema.
+- Llenado: no pasar de 2/3 de la capacidad (y 1/2 si el alimento hace espuma o se expande, como legumbres o guisos con harina), para no tapar la válvula.
+- Tiempos de referencia desde que toma presión: camarones ~2 min, legumbres remojadas ~20 min, guisos la mitad que a fuego normal, lengua hasta ~70 min; el rango útil va de 2 a 70 minutos según el alimento.
+- Contraintuitivo pero práctico: en altura el agua hierve a menor temperatura, así que la olla tarda menos en hervir pero cocina más lento los alimentos y hay que sumar tiempo.
+- Seguridad: el tiempo cuenta desde que la válvula sostiene presión (no desde el fuego), y para abrir hay que despresurizar del todo, por vapor o agua fría por fuera; nunca forzar la tapa.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, medido en una unidad monetaria; la suba de un solo producto no cuenta como inflación (definición común a Wikipedia, Economipedia y BBVA).
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- Efecto central: pérdida de poder adquisitivo del dinero y dificultad para planificar el presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía, que son gastos esenciales y poco eludibles.
+- Fuente para comparar países: la serie "Inflación, precios al consumidor (% anual)" del FMI en Estadísticas Financieras Internacionales, que publica el Banco Mundial, permite ver tasas globales por país (por ejemplo, octubre de 2025 entre miembros del FMI).
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Guardá el ticket de cada compra grande y anotá el precio: en tres meses vas a poder ver cuánto subió de verdad lo que consumís, en vez de guiarte por la sensación del súper.
+- Separá el presupuesto en gastos fijos (alquiler, servicios, transporte) y variables: cuando la inflación aprieta, recortá primero en los variables y no toques el ahorro, que es lo que te protege después.
+- Si cobrás en cuotas o con ingresos que se ajustan tarde, pedí que el ajuste sea por IPC o adelantá el cobro; con inflación alta, cobrar un mes más tarde equivale a un descuento encubierto.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, medido en una unidad monetaria; la suba de un solo producto no cuenta como inflación (definición común a Wikipedia, Economipedia y BBVA).
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- Efecto central: pérdida de poder adquisitivo del dinero y dificultad para planificar el presupuesto del hogar, sobre todo cuando se encarecen alimentos y energía, que son gastos esenciales y poco eludibles.
+- Dato de referencia: el FMI publica tasas de inflación por país (por ejemplo, octubre de 2025 entre los miembros del FMI) y sirve para comparar economías, pero cada país mide con su propio IPC, así que las canastas no son idénticas.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de comparar precios o sueldos con otro país, fijate con qué índice se midió cada uno: los IPC no tienen la misma canasta, así que la comparación directa engaña.
+- Si tu alquiler, cuota o contrato se ajusta por un índice, verificá cuál es y cada cuánto se aplica; con inflación alta conviene un ajuste más seguido aunque sea por un porcentaje menor.
+- Guardá un fondo chico en un instrumento que siga la inflación (no en pesos quietos): sirve para cubrir imprevistos sin que la suba de precios te coma el colchón.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, medido en una unidad monetaria; la suba de un producto aislado no cuenta como inflación (Wikipedia, Economipedia, BBVA coinciden).
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Efecto central en el bolsillo: pérdida de poder adquisitivo; si el ingreso sube menos que el IPC, el salario real cae aunque el nominal aumente, así que toda tasa nominal (plazo fijo, sueldo, cuotas) hay que compararla contra la inflación anual.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, medido en una unidad monetaria; la suba de un producto aislado no cuenta como inflación (Wikipedia, Economipedia, BBVA coinciden).
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Efecto central en el bolsillo: pérdida de poder adquisitivo; si el ingreso sube menos que el IPC, el salario real cae aunque el nominal aumente, así que toda tasa nominal (plazo fijo, sueldo, cuotas) hay que compararla contra la inflación anual.
+
+## [Estudios Generales] Cortes y heridas: cómo limpiar y cuándo suturar, cómo frenar una hemorragia y cu (2026-12-25)
+- Lo primero es frenar el sangrado: presión directa y firme con gasa o paño limpio sobre la herida durante al menos 5 minutos sin levantar a mirar.
+- Antes de tocar la herida, lavate las manos; después irrigá con agua limpia o solución fisiológica para arrastrar tierra y restos (los manuales insisten en irrigar y desbridar, no solo pasar algodón).
+- Cubrí con apósito limpio y cambiá el vendaje; para suturar, la ventana práctica es dentro de las primeras horas desde el corte (cuanto más se tarda, más riesgo de infección y menos se puede cerrar).
+- Consultá si el corte es profundo, no para de sangrar con presión, tiene bordes separados, está en cara/manos, fue por mordedura u objeto sucio, o si la herida se infecta (pus, calor, fiebre).
+- Los cortes y raspaduras leves se tratan en casa y suelen curar solos; la señal de alarma es la infección, no el tamaño.
+
+## [Estudios Generales] Consejos sobre Cortes y heridas: cómo limpiar y cuándo suturar, cómo frenar una hemorragia y cu (2026-12-25)
+- Tené en casa un botiquín mínimo (gasas estériles, solución fisiológica, cinta, guantes) a mano: en el momento no vas a estar buscando qué usar.
+- Ante un corte en la cara, la mano o con bordes abiertos, andá directo a guardia en las primeras horas en lugar de esperar a ver cómo evoluciona: después ya no se puede suturar bien.
+- Si la herida se ensució con tierra o fue por mordedura, no la cierres vos: consultá, porque esos casos necesitan evaluación y a veces antibióticos o vacuna antitetánica.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de los bienes y servicios de una canasta durante un período, expresado en una unidad monetaria; la suba de un producto aislado no cuenta como inflación (Wikipedia, Economipedia y BBVA coinciden).
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Efecto central en el bolsillo: pérdida de poder adquisitivo; si el ingreso sube menos que el IPC, el salario real cae aunque el nominal aumente, así que toda tasa nominal (plazo fijo, sueldo, cuotas) hay que compararla contra la inflación anual.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de aceptar un plazo fijo o un aumento, hacé la cuenta con el IPC interanual: si el número no lo supera, estás perdiendo aunque parezca que ganás.
+- Si vas a comprar algo grande y tenés los pesos, adelantá la compra o pasalos a algo indexado: dejarlos quietos un par de meses ya es una pérdida segura.
+- Si tu sueldo se ajusta una o dos veces al año, negociá la frecuencia del ajuste antes que el porcentaje: con inflación alta, el calendario pesa tanto como el número.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de los bienes y servicios de una canasta durante un período, expresado en una unidad monetaria; la suba de un producto aislado no cuenta como inflación (Wikipedia, Economipedia y BBVA coinciden).
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Fuente estándar para comparar países: la serie "Inflación, precios al consumidor (% anual)" del FMI en Estadísticas Financieras Internacionales, que recoge tasas globales (por ejemplo, octubre de 2025 entre los miembros del FMI) y sirve para ver cada economía contra el resto, recordando que cada país mide con su propio IPC.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de los bienes y servicios de una canasta durante un período, expresado en una unidad monetaria; la suba de un producto aislado no cuenta como inflación (Wikipedia, Economipedia y BBVA coinciden).
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- Causas que distinguen los manuales: de demanda (se gasta o se emite más de lo que la economía produce), de costos (suben insumos, energía o salarios) e inercial (indexación y expectativas: los precios de hoy se fijan mirando la inflación pasada).
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Fuente estándar para comparar países: la serie "Inflación, precios al consumidor (% anual)" del FMI en Estadísticas Financieras Internacionales, que recoge tasas globales (por ejemplo, octubre de 2025 entre los miembros del FMI) y sirve para ver cada economía contra el resto, recordando que ca
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación por expectativas ocurre cuando se prevé un fuerte aumento futuro y los precios se ajustan desde antes, sea para que la suba sea gradual o por incertidumbre para cubrir costos futuros: la anticipación misma alimenta la inflación.
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Se mide con índices de precios; la referencia internacional es la serie de inflación de precios al consumidor (% anual) del FMI en Estadísticas Financieras Internacionales, útil para comparar países en un mismo período.
+- Efecto directo en el bolsillo: pérdida de poder adquisitivo; el mismo dinero compra menos, y el ahorro quieto en pesos se desvaloriza.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra la inflación del período; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- La inflación por expectativas ocurre cuando se prevé un fuerte aumento futuro y los precios se ajustan desde antes, sea para que la suba sea gradual o por incertidumbre para cubrir costos futuros: la anticipación misma alimenta la inflación.
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Se mide con índices de precios; la referencia internacional es la serie de inflación de precios al consumidor (% anual) del FMI en Estadísticas Financieras Internacionales, útil para comparar países en un mismo período.
+- Efecto directo en el bolsillo: pérdida de poder adquisitivo; el mismo dinero compra menos, y el ahorro quieto en pesos se desvaloriza.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra la inflación del período; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, no la suba de un producto aislado (definición común a Wikipedia, Economipedia y BBVA).
+- Inflación por expectativas: si se prevé un fuerte incremento futuro, los precios se ajustan desde antes —para que la suba sea gradual o por incertidumbre para cubrir costos futuros— y esa anticipación misma alimenta el aumento.
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Efecto en el bolsillo: pérdida de poder adquisitivo; si el ingreso sube menos que el IPC, el salario real cae aunque el nominal aumente, así que toda tasa nominal (plazo fijo, sueldo, cuotas) hay que compararla contra la inflación anual.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación generada por expectativas de inflación se produce cuando se prevé un fuerte incremento futuro en los precios, lo que lleva a ajustar los precios desde antes para que el aumento sea gradual.
+- La política monetaria juega un papel importante en el control de la inflación, ya que el Banco Central puede ajustar las tasas de interés para influir en la demanda y la oferta de bienes y servicios.
+- La inflación se mide mediante el índice de precios al consumidor (IPC), que se calcula como el promedio de los cambios en los precios de una canasta de productos y servicios.
+- La inflación puede tener consecuencias negativas para la economía, como la disminución del poder adquisitivo del dinero y la reducción de la rentabilidad de las empresas.
+- Existen diferentes tipos de inflación, como la inflación galopante, la inflación moderada y la deflación, cada una con sus características y causas.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Si escuchás que se viene un aumento fuerte (combustible, tarifas, dólar), adelantá ahora las compras grandes que ya tenías decididas: esperar "a ver si baja" con expectativas de suba casi siempre sale más caro.
+- Revisá tu ahorro cada mes contra el IPC: si lo que rinde no le gana, movelo a algo indexado o usalo para cancelar deudas con tasa alta antes de que se licúe.
+- No confundas deflación con calma: si los precios empiezan a bajar, no te apures a endeudarte pensando que va a durar, porque suele venir con menos ventas, despidos y sueldos que se ajustan igual de rápido para abajo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, no la suba de un producto aislado (definición común a Wikipedia, Economipedia y BBVA).
+- Inflación por expectativas: si se prevé un fuerte incremento futuro, los precios se ajustan desde antes —para que la suba sea gradual o por incertidumbre para cubrir costos futuros— y esa anticipación misma alimenta el aumento.
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Efecto en el bolsillo: pérdida de poder adquisitivo; si el ingreso sube menos que el IPC, el salario real cae aunque el nominal aumente, así que toda tasa nominal (plazo fijo, sueldo, cuotas) hay que compararla contra la inflación anual.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, no la suba de un producto aislado (definición común a Wikipedia, Economipedia y BBVA).
+- Inflación por expectativas: si se prevé un fuerte incremento futuro, los precios se ajustan desde antes —para que la suba sea gradual o por incertidumbre para cubrir costos futuros— y esa anticipación misma alimenta el aumento.
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Efecto en el bolsillo: pérdida de poder adquisitivo; si el ingreso sube menos que el IPC, el salario real cae aunque el nominal aumente, así que toda tasa nominal (plazo fijo, sueldo, cuotas) hay que compararla contra la inflación anual.
+
+## [Turismo y Viajes] Contratos de alquiler: qué cláusulas revisar antes de firmar, qué gastos son del (2026-12-25)
+- Marco legal de referencia (España): Ley 29/1994 de Arrendamientos Urbanos (LAU), Código Civil y Ley 12/2023 por el derecho a la vivienda; en Argentina sería el Código Civil y Comercial, así que confirmá qué norma rige el contrato antes de firmar.
+- Checklist mínimo de 7 puntos: duración y prórroga, renta y mecanismo de actualización, fianza, gastos, desistimiento, obras/mantenimiento y cláusulas nulas; pedí que cada uno figure con su artículo.
+- Fianza: en España la legal es de una mensualidad de renta para vivienda habitual (más garantías adicionales que deben constar por escrito); en Argentina la ley limita el depósito a un mes de alquiler.
+- Gastos y reparaciones: dejá por escrito quién paga comunidad, IBI/tasas, suministros y las reparaciones (las de conservación son del propietario, las roturas por uso diario del inquilino).
+- Antes de firmar, revisá el estado del inmueble con fotos fechadas y anexalas al contrato, y verificá que quien firma sea el titular o tenga poder: es lo que después define si recuperás el depósito.
+
+## [Turismo y Viajes] Consejos sobre Contratos de alquiler: qué cláusulas revisar antes de firmar, qué gastos son del (2026-12-25)
+- Antes de firmar, sacá fotos fechadas de cada ambiente, medidores y detalles rotos, y pedí que se anexen al contrato: es tu prueba para recuperar el depósito.
+- Pedí que te muestren el título de propiedad o el poder del que firma y anotá DNI/CUIT: firmar con alguien que no es el dueño ni tiene poder te deja sin reclamo.
+- Si el contrato tiene una cláusula de actualización, verificá el índice y la frecuencia, y si hay alguna cláusula que renuncia a tus derechos (por ejemplo, prohibir reclamos), no la firmes: pedí que la saquen por escrito antes de aceptar.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Inflación es el aumento sostenido y generalizado de los precios de una canasta de bienes y servicios durante un período, no la suba de un producto aislado (definición común a Wikipedia, Economipedia y BBVA).
+- Inflación por expectativas: si se prevé un fuerte incremento futuro, los precios se ajustan desde antes —para que la suba sea gradual o por incertidumbre para cubrir costos futuros— y esa anticipación misma alimenta el aumento.
+- Se mide con índices de precios: el IPC sigue la canasta de consumo de los hogares y el IPIM o mayorista los precios antes de llegar al consumidor; la comparación estándar es interanual, contra el mismo mes del año anterior.
+- La política monetaria es la herramienta central de control: el banco central mueve la tasa de interés para encarecer el crédito y enfriar el consumo y la inversión.
+- Efecto en el bolsillo: pérdida de poder adquisitivo; si el ingreso sube menos que el IPC, el salario real cae aunque el nominal aumente, así que toda tasa nominal (plazo fijo, sueldo, cuotas) hay que compararla contra la inflación anual.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de aceptar un plazo fijo, un aumento o un plan de cuotas, restale el IPC interanual: si el número nominal no lo supera, estás perdiendo aunque parezca que ganás.
+- Si escuchás que se viene un aumento fuerte (tarifas, combustible, dólar), adelantá ahora las compras grandes que ya tenías decididas en vez de esperar "a ver si baja".
+- Revisá cada mes si tu ingreso le ganó al IPC; si quedó atrás dos meses seguidos, renegociá el ajuste o buscá un ingreso extra antes de que el desfasaje se acumule.
+
+## [Turismo y Viajes] Primeros auxilios y RCP: cómo reconocer un paro cardíaco, hacer compresiones y u (2026-12-25)
+- Reconocer el paro: la persona no responde y no respira, o respira de forma anormal (jadeos); eso ya es paro cardíaco y requiere RCP inmediata y llamar a emergencias.
+- RCP solo con las manos: compresiones fuertes y rápidas en el centro del pecho, sin cortar, hasta que llegue ayuda o un DEA; la guía de la AHA 2025 es la referencia vigente.
+- El DEA es parte del tratamiento: hay que pedirlo en voz alta y usarlo apenas llegue, porque la descarga temprana es lo que más cambia el pronóstico.
+- Paro cardíaco no es lo mismo que ataque cardíaco: el paro es eléctrico (el corazón deja de bombear) y el ataque es una obstrucción; no confundirlos cambia la respuesta.
+- En bebés el paro suele deberse a falta de oxígeno, típicamente por atragantamiento: si sabés que hay obstrucción, se resuelve primero eso y después la RCP.
+
+## [Turismo y Viajes] Consejos sobre Primeros auxilios y RCP: cómo reconocer un paro cardíaco, hacer compresiones y u (2026-12-25)
+- Reconocer el paro: la persona no responde y no respira, o respira de forma anormal (jadeos); eso ya es paro cardíaco y requiere RCP inmediata y llamar a emergencias.
+- RCP solo con las manos: compresiones fuertes y rápidas en el centro del pecho, sin cortar, hasta que llegue ayuda o un DEA; la guía de la AHA 2025 es la referencia vigente.
+- El DEA es parte del tratamiento: hay que pedirlo en voz alta y usarlo apenas llegue, porque la descarga temprana es lo que más cambia el pronóstico.
+- Paro cardíaco no es lo mismo que ataque cardíaco: el paro es eléctrico (el corazón deja de bombear) y el ataque es una obstrucción; no confundirlos cambia la respuesta.
+- En bebés el paro suele deberse a falta de oxígeno, típicamente por atragantamiento: si sabés que hay obstrucción, se resuelve primero eso y después la RCP.

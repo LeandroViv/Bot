@@ -221,6 +221,19 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (delLink != null) {
             url = delLink;
         }
+        // RT: publicar el tema REAL de Levyra cada 5 s (cubre los salteos).
+        try {
+            final Runnable _rt = new Runnable() {
+                @Override public void run() {
+                    _npReal();
+                    ui.postDelayed(this, 5000);
+                }
+            };
+            ui.postDelayed(_rt, 4000);
+            _logRemoto("RT: loop iniciado (cada 5 s)");
+        } catch (Exception e) {
+            _logRemoto("RT: no pude arrancar el loop: " + e);
+        }
         // SIN SONDEO AUTOMATICO (24/12): antes la app pedia temas sola cada
         // 15 s y abria Levyra con la importacion. Ahora el encolado lo maneja
         // /ahora (la pagina) y el unico que abre Levyra es un pedido de musica.
@@ -938,8 +951,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     /** FLOW PROPIO DE LEVYRA: su radio (30 temas de la biblioteca, en loop). */
     void _levyraFlow() {
         runOnUiThread(() -> {
-            for (String pkg : new String[]{
-                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+            for (String pkg : _pkgsLevyra()) {
                 Intent i = new Intent(Intent.ACTION_MAIN);
                 i.setPackage(pkg);
                 i.putExtra("levyra.shortcut", "flow");
@@ -976,7 +988,7 @@ public class MainActivity extends Activity implements RecognitionListener {
                 } catch (Exception ignored) { }
             }
             android.content.ComponentName cn = new android.content.ComponentName(
-                    pkg, pkg + ".player.PlaybackService");
+                    pkg, "com.luc4n3x.levyra.player.PlaybackService");
             androidx.media3.session.SessionToken tok =
                     new androidx.media3.session.SessionToken(this, cn);
             com.google.common.util.concurrent.ListenableFuture<
@@ -1023,8 +1035,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         _m3Conectar();
         if (_m3Encolar(q)) return;
         runOnUiThread(() -> {
-            for (String pkg : new String[]{
-                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+            for (String pkg : _pkgsLevyra()) {
                 Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
                 i.setPackage(pkg);
                 i.putExtra(SearchManager.QUERY, q);
@@ -1049,6 +1060,91 @@ public class MainActivity extends Activity implements RecognitionListener {
             }
         });
     }
+
+    /**
+     * PAQUETE DE LEVYRA QUE HAY QUE USAR: la `.debug` si esta instalada (es la
+     * PARCHEADA: auto-importar, una sola playlist, autoplay) y si no la release.
+     * ANTES se probaba primero la release, asi que con las DOS instaladas se
+     * abria la de fabrica y pedia confirmar a mano.
+     */
+    String[] _pkgsLevyra() {
+        try {
+            getPackageManager().getPackageInfo("com.luc4n3x.levyra.debug", 0);
+            return new String[]{"com.luc4n3x.levyra.debug"};
+        } catch (Exception ignored) { }
+        try {
+            getPackageManager().getPackageInfo("com.luc4n3x.levyra", 0);
+            return new String[]{"com.luc4n3x.levyra"};
+        } catch (Exception ignored) { }
+        return new String[]{"com.luc4n3x.levyra.debug", "com.luc4n3x.levyra"};
+    }
+
+    /**
+     * NOW PLAYING EN TIEMPO REAL (RT): lee el tema que SUENA de la sesion de
+     * Levyra (media3) y lo publica en /now_playing cada 5 s. Asi, si Leandro
+     * saltea un tema a mano, la pagina se entera del tema real y no del que el
+     * server habia entregado.
+     */
+    void _npReal() {
+        if (_m3 == null) {
+            _m3Conectar();
+            return;
+        }
+        boolean playing = false;
+        String t = "", a = "", mid = "";
+        try {
+            playing = _m3.isPlaying();
+            androidx.media3.common.MediaMetadata md = _m3.getMediaMetadata();
+            if (md != null) {
+                if (md.title != null) t = md.title.toString().trim();
+                if (md.artist != null) a = md.artist.toString().trim();
+            }
+            androidx.media3.common.MediaItem it = _m3.getCurrentMediaItem();
+            if (it != null && it.mediaId != null) mid = it.mediaId;
+        } catch (Exception e) {
+            // SI FALLA, QUE SE VEA: antes volvia en silencio y no sabiamos nada.
+            String fe = "err|" + e;
+            if (!fe.equals(_npRealUltimo)) {
+                _npRealUltimo = fe;
+                _logRemoto("RT: error " + e);
+            }
+            return;
+        }
+        // DIAGNOSTICO: se loguea TODO cuando cambia algo, para saber si el
+        // problema es "no esta reproduciendo", "no hay titulo" o "hay titulo".
+        String firma = playing + "|" + t + "|" + a + "|" + mid;
+        if (!firma.equals(_npRealUltimo)) {
+            _npRealUltimo = firma;
+            _logRemoto("RT: playing=" + playing + " title='" + t
+                       + "' artist='" + a + "' id='" + mid + "'");
+        }
+        if (t.isEmpty()) return;
+        final String tt = t;
+        final String aa = a;
+        new Thread(() -> {
+            try {
+                java.net.URL u = new java.net.URL(
+                        ((url == null) ? "" : url.trim()).replaceAll("/+$", "")
+                        + "/now_playing");
+                java.net.HttpURLConnection c =
+                        (java.net.HttpURLConnection) u.openConnection();
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(5000);
+                c.setRequestProperty("Content-Type", "application/json");
+                org.json.JSONObject j = new org.json.JSONObject();
+                j.put("app", "Levyra");
+                j.put("titulo", tt);
+                j.put("artista", aa);
+                j.put("suena", true);
+                c.getOutputStream().write(j.toString().getBytes("UTF-8"));
+                c.getResponseCode();
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    private String _npRealUltimo = "";
 
     void _colaSondearRemoto() {
         // a) sin lista viva -> GENERA la playlist (importador de Levyra);
@@ -1236,7 +1332,7 @@ public class MainActivity extends Activity implements RecognitionListener {
                 } catch (Exception ignored) { }
             }
             android.content.ComponentName cn = new android.content.ComponentName(
-                    _pkgL, _pkgL + ".player.PlaybackService");
+                    _pkgL, "com.luc4n3x.levyra.player.PlaybackService");
             _browser = new android.media.browse.MediaBrowser(this, cn,
                     new android.media.browse.MediaBrowser.ConnectionCallback() {
                         @Override
@@ -1394,8 +1490,7 @@ public class MainActivity extends Activity implements RecognitionListener {
                 return;
             }
             _ultimoEnvioMs = _a;
-            for (String pkg : new String[]{
-                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+            for (String pkg : _pkgsLevyra()) {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, texto.trim());
@@ -1426,7 +1521,10 @@ public class MainActivity extends Activity implements RecognitionListener {
         }
         _ultimoEnvioMs = ahora;
         try {
-            java.io.File f = new java.io.File(getCacheDir(), "vera_playlist.m3u");
+            // NOMBRE DE LA PLAYLIST: Levyra la nombra con el nombre del
+            // archivo. "Vera" (y el parche de reusar por nombre hace que TODAS
+            // las importaciones caigan en la MISMA playlist "Vera").
+            java.io.File f = new java.io.File(getCacheDir(), "Vera.m3u");
             StringBuilder sb = new StringBuilder("#EXTM3U\n#PLAYLIST:Vera\n");
             int n = 0;
             for (String ln : texto.split("\n")) {
@@ -1442,8 +1540,7 @@ public class MainActivity extends Activity implements RecognitionListener {
             android.net.Uri u = android.net.Uri.parse(
                     "content://" + com.vera.app.PlaylistProvider.AUTHORITY
                             + f.getAbsolutePath());
-            for (String pkg : new String[]{
-                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+            for (String pkg : _pkgsLevyra()) {
                 Intent i = new Intent(Intent.ACTION_VIEW);
                 i.setDataAndType(u, "audio/x-mpegurl");
                 i.setPackage(pkg);
@@ -1676,8 +1773,7 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     void _levyraAbrir(final String q, final boolean autoplay) {
         runOnUiThread(() -> {
-            for (String pkg : new String[]{
-                    "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
+            for (String pkg : _pkgsLevyra()) {
                 Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
                 i.setPackage(pkg);
                 i.putExtra(SearchManager.QUERY, q);
@@ -1954,41 +2050,12 @@ public class MainActivity extends Activity implements RecognitionListener {
         @JavascriptInterface
         public boolean playlist(final String texto) {
             if (texto == null || texto.trim().isEmpty()) return false;
-            runOnUiThread(() -> {
-                for (String pkg : new String[]{
-                        "com.luc4n3x.levyra", "com.luc4n3x.levyra.debug"}) {
-                    Intent i = new Intent(Intent.ACTION_SEND);
-                    i.setType("text/plain");
-                    i.putExtra(Intent.EXTRA_TEXT, texto);
-                    i.putExtra(Intent.EXTRA_SUBJECT, "Vera "
-                            + new java.text.SimpleDateFormat("HH:mm")
-                                    .format(new java.util.Date()));
-                    i.setPackage(pkg);
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    try {
-                        startActivity(i);
-                        _modoLista = true;
-                        colaLanzadoMs = System.currentTimeMillis();
-                        // CONTAR LOS TEMAS DE LA LISTA (aunque venga de la voz):
-                        // asi el encadenado funciona igual que con el boton.
-                        int _n = 0;
-                        for (String _ln : texto.split("\n")) {
-                            if (!_ln.trim().isEmpty()) _n++;
-                        }
-                        _listaTotal = _n;
-                        _listaRestantes = _n;
-                        // Respaldo por duracion (3:30 promedio por tema).
-                        _listaVenceMs = System.currentTimeMillis()
-                                + ((long) Math.max(1, _n) * 210L * 1000L);
-                        _colaArrancarTick();
-                        _logRemoto("playlist enviada a Levyra (" + pkg + ")");
-                        return;
-                    } catch (Exception e) {
-                        Log.w(TAG, "playlist " + pkg, e);
-                    }
-                }
-                _logRemoto("playlist: no pude abrir Levyra");
-            });
+            // UN SOLO CAMINO (25/12): la lista la manda `_enviarPlaylist`, que
+            // si es M3U la pasa como ARCHIVO al importador de Levyra (y con el
+            // parche importa solo), y si es el link `levyra://` lo manda tal
+            // cual. Antes este puente mandaba texto suelto y Levyra abria la
+            // vista previa pidiendo tocar.
+            runOnUiThread(() -> _enviarPlaylist(texto));
             return true;
         }
 

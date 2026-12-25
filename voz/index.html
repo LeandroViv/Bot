@@ -2489,7 +2489,8 @@ async function turno(texto){
             // LEVYRA DE A UNO: el server avisa que el turno es de Levyra; se
             // pide UN tema y se manda. El orden es exacto (Leandro: *"si de a
             // uno"*). El boton de playlist queda para cuando lo pida.
-            if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
+            if(d.levyraLista){ try{ _mandarListaAuto(); }catch(e){} }
+            else if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
             if(d.tema){
               if(window.VeraOido && VeraOido.levyra){
                 try{
@@ -3009,17 +3010,22 @@ async function _mandarListaAuto(){
     if(window.VeraOido && VeraOido.playlist){
       $('musicaEstado').textContent = "armando la lista…";
       let txt = "";
-      for(let i = 0; i < 22; i++){
+      // MAS INTENTOS: la cola puede estar armandose (la IA tarda 10-30 s).
+      for(let i = 0; i < 40; i++){
         try{
-          const lk = await (await fetch("/playlist_link?formato=levyra")).json();
+          // M3U (25/12): Leandro quiere el camino del ARCHIVO M3U; con el
+          // Levyra parcheado el boton "Importar" se aprieta solo.
+          const lk = await (await fetch("/playlist_link")).json();
           if(lk && lk.ok && lk.link){ txt = lk.link; break; }
         }catch(e){}
         await new Promise(r => setTimeout(r, 3000));
       }
       if(!txt){
-        _logCliente("lista automatica: no hubo link, sigo uno por uno");
-        $('musicaEstado').textContent = "No hubo lista: sigo tema por tema";
-        _levyraSiguiente();
+        // NO se cae a "tema por tema": si pidio LISTA, se avisa y se reintenta
+        // en 10 s (antes caia a uno por uno y parecia que ignoraba el pedido).
+        _logCliente("lista automatica: no hubo link, reintento en 10 s");
+        $('musicaEstado').textContent = "Todavia no hay temas: reintento…";
+        setTimeout(function(){ try{ _mandarListaAuto(); }catch(e){} }, 10000);
         return;
       }
       let _nT = 0;
@@ -3032,7 +3038,9 @@ async function _mandarListaAuto(){
       $('musicaEstado').textContent = "Lista enviada a Levyra (" + (_nT || "?") + " temas)";
       return;
     }
-    _levyraSiguiente();
+    _logCliente("lista: NO hay puente VeraOido.playlist");
+    $('musicaEstado').textContent = "Necesito la APK nueva para mandar la lista";
+    return;
   }catch(e){ _logCliente("lista automatica fallo: " + e.message); }
 }
 
