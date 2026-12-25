@@ -1091,9 +1091,9 @@ public class MainActivity extends Activity implements RecognitionListener {
         try {
             // SOLO SI ESTA REPRODUCIENDO: si esta pausado/detendido no se
             // publica nada (antes publicaba "cualquier cosa").
-            androidx.media3.common.PlaybackState ps = _m3.getPlaybackState();
-            if (ps == null
-                    || ps.state != androidx.media3.common.Player.STATE_PLAYING) {
+            // En media3 `getPlaybackState()` devuelve un int (Player.STATE_*).
+            if (_m3.getPlaybackState()
+                    != androidx.media3.common.Player.STATE_PLAYING) {
                 return;
             }
             // `getMediaMetadata()` es la metadata del tema QUE SUENA (la misma
