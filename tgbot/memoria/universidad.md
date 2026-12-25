@@ -9974,3 +9974,250 @@
 - El DEA es parte del tratamiento: hay que pedirlo en voz alta y usarlo apenas llegue, porque la descarga temprana es lo que más cambia el pronóstico.
 - Paro cardíaco no es lo mismo que ataque cardíaco: el paro es eléctrico (el corazón deja de bombear) y el ataque es una obstrucción; no confundirlos cambia la respuesta.
 - En bebés el paro suele deberse a falta de oxígeno, típicamente por atragantamiento: si sabés que hay obstrucción, se resuelve primero eso y después la RCP.
+
+## [Economia y Finanzas] Manejo del dinero en pareja: cómo acordar gastos fijos, ahorro y fondo común sin (2026-12-25)
+- Los 3 modelos clásicos de organización: todo en una cuenta común, proporcional a los ingresos de cada uno, o 50/50 con cuentas separadas.
+- Con sueldos desiguales, el reparto proporcional (cada uno aporta el mismo % de su ingreso) evita que el que gana menos quede sin plata propia.
+- Estructura práctica: una cuenta común para gastos fijos compartidos (alquiler, luz, gas, supermercado) y cuentas individuales para gasto personal, más un fondo de ahorro aparte.
+- Acordar por escrito qué entra al fondo común y qué es gasto personal discrecional; revisar el acuerdo cada vez que cambie el ingreso de alguno.
+- Definir un fondo de emergencia compartido antes de metas de ocio o viajes, para no discutir cada imprevisto.
+
+## [Economia y Finanzas] Consejos sobre Manejo del dinero en pareja: cómo acordar gastos fijos, ahorro y fondo común sin (2026-12-25)
+- Antes de convivir o de abrir la cuenta común, siéntense una hora y escriban en papel qué gasta cada uno y qué aporta: sin ese número base cualquier acuerdo es discusión.
+- Eviten el 50/50 automático si los ingresos son muy distintos; calculen el porcentaje de cada sueldo y recién ahí definan el aporte.
+- Automaticen el aporte a la cuenta común el mismo día del cobro, así no hay que pedirle plata al otro cada mes.
+- Dejen un monto fijo mensual de gasto personal que no se justifica ante el otro; ahí se evita la mayoría de las peleas chicas.
+- Armen el fondo de emergencia antes de los viajes o gustos: cuando aparece un imprevisto grande, lo paga el fondo y no la pareja.
+
+## [Turismo y Viajes] Huerta en macetas: qué sembrar según la estación en Buenos Aires, cuánto sol y a (2026-12-25)
+- En Buenos Aires la temporada fuerte es primavera-verano (siembra de tomate, morrón, albahaca, zucchini desde septiembre) y otoño-invierno para hoja y raíz (acelga, espinaca, lechuga, rabanito, zanahoria), con el calendario del INTA como referencia.
+- La helada manda: en CABA el último riesgo de helada es a fines de julio/agosto y el primero a fines de mayo/junio, así que lo sensible al frío va después de agosto y lo de verano se corta antes de mayo.
+- Poner cada cultivo en la maceta que corresponde: hoja y rabanito con 15-20 cm de profundidad, zanahoria y tomate con 30 cm o más, y siempre con agujeros de drenaje.
+- Sol: hortalizas de fruto necesitan 6 o más horas de sol directo; hoja y aromáticas se arreglan con 4. En balcón orientado al sur no va tomate: conviene acelga, lechuga y perejil.
+- Riego en maceta es más seguido que en suelo: en verano, a diario o día por medio, revisando que el agua salga por abajo; el sustrato se seca mucho más rápido que la tierra.
+
+## [Turismo y Viajes] Consejos sobre Huerta en macetas: qué sembrar según la estación en Buenos Aires, cuánto sol y a (2026-12-25)
+- Antes de comprar semillas, mirá cuántas horas de sol recibe tu balcón y en qué mes estás: eso decide el 80% de lo que te va a salir bien, no la ganas.
+- Elegí dos o tres cultivos de estación al principio y no siembres todo junto: escaloná la siembra cada dos o tres semanas para tener cosecha continua y no un pico que no podés comer.
+- Revisá la maceta antes de sembrar: si no tiene agujeros abajo, perforala, porque el exceso de agua mata más plantas de balcón que la falta.
+- Meté el dedo en el sustrato antes de regar: si está húmedo a un centímetro, esperá; regar por rutina fija es el error más común en maceta.
+- Si vas a estar afuera varios días en verano, armá algo que sostenga la humedad (macetas más grandes, cubrir el sustrato con paja o mover las plantas a media sombra) antes de irte, no después.
+
+## [Ciencias] Seguridad en el celular y las cuentas: cómo activar la verificación en dos pasos (2026-12-25)
+- El 2FA agrega un segundo factor además de la contraseña: algo que sabés (contraseña), algo que tenés (código TOTP en una app, llave de seguridad) o algo que sos (huella).
+- Para las cuentas importantes (mail, banco, WhatsApp) conviene app de códigos o llave física antes que SMS: el SMS se intercepta con SIM swapping o portabilidad fraudulenta.
+- Microsoft anunció que retira el SMS como método de autenticación y recuperación en cuentas personales: si todavía lo usás, migrá a la app autenticadora.
+- Guardá los códigos de recuperación en papel o en un gestor de contraseñas, no en la galería ni en una nota del mismo celular que protegés.
+- Google desactiva solo el 2FA si detecta actividad sospechosa al agregar un número nuevo y te da 30 días para confirmar que fuiste vos: si te llega ese aviso y no fuiste, cambiá la contraseña y revisá los dispositivos con sesión abierta de inmediato.
+
+## [Ciencias] Consejos sobre Seguridad en el celular y las cuentas: cómo activar la verificación en dos pasos (2026-12-25)
+- El 2FA agrega un segundo factor además de la contraseña: algo que sabés (contraseña), algo que tenés (código TOTP en una app, llave de seguridad) o algo que sos (huella).
+- Para las cuentas importantes (mail, banco, WhatsApp) conviene app de códigos o llave física antes que SMS: el SMS se intercepta con SIM swapping o portabilidad fraudulenta.
+- Microsoft anunció que retira el SMS como método de autenticación y recuperación en cuentas personales: si todavía lo usás, migrá a la app autenticadora.
+- Guardá los códigos de recuperación en papel o en un gestor de contraseñas, no en la galería ni en una nota del mismo celular que protegés.
+- Google desactiva solo el 2FA si detecta actividad sospechosa al agregar un número nuevo y te da 30 días para confirmar que fuiste vos: si te llega ese aviso y no fuiste, cambiá la contraseña y revisá los dispositivos con sesión abierta de inmediato.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Se distinguen tres tipos por su causa: de demanda (se gasta más de lo que se produce), de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y por expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- La política monetaria del banco central actúa sobre la demanda: subir la tasa de interés encarece el crédito y enfría consumo e inversión, pero el efecto sobre los precios tarda meses en verse.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla requiere un programa anunciado y creíble, no sólo subir la tasa.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de decidir dónde poner la plata, calculate la tasa real: si el plazo fijo o la cuenta te pagan menos que la inflación esperada, estás perdiendo y conviene otro instrumento.
+- No saques conclusiones con el precio de una sola cosa que subió: mirá la evolución de tus gastos mes a mes y compará contra el índice oficial para saber si realmente perdiste poder de compra.
+- Si vas a firmar un contrato largo (alquiler, crédito, cuotas), revisá cómo se ajusta: la cláusula de indexación te dice cuánto vas a pagar de verdad en un año.
+- Evitá endeudarte a tasa fija cuando la inflación viene bajando y a tasa variable cuando sube fuerte: en el primer caso terminás pagando caro, en el segundo la cuota se te escapa.
+
+## [Gastronomia] Cocina de olla y conservas caseras: cómo hacer dulces y escabeches sin riesgo de (2026-12-25)
+- El botulismo lo causa *Clostridium botulinum*, que crece donde no hay oxígeno y el medio es poco ácido: hervir a 100 °C no destruye sus esporas, solo se eliminan con presión (116-121 °C) o con acidez/sal/azúcar suficientes.
+- Regla de seguridad: encurtidos, escabeches, tomate y dulces de fruta con mucho azúcar se pueden procesar en baño maría; vegetales, carnes y pescados en agua o aceite necesitan olla a presión o heladera, nunca solo hervor.
+- Usá vinagre de 5-6 % de acidez y no improvises proporciones: bajar el vinagre o el azúcar de una receta probada es la causa típica de un frasco que se echa a perder.
+- Higiene y control: frascos sanos sin golpes, esterilizados, llenado en caliente, cierre con la tapa cóncava que no se mueve, guardado en lugar fresco y oscuro; descartá sin probar cualquier frasco con tapa abombada, burbujas, moho u olor raro.
+- Recomendación de la AESAN: hervir el contenido unos 10 minutos antes de comer una conserva casera de baja acidez, así se destruye la toxina aunque hayan sobrevivido esporas.
+
+## [Gastronomia] Consejos sobre Cocina de olla y conservas caseras: cómo hacer dulces y escabeches sin riesgo de (2026-12-25)
+- El botulismo lo causa *Clostridium botulinum*, que crece donde no hay oxígeno y el medio es poco ácido: hervir a 100 °C no destruye sus esporas, solo se eliminan con presión (116-121 °C) o con acidez/sal/azúcar suficientes.
+- Regla de seguridad: encurtidos, escabeches, tomate y dulces de fruta con mucho azúcar se pueden procesar en baño maría; vegetales, carnes y pescados en agua o aceite necesitan olla a presión o heladera, nunca solo hervor.
+- Usá vinagre de 5-6 % de acidez y no improvises proporciones: bajar el vinagre o el azúcar de una receta probada es la causa típica de un frasco que se echa a perder.
+- Higiene y control: frascos sanos sin golpes, esterilizados, llenado en caliente, cierre con la tapa cóncava que no se mueve, guardado en lugar fresco y oscuro; descartá sin probar cualquier frasco con tapa abombada, burbujas, moho u olor raro.
+- Recomendación de la AESAN: hervir el contenido unos 10 minutos antes de comer una conserva casera de baja acidez, así se destruye la toxina aunque hayan sobrevivido esporas.
+
+## [Ingenieria] Primeros auxilios en casa: cómo hacer RCP y la maniobra de Heimlich, qué hacer c (2026-12-25)
+- RCP en adulto: compresiones en el centro del pecho, con el talón de la mano, a 5-6 cm de profundidad y a un ritmo de 100-120 por minuto, dejando que el pecho vuelva a subir entre cada una.
+- Si no estás entrenado, hacé solo compresiones continuas (RCP "solo manos") sin boca a boca; si lo estás, la secuencia es 30 compresiones y 2 ventilaciones.
+- Antes de tocar a nadie, verificá que el lugar sea seguro, comprobá si responde y si respira, y llamá o hacé llamar al 107/911 mientras alguien busca un DEA.
+- Atragantamiento en persona consciente que no puede toser ni hablar: maniobra de Heimlich, puño por encima del ombligo y debajo del esternón, compresiones hacia adentro y arriba hasta que expulse el objeto; si pierde la conciencia, al piso y RCP.
+- En un chico pequeño la maniobra cambia: golpes secos entre los omóplatos con la cabeza hacia abajo y compresiones torácicas con dos dedos en bebés, no Heimlich de adulto.
+
+## [Ingenieria] Consejos sobre Primeros auxilios en casa: cómo hacer RCP y la maniobra de Heimlich, qué hacer c (2026-12-25)
+- RCP en adulto: compresiones en el centro del pecho, con el talón de la mano, a 5-6 cm de profundidad y a un ritmo de 100-120 por minuto, dejando que el pecho vuelva a subir entre cada una.
+- Si no estás entrenado, hacé solo compresiones continuas (RCP "solo manos") sin boca a boca; si lo estás, la secuencia es 30 compresiones y 2 ventilaciones.
+- Antes de tocar a nadie, verificá que el lugar sea seguro, comprobá si responde y si respira, y llamá o hacé llamar al 107/911 mientras alguien busca un DEA.
+- Atragantamiento en persona consciente que no puede toser ni hablar: maniobra de Heimlich, puño por encima del ombligo y debajo del esternón, compresiones hacia adentro y arriba hasta que expulse el objeto; si pierde la conciencia, al piso y RCP.
+- En un chico pequeño la maniobra cambia: golpes secos entre los omóplatos con la cabeza hacia abajo y compresiones torácicas con dos dedos en bebés, no Heimlich de adulto.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- Se mide con un índice de precios al consumidor (IPC) sobre una canasta ponderada de bienes y servicios, y se publica comparando contra un año base: el FMI y los institutos nacionales de estadística llevan esa serie.
+- Tres causas que se suman: exceso de demanda (más gasto que producción), inflación de costos (insumos, salarios, tipo de cambio) y expectativas (si todos esperan más inflación, remarcan antes y la realizan).
+- La política monetaria del banco central actúa sobre la demanda: subir la tasa de interés encarece el crédito y enfría consumo e inversión, con rezago de meses sobre los precios.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Inflación alta y sostenida se indexa (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan creíble y coordinado, no solo subir la tasa.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Se mide con un índice de precios al consumidor (IPC) sobre una canasta ponderada de bienes y servicios, y se publica comparando contra un año base: el FMI y los institutos nacionales de estadística llevan esa serie.
+- Tres causas que se suman: exceso de demanda (más gasto que producción), inflación de costos (insumos, salarios, tipo de cambio) y expectativas (si todos esperan más inflación, remarcan antes y la realizan).
+- La política monetaria del banco central actúa sobre la demanda: subir la tasa de interés encarece el crédito y enfría consumo e inversión, con rezago de meses sobre los precios.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Inflación alta y sostenida se indexa (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan creíble y coordinado, no solo subir la tasa.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos, energía), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Se distinguen tres tipos por su causa: de demanda (se gasta más de lo que se produce), de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y por expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen primero los alimentos y la energía, el mismo ingreso compra menos y se complica planificar el presupuesto del hogar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de dejar plata quieta en un plazo fijo, restale la inflación esperada: si la tasa no le gana, estás perdiendo aunque el número de pesos crezca.
+- Anotá lo que gastás en supermercado, transporte y servicios mes a mes: tu propio registro te dice si tu canasta sube más que el índice general.
+- Si vas a firmar alquiler, crédito o plan de cuotas, leé la cláusula de ajuste antes de firmar: ahí está el precio real que vas a pagar en doce meses.
+- No cambies tus decisiones de ahorro o gasto por el dato de un solo mes: esperá la tendencia de varios meses para saber si la inflación se está desacelerando o no.
+
+## [Estudios Generales] {'q': "Muddy Waters - Rollin' Stone", 'dur': 190} (2026-12-25)
+- "Rollin' Stone" la grabó Muddy Waters en 1950 para Chess (producida por Leonard Chess) y es su versión de "Catfish Blues", un blues del Delta que circula en Mississippi desde los años 20.
+- Al año siguiente Waters grabó "Still a Fool" con el mismo arreglo y melodía, y esa versión llegó al puesto 9 del chart R&B de Billboard: muestra cómo un mismo patrón se reciclaba en la industria del blues de Chicago.
+- La canción es un standard versionado por decenas de artistas, entre ellos bandas de rock inglesas, y le dio el nombre a la revista Rolling Stone.
+- Para escucharla con oído crítico: comparala con "Catfish Blues" y con "Still a Fool" y notá que el riff y la estructura se repiten casi igual, cambia la letra.
+
+## [Estudios Generales] Consejos sobre {'q': "Muddy Waters - Rollin' Stone", 'dur': 190} (2026-12-25)
+- Si te gusta un tema viejo, buscá de dónde sale: casi siempre hay una grabación anterior y escucharla te cambia la forma de oír la versión que conocés.
+- Fijate quién produjo y en qué sello salió lo que escuchás: en el blues de Chicago, el productor y el estudio son parte del sonido.
+- Si una banda o revista te resulta "nueva", chequeá si el nombre viene de una canción anterior: el blues está metido en toda la cultura pop que consumís.
+- No descartes un tema por sonar repetitivo: la repetición del riff es parte del género, lo que cambia es la letra y la intención.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (alimentos, energía, ropa, transporte), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Tres causas que se suman: exceso de demanda (se gasta más de lo que se produce), inflación de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen los alimentos y la energía, el mismo ingreso compra menos y se desarma la planificación del presupuesto familiar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (alimentos, energía, ropa, transporte), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Tres causas que se suman: exceso de demanda (se gasta más de lo que se produce), inflación de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen los alimentos y la energía, el mismo ingreso compra menos y se desarma la planificación del presupuesto familiar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+
+## [Economia y Finanzas] Seguros del hogar y del auto: qué cubre una póliza, qué es la franquicia y cómo  (2026-12-25)
+- La franquicia es el monto que queda a tu cargo en cada siniestro: si el daño cuesta menos, lo pagás vos entero; si cuesta más, la aseguradora cubre el exceso hasta el capital asegurado. Hay franquicias fijas (un monto) y porcentuales (un % del daño o del valor del bien, con mínimo).
+- Diferenciá tres conceptos de la póliza: cobertura (qué riesgos entran), capital asegurado (el techo máximo que paga la aseguradora) y franquicia (lo que pagás vos primero). Una cobertura alta con capital bajo igual te deja corto.
+- Leé las exclusiones antes de firmar: suelen quedar afuera daños por uso indebido, falta de mantenimiento, hechos de guerra, dolo, y en auto el manejo sin licencia o con alcohol.
+- En un choque donde vos sos la víctima, la franquicia del auto del que te embistió no te exime de cobrar: la aseguradora del responsable debe cubrir el daño, y si descuenta franquicia se reclama y se litiga aparte.
+- Denuncia el siniestro apenas ocurre (la mayoría de las pólizas exige avisar en 24-72 horas), sacá fotos, no repares nada antes de que lo revise el perito y guardá todo por escrito: la demora o la reparación previa son motivo típico de rechazo.
+
+## [Economia y Finanzas] Consejos sobre Seguros del hogar y del auto: qué cubre una póliza, qué es la franquicia y cómo  (2026-12-25)
+- La franquicia es el monto que queda a tu cargo en cada siniestro: si el daño cuesta menos, lo pagás vos entero; si cuesta más, la aseguradora cubre el exceso hasta el capital asegurado. Hay franquicias fijas (un monto) y porcentuales (un % del daño o del valor del bien, con mínimo).
+- Diferenciá tres conceptos de la póliza: cobertura (qué riesgos entran), capital asegurado (el techo máximo que paga la aseguradora) y franquicia (lo que pagás vos primero). Una cobertura alta con capital bajo igual te deja corto.
+- Leé las exclusiones antes de firmar: suelen quedar afuera daños por uso indebido, falta de mantenimiento, hechos de guerra, dolo, y en auto el manejo sin licencia o con alcohol.
+- En un choque donde vos sos la víctima, la franquicia del auto del que te embistió no te exime de cobrar: la aseguradora del responsable debe cubrir el daño, y si descuenta franquicia se reclama y se litiga aparte.
+- Denuncia el siniestro apenas ocurre (la mayoría de las pólizas exige avisar en 24-72 horas), sacá fotos, no repares nada antes de que lo revise el perito y guardá todo por escrito: la demora o la reparación previa son motivo típico de rechazo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (alimentos, energía, ropa, transporte), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Tres causas que se suman: exceso de demanda (se gasta más de lo que se produce), inflación de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen los alimentos y la energía, el mismo ingreso compra menos y se desarma la planificación del presupuesto familiar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (alimentos, energía, ropa, transporte), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Tres causas que se suman: exceso de demanda (se gasta más de lo que se produce), inflación de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen los alimentos y la energía, el mismo ingreso compra menos y se desarma la planificación del presupuesto familiar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (alimentos, energía, ropa, transporte), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Tres causas que se suman: exceso de demanda (se gasta más de lo que se produce), inflación de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen los alimentos y la energía, el mismo ingreso compra menos y se desarma la planificación del presupuesto familiar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de decidir dónde poner la plata, calculá la tasa real: si el plazo fijo o la cuenta te paga menos que la inflación esperada, cambiá de instrumento.
+- Anotá mes a mes lo que gastás en comida, transporte y servicios: tu propio registro te dice si tu canasta sube más que el índice general.
+- Si vas a firmar alquiler, crédito o plan de cuotas, mirá la cláusula de ajuste antes de firmar: ahí está el precio real que vas a pagar en doce meses.
+- No cambies tus decisiones de ahorro o compra por el dato de un solo mes: esperá la tendencia de varios meses para saber si la inflación se está desacelerando.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (alimentos, energía, ropa, transporte), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Tres causas que se suman: exceso de demanda (se gasta más de lo que se produce), inflación de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen los alimentos y la energía, el mismo ingreso compra menos y se desarma la planificación del presupuesto familiar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (alimentos, energía, ropa, transporte), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Tres causas que se suman: exceso de demanda (se gasta más de lo que se produce), inflación de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen los alimentos y la energía, el mismo ingreso compra menos y se desarma la planificación del presupuesto familiar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+
+## [Ingenieria] Reparar y mantener la bicicleta: cómo ajustar cambios y frenos, parchar una cáma (2026-12-25)
+- Frenos: en V-brake, la zapata debe quedar a 1-2 mm del aro y morder con la punta primero (toe-in); en disco, cambiar pastillas cuando el material baja de ~1 mm y no tocar el disco con los dedos (la grasa arruina el frenado).
+- Cambios: el desviador trasero se ajusta con los tornillos H y L (tope alto = piñón chico, tope bajo = piñón grande) y la tensión del cable; si la cadena se cae hacia la rueda, el tope L está abierto de más.
+- Cadena: se estira y desgasta; se mide con un medidor de desgaste y se cambia cuando pasa de 0,5-0,75 % de alargamiento, antes de que arruine los piñones.
+- Parche: desmontá la cubierta, ubicá el pinchazo inflando la cámara en un balde con agua (salen burbujas), lijá, pegá el parche con solución y dejá secar unos minutos antes de volver a montar.
+- Presión y control previo: revisá la presión con manómetro según lo que dice el flanco de la cubierta, y antes de salir chequeá frenos, cambios, luces y que las ruedas giren libres.
+
+## [Ingenieria] Consejos sobre Reparar y mantener la bicicleta: cómo ajustar cambios y frenos, parchar una cáma (2026-12-25)
+- Armate un kit mínimo y dejalo en un bolsito: parches, pegamento, palancas, bomba y una multiherramienta; sin eso cualquier pinchazo te deja a pie.
+- Antes de salir, hacé una revisión de 60 segundos: frenos que frenen, cambios que entren, ruedas que giren libres y cubiertas con presión.
+- No aprietes tornillos "a ojo" ni uses herramientas que no calcen: un tornillo de tope pasado de rosca te obliga a cambiar el desviador entero.
+- Si un ajuste no queda a la primera, parate y volvé a empezar desde el tope: insistir con el cable tenso solo empeora el cambio.
+- Cambiá la cadena antes de que se estire de más: es más barato que cambiar piñones y plato.
+
+## [Ciencias] Cómo funciona el reciclado de residuos electrónicos y pilas en Argentina: dónde  (2026-12-25)
+- Los RAEE (residuos de aparatos eléctricos y electrónicos) no van a la bolsa común: en CABA se llevan a los Puntos Verdes (fijos o móviles) y las instituciones que los generan deben entregarlos a tratadores habilitados.
+- Las pilas son residuo con manejo especial por la Ley 5.991 (Gestión Ambiental de Pilas en Desuso) de la Ciudad, que aplica el principio de Responsabilidad Extendida del Productor: el fabricante/importador se hace cargo del final de la vida útil.
+- Por qué importa químicamente: las pilas alcalinas y de litio y las placas electrónicas contienen metales pesados (mercurio, cadmio, plomo) y electrolitos; en relleno sanitario se lixivian y contaminan suelo y agua, y en un incendio de basura común las de litio pueden explotar.
+- Lo recuperable es material valioso: cobre, aluminio, oro y plata de placas, y el litio/cobalto de baterías; el reciclaje formal separa y refina eso en vez de enterrarlo.
+- Regla práctica: guardá pilas, cargadores, cables y celulares viejos en una caja aparte en casa y llevalos juntos a un punto de acopio; nunca los mezcles con orgánicos ni los tires al inodoro.
+
+## [Ciencias] Consejos sobre Cómo funciona el reciclado de residuos electrónicos y pilas en Argentina: dónde  (2026-12-25)
+- Los RAEE (residuos de aparatos eléctricos y electrónicos) no van a la bolsa común: en CABA se llevan a los Puntos Verdes (fijos o móviles) y las instituciones que los generan deben entregarlos a tratadores habilitados.
+- Las pilas son residuo con manejo especial por la Ley 5.991 (Gestión Ambiental de Pilas en Desuso) de la Ciudad, que aplica el principio de Responsabilidad Extendida del Productor: el fabricante/importador se hace cargo del final de la vida útil.
+- Por qué importa químicamente: las pilas alcalinas y de litio y las placas electrónicas contienen metales pesados (mercurio, cadmio, plomo) y electrolitos; en relleno sanitario se lixivian y contaminan suelo y agua, y en un incendio de basura común las de litio pueden explotar.
+- Lo recuperable es material valioso: cobre, aluminio, oro y plata de placas, y el litio/cobalto de baterías; el reciclaje formal separa y refina eso en vez de enterrarlo.
+- Regla práctica: guardá pilas, cargadores, cables y celulares viejos en una caja aparte en casa y llevalos juntos a un punto de acopio; nunca los mezcles con orgánicos ni los tires al inodoro.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (alimentos, energía, ropa, transporte), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Tres causas que se suman: exceso de demanda (se gasta más de lo que se produce), inflación de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen primero los alimentos y la energía, el mismo ingreso compra menos y se desarma la planificación del presupuesto familiar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de interés.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (alimentos, energía, ropa, transporte), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Tres causas que se suman: exceso de demanda (se gasta más de lo que se produce), inflación de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- El efecto directo es sobre el poder adquisitivo: cuando se encarecen primero los alimentos y la energía, el mismo ingreso compra menos y se desarma la planificación del presupuesto familiar.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla exige un plan anunciado y creíble, no sólo subir la tasa de int
+
+## [Turismo y Viajes] Cómo funciona el sistema de transporte público en el AMBA: qué es la SUBE, cómo  (2026-12-25)
+- La SUBE es la tarjeta única de pago del transporte público, creada en 2009 y hoy aceptada en colectivos, trenes, subte y premetro del AMBA (y también en lanchas y trolebuses en otras jurisdicciones): una sola tarjeta, un solo saldo.
+- RED SUBE descuenta automáticamente las combinaciones dentro del AMBA: el segundo viaje dentro de la ventana de dos horas paga la mitad y del tercero en adelante paga una cuarta parte, sin trámite previo.
+- Para que el descuento se aplique, los viajes tienen que ser en medios incluidos en el sistema (trenes del AMBA, colectivos nacionales y de CABA, subte y premetro) y con la misma tarjeta: pagar con otra SUBE o con QR corta la cadena de combinaciones.
+- Registrá la tarjeta a tu nombre: sin registro no accedés a la tarifa social ni a los subsidios, y desde 2024 el registro es requisito para mantener el beneficio.
+- Cargá saldo con anticipación (app, homebanking, kiosco o terminal): si te quedás sin saldo en el molinete o en el colectivo, no hay forma de pagar en el momento y perdés el viaje.
+
+## [Turismo y Viajes] Consejos sobre Cómo funciona el sistema de transporte público en el AMBA: qué es la SUBE, cómo  (2026-12-25)
+- Llevá siempre la misma tarjeta para todos los viajes del día: si cambiás de SUBE en el medio, perdés el descuento de combinación.
+- Registrá la tarjeta a tu nombre en la app o la web de SUBE en cuanto la comprás, así accedés a tarifa social si te corresponde y no te quedás afuera del beneficio.
+- Cargá saldo antes de salir y no en el momento: si te quedás en cero en el molinete o arriba del colectivo no hay manera de pagar y perdés el viaje.
+- Si vas a combinar, fijate que los dos tramos estén dentro de las dos horas: pasarse por cinco minutos te hace pagar el viaje entero de nuevo.
+- Guardá la tarjeta en un lugar fijo de la billetera, no suelta en el bolsillo del pantalón: se dobla, se rompe el chip y te deja a pie.

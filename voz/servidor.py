@@ -3237,43 +3237,20 @@ async function paso(){
         }
       }catch(e){}
     }
-    // 2) CERRAR LA LISTA (tema N) -> pedir mas y AGREGARLOS a la misma
-    //    playlist. Se manda por el puente (M3U): Levyra la importa sola y el
-    //    parche los SUMA a la lista del mismo nombre. Sin salir de esta pagina.
-    // AVISO EN PANTALLA: se ve cuando la lista esta por cerrar y cuando agrega.
+    // 2) CERRAR LA LISTA (tema N) -> LOS TEMAS LOS SUMA LA APP SOLA.
+    //    El APK (Levyra parcheada) le pide la tanda al server (/tanda) y la
+    //    agrega a la cola que esta sonando. Esta pagina NO abre Levyra ni
+    //    pregunta nada: en Chrome eso era el cartel de "importar temas". Aca
+    //    solo se avisa en pantalla lo que esta pasando.
     try{
       const _av = document.getElementById('av');
-      if(_av && !_agregando){
-        _av.textContent = d.pedir_lista ? 'cierra la lista: pidiendo mas temas…' : '';
+      if(_av){
+        _av.textContent = d.pedir_lista ? 'cierra la lista: la app suma los temas' : '';
       }
     }catch(e){}
-    if(d.pedir_lista && !(window.VeraOido && VeraOido.playlist)){
-      try{ document.getElementById('av').textContent =
-        'abrí esta pagina DENTRO de la app para que agregue los temas'; }catch(e){}
-    }
-    if(d.pedir_lista && !_agregando){
-      _agregando = true;
-      document.getElementById('p').textContent = 'recargando la playlist…';
-      try{
-        // DIRECTO AL SERVER y RECARGA DE LA PLAYLIST: se pide el link de la
-        // lista y se abre; Levyra lo importa solo y los temas se SUMAN.
-        const lk = await (await fetch('/playlist_link?formato=levyra')).json();
-        if(lk && lk.ok && lk.link){
-          try{ document.getElementById('av').textContent =
-            'LISTO: recargando la lista en Levyra'; }catch(e){}
-          if(window.VeraOido && VeraOido.playlist){
-            VeraOido.playlist(lk.link);        // dentro de la app: sin salir
-          }else{
-            window.location.href = lk.link;    // en navegador: abre Levyra
-            return;
-          }
-        }
-      }catch(e){}
-      setTimeout(function(){ _agregando = false; }, 20000);
-    }
   }catch(e){ document.getElementById('t').textContent = 'sin conexion'; }
 }
-let _npUltimo = '', _agregando = false;
+let _npUltimo = '';
 paso(); setInterval(paso, 2000);
 </script></body></html>"""
 
@@ -7013,6 +6990,38 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, _lk2["link"] + "\n", "text/plain; charset=utf-8")
             except Exception as _el3:  # noqa: BLE001
                 self._enviar(500, str(_el3)[:200], "text/plain; charset=utf-8")
+            return
+        if ruta.startswith("/arranque"):
+            # PLAYLIST NUEVA ARMADA (25/12): la APK pregunta si hay que
+            # arrancar a sonar ya (autoplay en cuanto se arma la lista).
+            try:
+                import sys as _sgar
+                _sgar.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlar
+                self._enviar(200, json.dumps(_rlar.arranque(),
+                                             ensure_ascii=False))
+            except Exception as _ear:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ear)[:160]}))
+            return
+        if ruta.startswith("/tanda"):
+            # TANDA CON CRITERIO IA (25/12): la APK la pide al EMPEZAR el tema
+            # de cierre. Devuelve varios temas de una (radio_levyra.tanda) para
+            # que ya esten en la playlist cuando el tema termine.
+            try:
+                import sys as _sgt2
+                _sgt2.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rltd
+                from urllib.parse import urlparse as _uptd, parse_qs as _pqtd
+                _qtd = _pqtd(_uptd(self.path).query)
+                if (_qtd.get("v") or [""])[0] != "2":
+                    self._enviar(200, json.dumps({"ok": False, "hay": False,
+                                                  "vieja": True}))
+                    return
+                _ntd = (_qtd.get("n") or ["8"])[0]
+                _rtd = _rltd.tanda(_ntd)
+                self._enviar(200, json.dumps(_rtd, ensure_ascii=False))
+            except Exception as _etd:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_etd)[:160]}))
             return
         if ruta.startswith("/pendiente"):
             # ENCOLADO UNICO (23/12): el server entrega UN tema y no entrega

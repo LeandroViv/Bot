@@ -47,3 +47,7 @@ charlas/
 
 # cookies de YouTube Music (SECRETO: nunca al repo)
 .ytmusic_cookies.txt
+
+# artefactos de build de la APK (van por release)
+apk/app/build/
+apk/.gradle/

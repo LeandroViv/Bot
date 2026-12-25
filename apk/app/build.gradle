@@ -15,8 +15,8 @@ android {
         applicationId "com.vera.app"
         minSdk 24
         targetSdk 34
-        versionCode 35
-        versionName "5.3-link-levyra"
+        versionCode 36
+        versionName "5.4-rt"
     }
 
     compileOptions {

@@ -569,83 +569,384 @@ parchear(
     "(sumar en vez de reemplazar)",
 )
 
-# ---------------- 8) AGREGAR A LA MISMA PLAYLIST (mientras suena esa lista)
-# Leandro: *"ponele el agregado en la misma playlist segun ahora suena"*.
-# `playPlaylist(playlistId)` guarda cual es la lista que esta sonando; despues,
-# cada 20 s se le pide un tema al server (el criterio) y se AGREGA a ESA lista
-# con `playlistStore.addTracks` (sin duplicados). No hay boton ni dialogo.
+# ---------------- 8) LA COLA / EL NOW PLAYING LOS MANEJA LEVYRA
+# Pedidos de Leandro:
+#  * "playlist por voz que se amplia automaticamente"
+#  * "cuando suena el tema de cierre de lista se agregan temas"
+#  * "la comunicacion entre levyra y la pagina es el asunto"
+# Todo esto lo hace LEVYRA, que es el unico que sabe que suena de verdad.
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
-    "    fun playPlaylist(\n"
-    "        playlistId: String,\n"
-    "        startTrackId: String? = null,",
-    "    // PLAYLIST QUE ESTA SONANDO (para agregarle temas).\n"
-    "    private var _playlistSonando: String? = null\n\n"
-    "    fun playPlaylist(\n"
-    "        playlistId: String,\n"
-    "        startTrackId: String? = null,",
+    "    fun playPlaylist(\n",
+    """    // PLAYLIST QUE ESTA SONANDO (para agregarle temas).
+    private var _playlistSonando: String? = null
+    private var _cerrandoLista = false
+    private var _intentoLista = 0L
+    private var _intentoArranque = 0L
+    private var _arranqueVisto = -1.0
+
+    fun playPlaylist(
+""",
     "(recordar la playlist que suena)",
 )
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
-    "    ) {\n"
-    "        viewModelScope.launch {\n"
-    "            val pl = playlistStore.load(playlistId) ?: return@launch",
-    "    ) {\n"
-    "        _playlistSonando = playlistId\n"
-    "        viewModelScope.launch {\n"
-    "            val pl = playlistStore.load(playlistId) ?: return@launch",
+    """    ) {
+        viewModelScope.launch {
+            val pl = playlistStore.load(playlistId) ?: return@launch""",
+    """    ) {
+        _playlistSonando = playlistId
+        viewModelScope.launch {
+            val pl = playlistStore.load(playlistId) ?: return@launch""",
     "(set _playlistSonando)",
 )
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/viewmodel/LevyraViewModel.kt",
     "    fun handleSharedMedia(request: SharedMediaRequest) {",
-    "    /**\n"
-    "     * AGREGA UN TEMA A LA PLAYLIST QUE ESTA SONANDO, con el criterio del\n"
-    "     * server: pide `/pendiente?v=2`, resuelve la busqueda y lo suma a la lista\n"
-    "     * (addTracks, sin duplicados).\n"
-    "     */\n"
-    "    fun agregarAPlaylistActual(base: String) {\n"
-    "        val pid = _playlistSonando ?: return\n"
-    "        viewModelScope.launch(Dispatchers.IO) {\n"
-    "            val q = runCatching {\n"
-    "                val c = java.net.URL(base.trimEnd('/') + \"/pendiente?v=2\")\n"
-    "                    .openConnection() as java.net.HttpURLConnection\n"
-    "                c.connectTimeout = 5000\n"
-    "                c.readTimeout = 8000\n"
-    "                org.json.JSONObject(c.inputStream.bufferedReader().readText())\n"
-    "                    .optString(\"q\", \"\")\n"
-    "            }.getOrDefault(\"\")\n"
-    "            if (q.isBlank()) return@launch\n"
-    "            runCatching {\n"
-    "                val req = SharedMediaRequest(rawText = q, url = \"\",\n"
-    "                    kind = SharedMediaKind.Search, query = q)\n"
-    "                val preview = sharedMediaResolver.resolve(\n"
-    "                    req, _state.value.languageCode)\n"
-    "                playlistStore.addTracks(pid, preview.tracks,\n"
-    "                    skipDuplicates = true)\n"
-    "            }\n"
-    "        }\n"
-    "    }\n\n"
-    "    fun handleSharedMedia(request: SharedMediaRequest) {",
-    "(agregarAPlaylistActual)",
+    """    /**
+     * LE AVISA AL SERVER QUE SUENA (para la pagina /ahora): el que sabe el
+     * tema real es Levyra, incluso cuando se saltea a mano.
+     */
+    fun reportarSonando(base: String) {
+        val st = _state.value
+        val tr = st.currentTrack ?: return
+        if (!st.isPlaying) return
+        val titulo = tr.title
+        val artista = tr.artist
+        val pos = st.positionMs / 1000L
+        val dur = st.durationMs / 1000L
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val c = java.net.URL(base.trimEnd('/') + "/now_playing")
+                    .openConnection() as java.net.HttpURLConnection
+                c.requestMethod = "POST"
+                c.doOutput = true
+                c.connectTimeout = 5000
+                c.readTimeout = 5000
+                c.setRequestProperty("Content-Type", "application/json")
+                val j = org.json.JSONObject()
+                j.put("app", "Levyra")
+                j.put("titulo", titulo)
+                j.put("artista", artista)
+                j.put("suena", true)
+                j.put("pos", pos)
+                j.put("dur", dur)
+                c.outputStream.write(j.toString().toByteArray())
+                c.responseCode
+            }
+        }
+    }
+
+    /** Pide UN tema al server y lo SUMA a la playlist que suena. */
+    fun agregarAPlaylistActual(base: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val pid = _playlistSonando
+                ?: runCatching {
+                    playlistStore.loadAll().firstOrNull {
+                        it.name.equals("Vera", ignoreCase = true)
+                    }?.id
+                }.getOrNull()
+                ?: return@launch
+            val q = runCatching {
+                val c = java.net.URL(base.trimEnd('/') + "/pendiente?v=2")
+                    .openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 5000
+                c.readTimeout = 8000
+                org.json.JSONObject(c.inputStream.bufferedReader().readText())
+                    .optString("q", "")
+            }.getOrDefault("")
+            if (q.isBlank()) return@launch
+            runCatching {
+                val req = SharedMediaRequest(rawText = q, url = "",
+                    kind = SharedMediaKind.Search, query = q)
+                val preview = sharedMediaResolver.resolve(
+                    req, _state.value.languageCode)
+                playlistStore.addTracks(pid, preview.tracks,
+                    skipDuplicates = true)
+            }
+        }
+    }
+
+    /**
+     * CIERRA LA LISTA: APENAS EMPIEZA el ULTIMO tema de la lista se pide la
+     * tanda completa (varios temas de una, los elige la IA en ese momento) y se
+     * SUMA A LA COLA QUE ESTA SONANDO: cuando el tema termina, Levyra sigue con
+     * la tanda sin cortar, sin reiniciar y sin preguntar nada.
+     * En cualquier otro tema no hace nada.
+     */
+    fun cerrarLista(base: String) {
+        val st = _state.value
+        val tr = st.currentTrack ?: return
+        if (st.durationMs <= 0L) return
+        val idx = st.queue.indexOfFirst { it.id == tr.id }
+        if (idx < 0 || idx < st.queue.size - 1) return
+        if (_cerrandoLista) return
+        // Si recien se intento y no habia temas, no se martilla al server.
+        if (System.currentTimeMillis() - _intentoLista < 20000L) return
+        _cerrandoLista = true
+        _intentoLista = System.currentTimeMillis()
+        val durCierre = st.durationMs
+        viewModelScope.launch(Dispatchers.IO) {
+            val pid = _playlistSonando
+                ?: runCatching {
+                    playlistStore.loadAll().firstOrNull {
+                        it.name.equals("Vera", ignoreCase = true)
+                    }?.id
+                }.getOrNull()
+            try {
+                if (pid == null) return@launch
+                // LA TANDA COMPLETA DE UNA (no un tema cada 5 s).
+                val temas = pedirTanda(base, 8)
+                if (temas.isEmpty()) return@launch   // reintenta mas adelante
+                val nuevos = mutableListOf<Track>()
+                for (t in temas) {
+                    val q = t.optString("q", "").trim()
+                    if (q.isEmpty()) continue
+                    runCatching {
+                        val req = SharedMediaRequest(rawText = q, url = "",
+                            kind = SharedMediaKind.Search, query = q)
+                        val preview = sharedMediaResolver.resolve(
+                            req, _state.value.languageCode)
+                        preview.tracks.firstOrNull()?.let { nuevos.add(it) }
+                    }
+                }
+                if (nuevos.isEmpty()) return@launch
+                // QUEDA EN LA PLAYLIST (para la proxima) Y EN LA COLA VIVA.
+                runCatching {
+                    playlistStore.addTracks(pid, nuevos, skipDuplicates = true)
+                }
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    runCatching { agregarTandaALaCola(nuevos) }
+                }
+                // RED DE SEGURIDAD: si al terminar el tema la cola no avanzo
+                // sola, se arranca la tanda a mano.
+                var ultimaPos = _state.value.positionMs
+                var termino = false
+                var salteado = false
+                val tope = System.currentTimeMillis() + durCierre + 90000L
+                while (System.currentTimeMillis() < tope) {
+                    val s = _state.value
+                    if (s.currentTrack?.id != tr.id) {
+                        // Cambio de tema antes del final: lo saltearon a mano,
+                        // no se pisa la reproduccion.
+                        salteado = ultimaPos < durCierre - 20000L
+                        termino = true
+                        break
+                    }
+                    if (s.positionMs >= durCierre - 1200L) {
+                        termino = true
+                        break
+                    }
+                    ultimaPos = s.positionMs
+                    kotlinx.coroutines.delay(400L)
+                }
+                if (termino && !salteado) {
+                    kotlinx.coroutines.delay(2500L)
+                    if (_state.value.currentTrack?.id == tr.id) {
+                        val arranque = nuevos.firstOrNull()?.id
+                        if (arranque != null) {
+                            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                runCatching {
+                                    playPlaylist(pid, startTrackId = arranque)
+                                }
+                            }
+                        }
+                    }
+                }
+            } finally {
+                _cerrandoLista = false
+            }
+        }
+    }
+
+    /** Arranca la playlist que se acaba de importar (autoplay). */
+    fun chequearAutoplayImport() {
+        val pid = com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist
+            ?: return
+        com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist = null
+        _playlistSonando = pid
+        playPlaylist(pid)
+    }
+
+    /**
+     * AUTOPLAY: si el server ARMO una playlist nueva (voz: "poneme blues" o
+     * "generá una cola"), arranca a sonar YA, sin esperar a que termine nada.
+     */
+    fun chequearArranque(base: String) {
+        if (System.currentTimeMillis() - _intentoArranque < 5000L) return
+        _intentoArranque = System.currentTimeMillis()
+        viewModelScope.launch(Dispatchers.IO) {
+            val j = runCatching {
+                val c = java.net.URL(base.trimEnd('/') + "/arranque?v=2")
+                    .openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 5000
+                c.readTimeout = 8000
+                org.json.JSONObject(c.inputStream.bufferedReader().readText())
+            }.getOrNull() ?: return@launch
+            if (!j.optBoolean("hay")) return@launch
+            val marca = j.optDouble("ts", 0.0)
+            if (marca <= 0.0) return@launch
+            // LA PRIMERA VEZ SOLO SE ANOTA: no se arranca por una lista vieja.
+            if (_arranqueVisto < 0.0) {
+                _arranqueVisto = marca
+                return@launch
+            }
+            if (marca <= _arranqueVisto) return@launch
+            val temas = pedirTanda(base, 8)
+            if (temas.isEmpty()) return@launch
+            val nuevos = mutableListOf<Track>()
+            for (t in temas) {
+                val q = t.optString("q", "").trim()
+                if (q.isEmpty()) continue
+                runCatching {
+                    val req = SharedMediaRequest(rawText = q, url = "",
+                        kind = SharedMediaKind.Search, query = q)
+                    val preview = sharedMediaResolver.resolve(
+                        req, _state.value.languageCode)
+                    preview.tracks.firstOrNull()?.let { nuevos.add(it) }
+                }
+            }
+            if (nuevos.isEmpty()) return@launch
+            _arranqueVisto = marca
+            val pid = _playlistSonando
+                ?: runCatching {
+                    playlistStore.loadAll().firstOrNull {
+                        it.name.equals("Vera", ignoreCase = true)
+                    }?.id
+                }.getOrNull()
+            if (pid != null) {
+                runCatching {
+                    playlistStore.addTracks(pid, nuevos, skipDuplicates = true)
+                }
+            }
+            val arranque = nuevos.first()
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                runCatching {
+                    // LA COLA PASA A SER SOLO LA PLAYLIST NUEVA Y SUENA YA.
+                    playFrom(nuevos, arranque, loopOnCompletion = true)
+                    if (pid != null) _playlistSonando = pid
+                }
+            }
+        }
+    }
+
+    /**
+     * Deja la cola con SOLO lo que sigue en la playlist: BORRA lo que habia
+     * encolado la app de voz y mete la tanda justo despues del tema actual.
+     */
+    fun agregarTandaALaCola(tracks: List<Track>) {
+        val clean = tracks.distinctBy {
+            it.id.ifBlank { it.title + "|" + it.artist }
+        }
+        if (clean.isEmpty()) return
+        if (liveRadio.liveRadioQueueSnapshot != null) {
+            // Radio en vivo: se respeta su cola, solo se encadena.
+            if (!liveRadio.playNextInPreservedLiveRadioQueue(clean)) {
+                queueEngine.playNext(clean)
+                refreshQueuePrefetch()
+            }
+            return
+        }
+        val q = queueEngine.state.value
+        val desde = q.currentIndex + 1
+        if (q.currentIndex >= 0 && desde < q.tracks.size) {
+            // LA COLA QUEDA SOLO CON LA PLAYLIST: se borra lo que venia
+            // encolado por la app de voz (levyra.enqueue).
+            runCatching {
+                queueEngine.removeIndices((desde until q.tracks.size).toList())
+            }
+        }
+        queueEngine.playNext(clean)
+        refreshQueuePrefetch()
+        // SI ESTABA EN PAUSA, ARRANCA ACA MISMO.
+        if (!_state.value.isPlaying) runCatching { play() }
+    }
+
+    /** La tanda (varios temas) que el server le pide a la IA al cerrar. */
+    private fun pedirTanda(base: String, n: Int): List<org.json.JSONObject> {
+        val out = mutableListOf<org.json.JSONObject>()
+        runCatching {
+            val c = java.net.URL(base.trimEnd('/') + "/tanda?v=2&n=" + n)
+                .openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 8000
+            // El server contesta al toque (la IA labura de fondo).
+            c.readTimeout = 30000
+            val r = org.json.JSONObject(c.inputStream.bufferedReader().readText())
+            val arr = r.optJSONArray("temas")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    arr.optJSONObject(i)?.let { out.add(it) }
+                }
+            }
+        }
+        return out
+    }
+
+    fun handleSharedMedia(request: SharedMediaRequest) {""",
+    "(reportarSonando + agregarAPlaylistActual + cerrarLista)",
 )
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/ui/LevyraApp.kt",
     "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia",
-    "    // CADA 20 s: si hay una playlist sonando, se le agrega un tema del server.\n"
-    "    val _srvPl by LevyraLaunchActions.pendingServer\n"
-    "    LaunchedEffect(_srvPl) {\n"
-    "        val base = _srvPl ?: return@LaunchedEffect\n"
-    "        while (true) {\n"
-    "            kotlinx.coroutines.delay(20000L)\n"
-    "            runCatching { viewModel.agregarAPlaylistActual(base) }\n"
-    "        }\n"
-    "    }\n"
-    "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia",
-    "(loop: agregar a la playlist que suena)",
+    """    // CADA 5 s: LEVYRA AVISA QUE SUENA y, cuando suena el ULTIMO tema de la
+    // lista, SUMA temas a la playlist. (URL del server: la que mando Vera o la
+    // de casa, para que ande aunque se abra Levyra a mano.)
+    val _srvNp by LevyraLaunchActions.pendingServer
+    LaunchedEffect(_srvNp) {
+        val baseNp = _srvNp
+            ?: "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev"
+        while (true) {
+            runCatching { viewModel.reportarSonando(baseNp) }
+            runCatching { viewModel.cerrarLista(baseNp) }
+            runCatching { viewModel.chequearArranque(baseNp) }
+            runCatching { viewModel.chequearAutoplayImport() }
+            kotlinx.coroutines.delay(5000L)
+        }
+    }
+    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia""",
+    "(loop: reportar + cerrar lista)",
 )
 
+
+# ---------------- 9) SIN CARTEL DE PERMISOS
+# Leandro: *"las que agrega me pide permiso ... que entre directo"*. El unico
+# pedido de permiso de la app es el de notificaciones en onCreate: se saca para
+# que no aparezca el cartel cuando se suman los temas. Las notificaciones de
+# MediaSession estan exentas, asi que la reproduccion no cambia.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/MainActivity.kt",
+    "        configureFastImageLoader()\n        requestNotificationPermission()",
+    "        configureFastImageLoader()",
+    "(sin cartel de notificaciones)",
+)
+
+# ---------------- 10) AUTOPLAY AL IMPORTAR LA PLAYLIST
+# Leandro: *"autoplay arranca en cuanto se arma playlist"*. Cuando el panel
+# genera la playlist y la manda a Levyra (M3U), el importador la guarda pero se
+# queda en el resumen sin sonar. Aca queda anotada para que la app la arranque.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/LevyraLaunchActions.kt",
+    "object LevyraLaunchActions {",
+    "object LevyraLaunchActions {\n"
+    "    // PLAYLIST RECIEN IMPORTADA (Vera): la app la arranca sola.\n"
+    "    @Volatile var autoplayPlaylist: String? = null\n",
+    "(autoplay de la playlist importada)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/PlaylistImportController.kt",
+    "                    PlaylistImportStep.SAVING,\n"
+    "                    PlaylistImportStep.SUMMARY,\n"
+    "                    PlaylistImportStep.FAILED -> return@launch",
+    "                    PlaylistImportStep.SUMMARY -> {\n"
+    "                        // AUTOPLAY: la playlist recien importada suena sola.\n"
+    "                        com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist =\n"
+    "                            _state.value.summary?.playlistId\n"
+    "                        return@launch\n"
+    "                    }\n"
+    "                    PlaylistImportStep.SAVING,\n"
+    "                    PlaylistImportStep.FAILED -> return@launch",
+    "(marcar autoplay al importar)",
+)
 if fallos:
     print("\nFALLARON %d anclas:" % len(fallos))
     for f in fallos:
