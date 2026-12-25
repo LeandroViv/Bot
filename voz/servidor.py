@@ -7014,6 +7014,26 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _el3:  # noqa: BLE001
                 self._enviar(500, str(_el3)[:200], "text/plain; charset=utf-8")
             return
+        if ruta.startswith("/tanda"):
+            # TANDA CON CRITERIO IA (25/12): la APK la pide al EMPEZAR el tema
+            # de cierre. Devuelve varios temas de una (radio_levyra.tanda) para
+            # que ya esten en la playlist cuando el tema termine.
+            try:
+                import sys as _sgt2
+                _sgt2.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rltd
+                from urllib.parse import urlparse as _uptd, parse_qs as _pqtd
+                _qtd = _pqtd(_uptd(self.path).query)
+                if (_qtd.get("v") or [""])[0] != "2":
+                    self._enviar(200, json.dumps({"ok": False, "hay": False,
+                                                  "vieja": True}))
+                    return
+                _ntd = (_qtd.get("n") or ["8"])[0]
+                _rtd = _rltd.tanda(_ntd)
+                self._enviar(200, json.dumps(_rtd, ensure_ascii=False))
+            except Exception as _etd:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_etd)[:160]}))
+            return
         if ruta.startswith("/pendiente"):
             # ENCOLADO UNICO (23/12): el server entrega UN tema y no entrega
             # otro hasta que se cumple su duracion (radio_levyra.pendiente).

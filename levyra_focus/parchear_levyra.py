@@ -581,6 +581,7 @@ parchear(
     """    // PLAYLIST QUE ESTA SONANDO (para agregarle temas).
     private var _playlistSonando: String? = null
     private var _cerrandoLista = false
+    private var _intentoLista = 0L
 
     fun playPlaylist(
 """,
@@ -665,9 +666,11 @@ parchear(
     }
 
     /**
-     * CIERRA LA LISTA: SOLO cuando suena el ULTIMO tema de la lista y le quedan
-     * <=30 s, se piden temas y se SUMAN a la playlist de Levyra. En cualquier
-     * otro tema no hace nada (antes agregaba en todos, sin freno).
+     * CIERRA LA LISTA: APENAS EMPIEZA el ULTIMO tema de la lista se pide la
+     * tanda completa (varios temas de una, los elige la IA en ese momento) y se
+     * SUMAN a la playlist de Levyra: ya estan cuando el tema termina. Al
+     * terminar, la reproduccion sigue por el PRIMER tema nuevo (no vuelve al
+     * principio). En cualquier otro tema no hace nada.
      */
     fun cerrarLista(base: String) {
         val st = _state.value
@@ -675,10 +678,12 @@ parchear(
         if (st.durationMs <= 0L) return
         val idx = st.queue.indexOfFirst { it.id == tr.id }
         if (idx < 0 || idx < st.queue.size - 1) return
-        if (st.positionMs < st.durationMs - 30000L) return
         if (_cerrandoLista) return
+        // Si recien se intento y no habia temas, no se martilla al server.
+        if (System.currentTimeMillis() - _intentoLista < 20000L) return
         _cerrandoLista = true
-        val faltaMs = (st.durationMs - st.positionMs).coerceAtLeast(0L)
+        _intentoLista = System.currentTimeMillis()
+        val durCierre = st.durationMs
         viewModelScope.launch(Dispatchers.IO) {
             val pid = _playlistSonando
                 ?: runCatching {
@@ -686,43 +691,80 @@ parchear(
                         it.name.equals("Vera", ignoreCase = true)
                     }?.id
                 }.getOrNull()
-            var primero: String? = null
-            if (pid != null) {
-                repeat(5) {
-                    val q = runCatching {
-                        val c = java.net.URL(base.trimEnd('/') + "/pendiente?v=2")
-                            .openConnection() as java.net.HttpURLConnection
-                        c.connectTimeout = 5000
-                        c.readTimeout = 8000
-                        org.json.JSONObject(c.inputStream.bufferedReader().readText())
-                            .optString("q", "")
-                    }.getOrDefault("")
-                    if (q.isNotBlank()) {
-                        runCatching {
-                            val req = SharedMediaRequest(rawText = q, url = "",
-                                kind = SharedMediaKind.Search, query = q)
-                            val preview = sharedMediaResolver.resolve(
-                                req, _state.value.languageCode)
-                            if (primero == null) {
-                                primero = preview.tracks.firstOrNull()?.id
-                            }
-                            playlistStore.addTracks(pid, preview.tracks,
-                                skipDuplicates = true)
+            try {
+                if (pid == null) return@launch
+                // LA TANDA COMPLETA DE UNA (no un tema cada 5 s): el server se
+                // la pide a la IA en el momento y la suma a la playlist.
+                val temas = pedirTanda(base, 8)
+                if (temas.isEmpty()) return@launch   // reintenta mas adelante
+                var primero: String? = null
+                for (t in temas) {
+                    val q = t.optString("q", "").trim()
+                    if (q.isEmpty()) continue
+                    runCatching {
+                        val req = SharedMediaRequest(rawText = q, url = "",
+                            kind = SharedMediaKind.Search, query = q)
+                        val preview = sharedMediaResolver.resolve(
+                            req, _state.value.languageCode)
+                        if (primero == null) {
+                            primero = preview.tracks.firstOrNull()?.id
                         }
+                        playlistStore.addTracks(pid, preview.tracks,
+                            skipDuplicates = true)
                     }
                 }
-                // AL TERMINAR EL TEMA: se sigue por la lista desde el PRIMER
-                // tema nuevo (asi continua el orden y no vuelve al principio).
-                val arranque = primero
-                if (arranque != null) {
-                    kotlinx.coroutines.delay(faltaMs + 1500L)
+                val arranque = primero ?: return@launch
+                // ESPERA EL FINAL DEL TEMA mirando el estado (no a ciegas).
+                var ultimaPos = _state.value.positionMs
+                var termino = false
+                var salteado = false
+                val tope = System.currentTimeMillis() + durCierre + 90000L
+                while (System.currentTimeMillis() < tope) {
+                    val s = _state.value
+                    if (s.currentTrack?.id != tr.id) {
+                        // Cambio de tema antes del final: lo saltearon a mano,
+                        // no se pisa la reproduccion.
+                        salteado = ultimaPos < durCierre - 20000L
+                        termino = true
+                        break
+                    }
+                    if (s.positionMs >= durCierre - 1500L) {
+                        termino = true
+                        break
+                    }
+                    ultimaPos = s.positionMs
+                    kotlinx.coroutines.delay(400L)
+                }
+                if (termino && !salteado) {
+                    kotlinx.coroutines.delay(1200L)
                     kotlinx.coroutines.withContext(Dispatchers.Main) {
                         runCatching { playPlaylist(pid, startTrackId = arranque) }
                     }
                 }
+            } finally {
+                _cerrandoLista = false
             }
-            _cerrandoLista = false
         }
+    }
+
+    /** La tanda (varios temas) que el server le pide a la IA al cerrar. */
+    private fun pedirTanda(base: String, n: Int): List<org.json.JSONObject> {
+        val out = mutableListOf<org.json.JSONObject>()
+        runCatching {
+            val c = java.net.URL(base.trimEnd('/') + "/tanda?v=2&n=" + n)
+                .openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 8000
+            // El server contesta al toque (la IA labura de fondo).
+            c.readTimeout = 30000
+            val r = org.json.JSONObject(c.inputStream.bufferedReader().readText())
+            val arr = r.optJSONArray("temas")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    arr.optJSONObject(i)?.let { out.add(it) }
+                }
+            }
+        }
+        return out
     }
 
     fun handleSharedMedia(request: SharedMediaRequest) {""",

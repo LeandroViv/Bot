@@ -10084,3 +10084,15 @@
 - Anotá lo que gastás en supermercado, transporte y servicios mes a mes: tu propio registro te dice si tu canasta sube más que el índice general.
 - Si vas a firmar alquiler, crédito o plan de cuotas, leé la cláusula de ajuste antes de firmar: ahí está el precio real que vas a pagar en doce meses.
 - No cambies tus decisiones de ahorro o gasto por el dato de un solo mes: esperá la tendencia de varios meses para saber si la inflación se está desacelerando o no.
+
+## [Estudios Generales] {'q': "Muddy Waters - Rollin' Stone", 'dur': 190} (2026-12-25)
+- "Rollin' Stone" la grabó Muddy Waters en 1950 para Chess (producida por Leonard Chess) y es su versión de "Catfish Blues", un blues del Delta que circula en Mississippi desde los años 20.
+- Al año siguiente Waters grabó "Still a Fool" con el mismo arreglo y melodía, y esa versión llegó al puesto 9 del chart R&B de Billboard: muestra cómo un mismo patrón se reciclaba en la industria del blues de Chicago.
+- La canción es un standard versionado por decenas de artistas, entre ellos bandas de rock inglesas, y le dio el nombre a la revista Rolling Stone.
+- Para escucharla con oído crítico: comparala con "Catfish Blues" y con "Still a Fool" y notá que el riff y la estructura se repiten casi igual, cambia la letra.
+
+## [Estudios Generales] Consejos sobre {'q': "Muddy Waters - Rollin' Stone", 'dur': 190} (2026-12-25)
+- Si te gusta un tema viejo, buscá de dónde sale: casi siempre hay una grabación anterior y escucharla te cambia la forma de oír la versión que conocés.
+- Fijate quién produjo y en qué sello salió lo que escuchás: en el blues de Chicago, el productor y el estudio son parte del sonido.
+- Si una banda o revista te resulta "nueva", chequeá si el nombre viene de una canción anterior: el blues está metido en toda la cultura pop que consumís.
+- No descartes un tema por sonar repetitivo: la repetición del riff es parte del género, lo que cambia es la letra y la intención.

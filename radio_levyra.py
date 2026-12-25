@@ -1564,6 +1564,76 @@ def pendiente():
         return _entregar(d)
 
 
+def tanda(n=8):
+    """TANDA CON CRITERIO IA: varios temas de una, elegidos AHORA.
+
+    La usa la APK cuando EMPIEZA el tema de cierre de la lista: pide la tanda
+    completa y la suma a la playlist mientras todavia suena el tema, asi ya
+    estan cuando termina (antes pedia uno por vez y llegaba tarde).
+
+    Los temas salen de la cola que mantiene la IA con el historial al dia
+    (vibra, sin repetir tema ni artista reciente). Si la cola esta corta, aca
+    NO se espera al modelo: se pide de fondo y se entrega lo que ya hay, para
+    que el pedido de la APK no se corte a mitad de camino.
+    """
+    try:
+        n = max(1, min(MAX, int(n)))
+    except (TypeError, ValueError):
+        n = 8
+    d = _leer()
+    vibe = (d.get("vibe") or "").strip()
+    if not vibe:
+        return {"ok": False, "hay": False, "error": "no hay vibra"}
+    with _CANDADO:
+        cola = _cola_actual(_leer())
+    con_id = [x for x in cola if x.get("id")]
+    if len(con_id) < n:
+        if len(cola) < n + 2:
+            _refill_async(vibe, n + 2)
+        sin_id = [x for x in cola if not x.get("id")][:n]
+        if sin_id:
+            _resolver_ids(sin_id, tope_seg=8)
+    # UN ARTISTA POR TANDA: la cola puede traer dos del mismo (la IA repite
+    # artista entre pedidos). Se reordena para que los distintos salgan
+    # primero y la tanda no suene repetida.
+    with _CANDADO:
+        d = _leer()
+        vistos, orden, resto = set(), [], []
+        for x in _cola_actual(d):
+            a = _artista(x.get("q") or "").lower()
+            if a and a in vistos:
+                resto.append(x)
+            else:
+                orden.append(x)
+                if a:
+                    vistos.add(a)
+        d["cola"] = orden + resto
+        _guardar(d)
+    temas = []
+    for _ in range(n):
+        with _CANDADO:
+            r = _entregar(_leer())
+        if not r.get("ok") or not r.get("q"):
+            break
+        temas.append({"q": r["q"], "id": r.get("id") or "",
+                      "dur": r.get("dur") or DUR_DEF})
+    if not temas:
+        return {"ok": False, "hay": False, "error": "armando"}
+    with _CANDADO:
+        d = _leer()
+        # EL PRIMERO DE LA TANDA ES EL QUE SIGUE: asi el reloj de respaldo y
+        # /now_playing no se confunden con el ultimo que se entrego.
+        ahora = time.time()
+        d["en_curso"] = {"q": temas[0]["q"], "id": temas[0]["id"],
+                         "dur": temas[0]["dur"], "desde": ahora,
+                         "hasta": ahora + temas[0]["dur"]}
+        d["tanda_viva"] = False
+        _guardar(d)
+    print("  [cola-levyra] tanda: %d temas (vibra %r)" % (len(temas), vibe),
+          flush=True)
+    return {"ok": True, "hay": True, "vibe": vibe, "temas": temas}
+
+
 def avanzar(edad_min=0):
     """El cliente dice que termino el tema: descuenta uno y entrega otro."""
     with _CANDADO:
