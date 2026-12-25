@@ -3039,19 +3039,12 @@ async function _mandarListaAuto(){
       const okp = VeraOido.playlist(txt);
       _logCliente("lista automatica (guarda): " + (_nT || "?") + " temas -> " + okp);
       $('musicaEstado').textContent = "Lista guardada (" + (_nT || "?") + " temas)";
-      // 2) A LOS 46 s, EL LINK levyra://: la lista SUENA sola (autoplay).
-      //    El server devuelve LA MISMA tanda (cache), asi lo guardado es lo
-      //    que suena. 46 s porque la APK ignora dos envios seguidos (<45 s).
-      setTimeout(async function(){
-        try{
-          const lk2 = await (await fetch("/playlist_link?formato=levyra")).json();
-          if(lk2 && lk2.ok && lk2.link){
-            const ok2 = VeraOido.playlist(lk2.link);
-            _logCliente("lista automatica (suena): -> " + ok2);
-            try{ $('musicaEstado').textContent = "Suena la lista"; }catch(e){}
-          }
-        }catch(e){ _logCliente("autoplay lista fallo: " + e.message); }
-      }, 46000);
+      // 2) EL LINK levyra:// (autoplay): hace sonar LA MISMA tanda (cache del
+      //    server). La APK ignora dos envios seguidos (<45 s), asi que se
+      //    manda a los 46 s... y si la pagina quedo dormida (Levyra adelante),
+      //    se manda apenas la pagina vuelve a estar visible.
+      _pendienteLink = Date.now() + 46000;
+      setTimeout(_quizasLink, 47000);
       return;
     }
     _logCliente("lista: NO hay puente VeraOido.playlist");
@@ -3059,6 +3052,27 @@ async function _mandarListaAuto(){
     return;
   }catch(e){ _logCliente("lista automatica fallo: " + e.message); }
 }
+
+// LINK levyra:// CON AUTOPLAY: se manda cuando se cumple el tiempo (46 s,
+// porque la APK ignora dos envios seguidos) o cuando la pagina vuelve a estar
+// visible, lo que pase primero.
+let _pendienteLink = 0;
+async function _quizasLink(){
+  try{
+    if(!_pendienteLink || Date.now() < _pendienteLink) return;
+    if(!(window.VeraOido && VeraOido.playlist)) return;
+    _pendienteLink = 0;
+    const lk2 = await (await fetch("/playlist_link?formato=levyra")).json();
+    if(lk2 && lk2.ok && lk2.link){
+      const ok2 = VeraOido.playlist(lk2.link);
+      _logCliente("lista automatica (suena): -> " + ok2);
+      try{ $('musicaEstado').textContent = "Suena la lista"; }catch(e){}
+    }
+  }catch(e){ _logCliente("autoplay lista fallo: " + e.message); }
+}
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden) { try{ _quizasLink(); }catch(e){} }
+});
 
 // UNO POR UNO (15/12): la IA elige el proximo tema y se lo pasamos a Levyra.
 // Nada de lista fija: se pide cuando hace falta, con lo que ya sono.

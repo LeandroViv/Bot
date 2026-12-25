@@ -1178,6 +1178,15 @@ def m3u_de_la_cola(n=10):
     texto = "\n".join(lineas)
     print("  [cola-levyra] M3U: %d temas (%ds)"
           % (len(tanda), sum(_dur_de(t) for t in tanda)), flush=True)
+    # AUTOPLAY (25/12): el M3U lo GUARDA Levyra; aca se marca el arranque para
+    # que la APK lo pida por /arranque y suene LA MISMA tanda (sin esperar).
+    try:
+        _d = _leer()
+        _d["arranque"] = time.time()
+        _d["arranque_tanda"] = tanda
+        _guardar(_d)
+    except Exception:  # noqa: BLE001
+        pass
     return {"ok": bool(texto), "link": texto,
             "temas": [t["q"] for t in tanda]}
 
@@ -1615,6 +1624,23 @@ def tanda(n=8):
     vibe = (d.get("vibe") or "").strip()
     if not vibe:
         return {"ok": False, "hay": False, "error": "no hay vibra"}
+    # ARRANQUE PENDIENTE (M3U recien mandado): se devuelve ESA tanda, asi lo
+    # que suena es exactamente lo que Levyra acaba de guardar.
+    _at = d.get("arranque_tanda")
+    if isinstance(_at, list) and _at:
+        if (time.time() - float(d.get("arranque") or 0)) < 180:
+            with _CANDADO:
+                _d = _leer()
+                _d.pop("arranque_tanda", None)
+                _guardar(_d)
+            _temas = [{"q": x.get("q") or "", "id": x.get("id") or "",
+                       "dur": _dur_de(x) or DUR_DEF}
+                      for x in _at[:n] if isinstance(x, dict) and x.get("q")]
+            if _temas:
+                print("  [tanda] arranque: %d temas (los del M3U)"
+                      % len(_temas), flush=True)
+                return {"ok": True, "hay": True, "vibe": vibe,
+                        "temas": _temas}
     with _CANDADO:
         cola = _cola_actual(_leer())
     con_id = [x for x in cola if x.get("id")]
