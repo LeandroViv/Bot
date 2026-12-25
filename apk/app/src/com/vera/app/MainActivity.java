@@ -221,6 +221,16 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (delLink != null) {
             url = delLink;
         }
+        // RT: publicar el tema REAL de Levyra cada 5 s (cubre los salteos).
+        try {
+            final Runnable _rt = new Runnable() {
+                @Override public void run() {
+                    _npReal();
+                    ui.postDelayed(this, 5000);
+                }
+            };
+            ui.postDelayed(_rt, 4000);
+        } catch (Exception ignored) { }
         // SIN SONDEO AUTOMATICO (24/12): antes la app pedia temas sola cada
         // 15 s y abria Levyra con la importacion. Ahora el encolado lo maneja
         // /ahora (la pagina) y el unico que abre Levyra es un pedido de musica.
@@ -1065,6 +1075,56 @@ public class MainActivity extends Activity implements RecognitionListener {
         } catch (Exception ignored) { }
         return new String[]{"com.luc4n3x.levyra.debug", "com.luc4n3x.levyra"};
     }
+
+    /**
+     * NOW PLAYING EN TIEMPO REAL (RT): lee el tema que SUENA de la sesion de
+     * Levyra (media3) y lo publica en /now_playing cada 5 s. Asi, si Leandro
+     * saltea un tema a mano, la pagina se entera del tema real y no del que el
+     * server habia entregado.
+     */
+    void _npReal() {
+        if (_m3 == null) {
+            _m3Conectar();
+            return;
+        }
+        String t = "";
+        try {
+            androidx.media3.common.MediaItem it = _m3.getCurrentMediaItem();
+            if (it != null && it.mediaMetadata != null
+                    && it.mediaMetadata.title != null) {
+                t = it.mediaMetadata.title.toString().trim();
+            }
+        } catch (Exception e) {
+            return;
+        }
+        if (t.isEmpty() || t.equals(_npRealUltimo)) return;
+        _npRealUltimo = t;
+        _logRemoto("RT: suena " + t);
+        final String tt = t;
+        new Thread(() -> {
+            try {
+                java.net.URL u = new java.net.URL(
+                        ((url == null) ? "" : url.trim()).replaceAll("/+$", "")
+                        + "/now_playing");
+                java.net.HttpURLConnection c =
+                        (java.net.HttpURLConnection) u.openConnection();
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(5000);
+                c.setRequestProperty("Content-Type", "application/json");
+                org.json.JSONObject j = new org.json.JSONObject();
+                j.put("app", "Levyra");
+                j.put("titulo", tt);
+                j.put("artista", "");
+                j.put("suena", true);
+                c.getOutputStream().write(j.toString().getBytes("UTF-8"));
+                c.getResponseCode();
+            } catch (Exception ignored) { }
+        }).start();
+    }
+
+    private String _npRealUltimo = "";
 
     void _colaSondearRemoto() {
         // a) sin lista viva -> GENERA la playlist (importador de Levyra);
