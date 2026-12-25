@@ -1105,9 +1105,14 @@ public class MainActivity extends Activity implements RecognitionListener {
         } catch (Exception e) {
             return;
         }
-        if (t.isEmpty() || t.equals(_npRealUltimo)) return;
-        _npRealUltimo = t;
-        _logRemoto("RT: suena " + t);
+        if (t.isEmpty()) return;
+        // LATIDO: se publica SIEMPRE (cada 5 s), aunque el tema no cambie; si
+        // no, a los 3 minutos el server lo daba por viejo y la pagina decia
+        // "nada sonando" con la musica andando.
+        if (!t.equals(_npRealUltimo)) {
+            _npRealUltimo = t;
+            _logRemoto("RT: suena " + t);
+        }
         final String tt = t;
         new Thread(() -> {
             try {
