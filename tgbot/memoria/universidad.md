@@ -10016,3 +10016,44 @@
 - Microsoft anunció que retira el SMS como método de autenticación y recuperación en cuentas personales: si todavía lo usás, migrá a la app autenticadora.
 - Guardá los códigos de recuperación en papel o en un gestor de contraseñas, no en la galería ni en una nota del mismo celular que protegés.
 - Google desactiva solo el 2FA si detecta actividad sospechosa al agregar un número nuevo y te da 30 días para confirmar que fuiste vos: si te llega ese aviso y no fuiste, cambiá la contraseña y revisá los dispositivos con sesión abierta de inmediato.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios (ropa, transporte, alimentos), no la suba de un producto suelto: por eso se mide con un índice de precios al consumidor y no con casos aislados.
+- Se distinguen tres tipos por su causa: de demanda (se gasta más de lo que se produce), de costos (suben insumos, salarios o el tipo de cambio y se traslada a precios) y por expectativas (si todos esperan más inflación, remarcan antes y terminan generándola).
+- La política monetaria del banco central actúa sobre la demanda: subir la tasa de interés encarece el crédito y enfría consumo e inversión, pero el efecto sobre los precios tarda meses en verse.
+- Regla práctica: tasa real = tasa nominal menos inflación; si da negativa, el ahorro en pesos pierde poder de compra y conviene cubrirse con activos que ajusten por inflación.
+- Cuando la inflación es alta y persistente se indexa todo (alquileres, salarios, contratos) y se vuelve inercial: bajarla requiere un programa anunciado y creíble, no sólo subir la tasa.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- Antes de decidir dónde poner la plata, calculate la tasa real: si el plazo fijo o la cuenta te pagan menos que la inflación esperada, estás perdiendo y conviene otro instrumento.
+- No saques conclusiones con el precio de una sola cosa que subió: mirá la evolución de tus gastos mes a mes y compará contra el índice oficial para saber si realmente perdiste poder de compra.
+- Si vas a firmar un contrato largo (alquiler, crédito, cuotas), revisá cómo se ajusta: la cláusula de indexación te dice cuánto vas a pagar de verdad en un año.
+- Evitá endeudarte a tasa fija cuando la inflación viene bajando y a tasa variable cuando sube fuerte: en el primer caso terminás pagando caro, en el segundo la cuota se te escapa.
+
+## [Gastronomia] Cocina de olla y conservas caseras: cómo hacer dulces y escabeches sin riesgo de (2026-12-25)
+- El botulismo lo causa *Clostridium botulinum*, que crece donde no hay oxígeno y el medio es poco ácido: hervir a 100 °C no destruye sus esporas, solo se eliminan con presión (116-121 °C) o con acidez/sal/azúcar suficientes.
+- Regla de seguridad: encurtidos, escabeches, tomate y dulces de fruta con mucho azúcar se pueden procesar en baño maría; vegetales, carnes y pescados en agua o aceite necesitan olla a presión o heladera, nunca solo hervor.
+- Usá vinagre de 5-6 % de acidez y no improvises proporciones: bajar el vinagre o el azúcar de una receta probada es la causa típica de un frasco que se echa a perder.
+- Higiene y control: frascos sanos sin golpes, esterilizados, llenado en caliente, cierre con la tapa cóncava que no se mueve, guardado en lugar fresco y oscuro; descartá sin probar cualquier frasco con tapa abombada, burbujas, moho u olor raro.
+- Recomendación de la AESAN: hervir el contenido unos 10 minutos antes de comer una conserva casera de baja acidez, así se destruye la toxina aunque hayan sobrevivido esporas.
+
+## [Gastronomia] Consejos sobre Cocina de olla y conservas caseras: cómo hacer dulces y escabeches sin riesgo de (2026-12-25)
+- El botulismo lo causa *Clostridium botulinum*, que crece donde no hay oxígeno y el medio es poco ácido: hervir a 100 °C no destruye sus esporas, solo se eliminan con presión (116-121 °C) o con acidez/sal/azúcar suficientes.
+- Regla de seguridad: encurtidos, escabeches, tomate y dulces de fruta con mucho azúcar se pueden procesar en baño maría; vegetales, carnes y pescados en agua o aceite necesitan olla a presión o heladera, nunca solo hervor.
+- Usá vinagre de 5-6 % de acidez y no improvises proporciones: bajar el vinagre o el azúcar de una receta probada es la causa típica de un frasco que se echa a perder.
+- Higiene y control: frascos sanos sin golpes, esterilizados, llenado en caliente, cierre con la tapa cóncava que no se mueve, guardado en lugar fresco y oscuro; descartá sin probar cualquier frasco con tapa abombada, burbujas, moho u olor raro.
+- Recomendación de la AESAN: hervir el contenido unos 10 minutos antes de comer una conserva casera de baja acidez, así se destruye la toxina aunque hayan sobrevivido esporas.
+
+## [Ingenieria] Primeros auxilios en casa: cómo hacer RCP y la maniobra de Heimlich, qué hacer c (2026-12-25)
+- RCP en adulto: compresiones en el centro del pecho, con el talón de la mano, a 5-6 cm de profundidad y a un ritmo de 100-120 por minuto, dejando que el pecho vuelva a subir entre cada una.
+- Si no estás entrenado, hacé solo compresiones continuas (RCP "solo manos") sin boca a boca; si lo estás, la secuencia es 30 compresiones y 2 ventilaciones.
+- Antes de tocar a nadie, verificá que el lugar sea seguro, comprobá si responde y si respira, y llamá o hacé llamar al 107/911 mientras alguien busca un DEA.
+- Atragantamiento en persona consciente que no puede toser ni hablar: maniobra de Heimlich, puño por encima del ombligo y debajo del esternón, compresiones hacia adentro y arriba hasta que expulse el objeto; si pierde la conciencia, al piso y RCP.
+- En un chico pequeño la maniobra cambia: golpes secos entre los omóplatos con la cabeza hacia abajo y compresiones torácicas con dos dedos en bebés, no Heimlich de adulto.
+
+## [Ingenieria] Consejos sobre Primeros auxilios en casa: cómo hacer RCP y la maniobra de Heimlich, qué hacer c (2026-12-25)
+- RCP en adulto: compresiones en el centro del pecho, con el talón de la mano, a 5-6 cm de profundidad y a un ritmo de 100-120 por minuto, dejando que el pecho vuelva a subir entre cada una.
+- Si no estás entrenado, hacé solo compresiones continuas (RCP "solo manos") sin boca a boca; si lo estás, la secuencia es 30 compresiones y 2 ventilaciones.
+- Antes de tocar a nadie, verificá que el lugar sea seguro, comprobá si responde y si respira, y llamá o hacé llamar al 107/911 mientras alguien busca un DEA.
+- Atragantamiento en persona consciente que no puede toser ni hablar: maniobra de Heimlich, puño por encima del ombligo y debajo del esternón, compresiones hacia adentro y arriba hasta que expulse el objeto; si pierde la conciencia, al piso y RCP.
+- En un chico pequeño la maniobra cambia: golpes secos entre los omóplatos con la cabeza hacia abajo y compresiones torácicas con dos dedos en bebés, no Heimlich de adulto.

@@ -572,7 +572,7 @@ parchear(
 # ---------------- 8) LA COLA / EL NOW PLAYING LOS MANEJA LEVYRA
 # Pedidos de Leandro:
 #  * "playlist por voz que se amplia automaticamente"
-#  * "cuando esta cerrando la lista se agreguen temas en la playlist"
+#  * "cuando suena el tema de cierre de lista se agregan temas"
 #  * "la comunicacion entre levyra y la pagina es el asunto"
 # Todo esto lo hace LEVYRA, que es el unico que sabe que suena de verdad.
 parchear(
@@ -665,12 +665,16 @@ parchear(
     }
 
     /**
-     * CIERRA LA LISTA: cuando el tema que suena esta por terminar (faltan
-     * <=30 s) se piden temas y se SUMAN a la playlist de Levyra.
+     * CIERRA LA LISTA: SOLO cuando suena el ULTIMO tema de la lista y le quedan
+     * <=30 s, se piden temas y se SUMAN a la playlist de Levyra. En cualquier
+     * otro tema no hace nada (antes agregaba en todos, sin freno).
      */
     fun cerrarLista(base: String) {
         val st = _state.value
-        if (st.currentTrack == null || st.durationMs <= 0L) return
+        val tr = st.currentTrack ?: return
+        if (st.durationMs <= 0L) return
+        val idx = st.queue.indexOfFirst { it.id == tr.id }
+        if (idx < 0 || idx < st.queue.size - 1) return
         if (st.positionMs < st.durationMs - 30000L) return
         if (_cerrandoLista) return
         _cerrandoLista = true
@@ -685,8 +689,9 @@ parchear(
 parchear(
     "app/src/main/java/com/luc4n3x/levyra/ui/LevyraApp.kt",
     "    val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia",
-    """    // CADA 5 s: LEVYRA AVISA QUE SUENA y, si esta cerrando la lista, SUMA
-    // temas a la playlist. (La URL del server: la que mando Vera o la de casa.)
+    """    // CADA 5 s: LEVYRA AVISA QUE SUENA y, cuando suena el ULTIMO tema de la
+    // lista, SUMA temas a la playlist. (URL del server: la que mando Vera o la
+    // de casa, para que ande aunque se abra Levyra a mano.)
     val _srvNp by LevyraLaunchActions.pendingServer
     LaunchedEffect(_srvNp) {
         val baseNp = _srvNp
@@ -697,17 +702,8 @@ parchear(
             kotlinx.coroutines.delay(5000L)
         }
     }
-    // CADA 20 s: si hay una playlist sonando, se le agrega un tema.
-    LaunchedEffect(_srvNp) {
-        val basePl = _srvNp
-            ?: "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev"
-        while (true) {
-            kotlinx.coroutines.delay(20000L)
-            runCatching { viewModel.agregarAPlaylistActual(basePl) }
-        }
-    }
     val pendingSharedMedia by LevyraLaunchActions.pendingSharedMedia""",
-    "(loops: reportar + cerrar + agregar)",
+    "(loop: reportar + cerrar lista)",
 )
 
 if fallos:
