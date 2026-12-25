@@ -127,9 +127,11 @@ fi
 # 5e) GENERADOR CONTINUO DE MUSICA IA (cada 5 min, sin presets).
 #     Si el sandbox se recicla, los procesos mueren: el latido vuelve a correr
 #     arrancar.sh y esto lo levanta. `radio_vibe.sh start` es idempotente.
-if [ -f /workspace/radio_vibe.sh ]; then
-  bash /workspace/radio_vibe.sh start >> "$LOG" 2>&1 || true
-fi
+# SACADO (26/12): el generador de musica IA local inventaba OTRA playlist,
+# distinta de la que suena en Levyra. La lista ahora la arma radio_levyra.
+# if [ -f /workspace/radio_vibe.sh ]; then
+#   bash /workspace/radio_vibe.sh start >> "$LOG" 2>&1 || true
+# fi
 
 sleep 8
 echo "--- estado ---" >> "$LOG"
