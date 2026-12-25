@@ -1441,7 +1441,10 @@ public class MainActivity extends Activity implements RecognitionListener {
         }
         _ultimoEnvioMs = ahora;
         try {
-            java.io.File f = new java.io.File(getCacheDir(), "vera_playlist.m3u");
+            // NOMBRE DE LA PLAYLIST: Levyra la nombra con el nombre del
+            // archivo. "Vera" (y el parche de reusar por nombre hace que TODAS
+            // las importaciones caigan en la MISMA playlist "Vera").
+            java.io.File f = new java.io.File(getCacheDir(), "Vera.m3u");
             StringBuilder sb = new StringBuilder("#EXTM3U\n#PLAYLIST:Vera\n");
             int n = 0;
             for (String ln : texto.split("\n")) {
