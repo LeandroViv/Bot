@@ -531,6 +531,44 @@ parchear(
     "(auto-importar el M3U)",
 )
 
+# ------------------- 7c) LOS TEMAS SE SUMAN A LA MISMA PLAYLIST
+# `createWithTracks()` (la usa el importador al confirmar) hace `replaceTracks`:
+# la lista quedaba SOLO con la ultima tanda. Y si venia un id nuevo, creaba otra
+# lista. Ahora: si hay una lista con ese nombre, se usa ESA y los temas se
+# AGREGAN con `addTracks` (sin duplicados) — la playlist se va ampliando.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/data/PlaylistStore.kt",
+    "        val id = playlistId ?: UUID.randomUUID().toString()",
+    "        var id = playlistId ?: UUID.randomUUID().toString()",
+    "(id variable)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/data/PlaylistStore.kt",
+    "        val existing = playlistId?.let { dao.playlist(it) }",
+    "        var existing = playlistId?.let { dao.playlist(it) }\n"
+    "        // MISMA PLAYLIST (Vera): si no existe esa, se busca por NOMBRE.\n"
+    "        if (existing == null) {\n"
+    "            runCatching {\n"
+    "                dao.allPlaylists().firstOrNull {\n"
+    "                    it.name.equals(cleanName, ignoreCase = true)\n"
+    "                }\n"
+    "            }.getOrNull()?.let { existing = it }\n"
+    "        }\n"
+    "        if (existing != null) id = existing.id",
+    "(reusar por nombre en createWithTracks)",
+)
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/data/PlaylistStore.kt",
+    "            database.withTransaction {\n"
+    "                dao.replaceTracks(id, rows)\n"
+    "                dao.rename(id, cleanName, now)",
+    "            // SUMAR: los temas nuevos se AGREGAN a los que ya estaban.\n"
+    "            addTracks(id, cleanTracks, skipDuplicates = true)\n"
+    "            database.withTransaction {\n"
+    "                dao.rename(id, cleanName, now)",
+    "(sumar en vez de reemplazar)",
+)
+
 # ---------------- 8) AGREGAR A LA MISMA PLAYLIST (mientras suena esa lista)
 # Leandro: *"ponele el agregado en la misma playlist segun ahora suena"*.
 # `playPlaylist(playlistId)` guarda cual es la lista que esta sonando; despues,
