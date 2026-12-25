@@ -1087,33 +1087,31 @@ public class MainActivity extends Activity implements RecognitionListener {
             _m3Conectar();
             return;
         }
-        String t = "";
+        boolean playing = false;
+        String t = "", a = "", mid = "";
         try {
-            // SOLO SI ESTA REPRODUCIENDO: si esta pausado/detendido no se
-            // publica nada (antes publicaba "cualquier cosa").
-            // En media3 no existe STATE_PLAYING: se pregunta isPlaying().
-            if (!_m3.isPlaying()) {
-                return;
-            }
-            // `getMediaMetadata()` es la metadata del tema QUE SUENA (la misma
-            // que muestra la notificacion de Levyra), no la del item que se
-            // encolo.
+            playing = _m3.isPlaying();
             androidx.media3.common.MediaMetadata md = _m3.getMediaMetadata();
-            if (md != null && md.title != null) {
-                t = md.title.toString().trim();
+            if (md != null) {
+                if (md.title != null) t = md.title.toString().trim();
+                if (md.artist != null) a = md.artist.toString().trim();
             }
+            androidx.media3.common.MediaItem it = _m3.getCurrentMediaItem();
+            if (it != null && it.mediaId != null) mid = it.mediaId;
         } catch (Exception e) {
             return;
         }
-        if (t.isEmpty()) return;
-        // LATIDO: se publica SIEMPRE (cada 5 s), aunque el tema no cambie; si
-        // no, a los 3 minutos el server lo daba por viejo y la pagina decia
-        // "nada sonando" con la musica andando.
-        if (!t.equals(_npRealUltimo)) {
-            _npRealUltimo = t;
-            _logRemoto("RT: suena " + t);
+        // DIAGNOSTICO: se loguea TODO cuando cambia algo, para saber si el
+        // problema es "no esta reproduciendo", "no hay titulo" o "hay titulo".
+        String firma = playing + "|" + t + "|" + a + "|" + mid;
+        if (!firma.equals(_npRealUltimo)) {
+            _npRealUltimo = firma;
+            _logRemoto("RT: playing=" + playing + " title='" + t
+                       + "' artist='" + a + "' id='" + mid + "'");
         }
+        if (t.isEmpty()) return;
         final String tt = t;
+        final String aa = a;
         new Thread(() -> {
             try {
                 java.net.URL u = new java.net.URL(
@@ -1129,7 +1127,7 @@ public class MainActivity extends Activity implements RecognitionListener {
                 org.json.JSONObject j = new org.json.JSONObject();
                 j.put("app", "Levyra");
                 j.put("titulo", tt);
-                j.put("artista", "");
+                j.put("artista", aa);
                 j.put("suena", true);
                 c.getOutputStream().write(j.toString().getBytes("UTF-8"));
                 c.getResponseCode();
