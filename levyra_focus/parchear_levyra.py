@@ -509,8 +509,10 @@ parchear(
     "        start()\n"
     "        // AUTO-IMPORTAR (Vera): aprieta solo el boton \"Importar\".\n"
     "        scope.launch {\n"
-    "            repeat(90) {\n"
+    "            repeat(180) {\n"
     "                kotlinx.coroutines.delay(1000)\n"
+    "                com.luc4n3x.levyra.LevyraLaunchActions.autoplayStep =\n"
+    "                    _state.value.step.name\n"
     "                when (_state.value.step) {\n"
     "                    PlaylistImportStep.REVIEW -> { runCatching { confirm() }; return@launch }\n"
     # INCOMPLETE: quedaron temas sin resolver y la pantalla espera que el usuario
@@ -583,6 +585,7 @@ parchear(
     private var _cerrandoLista = false
     private var _intentoLista = 0L
     private var _intentoArranque = 0L
+    private var _pasoImport = ""
     private var _arranqueVisto = -1.0
 
     fun playPlaylist(
@@ -759,13 +762,72 @@ parchear(
         }
     }
 
-    /** Arranca la playlist que se acaba de importar (autoplay). */
+    /** Arranca SOLO los temas que se acaban de importar (autoplay). */
     fun chequearAutoplayImport() {
         val pid = com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist
             ?: return
+        val cuantos = com.luc4n3x.levyra.LevyraLaunchActions.autoplayCount
         com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist = null
-        _playlistSonando = pid
-        playPlaylist(pid)
+        com.luc4n3x.levyra.LevyraLaunchActions.autoplayCount = 0
+        logVera("autoplay import: pid=" + pid + " n=" + cuantos)
+        // SI YA SUENA algo (por ejemplo el link), no se reinicia la lista.
+        if (_state.value.isPlaying) {
+            logVera("autoplay import: ya suena, no reinicio")
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val pl = playlistStore.load(pid)
+                if (pl == null) {
+                    logVera("autoplay import: no encontre la playlist")
+                    return@launch
+                }
+                val tracks = pl.tracks
+                val desde = if (cuantos > 0) {
+                    (tracks.size - cuantos).coerceAtLeast(0)
+                } else {
+                    0
+                }
+                val nuevos = tracks.drop(desde)
+                if (nuevos.isEmpty()) {
+                    logVera("autoplay import: 0 temas para sonar")
+                    return@launch
+                }
+                _playlistSonando = pid
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    runCatching {
+                        // COLA = SOLO ESTA LISTA y SIN RADIO: nada de temas
+                        // ajenos cuando termina.
+                        queueEngine.replace(nuevos, 0,
+                            keepPlaybackModes = true, radioEnabled = false)
+                        startResolve(nuevos.first())
+                    }.onFailure {
+                        logVera("autoplay import: play fallo " + it.message)
+                    }
+                    logVera("autoplay import: suena " + nuevos.first().title)
+                }
+            } catch (e: Exception) {
+                logVera("autoplay import: error " + e.message)
+            }
+        }
+    }
+
+    /** Log al server (se ve en /tmp/cliente.log del server). */
+    private fun logVera(msg: String) {
+        runCatching {
+            val c = java.net.URL(
+                "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/log_cliente"
+            ).openConnection() as java.net.HttpURLConnection
+            c.requestMethod = "POST"
+            c.doOutput = true
+            c.connectTimeout = 4000
+            c.readTimeout = 4000
+            c.setRequestProperty("Content-Type", "application/json")
+            c.outputStream.write(
+                org.json.JSONObject().put("msg", "LEVYRA: " + msg)
+                    .toString().toByteArray())
+            c.responseCode
+        }
     }
 
     /**
@@ -773,6 +835,12 @@ parchear(
      * "generá una cola"), arranca a sonar YA, sin esperar a que termine nada.
      */
     fun chequearArranque(base: String) {
+        // DIAGNOSTICO: en que paso va el importador (se ve en el log del server).
+        val _p = com.luc4n3x.levyra.LevyraLaunchActions.autoplayStep
+        if (_p.isNotEmpty() && _p != _pasoImport) {
+            _pasoImport = _p
+            logVera("import paso=" + _p)
+        }
         if (System.currentTimeMillis() - _intentoArranque < 5000L) return
         _intentoArranque = System.currentTimeMillis()
         viewModelScope.launch(Dispatchers.IO) {
@@ -822,8 +890,11 @@ parchear(
             val arranque = nuevos.first()
             kotlinx.coroutines.withContext(Dispatchers.Main) {
                 runCatching {
-                    // LA COLA PASA A SER SOLO LA PLAYLIST NUEVA Y SUENA YA.
-                    playFrom(nuevos, arranque, loopOnCompletion = true)
+                    // LA COLA PASA A SER SOLO LA PLAYLIST NUEVA Y SUENA YA,
+                    // SIN RADIO (nada de temas ajenos al terminar).
+                    queueEngine.replace(nuevos, 0,
+                        keepPlaybackModes = true, radioEnabled = false)
+                    startResolve(arranque)
                     if (pid != null) _playlistSonando = pid
                 }
             }
@@ -929,7 +1000,9 @@ parchear(
     "object LevyraLaunchActions {",
     "object LevyraLaunchActions {\n"
     "    // PLAYLIST RECIEN IMPORTADA (Vera): la app la arranca sola.\n"
-    "    @Volatile var autoplayPlaylist: String? = null\n",
+    "    @Volatile var autoplayPlaylist: String? = null\n"
+    "    @Volatile var autoplayCount: Int = 0\n"
+    "    @Volatile var autoplayStep: String = \"\"\n",
     "(autoplay de la playlist importada)",
 )
 parchear(
@@ -941,9 +1014,11 @@ parchear(
     "                        // AUTOPLAY: la playlist recien importada suena sola.\n"
     "                        com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist =\n"
     "                            _state.value.summary?.playlistId\n"
+    "                        com.luc4n3x.levyra.LevyraLaunchActions.autoplayCount =\n"
+    "                            _state.value.summary?.imported ?: 0\n"
     "                        return@launch\n"
     "                    }\n"
-    "                    PlaylistImportStep.SAVING,\n"
+    "                    PlaylistImportStep.SAVING -> Unit\n"
     "                    PlaylistImportStep.FAILED -> return@launch",
     "(marcar autoplay al importar)",
 )

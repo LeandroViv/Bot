@@ -10221,3 +10221,142 @@
 - Cargá saldo antes de salir y no en el momento: si te quedás en cero en el molinete o arriba del colectivo no hay manera de pagar y perdés el viaje.
 - Si vas a combinar, fijate que los dos tramos estén dentro de las dos horas: pasarse por cinco minutos te hace pagar el viaje entero de nuevo.
 - Guardá la tarjeta en un lugar fijo de la billetera, no suelta en el bolsillo del pantalón: se dobla, se rompe el chip y te deja a pie.
+
+## [Economia y Finanzas] Inflación y dónde se va la plata: cómo se lee el IPC, por qué suben los precios  (2026-12-25)
+- El IPC es un índice tipo Laspeyres: se fija una canasta de bienes y servicios y se pondera cada rubro por el peso que tiene en el gasto de los hogares (relevado con encuestas de presupuestos familiares); si el índice pasa de 100 a 108, esos precios subieron 8% en el período.
+- Se publica una vez por mes y siempre hay que leer dos cosas: la variación mensual y la interanual (últimos 12 meses acumulados); el número "de titular" es la mensual, pero la interanual es la que dice cuánto poder de compra se perdió.
+- La inflación núcleo (o subyacente) excluye alimentos frescos y energía por ser volátiles; si la núcleo corre por encima de la general, la suba es más persistente y no solo un salto de nafta o verduras.
+- En Argentina el IPC Nacional lo mide el INDEC con canasta propia y desagregado por región (GBA, Pampeana, NOA, NEA, Cuyo, Patagonia): para saber "dónde se va la plata" hay que mirar los rubros de mayor peso en el gasto propio (vivienda y alimentos suelen ser los dos primeros) y comparar su variación con el total.
+- Regla práctica: el salario real es salario nominal dividido por el IPC del período; si el sueldo subió 60% y el IPC 80%, se perdió ~11% de poder de compra (1,60/1,80 = 0,89).
+
+## [Economia y Finanzas] Consejos sobre Inflación y dónde se va la plata: cómo se lee el IPC, por qué suben los precios  (2026-12-25)
+- El IPC es un índice tipo Laspeyres: se fija una canasta de bienes y servicios y se pondera cada rubro por el peso que tiene en el gasto de los hogares (relevado con encuestas de presupuestos familiares); si el índice pasa de 100 a 108, esos precios subieron 8% en el período.
+- Se publica una vez por mes y siempre hay que leer dos cosas: la variación mensual y la interanual (últimos 12 meses acumulados); el número "de titular" es la mensual, pero la interanual es la que dice cuánto poder de compra se perdió.
+- La inflación núcleo (o subyacente) excluye alimentos frescos y energía por ser volátiles; si la núcleo corre por encima de la general, la suba es más persistente y no solo un salto de nafta o verduras.
+- En Argentina el IPC Nacional lo mide el INDEC con canasta propia y desagregado por región (GBA, Pampeana, NOA, NEA, Cuyo, Patagonia): para saber "dónde se va la plata" hay que mirar los rubros de mayor peso en el gasto propio (vivienda y alimentos suelen ser los dos primeros) y comparar su variación con el total.
+- Regla práctica: el salario real es salario nominal dividido por el IPC del período; si el sueldo subió 60% y el IPC 80%, se perdió ~11% de poder de compra (1,60/1
+
+## [Economia y Finanzas] inflacion y precios (2026-12-25)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba de un producto suelto: se mide con un índice de precios (IPC) contra un período base y siempre se compara período con período (mensual con mensual, interanual con interanual).
+- Hay inflación por expectativas: si hogares y empresas creen que los precios van a subir, remarcan y negocian salarios antes de que ocurra, y el aumento se cumple por sí mismo; por eso los bancos centrales comunican metas para anclar esas expectativas.
+- Efecto directo sobre el bolsillo: cae el poder adquisitivo; el dinero quieto o en una cuenta sin interés pierde valor real, y un sueldo que sube menos que el IPC también pierde aunque el número nominal aumente.
+- Se distingue la inflación de fondo (núcleo, sin alimentos y energía por ser volátiles) de la total: sirve para saber si el problema es un shock puntual de costos (combustible, tipo de cambio, sequía) o una presión sostenida de demanda.
+- Regla práctica de defensa: comparar el rendimiento del ahorro y el aumento salarial contra la inflación del mismo período y, si se proyecta a varios meses, componer los porcentajes en vez de sumarlos.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-25)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta de bienes y servicios, no la suba de un producto suelto: se mide con un índice de precios (IPC) contra un período base y siempre se compara período con período (mensual con mensual, interanual con interanual).
+- Hay inflación por expectativas: si hogares y empresas creen que los precios van a subir, remarcan y negocian salarios antes de que ocurra, y el aumento se cumple por sí mismo; por eso los bancos centrales comunican metas para anclar esas expectativas.
+- Efecto directo sobre el bolsillo: cae el poder adquisitivo; el dinero quieto o en una cuenta sin interés pierde valor real, y un sueldo que sube menos que el IPC también pierde aunque el número nominal aumente.
+- Se distingue la inflación de fondo (núcleo, sin alimentos y energía por ser volátiles) de la total: sirve para saber si el problema es un shock puntual de costos (combustible, tipo de cambio, sequía) o una presión sostenida de demanda.
+- Regla práctica de defensa: comparar el rendimiento del ahorro y el aumento salarial contra la inflación del mismo período y, si se proyecta a varios meses, componer los porcentajes en vez de su
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- La inflación es el aumento sostenido y generalizado del nivel de precios de una canasta, no la suba de un producto suelto; se mide con un índice y se compara período con período (mensual con mensual, interanual con interanual).
+- Los índices que aparecen en el material son el IPC (consumidor), el INPC (México), el IAPC (armonizado europeo) y el deflactor del PIB: cubren canastas distintas, así que no se comparan entre países ni se mezclan series.
+- Existe la inflación por expectativas: si hogares y empresas prevén que los precios van a subir, remarcan y negocian salarios antes de que pase, y el aumento se cumple solo; por eso los bancos centrales publican metas para anclarlas.
+- Cuando alimentos y energía suben más que el resto, mirá el núcleo (sin esos rubros volátiles): eso separa un shock puntual de costos (combustible, tipo de cambio, sequía) de una presión sostenida de demanda.
+- Regla práctica: restá el IPC del mismo período al rendimiento de tu ahorro y a tu aumento de sueldo; si da negativo perdiste en términos reales, y al proyectar varios meses componé los porcentajes en vez de sumarlos.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Antes de decidir dónde poner la plata o de aceptar un aumento, buscá el número interanual del índice de tu país y restalo: si tu tasa o tu sueldo queda por debajo, estás perdiendo aunque el número nominal haya subido.
+- No dejes el ahorro quieto sin interés: elegí instrumentos que al menos sigan al índice (plazo fijo ajustable, letras indexadas) y evitá comprometer plata a plazos largos con tasa fija cuando la inflación viene alta.
+- Separá lo que sube por un shock puntual (nafta, verduras por sequía) de lo que sube siempre: ajustá el gasto en lo primero y renegociá o recortá en lo segundo, en vez de entrar en pánico con cada remarcación.
+- No corras a comprar por rumores ni te endeudes para adelantar consumos: si todos se adelantan, la suba se cumple y encima quedás con deuda cara; comprá lo que ya tenías previsto.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación es el aumento generalizado y sostenido del nivel de precios de una canasta de bienes y servicios, no la suba de un producto suelto; se mide con el IPC comparando esa canasta contra un período base y da un porcentaje por período.
+- Distinguí siempre tres números: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (dos meses de 10% dan 21%, no 20%).
+- Causas típicas: exceso de demanda, emisión monetaria por encima del crecimiento real de la producción, shocks de costos (energía, alimentos, tipo de cambio) y expectativas: si todos creen que va a subir, remarcan antes y el aumento se cumple solo.
+- Contracara directa: cae el poder adquisitivo; el mismo billete compra menos. Regla práctica para el hogar: si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+- Regla para comparar: nunca compares pesos de épocas distintas sin deflactar por el índice; para planificar gastos, usá la inflación esperada y no la pasada.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Anotá lo que gastás mes a mes y compará ese total contra el IPC interanual: si tus gastos subieron más que el índice, estás perdiendo poder de compra y hay que recortar o renegociar algo.
+- No dejes el ahorro quieto en pesos sin rendimiento: buscá colocaciones o instrumentos que al menos le ganen al IPC interanual, si no el saldo pierde valor real.
+- Para negociar sueldo o precio, pedí el número interanual (no el mensual) y compará siempre períodos equivalentes; y si sos vos el que remarca, adelantá aumentos por la inflación esperada en vez de correr detrás de la pasada.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación es el aumento generalizado y sostenido de los precios de una canasta de bienes y servicios; no es la suba de un producto suelto ni un pico puntual.
+- Para medirla se usan índices de precios: IPC (Argentina), INPC (México), IAPC (zona euro) y el deflactor del PIB, que cubre todo lo producido y no solo el consumo de los hogares.
+- Distinguí siempre el número mensual, el interanual (12 meses) y el acumulado del año: son distintos y los porcentajes se componen, no se suman (10% + 10% ≈ 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión por encima del crecimiento real, shocks de costos (energía, alimentos, tipo de cambio) y expectativas: si todos esperan subas, remarcan antes y la inflación se cumple sola.
+- Regla práctica para el bolsillo: si tu sueldo o tu ahorro rinde menos que la inflación interanual, perdiste poder adquisitivo aunque el número nominal haya subido; nunca compares pesos de épocas distintas sin deflactar.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Anotá cada mes el total que gastás y compará ese número contra el interanual: si tus gastos suben más que el índice, recortá o renegociá algo antes de que se coma el sueldo.
+- No dejes el ahorro quieto: buscá una colocación que le gane al interanual (plazo fijo ajustable, bono indexado, dólar si tu ingreso es en pesos) y revisala cada tres meses.
+- Cuando negocies sueldo o precio, pedí el interanual y no el mensual, y adelantá el ajuste por la inflación esperada en vez de correr detrás de la pasada.
+
+## [Tecnologia y Software] Seguridad digital básica: cómo armar contraseñas fuertes con un gestor, activar  (2026-12-26)
+- Largo antes que complejidad: una frase de paso de 4-5 palabras al azar supera a "P@ssw0rd1" y es más fácil de recordar; evitá nombres, fechas y palabras de diccionario.
+- Una contraseña distinta por servicio y un gestor para guardarlas: elegí uno con cifrado y modelo de conocimiento cero (el proveedor no puede leer la bóveda) y desbloquealo con una frase maestra larga y única que no uses en ningún otro lado.
+- Activá doble factor (2FA) en mail, banco y redes; preferí app de códigos o llave física antes que SMS, y guardá los códigos de recuperación en papel fuera del celular.
+- Ojo con el gestor: no lo abras desde links de mails, no pegues la frase maestra en páginas dudosas y revisá que la extensión del navegador sea la oficial del fabricante.
+- Cada tanto revisá si alguna cuenta quedó expuesta (por ejemplo en haveibeenpwned) y cambiá esa contraseña primero, sin reciclar la anterior.
+
+## [Tecnologia y Software] Consejos sobre Seguridad digital básica: cómo armar contraseñas fuertes con un gestor, activar  (2026-12-26)
+- Empezá hoy por lo más urgente: activá doble factor en el mail y en el homebanking, y cambiá la contraseña de esas dos cuentas por una frase larga y distinta de todas las demás.
+- Pasá todo a un gestor con bóveda cifrada y borrá de la cabeza las claves viejas; la frase maestra anotala en papel, guardala en un cajón y no la reutilices en ningún sitio.
+- Desconfiá siempre del apuro: si un mail o un WhatsApp te pide entrar por un link para "confirmar" o "desbloquear", no lo abras desde el mensaje, andá directo a la app oficial y recién ahí verificá.
+
+## [Tecnologia y Software] Seguridad digital básica: cómo armar contraseñas fuertes con un gestor, activar  (2026-12-26)
+- Largo antes que complejidad: una frase de paso de 4-6 palabras al azar rinde más que "P@ssw0rd1" y se recuerda mejor; evitá nombres, fechas y palabras de diccionario.
+- Una contraseña distinta por servicio, guardadas en un gestor con cifrado y modelo de conocimiento cero (el proveedor no puede leer la bóveda); desbloquealo con una frase maestra larga y única, que no uses en ningún otro lado.
+- Activá doble factor en mail, banco y redes: preferí app de códigos TOTP o llave física antes que SMS, y guardá los códigos de recuperación en papel fuera del teléfono.
+- Cuidá el gestor: no lo abras desde links de mails, no pegues la frase maestra en páginas dudosas y verificá que la extensión del navegador sea la oficial del fabricante.
+- Revisá cada tanto si alguna cuenta quedó expuesta (por ejemplo, buscando tu mail en haveibeenpwned) y, si aparece, cambiá primero esa contraseña sin reciclar la anterior.
+
+## [Tecnologia y Software] Consejos sobre Seguridad digital básica: cómo armar contraseñas fuertes con un gestor, activar  (2026-12-26)
+- Empezá hoy por mail y homebanking: activá doble factor en esas dos cuentas y cambiales la contraseña por una frase larga y distinta de todas las demás.
+- Pasá el resto a un gestor con bóveda cifrada y anotá la frase maestra en papel, guardado en un cajón, sin usarla en ningún otro sitio.
+- Desconfiá del apuro: si un mail o WhatsApp te pide entrar por un link para "confirmar" o "desbloquear", no lo abras desde el mensaje y entrá directo a la app oficial.
+
+## [Turismo y Viajes] Mecánica básica del auto: cómo cambiar una rueda, revisar aceite y refrigerante, (2026-12-26)
+- Aceite: revisá con el auto nivelado y el motor frío o tibio; sacá la bayoneta, limpiá, volvé a insertar y verificá que el nivel quede entre MIN y MAX.
+- Refrigerante: mirá el nivel en el depósito plástico transparente, siempre con el motor frío, entre mínimo y máximo; nunca abras el tapón del radiador caliente.
+- Frecuencia: aceite y refrigerante conviene revisarlos al menos una vez por mes, y el refrigerante también antes de un viaje largo.
+- Cambio de rueda: freno de mano puesto y cambio engranado, aflojá las tuercas un cuarto de vuelta antes de levantar, y apretalas en cruz al bajar el auto.
+- Presión de neumáticos: medila en frío cada dos semanas y antes de salir a ruta; una rueda baja gasta más combustible y calienta de más.
+
+## [Turismo y Viajes] Consejos sobre Mecánica básica del auto: cómo cambiar una rueda, revisar aceite y refrigerante, (2026-12-26)
+- Aceite: revisá con el auto nivelado y el motor frío o tibio; sacá la bayoneta, limpiá, volvé a insertar y verificá que el nivel quede entre MIN y MAX.
+- Refrigerante: mirá el nivel en el depósito plástico transparente, siempre con el motor frío, entre mínimo y máximo; nunca abras el tapón del radiador caliente.
+- Frecuencia: aceite y refrigerante conviene revisarlos al menos una vez por mes, y el refrigerante también antes de un viaje largo.
+- Cambio de rueda: freno de mano puesto y cambio engranado, aflojá las tuercas un cuarto de vuelta antes de levantar, y apretalas en cruz al bajar el auto.
+- Presión de neumáticos: medila en frío cada dos semanas y antes de salir a ruta; una rueda baja gasta más combustible y calienta de más.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación es el aumento generalizado y sostenido del nivel de precios de una canasta de bienes y servicios; la suba de un producto suelto o un pico de pocas semanas no cuenta como inflación.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base; distinguí siempre mensual, interanual (12 meses) y acumulado del año.
+- Los porcentajes se componen, no se suman: dos meses de 10% dan 21% acumulado, no 20%; por eso nunca compares pesos de épocas distintas sin deflactar por el índice.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, shocks de costos (alimentos, energía, tipo de cambio) y expectativas, que hacen que los precios se ajusten antes de que el aumento ocurra.
+- Consecuencia directa: cae el poder adquisitivo y se complica planificar el presupuesto del hogar; regla práctica, si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Anotá el total de gastos de cada mes y comparalo con el IPC interanual: si sube más que el índice, recortá o renegociá ya, antes de que se coma el sueldo.
+- No dejes el ahorro quieto en pesos: buscá una colocación que le gane al interanual y revisala cada tres meses; si no le gana, estás perdiendo.
+- Cuando negocies sueldo o precio, pedí el número interanual (no el mensual) y adelantá el ajuste por la inflación esperada en vez de correr detrás de la pasada.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación es el aumento generalizado y sostenido del nivel de precios de una canasta de bienes y servicios; la suba de un producto aislado o un pico de pocas semanas no es inflación.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue una canasta fija contra un período base; distinguí siempre el mensual, el interanual (12 meses) y el acumulado del año.
+- Los porcentajes se componen, no se suman: dos meses de 10% dan 21% acumulado, no 20%; nunca compares pesos de épocas distintas sin deflactar por el índice.
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, shocks de costos (alimentos, energía, tipo de cambio) y expectativas, que hacen remarcar antes de que la suba ocurra.
+- Consecuencia directa: cae el poder adquisitivo y se complica el presupuesto del hogar; si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Anotá el total de gastos de cada mes y comparalo con el interanual: si sube más que el índice, recortá o renegociá ya, antes de que se coma el sueldo.
+- No dejes el ahorro quieto en pesos: buscá una colocación que le gane al interanual y revisala cada tres meses, porque si no le gana estás perdiendo.
+- Cuando negocies sueldo o precio, pedí el interanual y no el mensual, y adelantá el ajuste por la inflación esperada en vez de correr detrás de la pasada.
+
+## [Economia y Finanzas] Manejo del dinero en efectivo y billeteras virtuales: cómo evitar estafas con tr (2026-12-26)
+- Activá siempre el segundo factor en la billetera y el bloqueo por huella o PIN distinto al del celular: si te sacan el teléfono desbloqueado, sin esa segunda barrera entran directo a la app.
+- Poné un tope de transferencia diario bajo y activá las notificaciones de cada movimiento: así un cobro o débito indebido se detecta en el momento y no al cierre del mes.
+- Nunca dictes el código de verificación que te llega por SMS ni escanees un QR que te manda un "vendedor" o un supuesto banco; el QR y el token son para vos, no para el otro.
+- Si te clonaron la tarjeta o hay un movimiento que no reconocés, denunciá en la app y pedí el contracargo en el banco o billetera dentro de los plazos (en general 30 días desde el resumen), y hacé la denuncia policial o ante el organismo de defensa del consumidor.
+- Para pagar entre conocidos, verificá el alias/CBU contra el titular real antes de transferir: una vez confirmada, la transferencia no se puede deshacer y el "error de tipeo" suele ser el cuento del estafador.
+
+## [Economia y Finanzas] Consejos sobre Manejo del dinero en efectivo y billeteras virtuales: cómo evitar estafas con tr (2026-12-26)
+- Separá el celular del homebanking: usá un PIN distinto del de la pantalla, activá el segundo factor y bajá el tope diario; son cinco minutos y te cubren del robo del teléfono.
+- Ante un llamado, WhatsApp o mail que te apura ("te transferí de más", "confirmá el token"), cortá y verificá siempre por la app oficial, nunca por el link ni por el número que te dieron.
+- Si ves un movimiento que no reconocés, no esperes: reclamá en la app el mismo día y pedí el contracargo por escrito, guardando número de gestión y captura de pantalla.

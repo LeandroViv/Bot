@@ -1133,7 +1133,29 @@ def _dur_de(t):
         return 0
 
 
-def m3u_de_la_cola(n=10):
+# ULTIMA TANDA SERVIDA (25/12): la pagina pide el M3U (para GUARDAR la lista en
+# Levyra) y ~45 s despues el link `levyra://` (para QUE SUENE). Si cada pedido
+# sacara temas nuevos, la playlist guardada no seria la que suena.
+_ULTIMO = {"ts": 0.0, "vibe": "", "tanda": []}
+
+
+def _tanda_servida(n, max_edad=300):
+    """La tanda que se acaba de servir (M3U/link), si es reciente."""
+    try:
+        if _ULTIMO["tanda"] and time.time() - float(_ULTIMO["ts"] or 0) < max_edad:
+            return _ULTIMO["vibe"], list(_ULTIMO["tanda"])[:n]
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _recordar_tanda(vibe, tanda):
+    _ULTIMO["ts"] = time.time()
+    _ULTIMO["vibe"] = vibe
+    _ULTIMO["tanda"] = list(tanda)
+
+
+def m3u_de_la_cola(n=10, guardar=False):
     """La tanda como M3U (con `#EXTINF:<seg>,` REAL y la URL de YouTube).
 
     POR QUE M3U Y NO EL LINK `levyra://`: Levyra arma los temas de la lista
@@ -1142,9 +1164,23 @@ def m3u_de_la_cola(n=10):
     camino del archivo M3U (ACTION_VIEW + content://, lo hace la APK de Vera)
     Levyra SI lee el `#EXTINF` y muestra la duracion.
     """
-    par, err = _tanda(n)
+    par = None
+    if guardar:
+        # EL M3U QUE GUARDA: la misma tanda que se mando por el link.
+        _d = _leer()
+        _gt = _d.get("guardar_tanda")
+        if isinstance(_gt, list) and _gt and \
+                (time.time() - float(_d.get("guardar_ts") or 0)) < 900:
+            par = ((_d.get("vibe") or ""), list(_gt)[:n])
+            _d.pop("guardar_tanda", None)
+            _guardar(_d)
     if par is None:
-        return err
+        par = _tanda_servida(n)
+    if par is None:
+        par, err = _tanda(n)
+        if par is None:
+            return err
+        _recordar_tanda(par[0], par[1])
     vibe, tanda = par
     lineas = []
     for t in tanda:
@@ -1292,11 +1328,24 @@ def json_de_la_cola(n=10, con_dur=True):
 
 def link_de_la_cola(n=10):
     """Link `levyra://playlist?...` (solo sirve con la APK parcheada)."""
-    par, err = _tanda(n)
+    par = _tanda_servida(n)
     if par is None:
-        return err
+        par, err = _tanda(n)
+        if par is None:
+            return err
+        _recordar_tanda(par[0], par[1])
     vibe, tanda = par
     link = _link_levyra("Vera " + vibe, tanda)
+    # GUARDAR DESPUES (25/12): el link hace SONAR; el M3U (que es el que deja la
+    # playlist guardada) se manda cuando la pagina vuelve a estar viva. Se
+    # guarda la tanda para que ese M3U lleve LOS MISMOS temas.
+    try:
+        _d = _leer()
+        _d["guardar_tanda"] = tanda
+        _d["guardar_ts"] = time.time()
+        _guardar(_d)
+    except Exception:  # noqa: BLE001
+        pass
     print("  [cola-levyra] link Levyra: %d temas (%d ids)"
           % (len(tanda), sum(1 for t in tanda if t.get("id"))), flush=True)
     return {"ok": bool(link), "link": link, "temas": [t["q"] for t in tanda]}
@@ -1587,6 +1636,23 @@ def tanda(n=8):
     vibe = (d.get("vibe") or "").strip()
     if not vibe:
         return {"ok": False, "hay": False, "error": "no hay vibra"}
+    # ARRANQUE PENDIENTE (M3U recien mandado): se devuelve ESA tanda, asi lo
+    # que suena es exactamente lo que Levyra acaba de guardar.
+    _at = d.get("arranque_tanda")
+    if isinstance(_at, list) and _at:
+        if (time.time() - float(d.get("arranque") or 0)) < 180:
+            with _CANDADO:
+                _d = _leer()
+                _d.pop("arranque_tanda", None)
+                _guardar(_d)
+            _temas = [{"q": x.get("q") or "", "id": x.get("id") or "",
+                       "dur": _dur_de(x) or DUR_DEF}
+                      for x in _at[:n] if isinstance(x, dict) and x.get("q")]
+            if _temas:
+                print("  [tanda] arranque: %d temas (los del M3U)"
+                      % len(_temas), flush=True)
+                return {"ok": True, "hay": True, "vibe": vibe,
+                        "temas": _temas}
     with _CANDADO:
         cola = _cola_actual(_leer())
     con_id = [x for x in cola if x.get("id")]
@@ -1635,6 +1701,19 @@ def tanda(n=8):
     print("  [cola-levyra] tanda: %d temas (vibra %r)" % (len(temas), vibe),
           flush=True)
     return {"ok": True, "hay": True, "vibe": vibe, "temas": temas}
+
+
+def guardar_pendiente():
+    """Hay una lista para GUARDAR en Levyra? (la que se mando por el link).
+
+    `listo` = ya pasaron los 46 s que la APK exige entre dos envios.
+    """
+    d = _leer()
+    gt = d.get("guardar_tanda")
+    ts = float(d.get("guardar_ts") or 0)
+    hay = isinstance(gt, list) and bool(gt) and (time.time() - ts) < 900
+    return {"ok": True, "hay": hay, "listo": bool(hay and (time.time() - ts) > 46),
+            "n": len(gt) if isinstance(gt, list) else 0}
 
 
 def arranque():

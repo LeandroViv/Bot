@@ -3009,21 +3009,17 @@ async function _mandarListaAuto(){
   try{
     if(window.VeraOido && VeraOido.playlist){
       $('musicaEstado').textContent = "armando la lista…";
-      let txt = "";
+      let m = null;
       // MAS INTENTOS: la cola puede estar armandose (la IA tarda 10-30 s).
       for(let i = 0; i < 40; i++){
         try{
-          // M3U (25/12): Leandro quiere el camino del ARCHIVO M3U; con el
-          // Levyra parcheado el boton "Importar" se aprieta solo.
-          const lk = await (await fetch("/playlist_link")).json();
-          if(lk && lk.ok && lk.link){ txt = lk.link; break; }
+          const r = await (await fetch("/playlist_link")).json();
+          if(r && r.ok && r.link){ m = r; break; }
         }catch(e){}
         await new Promise(r => setTimeout(r, 3000));
       }
-      if(!txt){
-        // NO se cae a "tema por tema": si pidio LISTA, se avisa y se reintenta
-        // en 10 s (antes caia a uno por uno y parecia que ignoraba el pedido).
-        _logCliente("lista automatica: no hubo link, reintento en 10 s");
+      if(!m){
+        _logCliente("lista automatica: no hubo lista, reintento en 10 s");
         $('musicaEstado').textContent = "Todavia no hay temas: reintento…";
         setTimeout(function(){ try{ _mandarListaAuto(); }catch(e){} }, 10000);
         return;
@@ -3033,9 +3029,11 @@ async function _mandarListaAuto(){
         const dq = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
         _nT = ((dq && dq.enviada) || []).length;
       }catch(e){}
-      const okp = VeraOido.playlist(txt);
-      _logCliente("lista automatica: " + (_nT || "?") + " temas -> " + okp);
-      $('musicaEstado').textContent = "Lista enviada a Levyra (" + (_nT || "?") + " temas)";
+      // UN SOLO ENVIO: el M3U deja la playlist GUARDADA y (con la Levyra
+      // parcheada) arranca a sonar SOLA desde el primer tema. Simultaneo.
+      const okp = VeraOido.playlist(m.link);
+      _logCliente("lista: guarda+suena (" + (_nT || "?") + " temas) -> " + okp);
+      $('musicaEstado').textContent = "Lista guardada y sonando (" + (_nT || "?") + " temas)";
       return;
     }
     _logCliente("lista: NO hay puente VeraOido.playlist");
@@ -3043,6 +3041,71 @@ async function _mandarListaAuto(){
     return;
   }catch(e){ _logCliente("lista automatica fallo: " + e.message); }
 }
+
+// GUARDAR LA LISTA (M3U) DESPUES DE QUE SUENE: se manda cuando la pagina
+// vuelve a estar visible (Levyra se queda con la pantalla) o a los ~50 s si
+// sigue viva. El server devuelve la MISMA tanda (?guardar=1), asi lo guardado
+// es lo que esta sonando.
+let _pendienteGuardar = 0;
+async function _quizasGuardar(){
+  try{
+    let pend = 0, ts = 0;
+    try{
+      pend = localStorage.getItem("veraGuardarPend") ? 1 : 0;
+      ts = parseInt(localStorage.getItem("veraLinkTs") || "0", 10) || 0;
+    }catch(e){}
+    // EL SERVER SABE: si quedo una lista sin guardar, la manda aunque el
+    // telefono haya perdido el localStorage (la app recarga la pagina).
+    if(!pend){
+      try{
+        const gp = await (await fetch("/guardar_pendiente")).json();
+        if(gp && gp.hay && gp.listo){ pend = 1; ts = 0; }
+      }catch(e){}
+    }
+    if(!pend) return;
+    // La APK ignora dos envios seguidos con menos de 45 s: se espera.
+    if(ts && (Date.now() - ts) < 46000) return;
+    if(_pendienteGuardar && Date.now() < _pendienteGuardar) return;
+    if(!(window.VeraOido && VeraOido.playlist)) return;
+    _pendienteGuardar = Date.now() + 30000;
+    const m = await (await fetch("/playlist_link?guardar=1")).json();
+    if(m && m.ok && m.link){
+      const ok = VeraOido.playlist(m.link);
+      _logCliente("lista guardada (m3u): " + ok);
+      try{
+        localStorage.removeItem("veraGuardarPend");
+        localStorage.removeItem("veraLinkTs");
+      }catch(e){}
+      try{ $('musicaEstado').textContent = "Lista guardada en Levyra"; }catch(e){}
+    }
+  }catch(e){ _logCliente("guardar m3u fallo: " + e.message); }
+}
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden){ try{ _quizasGuardar(); }catch(e){} }
+});
+setTimeout(function(){ try{ _quizasGuardar(); }catch(e){} }, 4000);
+setInterval(function(){ try{ _quizasGuardar(); }catch(e){} }, 10000);
+
+// LINK levyra:// CON AUTOPLAY: se manda cuando se cumple el tiempo (46 s,
+// porque la APK ignora dos envios seguidos) o cuando la pagina vuelve a estar
+// visible, lo que pase primero.
+let _pendienteLink = 0;
+async function _quizasLink(){
+  try{
+    if(!_pendienteLink || Date.now() < _pendienteLink) return;
+    if(!(window.VeraOido && VeraOido.playlist)) return;
+    _pendienteLink = 0;
+    const lk2 = await (await fetch("/playlist_link?formato=levyra")).json();
+    if(lk2 && lk2.ok && lk2.link){
+      const ok2 = VeraOido.playlist(lk2.link);
+      _logCliente("lista automatica (suena): -> " + ok2);
+      try{ $('musicaEstado').textContent = "Suena la lista"; }catch(e){}
+    }
+  }catch(e){ _logCliente("autoplay lista fallo: " + e.message); }
+}
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden) { try{ _quizasLink(); }catch(e){} }
+});
 
 // UNO POR UNO (15/12): la IA elige el proximo tema y se lo pasamos a Levyra.
 // Nada de lista fija: se pide cuando hace falta, con lo que ya sono.
@@ -3074,9 +3137,11 @@ function _logCliente(msg){
 let _avisoPuente = false;
 let _listaEnCurso = false;
 window._colaChequear = async function(){
-  // LA PLAYLIST SE AMPLIA SOLA (24/12): el server dice `pedir_lista` cuando a
-  // la tanda le quedan 2 temas (o no hay tanda), y aca se pide el link y se
-  // manda al importador de Levyra. Es lo que hacia antes y funcionaba.
+  // LA LISTA LA MANEJA LA APP (25/12): esta pagina NO manda listas sola. Antes,
+  // al entrar a la app, el server decia `pedir_lista` y la pagina abria Levyra
+  // con la lista: la musica arrancaba sin pedirla. Lo unico que manda lista es
+  // un pedido explicito ("poneme una lista de blues en levyra").
+  return;
   try{
     if(!(window.VeraOido && VeraOido.playlist)) return;
     if(_listaEnCurso) return;
