@@ -6992,6 +6992,17 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as _el3:  # noqa: BLE001
                 self._enviar(500, str(_el3)[:200], "text/plain; charset=utf-8")
             return
+        if ruta.startswith("/guardar_pendiente"):
+            # La pagina pregunta si quedo una lista sin guardar en Levyra.
+            try:
+                import sys as _sgp
+                _sgp.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rlp
+                self._enviar(200, json.dumps(_rlp.guardar_pendiente(),
+                                             ensure_ascii=False))
+            except Exception as _ep:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ep)[:120]}))
+            return
         if ruta.startswith("/arranque"):
             # PLAYLIST NUEVA ARMADA (25/12): la APK pregunta si hay que
             # arrancar a sonar ya (autoplay en cuanto se arma la lista).

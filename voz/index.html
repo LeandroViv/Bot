@@ -3063,9 +3063,17 @@ async function _quizasGuardar(){
       pend = localStorage.getItem("veraGuardarPend") ? 1 : 0;
       ts = parseInt(localStorage.getItem("veraLinkTs") || "0", 10) || 0;
     }catch(e){}
+    // EL SERVER SABE: si quedo una lista sin guardar, la manda aunque el
+    // telefono haya perdido el localStorage (la app recarga la pagina).
+    if(!pend){
+      try{
+        const gp = await (await fetch("/guardar_pendiente")).json();
+        if(gp && gp.hay && gp.listo){ pend = 1; ts = 0; }
+      }catch(e){}
+    }
     if(!pend) return;
     // La APK ignora dos envios seguidos con menos de 45 s: se espera.
-    if(!ts || (Date.now() - ts) < 46000) return;
+    if(ts && (Date.now() - ts) < 46000) return;
     if(_pendienteGuardar && Date.now() < _pendienteGuardar) return;
     if(!(window.VeraOido && VeraOido.playlist)) return;
     _pendienteGuardar = Date.now() + 30000;

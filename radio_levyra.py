@@ -1712,6 +1712,19 @@ def tanda(n=8):
     return {"ok": True, "hay": True, "vibe": vibe, "temas": temas}
 
 
+def guardar_pendiente():
+    """Hay una lista para GUARDAR en Levyra? (la que se mando por el link).
+
+    `listo` = ya pasaron los 46 s que la APK exige entre dos envios.
+    """
+    d = _leer()
+    gt = d.get("guardar_tanda")
+    ts = float(d.get("guardar_ts") or 0)
+    hay = isinstance(gt, list) and bool(gt) and (time.time() - ts) < 900
+    return {"ok": True, "hay": hay, "listo": bool(hay and (time.time() - ts) > 46),
+            "n": len(gt) if isinstance(gt, list) else 0}
+
+
 def arranque():
     """MARCA DE "PLAYLIST NUEVA": la APK arranca a sonar apenas se arma.
 
