@@ -3038,9 +3038,11 @@ async function _mandarListaAuto(){
       // 2) GUARDA: el M3U deja la playlist "Vera" en Levyra, con LA MISMA tanda
       //    (el server la cachea). Se manda cuando la pagina vuelve a estar
       //    visible o a los ~50 s. Sin el empujon ya no rompe lo que suena.
-      try{ localStorage.setItem("veraGuardarPend", "1"); }catch(e){}
-      _pendienteGuardar = Date.now() + 50000;
-      setTimeout(_quizasGuardar, 51000);
+      try{
+        localStorage.setItem("veraGuardarPend", "1");
+        localStorage.setItem("veraLinkTs", String(Date.now()));
+      }catch(e){}
+      setTimeout(_quizasGuardar, 5000);
       return;
     }
     _logCliente("lista: NO hay puente VeraOido.playlist");
@@ -3056,17 +3058,25 @@ async function _mandarListaAuto(){
 let _pendienteGuardar = 0;
 async function _quizasGuardar(){
   try{
-    if(!_pendienteGuardar || Date.now() < _pendienteGuardar) return;
+    let pend = 0, ts = 0;
+    try{
+      pend = localStorage.getItem("veraGuardarPend") ? 1 : 0;
+      ts = parseInt(localStorage.getItem("veraLinkTs") || "0", 10) || 0;
+    }catch(e){}
+    if(!pend) return;
+    // La APK ignora dos envios seguidos con menos de 45 s: se espera.
+    if(!ts || (Date.now() - ts) < 46000) return;
+    if(_pendienteGuardar && Date.now() < _pendienteGuardar) return;
     if(!(window.VeraOido && VeraOido.playlist)) return;
-    let pend = 0;
-    try{ pend = localStorage.getItem("veraGuardarPend") ? 1 : 0; }catch(e){}
-    if(!pend){ _pendienteGuardar = 0; return; }
-    _pendienteGuardar = 0;
+    _pendienteGuardar = Date.now() + 30000;
     const m = await (await fetch("/playlist_link?guardar=1")).json();
     if(m && m.ok && m.link){
       const ok = VeraOido.playlist(m.link);
       _logCliente("lista guardada (m3u): " + ok);
-      try{ localStorage.removeItem("veraGuardarPend"); }catch(e){}
+      try{
+        localStorage.removeItem("veraGuardarPend");
+        localStorage.removeItem("veraLinkTs");
+      }catch(e){}
       try{ $('musicaEstado').textContent = "Lista guardada en Levyra"; }catch(e){}
     }
   }catch(e){ _logCliente("guardar m3u fallo: " + e.message); }
@@ -3075,6 +3085,7 @@ document.addEventListener("visibilitychange", function(){
   if(!document.hidden){ try{ _quizasGuardar(); }catch(e){} }
 });
 setTimeout(function(){ try{ _quizasGuardar(); }catch(e){} }, 4000);
+setInterval(function(){ try{ _quizasGuardar(); }catch(e){} }, 10000);
 
 // LINK levyra:// CON AUTOPLAY: se manda cuando se cumple el tiempo (46 s,
 // porque la APK ignora dos envios seguidos) o cuando la pagina vuelve a estar
