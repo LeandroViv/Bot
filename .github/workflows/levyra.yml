@@ -59,7 +59,14 @@ jobs:
       - name: Clonar Levyra
         run: |
           set -eu
-          git clone --depth 1 https://github.com/LUC4N3X/Levyra-deepsound.git levyra
+          # VERSION FIJA (26/12): el 26/12 el repo de Levyra cambio y el APK
+          # empezo a fallar al instalarse ("error al analizar el paquete").
+          # Se clava el commit que venia andando.
+          LEVYRA_SHA="${LEVYRA_SHA:-20d35f2d85b2a2a035154d50c211d3882fdf44b2}"
+          git init -q levyra
+          git -C levyra remote add origin https://github.com/LUC4N3X/Levyra-deepsound.git
+          git -C levyra fetch -q --depth 1 origin "$LEVYRA_SHA"
+          git -C levyra checkout -q FETCH_HEAD
           git -C levyra rev-parse --short HEAD | tee /tmp/levyra_sha.txt
 
       - name: Aplicar el parche de Vera

@@ -566,6 +566,13 @@ parchear(
     "                dao.rename(id, cleanName, now)",
     "            // SUMAR: los temas nuevos se AGREGAN a los que ya estaban.\n"
     "            addTracks(id, cleanTracks, skipDuplicates = true)\n"
+    "            // AUTOPLAY DIRECTO (26/12): la playlist recien guardada queda\n"
+    "            // marcada para sonar. No depende de ningun vigilante.\n"
+    "            runCatching {\n"
+    "                com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist = id\n"
+    "                com.luc4n3x.levyra.LevyraLaunchActions.autoplayCount =\n"
+    "                    cleanTracks.size\n"
+    "            }\n"
     "            database.withTransaction {\n"
     "                dao.rename(id, cleanName, now)",
     "(sumar en vez de reemplazar)",
@@ -586,6 +593,7 @@ parchear(
     private var _intentoLista = 0L
     private var _intentoArranque = 0L
     private var _pasoImport = ""
+    private var _ultimoLatido = 0L
     private var _arranqueVisto = -1.0
 
     fun playPlaylist(
@@ -835,6 +843,13 @@ parchear(
      * "generá una cola"), arranca a sonar YA, sin esperar a que termine nada.
      */
     fun chequearArranque(base: String) {
+        // LATIDO: cada 5 min deja constancia de que esta APK esta instalada.
+        val _ahora = System.currentTimeMillis()
+        if (_ahora - _ultimoLatido > 300000L) {
+            _ultimoLatido = _ahora
+            logVera("vivo (latido) paso=" +
+                com.luc4n3x.levyra.LevyraLaunchActions.autoplayStep)
+        }
         // DIAGNOSTICO: en que paso va el importador (se ve en el log del server).
         val _p = com.luc4n3x.levyra.LevyraLaunchActions.autoplayStep
         if (_p.isNotEmpty() && _p != _pasoImport) {
