@@ -767,6 +767,11 @@ parchear(
         com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist = null
         com.luc4n3x.levyra.LevyraLaunchActions.autoplayCount = 0
         logVera("autoplay import: pid=" + pid + " n=" + cuantos)
+        // SI YA SUENA algo (por ejemplo el link), no se reinicia la lista.
+        if (_state.value.isPlaying) {
+            logVera("autoplay import: ya suena, no reinicio")
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val pl = playlistStore.load(pid)
@@ -788,7 +793,11 @@ parchear(
                 _playlistSonando = pid
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
                     runCatching {
-                        playFrom(nuevos, nuevos.first(), loopOnCompletion = true)
+                        // COLA = SOLO ESTA LISTA y SIN RADIO: nada de temas
+                        // ajenos cuando termina.
+                        queueEngine.replace(nuevos, 0,
+                            keepPlaybackModes = true, radioEnabled = false)
+                        startResolve(nuevos.first())
                     }.onFailure {
                         logVera("autoplay import: play fallo " + it.message)
                     }
@@ -872,8 +881,11 @@ parchear(
             val arranque = nuevos.first()
             kotlinx.coroutines.withContext(Dispatchers.Main) {
                 runCatching {
-                    // LA COLA PASA A SER SOLO LA PLAYLIST NUEVA Y SUENA YA.
-                    playFrom(nuevos, arranque, loopOnCompletion = true)
+                    // LA COLA PASA A SER SOLO LA PLAYLIST NUEVA Y SUENA YA,
+                    // SIN RADIO (nada de temas ajenos al terminar).
+                    queueEngine.replace(nuevos, 0,
+                        keepPlaybackModes = true, radioEnabled = false)
+                    startResolve(arranque)
                     if (pid != null) _playlistSonando = pid
                 }
             }
