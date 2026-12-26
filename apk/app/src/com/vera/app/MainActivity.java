@@ -1502,7 +1502,10 @@ public class MainActivity extends Activity implements RecognitionListener {
                 // el cartel de vista previa pidiendo aceptar). El Levyra de
                 // fabrica ignora este extra y siempre muestra el dialogo.
                 i.putExtra("levyra.autoplay", true);
-                i.putExtra("levyra.auto", true);
+                // SIN RADIO (26/12): con `levyra.auto` en true Levyra sigue con
+                // SU radio cuando termina la lista (temas AJENOS, tipo "All I
+                // Want for Christmas"). Se apaga: suena la lista y nada mas.
+                i.putExtra("levyra.auto", false);
                 i.setPackage(pkg);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 try {
