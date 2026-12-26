@@ -778,9 +778,10 @@ parchear(
         com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist = null
         com.luc4n3x.levyra.LevyraLaunchActions.autoplayCount = 0
         logVera("autoplay import: pid=" + pid + " n=" + cuantos)
-        // SI YA SUENA algo (por ejemplo el link), no se reinicia la lista.
-        if (_state.value.isPlaying) {
-            logVera("autoplay import: ya suena, no reinicio")
+        // SI YA SUENA ESA MISMA lista, no se reinicia. Si suena OTRA cosa, la
+        // lista nueva manda (Leandro pide una lista y quiere escucharla).
+        if (_state.value.isPlaying && _playlistSonando == pid) {
+            logVera("autoplay import: ya suena esa lista, no reinicio")
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -822,19 +823,25 @@ parchear(
 
     /** Log al server (se ve en /tmp/cliente.log del server). */
     private fun logVera(msg: String) {
+        // EN UN HILO: desde el hilo principal Android corta la red
+        // (NetworkOnMainThreadException) y no quedaba ni rastro.
         runCatching {
-            val c = java.net.URL(
-                "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/log_cliente"
-            ).openConnection() as java.net.HttpURLConnection
-            c.requestMethod = "POST"
-            c.doOutput = true
-            c.connectTimeout = 4000
-            c.readTimeout = 4000
-            c.setRequestProperty("Content-Type", "application/json")
-            c.outputStream.write(
-                org.json.JSONObject().put("msg", "LEVYRA: " + msg)
-                    .toString().toByteArray())
-            c.responseCode
+            Thread {
+                runCatching {
+                    val c = java.net.URL(
+                        "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev/log_cliente"
+                    ).openConnection() as java.net.HttpURLConnection
+                    c.requestMethod = "POST"
+                    c.doOutput = true
+                    c.connectTimeout = 4000
+                    c.readTimeout = 4000
+                    c.setRequestProperty("Content-Type", "application/json")
+                    c.outputStream.write(
+                        org.json.JSONObject().put("msg", "LEVYRA: " + msg)
+                            .toString().toByteArray())
+                    c.responseCode
+                }
+            }.start()
         }
     }
 
@@ -1037,6 +1044,24 @@ parchear(
     "                    PlaylistImportStep.FAILED -> return@launch",
     "(marcar autoplay al importar)",
 )
+# ---------------- 11) AUTOPLAY AL TERMINAR EL IMPORT (crea o agrega)
+# El importador, cuando termina de guardar, avisa `playlistsChanged()`. Justo
+# ahi se deja marcada la playlist para que la app la ponga a sonar. Va aca y no
+# en el ``createWithTracks`` porque cuando la lista ya existe el camino es
+# ``gateway.append(...)`` y el otro no corre.
+parchear(
+    "app/src/main/java/com/luc4n3x/levyra/viewmodel/PlaylistImportController.kt",
+    "                gateway.playlistsChanged()",
+    "                gateway.playlistsChanged()\n"
+    "                // AUTOPLAY: recien guardada, se marca para sonar.\n"
+    "                runCatching {\n"
+    "                    com.luc4n3x.levyra.LevyraLaunchActions.autoplayPlaylist =\n"
+    "                        committed\n"
+    "                    com.luc4n3x.levyra.LevyraLaunchActions.autoplayCount = added\n"
+    "                }",
+    "(marcar autoplay al terminar el import)",
+)
+
 if fallos:
     print("\nFALLARON %d anclas:" % len(fallos))
     for f in fallos:

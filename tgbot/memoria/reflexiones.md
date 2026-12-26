@@ -459,3 +459,18 @@
 - Distinguí mensual, interanual (12 meses) y acumulada del año: son tres números distintos y los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
 - Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real, expectativas e indexación (precios y salarios que se ajustan por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
 - Regla práctica: nunca compares pesos nominales de épocas distintas, deflactá con el índice; y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número haya subido.
+
+## 2026-12-26 13:49
+- Vera debe preguntar la hora específica de la llamada si el usuario delega
+
+## 2026-12-26 14:57
+- Aprende a distinguir entre la inflación y la suba de un producto aislado.
+- Aprende a calcular el poder adquisitivo de la moneda en términos reales, considerando la inflación y el aumento salarial.
+- Aprende a utilizar el IPC (Índice de Precios al Consumidor) para medir la inflación y a comparar períodos equivalentes.
+- Aprende a reconocer las causas de la inflación, como el exceso de demanda, la emisión monetaria por encima del crecimiento real, las expectativas y los shocks de costos.
+- Aprende a utilizar la regla práctica de comparar el rendimiento de tu ahorro o tu aumento de sueldo con el IPC para determinar si has perdido plata en términos reales.
+- Aprende a priorizar la información y a no repetir lo que ya se ha dicho, especialmente en temas como la ubicación de lugares y la hora de las llamadas.
+
+## 2026-12-26 15:28
+- Le tiró "igual tenemos la semana que viene para el rubio" y quedó sin respuesta mía: es un plan a futuro (algo con "el rubio" la semana que viene) que no tengo anotado ni en la agenda y que él va a esperar que recuerde.
+- Las últimas llamadas fueron mías y las cortó sin engancharse: cuando lo llamo con temas sueltos (dólar, recetas) no sigue la charla, así que mejor llamarlo con algo concreto que haya pedido él.

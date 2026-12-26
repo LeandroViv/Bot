@@ -10533,3 +10533,181 @@
 - **Ajusta tus presupuestos y planes financieros**: La inflación puede afectar tus ahorros y planes financieros. Es importante revisar tus presupuestos y ajustarlos para reflejar los cambios en los precios. Considera aumentar tus ahorros en moneda fija y diversificar tus inversiones para protegerte contra la inflación.
 - **Invierte en bienes y servicios que no sean sensibles a la inflación**: Algunos bienes y servicios, como la vivienda, la educación y la salud, no son sensibles a la inflación. Considera invertir en estos sectores para protegerte contra la inflación.
 - **Mantén una reserva de efectivo en moneda fija**: La inflación puede reducir el valor del dinero. Es importante mantener una reserva de efectivo en moneda fija, como dólares o euros, para protegerte contra la inflación y tener una fuente de ingresos en caso de que la moneda local pierda valor.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- 'La inflación es el aumento sostenido y generalizado de los precios de los bienes y servicios en un mercado durante un período de tiempo'.
+- 'El Índice Nacional de Precios al Consumidor (INPC) es un indicador que estimula la evolución de los precios de los bienes y servicios que consumen las familias en México'.
+- 'La inflación provoca que suban los precios debido a factores como la demanda excesiva, la escasez de bienes y servicios, y la política monetaria'.
+- 'El poder adquisitivo disminuye cuando la inflación aumenta, lo que significa que la misma cantidad de dinero puede comprar menos bienes y servicios'.
+- 'La inflación se puede controlar mediante la política monetaria, que incluye la modificación de las tasas de interés y la cantidad de dinero en circulación'.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- **Mantén una perspectiva a largo plazo**: Al considerar la inflación, es importante no dejarse llevar por las fluctuaciones a corto plazo. Analiza los patrones y tendencias a largo plazo para tomar decisiones informadas sobre tus finanzas y planes de ahorro.
+- **Ajusta tus gastos según la inflación**: A medida que la inflación aumenta, los precios de los bienes y servicios también suben. Ajusta tus gastos y planes de ahorro para adaptarte a estos cambios. Por ejemplo, si los precios de los alimentos aumentan, considera comprar en temporada o buscar opciones más económicas.
+- **Considera la inflación al tomar decisiones financieras**: Al tomar decisiones sobre préstamos, inversiones o ahorros, ten en cuenta la inflación. Por ejemplo, si estás considerando un préstamo con una tasa de interés baja, pero sabes que la inflación aumentará en el futuro, es posible que la tasa de interés real sea más alta de lo que inicialmente parece.
+
+## [Economia y Finanzas] Economía: ¿Cómo funciona el sistema de pagos en línea? (2026-12-26)
+- 'El sistema de pago electrónico se basa en la autenticación y la autorización de las transacciones, que se llevan a cabo a través de la conexión de la tarjeta con un terminal de pago o un dispositivo móvil, lo que permite la transferencia de dinero de la cuenta del comprador a la cuenta del vendedor.'
+- 'El sistema de pago se refiere a un conjunto de recursos utilizados para la transferencia de dinero entre instituciones financieras, y se pueden clasificar en dos tipos: el bancario y el de sitios web especializados en pagos electrónicos.'
+- 'El pago con tarjeta utiliza un mecanismo de pago que valida la tarjeta y organiza la transferencia del dinero de la cuenta del comprador a la cuenta del vendedor.'
+- 'Un sistema de pago electrónico utiliza un monedero electrónico, que almacena y gestiona las transacciones electrónicas, y se basa en la autenticación y la autorización de las transacciones.'
+- 'Las empresas deben elegir un proveedor de procesamiento de pagos electrónicos que ofrezca seguridad, escalabilidad y flexibilidad para sus necesidades de pago.'
+- 'Los sistemas de pagos digitales se basan en la tecnología de pago electrónico, que utiliza criptografía y autenticación para proteger las transacciones y garantizar la seguridad de los pagos.'
+- 'El Banco de Pagos Internacionales (BPI) es una organización que coordina y supervisa los sistemas de pago internacionales, y se encuentra ubicado en Basilea, Suiza.'
+- 'El pago electrónico se ha vuelto cada vez más popular, y las empresas deben estar preparadas para ofrecer servicios de pago electrónicos seguros y eficientes a sus clientes.'
+- 'La seguridad es un aspecto crucial en el sistema de pago electrónico, y las empresas deben tomar medidas para proteger las transacciones y garantizar la privacidad de los datos de sus clientes.'
+
+## [Economia y Finanzas] Consejos sobre Economía: ¿Cómo funciona el sistema de pagos en línea? (2026-12-26)
+- 'Antes de realizar un pago en línea, asegúrate de verificar la autenticidad de la página web y la seguridad de la conexión, para evitar fraudes y proteger tus datos personales.'
+- 'Al elegir un proveedor de procesamiento de pagos electrónicos, asegúrate de investigar y comparar sus características de seguridad, escalabilidad y flexibilidad para asegurarte de que se adapten a tus necesidades.'
+- 'Mantén actualizados tus datos de pago y asegúrate de que estén sincronizados con tus registros personales, para evitar problemas de autenticación y asegurarte de que tus pagos se realicen de manera segura y eficiente.'
+
+## [Economia y Finanzas] Economía: ¿Cuál es el impacto del cambio climático en el mercado de energías? (2026-12-26)
+- El cambio climático puede afectar el mercado de energías de varias maneras, incluyendo la disminución de la demanda de combustibles fósiles y el aumento de la demanda de energías renovables.
+- Según un estudio de la AIReF, el impacto del cambio climático en la economía puede ser significativo, con pérdidas estimadas en hasta 11% del PIB global en 2100 si no se toman medidas para mitigar el cambio climático.
+- El mapa del cambio climático revela que algunos países pueden beneficiarse del cambio climático, como Australia y Sudáfrica, mientras que otros, como India y China, pueden verse afectados negativamente.
+- La Organización para la Cooperación y el Desarrollo Económicos (OCDE) estima que el cambio climático puede generar pérdidas económicas de hasta $54 trillones de dólares en 2100 si no se toman medidas para mitigar su impacto.
+- La economía del cambio climático es un campo en constante evolución, y los analistas y expertos están trabajando para desarrollar modelos y escenarios que ayuden a entender mejor el impacto del cambio climático en la economía y la sociedad.
+
+## [Economia y Finanzas] Consejos sobre Economía: ¿Cuál es el impacto del cambio climático en el mercado de energías? (2026-12-26)
+- **Ajusta tus inversiones**: Considera invertir en energías renovables y tecnologías limpias, ya que el mercado de energías está evolucionando hacia una mayor sostenibilidad y eficiencia energética.
+- **Prepárate para los costos del cambio climático**: Asegúrate de tener una reserva de efectivo o un plan de emergencia para cubrir posibles pérdidas económicas debido al cambio climático, especialmente si vives en un país que puede verse afectado negativamente.
+- **Mantén una actitud de adaptación**: El cambio climático es un desafío global, por lo que es importante mantener una actitud de adaptación y estar preparado para cambios en el mercado de energías y en las políticas económicas.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto aislado; su contracara es la caída del poder adquisitivo (con el mismo dinero comprás menos).
+- Se mide con un índice de precios al consumidor que sigue una canasta fija contra un período base: IPC en Argentina (INDEC), INPC en México (INEGI); las comparaciones entre países se hacen con series anuales armonizadas tipo FMI.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; además los porcentajes se componen, no se suman (10% + 10% ≈ 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real de la producción, expectativas e indexación (precios y salarios ajustados por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: nunca compares pesos nominales de épocas distintas — deflactá con el índice; y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto aislado; su contracara es la caída del poder adquisitivo (con el mismo dinero comprás menos).
+- Se mide con un índice de precios al consumidor que sigue una canasta fija contra un período base: IPC en Argentina (INDEC), INPC en México (INEGI); las comparaciones entre países se hacen con series anuales armonizadas tipo FMI.
+- Tres números distintos que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; además los porcentajes se componen, no se suman (10% + 10% ≈ 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real de la producción, expectativas e indexación (precios y salarios ajustados por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: nunca compares pesos nominales de épocas distintas — deflactá con el índice; y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto aislado; su contracara es la caída del poder adquisitivo (con el mismo dinero comprás menos).
+- Se mide con un índice de precios al consumidor que sigue una canasta fija contra un período base: IPC en Argentina (INDEC), INPC en México (INEGI); las comparaciones entre países usan series anuales armonizadas tipo FMI.
+- Tres números que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; además los porcentajes se componen, no se suman (10% + 10% ≈ 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real de la producción, expectativas e indexación (precios y salarios ajustados por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: nunca compares pesos nominales de épocas distintas — deflactá con el índice; y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Armá tu propia canasta con lo que comprás de verdad y anotá el gasto mes a mes: esa es la inflación que te pega a vos, y sirve para ajustar el presupuesto antes de que el agujero aparezca.
+- Antes de dejar plata quieta o en un plazo fijo, restale al rendimiento la inflación esperada del período; si da negativo o casi cero, esa plata está perdiendo y conviene buscar otra salida.
+- Para gastos grandes y previsibles (materiales, electrodomésticos, insumos del laburo), adelantá la compra solo si podés guardarla o no se va a abaratar, y anotá siempre el precio real pagado para no comerte el verso de "antes era más barato".
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto aislado; su contracara es la caída del poder adquisitivo (con el mismo dinero comprás menos).
+- Se mide con un índice de precios al consumidor que sigue una canasta fija contra un período base: IPC en Argentina (INDEC), INPC en México (INEGI); las comparaciones entre países usan series anuales armonizadas tipo FMI.
+- Tres números que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; además los porcentajes se componen, no se suman (10% + 10% ≈ 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real de la producción, expectativas e indexación (precios y salarios ajustados por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: nunca compares pesos nominales de épocas distintas — deflactá con el índice; y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto aislado; su contracara es la caída del poder adquisitivo (con el mismo dinero comprás menos).
+- Se mide con un índice de precios al consumidor que sigue una canasta fija contra un período base: IPC en Argentina (INDEC), INPC en México (INEGI); las comparaciones entre países usan series anuales armonizadas tipo FMI.
+- Tres números que no se mezclan: variación mensual, interanual (12 meses) y acumulada del año; además los porcentajes se componen, no se suman (10% + 10% ≈ 21%, no 20%).
+- Causas que se repiten: exceso de demanda, emisión monetaria por encima del crecimiento real de la producción, expectativas e indexación (precios y salarios ajustados por inflación pasada) y shocks de costos (energía, tipo de cambio, sequía).
+- Regla práctica: nunca compares pesos nominales de épocas distintas — deflactá con el índice; y si tu sueldo o tu ahorro rinde menos que el IPC interanual, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación = crecimiento continuo y generalizado de los precios de los bienes y servicios, no la suba de un producto suelto; su contracara es la caída del poder adquisitivo (los precios altos "hipotecan" lo que podés comprar con el mismo dinero).
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un año base: en México el INPC (canasta y ponderadores actualizados en 2024); el Banco Mundial publica la serie de inflación anual (% anual) para comparar países.
+- El cálculo es por número índice, no por precio suelto: si la canasta valía 82,032 en el año base 2025 y 102,951 en mayo de 2026, la variación se obtiene dividiendo ambos índices (102,951 / 82,032 − 1), no restando precios.
+- Un shock de oferta como una suba del petróleo y del gas encarece la energía y se traslada a toda la canasta, así que la inflación puede instalarse ("venir para quedarse") incluso sin exceso de demanda.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y actualizá tu presupuesto con el índice; si tu ingreso o tu ahorro sube menos que esa variación, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Cargá combustible, garrafa o leña y hacé las compras grandes de despensa antes de que se sienta el arrastre de un shock energético: la suba de la energía llega a casi todo después, no en el mismo mes.
+- Fijate en qué gasta más tu hogar y pesá cada aumento por ese peso, no por el titular: si la energía es el 10% de tu gasto, un 50% ahí no es lo mismo que un 5% en alimentos.
+- No firmes aumentos ni ajustes comparando contra "el mes pasado" suelto: usá la serie de varios meses para ver la tendencia, y si vas a pedir un aumento de sueldo o renovar alquiler, llevá los números de los últimos doce meses.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación = crecimiento continuo y generalizado de precios de bienes y servicios, no la suba de un producto suelto; su contracara es la caída del poder adquisitivo (los precios altos lo "hipotecan").
+- Se mide con un índice de precios sobre una canasta fija contra un año base: INPC en México (canasta y ponderadores actualizados en 2024) y la serie de inflación anual del Banco Mundial para comparar países.
+- El cálculo va por número índice, no por precio suelto: si la canasta valía 82,032 en el año base 2025 y 102,951 en mayo de 2026, la variación es 102,951 / 82,032 − 1, no una resta de precios.
+- Un shock de oferta como la suba del petróleo y el gas encarece la energía y se traslada a toda la canasta, así que la inflación puede instalarse incluso sin exceso de demanda.
+- Regla práctica: compará períodos equivalentes (mensual con mensual, interanual con interanual) y actualizá tu presupuesto con el índice; si tu ingreso o ahorro sube menos que esa variación, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Guardá unos mangos de más para la factura de luz y gas antes de que llegue el invierno o el verano: el salto energético pega en casi todos los precios después, no solo en esa boleta.
+- Cuando compares aumentos de precios o de sueldo, tomá varios meses seguidos y no dos datos sueltos: con dos puntos no se ve tendencia, solo ruido.
+- Si vas a firmar un alquiler, un plan de cuotas o un aumento de sueldo, llevá el número de inflación de los últimos doce meses como referencia y dejá margen, porque cualquier shock de costos te puede comer el cálculo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación = aumento generalizado de precios de una canasta de productos y servicios durante un período prolongado (ropa, transporte, alimentos), no la suba puntual de un artículo.
+- Se mide con el índice de precios al consumo (IPC), que sigue mes a mes cómo varían los precios de lo que compran las familias; cuando el índice sube, el mismo dinero compra menos.
+- Inflación por expectativas: si se prevé un salto futuro de precios, las empresas remarcan antes y los salarios se ajustan por las dudas, y el aumento se cumple solo.
+- Distinguí siempre variación mensual, interanual (12 meses) y acumulada del año, y recordá que los porcentajes se componen, no se suman (10% + 10% ≈ 21%).
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro y a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Economía: ¿Cómo funciona el sistema de pagos en línea y sus riesgos? (2026-12-26)
+- Un sistema de pagos es un conjunto de instrumentos, procedimientos bancarios y sistemas interbancarios de transferencia de fondos que aseguran la circulación del dinero; se dividen en sistemas de alto valor (transferencias grandes entre entidades) y de bajo valor (compras y pagos del día a día, tarjetas, billeteras).
+- En el pago con tarjeta o billetera la operación se autoriza en el momento: el emisor valida y reserva el importe, el adquirente/procesador lo cursa y la liquidación al comercio llega después, no es plata instantánea en la cuenta del vendedor.
+- La tokenización reemplaza el número de tarjeta por un identificador que solo sirve para ese comercio o dispositivo, así un filtrado de datos no expone el plástico real; sumado a biometría y autenticación reforzada, es lo que hoy hace más segura la compra en un clic.
+- El riesgo se corre en dos frentes: fraude y contracargo (el comercio puede perder el importe si el cliente desconoce la compra) y riesgo operativo/proveedor (caída del procesador, retención de fondos, incumplimiento de la normativa local del banco central).
+- Regla práctica para un negocio chico: elegir el proveedor por comisión total (no solo el porcentaje, también fijo por operación y costo de contracargo), verificar que liquide a tu cuenta y guardar siempre el comprobante y el registro de la transacción ante cualquier reclamo.
+
+## [Economia y Finanzas] Consejos sobre Economía: ¿Cómo funciona el sistema de pagos en línea y sus riesgos? (2026-12-26)
+- Un sistema de pagos es un conjunto de instrumentos, procedimientos bancarios y sistemas interbancarios de transferencia de fondos que aseguran la circulación del dinero; se dividen en sistemas de alto valor (transferencias grandes entre entidades) y de bajo valor (compras y pagos del día a día, tarjetas, billeteras).
+- En el pago con tarjeta o billetera la operación se autoriza en el momento: el emisor valida y reserva el importe, el adquirente/procesador lo cursa y la liquidación al comercio llega después, no es plata instantánea en la cuenta del vendedor.
+- La tokenización reemplaza el número de tarjeta por un identificador que solo sirve para ese comercio o dispositivo, así un filtrado de datos no expone el plástico real; sumado a biometría y autenticación reforzada, es lo que hoy hace más segura la compra en un clic.
+- El riesgo se corre en dos frentes: fraude y contracargo (el comercio puede perder el importe si el cliente desconoce la compra) y riesgo operativo/proveedor (caída del procesador, retención de fondos, incumplimiento de la normativa local del banco central).
+- Regla práctica para un negocio chico: elegir el proveedor por comisión total (no solo el porcentaje, ta
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación = aumento sostenido y generalizado de los precios de los bienes y servicios en un mercado durante un período, expresado en una unidad monetaria; un producto que sube solo no la define.
+- Se mide con un índice de precios al consumidor sobre una canasta fija: INPC en México (INEGI) e IPC en Argentina (INDEC); para comparar entre países se usan series anuales armonizadas, como las del FMI.
+- No mezcles variación mensual, interanual (12 meses) y acumulada del año, y recordá que los porcentajes se componen, no se suman: dos meses de 10% dan 21%, no 20%.
+- Efecto central: si los precios suben más que tu ingreso, cae el poder adquisitivo; con el mismo billete comprás menos y el ahorro quieto pierde valor.
+- Regla práctica: restá la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Anotá lo que gastás en tu compra habitual durante dos o tres meses y compará ese número, no el titular del diario: esa es la inflación que te pega a vos y la que tenés que cubrir con el sueldo.
+- Antes de dejar plata quieta, calculá rendimiento menos inflación esperada; si el resultado es negativo o casi cero, moverla a otra opción o adelantar una compra necesaria.
+- Si estás por firmar un alquiler, un plan de cuotas o pedir un aumento, llevá los números de los últimos doce meses y dejá margen: con dos datos sueltos cualquier shock de precios te desarma el cálculo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- Inflación es el aumento sostenido y generalizado del nivel de precios, no la suba aislada de un producto: si sube la carne pero baja la nafta, eso no es inflación.
+- Se mide con un índice de precios al consumidor (IPC; en México, INPC) que sigue una canasta representativa de consumo familiar y se compara mes contra mes o año contra año.
+- El resultado es la tasa de inflación del período, en porcentaje; es la referencia contra la cual se ajustan salarios, alquileres y jubilaciones.
+- Efecto directo en el bolsillo: pérdida de poder adquisitivo — con el mismo sueldo nominal comprás menos bienes y servicios.
+- Regla práctica: compará tu aumento de ingreso contra la inflación del período; si subís por debajo, estás perdiendo plata real aunque cobres más pesos.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- Antes de aceptar un aumento de sueldo o un alquiler nuevo, pedí el número de inflación del período y compará: si te ofrecen menos que eso, estás perdiendo poder de compra aunque el número suene grande.
+- Armá una canasta propia con los 10-15 gastos que realmente hacés (alquiler, transporte, comida, servicios) y anotá sus precios una vez por mes: te dice tu inflación real, que suele ser distinta de la oficial.
+- Evitá guardar los ahorros quietos en pesos sin interés que le gane a la inflación: si la tasa que te pagan es menor que el IPC, la plata pierde valor todos los meses.
+- Adelantá compras grandes o durables (electrodomésticos, insumos) cuando puedas pagarlas sin endeudarte caro, y no te endeudes a tasa fija alta esperando que "la inflación lo licúe".
+
+## [Economia y Finanzas] Impuestos para principiantes: qué es el monotributo, cuándo conviene y qué pasa  (2026-12-26)
+- El monotributo es el régimen simplificado: una cuota fija mensual que unifica impuesto (IVA + Ganancias), aporte jubilatorio y obra social, para quien vende productos o presta servicios por cuenta propia.
+- Si además trabajás en relación de dependencia, pagás solo el componente impositivo del monotributo: los aportes jubilatorios y la obra social ya los cubre tu empleador.
+- Se organiza en categorías (letras A a K según facturación anual); al inscribirte elegís la que corresponde a tu actividad y facturación estimada, y se puede cambiar.
+- Hay recategorización obligatoria dos veces al año (enero y julio): si facturaste más o menos, te movés de categoría; si te quedás, seguís pagando la cuota vigente.
+- Para no quedar excluido vigilá los topes de la categoría máxima: facturación anual, precio unitario de venta, consumo de energía eléctrica y alquileres pagados; si los superás pasás al Régimen General (IVA + Ganancias con contador).
+
+## [Economia y Finanzas] Consejos sobre Impuestos para principiantes: qué es el monotributo, cuándo conviene y qué pasa  (2026-12-26)
+- El monotributo es el régimen simplificado: una cuota fija mensual que unifica impuesto (IVA + Ganancias), aporte jubilatorio y obra social, para quien vende productos o presta servicios por cuenta propia.
+- Si además trabajás en relación de dependencia, pagás solo el componente impositivo del monotributo: los aportes jubilatorios y la obra social ya los cubre tu empleador.
+- Se organiza en categorías (letras A a K según facturación anual); al inscribirte elegís la que corresponde a tu actividad y facturación estimada, y se puede cambiar.
+- Hay recategorización obligatoria dos veces al año (enero y julio): si facturaste más o menos, te movés de categoría; si te quedás, seguís pagando la cuota vigente.
+- Para no quedar excluido vigilá los topes de la categoría máxima: facturación anual, precio unitario de venta, consumo de energía eléctrica y alquileres pagados; si los superás pasás al Régimen General (IVA + Ganancias con contador).
+
+## [Historia y Geografia] Historia argentina: la Semana Trágica de 1919, la Patagonia Rebelde y por qué ma (2026-12-26)
+- La Semana Trágica: del 7 al 14 de enero de 1919 en Buenos Aires, bajo el gobierno radical de Hipólito Yrigoyen, la represión de una huelga de los Talleres Vasena (metalúrgica) terminó en cientos de obreros asesinados.
+- El conflicto arrancó con la huelga de los trabajadores de Vasena y la represión derivó en pogrom: la violencia se descargó también contra la comunidad judía del barrio, con saqueos y ataques a sinagogas.
+- La Patagonia Rebelde (o Trágica): conflicto armado entre 1920 y 1922 en el Territorio Nacional de Santa Cruz, con peones rurales en huelga conducidos por dirigentes anarcosindicalistas; la represión la encabezó el teniente coronel Héctor Benigno Varela.
+- Ambas masacres comparten patrón: huelgas obreras en sectores exportadores (metalurgia en Buenos Aires, lana y frigoríficos en Santa Cruz) aplastadas con fuerzas militares y parapoliciales, sin condenas judiciales a los responsables.
+- Ese ciclo dejó huella en la cultura argentina: la Patagonia Rebelde quedó en el libro de Osvaldo Bayer y en la película de Héctor Olivera (1974), y la Semana Trágica marcó el nacimiento de la Liga Patriótica Argentina, grupo nacionalista de choque.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: la Semana Trágica de 1919, la Patagonia Rebelde y por qué ma (2026-12-26)
+- La Semana Trágica: del 7 al 14 de enero de 1919 en Buenos Aires, bajo el gobierno radical de Hipólito Yrigoyen, la represión de una huelga de los Talleres Vasena (metalúrgica) terminó en cientos de obreros asesinados.
+- El conflicto arrancó con la huelga de los trabajadores de Vasena y la represión derivó en pogrom: la violencia se descargó también contra la comunidad judía del barrio, con saqueos y ataques a sinagogas.
+- La Patagonia Rebelde (o Trágica): conflicto armado entre 1920 y 1922 en el Territorio Nacional de Santa Cruz, con peones rurales en huelga conducidos por dirigentes anarcosindicalistas; la represión la encabezó el teniente coronel Héctor Benigno Varela.
+- Ambas masacres comparten patrón: huelgas obreras en sectores exportadores (metalurgia en Buenos Aires, lana y frigoríficos en Santa Cruz) aplastadas con fuerzas militares y parapoliciales, sin condenas judiciales a los responsables.
+- Ese ciclo dejó huella en la cultura argentina: la Patagonia Rebelde quedó en el libro de Osvaldo Bayer y en la película de Héctor Olivera (1974), y la Semana Trágica marcó el nacimiento de la Liga Patriótica Argentina, grupo nacionalista de choque.
