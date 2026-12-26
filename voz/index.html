@@ -3009,18 +3009,17 @@ async function _mandarListaAuto(){
   try{
     if(window.VeraOido && VeraOido.playlist){
       $('musicaEstado').textContent = "armando la lista…";
-      let lk = null;
+      let m = null;
       // MAS INTENTOS: la cola puede estar armandose (la IA tarda 10-30 s).
       for(let i = 0; i < 40; i++){
         try{
-          // LINK levyra://: SUENA solo (autoplay del parche de Levyra).
-          const r = await (await fetch("/playlist_link?formato=levyra")).json();
-          if(r && r.ok && r.link){ lk = r; break; }
+          const r = await (await fetch("/playlist_link")).json();
+          if(r && r.ok && r.link){ m = r; break; }
         }catch(e){}
         await new Promise(r => setTimeout(r, 3000));
       }
-      if(!lk){
-        _logCliente("lista automatica: no hubo link, reintento en 10 s");
+      if(!m){
+        _logCliente("lista automatica: no hubo lista, reintento en 10 s");
         $('musicaEstado').textContent = "Todavia no hay temas: reintento…";
         setTimeout(function(){ try{ _mandarListaAuto(); }catch(e){} }, 10000);
         return;
@@ -3030,19 +3029,11 @@ async function _mandarListaAuto(){
         const dq = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
         _nT = ((dq && dq.enviada) || []).length;
       }catch(e){}
-      // 1) SUENA: el link levyra:// lo reproduce en el acto, en orden y sin el
-      //    salto loco del encolado de la app.
-      const okp = VeraOido.playlist(lk.link);
-      _logCliente("lista automatica (suena): " + (_nT || "?") + " temas -> " + okp);
-      $('musicaEstado').textContent = "Suena la lista (" + (_nT || "?") + " temas)";
-      // 2) GUARDA: el M3U deja la playlist "Vera" en Levyra, con LA MISMA tanda
-      //    (el server la cachea). Se manda cuando la pagina vuelve a estar
-      //    visible o a los ~50 s. Sin el empujon ya no rompe lo que suena.
-      try{
-        localStorage.setItem("veraGuardarPend", "1");
-        localStorage.setItem("veraLinkTs", String(Date.now()));
-      }catch(e){}
-      setTimeout(_quizasGuardar, 5000);
+      // UN SOLO ENVIO: el M3U deja la playlist GUARDADA y (con la Levyra
+      // parcheada) arranca a sonar SOLA desde el primer tema. Simultaneo.
+      const okp = VeraOido.playlist(m.link);
+      _logCliente("lista: guarda+suena (" + (_nT || "?") + " temas) -> " + okp);
+      $('musicaEstado').textContent = "Lista guardada y sonando (" + (_nT || "?") + " temas)";
       return;
     }
     _logCliente("lista: NO hay puente VeraOido.playlist");

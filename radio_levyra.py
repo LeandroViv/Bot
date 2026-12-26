@@ -1189,15 +1189,6 @@ def m3u_de_la_cola(n=10, guardar=False):
     texto = "\n".join(lineas)
     print("  [cola-levyra] M3U: %d temas (%ds)"
           % (len(tanda), sum(_dur_de(t) for t in tanda)), flush=True)
-    # AUTOPLAY (25/12): el M3U lo GUARDA Levyra; aca se marca el arranque para
-    # que la APK lo pida por /arranque y suene LA MISMA tanda (sin esperar).
-    try:
-        _d = _leer()
-        _d["arranque"] = time.time()
-        _d["arranque_tanda"] = tanda
-        _guardar(_d)
-    except Exception:  # noqa: BLE001
-        pass
     return {"ok": bool(texto), "link": texto,
             "temas": [t["q"] for t in tanda]}
 
