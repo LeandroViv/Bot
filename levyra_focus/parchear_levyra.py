@@ -509,8 +509,10 @@ parchear(
     "        start()\n"
     "        // AUTO-IMPORTAR (Vera): aprieta solo el boton \"Importar\".\n"
     "        scope.launch {\n"
-    "            repeat(90) {\n"
+    "            repeat(180) {\n"
     "                kotlinx.coroutines.delay(1000)\n"
+    "                com.luc4n3x.levyra.LevyraLaunchActions.autoplayStep =\n"
+    "                    _state.value.step.name\n"
     "                when (_state.value.step) {\n"
     "                    PlaylistImportStep.REVIEW -> { runCatching { confirm() }; return@launch }\n"
     # INCOMPLETE: quedaron temas sin resolver y la pantalla espera que el usuario
@@ -583,6 +585,7 @@ parchear(
     private var _cerrandoLista = false
     private var _intentoLista = 0L
     private var _intentoArranque = 0L
+    private var _pasoImport = ""
     private var _arranqueVisto = -1.0
 
     fun playPlaylist(
@@ -832,6 +835,12 @@ parchear(
      * "generá una cola"), arranca a sonar YA, sin esperar a que termine nada.
      */
     fun chequearArranque(base: String) {
+        // DIAGNOSTICO: en que paso va el importador (se ve en el log del server).
+        val _p = com.luc4n3x.levyra.LevyraLaunchActions.autoplayStep
+        if (_p.isNotEmpty() && _p != _pasoImport) {
+            _pasoImport = _p
+            logVera("import paso=" + _p)
+        }
         if (System.currentTimeMillis() - _intentoArranque < 5000L) return
         _intentoArranque = System.currentTimeMillis()
         viewModelScope.launch(Dispatchers.IO) {
@@ -992,7 +1001,8 @@ parchear(
     "object LevyraLaunchActions {\n"
     "    // PLAYLIST RECIEN IMPORTADA (Vera): la app la arranca sola.\n"
     "    @Volatile var autoplayPlaylist: String? = null\n"
-    "    @Volatile var autoplayCount: Int = 0\n",
+    "    @Volatile var autoplayCount: Int = 0\n"
+    "    @Volatile var autoplayStep: String = \"\"\n",
     "(autoplay de la playlist importada)",
 )
 parchear(
@@ -1008,7 +1018,7 @@ parchear(
     "                            _state.value.summary?.imported ?: 0\n"
     "                        return@launch\n"
     "                    }\n"
-    "                    PlaylistImportStep.SAVING,\n"
+    "                    PlaylistImportStep.SAVING -> Unit\n"
     "                    PlaylistImportStep.FAILED -> return@launch",
     "(marcar autoplay al importar)",
 )
