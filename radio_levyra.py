@@ -1842,6 +1842,9 @@ def entregar_siguiente():
     # AUTONOMO (27/12): el server NO depende de la app de voz. Entrega la
     # tanda igual; lo unico que mira es que la lista haya terminado.
     d = _leer()
+    # Un solo envio por tanda (90 s): el tope y el fin de lista llaman los dos.
+    if time.time() - float(d.get("entrega_sig_ts") or 0) < 90:
+        return False
     # NO GUARDAR EL AJENO (27/12): SIEMPRE, haya o no tanda lista. El tema de
     # Levyra suena y se va, pero no queda escrito en la playlist.
     d["guardar_tanda"] = []
@@ -1853,6 +1856,7 @@ def entregar_siguiente():
         d = _leer()
     if not (d.get("siguiente") or []):
         return False
+    d["entrega_sig_ts"] = time.time()
     d["lista_ts"] = 0
     d["tope_ts"] = 0
     _guardar(d)
@@ -1886,6 +1890,9 @@ def _quizas_pedir_tanda(d, i):
     # cuando la pagina la pida es instantanea.
     try:
         preparar_siguiente(len(env) or 10)
+        # ENTREGA ANTES (27/12): se manda ya, a 2 temas del final, para que Levyra
+        # no tenga el hueco donde mete su radio.
+        entregar_siguiente()
     except Exception as _eps:  # noqa: BLE001
         print("  [cola-levyra] preparar siguiente fallo: %r" % (_eps,), flush=True)
     return True
