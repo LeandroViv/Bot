@@ -1048,7 +1048,9 @@ def _pedir_tanda_ya(d, motivo=""):
         return False
     d["tope_ts"] = time.time()
     _guardar(d)
-    _bump_ts()
+    # SIN _bump_ts(): si se avisa aca, la app reproduce la lista EN EL
+    # ACTO y se encima con el tema de cierre. Solo se PREPARA; entrega
+    # entregar_siguiente() cuando la lista termino.
     print("  [cola-levyra] %s: pido la tanda siguiente"
           % (motivo or "hace falta"), flush=True)
     return True
@@ -1815,6 +1817,27 @@ def preparar_siguiente(n=10):
     print("  [cola-levyra] tope: dejo lista la tanda siguiente (%d temas)"
           % len(tanda), flush=True)
     return len(tanda)
+
+def entregar_siguiente():
+    """Entrega la tanda preparada, SOLO cuando la lista ya termino.
+
+    La app reproduce en el acto lo que recibe, asi que entregar antes del
+    final se encima con el tema de cierre. Se entrega cuando now_playing dice
+    que termino: dejo de sonar (`suena: false`) o sono un tema ajeno.
+    """
+    d = _leer()
+    if not (d.get("siguiente") or []):
+        preparar_siguiente(10)
+        d = _leer()
+    if not (d.get("siguiente") or []):
+        return False
+    d["lista_ts"] = 0
+    d["tope_ts"] = 0
+    _guardar(d)
+    _bump_ts()
+    print("  [cola-levyra] lista terminada: entrego la tanda siguiente (%d temas)"
+          % len(d["siguiente"]), flush=True)
+    return True
 
 def _quizas_pedir_tanda(d, i):
     """Si quedan pocos temas de la tanda, avisa para que se pida la siguiente.
