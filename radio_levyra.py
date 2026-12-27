@@ -1849,9 +1849,12 @@ def entregar_siguiente():
         return False
     d["lista_ts"] = 0
     d["tope_ts"] = 0
-    # CORTE (27/12): la app lee `parar` y corta el tema de Levyra que se
-    # colo (VeraOido.colaParar).
-    d["parar"] = time.time()
+    # NO GUARDAR EL AJENO (27/12): en vez de cortar y saltar (que frenaba el
+    # play), se anula el guardado pendiente: el tema de Levyra suena y se va,
+    # pero NO queda escrito en la playlist.
+    d["guardar_tanda"] = []
+    d["guardar_ts"] = 0
+    d["guardar_pendiente"] = False
     _guardar(d)
     _bump_ts()
     print("  [cola-levyra] lista terminada: entrego la tanda siguiente (%d temas)"
