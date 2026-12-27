@@ -26,9 +26,11 @@ CONSTITUCION = os.path.join(BASE, "constitucion.json")
 PROYECTOS = os.path.join(BASE, "proyectos.jsonl")
 HISTORIA = os.path.join(BASE, "historia.jsonl")
 MD = os.path.join(BASE, "constitucion.md")
-MD_RAIZ = os.path.join(RAIZ, "CONSTITUCION.md")
+MD_RAIZ = os.path.join(RAIZ, "_versiones_respaldo", "harness-20261227",
+                       "CONSTITUCION.md")
 RELATO = os.path.join(BASE, "relato.md")
-RELATO_RAIZ = os.path.join(RAIZ, "RELATO.md")
+RELATO_RAIZ = os.path.join(RAIZ, "_versiones_respaldo", "harness-20261227",
+                           "RELATO.md")
 
 # Cada articulo/efecto se REFIERE AL CODIGO REAL que lo implementa (no ficcion).
 IMPLEMENTACION = {

@@ -7144,3 +7144,63 @@
 
 ## 2026-12-27 04:47
 - (Consejo/Economia y Finanzas: inflacion y precios) Pedí siempre el dato interanual y compará con tu sueldo o tu ahorro: si te rinde menos, estás perdiendo plata real aunque el número nominal suba.
+
+## 2026-12-27 05:08
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación es el aumento generalizado de precios de una canasta de productos y servicios por un período prolongado (ropa, transporte, alimentos), no la suba de un producto aislado; su efecto directo es la caída del poder adquisitivo.
+- (Universidad/Economia y Finanzas: inflacion y precios) Los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte, los rubros que más suben.
+
+## 2026-12-27 06:14
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación es el aumento generalizado de precios de una canasta de productos y servicios por un período prolongado (ropa, transporte, alimentos), no la suba de un producto aislado.
+- (Universidad/Economia y Finanzas: inflacion y precios) Se mide con el IPC, que mide mes a mes cómo varían los precios de los bienes y servicios que compran las familias; la inflación subyacente excluye alimentos y energía por ser los rubros más volátiles y muestra la tendencia de fondo.
+- (Universidad/Economia y Finanzas: inflacion y precios) El efecto directo es la caída del poder adquisitivo, y pega más fuerte en los hogares de menores ingresos, que gastan proporcionalmente más en comida y transporte.
+- (Consejo/Economia y Finanzas: inflacion y precios) Inflación es el aumento generalizado de precios de una canasta de productos y servicios por un período prolongado (ropa, transporte, alimentos), no la suba de un producto aislado.
+- (Consejo/Economia y Finanzas: inflacion y precios) Se mide con el IPC, que mide mes a mes cómo varían los precios de los bienes y servicios que compran las familias; la inflación subyacente excluye alimentos y energía por ser los rubros más volátiles y muestra la tendencia de fondo.
+- (Consejo/Economia y Finanzas: inflacion y precios) El efecto directo es la caída del poder adquisitivo, y pega más fuerte en los hogares de menores ingresos, que gastan proporcionalmente más en comida y transporte.
+
+## 2026-12-27 09:27
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación es el aumento sostenido y generalizado de precios de una canasta representativa de bienes y servicios, no la suba de un producto aislado; su contracara es la caída del poder adquisitivo.
+- (Universidad/Economia y Finanzas: inflacion y precios) Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue el costo de esa canasta y se expresa en porcentaje por período.
+
+## 2026-12-27 11:25
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación es el aumento generalizado y sostenido del nivel de precios; se mide con un índice de precios al consumidor (IPC), no con el precio de un producto suelto.
+- (Universidad/Economia y Finanzas: inflacion y precios) En Argentina el organismo oficial es el INDEC, que publica el IPC mensual por divisiones (alimentos, vivienda, transporte) y una serie "núcleo" que excluye estacionales y regulados para leer la tendencia.
+- (Universidad/Economia y Finanzas: inflacion y precios) Un IPC se construye con una canasta de bienes y servicios y ponderadores que reflejan el gasto de los hogares; cuando la canasta o los ponderadores se actualizan, cambia la base del índice y no conviene comparar niveles viejos con nuevos.
+- (Universidad/Economia y Finanzas: inflacion y precios) Lo que más golpea el poder adquisitivo es la inflación sobre alimentos y energía, porque tienen alta ponderación en el gasto de los hogares de menores ingresos.
+- (Universidad/Economia y Finanzas: inflacion y precios) Regla práctica: la tasa de interés nominal debe superar la inflación esperada para que el ahorro no pierda valor; si no, el rendimiento real es negativo.
+- (Consejo/Economia y Finanzas: inflacion y precios) Inflación es el aumento generalizado y sostenido del nivel de precios; se mide con un índice de precios al consumidor (IPC), no con el precio de un producto suelto.
+- (Consejo/Economia y Finanzas: inflacion y precios) En Argentina el organismo oficial es el INDEC, que publica el IPC mensual por divisiones (alimentos, vivienda, transporte) y una serie "núcleo" que excluye estacionales y regulados para leer la tendencia.
+- (Consejo/Economia y Finanzas: inflacion y precios) Un IPC se construye con una canasta de bienes y servicios y ponderadores que reflejan el gasto de los hogares; cuando la canasta o los ponderadores se actualizan, cambia la base del índice y no conviene comparar niveles viejos con nuevos.
+- (Consejo/Economia y Finanzas: inflacion y precios) Lo que más golpea el poder adquisitivo es la inflación sobre alimentos y energía, porque tienen alta ponderación en el gasto de los hogares de menores ingresos.
+- (Consejo/Economia y Finanzas: inflacion y precios) Regla práctica: la tasa de interés nominal debe superar la inflación esperada para que el ahorro no pierda valor; si no, el rendimiento real es negativo.
+
+## 2026-12-27 11:50
+- (Universidad/Economia y Finanzas: inflacion y precios) Inflación por expectativas: cuando se espera un salto futuro de precios, empresas y asalariados se adelantan a remarcar y ajustar, y el aumento termina ocurriendo por esa misma anticipación (profecía autocumplida).
+- (Universidad/Economia y Finanzas: inflacion y precios) En México la inflación se mide con el INPC, un índice que estima la evolución de los precios de una canasta de bienes y servicios que consumen las familias; en Argentina el equivalente es el IPC del INDEC.
+- (Universidad/Economia y Finanzas: inflacion y precios) El efecto central es sobre el poder adquisitivo: los precios suben con el tiempo y con el mismo dinero se compra cada vez menos, aunque el billete valga lo mismo nominalmente.
+- (Universidad/Economia y Finanzas: inflacion y precios) Distinguí las causas: inflación de demanda (se consume más de lo que se produce), de costos (suben insumos, energía o el tipo de cambio) y de expectativas/inercia (indexación por inflación pasada).
+- (Universidad/Economia y Finanzas: inflacion y precios) Regla práctica: para saber si ganaste o perdiste, compará tu aumento de sueldo o la tasa de tu ahorro contra el IPC del mismo período; si quedó por debajo, perdiste en términos reales.
+- (Consejo/Economia y Finanzas: inflacion y precios) Cuando el comercio o el proveedor te avisa que "va a aumentar la semana que viene", comprá ahora lo que puedas almacenar en vez de esperar el remarcado.
+- (Consejo/Economia y Finanzas: inflacion y precios) Revisá cada tanto la ponderación de tus gastos (alimentos, transporte, alquiler) y ajustá el presupuesto sobre lo que más sube en tu canasta real, no sobre el promedio del índice.
+- (Consejo/Economia y Finanzas: inflacion y precios) Si tu ingreso se ajusta por inflación pasada, negociá el ajuste mirando la inflación esperada del próximo período, no la que ya ocurrió: si no, siempre vas un escalón atrás.
+
+## 2026-12-27 12:11
+- (Universidad/Turismo y Viajes: Gastronomía argentina: el mapa de las empanadas por provincia — tucumana, salteñ) La salteña va al horno, es más chica, jugosa y con relleno tipo guiso: carne cortada a cuchillo, papa y huevo duro.
+- (Universidad/Turismo y Viajes: Gastronomía argentina: el mapa de las empanadas por provincia — tucumana, salteñ) La tucumana es frita, con aceitunas, pasas, ají molido y pimentón; prioriza el sabor de la carne y la cebolla y puede llevar matambre.
+- (Universidad/Turismo y Viajes: Gastronomía argentina: el mapa de las empanadas por provincia — tucumana, salteñ) Regla para diferenciarlas de un vistazo: salteña = chica, al horno y jugosa; tucumana = frita, con pasas y aceitunas.
+- (Universidad/Turismo y Viajes: Gastronomía argentina: el mapa de las empanadas por provincia — tucumana, salteñ) En general las variantes del norte (Salta, Jujuy, Tucumán, Santiago) usan carne cortada a cuchillo y guiso, mientras que las del centro y la costa tienden a la carne picada y al horno.
+- (Consejo/Turismo y Viajes: Gastronomía argentina: el mapa de las empanadas por provincia — tucumana, salteñ) La salteña va al horno, es más chica, jugosa y con relleno tipo guiso: carne cortada a cuchillo, papa y huevo duro.
+- (Consejo/Turismo y Viajes: Gastronomía argentina: el mapa de las empanadas por provincia — tucumana, salteñ) La tucumana es frita, con aceitunas, pasas, ají molido y pimentón; prioriza el sabor de la carne y la cebolla y puede llevar matambre.
+- (Consejo/Turismo y Viajes: Gastronomía argentina: el mapa de las empanadas por provincia — tucumana, salteñ) Regla para diferenciarlas de un vistazo: salteña = chica, al horno y jugosa; tucumana = frita, con pasas y aceitunas.
+- (Consejo/Turismo y Viajes: Gastronomía argentina: el mapa de las empanadas por provincia — tucumana, salteñ) En general las variantes del norte (Salta, Jujuy, Tucumán, Santiago) usan carne cortada a cuchillo y guiso, mientras que las del centro y la costa tienden a la carne picada y al horno.
+
+## 2026-12-27 12:32
+- (Universidad/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Armá el presupuesto en tres momentos: planificación al inicio del mes, revisión a mitad de mes y cierre al final; el que se arma y no se revisa es el que se rompe antes del día 15.
+- (Universidad/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Separá gastos fijos (alquiler, servicios, transporte, cuotas) de variables (comida, salidas, ropa) y restá primero los fijos del ingreso: lo que queda es lo que realmente podés gastar.
+- (Universidad/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Poné por escrito montos, vencimientos y deudas en vez de confiar en la memoria: ahí es donde se pierde el control del dinero.
+- (Universidad/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Agregá una línea de ahorro como gasto fijo más (aunque sea chica) y un fondo de emergencia de 3 a 6 meses de gastos fijos como objetivo.
+- (Universidad/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Regla práctica: si al cierre del mes el total gastado supera lo planificado, ajustá el rubro que se desvió para el mes siguiente en vez de rehacer todo el presupuesto de cero.
+- (Consejo/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Armá el presupuesto en tres momentos: planificación al inicio del mes, revisión a mitad de mes y cierre al final; el que se arma y no se revisa es el que se rompe antes del día 15.
+- (Consejo/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Separá gastos fijos (alquiler, servicios, transporte, cuotas) de variables (comida, salidas, ropa) y restá primero los fijos del ingreso: lo que queda es lo que realmente podés gastar.
+- (Consejo/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Poné por escrito montos, vencimientos y deudas en vez de confiar en la memoria: ahí es donde se pierde el control del dinero.
+- (Consejo/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Agregá una línea de ahorro como gasto fijo más (aunque sea chica) y un fondo de emergencia de 3 a 6 meses de gastos fijos como objetivo.
+- (Consejo/Economia y Finanzas: Manejo del dinero en el día a día: cómo armar un presupuesto mensual, separar ga) Regla práctica: si al cierre del mes el total gastado supera lo planificado, ajustá el rubro que se desvió para el mes siguiente en vez de rehacer todo el presupuesto de cero.

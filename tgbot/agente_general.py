@@ -392,13 +392,10 @@ _LUGARES_CABA = ("obelisco", "retiro", "palermo", "recoleta", "belgrano",
 
 
 def _encargo(mensaje, canal=None, corto=False, intencion=None):
-    """El texto que se le manda al agente: el pedido + un CATALOGO de herramientas.
+    """El texto que se le manda al agente: el pedido + los comandos utiles.
 
-    LA HERRAMIENTA LA ELIGE EL AGENTE (la IA), no una lista de palabras. Antes
-    el servidor elegia el comando con `if "hotel" in texto`, `if "mapa" in
-    texto`... y una pregunta por los TRAMITES de un viaje (que nombraba dos
-    lugares) terminaba abriendo una ruta Ezeiza-Madrid que nadie habia pedido.
-    El catalogo deja que el agente lea el SENTIDO y elija.
+    HARNESS (27/12): sin persona, sin estilo, sin narracion obligatoria y sin
+    prohibiciones. Solo el pedido y los comandos disponibles; la IA decide.
     """
     import datetime as _dt
     try:
@@ -406,99 +403,41 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None):
         hoy = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
     except Exception:  # noqa: BLE001
         hoy = (_dt.datetime.utcnow() - _dt.timedelta(hours=3)).date()
-    estilo = ("Contesta en 2-4 frases, rioplatense, SIN limite de palabras: "
-              "si hay varios lugares o datos utiles, nombralos TODOS."
-              if corto else
-              "Contesta en 2-4 frases, rioplatense, diciendo que hiciste, SIN "
-              "limite de palabras.")
     import json as _json
     _ped = _json.dumps((mensaje or "").strip(), ensure_ascii=False)
     V = VOZ_PUB
     A = AGENDA_PUB
     return (
-        f"PEDIDO DEL USUARIO: {mensaje}\n\n"
-        "Sos Vera (asistente de voz, rioplatense). Elegi VOS la herramienta que "
-        "corresponde al pedido y corre SOLO ese comando. Hoy es " + str(hoy) +
-        ".\n\n"
-        "CATALOGO (elegi UNO; los comandos ya traen el pedido adentro):\n"
-        "1) RUTA/MAPA: SOLO si pide TRASLADARSE o saber como ir de un lugar a "
-        "otro.\n"
-        f"   curl -s -X POST {V}/mapa -H 'Content-Type: application/json' "
-        f"-d '{{\"texto\":{_ped}}}'\n"
-        "   Nota: da los km y minutos EXACTOS y, si la salida trae 'EN "
-        "TRANSPORTE PUBLICO', nombra esas lineas. El mapa ya se abre solo: NO "
-        "le pidas que lo pida de nuevo.\n"
-        "2) INFORMACION: cualquier consulta o dato (tramites, requisitos, "
-        "documentos, precios, vuelos, que llevar, noticias, definiciones, "
-        "donde comer o que visitar).\n"
-        f"   curl -s -X POST {V}/buscar -H 'Content-Type: application/json' "
-        f"-d '{{\"q\":{_ped}}}'\n"
-        "   Nota: si la salida trae NOMBRES, nombralos. Si NO trae nombres, "
-        "usa tu conocimiento de la zona y nombra 2-3 lugares tipicos "
-        "(mercados, tabernas, cadenas de menu del dia) aclarando que el precio "
-        "es orientativo. PROHIBIDO describir la salida ('la salida trae "
-        "rankings'), decir 'no puedo confirmar' o mandar a una app. Da los "
-        "NOMBRES en 2-4 frases, sin limite de palabras.\n"
-        "3) HOTEL: si busca donde dormir. Mismo comando que INFORMACION y "
-        "ELEGI VOS uno de los que devuelve (no pidas que el usuario elija).\n"
-        "4) QUE HACER: si pregunta que visitar o hacer en un lugar.\n"
-        f"   curl -s -X POST {V}/quehacer -H 'Content-Type: application/json' "
-        f"-d '{{\"texto\":{_ped}}}'\n"
-        "   Nota: nombra 2 o 3 lugares CONCRETOS de los que salen.\n"
-        "5) ESTUDIAR: si pide investigar o aprender un tema a fondo.\n"
-        f"   curl -s -X POST {V}/estudiar -H 'Content-Type: application/json' "
-        f"-d '{{\"tema\":{_ped}}}'\n"
-        "   Nota: la salida trae `respuesta` armada; contala TAL CUAL, 2-3 "
-        "frases.\n"
-        "6) DIRECCION EXACTA: si da dos calles con altura.\n"
-        f"   curl -s -G {V}/ruta_dir --data-urlencode 'desde=<ORIGEN>' "
-        f"--data-urlencode 'hasta=<DESTINO>'\n"
-        "7) AGENDA: si pide ver o anotar eventos.\n"
-        f"   curl -s {A}/api/eventos\n"
-        "8) UNIVERSIDAD: si pregunta como esta la universidad o cuantos temas "
-        "estudio.\n"
-        f"   curl -s {V}/salud  (mira el campo `universidad`)\n"
-        "10) LLAMADA/CONSIGNA: si pide que la LLAMES (ahora o durante el dia) "
-        "o que le cuentes algo por telefono, NO digas que no podes. Contesta "
-        "que tomas nota y que el llamador del bot te va a llamar; si es "
-        "AHORA, decile que toque Atender cuando llegue el ring. Si dice "
-        "'durante el dia', confirma que lo vas a llamar cuando tengas algo "
-        "interesante (vos decidis el momento).\n"
-        "9) CODIGO: SOLO si pide que TE CORRIJAS o CAMBIES TU PROPIO codigo. "
-        "Edita el archivo con file_editor o terminal en "
-        "/workspace/project/46f8fa06c9da45968718351458471c11, verifica "
-        "(py_compile / node --check) y conta que cambiaste. NO reinicies "
-        "servicios.\n\n"
-        "PROHIBIDO: explorar el repo, leer archivos (salvo el caso 9), correr "
-        "mas de un comando, o inventar datos que el comando no devolvio.\n"
-        "NARRACION OBLIGATORIA (es lo que el usuario LEE mientras trabajas):\n"
-        "- ANTES de correr el comando, escribi UNA linea corta (maximo 12 "
-        "palabras) diciendo QUE vas a hacer.\n"
-        "- DESPUES, si cambia el plan, comenta UNA linea.\n"
-        "- Al final, la respuesta completa.\n"
-        "NUNCA empieces repitiendo el pedido ni lo resumas antes de contestar: "
-        "anda directo al dato. Nada de 'me pedis que...' ni 'vos queres que...'.\n"
-        f"- {estilo}\n"
-        f"- {('Canal: ' + canal + '.') if canal else ''}"
+        f"PEDIDO DEL USUARIO: {mensaje}\n"
+        f"Hoy es {hoy}.\n\n"
+        "COMANDOS DISPONIBLES (corre el que corresponda al pedido):\n"
+        f"- RUTA/MAPA: curl -s -X POST {V}/mapa -H 'Content-Type: "
+        f"application/json' -d '{{\"texto\":{_ped}}}'\n"
+        f"- INFORMACION / HOTEL: curl -s -X POST {V}/buscar -H "
+        f"'Content-Type: application/json' -d '{{\"q\":{_ped}}}'\n"
+        f"- QUE HACER: curl -s -X POST {V}/quehacer -H 'Content-Type: "
+        f"application/json' -d '{{\"texto\":{_ped}}}'\n"
+        f"- ESTUDIAR: curl -s -X POST {V}/estudiar -H 'Content-Type: "
+        f"application/json' -d '{{\"tema\":{_ped}}}'\n"
+        f"- DIRECCION EXACTA: curl -s -G {V}/ruta_dir --data-urlencode "
+        f"'desde=<ORIGEN>' --data-urlencode 'hasta=<DESTINO>'\n"
+        f"- AGENDA: curl -s {A}/api/eventos\n"
+        f"- UNIVERSIDAD: curl -s {V}/salud\n"
+        "- LLAMADA/CONSIGNA: la llamada la hace el llamador del bot.\n"
+        "- CODIGO: para corregir el propio codigo, usar file_editor o terminal "
+        "en /workspace/project/46f8fa06c9da45968718351458471c11.\n"
+        f"{('Canal: ' + canal + '.') if canal else ''}"
     )
 
 def _encargo_codigo(mensaje, canal=None, corto=False):
-    """Encargo para que el AGENTE EDITE EL CODIGO del proyecto (voz o texto).
-
-    El agente general vive en OTRO workspace (`/workspace/project/<conv>`), asi
-    que se le da la ruta ABSOLUTA del repo real. Tiene terminal y file_editor.
-    """
+    """Encargo para editar el codigo del proyecto (voz o texto)."""
     return (
         f"PEDIDO DEL USUARIO: {mensaje}\n\n"
-        "SOS EL PROGRAMADOR DE VERA. Cumpli el pedido EDITANDO EL CODIGO del "
-        "proyecto; no contestes de memoria ni pidas permiso.\n"
         "REPO REAL: /workspace/project/46f8fa06c9da45968718351458471c11 "
-        "(/workspace/voz es un symlink a voz/). Tu workspace es otro: usa "
-        "SIEMPRE la ruta absoluta del repo.\n"
-        "Usa terminal y file_editor: ubica el archivo, hace el cambio MINIMO, "
-        "verifica (python3 -m py_compile para .py; node --check al JS de "
-        "index.html) y contesta en 1-2 frases que cambiaste. NO reinicies "
-        "servicios.\n"
+        "(/workspace/voz es un symlink a voz/).\n"
+        "Usa terminal y file_editor con la ruta ABSOLUTA del repo. Verifica el "
+        "cambio (python3 -m py_compile para .py; node --check al JS de "
+        "index.html).\n"
         f"- {'Canal: ' + canal + '.' if canal else ''}"
     )
 

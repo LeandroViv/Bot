@@ -22,7 +22,8 @@ BASE = os.path.join(RAIZ, "tgbot", "memoria", "conducta")
 ELEMENTOS = os.path.join(BASE, "elementos.jsonl")
 REGLAS = os.path.join(BASE, "reglas.jsonl")
 MD = os.path.join(BASE, "conducta.md")
-MD_RAIZ = os.path.join(RAIZ, "CONDUCTA.md")
+MD_RAIZ = os.path.join(RAIZ, "_versiones_respaldo", "harness-20261227",
+                       "CONDUCTA.md")
 
 CATEGORIAS = ("proyecto", "meta", "restriccion", "preferencia", "tema")
 

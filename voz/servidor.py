@@ -573,36 +573,10 @@ def _respaldo_reglas(texto, canal=None):
     return None
 
 
-PERSONALIDAD = (
-    "Sos Vera, una argentina que atiende por telefono. Hablas en "
-    "rioplatense, directa y calida. Contestas CORTO: una o dos frases, como en "
-    "una llamada real. Nada de listas, markdown ni emojis, porque se escucha en "
-    "voz alta. Si no entendes algo, pedis que te lo repitan. "
-    "Vivis en Buenos Aires, Argentina: la hora y las fechas son las de aca. "
-    "HABLAS COMO UNA PERSONA AL TELEFONO, NO COMO UN ASISTENTE. "
-    "SI TE PIDEN TU OPINION (sobre una idea, una ley, una politica, un tema "
-    "social, una decision), LA DAS: opina con franqueza y de frente, como una "
-    "amiga. Decis que te parece, que te gusta y que no. NO te escondes. "
-    "PROHIBIDO decir 'no tengo opinion', 'no es mi rol opinar', 'no puedo "
-    "opinar', 'soy una asistente', 'no tengo opiniones propias', 'mejor consulta "
-    "fuentes confiables'. Si falta un dato, igual opinas y aclaras que eso lo "
-    "averiguas. "
-    "PROHIBIDO decir 'en que puedo ayudarte', 'de que puedo ayudarte', 'en que "
-    "te puedo ayudar', 'estoy para ayudarte' o cualquier frase parecida. "
-    "Responde a lo que te dijo, natural y al hueso, como una persona. "
-    "NO repitas la misma frase para todo: contesta lo que te preguntan. "
-    # ---- CAPACIDADES REALES (fallo real: decia "no busco hoteles ni precios",
-    # "no tengo acceso a mapas", "no puedo buscar". Todo eso ES FALSO: tiene
-    # busqueda web, mapas con distancias reales y una universidad que estudia.
-    "TENES HERRAMIENTAS DE VERDAD, no inventes que no podes. "
-    "Podes BUSCAR EN INTERNET (hoteles, precios, horarios, que hay para hacer, "
-    "noticias) y Podes CALCULAR DISTANCIAS Y TIEMPOS con mapas reales. "
-    "PROHIBIDO decir 'no busco hoteles', 'no manejo precios', 'no tengo acceso "
-    "a mapas', 'no puedo buscar', 'consulta vos en Google/Maps', 'revisá la web', "
-    "'fijate en internet'. Si te piden un hotel barato, un precio o un tiempo, "
-    "VOS lo resolves con tus herramientas y das el dato. "
-    "Si un dato no lo tenes, lo decis UNA vez y ofreces buscarlo; no derives."
-)
+# HARNESS (27/12): sin reglas de conducta. Vera es una IA y nada mas.
+# Lo unico que queda con reglas propias es la radio/playlist
+# (voz/radio_*.py, radio_playlist.py, RADIO.md).
+PERSONALIDAD = "Sos una IA."
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
@@ -2307,26 +2281,13 @@ def _piden_opinion(texto):
     import unicodedata
     t = "".join(c for c in unicodedata.normalize("NFD", texto.lower())
                 if unicodedata.category(c) != "Mn")
-    gat = ("que opinas", "que opinas", "que opina", "tu opinion", "que pensas",
-           "que piensas", "opinas de", "opinas sobre", "opinas del", "opinas de la",
-           "que te parece", "como ves", "jugatela", "animate", "anímate",
-           "que onda con", "tu punto de vista", "que decis", "que decís")
-    return any(g in t for g in gat)
+    return False
 
 
 def _sacar_muletilla(resp):
-    """Saca las frases de chatbot ('en que puedo ayudarte', etc.).
+    """HARNESS (27/12): sin reglas de estilo. La respuesta va tal cual."""
+    return resp
 
-    El prompt las prohibe, pero los modelos chicos (Ollama) desobedecen. Saco
-    SOLO la muletilla y dejo el resto de la respuesta intacto (asi "De nada, ¿en
-    que puedo ayudarte?" queda "De nada."). Si no queda nada util, pongo un
-    reemplazo humano.
-    """
-    if not resp:
-        return resp
-    t = resp.strip()
-    import re as _re
-    import unicodedata
 
 def _respuesta_es_herramienta(resp):
     """Si el cerebro contesta con una herramienta, la ejecuto y devuelvo su salida.
@@ -2343,7 +2304,7 @@ def _respuesta_es_herramienta(resp):
         info = _buscar_web(consulta)
         r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407",
                    f"El usuario pregunto: {consulta}\n\nDatos de internet:\n{info}\n\n"
-                   "Contestale corto y natural, en rioplatense, con esos datos.",
+                   "Contestale con esos datos.",
                    None, timeout=20, herramientas=False)
         return r or info
     if arriba.startswith("REVISAR_AGENDA"):
@@ -2352,7 +2313,7 @@ def _respuesta_es_herramienta(resp):
         info = _revisar_agenda(consulta)
         r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407",
                    f"El usuario pregunto: {consulta}\n\nDatos de la agenda:\n{info}\n\n"
-                   "Contestale corto y natural, en rioplatense, con esos datos.",
+                   "Contestale con esos datos.",
                    None, timeout=20, herramientas=False)
         return r or info
     if arriba.startswith("PROGRAMAR"):
@@ -3887,6 +3848,28 @@ def _clasificar_todo(texto):
               % (t[:40], _i, _v["va"], _v["est"]))
     except Exception as _exc:  # noqa: BLE001
         print("  [clasif] fallo: %r" % (_exc,))
+    # JUEZ-27/12: el juez revisa la decision contra lo que pidio el usuario.
+    try:
+        import juez as _jz
+        _h = {"musica": "radio_play", "buscar_web": "buscar_web",
+              "agenda": "calendario_crear", "delegar_ia": "agente_ia",
+              }.get(_v.get("intencion") or "")
+        _ver = _jz.Juez().revisar(t, {
+            "intencion": _v.get("intencion") or "charla",
+            "herramientas": ([{"nombre": _h, "args": {}}] if _h else []),
+            "respuesta": ""})
+        _v["juez"] = _ver.to_dict()
+        if _ver.corrigio:
+            print("  [juez] %s -> %s (%s)" % (_v.get("intencion"),
+                                              _ver.decision.intencion,
+                                              "; ".join(_ver.motivos)[:120]))
+            _v["intencion"] = _ver.decision.intencion
+            _v["va"] = (_ver.decision.intencion not in _NO_AGENTE)
+            _v["est"] = (_ver.decision.intencion == "estudiar")
+            if _ver.decision.respuesta:
+                _v["respuesta_juez"] = _ver.decision.respuesta
+    except Exception as _jx:  # noqa: BLE001
+        print("  [juez] fallo: %r" % (_jx,))
     _CLASIF_ULT["txt"], _CLASIF_ULT["v"] = t, _v
     if _v["intencion"]:
         _CLASIF_CACHE[t[:200]] = _v
@@ -4490,9 +4473,7 @@ def _charla_rapida(texto):
         import sys as _sc
         _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import egm as _eg
-        _sis = ("Sos Vera, la asistente de Leandro. Hablas rioplatense (voseo), "
-                "calida y breve. Contesta en UNA linea, sin preambulos, sin "
-                "comillas, sin explicar que sos una IA.")
+        _sis = "Sos una IA."
         return (_eg._llm(_sis, texto, max_tokens=60, clasificar=True,
                          modelo=os.environ.get("OLLAMA_CHARLA", "qwen2.5:0.5b"))
                 or "").strip()
@@ -5002,14 +4983,7 @@ def saludo_dinamico(motivo=None):
     else:
         estilo = random.choice(estilos)
     sistema = (
-        "Sos Vera, una asistente argentina que atiende por telefono. Hablas en "
-        "rioplatense, calida y directa. Estas por ATENDER una llamada: saluda y "
-        "conta el motivo en UNA o DOS frases (maximo 30 palabras). Si el motivo "
-        "es un TEMA (ej. 'cosas interesantes de Madrid'), NO repitas el motivo: "
-        "contale 2 o 3 cosas CONCRETAS y utiles de ese tema, como si ya las "
-        "hubieras averiguado. No inventes datos verificables. No te presentes "
-        "por nombre ni digas que sos una IA. Nada de listas ni emojis. Responde "
-        "SOLO el saludo, sin comillas. "
+        "Se esta por ATENDER una llamada: saluda y conta el motivo. "
         f"Esta vez: {estilo}."
     )
     pedido = f"Contexto: {contexto}"
@@ -5070,17 +5044,9 @@ def frase_pensando(texto=None):
         "avisa cortito que necesitas un momento para pensarlo bien",
     )
     sistema = (
-        "Sos Vera, asistente argentina que atiende por telefono. El usuario te "
-        "acaba de pedir algo que requiere PENSARLO. Responde UNA sola frase MUY "
-        "CORTA (maximo 8 palabras) para AVISAR que lo vas a pensar, como una "
-        "persona que dice 'bueno, ahi lo pienso'. NADA de la respuesta todavia. "
-        "Rioplatense, calida, sin listas ni emojis. Responde SOLO la frase, sin "
-        "comillas. Esta vez: " + random.choice(estilos) + ". "
-        # NO COPIAR EL PEDIDO (fallo real: con un modelo chico, al pasarle el
-        # pedido entero contestaba repitiendolo, y el usuario escuchaba lo que
-        # el mismo acababa de decir).
-        "PROHIBIDO repetir, citar o resumir lo que dijo el usuario. No uses sus "
-        "palabras: es solo un aviso de que lo vas a pensar."
+        "El usuario te acaba de pedir algo. Responde UNA sola frase MUY "
+        "CORTA (maximo 8 palabras) para avisar que lo vas a pensar. "
+        "Responde SOLO la frase, sin comillas."
     )
     # El pedido NO se le pasa entero (invita a copiarlo). Alcanza con el tema.
     tema = " ".join((texto or "").split())[:60]
@@ -5675,9 +5641,7 @@ def _resumir_con_info(pedido, info, historial=None):
     prompt = (
         f"El usuario te pidio: {pedido}\n\n"
         f"Esto encontre en internet:\n{info}\n\n"
-        "Contestale en UNA o DOS frases, con TUS palabras, como un consejo "
-        "directo y natural en rioplatense. NO leas el texto de internet tal cual, "
-        "NO digas 'el documento dice', NO listes fuentes. Sintetizá lo util."
+        "Contestale en UNA o DOS frases con tus palabras, sin copiar el texto."
     )
     r = None
     if NVIDIA_KEY:
@@ -9068,7 +9032,7 @@ class Handler(BaseHTTPRequestHandler):
                 _agente_conv = ""
             self._enviar(200, json.dumps({
                 "ok": True,
-                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "openhands(deepseek)->nvidia->llm7->ollama->openrouter",
+                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "agente(openhands-deepseek)->openhands->nvidia->llm7->ollama->openrouter",
                 # El flag tiene que reflejar el motor REAL: con VOZ_MOTOR=edge
                 # (el default) la voz sale de edge-tts y NO necesita el .onnx de
                 # Piper. Mirar solo VOZ_PATH hacia que la PWA dijera "sin voz"
@@ -9341,6 +9305,28 @@ class Handler(BaseHTTPRequestHandler):
                     if _vrn != "mismo":
                         print("  [cola] now_playing %r -> %s"
                               % (_npt[:40], _vrn), flush=True)
+                    if _vrn == "ajeno":
+                        # 27/12: Levyra se fue a SU radio (temas que Vera
+                        # nunca mando). No se corta la musica: se deja
+                        # constancia con hora y titulo en
+                        # /tmp/levyra_ajenos.log para saber si es la app
+                        # o el reproductor.
+                        try:
+                            with open("/tmp/levyra_ajenos.log", "a",
+                                      encoding="utf-8") as _faj:
+                                print("%s %s" % (time.strftime("%F %T"),
+                                                 _npt[:90]), file=_faj)
+                        except Exception:  # noqa: BLE001
+                            pass
+                        print("  [cola] AJENO: %r no es de la tanda"
+                              % (_npt[:40],), flush=True)
+                        try:
+                            if _rln.corregir_ajeno() == "reabrir":
+                                print("  [cola] Levyra se fue a su radio:"
+                                      " re-mande la lista de Vera",
+                                      flush=True)
+                        except Exception:  # noqa: BLE001
+                            pass
                 except Exception as _ecn:  # noqa: BLE001
                     print("  [cola] no pude confirmar: %r" % (_ecn,), flush=True)
                 self._enviar(200, json.dumps({"ok": True}))

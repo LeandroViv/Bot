@@ -24,13 +24,8 @@ ENV_VOZ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 PROXY = "https://llm-proxy.app.all-hands.dev"
 NVIDIA = "https://integrate.api.nvidia.com/v1"
 
-SISTEMA = (
-    "Tu nombre es Vera: sos la asistente personal de Leandro (argentino, rioplatense). "
-    "Contestas corto, claro y al hueso, en una o dos oraciones. "
-    "Si no sabes algo, lo decis. Nunca inventas datos. "
-    "La fecha y la hora actuales vienen en el contexto que te paso: si te las "
-    "preguntan, usalas (no digas que no tenes acceso)."
-)
+# HARNESS (27/12): sin reglas de conducta. Vera es una IA y nada mas.
+SISTEMA = "Sos una IA."
 
 
 def _env_archivo(ruta):
@@ -159,7 +154,7 @@ def _agente(texto, historial):
             "%s: %s" % (m.get("role"), m.get("content"))
             for m in (historial or []) if isinstance(m, dict))
         pedido = ((previo + "\n\n") if previo else "") + texto
-        r = agente_general.pedir(pedido, espera=90) or ""
+        r = agente_general.resolver(pedido, espera=90) or ""
         if not r:
             print("  [agente] respondio vacio", flush=True)
         return r
@@ -188,6 +183,34 @@ def _nvidia(texto, historial):
         except Exception:  # noqa: BLE001
             continue
     return ""
+
+
+OLLAMA_URL = os.environ.get("OLLAMA_URL") or "http://127.0.0.1:11434"
+
+
+def _ollama(texto, historial):
+    """ULTIMO RECURSO: el modelo local (ollama). No gasta cuota ni claves.
+
+    Por que existe: el 27/12 `quien_contesta()` devolvia [] (nvidia con slugs
+    muertos, sin clave de OpenHands) y el cerebro contestaba saludos genericos
+    mientras ollama estaba arriba en 127.0.0.1:11434 con llama3.2:1b cargado.
+    """
+    modelo = os.environ.get("VOZ_OLLAMA_MODELO") or "llama3.2:3b"
+    msgs = ([{"role": "system", "content": SISTEMA}] + list(historial or [])
+            + [{"role": "user", "content": texto}])
+    try:
+        req = urllib.request.Request(
+            OLLAMA_URL + "/api/chat",
+            data=json.dumps({"model": modelo, "stream": False, "messages": msgs,
+                             "options": {"num_predict": 220,
+                                         "temperature": 0.6}}).encode(),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            d = json.load(resp)
+        return ((d.get("message") or {}).get("content") or "").strip()
+    except Exception as exc:  # noqa: BLE001
+        print("  [cerebro] ollama fallo: %r" % (exc,), flush=True)
+        return ""
 
 
 def _contexto_reglas(texto):
@@ -232,14 +255,7 @@ def responder(texto, historial=None, orden=None):
     texto = (texto or "").strip()
     if not texto:
         return ""
-    reglas_ctx = _contexto_reglas(texto)
-    if reglas_ctx:
-        historial = [{"role": "user", "content": reglas_ctx},
-                     {"role": "assistant", "content": "Aplicado."}] + list(historial or [])
-    acervo_ctx = _contexto_acervo()
-    if acervo_ctx:
-        historial = [{"role": "user", "content": acervo_ctx},
-                     {"role": "assistant", "content": "Entendido, lo tengo presente."}] + list(historial or [])
+    # HARNESS (27/12): no se inyectan bloques de reglas ni de acervo.
     diario_ctx = _contexto_diario()
     if diario_ctx:
         historial = [{"role": "user", "content": diario_ctx},
@@ -248,7 +264,7 @@ def responder(texto, historial=None, orden=None):
     # (si no, quedaba el default y la cascada ignoraba la configuracion).
     orden = (orden or os.environ.get("VOZ_LLM")
              or _env_archivo(ENV_VOZ).get("VOZ_LLM")
-             or "openhands,nvidia")
+             or "agente,openhands,nvidia,ollama")
     for paso in [p.strip() for p in orden.split(",") if p.strip()]:
         if paso == "openhands":
             salida = _openhands(texto, historial)
@@ -256,9 +272,12 @@ def responder(texto, historial=None, orden=None):
             salida = _agente(texto, historial)
         elif paso == "nvidia":
             salida = _nvidia(texto, historial)
+        elif paso == "ollama":
+            salida = _ollama(texto, historial)
         else:
             salida = ""
         if salida:
+            print("  [cerebro] contesta: %s" % paso, flush=True)
             return salida
     return ""
 
@@ -320,12 +339,17 @@ def quien_contesta():
         disponibles.append("openhands")
     try:
         import agente_general  # type: ignore
-        if agente_general._clave() and agente_general._ev():
+        if agente_general._key() and agente_general._ev():
             disponibles.append("agente")
     except Exception:  # noqa: BLE001
         pass
     if _env_archivo(ENV_VOZ).get("NVIDIA_API_KEY") or _env_archivo(NVIDIA_ENV).get("NVIDIA_API_KEY") or os.environ.get("NVIDIA_API_KEY"):
         disponibles.append("nvidia")
+    try:
+        urllib.request.urlopen(OLLAMA_URL + "/api/tags", timeout=2)
+        disponibles.append("ollama")
+    except Exception:  # noqa: BLE001
+        pass
     return disponibles
 
 

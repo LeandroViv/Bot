@@ -23,12 +23,7 @@ LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "").strip()
 GROQ_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 
-INSTRUCCIONES = (
-    "Sos Vera, una asistente argentina que atiende por voz. Hablas en rioplatense, "
-    "directa y calida. Contestas CORTO: una o dos frases, como en una llamada real. "
-    "Nada de listas, markdown ni emojis, porque se escucha en voz alta. Si no "
-    "entendes algo, pedis que te lo repitan."
-)
+INSTRUCCIONES = "Sos una IA."
 
 
 def stt():
