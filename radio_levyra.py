@@ -106,10 +106,13 @@ def estado():
     try:
         _cola = _cola_actual(d)
         _con_id = [x for x in _cola if x.get("id")]
-        if len(_con_id) < 5 and time.time() - float(d.get("precal_ts") or 0) > 120:
+        _vib = (d.get("vibe") or "").strip()
+        # Sin vibe NO se pre-calienta: el refill sin vibra puede traer
+        # cualquier cosa (se colo un tema de otro genero).
+        if _vib and len(_con_id) < 3 and time.time() - float(d.get("precal_ts") or 0) > 300:
             d["precal_ts"] = time.time()
             _guardar(d)
-            _refill_async(d.get("vibe") or "", 10)
+            _refill_async(_vib, 10)
             print("  [cola-levyra] pre-calentado: %d ids en cola, pido mas"
                   % len(_con_id), flush=True)
     except Exception as _epc:  # noqa: BLE001
@@ -1823,9 +1826,11 @@ def _cierre_por_reloj(d):
     ultimo = _dur_de(env[-1]) or DUR_DEF
     if falta > ultimo + 5:
         return False
-    if time.time() - float(d.get("tope_ts") or 0) < 60:
+    # Candado PROPIO (reloj_ts): si usara tope_ts bloquearia 60 s el camino
+    # de now_playing, que es el que manda.
+    if time.time() - float(d.get("reloj_ts") or 0) < 60:
         return False
-    d["tope_ts"] = time.time()
+    d["reloj_ts"] = time.time()
     _guardar(d)
     _bump_ts()
     print("  [cola-levyra] cierre por reloj (faltan %ds): pido la tanda"
