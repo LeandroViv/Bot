@@ -1841,11 +1841,8 @@ def entregar_siguiente():
     """
     # SOLO SI ESTA EN LA APP DE VOZ (27/12): sin latido reciente no entrega;
     # cuando abre la app, entrega automatico.
-    if not (_CLIENTE.get("visible") and
-            time.time() - float(_CLIENTE["ts"] or 0) <= 40):
-        print("  [cola-levyra] no hay app de voz conectada: no entrego"
-              " todavia", flush=True)
-        return False
+    # AUTONOMO (27/12): el server NO depende de la app de voz. Entrega la
+    # tanda igual; lo unico que mira es que la lista haya terminado.
     d = _leer()
     if not (d.get("siguiente") or []):
         preparar_siguiente(10)
