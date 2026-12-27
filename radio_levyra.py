@@ -1842,6 +1842,12 @@ def entregar_siguiente():
     # AUTONOMO (27/12): el server NO depende de la app de voz. Entrega la
     # tanda igual; lo unico que mira es que la lista haya terminado.
     d = _leer()
+    # NO GUARDAR EL AJENO (27/12): SIEMPRE, haya o no tanda lista. El tema de
+    # Levyra suena y se va, pero no queda escrito en la playlist.
+    d["guardar_tanda"] = []
+    d["guardar_ts"] = 0
+    d["guardar_pendiente"] = False
+    _guardar(d)
     if not (d.get("siguiente") or []):
         preparar_siguiente(10)
         d = _leer()
@@ -1849,12 +1855,6 @@ def entregar_siguiente():
         return False
     d["lista_ts"] = 0
     d["tope_ts"] = 0
-    # NO GUARDAR EL AJENO (27/12): en vez de cortar y saltar (que frenaba el
-    # play), se anula el guardado pendiente: el tema de Levyra suena y se va,
-    # pero NO queda escrito en la playlist.
-    d["guardar_tanda"] = []
-    d["guardar_ts"] = 0
-    d["guardar_pendiente"] = False
     _guardar(d)
     _bump_ts()
     print("  [cola-levyra] lista terminada: entrego la tanda siguiente (%d temas)"
