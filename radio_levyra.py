@@ -1402,14 +1402,6 @@ def json_de_la_cola(n=10, con_dur=True):
 
 def link_de_la_cola(n=10):
     """Link `levyra://playlist?...` (solo sirve con la APK parcheada)."""
-
-    # CORTADO (27/12): pedido de Leandro, "borra completamente lo que envia" a
-    # Levyra. Con LEVYRA_ENVIAR=0 no se le manda NADA (ni link ni lista), asi
-    # no puede contestar con su radio. La lista suena en el reproductor de Vera
-    # (/lista y /playlist.m3u). Para volver atras: LEVYRA_ENVIAR=1.
-    if os.environ.get("LEVYRA_ENVIAR", "0") != "1":
-        print("  [cola-levyra] envio a Levyra CORTADO: no mando nada", flush=True)
-        return {"ok": False, "error": "envio a Levyra cortado", "link": ""}
     par = _tanda_servida(n)
     if par is None:
         par, err = _tanda(n)
@@ -1854,6 +1846,30 @@ def preparar_siguiente(n=10):
     print("  [cola-levyra] tope: dejo lista la tanda siguiente (%d temas)"
           % len(tanda), flush=True)
     return len(tanda)
+
+def borrar_ajeno(titulo):
+    """Borra COMPLETAMENTE un tema que mando Levyra (no es de Vera).
+
+    Se saca del historial, de la cola y de la tanda enviada, y se anula el
+    guardado pendiente: no queda rastro en la playlist.
+    """
+    t = (titulo or "").strip()
+    if not t:
+        return False
+    d = _leer()
+    d["historial"] = [h for h in (d.get("historial") or [])
+                      if not _mismo_tema(t, h)]
+    d["cola"] = [x for x in (d.get("cola") or [])
+                 if not _mismo_tema(t, x.get("q") or "")]
+    d["enviada"] = [x for x in (d.get("enviada") or [])
+                    if not _mismo_tema(t, x.get("q") or "")]
+    d["guardar_tanda"] = []
+    d["guardar_ts"] = 0
+    d["guardar_pendiente"] = False
+    _guardar(d)
+    print("  [cola-levyra] BORRO el tema de Levyra %r" % (t[:40],), flush=True)
+    return True
+
 
 def entregar_siguiente():
     """Entrega la tanda preparada, SOLO cuando la lista ya termino.

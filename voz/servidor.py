@@ -9308,6 +9308,8 @@ class Handler(BaseHTTPRequestHandler):
                         print("  [cola] AJENO: %r no es de la tanda"
                               % (_npt[:40],), flush=True)
                         try:
+                            # BORRAR lo que mando Levyra (pedido 27/12): no queda en la lista.
+                            _rln.borrar_ajeno(_npt)
                             if _rln.entregar_siguiente():
                                 print("  [cola] sono un tema ajeno: entrego"
                                       " la tanda siguiente de Vera", flush=True)
