@@ -1849,6 +1849,9 @@ def entregar_siguiente():
         return False
     d["lista_ts"] = 0
     d["tope_ts"] = 0
+    # CORTE (27/12): la app lee `parar` y corta el tema de Levyra que se
+    # colo (VeraOido.colaParar).
+    d["parar"] = time.time()
     _guardar(d)
     _bump_ts()
     print("  [cola-levyra] lista terminada: entrego la tanda siguiente (%d temas)"

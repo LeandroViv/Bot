@@ -3167,7 +3167,18 @@ window._colaChequear = async function(){
   const d = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
   if(d && d.ts){ _colaTs = d.ts; localStorage.setItem("colaTs", String(d.ts)); }
 }catch(e){} })();
-setInterval(()=>{ try{ _colaChequear(); }catch(e){} }, 5000);
+setInterval(()=>{ try{ _colaChequear(); }catch(e){}
+  // CORTE POR AJENO (27/12): si el server marca `parar`, se corta la
+  // radio de Levyra desde el puente nativo.
+  try{
+    fetch("/cola_levyra", {cache:"no-store"}).then(r=>r.json()).then(d=>{
+      const t = Number((d||{}).parar || 0);
+      if(t && (Date.now()/1000 - t) < 20 && window.VeraOido && VeraOido.colaParar){
+        VeraOido.colaParar(); _logCliente("paro la radio: tema ajeno");
+      }
+    }).catch(()=>{});
+  }catch(e){}
+}, 5000);
 
 // AVISO DE LEVYRA (19/12): Levyra abre esta pagina con ?sono=<tema> cuando
 // arranca el ultimo tema de la lista. Se pide la tanda siguiente y se manda.
