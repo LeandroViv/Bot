@@ -94,50 +94,27 @@ def estado():
             env.append({"q": x.strip(), "dur": DUR_DEF})
     d["enviada"] = env
     d["en_curso"] = _en_vuelo(d)
+    # UNICA FUENTE: now_playing. `pedir_lista` sale de confirmar()
     d["pedir_lista"] = _hace_falta_lista(d)
-    # 27/12: red por reloj, por si el celu deja de mandar now_playing.
-    try:
-        _cierre_por_reloj(d)
-    except Exception as _ecr:  # noqa: BLE001
-        print("  [cola-levyra] reloj fallo: %r" % (_ecr,), flush=True)
-    # 27/12: pre-calentado: que la tanda siguiente este LISTA en el cierre.
-    # Si no, la pagina pide y la cola contesta "armando" -> Levyra tapa
-    # el hueco con SU radio. Tope: una vez cada 120 s.
-    try:
-        _cola = _cola_actual(d)
-        _con_id = [x for x in _cola if x.get("id")]
-        _vib = (d.get("vibe") or "").strip()
-        # Sin vibe NO se pre-calienta: el refill sin vibra puede traer
-        # cualquier cosa (se colo un tema de otro genero).
-        if _vib and len(_con_id) < 3 and time.time() - float(d.get("precal_ts") or 0) > 300:
-            d["precal_ts"] = time.time()
-            _guardar(d)
-            _refill_async(_vib, 10)
-            print("  [cola-levyra] pre-calentado: %d ids en cola, pido mas"
-                  % len(_con_id), flush=True)
-    except Exception as _epc:  # noqa: BLE001
-        print("  [cola-levyra] precalentado fallo: %r" % (_epc,), flush=True)
     return d
 
 
 def corregir_ajeno():
     """Levyra se fue a SU radio (temas que Vera no mando): se re-manda la lista.
 
-    APAGADO POR DEFECTO (`LEVYRA_CORREGIR_AJENO=1` para prenderlo): medido en el
+    Se dispara con UN solo ajeno:
     panel, `confirmar()` marca "ajeno" temas que SI son de la tanda (el titulo
     llega sin el artista) y el reenvio reiniciaba la lista -> se salteaban temas
     y fallaba el cierre. Por ahora solo se registra en /tmp/levyra_ajenos.log.
     """
-    if os.environ.get("LEVYRA_CORREGIR_AJENO", "0") != "1":
-        return "solo_log"
     d = _leer()
     ahora = time.time()
     d["ajeno_n"] = int(d.get("ajeno_n") or 0) + 1
-    if d["ajeno_n"] < 2:
+    if d["ajeno_n"] < 1:
         _guardar(d)
         return "contando"
     d["ajeno_n"] = 0
-    if ahora - float(d.get("ajeno_ts") or 0) < 180:
+    if ahora - float(d.get("ajeno_ts") or 0) < 90:
         _guardar(d)
         return "throttle"
     tanda = [x for x in (d.get("enviada") or [])
@@ -152,7 +129,7 @@ def corregir_ajeno():
     d["ts"] = ahora
     d["arranque"] = ahora
     _guardar(d)
-    print("  [cola-levyra] ajeno x2: re-mando la lista de Vera (%d temas)"
+    print("  [cola-levyra] ajeno: re-mando la lista de Vera (%d temas)"
           % len(tanda), flush=True)
     return "reabrir"
 
@@ -1805,37 +1782,6 @@ def saltear():
     """Saltear a mano (voz, panel)."""
     return avanzar(0)
 
-
-def _cierre_por_reloj(d):
-    """True si la lista esta por terminar y hay que pedir la siguiente YA.
-
-    La identificacion principal es /now_playing (confirmar -> _quizas_pedir_tanda).
-    Esto es la RED: si el celular deja de reportar, el server lo decide por
-    duracion y avisa igual, para que Levyra no tape el hueco con su radio.
-    """
-    env = d.get("enviada") or []
-    if len(env) < 2 or not d.get("tanda_viva"):
-        return False
-    desde = float(d.get("arranque") or d.get("entrega_ts") or 0)
-    if not desde:
-        return False
-    total = sum(_dur_de(t) for t in env)
-    if not total:
-        return False
-    falta = (desde + total) - time.time()
-    ultimo = _dur_de(env[-1]) or DUR_DEF
-    if falta > ultimo + 5:
-        return False
-    # Candado PROPIO (reloj_ts): si usara tope_ts bloquearia 60 s el camino
-    # de now_playing, que es el que manda.
-    if time.time() - float(d.get("reloj_ts") or 0) < 60:
-        return False
-    d["reloj_ts"] = time.time()
-    _guardar(d)
-    _bump_ts()
-    print("  [cola-levyra] cierre por reloj (faltan %ds): pido la tanda"
-          " siguiente" % max(0, int(falta)), flush=True)
-    return True
 
 def _quizas_pedir_tanda(d, i):
     """Si quedan pocos temas de la tanda, avisa para que se pida la siguiente.
