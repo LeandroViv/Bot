@@ -3224,6 +3224,17 @@ setInterval(()=>{
       body: JSON.stringify({suena: s})}).catch(()=>{});
   }catch(e){}
 }, 3000);
+// LATIDO DE PRESENCIA (27/12): el server entrega la tanda siguiente SOLO
+// si estas en la app de voz. Al cambiar de visibilidad y cada 15 s.
+function _latir(){
+  try{
+    fetch("/latido", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({visible: document.visibilityState === "visible"})}).catch(()=>{});
+  }catch(e){}
+}
+document.addEventListener("visibilitychange", _latir);
+setInterval(_latir, 15000);
+_latir();
 // BOTONES DE LA COLA: "Siguiente" saca el proximo de NUESTRA cola (no la de
 // Levyra) y "Parar" corta la radio. Si se saltea desde Levyra, manda la cola de
 // Levyra (por eso conviene saltear desde aca).

@@ -75,8 +75,19 @@ def _hist_limpio(d):
 
 _CLIENTE = {"ts": 0.0}   # ultimo latido de la app de voz
 
-def estado():
+def reportar_cliente(visible):
+    """La app de voz avisa si esta EN PRIMER PLANO (visibilityState).
+
+    No alcanza con que la pagina pollee `estado()`: el webview sigue
+    polleando en segundo plano y asi se entregaba la tanda sin estar en la
+    app (el "al reves" del 27/12).
+    """
     _CLIENTE["ts"] = time.time()
+    _CLIENTE["visible"] = bool(visible)
+    print("  [cola-levyra] app de voz visible=%s" % bool(visible), flush=True)
+    return True
+
+def estado():
     d = _leer()
     d.setdefault("vibe", "")
     d["cola"] = _cola_actual(d)
@@ -1830,7 +1841,8 @@ def entregar_siguiente():
     """
     # SOLO SI ESTA EN LA APP DE VOZ (27/12): sin latido reciente no entrega;
     # cuando abre la app, entrega automatico.
-    if time.time() - float(_CLIENTE["ts"] or 0) > 30:
+    if not (_CLIENTE.get("visible") and
+            time.time() - float(_CLIENTE["ts"] or 0) <= 40):
         print("  [cola-levyra] no hay app de voz conectada: no entrego"
               " todavia", flush=True)
         return False

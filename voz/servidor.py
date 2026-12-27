@@ -9249,6 +9249,17 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps(_rc2, ensure_ascii=False))
             except Exception as _ecl2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ecl2)[:300]}))
+        elif ruta == "/latido":
+            # PRESENCIA (27/12): la app dice si esta en primer plano.
+            try:
+                import sys as _sgl
+                _sgl.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rll
+                _rll.reportar_cliente(bool(datos.get("visible")))
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _ell:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ell)[:150]}))
+            return
         elif ruta == "/now_playing":
             # El celular publica que esta sonando (Levyra, Jango, lo que sea).
             try:
