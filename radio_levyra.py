@@ -1839,7 +1839,6 @@ def entregar_siguiente():
     final se encima con el tema de cierre. Se entrega cuando now_playing dice
     que termino: dejo de sonar (`suena: false`) o sono un tema ajeno.
     """
-    # SOLO SI ESTA EN LA APP DE VOZ (27/12): sin latido reciente no entrega;
     # cuando abre la app, entrega automatico.
     # AUTONOMO (27/12): el server NO depende de la app de voz. Entrega la
     # tanda igual; lo unico que mira es que la lista haya terminado.
