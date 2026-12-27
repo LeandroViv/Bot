@@ -9276,6 +9276,12 @@ class Handler(BaseHTTPRequestHandler):
                         _rln.reportar_sonando(datos.get("suena"),
                                               datos.get("pos"),
                                               datos.get("dur"))
+                    if datos.get("suena") is False:
+                        # TERMINO LA LISTA: entrego la tanda preparada
+                        try:
+                            _rln.entregar_siguiente()
+                        except Exception:  # noqa: BLE001
+                            pass
                     _vrn = _rln.confirmar(_npt)
                     if _vrn == "ajeno":
                         # 27/12: Levyra se fue a SU radio. Se deja constancia;
@@ -9291,9 +9297,9 @@ class Handler(BaseHTTPRequestHandler):
                         print("  [cola] AJENO: %r no es de la tanda"
                               % (_npt[:40],), flush=True)
                         try:
-                            if _rln.corregir_ajeno() == "reabrir":
-                                print("  [cola] Levyra se fue a su radio:"
-                                      " re-mande la lista de Vera", flush=True)
+                            if _rln.entregar_siguiente():
+                                print("  [cola] sono un tema ajeno: entrego"
+                                      " la tanda siguiente de Vera", flush=True)
                         except Exception:  # noqa: BLE001
                             pass
                     if _vrn != "mismo":
