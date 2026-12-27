@@ -3825,6 +3825,28 @@ def _clasificar_todo(texto):
               % (t[:40], _i, _v["va"], _v["est"]))
     except Exception as _exc:  # noqa: BLE001
         print("  [clasif] fallo: %r" % (_exc,))
+    # JUEZ-27/12: el juez revisa la decision contra lo que pidio el usuario.
+    try:
+        import juez as _jz
+        _h = {"musica": "radio_play", "buscar_web": "buscar_web",
+              "agenda": "calendario_crear", "delegar_ia": "agente_ia",
+              }.get(_v.get("intencion") or "")
+        _ver = _jz.Juez().revisar(t, {
+            "intencion": _v.get("intencion") or "charla",
+            "herramientas": ([{"nombre": _h, "args": {}}] if _h else []),
+            "respuesta": ""})
+        _v["juez"] = _ver.to_dict()
+        if _ver.corrigio:
+            print("  [juez] %s -> %s (%s)" % (_v.get("intencion"),
+                                              _ver.decision.intencion,
+                                              "; ".join(_ver.motivos)[:120]))
+            _v["intencion"] = _ver.decision.intencion
+            _v["va"] = (_ver.decision.intencion not in _NO_AGENTE)
+            _v["est"] = (_ver.decision.intencion == "estudiar")
+            if _ver.decision.respuesta:
+                _v["respuesta_juez"] = _ver.decision.respuesta
+    except Exception as _jx:  # noqa: BLE001
+        print("  [juez] fallo: %r" % (_jx,))
     _CLASIF_ULT["txt"], _CLASIF_ULT["v"] = t, _v
     if _v["intencion"]:
         _CLASIF_CACHE[t[:200]] = _v
@@ -8985,7 +9007,7 @@ class Handler(BaseHTTPRequestHandler):
                 _agente_conv = ""
             self._enviar(200, json.dumps({
                 "ok": True,
-                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "openhands(deepseek)->nvidia->llm7->ollama->openrouter",
+                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "agente(openhands-deepseek)->openhands->nvidia->llm7->ollama->openrouter",
                 # El flag tiene que reflejar el motor REAL: con VOZ_MOTOR=edge
                 # (el default) la voz sale de edge-tts y NO necesita el .onnx de
                 # Piper. Mirar solo VOZ_PATH hacia que la PWA dijera "sin voz"
@@ -9255,6 +9277,25 @@ class Handler(BaseHTTPRequestHandler):
                                               datos.get("pos"),
                                               datos.get("dur"))
                     _vrn = _rln.confirmar(_npt)
+                    if _vrn == "ajeno":
+                        # 27/12: Levyra se fue a SU radio. Se deja constancia;
+                        # corregir_ajeno() esta APAGADO por defecto (marcaba
+                        # como ajeno temas propios y reiniciaba la lista).
+                        try:
+                            with open("/tmp/levyra_ajenos.log", "a",
+                                      encoding="utf-8") as _faj:
+                                print("%s %s" % (time.strftime("%F %T"),
+                                                 _npt[:90]), file=_faj)
+                        except Exception:  # noqa: BLE001
+                            pass
+                        print("  [cola] AJENO: %r no es de la tanda"
+                              % (_npt[:40],), flush=True)
+                        try:
+                            if _rln.corregir_ajeno() == "reabrir":
+                                print("  [cola] Levyra se fue a su radio:"
+                                      " re-mande la lista de Vera", flush=True)
+                        except Exception:  # noqa: BLE001
+                            pass
                     if _vrn != "mismo":
                         print("  [cola] now_playing %r -> %s"
                               % (_npt[:40], _vrn), flush=True)

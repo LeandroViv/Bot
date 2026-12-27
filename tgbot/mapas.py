@@ -3640,10 +3640,19 @@ def _geocodificar_entendiendo(frase, ciudad=""):
             try:
                 _cc = geocodificar(ciudad)
                 if _cc and _dist_km(_cc, g) > 300:
-                    print("  [mapas] descarto %r: esta a %.0f km de %s"
-                          % ((g.get("nombre") or "")[:30],
-                             _dist_km(_cc, g), ciudad))
-                    return False
+                    # 27/12: si el pedido NOMBRA el lugar vale aunque este lejos
+                    # de la ciudad asumida ("Stirling desde Edimburgo" se
+                    # descartaba por estar a 11.340 km de Buenos Aires).
+                    _nom = _sin_acentos_txt(g.get("nombre") or "")
+                    _fr = _sin_acentos_txt(f)
+                    if any(p in _nom for p in _fr.split() if len(p) >= 4):
+                        print("  [mapas] dejo %r: el pedido lo nombra"
+                              % (_nom[:30],))
+                    else:
+                        print("  [mapas] descarto %r: esta a %.0f km de %s"
+                              % ((g.get("nombre") or "")[:30],
+                                 _dist_km(_cc, g), ciudad))
+                        return False
             except Exception:  # noqa: BLE001
                 pass
         _n = _sin_acentos_txt(g.get("nombre") or "")

@@ -98,6 +98,43 @@ def estado():
     return d
 
 
+def corregir_ajeno():
+    """Levyra se fue a SU radio (temas que Vera no mando): se re-manda la lista.
+
+    APAGADO POR DEFECTO (`LEVYRA_CORREGIR_AJENO=1` para prenderlo): medido en el
+    panel, `confirmar()` marca "ajeno" temas que SI son de la tanda (el titulo
+    llega sin el artista) y el reenvio reiniciaba la lista -> se salteaban temas
+    y fallaba el cierre. Por ahora solo se registra en /tmp/levyra_ajenos.log.
+    """
+    if os.environ.get("LEVYRA_CORREGIR_AJENO", "0") != "1":
+        return "solo_log"
+    d = _leer()
+    ahora = time.time()
+    d["ajeno_n"] = int(d.get("ajeno_n") or 0) + 1
+    if d["ajeno_n"] < 2:
+        _guardar(d)
+        return "contando"
+    d["ajeno_n"] = 0
+    if ahora - float(d.get("ajeno_ts") or 0) < 180:
+        _guardar(d)
+        return "throttle"
+    tanda = [x for x in (d.get("enviada") or [])
+             if isinstance(x, dict) and x.get("id")]
+    if not tanda:
+        _guardar(d)
+        return "sin_tanda"
+    d["enviada"] = tanda
+    d["enviada_idx"] = 0
+    d["en_curso"] = None
+    d["ajeno_ts"] = ahora
+    d["ts"] = ahora
+    d["arranque"] = ahora
+    _guardar(d)
+    print("  [cola-levyra] ajeno x2: re-mando la lista de Vera (%d temas)"
+          % len(tanda), flush=True)
+    return "reabrir"
+
+
 def fijar_vibe(vibe):
     """Guarda la vibra (la radio va tema por tema, sin lista)."""
     vibe = (vibe or "").strip()
