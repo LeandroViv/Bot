@@ -1402,6 +1402,14 @@ def json_de_la_cola(n=10, con_dur=True):
 
 def link_de_la_cola(n=10):
     """Link `levyra://playlist?...` (solo sirve con la APK parcheada)."""
+
+    # CORTADO (27/12): pedido de Leandro, "borra completamente lo que envia" a
+    # Levyra. Con LEVYRA_ENVIAR=0 no se le manda NADA (ni link ni lista), asi
+    # no puede contestar con su radio. La lista suena en el reproductor de Vera
+    # (/lista y /playlist.m3u). Para volver atras: LEVYRA_ENVIAR=1.
+    if os.environ.get("LEVYRA_ENVIAR", "0") != "1":
+        print("  [cola-levyra] envio a Levyra CORTADO: no mando nada", flush=True)
+        return {"ok": False, "error": "envio a Levyra cortado", "link": ""}
     par = _tanda_servida(n)
     if par is None:
         par, err = _tanda(n)
