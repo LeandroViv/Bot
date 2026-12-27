@@ -64,18 +64,41 @@ def _norm(s):
     return s
 
 
-def _llm(sistema, user, max_tokens=300):
-    """Reusa el cerebro del bot (NVIDIA)."""
-    import urllib.request
-    key = os.environ.get("NVIDIA_API_KEY", "").strip()
-    if not key:
+# Modelos que responden hoy (verificado 27/12/2026). Antes habia UN slug fijo
+# (nemotron-3.5-bolt-e4b) que se colgaba y llenaba el log de TimeoutError.
+_MODELOS = ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+            "qwen/qwen4-35b-a3b")
+
+
+def _clave_nvidia():
+    """NVIDIA_API_KEY del entorno o de los .env (el archivo trae `export ...`).
+
+    Antes solo se aceptaba `NVIDIA_API_KEY=` al principio de la linea: como
+    .env.voz dice `export NVIDIA_API_KEY=...`, la clave NUNCA se encontraba y
+    `_llm()` devolvia None en silencio (la abstraccion no corria)."""
+    v = os.environ.get("NVIDIA_API_KEY", "").strip()
+    if v:
+        return v
+    for ruta in ("/workspace/.env.voz",
+                 os.path.expanduser("~/.config/vera/nvidia.env")):
         try:
-            for ln in open("/workspace/.env.voz"):
+            for ln in open(ruta, encoding="utf-8"):
+                ln = ln.strip()
+                if ln.startswith("export "):
+                    ln = ln[7:].lstrip()
                 if ln.startswith("NVIDIA_API_KEY="):
-                    key = ln.split("=", 1)[1].strip().strip('"')
-                    break
+                    val = ln.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val:
+                        return val
         except OSError:
-            pass
+            continue
+    return ""
+
+
+def _llm(sistema, user, max_tokens=300):
+    """Reusa el cerebro del bot (NVIDIA), rotando modelos si uno falla."""
+    import urllib.request
+    key = _clave_nvidia()
     if not key:
         return None
     # RECORTE (15/12): con prompts largos NVIDIA contesta HTTP 400 y el log se
@@ -83,22 +106,27 @@ def _llm(sistema, user, max_tokens=300):
     # a un presupuesto fijo: el resumen igual entra y el 400 desaparece.
     sistema = (sistema or "")[:6000]
     user = (user or "")[:6000]
-    body = {"model": "nvidia/nemotron-3.5-bolt-e4b",
-            "messages": [{"role": "system", "content": sistema},
-                         {"role": "user", "content": user}],
-            "max_tokens": max_tokens, "temperature": 0.3}
-    try:
-        req = urllib.request.Request(
-            "https://integrate.api.nvidia.com/v1/chat/completions",
-            data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json",
-                     "Authorization": f"Bearer {key}"})
-        with urllib.request.urlopen(req, timeout=50) as r:
-            return (json.loads(r.read().decode())["choices"][0]
-                    ["message"].get("content") or "").strip()
-    except Exception as exc:  # noqa: BLE001
-        print(f"  [abstraer] llm fallo: {exc!r}")
-        return None
+    for modelo in _MODELOS:
+        body = {"model": modelo,
+                "messages": [{"role": "system", "content": sistema},
+                             {"role": "user", "content": user}],
+                "max_tokens": max_tokens, "temperature": 0.3}
+        try:
+            req = urllib.request.Request(
+                "https://integrate.api.nvidia.com/v1/chat/completions",
+                data=json.dumps(body).encode(),
+                headers={"Content-Type": "application/json",
+                         "Authorization": f"Bearer {key}"})
+            with urllib.request.urlopen(req, timeout=45) as r:
+                txt = (json.loads(r.read().decode())["choices"][0]
+                       ["message"].get("content") or "").strip()
+            if txt:
+                return txt
+        except Exception as exc:  # noqa: BLE001
+            print(f"  [abstraer] {modelo} fallo: {exc!r}")
+    # Sin ningun modelo: se devuelve None una vez. La abstraccion es opcional,
+    # asi que quien llama sigue sin cortar la vuelta.
+    return None
 
 
 # ---------------- JERARQUIA DE CONCEPTOS ----------------

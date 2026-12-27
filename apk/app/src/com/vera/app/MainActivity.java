@@ -1501,7 +1501,8 @@ public class MainActivity extends Activity implements RecognitionListener {
                 // AUTOPLAY: con el Levyra parcheado, la lista arranca sola (sin
                 // el cartel de vista previa pidiendo aceptar). El Levyra de
                 // fabrica ignora este extra y siempre muestra el dialogo.
-                i.putExtra("levyra.autoplay", true);
+                // SIN AUTOPLAY (27/12): la lista se AGREGA a la cola; no se arranca
+                // encima del tema que esta sonando (era el "se encimo").
                 // SIN RADIO (26/12): con `levyra.auto` en true Levyra sigue con
                 // SU radio cuando termina la lista (temas AJENOS, tipo "All I
                 // Want for Christmas"). Se apaga: suena la lista y nada mas.

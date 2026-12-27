@@ -11140,3 +11140,217 @@
 - Poné por escrito montos, vencimientos y deudas en vez de confiar en la memoria: ahí es donde se pierde el control del dinero.
 - Agregá una línea de ahorro como gasto fijo más (aunque sea chica) y un fondo de emergencia de 3 a 6 meses de gastos fijos como objetivo.
 - Regla práctica: si al cierre del mes el total gastado supera lo planificado, ajustá el rubro que se desvió para el mes siguiente en vez de rehacer todo el presupuesto de cero.
+
+## [Economia y Finanzas] Economía: Introducción a la contabilidad y gestión financiera (2026-12-27)
+- Elementos clave de la contabilidad:
+- Patrimonio
+- Activos
+- Pasivos
+- Resultado de la operación
+- Tipos de contabilidad:
+- Contabilidad financiera
+- Contabilidad de costos
+- Contabilidad de gestión
+- Funciones de la contabilidad:
+- Registrar y clasificar transacciones financieras
+- Presentar información financiera clara y precisa
+- Ayudar a tomar decisiones informadas
+- Importancia de la contabilidad en la gestión financiera:
+- Ayuda a medir el desempeño de la empresa
+- Permite evaluar el riesgo y la oportunidad
+- Facilita la toma de decisiones informadas
+- Reglas básicas de la contabilidad:
+- Asegurarse de que las transacciones financieras sean precisas y completas
+- Utilizar un sistema de contabilidad uniforme
+- Mantener registros precisos y actualizados
+
+## [Economia y Finanzas] Consejos sobre Economía: Introducción a la contabilidad y gestión financiera (2026-12-27)
+- Anotá cada movimiento el mismo día y guardá el comprobante: sin registro completo, cualquier número que saques después es adorno.
+- Mirá primero el resultado del mes (ingresos menos gastos) antes que el saldo de la cuenta: el saldo puede estar lindo y el mes cerrado en pérdida.
+- Separá lo que es de la empresa de lo que es tuyo: mezclar la caja del negocio con el bolsillo propio es el error que funde a la mayoría de los emprendimientos chicos.
+
+## [Economia y Finanzas] Finanzas personales: presupuesto y ahorro (2026-12-27)
+- Aplica la regla 50/30/20: destina el 50 % de tus ingresos netos a necesidades, el 30 % a gastos discrecionales y el 20
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales: presupuesto y ahorro (2026-12-27)
+- Revisa tus gastos mensuales y clasifícalos en “neces
+
+## [Economia y Finanzas] Finanzas personales (2026-12-27)
+- **Estructura base del presupuesto (regla 50/30/20):** 50% del ingreso neto a necesidades fijos (vivienda, comida, servicios, transporte), 30% a deseos y 20% a ahorro y amortización de deuda. La regla fue popularizada por la estadounidense Elizabeth Warren en *All Your Worth* (2006); si el ingreso es bajo, el 20% no es alcanzable y hay que recortar el bloque de deseos antes que el de ahorro
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales (2026-12-27)
+- Revisa tus gastos fijos y busca al menos una forma de reducirlos (por ejemplo, cambiar de plan de móvil o comprar marcas genéricas) para liberar dinero que pueda destinarse al ahorro.
+- Limita los gastos de ocio a un porcentaje realista (por ejemplo 15 % en vez de 30 %) y destina
+
+## [Ciencias] Cuidado de plantas en interiores (2026-12-27)
+- Riego: Las plantas necesitan un riego adecuado, ya que la falta de agua puede causar la muerte de la planta, mientras que el exceso de agua puede causar la pudrición de las raíces. Es importante verificar el estado de la tierra y regar solo cuando sea necesario.
+- Luz: Las plantas necesitan luz para crecer y prosperar. La cantidad y calidad de luz varía según el tipo de planta, pero en general, las plantas necesitan al menos 4-6 horas de luz directa o indirecta al día.
+- Sustrato: El sustrato es el material en el que se cultivan las raíces de la planta. Es importante elegir un sustrato adecuado para la planta, ya que puede afectar la salud y el crecimiento de la planta.
+- Abono: Las plantas necesitan abono para crecer y prosperar. El tipo y cantidad de abono varía según el tipo de planta, pero en general, se recomienda utilizar un abono equilibrado y rica en nutrientes.
+- Temperatura: La temperatura ideal para las plantas varía según el tipo de planta, pero en general, las plantas prefieren temperaturas entre 18-24°C. Es importante mantener una temperatura constante y evitar exponer las plantas a temperaturas extremas.
+
+## [Ciencias] Consejos sobre Cuidado de plantas en interiores (2026-12-27)
+- Antes de regar, inserta el dedo unos centímetros en la tierra; si está seca, riega, y si está húmeda, espera
+
+## [Economia y Finanzas] Cultura financiera: inversiones en cripto y bolsa para principiantes (2026-12-27)
+- MiFinGuía (22/02/2026) indica que los principiantes en LATAM pueden construir
+
+## [Economia y Finanzas] Consejos sobre Cultura financiera: inversiones en cripto y bolsa para principiantes (2026-12-27)
+- Antes de comprar tu primer activo, separá una base de ahorro de emergencia (3-6 meses de gastos) y pagá cualquier deuda cara: invertir con deudas de tarjeta al 80% anual no es inversión, es perder dinero con pasos extra.
+- Automatizá aportes chicos y periódicos en
+
+## [Tecnologia y Software] Cultura digital: NFTs y arte generativo argentino (2026-12-27)
+- Los NFT permiten a los artistas argentinos recibir pagos directos y royalties cada vez que su obra se revende, creando una fuente de ingresos sostenible en contextos de crisis financiera.
+- La exposición virtual Diderot Digital Exhibition reunió a diez artistas argentinos que presentan sus criptoarte en un entorno digital accesible a nivel global.
+- La pandemia impulsó la adopción de salas de exposición en 3D y galerías virtuales, ampliando la audiencia del arte argentino más allá de los espacios físicos tradicionales.
+- El público joven, habituado a entornos digitales, muestra mayor interés y participación en el mercado de NFTs y arte generativo argentino, impulsando la demanda de obras digitales
+
+## [Tecnologia y Software] Consejos sobre Cultura digital: NFTs y arte generativo argentino (2026-12-27)
+- Busca marketplaces que garanticen royalties a artistas argentinos y
+
+## [Ciencias] Cuidado de plantas de interior (2026-12-27)
+- Riega cuando la capa superior del sustrato (≈2 cm) esté seca al tacto, evitando el encharcamiento.
+- Ubica las plantas en luz indirecta brillante; la luz solar directa puede quemar las hojas.
+- Aplica fertilizante líquido diluido cada 4‑6 semanas durante la primavera y el verano, reduciendo la frecuencia en otoño e invierno.
+- Utiliza macetas con agujeros de drenaje y un sustrato que retenga humedad pero permita el exceso de agua.
+
+## [Ciencias] Consejos sobre Cuidado de plantas de interior (2026-12-27)
+- Dejá de regar por calendario y empezá a revisar con el dedo: metelo 2 cm en la tierra antes de cada riego; si sale húmedo o con restos pegados, esperá unos días más.
+- Regá en el lavamanos o en una regadera hasta que escurra por abajo, y vacía el plato o maceta exterior a los 10-15 minutos: el agua estancada en la base es la
+
+## [Economia y Finanzas] Finanzas personales: presupuesto y ahorro (2026-12-27)
+- Registra tus ingresos netos mensuales después de impuestos.
+- Clasifica los gastos en fijos (alquiler, servicios) y variables (salidas, compras) y estima su monto.
+- Destina un porcentaje o monto fijo al ahorro antes de cubrir gastos variables, tratándolo como gasto obligatorio.
+- Usa una herramienta de seguimiento (hoja de cálculo o app) para actualizar mensualmente ingresos, gastos, ahorro y fondo para imprevistos.
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales: presupuesto y ahorro (2026-12-27)
+- Automatizá la transferencia del ahorro el mismo día que cobrás, hacia una cuenta distinta de la que usás para el día a día: si no lo ves, no lo gastás.
+- Armá primero el fondo de imprevistos (3 meses de gastos fijos) antes de invertir o de cualquier gasto grande; es el colchón que evita endeudarse cuando aparece una urgencia.
+- Revisá el presupuesto una vez al mes, 20 minutos bastan, y ajustá una sola categoría variable por vez: cambiarlo todo junto hace que abandones el sistema.
+
+## [Historia y Geografia] Historia argentina: la Generación del 80 — la campaña del desierto, el modelo ag (2026-12-27)
+- La Conquista del Desierto fue una campaña militar entre 1878 y 1885 que incorporó al control del Estado grandes extensiones pampeanas y patagónicas en poder de los pueblos pampa, ranquel, mapuche y tehuelche.
+- El nombre "Generación del 80" no lo usaron ellos: lo acuñó la crítica literaria en la década de 1920 (Ricardo Rojas en su Historia de la Literatura Argentina los llamó "Los modernos").
+- El modelo agroexportador se apoyó en tres patas: tierras nuevas ganadas a los pueblos originarios, capital británico (ferrocarriles, frigoríficos, bancos) y mano de obra inmigrante europea.
+- El ferrocarril y el puerto de Buenos Aires fueron la infraestructura del modelo: la producción salía por ahí hacia Gran Bretaña y el resto de Europa, y eso explica la centralización porteña.
+- Consecuencia política del período: el Estado se organizó con presidencia fuerte y sufragio restringido, y la oposición se resolvía por pactos entre gobernadores y no por elecciones abiertas.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: la Generación del 80 — la campaña del desierto, el modelo ag (2026-12-27)
+- Cuando leas sobre una época, preguntate quién puso el nombre y cuándo: casi nunca es el propio grupo el que se bautiza, y eso cambia cómo se lee todo el relato.
+- Para entender por qué una ciudad o región es la que manda, mirá dónde estaban el puerto y las vías del tren: la infraestructura de exportación explica la centralización mejor que cualquier discurso.
+- Si un período te muestran como "orden y progreso", buscá a los que no aparecen en el relato (pueblos originarios, inmigrantes, opositores): ahí está la otra mitad de la historia.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación por expectativas: si todos creen que los precios van a subir, empresas y asalariados se adelantan a remarcar y ajustar, y el aumento se cumple por esa misma anticipación.
+- Se mide sobre una canasta de bienes y servicios (ropa, transporte, alimentos) y un período prolongado: la suba de un solo producto no es inflación.
+- El efecto directo es sobre el poder adquisitivo: con el mismo billete comprás menos, y eso complica planificar el presupuesto del hogar.
+- Cuando se encarecen alimentos, energía y otros esenciales, el golpe es mayor en los hogares de menores ingresos porque son la mayor parte de su gasto.
+- Regla práctica: compará tu aumento de sueldo o la tasa de tu ahorro contra el índice del mismo período; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Armá la lista de compras con precios y volvé a los mismos comercios: así detectás vos mismo qué subió y cuánto, en tu canasta real y no en el promedio del índice.
+- Si el proveedor o el comercio te avisa que "aumenta la semana que viene", adelantá la compra de lo que puedas almacenar en vez de esperar el remarcado.
+- No dejes el ahorro quieto en pesos sin rendimiento: si la tasa no le gana a la inflación esperada, cada mes tenés menos plata aunque el saldo no cambie.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación por expectativas: si se prevé un salto futuro de precios, los precios se ajustan desde antes para cubrir costos, y el aumento termina ocurriendo por esa misma anticipación.
+- En México la inflación se mide con el INPC, un índice que estima la evolución de los precios de los bienes y servicios que consumen las familias; en Argentina el equivalente es el IPC del INDEC.
+- El efecto central es sobre el poder adquisitivo: los precios suben con el tiempo y con el mismo dinero se compra cada vez menos.
+- Distinguí las causas para saber qué esperar: demanda (se consume más de lo que se produce), costos (energía, insumos, tipo de cambio) y expectativas/indexación por inflación pasada.
+- Regla práctica: compará tu aumento de sueldo o la tasa de tu ahorro contra el índice del mismo período; si quedó por debajo, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Inflación por expectativas: si se prevé un salto futuro de precios, los precios se ajustan desde antes para cubrir costos, y el aumento termina ocurriendo por esa misma anticipación.
+- En México la inflación se mide con el INPC, un índice que estima la evolución de los precios de los bienes y servicios que consumen las familias; en Argentina el equivalente es el IPC del INDEC.
+- El efecto central es sobre el poder adquisitivo: los precios suben con el tiempo y con el mismo dinero se compra cada vez menos.
+- Distinguí las causas para saber qué esperar: demanda (se consume más de lo que se produce), costos (energía, insumos, tipo de cambio) y expectativas/indexación por inflación pasada.
+- Regla práctica: compará tu aumento de sueldo o la tasa de tu ahorro contra el índice del mismo período; si quedó por debajo, perdiste en términos reales.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación por expectativas: si se espera un salto futuro de precios, los precios se ajustan desde antes para cubrir costos, y el aumento termina ocurriendo por esa misma anticipación.
+- En México se mide con el INPC, que estima la evolución de los precios de la canasta que consumen las familias; en Argentina el equivalente es el IPC del INDEC.
+- El efecto central es sobre el poder adquisitivo: los precios suben con el tiempo y con el mismo dinero se compra cada vez menos.
+- Separá las causas para saber qué esperar: demanda (se consume más de lo que se produce), costos (energía, insumos, tipo de cambio) y expectativas/indexación por inflación pasada.
+- Regla práctica: compará tu aumento de sueldo o la tasa de tu ahorro contra el índice del mismo período; si quedó por debajo, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Inflación por expectativas: si se espera un salto futuro de precios, los precios se ajustan desde antes para cubrir costos, y el aumento termina ocurriendo por esa misma anticipación.
+- En México se mide con el INPC, que estima la evolución de los precios de la canasta que consumen las familias; en Argentina el equivalente es el IPC del INDEC.
+- El efecto central es sobre el poder adquisitivo: los precios suben con el tiempo y con el mismo dinero se compra cada vez menos.
+- Separá las causas para saber qué esperar: demanda (se consume más de lo que se produce), costos (energía, insumos, tipo de cambio) y expectativas/indexación por inflación pasada.
+- Regla práctica: compará tu aumento de sueldo o la tasa de tu ahorro contra el índice del mismo período; si quedó por debajo, perdiste en términos reales.
+
+## [Gastronomia] Cocina de aprovechamiento: cómo estirar la comida de la semana — conservación en (2026-12-27)
+- Enfriá rápido y en recipientes chicos y poco profundos: dejar una olla grande a temperatura ambiente es lo que más favorece la proliferación de bacterias.
+- Regla de las dos horas: lo cocinado no debería quedar más de 2 h a temperatura ambiente; pasado eso, a la heladera (≤5 °C) o al freezer (−18 °C).
+- Congelá en porciones del tamaño que vas a usar, etiquetadas con fecha: así no descongelás de más ni perdés de vista lo viejo.
+- Antes de comprar, mirá qué quedó en la heladera y armá el menú de la semana con eso primero: el aprovechamiento empieza en la lista de compras, no en la olla.
+- Recalentá solo la porción que vas a comer y una sola vez; cada recalentada extra suma riesgo y le baja la calidad a la comida.
+
+## [Gastronomia] Consejos sobre Cocina de aprovechamiento: cómo estirar la comida de la semana — conservación en (2026-12-27)
+- Poné en la puerta de la heladera una hoja con lo que hay y la fecha: lo que no ves, se te pasa y se tira.
+- Descongelá siempre en la heladera, nunca sobre la mesada ni con agua caliente, y no vuelvas a congelar lo que ya descongelaste.
+- Cuando te sobra poco, no lo guardes en un tupper perdido: transformalo el mismo día en algo que se coma (tortilla, salsa, relleno) y evitás el "ya fue".
+
+## [Ciencias] Química de la cocina: la reacción de Maillard, por qué carameliza el azúcar y có (2026-12-27)
+- La reacción de Maillard es el dorado de la carne, el pan y el café: un azúcar reductor reacciona con un grupo amino de las proteínas y genera pigmentos marrones y aromas nuevos.
+- La describió Louis-Camille Maillard en 1912; la química de los polímeros que produce se terminó de entender recién hacia 1953.
+- Se acelera con superficies secas y temperatura alta (por encima de 100 °C): por eso la carne se sella mejor seca y en sartén bien caliente, no hervida.
+- No es lo mismo que caramelización: ahí el azúcar se degrada sola por calor, sin proteínas de por medio.
+- Regla práctica: para dorar, secá la superficie y no amontones la comida en la sartén; si se llena, baja la temperatura y en vez de Maillard estás hirviendo.
+
+## [Ciencias] Consejos sobre Química de la cocina: la reacción de Maillard, por qué carameliza el azúcar y có (2026-12-27)
+- Secá bien la carne con papel antes de ponerla en la sartén: el agua que queda se evapora primero y mientras tanto la carne se hierve en vez de dorarse.
+- Calentá la sartén antes de agregar el aceite y la comida, y no la muevas enseguida: el dorado necesita unos minutos de contacto sin interrupciones.
+- Si vas a cocinar para varios, hacelo en tandas y no apiles todo junto: la sartén llena baja la temperatura y perdés el dorado y los aromas.
+
+## [Tecnologia y Software] Seguridad digital básica: cómo armar contraseñas fuertes, activar la verificació (2026-12-27)
+- Usa un gestor de contraseñas que genere contraseñas aleatorias de al menos 12 caracteres con mayúsculas, minúsculas, números y símbolos.
+- Crea contraseñas distintas para cada cuenta y evita palabras comunes o datos personales que puedan adivinarse.
+- Activa la verificación en dos pasos (2FA) mediante una aplicación autenticadora o llave de seguridad en lugar de SMS.
+- Cambia las contraseñas regularmente, especialmente tras conocer una brecha de seguridad, y revisa la configuración de seguridad de tus cuentas.
+- Sigue las pautas de INCIBE: utiliza gestores confiables, mantén el software actualizado y documenta tu proceso de gestión de contraseñas.
+
+## [Tecnologia y Software] Consejos sobre Seguridad digital básica: cómo armar contraseñas fuertes, activar la verificació (2026-12-27)
+- Poné una frase larga que puedas recordar como contraseña maestra y dejá que el gestor genere el resto: la que memorizás es una sola, las demás no las sabés ni necesitás saberlas.
+- Usá app autenticadora o llave física en vez de SMS para el segundo factor: el código por mensaje de texto se puede interceptar con un SIM duplicado.
+- Anotá en un lugar seguro (no en el chat ni en una nota llamada "claves") qué cuentas tenés y dónde cambiaste la clave: cuando hay una brecha, lo que te salva es saber rápido por dónde entrar a cambiar.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación por expectativas: si se prevé un salto futuro de precios, los precios se ajustan desde antes para cubrir costos, y el aumento termina ocurriendo por esa misma anticipación.
+- En México se mide con el INPC, que estima la evolución de los precios de los bienes y servicios que consumen las familias; en Argentina el equivalente es el IPC del INDEC.
+- El efecto central es sobre el poder adquisitivo: los precios suben con el tiempo y con el mismo dinero se compra cada vez menos.
+- Separá las causas para saber qué esperar: demanda (se consume más de lo que se produce), costos (energía, insumos, tipo de cambio) y expectativas/indexación por inflación pasada.
+- Regla práctica: compará tu aumento de sueldo o la tasa de tu ahorro contra el índice del mismo período; si quedó por debajo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Anotá lo que gastás por rubro durante un mes y compará contra el mes anterior: te dice qué te sube a vos, que no siempre es lo que dice el promedio del índice.
+- Si vas a firmar un alquiler, una cuota o un servicio con ajuste, preguntá por qué índice y cada cuánto se actualiza antes de aceptar, y calculá cuánto sería con el ajuste del último año.
+- Cuando escuches "se viene un aumento", preguntate si es un insumo que usás seguro (ahí conviene adelantar) o un capricho (ahí no), y no dejes el ahorro parado sin rendimiento que le gane a la inflación.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- **Contenido**: todos los pedidos respondidos (JSON de radio, deduplicaciones, goldfish, universidad, ELEPHANT, Vera por voz).
+- **Código**, aplicado y probado en `46f8fa06…/`:
+- `tgbot/egm.py` — modelos vivos de NVIDIA, `_NV_MUERTOS` para 404/410, cortacircuitos de LLM7 (15 min tras un 429), timeout Ollama a 120 s con `num_ctx`/`num_predict` acotados.
+- `tgbot/abstraer.py` — rotación de modelos y fix del parseo de `export NVIDIA_API_KEY=` (la clave nunca se encontraba).
+- `voz/servidor.py` — 11 slugs muertos reemplazados; manejo de `ConnectionResetError`/`BrokenPipeError` y del corte de red en streaming.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- **Contenido**: todos los pedidos respondidos (JSON de radio, deduplicaciones, goldfish, universidad, ELEPHANT, Vera por voz).
+- **Código**, aplicado y probado en `46f8fa06…/`:
+- `tgbot/egm.py` — modelos vivos de NVIDIA, `_NV_MUERTOS` para 404/410, cortacircuitos de LLM7 (15 min tras un 429), timeout Ollama a 120 s con `num_ctx`/`num_predict` acotados.
+- `tgbot/abstraer.py` — rotación de modelos y fix del parseo de `export NVIDIA_API_KEY=` (la clave nunca se encontraba).
+- `voz/servidor.py` — 11 slugs muertos reemplazados; manejo de `ConnectionResetError`/`BrokenPipeError` y del corte de red en streaming.
+
+## [Derecho y Legal] Historia argentina reciente: de la vuelta a la democracia en 1983 al juicio a la (2026-12-27)
+- La dictadura (1976-1983, "Proceso de Reorganización Nacional") termina en 1983 tras la derrota en Malvinas, la crisis económica y el desprestigio internacional; Raúl Alfonsín asume la presidencia el 10 de diciembre de 1983.
+- Rasgo que distingue a la democracia argentina de otras transiciones sudamericanas: se investigaron y juzgaron los crímenes de la dictadura en vez de clausurarlos con amnistía.
+- La CONADEP (creada en 1983) relevó las desapariciones y su informe "Nunca Más" (1984) fue la base probatoria del Juicio a las Juntas.
+- El Juicio a las Juntas lo hizo la Cámara Nacional de Apelaciones en lo Criminal y Correccional Federal (no un tribunal militar), con sentencia el 9 de diciembre de 1985 que condenó a los excomandantes Jorge Rafael Videla, Emilio Massera, Orlando Agosti, Roberto Viola y Armando Lambruschini.
+- Regla práctica para estudiar el período: separar tres planos — verdad (CONADEP, "Nunca Más"), justicia (juicio 1985, luego leyes de Punto Final 1986 y Obediencia Debida 1987) y memoria (24 de marzo como Día de la Memoria).
+
+## [Derecho y Legal] Consejos sobre Historia argentina reciente: de la vuelta a la democracia en 1983 al juicio a la (2026-12-27)
+- Si vas a leer o discutir del tema, andá primero a las fuentes primarias accesibles: el "Nunca Más" completo está online y los fallos del Juicio a las Juntas se citan por fecha y tribunal — usalos en vez de repetir frases de redes.
+- Evitá mezclar los tres planos en una sola frase: si hablás de verdad decí CONADEP/"Nunca Más", si hablás de justicia nombrá el juicio de 1985 o las leyes de 1986-87, y si hablás de memoria referí el 24 de marzo; así no se te escapan los matices.
+- Cuando alguien afirme "acá no se juzgó a nadie" o "fue igual que en Chile", pedile la fecha y el tribunal: sirve para distinguir el juicio de 1985 de las leyes de impunidad posteriores y de los indultos de los 90.

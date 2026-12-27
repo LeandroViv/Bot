@@ -501,9 +501,9 @@ def _cerebros_agente():
     if NVIDIA_KEY:
         # Gemma primero: es el mas rapido con tool calling (~1s). El nemotron es
         # mas listo pero razona y tarda ~26s por turno.
-        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",
-                       "nvidia/nemotron-3-ultra-550b-a55b",
-                       "openai/gpt-oss-20b"):
+        for modelo in ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+                       "qwen/qwen4-35b-a3b",
+                       "nvidia/nemotron-3.5-lightning-30b-a3b"):
             lista.append({"model": f"openai/{modelo}",
                           "base_url": NVIDIA_BASE, "api_key": NVIDIA_KEY})
     lista.append({"model": "openai/cohere/north-mini-code:free",
@@ -2596,7 +2596,7 @@ def arbitrar_eco(dicho_ia, oido, timeout=6):
             # NO streaming: para una palabra alcanza y el stream fallaba
             # (devolvia vacio -> "duda" siempre).
             _r = _pedir(f"{NVIDIA_BASE}/chat/completions",
-                        "nvidia/nemotron-3.5-bolt-e4b",
+                        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
                         "A) %s\nB) %s" % (dicho_ia, oido), None,
                         headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                         timeout=max(10, timeout), herramientas=False,
@@ -4845,7 +4845,7 @@ def pensar_stream(texto, historial=None, datos=None):
         gen = None
         if NVIDIA_KEY:
             gen = _pedir_stream(f"{NVIDIA_BASE}/chat/completions",
-                                "nvidia/nemotron-3.5-bolt-e4b", mensajes,
+                                "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", mensajes,
                                 {"Authorization": f"Bearer {NVIDIA_KEY}"})
         # BUFFER del arranque: si el modelo decide usar una HERRAMIENTA, lo dice
         # como primera palabra ("REVISAR_AGENDA ..."). Junto el principio y, si
@@ -5006,7 +5006,7 @@ def saludo_dinamico(motivo=None):
     except Exception:  # noqa: BLE001
         pass
     if NVIDIA_KEY:
-        for modelo in ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b"):
+        for modelo in ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "qwen/qwen4-35b-a3b"):
             r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, pedido, None,
                        headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=30,
                        herramientas=False, temperature=1.0, sistema=sistema)
@@ -5054,7 +5054,7 @@ def frase_pensando(texto=None):
               else "El usuario pidio algo que hay que pensar.")
     r = None
     if NVIDIA_KEY:
-        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
                    pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                    timeout=12, herramientas=False, temperature=1.0, sistema=sistema)
     if not r:
@@ -5539,7 +5539,7 @@ def _pensar_crudo(texto, historial=None):
         return (_tt.time() - _t0_turno) > _TOPE_TURNO
 
     if NVIDIA_KEY:
-        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",):
+        for modelo in ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",):
             r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, texto, historial,
                        headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=15)
             if r:
@@ -5617,7 +5617,7 @@ def _interpretar(texto, historial=None):
     user = texto if not historial else f"{texto}"
     r = None
     if NVIDIA_KEY:
-        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
                    user, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                    timeout=12, herramientas=False, temperature=0.2, sistema=sistema)
     if not r:
@@ -5645,7 +5645,7 @@ def _resumir_con_info(pedido, info, historial=None):
     )
     r = None
     if NVIDIA_KEY:
-        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
                    prompt, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                    timeout=30, herramientas=False, temperature=0.5)
     if not r:
@@ -6383,7 +6383,7 @@ def _usar_herramienta(texto, historial=None):
         pedido = f"HOY ES {_contexto()}\nCONVERSACION:\n{conv}\nPedido actual: {consulta}"
         datos = None
         if NVIDIA_KEY:
-            r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+            r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
                        pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                        timeout=25, herramientas=False, temperature=0.2, sistema=sistema)
             if r:
@@ -9274,6 +9274,17 @@ class Handler(BaseHTTPRequestHandler):
                 self._enviar(200, json.dumps(_rc2, ensure_ascii=False))
             except Exception as _ecl2:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ecl2)[:300]}))
+        elif ruta == "/latido":
+            # PRESENCIA (27/12): la app dice si esta en primer plano.
+            try:
+                import sys as _sgl
+                _sgl.path.insert(0, BASE_PROYECTO)
+                import radio_levyra as _rll
+                _rll.reportar_cliente(bool(datos.get("visible")))
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _ell:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_ell)[:150]}))
+            return
         elif ruta == "/now_playing":
             # El celular publica que esta sonando (Levyra, Jango, lo que sea).
             try:
@@ -9301,6 +9312,12 @@ class Handler(BaseHTTPRequestHandler):
                         _rln.reportar_sonando(datos.get("suena"),
                                               datos.get("pos"),
                                               datos.get("dur"))
+                    if datos.get("suena") is False:
+                        # TERMINO LA LISTA: se entrega la tanda preparada
+                        try:
+                            _rln.entregar_siguiente()
+                        except Exception:  # noqa: BLE001
+                            pass
                     _vrn = _rln.confirmar(_npt)
                     if _vrn != "mismo":
                         print("  [cola] now_playing %r -> %s"
@@ -9321,10 +9338,9 @@ class Handler(BaseHTTPRequestHandler):
                         print("  [cola] AJENO: %r no es de la tanda"
                               % (_npt[:40],), flush=True)
                         try:
-                            if _rln.corregir_ajeno() == "reabrir":
-                                print("  [cola] Levyra se fue a su radio:"
-                                      " re-mande la lista de Vera",
-                                      flush=True)
+                            if _rln.entregar_siguiente():
+                                print("  [cola] sono un tema ajeno: entrego"
+                                      " la tanda siguiente de Vera", flush=True)
                         except Exception:  # noqa: BLE001
                             pass
                 except Exception as _ecn:  # noqa: BLE001

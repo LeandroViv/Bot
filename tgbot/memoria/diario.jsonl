@@ -1617,3 +1617,17 @@
 {"t": 1798370071.2195108, "canal": "llamada", "usuario": "[llamada de Vera]", "vera": "sin fix — mismo 429 de `llm7` ya respondido (backoff exponencial con jitter, respetar `Retry-After` y circuit breaker ~5 min tras 3 seguidos, rotando al siguiente modelo); el panel reinyecta su propia salida, no hay error nuevo."}
 {"t": 1798370710.9184744, "canal": "voz", "usuario": "Che cual es la mejor manera de ir a stirling desde Edimburgo che", "vera": "A ver...Che, lo más rápido es el tren desde Edinburgh Waverley a Stirling: unos 50 minutos (los expresos 41) y sale entre £8 y £23, con salidas cada rato. Si querés gastar menos, el bus (Citylink/Scottish Citylink) tarda alrededor de 1h 30 y cuesta £7 a £15. En auto son unos 60 km por la M9, más o menos una hora. Si vas por el castillo y el centro, el tren te deja a diez minutos caminando, así que te conviene el tren."}
 {"t": 1798374306.161633, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798378361.7177134, "canal": "llamada", "usuario": "[llamada de Vera]", "vera": "Llegaste a tiempo, Leandro, encontré conciertos en El Salvador para noviembre y diciembre de 2026."}
+{"t": 1798400879.6986315, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798401365.970699, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798402046.3334336, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798402824.3477762, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798403378.0260851, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798403957.3185313, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798404826.7367885, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798404918.4435046, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798404953.074995, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798406262.7479248, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798406300.7670307, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798406371.8415024, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}
+{"t": 1798407086.5313525, "canal": "voz", "usuario": "Poneme lista blues en levyra", "vera": "Dale: te armo la lista de blues en Levyra. Arranca ya."}

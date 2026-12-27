@@ -3167,7 +3167,18 @@ window._colaChequear = async function(){
   const d = await (await fetch("/cola_levyra", {cache:"no-store"})).json();
   if(d && d.ts){ _colaTs = d.ts; localStorage.setItem("colaTs", String(d.ts)); }
 }catch(e){} })();
-setInterval(()=>{ try{ _colaChequear(); }catch(e){} }, 5000);
+setInterval(()=>{ try{ _colaChequear(); }catch(e){}
+  // CORTE POR AJENO (27/12): el server marca  cuando sono un tema
+  // que no es de Vera; se corta la radio desde el puente nativo.
+  try{
+    fetch("/cola_levyra", {cache:"no-store"}).then(r=>r.json()).then(d=>{
+      const t = Number((d||{}).parar || 0);
+      if(t && (Date.now()/1000 - t) < 20 && window.VeraOido && VeraOido.colaParar){
+        VeraOido.colaParar(); _logCliente("paro la radio: tema ajeno");
+      }
+    }).catch(()=>{});
+  }catch(e){}
+}, 5000);
 
 // AVISO DE LEVYRA (19/12): Levyra abre esta pagina con ?sono=<tema> cuando
 // arranca el ultimo tema de la lista. Se pide la tanda siguiente y se manda.
@@ -3224,6 +3235,17 @@ setInterval(()=>{
       body: JSON.stringify({suena: s})}).catch(()=>{});
   }catch(e){}
 }, 3000);
+// LATIDO DE PRESENCIA (27/12): el server entrega la tanda siguiente SOLO
+// si estas en la app de voz. Se manda al cambiar de visibilidad y cada 15 s.
+function _latir(){
+  try{
+    fetch("/latido", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({visible: document.visibilityState === "visible"})}).catch(()=>{});
+  }catch(e){}
+}
+document.addEventListener("visibilitychange", _latir);
+setInterval(_latir, 15000);
+_latir();
 // BOTONES DE LA COLA: "Siguiente" saca el proximo de NUESTRA cola (no la de
 // Levyra) y "Parar" corta la radio. Si se saltea desde Levyra, manda la cola de
 // Levyra (por eso conviene saltear desde aca).

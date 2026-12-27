@@ -73,6 +73,20 @@ def _hist_limpio(d):
     return hist
 
 
+_CLIENTE = {"ts": 0.0}   # ultimo latido de la app de voz
+
+def reportar_cliente(visible):
+    """La app de voz avisa si esta EN PRIMER PLANO (visibilityState).
+
+    OJO: no alcanza con que la pagina pollee : el webview sigue
+    polleando en segundo plano y asi se entregaba la tanda sin estar en la
+    app (era el "al reves" del 27/12).
+    """
+    _CLIENTE["ts"] = time.time()
+    _CLIENTE["visible"] = bool(visible)
+    print("  [cola-levyra] app de voz visible=%s" % bool(visible), flush=True)
+    return True
+
 def estado():
     d = _leer()
     d.setdefault("vibe", "")
@@ -111,16 +125,14 @@ def corregir_ajeno():
     # el titulo viene sin el artista) y el reenvio reiniciaba la lista -> se
     # salteaban temas y fallaba el cierre. Se deja solo el registro
     # (/tmp/levyra_ajenos.log) hasta afinar el matching de titulos.
-    if os.environ.get("LEVYRA_CORREGIR_AJENO", "0") != "1":
-        return "solo_log"
     d = _leer()
     ahora = time.time()
     d["ajeno_n"] = int(d.get("ajeno_n") or 0) + 1
-    if d["ajeno_n"] < 2:
+    if d["ajeno_n"] < 1:
         _guardar(d)
         return "contando"
     d["ajeno_n"] = 0
-    if ahora - float(d.get("ajeno_ts") or 0) < 180:
+    if ahora - float(d.get("ajeno_ts") or 0) < 90:
         _guardar(d)
         return "throttle"
     tanda = [x for x in (d.get("enviada") or [])
@@ -135,7 +147,7 @@ def corregir_ajeno():
     d["ts"] = ahora
     d["arranque"] = ahora
     _guardar(d)
-    print("  [cola-levyra] ajeno x2: re-mando la lista de Vera (%d temas)"
+    print("  [cola-levyra] ajeno: re-mando la lista de Vera (%d temas)"
           % len(tanda), flush=True)
     return "reabrir"
 
@@ -708,7 +720,7 @@ def lote(n=5):
     hist = (hist + [x["q"] for x in tanda])[-80:]
     resto = cola[n:]
     _guardar_cola(vibe, resto, hist, enviada=tanda)
-    _refill_async(vibe, n)
+    
     print("  [cola-levyra] lote de %d para Levyra" % len(tanda), flush=True)
     return [x["q"] for x in tanda]
 
@@ -1053,7 +1065,9 @@ def _pedir_tanda_ya(d, motivo=""):
         return False
     d["tope_ts"] = time.time()
     _guardar(d)
-    _bump_ts()
+    # SIN _bump_ts(): si se avisa aca, la app reproduce la lista EN EL
+    # ACTO y se encima con el tema de cierre. Solo se PREPARA; la
+    # entrega la hace entregar_siguiente() cuando la lista termino.
     print("  [cola-levyra] %s: pido la tanda siguiente"
           % (motivo or "hace falta"), flush=True)
     return True
@@ -1107,6 +1121,13 @@ def _tanda(n=10, esperar=True):
     # NUNCA se arma la cola aca (la IA tarda 20-30 s). La mantiene el
     # `_refill_async` de fondo.
     cola = _cola_actual(d)
+    # SI EL TOPE YA LA PREPARO, se usa esa tal cual (entrega instantanea).
+    _prep = d.get("siguiente") or []
+    if _prep and time.time() - float(d.get("siguiente_ts") or 0) < 300:
+        _qs = {x.get("q") for x in _prep}
+        cola = _prep + [x for x in cola if x.get("q") not in _qs]
+        d["siguiente"] = []
+        _guardar(d)
     # IDS A MANO ANTES DE SERVIR: la lista solo puede llevar temas con video id
     # (Levyra abre el video puntual). Si la cola se acaba de reponer, los ids
     # todavia no estan resueltos y la lista salia con UN SOLO tema: se resolvian
@@ -1164,6 +1185,22 @@ def _tanda(n=10, esperar=True):
     # SIN tope por duracion (23/12): ese timer cambia el ts y la pagina manda
     # la lista, y la app la reproduce EN EL ACTO (se encimaba). El aviso sale de
     # lo que realmente suena (/now_playing) y el play lo hace la app al terminar.
+    _refill_async(vibe, n)
+    # AGREGAR AL TOQUE (27/12): apenas se sirve una tanda se deja YA la
+    # siguiente apuntada para guardar, asi Levyra nunca se queda sin lista y
+    # no tiene hueco para meter su radio.
+    try:
+        _nsig = preparar_siguiente(n)
+        if _nsig:
+            _dg = _leer()
+            _dg["guardar_tanda"] = _dg.get("siguiente") or []
+            _dg["guardar_ts"] = time.time()
+            _dg["guardar_pendiente"] = True
+            _guardar(_dg)
+            print("  [cola-levyra] agrego la proxima al toque (%d temas)"
+                  % _nsig, flush=True)
+    except Exception as _eag:  # noqa: BLE001
+        print("  [cola-levyra] no pude agregar la proxima: %r" % (_eag,), flush=True)
     return (vibe, tanda), None
 
 
@@ -1788,6 +1825,66 @@ def saltear():
     return avanzar(0)
 
 
+def preparar_siguiente(n=10):
+    """Deja LISTA la tanda siguiente apenas now_playing avisa el tope.
+
+    No la compromete (no toca  ni el historial): solo aparta los
+    proximos n temas con id y los guarda en . Cuando la pagina
+    pide la lista,  los usa tal cual -> entrega instantanea, sin
+    un viaje de ida y vuelta ni esperar al refill.
+    """
+    d = _leer()
+    ahora = time.time()
+    prev = d.get("siguiente") or []
+    if prev and ahora - float(d.get("siguiente_ts") or 0) < 300:
+        return len(prev)
+    cola = _cola_actual(d)
+    tanda = [x for x in cola if x.get("id")][:n]
+    if len(tanda) < 3:
+        _vib = (d.get("vibe") or "").strip()
+        if _vib:
+            _refill_async(_vib, n)
+        return 0
+    d["siguiente"] = tanda
+    d["siguiente_ts"] = ahora
+    _guardar(d)
+    print("  [cola-levyra] tope: dejo lista la tanda siguiente (%d temas)"
+          % len(tanda), flush=True)
+    return len(tanda)
+
+def entregar_siguiente():
+    """Entrega la tanda preparada, SOLO cuando la lista ya termino.
+
+    La app reproduce en el acto lo que recibe, asi que entregar antes del
+    final se encima con el tema de cierre. Se entrega cuando now_playing dice
+    que termino: dejo de sonar () o sono un tema que no es de
+    Vera (la radio de Levyra).
+    """
+    # AUTONOMO (27/12): el server NO depende de la app de voz. Entrega la
+    # tanda igual; lo unico que mira es que la lista haya terminado.
+    d = _leer()
+    if time.time() - float(d.get("entrega_sig_ts") or 0) < 90:
+        return False
+    # NO GUARDAR EL AJENO (27/12): SIEMPRE, haya o no tanda lista. El tema de
+    # Levyra suena y se va, pero no queda escrito en la playlist.
+    d["guardar_tanda"] = []
+    d["guardar_ts"] = 0
+    d["guardar_pendiente"] = False
+    _guardar(d)
+    if not (d.get("siguiente") or []):
+        preparar_siguiente(10)
+        d = _leer()
+    if not (d.get("siguiente") or []):
+        return False
+    d["entrega_sig_ts"] = time.time()
+    d["lista_ts"] = 0
+    d["tope_ts"] = 0
+    _guardar(d)
+    _bump_ts()
+    print("  [cola-levyra] lista terminada: entrego la tanda siguiente (%d temas)"
+          % len(d["siguiente"]), flush=True)
+    return True
+
 def _quizas_pedir_tanda(d, i):
     """Si quedan pocos temas de la tanda, avisa para que se pida la siguiente.
 
@@ -1809,6 +1906,15 @@ def _quizas_pedir_tanda(d, i):
     _bump_ts()
     print("  [cola-levyra] quedan %d: pido la tanda siguiente"
           % (len(env) - i), flush=True)
+    # TOPE DE LISTA (now_playing): se prepara la tanda YA, asi la
+    # entrega cuando la pagina la pida es instantanea.
+    try:
+        preparar_siguiente(len(env) or 10)
+        # ENTREGA ANTES (27/12): se manda ya, a 2 temas del final, para que
+        # Levyra no tenga el hueco donde mete su radio.
+        entregar_siguiente()
+    except Exception as _eps:  # noqa: BLE001
+        print("  [cola-levyra] preparar siguiente fallo: %r" % (_eps,), flush=True)
     return True
 
 
@@ -1870,6 +1976,17 @@ def confirmar(titulo):
                 if _quizas_pedir_tanda(d, i):
                     return "tanda-tope"
                 return "tanda"
+    # IDENTIFICACION POR now_playing: si el tema que suena (segun /now_playing) es de una
+    # tanda ANTERIOR, no es ajeno: es vieja. Antes se marcaba "ajeno" y
+    # eso disparaba correcciones sobre la lista equivocada.
+    if any(_mismo_tema(t, h) for h in (d.get("historial") or [])):
+        d["suena"] = t
+        d["suena_ts"] = time.time()
+        _guardar(d)
+        return "vieja"
+    d["suena"] = t
+    d["suena_ts"] = time.time()
+    _guardar(d)
     return "ajeno"
 
 
