@@ -10885,3 +10885,30 @@
 - Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
 - El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
 - Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta representativa de bienes y servicios; se mide con un índice (IPC en Argentina, INPC en México) que sigue el costo de esa canasta y se expresa en porcentaje por período.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta representativa de bienes y servicios; se mide con un índice (IPC en Argentina, INPC en México) que sigue el costo de esa canasta y se expresa en porcentaje por período.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta representativa de bienes y servicios; se mide con un índice (IPC en Argentina, INPC en México) que sigue el costo de esa canasta y se expresa en porcentaje por período.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Pedí siempre el dato interanual y compará con tu sueldo o tu ahorro: si te rinde menos, estás perdiendo plata real aunque el número nominal suba.
+- Armá una canasta propia con lo que comprás de verdad y anotá precios una vez por mes: te da tu inflación personal, que puede diferir de la oficial.
+- Si un mes trae un salto grande, fijate si vino de alimentos o energía antes de recortar gastos fijos: si fue un rubro volátil, probablemente se diluya.
+- Revisá tu ahorro cada tres meses contra el interanual y movelo a algo que al menos lo empate: dejarlo quieto es perder sin darte cuenta.

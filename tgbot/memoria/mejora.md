@@ -7141,3 +7141,6 @@
 
 ## 2026-12-27 03:55
 - (Consejo/Economia y Finanzas: inflacion y precios) Inflación es el aumento sostenido y generalizado de precios de una canasta representativa; no hay un solo índice: IPC (precios al consumidor), INPC (México), IAPC (armonizado, para comparar entre países) y deflactor del PIB (precios de toda la producción).
+
+## 2026-12-27 04:47
+- (Consejo/Economia y Finanzas: inflacion y precios) Pedí siempre el dato interanual y compará con tu sueldo o tu ahorro: si te rinde menos, estás perdiendo plata real aunque el número nominal suba.
