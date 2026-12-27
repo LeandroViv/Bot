@@ -10711,3 +10711,177 @@
 - La Patagonia Rebelde (o Trágica): conflicto armado entre 1920 y 1922 en el Territorio Nacional de Santa Cruz, con peones rurales en huelga conducidos por dirigentes anarcosindicalistas; la represión la encabezó el teniente coronel Héctor Benigno Varela.
 - Ambas masacres comparten patrón: huelgas obreras en sectores exportadores (metalurgia en Buenos Aires, lana y frigoríficos en Santa Cruz) aplastadas con fuerzas militares y parapoliciales, sin condenas judiciales a los responsables.
 - Ese ciclo dejó huella en la cultura argentina: la Patagonia Rebelde quedó en el libro de Osvaldo Bayer y en la película de Héctor Olivera (1974), y la Semana Trágica marcó el nacimiento de la Liga Patriótica Argentina, grupo nacionalista de choque.
+
+## [Gastronomia] Café de especialidad: diferencia entre lavado, natural y honey, cómo se tuesta y (2026-12-26)
+- Lavado: al grano se le saca la pulpa y fermenta 1-2 días en agua antes de lavarlo y secarlo; da tazas limpias, con acidez marcada y cuerpo liviano.
+- Natural: la cereza entera se seca al sol 3-4 semanas sin despulpar; el grano absorbe azúcares del fruto y queda con más cuerpo, dulzor y notas frutales o fermentadas.
+- Honey: intermedio, se despulpa pero se deja parte del mucílago ("miel") pegado al grano al secarse; según cuánto mucílago quede (yellow, red, black honey) sube el dulzor y baja la acidez.
+- El tueste es lo que fija el perfil: un tueste claro conserva la acidez y las notas del proceso, uno oscuro las tapa con amargor y sabor a tostado, así que un natural bien procesado se arruina con tueste muy oscuro.
+- Molienda según método: gruesa tipo sal marina para prensa francesa, media para V60/filtro de goteo, fina para espresso; si sale amargo y áspero molé más grueso, si sale ácido y aguado molé más fino.
+
+## [Gastronomia] Consejos sobre Café de especialidad: diferencia entre lavado, natural y honey, cómo se tuesta y (2026-12-26)
+- Lavado: al grano se le saca la pulpa y fermenta 1-2 días en agua antes de lavarlo y secarlo; da tazas limpias, con acidez marcada y cuerpo liviano.
+- Natural: la cereza entera se seca al sol 3-4 semanas sin despulpar; el grano absorbe azúcares del fruto y queda con más cuerpo, dulzor y notas frutales o fermentadas.
+- Honey: intermedio, se despulpa pero se deja parte del mucílago ("miel") pegado al grano al secarse; según cuánto mucílago quede (yellow, red, black honey) sube el dulzor y baja la acidez.
+- El tueste es lo que fija el perfil: un tueste claro conserva la acidez y las notas del proceso, uno oscuro las tapa con amargor y sabor a tostado, así que un natural bien procesado se arruina con tueste muy oscuro.
+- Molienda según método: gruesa tipo sal marina para prensa francesa, media para V60/filtro de goteo, fina para espresso; si sale amargo y áspero molé más grueso, si sale ácido y aguado molé más fino.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-26)
+- 'Inflación generada por expectativas de inflación' se refiere a la tendencia de los precios a aumentar debido a la anticipación de futuros aumentos, lo que lleva a los precios a ajustarse anticipadamente para minimizar la incertidumbre.
+- El Índice Nacional de Precios al Consumidor (INPC) es un indicador utilizado en México para estimar la evolución de los precios de los bienes y servicios que consumen las familias.
+- La inflación se produce cuando los precios aumentan con el tiempo, lo que reduce el poder adquisitivo y afecta negativamente a las personas y las empresas.
+- La inflación se puede controlar mediante políticas monetarias y fiscales, como la modificación de las tasas de interés y la implementación de políticas de control de precios.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-26)
+- **Mantén la perspectiva a largo plazo**: Al considerar la inflación generada por expectativas de inflación, es importante no dejarse llevar por las fluctuaciones a corto plazo. Mantén la perspectiva a largo plazo y considera cómo las decisiones actuales pueden afectar tus finanzas en el futuro.
+- **Monitorea el INPC**: El INPC es un indicador importante para entender la evolución de los precios en México. Monitorea regularmente el INPC para estar al tanto de los cambios en los precios y tomar decisiones informadas sobre tus finanzas.
+- **No te dejes llevar por los precios**: La inflación puede llevar a precios más altos, pero no significa que debas pagarlos. Considera las opciones de compra y busca oportunidades para ahorrar dinero, como comprar en temporada o buscar ofertas especiales.
+
+## [Economia y Finanzas] Economía: Introducción a la contabilidad y gestión de finanzas personales (2026-12-26)
+- 'La gestión financiera personal es un tema muy importante en la vida de cada individuo, ya sea que estemos enfrentando deuda, considerando inversiones o tratando de construir un futuro financiero sólido'.
+- 'La contabilidad es un sistema de registro y clasificación de los activos, pasivos y resultados de una empresa o organización, con el fin de proporcionar información precisa y objetiva sobre su situación financiera'.
+- 'La responsabilidad social de las empresas es fundamental para su supervivencia y éxito, ya que debe considerar el impacto de sus acciones en la sociedad y el medio ambiente'.
+- 'La contabilidad social y ambiental es un concepto que se refiere a la gestión de los recursos y la información de manera sostenible y responsable, considerando las necesidades del presente y del futuro'.
+- 'Los libros de finanzas para principiantes son: "El Poder del Dinero" de David Bach, "La Guía Definitiva de las Finanzas Personales" de Jean Chatzky, "Finanzas Personales para Dummies" de Eric Tyson, "El Dinero en tu Puño" de Robert Kiyosaki, y "La Riqueza del Pobre" de Robert Kiyosaki'.
+
+## [Economia y Finanzas] Consejos sobre Economía: Introducción a la contabilidad y gestión de finanzas personales (2026-12-26)
+- **Asegúrate de mantener registros precisos y actualizados de tus ingresos y gastos**: Esto te ayudará a tener una visión clara de tu situación financiera y a tomar decisiones informadas sobre tus finanzas personales.
+- **No te dejes llevar por las emociones y toma decisiones racionales**: La emoción puede llevar a decisiones impulsivas que pueden afectar negativamente tus finanzas. Enfócate en tomar decisiones basadas en la lógica y la planificación a largo plazo.
+- **Considera la sostenibilidad y la responsabilidad social al tomar decisiones financieras**: Piensa en cómo tus decisiones pueden afectar no solo a ti mismo, sino también a la sociedad y el medio ambiente. Esto puede incluir considerar opciones de inversión sostenibles y responsables.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es la suba generalizada y sostenida de precios de toda la economía; el IPC es solo la herramienta que la mide, con una canasta cerrada de bienes y servicios.
+- La inflación subyacente excluye alimentos y energía (los más volátiles en el corto plazo): sirve para ver la tendencia de fondo, mientras el IPC general puede saltar por un solo rubro.
+- Cuando se encarecen alimentos, energía y bienes esenciales, cae el poder adquisitivo y el hogar no puede planificar presupuesto: el golpe pega más fuerte en los ingresos bajos, que destinan mayor proporción a comida y transporte.
+- Regla práctica: mirá los dos números juntos —si el IPC general sube mucho pero el subyacente está quieto, es un shock puntual (combustible, un alimento) y probablemente se diluya; si sube el subyacente, el problema es de fondo.
+- Para el ahorro y el sueldo, usá el interanual, no el mensual: comparar contra un solo mes te puede hacer creer que ganás cuando en 12 meses perdiste.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Inflación es la suba generalizada y sostenida de precios de toda la economía; el IPC es solo la herramienta que la mide, con una canasta cerrada de bienes y servicios.
+- La inflación subyacente excluye alimentos y energía (los más volátiles en el corto plazo): sirve para ver la tendencia de fondo, mientras el IPC general puede saltar por un solo rubro.
+- Cuando se encarecen alimentos, energía y bienes esenciales, cae el poder adquisitivo y el hogar no puede planificar presupuesto: el golpe pega más fuerte en los ingresos bajos, que destinan mayor proporción a comida y transporte.
+- Regla práctica: mirá los dos números juntos —si el IPC general sube mucho pero el subyacente está quieto, es un shock puntual (combustible, un alimento) y probablemente se diluya; si sube el subyacente, el problema es de fondo.
+- Para el ahorro y el sueldo, usá el interanual, no el mensual: comparar contra un solo mes te puede hacer creer que ganás cuando en 12 meses perdiste.
+
+## [Ingenieria] Electricidad en casa: qué es un tablero con disyuntor y térmica, cómo detectar u (2026-12-27)
+- La térmica (interruptor termomagnético) protege los cables: salta por sobrecarga o cortocircuito; el disyuntor (interruptor diferencial) protege a las personas: salta por fuga de corriente a tierra.
+- Van las dos en el tablero y no son intercambiables: una instalación con térmica pero sin disyuntor te protege el cableado pero no la vida.
+- Orden típico en el tablero: el disyuntor diferencial arriba (general) y las térmicas abajo, una por circuito (luces, tomas, cocina) con la capacidad según el cable.
+- Para detectar falta de puesta a tierra mirá los tomas: el de tres patas debe tener la tierra conectada al tablero; si el tablero no tiene jabalina ni borne de tierra, el disyuntor no te protege.
+- Antes de tocar un enchufe: cortá la térmica de ese circuito, verificá con un busca-polo o tester que no haya tensión y no trabajes con las manos húmedas ni descalzo.
+
+## [Ingenieria] Consejos sobre Electricidad en casa: qué es un tablero con disyuntor y térmica, cómo detectar u (2026-12-27)
+- La térmica (interruptor termomagnético) protege los cables: salta por sobrecarga o cortocircuito; el disyuntor (interruptor diferencial) protege a las personas: salta por fuga de corriente a tierra.
+- Van las dos en el tablero y no son intercambiables: una instalación con térmica pero sin disyuntor te protege el cableado pero no la vida.
+- Orden típico en el tablero: el disyuntor diferencial arriba (general) y las térmicas abajo, una por circuito (luces, tomas, cocina) con la capacidad según el cable.
+- Para detectar falta de puesta a tierra mirá los tomas: el de tres patas debe tener la tierra conectada al tablero; si el tablero no tiene jabalina ni borne de tierra, el disyuntor no te protege.
+- Antes de tocar un enchufe: cortá la térmica de ese circuito, verificá con un busca-polo o tester que no haya tensión y no trabajes con las manos húmedas ni descalzo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es el aumento generalizado de precios de una canasta de productos y servicios por un período prolongado, no el salto de un producto suelto; su efecto es la caída del poder adquisitivo del dinero.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Hay varios tipos según la causa: de demanda (se consume más de lo que se produce), de costos (suben insumos, energía o salarios) y por expectativas (todos se adelantan a remarcar).
+- Cuando se encarecen alimentos y energía el golpe pega más fuerte en los hogares de menores ingresos, que destinan mayor parte del presupuesto a bienes esenciales.
+- Regla práctica: compará siempre interanual contra interanual y restá la inflación al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Si te ofrecen un aumento o un alquiler nuevo, pedí el número interanual y calculá la diferencia: si te dan menos, estás perdiendo plata real aunque el monto suene más alto.
+- Revisá tu ahorro cada tres meses contra el IPC interanual y movelo a algo que al menos lo empate: dejarlo quieto es perder sin darte cuenta.
+- Antes de cambiar tus hábitos por un mes con inflación alta, fijate si el salto vino de alimentos o energía (que rebotan): no recortes gastos permanentes por un dato que se va a diluir.
+- Armá una lista corta de los gastos esenciales (comida, transporte, servicios) y controlá esos precios vos mismo: son los que más te pegan y los que primero tenés que ajustar en el presupuesto.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es la suba sostenida y generalizada de precios de una canasta representativa de bienes y servicios, no el salto de un producto suelto; su efecto es que tu dinero compra cada vez menos.
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México) que sigue la variación de esa canasta de consumo de los hogares y se expresa en porcentaje por período.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Pedí siempre el dato interanual y compará con tu sueldo o tu ahorro: si te rinde menos, estás perdiendo plata real aunque el número suba.
+- Antes de recortar gastos por un mes con inflación alta, fijate si el salto vino de alimentos o energía: si fue un rubro volátil, probablemente se diluya y no conviene cambiar hábitos permanentes.
+- Armá una canasta propia con lo que comprás de verdad y anotá sus precios una vez por mes: te muestra tu inflación personal, que puede ser bastante distinta de la oficial.
+- Si te ofrecen un aumento o un alquiler nuevo, calculá el porcentaje sobre 12 meses, no sobre el último mes, y no aceptes cifras nominales sin esa cuenta.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta de bienes y servicios; se mide con un índice (IPC en Argentina, INPC en México) que sigue el costo de esa canasta y se expresa en porcentaje por período.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta de bienes y servicios; se mide con un índice (IPC en Argentina, INPC en México) que sigue el costo de esa canasta y se expresa en porcentaje por período.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta representativa de bienes y servicios; se mide con un índice (IPC en Argentina, INPC en México) que sigue el costo de esa canasta y se expresa en porcentaje por período.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta representativa de bienes y servicios; se mide con un índice (IPC en Argentina, INPC en México) que sigue el costo de esa canasta y se expresa en porcentaje por período.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es el aumento generalizado de precios de una canasta de productos y servicios por un período prolongado, no la suba de un producto aislado; su efecto directo es la caída del poder adquisitivo.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Según la causa se distingue inflación de demanda (se consume más de lo que se produce), de costos (suben insumos, energía o salarios) y por expectativas (todos se adelantan a remarcar).
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Inflación es el aumento generalizado de precios de una canasta de productos y servicios por un período prolongado, no la suba de un producto aislado; su efecto directo es la caída del poder adquisitivo.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Según la causa se distingue inflación de demanda (se consume más de lo que se produce), de costos (suben insumos, energía o salarios) y por expectativas (todos se adelantan a remarcar).
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta representativa de bienes y servicios; se mide con un índice (IPC en Argentina, INPC en México) que sigue el costo de esa canasta y se expresa en porcentaje por período.
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Antes de aceptar un aumento, un alquiler nuevo o un plan de ahorro, pedí el número interanual y calculá la diferencia: si te dan menos, estás perdiendo poder de compra aunque el monto suene alto.
+- Armá una canasta propia con lo que comprás de verdad y anotá precios una vez por mes: te da tu inflación personal, que puede ser distinta de la oficial.
+- Si un mes trae un salto grande, fijate si vino de alimentos o energía antes de recortar gastos fijos: si fue un rubro volátil, probablemente se diluya.
+- Revisá tu ahorro cada tres meses contra el IPC interanual y movelo a algo que al menos lo empate: dejarlo quieto es perder sin darte cuenta.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta representativa; no hay un solo índice: IPC (precios al consumidor), INPC (México), IAPC (armonizado, para comparar entre países) y deflactor del PIB (precios de toda la producción).
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- No mezcles índices: si comparás un sueldo contra el IPC y un alquiler contra el IAPC, estás midiendo con dos varas distintas; elegí uno y usalo siempre para tus cuentas.
+- Antes de aceptar un aumento o un alquiler nuevo, pedí el número interanual y calculá la diferencia: si te dan menos, estás perdiendo poder de compra aunque el monto suene alto.
+- Armá una canasta propia con lo que comprás de verdad y anotá precios una vez por mes: te da tu inflación personal, que puede diferir de la oficial.
+- Si un mes trae un salto grande, fijate si vino de alimentos o energía antes de recortar gastos fijos: si fue un rubro volátil, probablemente se diluya.
+- Revisá tu ahorro cada tres meses contra el interanual y movelo a algo que al menos lo empate: dejarlo quieto es perder sin darte cuenta.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta representativa; no hay un solo índice: IPC (precios al consumidor), INPC (México), IAPC (armonizado, para comparar entre países) y deflactor del PIB (precios de toda la producción).
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- Inflación es el aumento sostenido y generalizado de precios de una canasta representativa; no hay un solo índice: IPC (precios al consumidor), INPC (México), IAPC (armonizado, para comparar entre países) y deflactor del PIB (precios de toda la producción).
+- La inflación subyacente excluye alimentos y energía porque son los rubros más volátiles en el corto plazo: sirve para ver la tendencia de fondo, mientras el índice general puede saltar por un solo rubro.
+- Separá mensual, interanual y acumulada del año, y recordá que los porcentajes se componen: 10% + 10% da 21%, no 20%.
+- El efecto directo es la caída del poder adquisitivo: con el mismo dinero comprás menos, y los hogares de menores ingresos sienten más el golpe porque gastan proporcionalmente más en comida y transporte.
+- Regla práctica: compará tu aumento de sueldo o el rendimiento de tu ahorro contra el IPC interanual; si rinde menos, perdiste en términos reales aunque el número nominal haya subido.

@@ -511,6 +511,68 @@ def _cerebros_agente():
     lista.append({"model": "openai/turbo", "base_url": LLM7_BASE, "api_key": "unused"})
     return lista
 
+# ─── REGLAS DEL HARNESS: cuales quedan vivas ─────────────────────────────
+# Leandro (27/12): *"Ir sacando las reglas de harness salvo las de musica y
+# playlist. En lo demas que sea IA sin reglas"*.
+# Cada atajo de REGLAS FIJAS pregunta por su tema con `_regla(tema)`: si el
+# tema no esta en VOZ_REGLAS el pedido NO se ataja con una regla y lo decide
+# la IA (clasificador + agente). Ya se sacaron hora, llamada, transporte,
+# navegar, cortesia, autocodigo, mapa y leyes. Musica, silencio, volumen y
+# playlist no pasan por aca: tienen su camino propio (`_comando_directo`,
+# `_musica_control`, `_generar_por_voz`) y quedan siempre.
+# `VOZ_REGLAS=todas` vuelve al viejo.
+REGLAS_VIVAS = tuple(
+    x.strip() for x in os.environ.get("VOZ_REGLAS", "musica,playlist").split(",")
+    if x.strip())
+
+
+def _regla(tema):
+    """True si esa familia de reglas fijas sigue habilitada (VOZ_REGLAS)."""
+    return tema in REGLAS_VIVAS or "todas" in REGLAS_VIVAS
+
+
+def _respaldo_reglas(texto, canal=None):
+    """RED DE SEGURIDAD de las reglas que se sacaron del camino principal.
+
+    Las reglas ya NO atajan el pedido antes de la IA (ver `_regla`), pero si
+    NINGUN modelo contesta (tope, 429, ollama lento) es mejor que responda la
+    regla vieja a que Vera quede muda.
+    """
+    try:
+        if _pide_ver_mapa(texto):
+            _u, _q = _abrir_mapa(texto)
+            if _u:
+                _MAP_PEND.update({"url": _u, "q": _q, "ts": time.time()})
+                return ("Te abro el mapa" + (" con " + _q if _q else "")
+                        + ". Ya te lo abro aparte.")
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _h = _verificar_hora(texto)
+        if _h:
+            return _h["ok"]
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _t = _transporte_de_paso(texto, canal=canal or "texto")
+        if _t:
+            return _t
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _n = _navegar_de_paso(texto, canal=canal or "texto")
+        if _n:
+            return _n
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if _es_cortesia(texto):
+            return _charla_rapida(texto)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 PERSONALIDAD = (
     "Sos Vera, una argentina que atiende por telefono. Hablas en "
     "rioplatense, directa y calida. Contestas CORTO: una o dos frases, como en "
@@ -4559,7 +4621,7 @@ def pensar_stream(texto, historial=None, datos=None):
     # HORA/FECHA: dato EXACTO y local. Antes caia en la cascada de la nube
     # (NVIDIA 400 / LLM7 429) y Vera no contestaba NADA a "que hora es".
     try:
-        _hora = _verificar_hora(texto)
+        _hora = _verificar_hora(texto) if _regla("hora") else None
         if _hora:
             yield _hora["ok"]
             return
@@ -4568,7 +4630,7 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
-        if _pide_llamada_ahora(texto):
+        if _regla("llamada") and _pide_llamada_ahora(texto):
             yield _llamar_ahora(texto)
             return
     except Exception as _ela2:  # noqa: BLE001
@@ -4576,7 +4638,8 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # TRANSPORTE por voz: tiempos, transito y lineas.
     try:
-        _trv = _transporte_de_paso(texto, canal="voz")
+        _trv = (_transporte_de_paso(texto, canal="voz")
+                if _regla("transporte") else None)
         if _trv:
             yield _trv
             return
@@ -4585,7 +4648,8 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # NAVEGAR (accion concreta, antes que el agente: son segundos, no minutos).
     try:
-        _navs = _navegar_de_paso(texto, canal="voz")
+        _navs = (_navegar_de_paso(texto, canal="voz")
+                 if _regla("navegar") else None)
         if _navs:
             yield _navs
             return
@@ -4605,7 +4669,7 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # CORTESIA: respuesta del modelo chico local (~0,3 s). Antes iba al agente
     # y un "hola che" tardaba 8 s.
-    if _es_cortesia(texto):
+    if _regla("cortesia") and _es_cortesia(texto):
         _rc = _charla_rapida(texto)
         if _rc:
             yield _rc
@@ -4663,6 +4727,7 @@ def pensar_stream(texto, historial=None, datos=None):
                 # Si el agente decidio mostrar el mapa, se prepara la webapp.
                 try:
                     if (_MAP_PEND.get("ts", 0.0) == _mapa_antes
+                            and _regla("mapa")
                             and _pide_ver_mapa(texto)):
                         _u0, _c0 = _abrir_mapa(texto)
                         if _u0:
@@ -4678,7 +4743,7 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # MAPA POR VOZ (RESPALDO): si el agente no contesto.
     try:
-        if _pide_ver_mapa(texto):
+        if _regla("mapa") and _pide_ver_mapa(texto):
             _url, _consulta = _abrir_mapa(texto)
             if _url:
                 _MAP_PEND.update({"url": _url, "q": _consulta,
@@ -4741,7 +4806,7 @@ def pensar_stream(texto, historial=None, datos=None):
     # contenido matematico/de patron, que es lo unico que ese camino resuelve.
     _t = (texto or "").strip()
     _tl = _t.lower()
-    _hay_patron = any(k in _tl for k in (
+    _hay_patron = _regla("leyes") and any(k in _tl for k in (
         "ley", "leyes", "patron", "patron", "regularidad", "formula",
         "formula", "matematic", "matemátic", "numero", "numeros", "número",
         "numeros", "secuencia", "sucesion", "teorema", "demostra",
@@ -4751,7 +4816,7 @@ def pensar_stream(texto, historial=None, datos=None):
             import sys as _sls
             _sls.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import leyes as _ly
-            if _pide_leyes(_t):
+            if _regla("leyes") and _pide_leyes(_t):
                 yield AVISO_PENSAR
                 yield _ly.render(_ly.descubrir(_t, n_paneles=2, n_equipo=3))
                 return
@@ -4830,6 +4895,12 @@ def pensar_stream(texto, historial=None, datos=None):
             r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
             if r:
                 yield _respuesta_es_herramienta(r) or r
+            else:
+                # RED DE SEGURIDAD (27/12): ningun modelo contesto -> contesta
+                # la regla vieja, para no dejar el turno en silencio.
+                _rsp_reg = _respaldo_reglas(texto, "voz")
+                if _rsp_reg:
+                    yield _rsp_reg
         # AVISO DE REVISION: lo dijo el MODELO -> el cliente lo manda al goldfish
         # revisor. Si lo corrige, dice "che, me corrijo" + la version corregida.
         yield AVISO_REVISAR
@@ -5238,7 +5309,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
 
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
-        if _pide_llamada_ahora(texto):
+        if _regla("llamada") and _pide_llamada_ahora(texto):
             return _llamar_ahora(texto)
     except Exception as _ela:  # noqa: BLE001
         print("  [llamar ahora] %r" % (_ela,))
@@ -5247,10 +5318,10 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     # sola cuando encuentra algo en la web). Si pide que lo llame, se confirma.
     try:
         _lugar = _guarda_lugar_si_dice(texto)
-        if _lugar and _pide_llamada_espontanea(texto):
+        if _lugar and _regla("llamada") and _pide_llamada_espontanea(texto):
             return ("Listo, tomo nota: estas en " + _lugar + ". Cuando encuentre "
                     "algo que te sirva te llamo yo.")
-        if _pide_llamada_espontanea(texto):
+        if _regla("llamada") and _pide_llamada_espontanea(texto):
             return ("Dale, quedamos asi: si encuentro algo que te sirva, te llamo.")
     except Exception as _ele:  # noqa: BLE001
         print("  [espontanea] %r" % (_ele,))
@@ -5258,7 +5329,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     # AUTO-PROGRAMACION (pedido de Leandro: "corregimos al vuelo"): si pide que
     # Vera se cambie el codigo, se lanza un AGENTE que edita los archivos.
     # Va PRIMERO: es una accion, no una charla.
-    if _pide_autoprogramarse(texto):
+    if _regla("autocodigo") and _pide_autoprogramarse(texto):
         _rap = _autoprogramar(texto)
         if _rap:
             return _rap
@@ -5267,7 +5338,8 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
 
     # TRANSPORTE: a pie / auto / bici, transito y lineas.
     try:
-        _trp = _transporte_de_paso(texto, canal=canal or "texto")
+        _trp = (_transporte_de_paso(texto, canal=canal or "texto")
+                if _regla("transporte") else None)
         if _trp:
             return _trp
     except Exception as _etp:  # noqa: BLE001
@@ -5275,7 +5347,8 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
 
     # NAVEGAR (accion concreta): "llevame a X" -> giros + abre el mapa.
     try:
-        _navm = _navegar_de_paso(texto, canal=canal or "texto")
+        _navm = (_navegar_de_paso(texto, canal=canal or "texto")
+                 if _regla("navegar") else None)
         if _navm:
             return _navm
     except Exception as _enm:  # noqa: BLE001
@@ -5302,6 +5375,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
                 # (pensar_stream ya lo hacia; este camino NO.)
                 try:
                     if (_MAP_PEND.get("ts", 0.0) == _mapa_antes_t
+                            and _regla("mapa")
                             and _pide_ver_mapa(texto)):
                         _u0t, _c0t = _abrir_mapa(texto)
                         if _u0t:
@@ -5319,7 +5393,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     # FALLO REAL repetido: el mapa solo estaba en pensar_stream() -> por /texto
     # y Telegram derivaba a "anda a Google Maps".
     try:
-        if _pide_ver_mapa(texto):
+        if _regla("mapa") and _pide_ver_mapa(texto):
             _url_m, _cons_m = _abrir_mapa(texto)
             if _url_m:
                 _MAP_PEND.update({"url": _url_m, "q": _cons_m, "ts": time.time()})
@@ -5377,7 +5451,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         import sys as _sla
         _sla.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import leyes as _ly
-        if _pide_leyes(texto):
+        if _regla("leyes") and _pide_leyes(texto):
             return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
     except Exception:  # noqa: BLE001
         pass
@@ -5387,6 +5461,9 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         r = _pensar_crudo(texto, historial)
     finally:
         _EXTRA.sistema = ""
+    if not r:
+        # RED DE SEGURIDAD (27/12): si la IA no contesta, contesta la regla.
+        r = _respaldo_reglas(texto, canal)
     if not r:
         return r
     r = _sacar_muletilla(r)
@@ -5442,9 +5519,15 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             pass
     try:
         import mejora as _mej
-        _mej.registrar(_EXTRA.canal, texto, r)
+        if r:
+            _mej.registrar(_EXTRA.canal, texto, r)
     except Exception:  # noqa: BLE001
         pass
+    if not r:
+        # RED DE SEGURIDAD (27/12): las reglas ya no atajan el pedido antes de
+        # la IA, pero si ningun modelo contesto (o el revisor lo dejo vacio) es
+        # mejor que conteste la regla vieja a que Vera quede muda.
+        r = _respaldo_reglas(texto, canal)
     return r
 
 
@@ -5722,7 +5805,7 @@ def _usar_herramienta(texto, historial=None):
             import sys as _sl
             _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import leyes as _ly
-            if _pide_leyes(texto):
+            if _regla("leyes") and _pide_leyes(texto):
                 return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
         except Exception as _el:  # noqa: BLE001
             log(f"leyes fallo: {_el!r}")

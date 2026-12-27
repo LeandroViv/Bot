@@ -96,3 +96,6 @@
 {"t": 1798309003.2500794, "hijo": "sistema de pagos", "padre": "conjunto de instrumentos", "fuente": "universidad"}
 {"t": 1798315893.717781, "hijo": "resultado", "padre": "tasa de inflación del período", "fuente": "universidad"}
 {"t": 1798317538.1721325, "hijo": "monotributo", "padre": "régimen simplificado", "fuente": "universidad"}
+{"t": 1798329732.3610744, "hijo": "Inflación", "padre": "suba generalizada y sostenida", "fuente": "universidad"}
+{"t": 1798332318.1670077, "hijo": "Inflación", "padre": "aumento generalizado de precio", "fuente": "universidad"}
+{"t": 1798333630.7793925, "hijo": "Inflación", "padre": "suba sostenida y generalizada", "fuente": "universidad"}
