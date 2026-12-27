@@ -1182,6 +1182,21 @@ def _tanda(n=10, esperar=True):
     # SIN tope por duracion (23/12): ese timer cambia el ts y la pagina manda
     # la lista, y la app la reproduce EN EL ACTO (se encimaba). El aviso sale de
     # lo que realmente suena (/now_playing) y el play lo hace la app al terminar.
+    # AGREGAR AL TOQUE (27/12): apenas se sirve una tanda se deja YA la
+    # siguiente apuntada para guardar, asi Levyra nunca se queda sin lista y no
+    # tiene hueco para meter su radio.
+    try:
+        _nsig = preparar_siguiente(n)
+        if _nsig:
+            _dg = _leer()
+            _dg["guardar_tanda"] = _dg.get("siguiente") or []
+            _dg["guardar_ts"] = time.time()
+            _dg["guardar_pendiente"] = True
+            _guardar(_dg)
+            print("  [cola-levyra] agrego la proxima al toque (%d temas)"
+                  % _nsig, flush=True)
+    except Exception as _eag:  # noqa: BLE001
+        print("  [cola-levyra] no pude agregar la proxima: %r" % (_eag,), flush=True)
     return (vibe, tanda), None
 
 
