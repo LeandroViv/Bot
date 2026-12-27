@@ -73,7 +73,10 @@ def _hist_limpio(d):
     return hist
 
 
+_CLIENTE = {"ts": 0.0}   # ultimo latido de la app de voz
+
 def estado():
+    _CLIENTE["ts"] = time.time()
     d = _leer()
     d.setdefault("vibe", "")
     d["cola"] = _cola_actual(d)
@@ -1825,6 +1828,12 @@ def entregar_siguiente():
     final se encima con el tema de cierre. Se entrega cuando now_playing dice
     que termino: dejo de sonar (`suena: false`) o sono un tema ajeno.
     """
+    # SOLO SI ESTA EN LA APP DE VOZ (27/12): sin latido reciente no entrega;
+    # cuando abre la app, entrega automatico.
+    if time.time() - float(_CLIENTE["ts"] or 0) > 30:
+        print("  [cola-levyra] no hay app de voz conectada: no entrego"
+              " todavia", flush=True)
+        return False
     d = _leer()
     if not (d.get("siguiente") or []):
         preparar_siguiente(10)
