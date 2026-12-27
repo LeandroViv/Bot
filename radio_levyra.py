@@ -1102,6 +1102,13 @@ def _tanda(n=10, esperar=True):
     # NUNCA se arma la cola aca (la IA tarda 20-30 s). La mantiene el
     # `_refill_async` de fondo.
     cola = _cola_actual(d)
+    # SI EL TOPE YA LA PREPARO, se usa esa tal cual (entrega instantanea).
+    _prep = d.get("siguiente") or []
+    if _prep and time.time() - float(d.get("siguiente_ts") or 0) < 300:
+        _qs = {x.get("q") for x in _prep}
+        cola = _prep + [x for x in cola if x.get("q") not in _qs]
+        d["siguiente"] = []
+        _guardar(d)
     # IDS A MANO ANTES DE SERVIR: la lista solo puede llevar temas con video id
     # (Levyra abre el video puntual). Si la cola se acaba de reponer, los ids
     # todavia no estan resueltos y la lista salia con UN SOLO tema: se resolvian
@@ -1783,6 +1790,32 @@ def saltear():
     return avanzar(0)
 
 
+def preparar_siguiente(n=10):
+    """Deja LISTA la tanda siguiente apenas now_playing avisa el tope.
+
+    No la compromete (no toca `enviada` ni el historial): aparta los proximos
+    n temas con id en `siguiente`. Cuando la pagina pide la lista, `_tanda`
+    los usa tal cual -> entrega instantanea, sin otro viaje ni refill.
+    """
+    d = _leer()
+    ahora = time.time()
+    prev = d.get("siguiente") or []
+    if prev and ahora - float(d.get("siguiente_ts") or 0) < 300:
+        return len(prev)
+    cola = _cola_actual(d)
+    tanda = [x for x in cola if x.get("id")][:n]
+    if len(tanda) < 3:
+        _vib = (d.get("vibe") or "").strip()
+        if _vib:
+            _refill_async(_vib, n)
+        return 0
+    d["siguiente"] = tanda
+    d["siguiente_ts"] = ahora
+    _guardar(d)
+    print("  [cola-levyra] tope: dejo lista la tanda siguiente (%d temas)"
+          % len(tanda), flush=True)
+    return len(tanda)
+
 def _quizas_pedir_tanda(d, i):
     """Si quedan pocos temas de la tanda, avisa para que se pida la siguiente.
 
@@ -1804,6 +1837,12 @@ def _quizas_pedir_tanda(d, i):
     _bump_ts()
     print("  [cola-levyra] quedan %d: pido la tanda siguiente"
           % (len(env) - i), flush=True)
+    # TOPE DE LISTA (now_playing): se prepara la tanda YA, asi la entrega
+    # cuando la pagina la pida es instantanea.
+    try:
+        preparar_siguiente(len(env) or 10)
+    except Exception as _eps:  # noqa: BLE001
+        print("  [cola-levyra] preparar siguiente fallo: %r" % (_eps,), flush=True)
     return True
 
 
