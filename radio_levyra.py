@@ -95,6 +95,25 @@ def estado():
     d["enviada"] = env
     d["en_curso"] = _en_vuelo(d)
     d["pedir_lista"] = _hace_falta_lista(d)
+    # 27/12: red por reloj, por si el celu deja de mandar now_playing.
+    try:
+        _cierre_por_reloj(d)
+    except Exception as _ecr:  # noqa: BLE001
+        print("  [cola-levyra] reloj fallo: %r" % (_ecr,), flush=True)
+    # 27/12: pre-calentado: que la tanda siguiente este LISTA en el cierre.
+    # Si no, la pagina pide y la cola contesta "armando" -> Levyra tapa
+    # el hueco con SU radio. Tope: una vez cada 120 s.
+    try:
+        _cola = _cola_actual(d)
+        _con_id = [x for x in _cola if x.get("id")]
+        if len(_con_id) < 5 and time.time() - float(d.get("precal_ts") or 0) > 120:
+            d["precal_ts"] = time.time()
+            _guardar(d)
+            _refill_async(d.get("vibe") or "", 10)
+            print("  [cola-levyra] pre-calentado: %d ids en cola, pido mas"
+                  % len(_con_id), flush=True)
+    except Exception as _epc:  # noqa: BLE001
+        print("  [cola-levyra] precalentado fallo: %r" % (_epc,), flush=True)
     return d
 
 
@@ -1784,6 +1803,35 @@ def saltear():
     return avanzar(0)
 
 
+def _cierre_por_reloj(d):
+    """True si la lista esta por terminar y hay que pedir la siguiente YA.
+
+    La identificacion principal es /now_playing (confirmar -> _quizas_pedir_tanda).
+    Esto es la RED: si el celular deja de reportar, el server lo decide por
+    duracion y avisa igual, para que Levyra no tape el hueco con su radio.
+    """
+    env = d.get("enviada") or []
+    if len(env) < 2 or not d.get("tanda_viva"):
+        return False
+    desde = float(d.get("arranque") or d.get("entrega_ts") or 0)
+    if not desde:
+        return False
+    total = sum(_dur_de(t) for t in env)
+    if not total:
+        return False
+    falta = (desde + total) - time.time()
+    ultimo = _dur_de(env[-1]) or DUR_DEF
+    if falta > ultimo + 5:
+        return False
+    if time.time() - float(d.get("tope_ts") or 0) < 60:
+        return False
+    d["tope_ts"] = time.time()
+    _guardar(d)
+    _bump_ts()
+    print("  [cola-levyra] cierre por reloj (faltan %ds): pido la tanda"
+          " siguiente" % max(0, int(falta)), flush=True)
+    return True
+
 def _quizas_pedir_tanda(d, i):
     """Si quedan pocos temas de la tanda, avisa para que se pida la siguiente.
 
@@ -1866,6 +1914,17 @@ def confirmar(titulo):
                 if _quizas_pedir_tanda(d, i):
                     return "tanda-tope"
                 return "tanda"
+    # IDENTIFICACION POR now_playing: si el tema que suena es de una tanda
+    # ANTERIOR, no es ajeno: es vieja. Antes se marcaba "ajeno" y eso
+    # disparaba correcciones sobre la lista equivocada.
+    if any(_mismo_tema(t, h) for h in (d.get("historial") or [])):
+        d["suena"] = t
+        d["suena_ts"] = time.time()
+        _guardar(d)
+        return "vieja"
+    d["suena"] = t
+    d["suena_ts"] = time.time()
+    _guardar(d)
     return "ajeno"
 
 
