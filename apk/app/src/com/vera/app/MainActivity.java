@@ -237,7 +237,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         // SIN SONDEO AUTOMATICO (24/12): antes la app pedia temas sola cada
         // 15 s y abria Levyra con la importacion. Ahora el encolado lo maneja
         // /ahora (la pagina) y el unico que abre Levyra es un pedido de musica.
-        // try { _colaSondeoArrancar(); } catch (Exception ignored) { }
+        try { _colaSondeoArrancar(); } catch (Exception ignored) { }  // 27/12: activado
 
         FrameLayout raiz = new FrameLayout(this);
         web = new WebView(this);
