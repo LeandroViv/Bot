@@ -7225,7 +7225,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
         if ruta in ("/saber", "/mapa", "/quehacer", "/buscar", "/geo",
                     "/direccion", "/inversa", "/direcciones", "/ruta_dir",
-                    "/navegar", "/sugerir", "/ficha", "/transporte"):
+                    "/navegar", "/sugerir", "/ficha", "/transporte",
+                    "/transporte.json"):
             # HERRAMIENTAS consultables por GET (el agente las llama con curl
             # simple, sin body). /saber?tema=X, /mapa?texto=X, etc.
             try:
@@ -7256,6 +7257,22 @@ class Handler(BaseHTTPRequestHandler):
                 elif ruta == "/buscar":
                     import cerebro as _cbg
                     _r = {"resultados": _cbg.buscar_web(_txt) or ""}
+                elif ruta in ("/transporte.json", "/transporte"):
+                    # LINEA DE TRANSPORTE PUBLICO (27/12): puntos para TRAZARLA en el mapa.
+                    try:
+                        from urllib.parse import urlparse as _upt, parse_qs as _pqt
+                        _qt = _pqt(_upt(self.path).query)
+                        _o = (_qt.get("o") or _qt.get("origen") or [""])[0]
+                        _d = (_qt.get("d") or _qt.get("destino") or [""])[0]
+                        import sys as _sgt
+                        _sgt.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                        import mapas as _mpt
+                        _pts, _nom = _mpt.puntos_transporte(_o, _d)
+                        self._enviar(200, json.dumps({"ok": bool(_pts), "linea": _nom,
+                                                      "puntos": _pts}, ensure_ascii=False))
+                    except Exception as _etr:  # noqa: BLE001
+                        self._enviar(500, json.dumps({"error": str(_etr)[:200]}))
+                    return
                 elif ruta == "/direccion":
                     # DIRECCION EXACTA -> lat/lon (calle + numero)
                     import mapas as _mpd
