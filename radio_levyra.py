@@ -1185,22 +1185,18 @@ def _tanda(n=10, esperar=True):
     # SIN tope por duracion (23/12): ese timer cambia el ts y la pagina manda
     # la lista, y la app la reproduce EN EL ACTO (se encimaba). El aviso sale de
     # lo que realmente suena (/now_playing) y el play lo hace la app al terminar.
-    _refill_async(vibe, n)
-    # AGREGAR AL TOQUE (27/12): apenas se sirve una tanda se deja YA la
-    # siguiente apuntada para guardar, asi Levyra nunca se queda sin lista y
-    # no tiene hueco para meter su radio.
+    # PRECARGA (27/12): al servir una tanda se deja lista la siguiente en
+    # . NO se toca : si se escribiera aca, la pagina
+    # guardaria la tanda de mas adelante y se saltearia una (se perdia el
+    # "inicio de lista"). El guardado lo hace entregar_siguiente().
     try:
         _nsig = preparar_siguiente(n)
         if _nsig:
-            _dg = _leer()
-            _dg["guardar_tanda"] = _dg.get("siguiente") or []
-            _dg["guardar_ts"] = time.time()
-            _dg["guardar_pendiente"] = True
-            _guardar(_dg)
-            print("  [cola-levyra] agrego la proxima al toque (%d temas)"
-                  % _nsig, flush=True)
+            _arr = (_leer().get("siguiente") or [{}])[0].get("q", "")
+            print("  [cola-levyra] precargo la siguiente: %d temas | arranca %r"
+                  % (_nsig, _arr[:40]), flush=True)
     except Exception as _eag:  # noqa: BLE001
-        print("  [cola-levyra] no pude agregar la proxima: %r" % (_eag,), flush=True)
+        print("  [cola-levyra] no pude precargar: %r" % (_eag,), flush=True)
     return (vibe, tanda), None
 
 
@@ -1776,8 +1772,8 @@ def tanda(n=8):
                          "hasta": ahora + temas[0]["dur"]}
         d["tanda_viva"] = False
         _guardar(d)
-    print("  [cola-levyra] tanda: %d temas (vibra %r)" % (len(temas), vibe),
-          flush=True)
+    print("  [cola-levyra] tanda: %d temas (vibra %r) | arranca %r"
+          % (len(tanda), vibe, (tanda[0].get("q") or "")[:40]), flush=True)
     return {"ok": True, "hay": True, "vibe": vibe, "temas": temas}
 
 
@@ -1852,6 +1848,35 @@ def preparar_siguiente(n=10):
           % len(tanda), flush=True)
     return len(tanda)
 
+def borrar_ajeno(titulo):
+    """Borra COMPLETAMENTE un tema que mando Levyra (no es de Vera).
+
+    Se saca del historial, de la cola y de la tanda enviada, y se anula el
+    guardado pendiente: no queda rastro en la playlist.
+    """
+    t = (titulo or "").strip()
+    if not t:
+        return False
+    d = _leer()
+    antes = (len(d.get("historial") or []), len(d.get("cola") or []),
+             len(d.get("enviada") or []))
+    d["historial"] = [h for h in (d.get("historial") or [])
+                      if not _mismo_tema(t, h)]
+    d["cola"] = [x for x in (d.get("cola") or [])
+                 if not _mismo_tema(t, x.get("q") or "")]
+    d["enviada"] = [x for x in (d.get("enviada") or [])
+                    if not _mismo_tema(t, x.get("q") or "")]
+    d["guardar_tanda"] = []
+    d["guardar_ts"] = 0
+    d["guardar_pendiente"] = False
+    _guardar(d)
+    despues = (len(d.get("historial") or []), len(d.get("cola") or []),
+               len(d.get("enviada") or []))
+    print("  [cola-levyra] BORRO el tema de Levyra %r (hist/cola/env %s -> %s)"
+          % (t[:40], antes, despues), flush=True)
+    return True
+
+
 def entregar_siguiente():
     """Entrega la tanda preparada, SOLO cuando la lista ya termino.
 
@@ -1877,10 +1902,13 @@ def entregar_siguiente():
     if not (d.get("siguiente") or []):
         return False
     d["entrega_sig_ts"] = time.time()
-    d["lista_ts"] = 0
-    d["tope_ts"] = 0
+    # DE FONDO (27/12): la tanda se deja para GUARDAR/agregar. NO se toca 
+    # ni : avisar por ahi hace que la app abra el link y salte de tema.
+    # Callado: dejar la tanda para AGREGAR a la lista (sin avisar por ts).
+    d["guardar_tanda"] = d.get("siguiente") or []
+    d["guardar_ts"] = time.time()
+    d["guardar_pendiente"] = True
     _guardar(d)
-    _bump_ts()
     print("  [cola-levyra] lista terminada: entrego la tanda siguiente (%d temas)"
           % len(d["siguiente"]), flush=True)
     return True

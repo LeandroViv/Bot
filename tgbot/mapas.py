@@ -629,6 +629,68 @@ def _auditar_puntos(pts, origen, destino, tope=3.0):
     return pts
 
 
+def puntos_transporte(origen, destino, medios=("train", "bus"), max_puntos=600):
+    """TRAZA la linea de transporte publico entre origen y destino.
+
+    Pide a OSM (Overpass) las relaciones `route=train|bus` que pasan cerca de
+    los DOS extremos y devuelve su geometria como [[lat, lon], ...], para
+    dibujarla en el mapa ademas de nombrarla.
+    Devuelve (puntos, nombre_de_la_linea).
+    """
+    import json as _js
+    import urllib.parse as _up
+    import urllib.request as _ur
+
+    o = geocodificar(origen) if isinstance(origen, str) else origen
+    d = geocodificar(destino) if isinstance(destino, str) else destino
+    if not o or not d:
+        return [], ""
+    for medio in medios:
+        consulta = (
+            '[out:json][timeout:45];'
+            'relation["route"="%s"](around:3000,%.6f,%.6f)->.a;'
+            'relation.a(around:6000,%.6f,%.6f);out geom;'
+            % (medio, o["lat"], o["lon"], d["lat"], d["lon"]))
+        for url in OVERPASS_MIRRORES:
+            try:
+                req = _ur.Request(url, data=_up.urlencode({"data": consulta}).encode(),
+                                  headers={"User-Agent": UA})
+                with _ur.urlopen(req, timeout=60) as r:
+                    data = _js.load(r)
+                rels = [e for e in (data.get("elements") or [])
+                        if e.get("type") == "relation" and e.get("members")]
+                if not rels:
+                    continue
+                mejor = (None, 1e18, None)
+                for rel in rels[:8]:
+                    pts = []
+                    for m in rel["members"]:
+                        for p in (m.get("geometry") or []):
+                            if p and p.get("lat") is not None:
+                                pts.append([p["lat"], p["lon"]])
+                    if len(pts) < 2:
+                        continue
+                    lats = [p[0] for p in pts]
+                    lons = [p[1] for p in pts]
+                    extension = _dist_km({"lat": min(lats), "lon": min(lons)},
+                                         {"lat": max(lats), "lon": max(lons)})
+                    if extension < mejor[1]:
+                        mejor = (pts, extension, rel)
+                pts, extension, rel = mejor
+                if not pts:
+                    continue
+                if len(pts) > max_puntos:
+                    paso = max(1, len(pts) // max_puntos)
+                    pts = pts[::paso] + [pts[-1]]
+                nom = (rel.get("tags") or {}).get("name") or medio
+                print("  [mapas] transporte: %r (%.0f km, %d puntos trazados)"
+                      % (nom[:40], extension, len(pts)), flush=True)
+                return pts, nom
+            except Exception as exc:  # noqa: BLE001
+                print("  [mapas] transporte fallo (%s): %r" % (url[:28], exc),
+                      flush=True)
+    return [], ""
+
 def puntos_ruta(origen, destino, perfil="driving"):
     """La ruta como LISTA de [lat,lon] para dibujarla en un mapa (Leaflet).
 

@@ -11354,3 +11354,96 @@
 - Si vas a leer o discutir del tema, andá primero a las fuentes primarias accesibles: el "Nunca Más" completo está online y los fallos del Juicio a las Juntas se citan por fecha y tribunal — usalos en vez de repetir frases de redes.
 - Evitá mezclar los tres planos en una sola frase: si hablás de verdad decí CONADEP/"Nunca Más", si hablás de justicia nombrá el juicio de 1985 o las leyes de 1986-87, y si hablás de memoria referí el 24 de marzo; así no se te escapan los matices.
 - Cuando alguien afirme "acá no se juzgó a nadie" o "fue igual que en Chile", pedile la fecha y el tribunal: sirve para distinguir el juicio de 1985 de las leyes de impunidad posteriores y de los indultos de los 90.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- El material alcanza para lo básico: inflación = crecimiento continuo y generalizado de precios, y se estima con un índice de precios al consumidor (INPC en México, IPC en Argentina) construido sobre una canasta con ponderadores que se actualizan cada tanto (el INPC mexicano cambió canasta y ponderadores en 2024).
+- Un dato suelto de una consultora no es la inflación: el número de diciembre (1,6% mensual estimado tras 1,5% en noviembre, según Infobae) es una proyección privada, distinta del índice oficial que publica el instituto de estadística de cada país.
+- Para comparar entre países sirve la serie anual del Banco Mundial (inflación, precios al consumidor, % anual), que es homogénea; para decisiones locales (alquileres, UVA, salarios) hay que usar el índice oficial del país, no la serie internacional.
+- Regla práctica: si vas a indexar algo, fijá por escrito qué índice, qué publicación y qué fecha de medición se usan; con inflación mensual del orden del 1,5-2%, el desfase de un mes ya cambia el resultado.
+- El material no trae las causas ni la evolución de la inflación argentina de este período, así que no corresponde afirmar magnitudes ni fechas: para eso falta fuente primaria (INDEC).
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- El material alcanza para lo básico: inflación = crecimiento continuo y generalizado de precios, y se estima con un índice de precios al consumidor (INPC en México, IPC en Argentina) construido sobre una canasta con ponderadores que se actualizan cada tanto (el INPC mexicano cambió canasta y ponderadores en 2024).
+- Un dato suelto de una consultora no es la inflación: el número de diciembre (1,6% mensual estimado tras 1,5% en noviembre, según Infobae) es una proyección privada, distinta del índice oficial que publica el instituto de estadística de cada país.
+- Para comparar entre países sirve la serie anual del Banco Mundial (inflación, precios al consumidor, % anual), que es homogénea; para decisiones locales (alquileres, UVA, salarios) hay que usar el índice oficial del país, no la serie internacional.
+- Regla práctica: si vas a indexar algo, fijá por escrito qué índice, qué publicación y qué fecha de medición se usan; con inflación mensual del orden del 1,5-2%, el desfase de un mes ya cambia el resultado.
+- El material no trae las causas ni la evolución de la inflación argentina de este período, así que no corresponde afirmar magnitudes ni fechas: para eso falta fuente primaria
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- La inflación es el aumento generalizado y sostenido del nivel de precios; el indicador que la mide es un índice de precios al consumo (IPC) construido sobre una canasta de bienes y servicios que compran las familias, y se publica mes a mes.
+- El índice no mide "todos los precios": mide la variación de esa canasta con ponderadores (el peso de alimentos, vivienda, transporte, etc.); si cambian la canasta o los ponderadores, el número también cambia, así que al comparar series hay que verificar la base.
+- El nombre y la canasta dependen del país: en México es el INPC (Índice Nacional de Precios al Consumidor), en España/Argentina se habla de IPC; son índices nacionales, no comparables entre países sin ajustar.
+- Consecuencia directa: la inflación reduce el poder adquisitivo; si los precios suben y tu ingreso nominal no, cada mes comprás menos con el mismo dinero.
+- La inflación por expectativas es un mecanismo de propagación: si los agentes prevén subas fuertes, ajustan precios antes y por incertidumbre, para cubrir costos futuros, y esa conducta alimenta la suba que se esperaba.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- La inflación es el aumento generalizado y sostenido del nivel de precios; el indicador que la mide es un índice de precios al consumo (IPC) construido sobre una canasta de bienes y servicios que compran las familias, y se publica mes a mes.
+- El índice no mide "todos los precios": mide la variación de esa canasta con ponderadores (el peso de alimentos, vivienda, transporte, etc.); si cambian la canasta o los ponderadores, el número también cambia, así que al comparar series hay que verificar la base.
+- El nombre y la canasta dependen del país: en México es el INPC (Índice Nacional de Precios al Consumidor), en España/Argentina se habla de IPC; son índices nacionales, no comparables entre países sin ajustar.
+- Consecuencia directa: la inflación reduce el poder adquisitivo; si los precios suben y tu ingreso nominal no, cada mes comprás menos con el mismo dinero.
+- La inflación por expectativas es un mecanismo de propagación: si los agentes prevén subas fuertes, ajustan precios antes y por incertidumbre, para cubrir costos futuros, y esa conducta alimenta la suba que se esperaba.
+
+## [Tecnologia y Software] Primeros pasos en programación con Python: qué es una variable, un bucle y una f (2026-12-27)
+- Empezá con el intérprete real: instalá Python, configurá Visual Studio Code (el material lo señala como primer paso) y corré un `print("hola")` antes de leer teoría; el tutorial oficial de Python (docs.python.org) es la referencia canónica y está en español.
+- Orden de aprendizaje que propone el material y funciona: variables y tipos de datos → decisiones (`if`) → bucles → funciones → estructuras de datos (listas, diccionarios); no saltees de variables a machine learning.
+- Escribí y ejecutá cada ejemplo: los tutoriales de ejercicios para principiantes avanzan justamente así, de variables sencillas a funciones y proyectos guiados; copiar sin correr no enseña nada.
+- Regla práctica con los errores: leé el mensaje completo de la consola, mirá la última línea (tipo de error) y el número de línea del archivo; ahí está casi siempre la causa, sin necesidad de adivinar.
+- En Python la indentación es sintaxis: un bloque mal sangrado rompe el programa o cambia su lógica, así que usá un editor con indentación automática y cuatro espacios consistentes.
+
+## [Tecnologia y Software] Consejos sobre Primeros pasos en programación con Python: qué es una variable, un bucle y una f (2026-12-27)
+- Elegí un problema propio y chico (ordenar los gastos del mes, renombrar fotos, pasar una lista de precios a una planilla) y resolvelo con lo que sabés; si te trabás, buscás la pieza que falta, no un curso nuevo.
+- Escribí cada línea a mano en vez de copiar y pegar: si no podés explicar qué hace una línea del ejemplo, borrala y volvé a armarla hasta poder.
+- Antes de pedir ayuda, pegá el error completo y la línea donde salta; así el que te ayuda (o un buscador) encuentra la causa en segundos y no adivina.
+- Fijate una sesión corta por día (20-30 minutos) con un objetivo concreto: la constancia diaria rinde más que una maratón de fin de semana que después no se retoma.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-27)
+- La inflación es el aumento sostenido del nivel general de precios, lo que disminuye el poder adquisitivo de la moneda.
+- Cuando se forman expectativas de fuertes incrementos futuros de precios, los agentes tienden a ajustar precios antes de que ocurra el salto.
+- El INPC mexicano mide la evolución de los precios de bienes y servicios consumidos por las familias, usando una base de referencia.
+- Los ajustes de precios pueden ser graduales o brus
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-27)
+- La inflación es el aumento generalizado y sostenido del nivel de precios, no la suba de un producto aislado; se mide con un índice de precios al consumo (IPC) que sigue una canasta de bienes y servicios con ponderadores definidos.
+- Cada país tiene su índice y su canasta: en México el INPC (Índice Nacional de Precios al Consumidor) estima la evolución de los precios que consumen las familias; al comparar series hay que verificar base y canasta, porque cambiarlas cambia el número.
+- Efecto directo: la inflación reduce el poder adquisitivo; con un ingreso nominal fijo, cada mes se compra menos en proporción a la inflación acumulada.
+- La inflación por expectativas se autoconfirma: si se prevé una suba fuerte, se ajustan precios antes o por incertidumbre para cubrir costos fu
+
+## [Economia y Finanzas] inflacion y precios (2026-12-28)
+- La inflación es el aumento generalizado y sostenido del nivel de precios, no la suba de un producto suelto; su contracara es la caída del poder adquisitivo (con el mismo billete comprás menos).
+- Se mide con un índice de precios al consumidor (IPC en Argentina, INPC en México, que estima la evolución de los precios de los bienes y servicios que consumen las familias), sobre una canasta y ponderadores que hay que mirar antes de comparar dos series.
+- La inflación por expectativas se autoconfirma: cuando se prevé un salto fuerte, los precios se ajustan antes —o por incertidumbre, para cubrir costos futuros— y esa conducta alimenta la suba esperada.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+- Para contratos y ahorro, atá los montos futuros a un índice explícito y publicado: si no dice cuál, no lo firmes.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-28)
+- La inflación es el aumento generalizado y sostenido del nivel de precios, no la suba de un producto suelto: si sube la nafta y baja la ropa, no hay inflación; se mide con un índice de canasta.
+- El indicador es un índice de precios al consumidor (en México el INPC, que estima la evolución de los precios de los bienes y servicios que consumen las familias), y su resultado depende de la canasta y los ponderadores elegidos.
+- Consecuencia directa: la inflación reduce el poder adquisitivo; si los precios suben y tu ingreso nominal no, con el mismo dinero comprás cada vez menos.
+- La inflación por expectativas se autoconfirma: cuando se prevé una suba fuerte, los precios se ajustan antes —o por incertidumbre, para cubrir costos futuros— y esa conducta alimenta la suba esperada.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-28)
+- La inflación es el aumento generalizado y sostenido del nivel de precios, no la suba de un producto suelto: si sube la nafta y baja la ropa, no hay inflación; se mide con un índice de canasta.
+- El indicador es un índice de precios al consumidor (en México el INPC, que estima la evolución de los precios de los bienes y servicios que consumen las familias), y su resultado depende de la canasta y los ponderadores elegidos.
+- Consecuencia directa: la inflación reduce el poder adquisitivo; si los precios suben y tu ingreso nominal no, con el mismo dinero comprás cada vez menos.
+- La inflación por expectativas se autoconfirma: cuando se prevé una suba fuerte, los precios se ajustan antes —o por incertidumbre, para cubrir costos futuros— y esa conducta alimenta la suba esperada.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-28)
+- La inflación es el aumento generalizado y sostenido del nivel de precios, no la suba de un producto suelto: si sube la nafta y baja la ropa, no hay inflación; se mide con un índice de canasta.
+- El indicador es un índice de precios al consumidor (en México el INPC, que estima la evolución de los precios de los bienes y servicios que consumen las familias), y su resultado depende de la canasta y de los ponderadores elegidos.
+- Consecuencia directa: la inflación reduce el poder adquisitivo; si los precios suben y tu ingreso nominal no, con el mismo dinero comprás cada vez menos.
+- La inflación por expectativas se autoconfirma: cuando se prevé una suba fuerte, los precios se ajustan antes —o por incertidumbre, para cubrir costos futuros— y esa conducta alimenta la suba esperada.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-28)
+- Antes de decir "me aumentaron todo", separá qué subió de verdad en tu canasta (los 10-15 productos que comprás siempre) de lo que te contaron: ajustá primero lo que más pesa en tu gasto.
+- No compares el precio de un producto de hoy con el de hace un año sin mirar el índice del período: un solo precio no te dice si ganaste o perdiste, te lo dice el cálculo sobre el mismo período.
+- Si te ofrecen un rendimiento o un aumento, pedí el número y hacé la resta con la inflación del mismo período antes de aceptar; si da negativo, estás perdiendo poder de compra aunque el monto crezca.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-28)
+- La inflación es el aumento generalizado y sostenido del nivel de precios, no la suba de un producto suelto: si sube la nafta y baja la ropa, no hay inflación; se mide con un índice de canasta.
+- El indicador es un índice de precios al consumidor (en México el INPC, que estima la evolución de los precios de los bienes y servicios que consumen las familias), y su resultado depende de la canasta y de los ponderadores elegidos.
+- Consecuencia directa: la inflación reduce el poder adquisitivo; si los precios suben y tu ingreso nominal no, con el mismo dinero comprás cada vez menos.
+- La inflación por expectativas se autoconfirma: cuando se prevé una suba fuerte, los precios se ajustan antes —o por incertidumbre, para cubrir costos futuros— y esa conducta alimenta la suba esperada.
+- Regla práctica: compará siempre períodos equivalentes (mensual con mensual, interanual con interanual) y restale la inflación del período al rendimiento de tu ahorro o a tu aumento de sueldo; si da negativo, perdiste en términos reales aunque el número nominal haya subido.
