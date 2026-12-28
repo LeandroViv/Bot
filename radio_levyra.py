@@ -1181,22 +1181,18 @@ def _tanda(n=10, esperar=True):
     _refill_async(vibe, n)
     # SIN tope por duracion (23/12): ese timer cambia el ts y la pagina manda
     # la lista, y la app la reproduce EN EL ACTO (se encimaba). El aviso sale de
-    # lo que realmente suena (/now_playing) y el play lo hace la app al terminar.
-    # AGREGAR AL TOQUE (27/12): apenas se sirve una tanda se deja YA la
-    # siguiente apuntada para guardar, asi Levyra nunca se queda sin lista y no
-    # tiene hueco para meter su radio.
+    # PRECARGA (27/12): al servir una tanda se deja lista la siguiente en
+    # `siguiente`. NO se toca `guardar_tanda`: si se escribiera aca, la pagina
+    # guardaria la tanda de mas adelante y se saltearia una (se perdia el
+    # "inicio de lista"). El guardado lo hace entregar_siguiente().
     try:
         _nsig = preparar_siguiente(n)
         if _nsig:
-            _dg = _leer()
-            _dg["guardar_tanda"] = _dg.get("siguiente") or []
-            _dg["guardar_ts"] = time.time()
-            _dg["guardar_pendiente"] = True
-            _guardar(_dg)
-            print("  [cola-levyra] agrego la proxima al toque (%d temas)"
-                  % _nsig, flush=True)
+            _arr = (_leer().get("siguiente") or [{}])[0].get("q", "")
+            print("  [cola-levyra] precargo la siguiente: %d temas | arranca %r"
+                  % (_nsig, _arr[:40]), flush=True)
     except Exception as _eag:  # noqa: BLE001
-        print("  [cola-levyra] no pude agregar la proxima: %r" % (_eag,), flush=True)
+        print("  [cola-levyra] no pude precargar: %r" % (_eag,), flush=True)
     return (vibe, tanda), None
 
 
@@ -1772,8 +1768,8 @@ def tanda(n=8):
                          "hasta": ahora + temas[0]["dur"]}
         d["tanda_viva"] = False
         _guardar(d)
-    print("  [cola-levyra] tanda: %d temas (vibra %r)" % (len(temas), vibe),
-          flush=True)
+    print("  [cola-levyra] tanda: %d temas (vibra %r) | arranca %r"
+          % (len(tanda), vibe, (tanda[0].get("q") or "")[:40]), flush=True)
     return {"ok": True, "hay": True, "vibe": vibe, "temas": temas}
 
 
