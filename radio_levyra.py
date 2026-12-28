@@ -1895,7 +1895,7 @@ def entregar_siguiente():
     # DE FONDO (27/12): se deja la tanda para GUARDAR/agregar. NO se toca `ts`
     # ni `lista_ts`: avisar por ahi hace que la app abra el link y salte de tema.
     d["guardar_tanda"] = d.get("siguiente") or []
-    d["guardar_ts"] = time.time()
+    d["guardar_ts"] = time.time() - 60   # 46 s ya cumplidos: listo ya
     d["guardar_pendiente"] = True
     _guardar(d)
     print("  [cola-levyra] lista terminada: entrego la tanda siguiente (%d temas)"
