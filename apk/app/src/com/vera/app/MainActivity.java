@@ -931,7 +931,8 @@ public class MainActivity extends Activity implements RecognitionListener {
      */
     final Runnable colaSondeo = new Runnable() {
         @Override public void run() {
-        if (true) return;  // COLA PROPIA ELIMINADA: la cola la maneja Levyra (25/12)
+        // 27/12: reactivado (estaba en if(true) return desde el 25/12):
+        // sin esto el telefono no pedia /pendiente y no se agregaban temas.
             _colaSondearRemoto();
             ui.postDelayed(this, 15000);
         }
@@ -1149,12 +1150,11 @@ public class MainActivity extends Activity implements RecognitionListener {
     private String _npRealUltimo = "";
 
     void _colaSondearRemoto() {
-        if (true) return;  // COLA PROPIA ELIMINADA: la cola la maneja Levyra (25/12)
+        // 27/12: reactivado. Solo AGREGA el tema siguiente; no genera listas.
         // a) sin lista viva -> GENERA la playlist (importador de Levyra);
         // b) con lista sonando -> ENCOLA el siguiente con la API estandar
         //    (media3 addMediaItem -> onAddMediaItems de Levyra).
-        if (!_modoLista || _listaRestantes <= 0) {
-            _colaPedirLoteRemoto();
+        if (!_modoLista || _listaRestantes <= 0) return;  // 27/12: no genero listas solo
             return;
         }
         final String base = (url == null) ? "" : url.trim();
