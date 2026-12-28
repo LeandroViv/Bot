@@ -148,9 +148,31 @@ def corregir_ajeno():
     return "reabrir"
 
 
+def _vibe_valida(v):
+    """Una VIBRA es un genero/mood corto, no una frase del chat (27/12).
+
+    La vibra habia quedado con un pedido entero ("establece que cuando suena el
+    tema de cierre de playlist...") y el generador armaba temas de CUALQUIER
+    cosa (Kanye, Lady Gaga, Billie Eilish, Quevedo). Eso era lo que "se colaba".
+    """
+    v = (v or "").strip()
+    if not v:
+        return ""
+    if len(v) > 40 or len(v.split()) > 5:
+        return ""
+    if any(c in v for c in ".,;:!?"):
+        return ""
+    return v
+
+
 def fijar_vibe(vibe):
     """Guarda la vibra (la radio va tema por tema, sin lista)."""
     vibe = (vibe or "").strip()
+    _v = _vibe_valida(vibe)
+    if not _v:
+        print("  [cola-levyra] vibra RECHAZADA: %r" % vibe[:60], flush=True)
+        return {"ok": False, "error": "eso no es un genero; decime el estilo"}
+    vibe = _v
     if not vibe:
         return {"ok": False, "error": "falta la vibra"}
     d = _leer()
