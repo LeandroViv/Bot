@@ -1993,7 +1993,11 @@ def confirmar(titulo):
             cur["hasta"] = time.time() + (_dur_de(cur) or DUR_DEF)
             d["en_curso"] = cur
             _guardar(d)
-            _quizas_pedir_tanda(d, d.get("enviada_idx"))
+            _i = d.get("enviada_idx")
+            if not isinstance(_i, int):
+                _i = next((k for k, x in enumerate(d.get("enviada") or [])
+                            if _mismo_tema(t, x.get("q") or "")), 0)
+            _quizas_pedir_tanda(d, _i)   # 27/12: indice real, no None
             return "mismo"
         # LATIDO VIEJO: la pagina republica el ultimo tema cada 25 s. Si el que
         # ya se cumplio es el mismo, no se re-arma (sino la radio se queda un
