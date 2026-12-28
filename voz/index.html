@@ -4093,6 +4093,17 @@ async function _mapaVideoPiP(url, consulta){
     const _ex = _mapaExtra(url);
     const r = await fetch("/geo?texto=" + encodeURIComponent(consulta || "") + (_ex ? "&" + _ex : ""));
     g = await r.json();
+    // LINEA DE TRANSPORTE PUBLICO (27/12): se traza aparte de la ruta.
+    let _tr = {puntos: [], linea: ""};
+    try{
+      const _o = (g.origen && (g.origen.nombre || g.origen.name)) || "";
+      const _d = (g.destino && (g.destino.nombre || g.destino.name)) || "";
+      if(_o && _d){
+        const _rt = await fetch("/transporte.json?o=" + encodeURIComponent(_o) +
+                                 "&d=" + encodeURIComponent(_d));
+        _tr = await _rt.json();
+      }
+    }catch(e){ log("PiP: sin linea de transporte: " + e.message); }
   }catch(e){ log("PiP: sin datos de /geo: " + e.message); }
   const pts = (g.ruta && g.ruta.length > 1) ? g.ruta
             : (g.punto ? [[g.punto.lat, g.punto.lon]]
@@ -4106,6 +4117,11 @@ async function _mapaVideoPiP(url, consulta){
   }else{
     let laMin=90, laMax=-90, loMin=180, loMax=-180;
     for(const p of pts){
+      for(const p of ((_tr && _tr.puntos) || [])){
+        const la = Array.isArray(p) ? p[0] : p.lat, lo = Array.isArray(p) ? p[1] : p.lon;
+        if(la<laMin)laMin=la; if(la>laMax)laMax=la;
+        if(lo<loMin)loMin=lo; if(lo>loMax)loMax=lo;
+      }
       const la = Array.isArray(p) ? p[0] : p.lat, lo = Array.isArray(p) ? p[1] : p.lon;
       if(la<laMin)laMin=la; if(la>laMax)laMax=la;
       if(lo<loMin)loMin=lo; if(lo>loMax)loMax=lo;
@@ -4119,6 +4135,18 @@ async function _mapaVideoPiP(url, consulta){
     ctx.fillStyle = '#101418'; ctx.fillRect(0,0,ancho,alto);
     ctx.strokeStyle = '#1e2630'; ctx.lineWidth = 1;
     for(let k=1;k<8;k++){ ctx.beginPath(); ctx.moveTo(0,alto*k/8); ctx.lineTo(ancho,alto*k/8); ctx.stroke(); }
+    // linea de transporte (naranja, punteada) debajo de la ruta
+    if(_tr && _tr.puntos && _tr.puntos.length > 1){
+      ctx.strokeStyle = "#e8590c"; ctx.lineWidth = 4; ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      _tr.puntos.forEach((p,i)=>{
+        const la = Array.isArray(p) ? p[0] : p.lat, lo = Array.isArray(p) ? p[1] : p.lon;
+        i ? ctx.lineTo(X(lo),Y(la)) : ctx.moveTo(X(lo),Y(la));
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+      if(_tr.linea){ ctx.fillStyle = "#e8590c"; ctx.font = "bold 13px system-ui";
+        ctx.fillText(String(_tr.linea).slice(0, 44), 30, alto - 16); }
+    }
     // ruta
     ctx.strokeStyle = '#cfb755'; ctx.lineWidth = 7; ctx.lineJoin='round'; ctx.lineCap='round';
     ctx.beginPath();
