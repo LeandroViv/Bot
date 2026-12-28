@@ -1155,8 +1155,6 @@ public class MainActivity extends Activity implements RecognitionListener {
         // b) con lista sonando -> ENCOLA el siguiente con la API estandar
         //    (media3 addMediaItem -> onAddMediaItems de Levyra).
         if (!_modoLista || _listaRestantes <= 0) return;  // 27/12: no genero listas solo
-            return;
-        }
         final String base = (url == null) ? "" : url.trim();
         if (base.isEmpty()) return;
         new Thread(() -> {
