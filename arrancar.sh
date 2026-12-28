@@ -136,3 +136,8 @@ echo "--- estado ---" >> "$LOG"
 curl -s -m 5 http://127.0.0.1:12000/salud >> "$LOG"; echo >> "$LOG"
 curl -s -m 5 http://127.0.0.1:12001/salud >> "$LOG"; echo >> "$LOG"
 echo "listo. log: $LOG"
+
+# VIGIA DE LA PLAYLIST (27/12): reintenta el agregado si la app no lo toma.
+if ! pgrep -f "[v]igia_playlist.py" >/dev/null; then
+  (setsid nohup python3 "$(dirname "$0")/vigia_playlist.py" >> /tmp/vigia.log 2>&1 < /dev/null &)
+fi
