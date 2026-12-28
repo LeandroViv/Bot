@@ -1824,7 +1824,10 @@ def arranque():
         ts = float(d.get("arranque") or 0)
     except (TypeError, ValueError):
         ts = 0.0
-    return {"ok": True, "hay": ts > 0, "ts": ts,
+    # POR PEDIDO (27/12): la marca vence a los 2 minutos; si no, al abrir la app
+    # disparaba la playlist sola. Ahora solo arranca cuando pedis musica.
+    hay = ts > 0 and (time.time() - ts) <= 120
+    return {"ok": True, "hay": hay, "ts": ts,
             "vibe": (d.get("vibe") or "")}
 
 
