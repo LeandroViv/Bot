@@ -1243,6 +1243,8 @@ def m3u_de_la_cola(n=10, guardar=False):
                 (time.time() - float(_d.get("guardar_ts") or 0)) < 900:
             par = ((_d.get("vibe") or ""), list(_gt)[:n])
             _d.pop("guardar_tanda", None)
+            print("  [cola-levyra] M3U de guardar servido: %d temas" % len(_gt),
+                  flush=True)
             _guardar(_d)
     if par is None:
         par = _tanda_servida(n)
@@ -1257,6 +1259,7 @@ def m3u_de_la_cola(n=10, guardar=False):
         lineas.append("#EXTINF:%d,%s" % (_dur_de(t), t["q"]))
         lineas.append("https://www.youtube.com/watch?v=" + str(t["id"]))
     texto = "\n".join(lineas)
+    texto = "#EXTM3U" + chr(10) + texto   # encabezado SIEMPRE
     print("  [cola-levyra] M3U: %d temas (%ds)"
           % (len(tanda), sum(_dur_de(t) for t in tanda)), flush=True)
     return {"ok": bool(texto), "link": texto,
