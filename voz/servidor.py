@@ -7047,6 +7047,9 @@ class Handler(BaseHTTPRequestHandler):
                 import radio_levyra as _rlp
                 self._enviar(200, json.dumps(_rlp.guardar_pendiente(),
                                              ensure_ascii=False))
+                print("  [cola] guardar_pendiente consultado -> %s"
+                      % json.dumps(_rlp.guardar_pendiente(), ensure_ascii=False),
+                      flush=True)
             except Exception as _ep:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ep)[:120]}))
             return
