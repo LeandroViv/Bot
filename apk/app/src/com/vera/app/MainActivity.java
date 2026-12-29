@@ -1041,7 +1041,9 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     void _levyraEncolarTema(final String q) {
-        if (true) return;  // COLA PROPIA ELIMINADA: la cola la maneja Levyra (25/12)
+        // 29/12: REACTIVADO. Estaba en `if (true) return;` desde el 25/12, asi
+        // que el tema que pedia el sondeo nativo se TIRABA: solo sumaba el
+        // webview al abrir la app. Primero intenta media3 (sin UI).
         _m3Conectar();
         if (_m3Encolar(q)) return;
         runOnUiThread(() -> {
