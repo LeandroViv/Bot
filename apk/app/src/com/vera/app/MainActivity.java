@@ -49,6 +49,7 @@ import java.util.ArrayList;
  * puente `window.VeraOido` / `window.veraOidoResultado`.
  */
 public class MainActivity extends Activity implements RecognitionListener {
+    static MainActivity viva;  // 28/12: la usa el ServicioCola
 
     private static final String TAG = "Vera";
     private static final String URL_DEF =
@@ -205,6 +206,12 @@ public class MainActivity extends Activity implements RecognitionListener {
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        viva = this;
+        // 28/12: servicio en primer plano para que el sondeo siga de fondo.
+        try { startForegroundService(new Intent(this, ServicioCola.class)); }
+        catch (Exception e) {
+            try { startService(new Intent(this, ServicioCola.class)); } catch (Exception e2) { }
+        }
         // NOW PLAYING desde el arranque: si ya hay musica sonando (Levyra), se
         // engancha su sesion y se lee el tema sin esperar a un pedido.
         try {
@@ -1148,6 +1155,14 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     private String _npRealUltimo = "";
+
+    /** 28/12: lo llama el ServicioCola cada 15 s (sirve de fondo). */
+    public static void sondeoDesdeServicio() {
+        MainActivity a = viva;
+        if (a != null) {
+            try { a._colaSondearRemoto(); } catch (Exception e) { }
+        }
+    }
 
     void _colaSondearRemoto() {
         // 27/12: reactivado. Solo AGREGA el tema siguiente; no genera listas.
