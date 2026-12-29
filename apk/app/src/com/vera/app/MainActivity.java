@@ -50,6 +50,7 @@ import java.util.ArrayList;
  */
 public class MainActivity extends Activity implements RecognitionListener {
     static MainActivity viva;  // 28/12: la usa el ServicioCola
+    static long _bloqueoLevyraHasta = 0;  // 29/12: llamada en curso
 
     private static final String TAG = "Vera";
     private static final String URL_DEF =
@@ -227,6 +228,14 @@ public class MainActivity extends Activity implements RecognitionListener {
         String delLink = urlDeIntent(getIntent());
         if (delLink != null) {
             url = delLink;
+            // 29/12: nos abrieron para una LLAMADA: Levyra queda bloqueada 90 s.
+            // La pagina al cargar pedia musica y terminaba abriendo Levyra.
+            try {
+                if (delLink != null && delLink.contains("saluda=1")) {
+                    _bloqueoLevyraHasta = System.currentTimeMillis() + 90000L;
+                    _logRemoto("llamada: Levyra bloqueada 90 s");
+                }
+            } catch (Exception ignored) { }
         }
         // RT: publicar el tema REAL de Levyra cada 5 s (cubre los salteos).
         try {
@@ -1988,6 +1997,10 @@ public class MainActivity extends Activity implements RecognitionListener {
         @JavascriptInterface
         public boolean levyra(final String consulta) {
             if (consulta == null || consulta.trim().isEmpty()) return false;
+            if (System.currentTimeMillis() < _bloqueoLevyraHasta) {
+                _logRemoto("levyra() bloqueado: estamos en una llamada");
+                return false;
+            }
             final String q = consulta.trim();
             // UNO POR UNO (15/12): se lanza ESTE tema y se arma el vigilante.
             // Cuando Levyra se calla, se avisa a la PWA (`veraColaFin`) y ella
