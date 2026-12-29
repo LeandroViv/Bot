@@ -1154,7 +1154,8 @@ public class MainActivity extends Activity implements RecognitionListener {
         // a) sin lista viva -> GENERA la playlist (importador de Levyra);
         // b) con lista sonando -> ENCOLA el siguiente con la API estandar
         //    (media3 addMediaItem -> onAddMediaItems de Levyra).
-        if (!_modoLista || _listaRestantes <= 0) return;  // 27/12: no genero listas solo
+        // 28/12: SIN esta condicion. Antes solo polleaba en 'modo lista', asi que
+        // estando en Levyra (app de fondo) NO pedia /pendiente y no sumaba nada.
         final String base = (url == null) ? "" : url.trim();
         if (base.isEmpty()) return;
         new Thread(() -> {
