@@ -103,22 +103,22 @@ def mantener_cola():
         return
     cola = r._cola_actual(d)
     con_id = [x for x in cola if x.get("id")]
-    if len(con_id) >= 8:
+    if len(con_id) >= 25:
         return
     if time.time() - float(d.get("siembra_ts") or 0) < 90:
         return
     pool = CATALOGO.get(vib.lower(), GENERICO)
     hist = set(x.lower() for x in (d.get("historial") or []) if isinstance(x, str))
     ya = set((x.get("q") or "").lower() for x in cola)
-    nuevos = [q for q in pool if q.lower() not in hist and q.lower() not in ya][:12]
+    nuevos = [q for q in pool if q.lower() not in hist and q.lower() not in ya][:25]
     if not nuevos:
-        nuevos = [q for q in pool if q.lower() not in ya][:12]
+        nuevos = [q for q in pool if q.lower() not in ya][:25]
     if not nuevos:
-        nuevos = pool[:12]          # ultimo recurso: se repite el catalogo
+        nuevos = pool[:25]          # ultimo recurso: se repite el catalogo
     # Si el historial ya tiene casi todo el catalogo, se permite REPETIR
     # (antes sembraba 1 solo tema y la cola quedaba vacia).
-    if len(nuevos) < 8:
-        nuevos = [q for q in pool if q.lower() not in ya][:12]
+    if len(nuevos) < 25:
+        nuevos = [q for q in pool if q.lower() not in ya][:25]
     # ORDEN: primero a la COLA y despues resolver:  actualiza
     # los items de la cola EN SU LUGAR (si se le pasan sueltos no los encuentra
     # y, si no hay id, los purga).

@@ -1807,7 +1807,13 @@ def guardar_pendiente():
     # consulta cada 4 s). Antes solo la armaba el camino de now_playing.
     if not hay:
         try:
-            if _hace_falta_lista(d) and preparar_siguiente(10):
+            # 27/12: ademas del reloj, cuenta el INDICE que reporta now_playing:
+            # si el tema que suena es de los 2 ultimos, la lista esta cerrando.
+            _env2 = d.get("enviada") or []
+            _idx2 = d.get("enviada_idx")
+            _cerca = (isinstance(_idx2, int) and len(_env2) >= 2
+                      and _idx2 >= len(_env2) - 2)
+            if (_hace_falta_lista(d) or _cerca) and preparar_siguiente(10):
                 d = _leer()
                 d["guardar_tanda"] = d.get("siguiente") or []
                 d["guardar_ts"] = time.time() - 60
@@ -1871,7 +1877,8 @@ def preparar_siguiente(n=10):
     if prev and ahora - float(d.get("siguiente_ts") or 0) < 300:
         return len(prev)
     cola = _cola_actual(d)
-    tanda = [x for x in cola if x.get("id")][:n]
+    _env = set(x.get("q") for x in (d.get("enviada") or []) if isinstance(x, dict))
+    tanda = [x for x in cola if x.get("id") and x.get("q") not in _env][:n]
     if len(tanda) < 3:
         _vib = (d.get("vibe") or "").strip()
         if _vib:
