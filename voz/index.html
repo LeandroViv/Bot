@@ -3048,6 +3048,10 @@ async function _mandarListaAuto(){
 // es lo que esta sonando.
 let _pendienteGuardar = 0;
 async function _quizasGuardar(){
+  // 29/12: ENTRAR A LA APP YA NO IMPORTA NADA. El agregado lo hace el
+  // sondeo nativo (ServicioCola -> /pendiente -> media3); el webview solo
+  // importa si tocas el boton 'Mandar playlist a Levyra'.
+  return;
   try{
     let pend = 0, ts = 0;
     try{
