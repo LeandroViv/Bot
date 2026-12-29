@@ -941,6 +941,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         // 27/12: reactivado (estaba en if(true) return desde el 25/12):
         // sin esto el telefono no pedia /pendiente y no se agregaban temas.
             _colaSondearRemoto();
+            _desactivarImportWeb();
             ui.postDelayed(this, 15000);
         }
     };
@@ -1164,6 +1165,19 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (a != null) {
             try { a._colaSondearRemoto(); } catch (Exception e) { }
         }
+    }
+
+    /** 29/12: ENTRAR A LA APP NO IMPORTA NADA. El agregado lo hace el
+     *  sondeo nativo; el webview solo importa si tocas el boton manual.
+     *  Se inyecta en la pagina porque el index.html lo sirve el server. */
+    void _desactivarImportWeb() {
+        final WebView v = web;
+        if (v == null) return;
+        try {
+            v.evaluateJavascript(
+                "try{ if(typeof _quizasGuardar==='function'){" +
+                "window._quizasGuardar=function(){return;}; } }catch(e){}", null);
+        } catch (Exception e) { }
     }
 
     void _colaSondearRemoto() {
