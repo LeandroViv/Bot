@@ -3689,7 +3689,9 @@ def _geocodificar_entendiendo(frase, ciudad=""):
               "universidad", "estadio", "catedral", "iglesia", "puerto")
     _quiere_tipo = next((x for x in _tipos if x in _sin_acentos_txt(f)), "")
     _basura = ("hotel", "parking", "apartamento", "hostal", "garaje",
-               "restaurante", "bar ", "cafeteria", "tienda", "gasolinera")
+               "restaurante", "bar ", "cafeteria", "tienda", "gasolinera",
+               "college", "school", "colegio", "instituto", "academia",
+               "campus", "sede")
 
     def _sirve(g):
         if not g:
@@ -3717,6 +3719,11 @@ def _geocodificar_entendiendo(frase, ciudad=""):
             except Exception:  # noqa: BLE001
                 pass
         _n = _sin_acentos_txt(g.get("nombre") or "")
+        # 29/12: un COLEGIO/ESCUELA con nombre de ciudad no es la ciudad.
+        # "de Edimburgo a Glasgow" traia "Glasgow College" de Bella Vista (BA).
+        if any(b in _n for b in _basura) and not any(
+                b in _sin_acentos_txt(f) for b in _basura):
+            return False
         if _quiere_tipo and _quiere_tipo not in _n:
             # El usuario hablaba de un aeropuerto y le devolvieron un hotel.
             if any(b in _n for b in _basura):
@@ -4116,6 +4123,24 @@ def tramo(texto, ciudad=None):
                 print("  [mapas] destino por IA: %s"
                       % (_l.get("nombre") or "")[:50])
         # Si el origen quedo igual al destino, el origen es la ubicacion real.
+        # 29/12: si origen y destino quedaron en PAISES DISTINTOS es un sesgo
+        # local ("Edimburgo" de Asuncion + "Glasgow" de Escocia). Se reintenta
+        # sin sesgo y, si ahora coinciden de pais, se usan esos.
+        try:
+            if origen and destino:
+                _p1 = (origen.get("nombre") or "").split(",")[-1].strip().lower()
+                _p2 = (destino.get("nombre") or "").split(",")[-1].strip().lower()
+                if _p1 and _p2 and _p1 != _p2:
+                    _o2 = _geocodificar_entendiendo(_o_txt, "")
+                    _d2 = _geocodificar_entendiendo(_d_txt, "")
+                    if _o2 and _d2:
+                        _q1 = (_o2.get("nombre") or "").split(",")[-1].strip().lower()
+                        _q2 = (_d2.get("nombre") or "").split(",")[-1].strip().lower()
+                        if _q1 and _q1 == _q2:
+                            origen, destino = _o2, _d2
+                            print("  [mapas] reintento sin sesgo OK: %s" % _q1)
+        except Exception:
+            pass
         if origen and destino and _dist_km(origen, destino) < 0.3:
             origen = None
 
