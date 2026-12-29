@@ -941,7 +941,9 @@ public class MainActivity extends Activity implements RecognitionListener {
         // 27/12: reactivado (estaba en if(true) return desde el 25/12):
         // sin esto el telefono no pedia /pendiente y no se agregaban temas.
             _colaSondearRemoto();
-            _avisarSiguienteALevyra();
+            // 29/12: SIN aviso por M3U. Importarlo con ACTION_VIEW hacia que
+            // Levyra ARRANCARA la playlist sin pedido. El agregado lo hace
+            // /pendiente (addToQueue), que no reproduce nada.
             _desactivarImportWeb();
             ui.postDelayed(this, 15000);
         }
