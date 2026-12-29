@@ -149,12 +149,7 @@ def corregir_ajeno():
 
 
 def _vibe_valida(v):
-    """Una VIBRA es un genero/mood corto, no una frase del chat (27/12).
-
-    La vibra habia quedado con un pedido entero ("establece que cuando suena el
-    tema de cierre de playlist...") y el generador armaba temas de CUALQUIER
-    cosa (Kanye, Lady Gaga, Billie Eilish, Quevedo). Eso era lo que "se colaba".
-    """
+    """Una VIBRA es un genero/mood corto, no una frase del chat (27/12)."""
     v = (v or "").strip()
     if not v:
         return ""
@@ -1265,8 +1260,8 @@ def m3u_de_la_cola(n=10, guardar=False):
                 (time.time() - float(_d.get("guardar_ts") or 0)) < 900:
             par = ((_d.get("vibe") or ""), list(_gt)[:n])
             _d.pop("guardar_tanda", None)
-            print("  [cola-levyra] M3U de guardar servido: %d temas" % len(_gt),
-                  flush=True)
+            print("  [cola-levyra] M3U de guardar servido: %d temas"
+                  % len(_gt), flush=True)
             _guardar(_d)
     if par is None:
         par = _tanda_servida(n)
@@ -1807,6 +1802,24 @@ def guardar_pendiente():
     gt = d.get("guardar_tanda")
     ts = float(d.get("guardar_ts") or 0)
     hay = isinstance(gt, list) and bool(gt) and (time.time() - ts) < 900
+    # 27/12: LA PAGINA VE EL CIERRE Y NO HABIA ORDEN ARMADA. Si la lista esta
+    # por cerrar, la orden se arma ACA MISMO (es el endpoint que la pagina
+    # consulta cada 4 s). Antes solo la armaba el camino de now_playing.
+    if not hay:
+        try:
+            if _hace_falta_lista(d) and preparar_siguiente(10):
+                d = _leer()
+                d["guardar_tanda"] = d.get("siguiente") or []
+                d["guardar_ts"] = time.time() - 60
+                d["guardar_pendiente"] = True
+                _guardar(d)
+                gt = d["guardar_tanda"]
+                ts = d["guardar_ts"]
+                hay = bool(gt)
+                print("  [cola-levyra] cierre: armo la orden al consultar"
+                      " (%d temas)" % len(gt), flush=True)
+        except Exception as _egp:  # noqa: BLE001
+            print("  [cola-levyra] no pude armar la orden: %r" % (_egp,), flush=True)
     return {"ok": True, "hay": hay, "listo": bool(hay and (time.time() - ts) > 46),
             "n": len(gt) if isinstance(gt, list) else 0}
 
@@ -1824,8 +1837,8 @@ def arranque():
         ts = float(d.get("arranque") or 0)
     except (TypeError, ValueError):
         ts = 0.0
-    # POR PEDIDO (27/12): la marca vence a los 2 minutos; si no, al abrir la app
-    # disparaba la playlist sola. Ahora solo arranca cuando pedis musica.
+    # POR PEDIDO (27/12): la marca vence a los 2 minutos. Si no, al abrir la app
+    # disparaba la playlist sola; ahora solo arranca cuando pedis musica.
     hay = ts > 0 and (time.time() - ts) <= 120
     return {"ok": True, "hay": hay, "ts": ts,
             "vibe": (d.get("vibe") or "")}
@@ -1895,7 +1908,7 @@ def borrar_ajeno(titulo):
     return True
 
 
-def entregar_siguiente():
+def entregar_siguiente(forzar=False):
     """Entrega la tanda preparada, SOLO cuando la lista ya termino.
 
     La app reproduce en el acto lo que recibe, asi que entregar antes del
@@ -1906,7 +1919,7 @@ def entregar_siguiente():
     # tanda igual; lo unico que mira es que la lista haya terminado.
     d = _leer()
     # Un solo envio por tanda (90 s): el tope y el fin de lista llaman los dos.
-    if time.time() - float(d.get("entrega_sig_ts") or 0) < 90:
+    if not forzar and time.time() - float(d.get("entrega_sig_ts") or 0) < 90:
         return False
     # NO GUARDAR EL AJENO (27/12): SIEMPRE, haya o no tanda lista. El tema de
     # Levyra suena y se va, pero no queda escrito en la playlist.
