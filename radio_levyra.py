@@ -1788,8 +1788,10 @@ def tanda(n=8):
                          "hasta": ahora + temas[0]["dur"]}
         d["tanda_viva"] = False
         _guardar(d)
+    # OJO: aca la lista se llama . Antes decia  y eso apuntaba a
+    # la FUNCION -> TypeError -> /tanda respondia 500 y la app no sumaba nada.
     print("  [cola-levyra] tanda: %d temas (vibra %r) | arranca %r"
-          % (len(tanda), vibe, (tanda[0].get("q") or "")[:40]), flush=True)
+          % (len(temas), vibe, (temas[0].get("q") or "")[:40]), flush=True)
     return {"ok": True, "hay": True, "vibe": vibe, "temas": temas}
 
 
