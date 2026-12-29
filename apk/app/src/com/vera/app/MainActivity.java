@@ -941,6 +941,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         // 27/12: reactivado (estaba en if(true) return desde el 25/12):
         // sin esto el telefono no pedia /pendiente y no se agregaban temas.
             _colaSondearRemoto();
+            _avisarSiguienteALevyra();
             _desactivarImportWeb();
             ui.postDelayed(this, 15000);
         }
@@ -1178,6 +1179,44 @@ public class MainActivity extends Activity implements RecognitionListener {
                 "try{ if(typeof _quizasGuardar==='function'){" +
                 "window._quizasGuardar=function(){return;}; } }catch(e){}", null);
         } catch (Exception e) { }
+    }
+
+    /** 29/12: EL AVISO VA DIRECTO A LEVYRA. Cuando el server tiene la tanda
+     *  siguiente lista (guardar_pendiente hay+listo), se le manda el M3U a
+     *  Levyra por el puente nativo, sin pasar por el webview. */
+    void _avisarSiguienteALevyra() {
+        final String base = (url == null) ? "" : url.trim();
+        if (base.isEmpty()) return;
+        new Thread(() -> {
+            try {
+                String b = base.replaceAll("/+$", "");
+                java.net.URL u1 = new java.net.URL(b + "/guardar_pendiente");
+                java.net.HttpURLConnection c1 = (java.net.HttpURLConnection) u1.openConnection();
+                c1.setConnectTimeout(5000); c1.setReadTimeout(8000);
+                java.io.ByteArrayOutputStream b1 = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096]; int n1;
+                java.io.InputStream is1 = c1.getInputStream();
+                while ((n1 = is1.read(buf)) > 0) b1.write(buf, 0, n1);
+                org.json.JSONObject j1 = new org.json.JSONObject(b1.toString("UTF-8"));
+                if (!(j1.optBoolean("hay") && j1.optBoolean("listo"))) return;
+                java.net.URL u2 = new java.net.URL(b + "/playlist_link?guardar=1");
+                java.net.HttpURLConnection c2 = (java.net.HttpURLConnection) u2.openConnection();
+                c2.setConnectTimeout(5000); c2.setReadTimeout(15000);
+                java.io.ByteArrayOutputStream b2 = new java.io.ByteArrayOutputStream();
+                java.io.InputStream is2 = c2.getInputStream();
+                while ((n1 = is2.read(buf)) > 0) b2.write(buf, 0, n1);
+                org.json.JSONObject j2 = new org.json.JSONObject(b2.toString("UTF-8"));
+                final String link = j2.optString("link", "");
+                if (link.isEmpty()) return;
+                ui.post(() -> {
+                    try { _enviarPlaylist(link);
+                        _logRemoto("aviso a Levyra: " + j1.optInt("n", 0) + " temas");
+                    } catch (Exception e) { }
+                });
+            } catch (Exception e) {
+                Log.w(TAG, "aviso levyra", e);
+            }
+        }).start();
     }
 
     void _colaSondearRemoto() {
