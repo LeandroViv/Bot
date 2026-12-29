@@ -7847,3 +7847,111 @@
 - (Consejo/Salud: Cuidado de mascotas: alimentación, salud y comportamiento) Mide y sigue una porción controlada adecuada a la edad, tamaño y nivel de actividad del perro; evita el libre‑alimentar y los restos de la mesa.
 - (Consejo/Salud: Cuidado de mascotas: alimentación, salud y comportamiento) Programa una visita al veterinario al menos una vez al año y mantén al día el calendario de vacunación; no omitas revisiones aunque el perro parezca saludable.
 - (Consejo/Salud: Cuidado de mascotas: alimentación, salud y comportamiento) Dedica al menos
+
+## 2026-12-29 15:10
+- (Universidad/Economia y Finanzas: Finanzas personales: cómo armar un presupuesto mensual, para qué sirve el fondo ) Aplica la regla 50/30/20: destina el 50 % de tus ingresos mensuales a
+- (Consejo/Economia y Finanzas: Finanzas personales: cómo armar un presupuesto mensual, para qué sirve el fondo ) Revisa tus gastos fijos y variables cada mes para confirmar que el 50 % de tus ingresos cubre realmente tus necesidades básicas.
+- (Consejo/Economia y Finanzas: Finanzas personales: cómo armar un presupuesto mensual, para qué sirve el fondo ) Destina el 30 % a actividades que disfrutes pero
+
+## 2026-12-29 15:52
+- (Universidad/Economia y Finanzas: Finanzas personales para jóvenes) Define tus ingresos, gastos, ahorro, presupuesto y gestión de deudas para estructurar tus finanzas personales.
+- (Universidad/Economia y Finanzas: Finanzas personales para jóvenes) Diseña un plan de ahorro que te permita alcanzar tus metas, siguiendo la guía práctica de BBVA México.
+- (Universidad/Economia y Finanzas: Finanzas personales para jóvenes) Inscríbete en
+- (Consejo/Economia y Finanzas: Finanzas personales para jóvenes) Registra tus ingresos y gastos diariamente en una hoja de cálculo o app, clasificando cada gasto para identificar rápidamente áreas donde puedes reducir.
+- (Consejo/Economia y Finanzas: Finanzas personales para jóvenes) Programa una transferencia automática a una cuenta de ahorros
+
+## 2026-12-29 16:34
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Aplica la regla 50/30/20: destina aproximadamente el 50% de tus ingresos a necesidades, el 30% a gastos discrecionales y el 20% a ahorro o reducción de deudas.
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Construye un fondo de emergencia que cubra varios meses de gastos fijos, utilizando los ingresos sobrantes del presupuesto
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Registra todos tus gastos diarios durante al menos un mes y clasifícalos para identificar en qué categorías gastas más de lo previsto.
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Configura una transferencia automática mensual del 20 % de tu ingreso a una cuenta separada destinada exclusivamente al fondo de emergencia.
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Revisa y ajusta tu presupuesto cada fin de mes, reduciendo los gastos discrecionales que no aporten valor a tus metas financieras.
+
+## 2026-12-29 17:20
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Aplicar la regla 50/30/20: destinar el 50 % de los ingresos a necesidades, el 30 % a gastos discrecionales
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Revisa tus gastos mensuales y clasifícalos en “necesidades” y “deseos” para comprobar que realmente estás destinando la mitad de tus ingresos a lo esencial.
+
+## 2026-12-29 17:59
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Aplica la regla 50/30/20: destina el 50 % de tus ingresos a necesidades básicas, el 30 % a gastos discrecionales y el 20 % a ahorro o pago de deudas.
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Construye un fondo de emergencia equivalente a al menos 3 meses de gastos fijos, depositado en una cuenta de alta liquidez.
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Revisa y ajusta tu presupuesto cada mes para identificar y eliminar gastos que no aporten valor real.
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Prioriza el pago
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Programa una transferencia automática del 20 % de tu sueldo a una cuenta de alta liquidez justo después de recibirlo, para que el ahorro sea constante y no dependas de la voluntad.
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Haz una lista de tus gastos fijos y busca al menos una opción más económica (ej. cambiar de plan de teléfono, renegociar seguros) para liberar parte del 50 % destinado a necesidades.
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Define un objetivo concreto de 3 meses de gastos y abre una cuenta separada exclusivamente para ese fondo; revisa mensualmente que el saldo alcance la meta y ajusta tus gastos discrecionales si es necesario.
+
+## 2026-12-29 18:26
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Aplica la regla 50/30/20: destina el 50 % de tus ingresos netos a necesidades (vivienda, alimentación, servicios), el 30 % a gastos discrecionales y el 20 % al ahorro y pago de deudas.
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Construye un fondo de emergencia equivalente a 3‑6 meses de gastos fijos, guardándolo en una cuenta de alta liquidez.
+- (Universidad/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Registra todos tus ingresos y gastos durante al menos un mes antes de crear el
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Programa una transferencia automática del 20 % de tu sueldo neto a una cuenta de ahorros separada justo después de recibirlo.
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Cada semana revisa tus gastos discrecionales y elimina al menos una categoría que no sea esencial, destinando ese dinero al fondo de emergencia.
+- (Consejo/Economia y Finanzas: Finanzas personales: presupuesto y ahorro) Durante el próximo mes, anota cada ingreso y gasto en una app o hoja de cálculo; al final del mes, clasifícalos y ajusta tu presupuesto según la regla 50/3
+
+## 2026-12-29 18:59
+- (Universidad/Economia y Finanzas: Finanzas personales para jóvenes) Aplica los 6 mandamientos de finanzas personales para jóvenes, que incluyen organizar tus finanzas desde el inicio.
+- (Universidad/Economia y Finanzas: Finanzas personales para jóvenes) Diseña un plan de ahorro mensual con metas claras, tal como sugiere BBVA México
+- (Consejo/Economia y Finanzas: Finanzas personales para jóvenes) Programa una revisión semanal de tus
+
+## 2026-12-29 19:25
+- (Universidad/Tecnologia y Software: Inteligencia artificial aplicada a la vida cotidiana) Asistentes de voz como Alexa o Google Assistant gestionan recordatorios, control de dispositivos inteligentes y búsquedas, mostrando su uso cotidiano de IA.
+- (Universidad/Tecnologia y Software: Inteligencia artificial aplicada a la vida cotidiana) Los sistemas de recomendación de plataformas como Netflix o Spotify emplean IA para sugerir contenido según el historial de consumo, facilitando decisiones de entretenimiento.
+- (Universidad/Tecnologia y Software: Inteligencia artificial aplicada a la vida cotidiana) Aplicaciones de salud que utilizan IA, como revisores de síntomas o detectores de enfermedades, ayudan a identificar posibles problemas médicos antes de acudir a un profesional.
+- (Universidad/Tecnologia y Software: Inteligencia artificial aplicada a la vida cotidiana) Algoritmos de navegación como Google Maps aplican IA para optimizar rutas en tiempo real, reduciendo tiempos de desplazamiento y
+- (Consejo/Tecnologia y Software: Inteligencia artificial aplicada a la vida cotidiana) Programa tu asistente de voz para que lea en voz alta tu horario de medicación y te envíe alertas, evitando olvidar dosis.
+- (Consejo/Tecnologia y Software: Inteligencia artificial aplicada a la vida cotidiana) Limita la revisión de recomendaciones en Netflix o Spotify a una sesión semanal para prevenir el consumo excesivo de tiempo.
+- (Consejo/Tecnologia y Software: Inteligencia artificial aplicada a la vida cotidiana) No tomes decisiones médicas basadas solo en la app de salud; verifica la información con fuentes confiables o consulta a un profesional.
+
+## 2026-12-29 20:14
+- (Universidad/Ciencias: Cuidado de plantas de interior: selección, riego y plagas) 'La NASA recomienda que las plantas de interior tengan al menos 4 horas de luz solar directa al día para crecer saludables.'
+- (Universidad/Ciencias: Cuidado de plantas de interior: selección, riego y plagas) 'El riego excesivo puede ser tan dañino como el riego insuficiente. Las plantas necesitan alrededor de 1 litro de agua por semana.'
+- (Universidad/Ciencias: Cuidado de plantas de interior: selección, riego y plagas) 'Las plantas comestibles como la menta y el tomate son comunes en interiores, pero requieren más cuidado que las plantas ornamentales.'
+- (Universidad/Ciencias: Cuidado de plantas de interior: selección, riego y plagas) 'Las plagas más comunes en plantas de interior son los áfidos, los pulgones y las hormigas, que se alimentan de la planta y pueden transmitir enfermedades.'
+- (Universidad/Ciencias: Cuidado de plantas de interior: selección, riego y plagas) 'El uso de insecticidas orgánicos y repelentes naturales puede ser una alternativa efectiva a los productos químicos para controlar plagas en plantas de interior.'
+- (Consejo/Ciencias: Cuidado de plantas de interior: selección, riego y plagas) Sitúa tus plantas de interior cerca de una ventana soleada o usa una lámpara de cultivo para asegurarles al menos 4 horas de luz directa al día.
+- (Consejo/Ciencias: Cuidado de plantas de interior: selección, riego y plagas) Riega una vez por semana, proporcionando alrededor de 1 litro de agua por planta y verifica que el sustrato se haya secado antes de volver a regar para evitar el exceso.
+- (Consejo/Ciencias: Cuidado de plantas de interior: selección, riego y plagas) Revisa las hojas con
+
+## 2026-12-29 20:59
+- (Universidad/Economia y Finanzas: Finanzas personales: crear presupuesto y ahorrar) Aplica la regla 50/30/20: destina el 50 % del ingreso neto a necesidades, el 30 % a gastos discrecionales y el 20 % a ahorro y pago de deudas (guía “Finanzas personales: guía para organizar tu dinero”, 2026).
+- (Universidad/Economia y Finanzas: Finanzas personales: crear presupuesto y ahorrar) Construye un fondo de emergencia que cub
+- (Consejo/Economia y Finanzas: Finanzas personales: crear presupuesto y ahorrar) Registra tus gastos diarios durante una semana y clasifícalos para identificar áreas donde puedes reducir gastos innecesarios.
+- (Consejo/Economia y Finanzas: Finanzas personales: crear presupuesto y ahorrar) Programa una transferencia automática mensual del 20 % de tu ingreso neto a una cuenta separada destinada al fondo de emergencia.
+- (Consejo/Economia y Finanzas: Finanzas personales: crear presupuesto y ahorrar) Usa una lista de compras y establece un límite de gasto
+
+## 2026-12-29 21:32
+- (Universidad/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) 'Un presupuesto puede ayudarle a tener un mejor control de sus finanzas y le hace más fácil ahorrar dinero para sus metas'. Esto sugiere que el presupuesto es una herramienta clave para alcanzar objetivos financieros.
+- (Universidad/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) 'La clave es encontrar la manera de hacer seguimiento a sus finanzas que mejor le funcione'. Esto destaca la importancia de adaptar el método de seguimiento de finanzas a las necesidades individuales del usuario.
+- (Universidad/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) 'Los siguientes pasos pueden ayudarle a crear un plan de presupuesto': Esta frase indica que hay una serie de pasos estructurados que pueden ayudar a crear un presupuesto efectivo.
+- (Universidad/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) 'Ingresa y aprende a cómo hacer un presupuesto que mejore la planificación de tus finanzas de forma sencilla'. Esta frase sugiere que el proceso de crear un presupuesto es accesible y fácil de entender.
+- (Universidad/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) 'Tener un presupuesto personal eficiente no solo te ayuda a ahorrar, sino también a tomar control total de tus finanzas'. Esto destaca los beneficios a largo plazo de tener un presupuesto eficiente.
+- (Universidad/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) 'En esta guía, te explicamos paso a paso cómo elaborar un presupuesto que funcione para ti'. Esta frase indica que la guía proporciona una estructura clara y detallada para crear un presupuesto.
+- (Universidad/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) 'Aprende a crear un presupuesto mensual efectivo, controlar tus gastos, ahorrar más y organizar mejor tus finanzas personales'. Esta frase destaca los beneficios específicos de crear un presupuesto mensual.
+- (Consejo/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) Registra tus ingresos y gastos diarios en una hoja de cálculo o app y revisa los totales cada semana para ajustar los límites de cada categoría.
+- (Consejo/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) Define una meta de ahorro concreta (por ejemplo, 3 % de tu ingreso) y programa una transferencia automática a una cuenta separada justo después de recibir tu sueldo.
+- (Consejo/Economia y Finanzas: Finanzas personales: cómo crear un presupuesto mensual y ahorrar) Antes de comprar
+
+## 2026-12-29 22:01
+- (Universidad/Gastronomia: Cocina de olla y horno argentino: cortes de carne y sus cocciones, bife de chori) **Bife de chorizo**: sale del *short loin*, el mismo primal que el New York strip estadounidense, pero en Argentina se corta más grueso (3–4 cm) y con más capa de grasa; porción típica de 350–500 g. Su nombre **no** tiene nada que ver con la longaniza chorizo.
+- (Universidad/Gastronomia: Cocina de olla y horno argentino: cortes de carne y sus cocciones, bife de chori) Regla práctica para un bife de chorizo de 3–4 cm: sellar a fuego fuerte 2–3 minutos por lado, terminar fuera del fuego o en plancha baja y **reposar 5 minutos** antes de cortar; objetivo de temperatura interna 54–57 °C para término jugoso (más de 63 °C seca, porque es un corte magro con poca grasa intramuscular).
+- (Universidad/Gastronomia: Cocina de olla y horno argentino: cortes de carne y sus cocciones, bife de chori) **Vacío**: corte con grasa externa y una línea de grasa entre
+- (Consejo/Gastronomia: Cocina de olla y horno argentino: cortes de carne y sus cocciones, bife de chori) Comprá una pieza gruesa y tratá de cocinarla en dos tiempos: primero sellado fuerte para armar la costra, después calor suave o fuera del fuego para que el centro llegue parejo; si no tenés termómetro, tocá la carne y compará con la firmeza de la palma relajada (poco término) en lugar de guiarte por los minutos.
+- (Consejo/Gastronomia: Cocina de olla y horno argentino: cortes de carne y sus cocciones, bife de chori) Salée con anticipación: 40 minutos o toda la noche a la intemperie antes de cocinar. Evitá salar justo al ponerla en la plancha caliente,
+
+## 2026-12-29 22:25
+- (Universidad/Economia y Finanzas: Finanzas personales para principiantes: cómo armar un presupuesto mensual, qué e) Antes de anotar un solo número, reúne la documentación: recibos de nómina/sueldo, estados de cuenta bancarios, extractos de tarjeta de crédito y contratos de préstamos (estudiantil, automotriz, hipotecario). Sin eso, el presupuesto se arma "de memoria" y subestima los gastos reales.
+- (Universidad/Economia y Finanzas: Finanzas personales para principiantes: cómo armar un presupuesto mensual, qué e) Estructura mínima de una hoja de presupuesto: tres bloques separados —ingresos netos (lo que entra después de impuestos, no el bruto)—, gastos fijos (renta, servicios, seguros, cuotas de deuda) y gastos variables (comida, transporte, ocio). El ahorro va como una categoría más de la lista, no
+- (Consejo/Economia y Finanzas: Finanzas personales para principiantes: cómo armar un presupuesto mensual, qué e) Armá una "carpeta de números" antes de empezar: descargá o guardá en una sola carpeta (física o digital) los últimos 2-3 meses de recibos, extractos y contratos. Sentate un día fijo a revisarlos todos juntos; si los vas buscando de a poco mientras escribís, vas a terminar adivinando y el presupuesto te va a quedar corto.
+- (Consejo/Economia y Finanzas: Finanzas personales para principiantes: cómo armar un presupuesto mensual, qué e) Usá el ingreso neto, no el bruto, como punto de partida: si arrancás con la cifra de tu contrato, vas a sentir que "te sobra" dinero que ya no existe. Y anotá el ahorro como una línea más de gasto, con monto fijo y fecha de débito automático el día que cobrás, para que no dependa de la fuerza de voluntad a fin de mes.
+- (Consejo/Economia y Finanzas: Finanzas personales para principiantes: cómo armar un presupuesto mensual, qué e) Separá fijos de variables a propósito, porque cada uno se corrige distinto: los fijos se renegocian (cambiar de plan de celular, seguro, refinanciar una deuda) y los variables se controlan con ajustes semanales. Revisá el presupuesto una vez por semana en 10 minutos, no una vez al año cuando
+
+## 2026-12-29 22:48
+- (Universidad/Economia y Finanzas: Finanzas personales en Argentina: qué es la inflación y cómo se mide, cómo armar) La inflación se mide mediante el Índice de Precios al Consumidor (IPC) oficial del INDEC, que utiliza una canasta basada en la ENIGHo que refleja el consumo promedio de los hogares, no el consumo individual.
+- (Universidad/Economia y Finanzas: Finanzas personales en Argentina: qué es la inflación y cómo se mide, cómo armar) Tu inflación personal puede diferir de la oficial según la estructura de tus gastos (alimentos, educación, salud,
+- (Consejo/Economia y Finanzas: Finanzas personales en Argentina: qué es la inflación y cómo se mide, cómo armar) Armá tu propia canasta: anotá cuánto gastás por categoría (alimentos, alquiler, salud, educación, transporte, servicios)
+
+## 2026-12-29 23:12
+- (Universidad/Economia y Finanzas: Finanzas personales en Argentina: cómo armar un presupuesto mensual, dónde guard) Define tus ingresos netos mensuales y resta los
+- (Consejo/Economia y Finanzas: Finanzas personales en Argentina: cómo armar un presupuesto mensual, dónde guard) Armá el presupuesto por escrito (planilla o app) y revisalo una vez por mes: anotá lo que gastaste realmente en cada categoría para detectar en qué se te va la plata sin darte cuenta.
+- (Consejo/Economia y Finanzas: Finanzas personales en Argentina: cómo armar un presupuesto mensual, dónde guard) Separá tus cuentas: una para gastos fijos del día a día y otra "intocable" para el fondo de emergencia (idealmente 3 meses de gastos). Si la tenés en el mismo lugar que usás para todo, tarde que temprano la terminás usando.
+- (Consejo/Economia y Finanzas: Finanzas personales en Argentina: cómo armar un presupuesto mensual, dónde guard) No dejes la plata quieta mucho tiempo: en un contexto inflacionario, el efectivo guardado pierde valor. Actualizá tus montos de presupuesto cada pocas semanas y buscá instrumentos cortos y líquidos antes que "esconder" pesos.
