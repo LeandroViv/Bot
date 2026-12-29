@@ -128,7 +128,9 @@ def _openhands(texto, historial):
         except urllib.error.HTTPError as exc:
             if exc.code == 401:
                 clave = _clave_openhands(forzar=True)
-            if exc.code in (401, 403, 429):
+            # 402 = sin credito en el proxy (openrouter). Se salta el
+            # proveedor en vez de repetir y tirar traceback en cada turno.
+            if exc.code in (401, 402, 403, 429):
                 _marcar_salto("HTTP %s" % exc.code)
                 return ""
             continue

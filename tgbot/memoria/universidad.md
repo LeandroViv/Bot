@@ -11557,3 +11557,167 @@
 
 ## [Economia y Finanzas] Consejos sobre Finanzas personales en Argentina: cómo armar un presupuesto real, medir la infla (2026-12-28)
 - Armá el presupuesto con el dinero que **realmente te acredita en el banco**, no con el bruto del recibo de su
+
+## [Economia y Finanzas] Finanzas personales: cómo armar un presupuesto realista en pesos, qué es la infl (2026-12-28)
+- **Regla 50/30/20 como punto de partida (Economista):** 50% del ingreso neto a necesidades (vivienda, comida, transporte, servicios, salud), 30% a gastos personales/discrecionales y 20% a ahorro o pago de deuda. Si tus necesidades fijas superan el 60% (típico en ciudades caras), el 30% de "gustos" es el que hay que recortar, no el ahorro.
+- **Herramienta concreta y gratuita (Contador):** el *Planificador de Presupuesto Personal y Familiar* de CONDUSEF (México). Condición de uso: tener a mano la documentación real —recibos de nómina, estados de cuenta bancarios, recibos de luz/agua/gas/teléfono, estados de cuenta de tarjetas— porque el resultado depende de los datos cargados; con estimaciones "al ojo" el planificador no sirve.
+- **Automatizar el 20% antes de gastar (Analista de Inversiones):** programar una transferencia automática el día que entra el sueldo hacia una cuenta separada de ahorro/inversión. El presupuesto que depende de "lo que sobre a fin de mes" es el que falla; el que descuenta primero, se cumple.
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales: cómo armar un presupuesto realista en pesos, qué es la infl (2026-12-28)
+- Armá el presupuesto con datos de los últimos 2 o 3 meses, no de memoria: bajá estados de cuenta, tickets del supermercado y recibos
+
+## [Economia y Finanzas] Finanzas personales: cómo crear un presupuesto mensual y ahorrar (2026-12-28)
+- Método base en 4 pasos (el que repiten las guías): 1) calcular los ingresos netos reales que entran a la
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales: cómo crear un presupuesto mensual y ahorrar (2026-12-28)
+- Calculá tu presupuesto sobre el dinero que **realmente** te entra a la cuenta (neto, después de descuentos), y hacelo con los últimos 3 recibos de sueldo a la vista: si estimás de más, el plan se rompe al
+
+## [Gastronomia] Gastronomía argentina de casa: cortar y cocinar bien — cómo dorar un guiso, el p (2026-12-28)
+- 'Dorar' se refiere a la técnica de cocinar la carne hasta que adquiera un color dorado, lo que indica que está cocinada y lista para servir. Esta técnica es fundamental para un guiso bien argentino.
+- La carne debe ser cortada en trozos pequeños y cocinada a fuego lento durante un período de tiempo, lo que permite que se absorba el sabor de los demás ingredientes del guiso.
+- El uso de especias y hierbas es crucial para darle sabor y aroma al guiso. En la cocina argentina, se utilizan especias como pimienta, comino y cilantro para darle sabor a los guisos.
+- La cantidad de líquido en el guiso debe ser adecuada, ya que si es demasiado se torna ablandado y si es demasiado poco, se seca y se vuelve fibroso.
+- El guiso debe ser cocinado a fuego lento durante un período de tiempo, lo que permite que los ingredientes se mezclen y se absorban el sabor.
+
+## [Gastronomia] Consejos sobre Gastronomía argentina de casa: cortar y cocinar bien — cómo dorar un guiso, el p (2026-12-28)
+- Corta la carne en cubos pequeños antes de dorarla, de modo que se cocine de manera uniforme
+
+## [Salud] Cuidado de mascotas: alimentación y salud básica (2026-12-28)
+- 'La alimentación adecuada es fundamental para mantener la salud y el bienestar de las mascotas'.
+- 'La cantidad de calorías que necesita tu mascota depende de su edad, tamaño y nivel de actividad'.
+- 'Los perros necesitan al menos 30 minutos de ejercicio diario para mantener su salud física y mental'.
+- 'La higiene adecuada es crucial para prevenir enfermedades y mantener un ambiente saludable para tu mascota'.
+- 'Los gatos necesitan una dieta equilibrada que incluya proteínas de alta calidad y vitaminas esenciales'.
+
+## [Salud] Consejos sobre Cuidado de mascotas: alimentación y salud básica (2026-12-28)
+- Pesá a tu mascota y su ración con una balanza de cocina en vez de "a ojo" con el vaso: así ajustás la cantidad según su edad, peso y cuánto se mueve, y evitás que engorde por exceso silencioso.
+- Anotá en el celular o la heladera dos horarios fijos: uno para el paseo o el juego (que no sea menor a media hora) y otro para la comida; la rutina hace que el ejercicio no dependa de que "te dé tiempo".
+- Revisá el envase del alimento antes de comprarlo y buscá que el primer ingrediente sea una fuente de carne clara; si es un gato, no lo pases a dieta vegetal ni de "sobras de la mesa" sin consulta veterinaria.
+- Meté en el calendario una fecha cada 3 o 6 meses para desparasitar, revisar dientes, orejas y pelo: la higiene y las revisiones cortas evitan tratamientos caros después.
+
+## [Economia y Finanzas] Finanzas personales en Argentina: cómo armar un presupuesto mensual, entender la (2026-12-28)
+- 'La inflación mensual en Argentina es un factor clave para entender cómo armar un presupuesto mensual efectivo, ya que puede variar significativamente de un mes a otro'.
+- 'La mayoría de las guías de presupuesto familiar en Argentina requieren una evaluación detallada de los ingresos reales, incluyendo el sueldo y las cuotas en pesos que se van, para poder establecer un presupuesto realista'.
+- 'La categorización de gastos en pesos es fundamental para armar un presupuesto mensual en Argentina, ya que permite una comprensión clara de dónde se va el dinero y cómo se pueden ajustar las asignaciones'.
+- 'Es importante considerar el valor del dólar en el presupuesto mensual, ya que puede variar significativamente y afectar la capacidad de pago de las cuotas y gastos fijos'.
+- 'La actualización del presupuesto mensual es crucial para asegurarse de que se estén cumpliendo las metas de ahorro y gastos, especialmente en un entorno económico volátil como el de Argentina'.
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales en Argentina: cómo armar un presupuesto mensual, entender la (2026-12-28)
+- Armá el presupuesto con un colchón de ajuste: calculá tus gastos fijos del mes anterior, sumales un porcentaje extra por inflación y recién después decidí cuánto podés gastar libremente; así el desfasaje no te sorprende a mitad de mes.
+- Hacé un inventario de todos los débitos automáticos y las cuotas en pesos con su fecha exacta de vencimiento, y agrupalos lo más cerca posible del día de cobro; así evitás descubiertos y el "crédito prendario" de urgencia que sale carísimo.
+- Separá el ahorro el mismo día que entra la plata, aunque sea un monto chico y automático, y llevá un registro paralelo en una
+
+## [Economia y Finanzas] Finanzas personales: cómo crear un presupuesto y ahorrar (2026-12-28)
+- Aplica la regla 50/30/20: destina el 50 % de tus ingresos a necesidades, el 30 % a gastos discrecionales y el 20 % a ahorro y pago de deudas.
+- Construye un fondo de emergencia antes de invertir, destinado a cubrir varios meses de gastos básicos.
+- Elabora tu presupuesto paso a paso: lista tus ingresos, clasifica los gastos, asigna montos y registra cada movimiento para mantener el control.
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales: cómo crear un presupuesto y ahorrar (2026-12-28)
+- Programa una transferencia automática al inicio de cada mes que deposite el 20 % de tu sueldo en una cuenta separada para tu fondo de emergencia.
+
+## [Economia y Finanzas] Finanzas personales: crear presupuesto y ahorro (2026-12-28)
+- Utiliza plantillas gratuitas de hojas de cálculo (ej. Google Sheets, Excel) diseñadas para registrar ingresos, gastos y met
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales: crear presupuesto y ahorro (2026-12-28)
+- Crea una hoja de cálculo sencilla con columnas para ingresos, gastos fijos, gastos variables y una línea de ahorro, y actualízala diariamente.
+- Cada vez que recibas tu sueldo,
+
+## [Economia y Finanzas] Finanzas personales para jóvenes (2026-12-28)
+- 'Organizar tus finanzas' es un paso fundamental para alcanzar tus objetivos financieros, según el artículo de BBVA México.
+- El curso de Finanzas para Jóvenes Gratis se enfoca en brindar una comprensión clara de los desafíos financieros actuales y futuros.
+- Las finanzas personales para jóvenes se centran en decisiones y hábitos relacionados con el manejo del dinero, como ingreso, gastos, ahorro y gestión de deudas.
+- El 30 de julio de 2026 es la fecha en que se publicó el artículo 'Finanzas personales para jóvenes: guía práctica para ahorrar'.
+- El curso de Finanzas para Jóvenes Gratis es una oportunidad gratuita para jóvenes y adultos que deseen tomar control de su futuro financiero.
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales para jóvenes (2026-12-28)
+- - Crea un presupuesto sencillo usando una hoja de cálculo o una app móvil, asigna un porcentaje fijo a ahorro (por ejemplo, 10 % de tus ingresos) y cúmplelo cada mes antes de gastar en otros conceptos.
+- - - Automatiza tus ahorros programando una transferencia automática desde tu cuenta corriente a una cuenta de ahorros o inversión tan pronto como recibas tu sueldo, de modo que el dinero se reserve antes de que lo veas.
+- - - Revisa tus deudas y prioriza pagar primero aquellas con intereses altos; considera consolidarlas o renegociar condiciones para reducir el costo total y liberar más dinero para ahorrar.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-28)
+- - La inflación mensual cerraría diciembre debajo del 2%, según un artículo de Eco Go que menciona una alza minorista del 0,44% en la tercera semana, impulsada por los rubros regulados y la comida.
+- - En cuanto a los precios de los alimentos, según un artículo de Eco Go, se menciona que la inflación de diciembre mostrará cómo cerraría 2026, pero no se proporcionan detalles específicos.
+- - La inflación en Estados Unidos se encuentra disponible en The World Bank, pero no se proporcionan datos específicos para el tema de inflación y precios.
+- - La inflación de diciembre se menciona en varios artículos, pero no se proporcionan datos concretos sobre cómo afectará a los precios de los alimentos y la economía en general.
+- - No se proporcionan datos concretos sobre la inflación anual o los precios al consumidor en diferentes países, lo que hace que el material sea insuficiente para el tema de inflación y precios.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-28)
+- Armá tu propia "canasta" con 10-15 productos que comprás siempre (mismo marca, mismo tamaño) y anotá el precio cada 15 días: el índice oficial te dice el promedio del país, no lo que a vos te subió el bolsillo.
+- Anticipá los aumentos de servicios y tarifas reguladas (luz, gas, transporte, alquileres): son los que más empujan la suba mensual y se conocen con semanas de aviso, así que revis
+
+## [Economia y Finanzas] Finanzas personales en Argentina: qué es la inflación y cómo se mide, cómo armar (2026-12-28)
+- La inflación se mide con el Índice de Precios al Consumidor (IPC) oficial del INDEC, cuya canasta está basada en la ENIGHo que refleja el consumo promedio, no el consumo personal.
+- Tu inflación personal difiere de la oficial según la estructura de tus gastos (alimentos, educación, salud); para decisiones como ajustes salariales o UVA, usa siempre el IPC oficial.
+- Para proteger tu poder adquisitivo, considera invertir en instrumentos indexados a la inflación (ej. UVA, CER) que siguen el IPC oficial.
+- La inflación implica un aumento sostenido y generalizado de precios, lo que reduce el valor real del dinero con el tiempo, especialmente en contextos de alta y persistente inflación como
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales en Argentina: qué es la inflación y cómo se mide, cómo armar (2026-12-28)
+- Revisa y actualiza tu presupuesto cada mes, prestando especial atención a los rubros que más impactan tu bolsillo (alimentos, transporte, servicios) y compara tus variaciones con la evolución del IPC oficial.
+- No dejes que todo tu ahorro quede en pesos nominales sin protección;
+
+## [Tecnologia y Software] Inteligencia artificial: conceptos básicos y aplicaciones (2026-12-28)
+- La IA es el diseño de sistemas que imitan funciones cognitivas humanas como percepción, razonamiento, aprendizaje y creación.
+
+## [Tecnologia y Software] Consejos sobre Inteligencia artificial: conceptos básicos y aplicaciones (2026-12-28)
+- Usa herramientas de IA como asistentes de voz o apps de organización para automatizar tareas cotidianas y ahorrar tiempo.
+- Revisa y ajusta la configuración de privacidad en los servicios de IA que utilizas, asegurándote de que tus datos no se compartan sin tu consentimiento.
+- Cuando recibas recomendaciones de IA (por ejemplo, en compras o salud), verifica la información con fuentes independientes antes de tomar decisiones importantes.
+
+## [Economia y Finanzas] Finanzas personales en Argentina: cómo armar un presupuesto real con inflación,  (2026-12-28)
+- Mapea tus ingresos reales (ajustados por
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales en Argentina: cómo armar un presupuesto real con inflación,  (2026-12-28)
+- Armá el presupuesto con "sueldos atrasados": calculá tus gastos con los valores de la quincena que estás gastando hoy, no con los de la que viene, y dejá una línea extra de colchón para el desfasaje entre cuando cobrás y cuando pagás.
+- Separá la plata en el momento en que te la acreditan, no a fin de mes: apenas entra, transferí a una cuenta distinta el monto que destinás a gastos fijos y al ahorro, y viví con lo que queda en la cuenta de uso diario; así la inflación no se come la diferencia porque nunca la viste.
+- Evitá dejar saldos quietos en pesos "por si acaso" más de 48-72 horas: definí de antemano a dónde va cada peso (efectivo para gastos chicos, cuenta remunerada o instrumento de corto plazo para el resto) y revisá el presupuesto una vez por semana en vez de una vez por año, porque en un contexto inflacionario los montos quedan viejos en días.
+
+## [Economia y Finanzas] Finanzas personales en Argentina: qué es la inflación y cómo se mide, para qué s (2026-12-28)
+- La inflación se mide con el Índice de
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales en Argentina: qué es la inflación y cómo se mide, para qué s (2026-12-28)
+- Armá tu propio "índice de bolsillo": anotá durante 3 meses los precios de tus 10 compras más frecuentes y compará esa suba contra la inflación oficial; muchas veces tu gasto real avanza más rápido que el promedio porque pesa más en alquiler, comida o servicios.
+- No dejes la plata quieta en pesos ni en una cuenta a la vista: separá un colchón de corto plazo (gastos del mes) y el excedente en algo que al menos iguale o supere la inflación (ajuste por inflación, bonos cortos, dólares o consumo anticipado de lo que ya sabés que vas a comprar).
+- Antes de gastar, traducí todo a "esfuerzo de trabajo": en vez de pensar "me sale 80 mil", calculá cuántas horas de tu sueldo equivale; eso frena compras impulsivas y te ayuda a priorizar deuda cara, que en contextos inflacionarios conviene ir cancelando antes que acumularla.
+
+## [Economia y Finanzas] Finanzas personales para principiantes: cómo armar un presupuesto mensual realis (2026-12-28)
+- **Armá el esqueleto con papeles reales antes de escribir un número**: recibos de sueldo de los últimos 2-3 meses, extractos bancarios, resumenes de tarjeta y cuotas de préstamos (estudiante, auto, vivienda). Sin esos documentos el presupuesto se arma de memoria y la memoria infla los gastos variables entre 10% y 20%.
+- **Separá tres bloques, no una lista única**: ingresos netos (lo que entra a la cuenta, no el bruto), gastos fijos (alquiler, servicios, seguros, cuotas — mismo monto todo mes) y gastos variables (supermercado, transporte, ocio). Los fijos se calculan una vez y se automatizan; los variables son los que hay que vigilar.
+- **Regla de referencia 50/30/20** (propuesta por Elizabeth Warren): ~50% del ingreso neto a necesidades, ~30% a deseos, ~20% a ahorro y pago de deuda. Sirve como control de calidad, no como dogma: si vivís en una ciudad cara, lo realista es 60/20/20.
+- **Presupuesto de base cero**: asigná a cada peso/dólar un destino
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales para principiantes: cómo armar un presupuesto mensual realis (2026-12-28)
+- Armá el presupuesto en un momento concreto y con los papeles delante, no de memoria ni entre tareas: 40 minutos con el celular en modo avión rinden más que diez intentos "cuando te acordés".
+- Configurá los débitos automáticos el día siguiente a que te depositen el sueldo, y mandá el
+
+## [Economia y Finanzas] Finanzas personales para el día a día: cómo armar un presupuesto real con ingres (2026-12-29)
+- **Base del presupuesto: ingreso neto, no bruto.** Si cobras variable (comisiones, horas extra, bonus), calcula el promedio de los últimos 6–12 meses y usa el mes más bajo como base para los gastos fijos; el excedente va a ahorro, no a consumo.
+- **Regla 50/30/20 como punto de partida, no como dogma:** 50% necesidades (alquiler/hipoteca, comida, transporte, luz-agua-gas, seguros), 30% estilo de vida, 20%
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales para el día a día: cómo armar un presupuesto real con ingres (2026-12-29)
+- Si tu sueldo entra irregular, armá dos "cuentas mentales": una con el piso mínimo que cobrás siempre (con la que pagás alquiler, servicios y comida) y otra con todo lo que exceda ese piso, que se transfiere el mismo día a un lugar donde no lo veas. Nunca ajustes tu nivel de vida al mes bueno.
+- Antes de repartir porcentajes, pasá dos o tres semanas anotando cada gasto real, incluso el cafecito. La mayoría de los presupuestos fracasan porque se planean con números imaginarios; primero diagnosticá, después asigná.
+- Dejá que el ahorro sea automático y el primer cargo del mes, no lo que sobra al final. Si a fin de mes te queda algo del rubro "estilo de vida", eso es un premio consciente, no un fondo de emergencia disfrazado.
+
+## [Economia y Finanzas] Economía del día a día: qué es la inflación y cómo se mide, para qué sirve la ta (2026-12-29)
+- **Definición operativa**: inflación = aumento *sostenido y generalizado* del nivel de precios de un territorio en un periodo; una subida puntual del aceite o de la
+
+## [Economia y Finanzas] Consejos sobre Economía del día a día: qué es la inflación y cómo se mide, para qué sirve la ta (2026-12-29)
+- Armá tu propia "canasta personal": anotá todos los meses lo que gastás en 10-15 productos que comprás siempre (mismo marca, mismo tamaño) y compará el total con el mes anterior. El índice oficial es un promedio nacional que puede no
+
+## [Economia y Finanzas] Finanzas personales: cómo armar un presupuesto mensual, qué es la inflación y có (2026-12-29)
+- Método de tres momentos (el que describe la guía de Sergio Brito, act. 14/08/20
+
+## [Economia y Finanzas] Consejos sobre Finanzas personales: cómo armar un presupuesto mensual, qué es la inflación y có (2026-12-29)
+- Antes de que empiece el mes, repartí el sueldo en tres sobres (gastos fijos, variables y ahorro) y dejá la transferencia del ahorro programada el mismo día que te acreditan el sueldo: si esperás a fin de mes para guardar, no sobra nunca.
+- Registrá tus gastos reales durante dos o tres meses antes de fijar montos: así armás categorías que se parecen a tu vida y no un presupuesto ideal que abandonás en la segunda semana.
+- No dejes la plata
+
+## [Estudios Generales] Primeros auxilios en casa: qué hacer con quemaduras, cortes, atragantamiento y g (2026-12-29)
+- **Quemaduras**: enfriar con agua corriente (fresca, nunca helada ni hielo) durante unos 20 minutos, idealmente en los 3 primeros minutos tras la accident; retirar anillos, pulseras y ropa no pegada; cubrir con gasa o paño limpio y sin pelusa. NO poner hielo, mantequilla, aceite, pasta de dientes ni clara de huevo, y no romper las ampollas.
+- **Cuándo la quemadura es urgencia** (no tratamiento casero): superficie mayor que la palma de la mano, piel blanquecina o carbonizada y sin dolor (quemadura profunda), cara, cuello, manos, pies, genitales o articulaciones, quemaduras eléctricas o por inhalación de humo, y en niños o personas mayores/frágiles.
+- **Cortes**: presionar con gasa o paño limpio y continuo hasta que pare (si no cede tras ~10 minutos de presión firme, o salta por chorros, ir a urgencias); luego lavar con agua y jabón, aplicar antiséptico alrededor y cubrir. No usar alcohol ni agua oxigenada dentro de la herida: dañan el tejido.
+- **Acudir al médico por
+
+## [Estudios Generales] Consejos sobre Primeros auxilios en casa: qué hacer con quemaduras, cortes, atragantamiento y g (2026-12-29)
+- Armá "en un solo lugar" el botiquín real: gasas estériles, vendas, agua oxigenada NADA, pero sí suero fisiológico, clorhexidina y termómetro. Guardalo junto a un punto con grifo cercano (cocina o baño) y revisalo cada 6 meses para reponer lo caducado; así, cuando pasa algo, no perdés 5 minutos buscando.
+- Ante una quemadura, poné un temporizador de 20 minutos en el móvil y quita anillos, pulseras y reloj ANTES de que empiece a hincharse la mano

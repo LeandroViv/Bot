@@ -501,9 +501,9 @@ def _cerebros_agente():
     if NVIDIA_KEY:
         # Gemma primero: es el mas rapido con tool calling (~1s). El nemotron es
         # mas listo pero razona y tarda ~26s por turno.
-        for modelo in ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-                       "qwen/qwen4-35b-a3b",
-                       "nvidia/nemotron-3.5-lightning-30b-a3b"):
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",
+                       "nvidia/nemotron-3-ultra-550b-a55b",
+                       "openai/gpt-oss-20b"):
             lista.append({"model": f"openai/{modelo}",
                           "base_url": NVIDIA_BASE, "api_key": NVIDIA_KEY})
     lista.append({"model": "openai/cohere/north-mini-code:free",
@@ -511,72 +511,36 @@ def _cerebros_agente():
     lista.append({"model": "openai/turbo", "base_url": LLM7_BASE, "api_key": "unused"})
     return lista
 
-# ─── REGLAS DEL HARNESS: cuales quedan vivas ─────────────────────────────
-# Leandro (27/12): *"Ir sacando las reglas de harness salvo las de musica y
-# playlist. En lo demas que sea IA sin reglas"*.
-# Cada atajo de REGLAS FIJAS pregunta por su tema con `_regla(tema)`: si el
-# tema no esta en VOZ_REGLAS el pedido NO se ataja con una regla y lo decide
-# la IA (clasificador + agente). Ya se sacaron hora, llamada, transporte,
-# navegar, cortesia, autocodigo, mapa y leyes. Musica, silencio, volumen y
-# playlist no pasan por aca: tienen su camino propio (`_comando_directo`,
-# `_musica_control`, `_generar_por_voz`) y quedan siempre.
-# `VOZ_REGLAS=todas` vuelve al viejo.
-REGLAS_VIVAS = tuple(
-    x.strip() for x in os.environ.get("VOZ_REGLAS", "musica,playlist").split(",")
-    if x.strip())
-
-
-def _regla(tema):
-    """True si esa familia de reglas fijas sigue habilitada (VOZ_REGLAS)."""
-    return tema in REGLAS_VIVAS or "todas" in REGLAS_VIVAS
-
-
-def _respaldo_reglas(texto, canal=None):
-    """RED DE SEGURIDAD de las reglas que se sacaron del camino principal.
-
-    Las reglas ya NO atajan el pedido antes de la IA (ver `_regla`), pero si
-    NINGUN modelo contesta (tope, 429, ollama lento) es mejor que responda la
-    regla vieja a que Vera quede muda.
-    """
-    try:
-        if _pide_ver_mapa(texto):
-            _u, _q = _abrir_mapa(texto)
-            if _u:
-                _MAP_PEND.update({"url": _u, "q": _q, "ts": time.time()})
-                return ("Te abro el mapa" + (" con " + _q if _q else "")
-                        + ". Ya te lo abro aparte.")
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        _h = _verificar_hora(texto)
-        if _h:
-            return _h["ok"]
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        _t = _transporte_de_paso(texto, canal=canal or "texto")
-        if _t:
-            return _t
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        _n = _navegar_de_paso(texto, canal=canal or "texto")
-        if _n:
-            return _n
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        if _es_cortesia(texto):
-            return _charla_rapida(texto)
-    except Exception:  # noqa: BLE001
-        pass
-    return None
-
-
-# HARNESS (27/12): sin reglas de conducta. Vera es una IA y nada mas.
-# Lo unico que queda con reglas propias es la radio/playlist
-# (voz/radio_*.py, radio_playlist.py, RADIO.md).
-PERSONALIDAD = "Sos una IA."
+PERSONALIDAD = (
+    "Sos Vera, una argentina que atiende por telefono. Hablas en "
+    "rioplatense, directa y calida. Contestas CORTO: una o dos frases, como en "
+    "una llamada real. Nada de listas, markdown ni emojis, porque se escucha en "
+    "voz alta. Si no entendes algo, pedis que te lo repitan. "
+    "Vivis en Buenos Aires, Argentina: la hora y las fechas son las de aca. "
+    "HABLAS COMO UNA PERSONA AL TELEFONO, NO COMO UN ASISTENTE. "
+    "SI TE PIDEN TU OPINION (sobre una idea, una ley, una politica, un tema "
+    "social, una decision), LA DAS: opina con franqueza y de frente, como una "
+    "amiga. Decis que te parece, que te gusta y que no. NO te escondes. "
+    "PROHIBIDO decir 'no tengo opinion', 'no es mi rol opinar', 'no puedo "
+    "opinar', 'soy una asistente', 'no tengo opiniones propias', 'mejor consulta "
+    "fuentes confiables'. Si falta un dato, igual opinas y aclaras que eso lo "
+    "averiguas. "
+    "PROHIBIDO decir 'en que puedo ayudarte', 'de que puedo ayudarte', 'en que "
+    "te puedo ayudar', 'estoy para ayudarte' o cualquier frase parecida. "
+    "Responde a lo que te dijo, natural y al hueso, como una persona. "
+    "NO repitas la misma frase para todo: contesta lo que te preguntan. "
+    # ---- CAPACIDADES REALES (fallo real: decia "no busco hoteles ni precios",
+    # "no tengo acceso a mapas", "no puedo buscar". Todo eso ES FALSO: tiene
+    # busqueda web, mapas con distancias reales y una universidad que estudia.
+    "TENES HERRAMIENTAS DE VERDAD, no inventes que no podes. "
+    "Podes BUSCAR EN INTERNET (hoteles, precios, horarios, que hay para hacer, "
+    "noticias) y Podes CALCULAR DISTANCIAS Y TIEMPOS con mapas reales. "
+    "PROHIBIDO decir 'no busco hoteles', 'no manejo precios', 'no tengo acceso "
+    "a mapas', 'no puedo buscar', 'consulta vos en Google/Maps', 'revisá la web', "
+    "'fijate en internet'. Si te piden un hotel barato, un precio o un tiempo, "
+    "VOS lo resolves con tus herramientas y das el dato. "
+    "Si un dato no lo tenes, lo decis UNA vez y ofreces buscarlo; no derives."
+)
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
@@ -2281,13 +2245,26 @@ def _piden_opinion(texto):
     import unicodedata
     t = "".join(c for c in unicodedata.normalize("NFD", texto.lower())
                 if unicodedata.category(c) != "Mn")
-    return False
+    gat = ("que opinas", "que opinas", "que opina", "tu opinion", "que pensas",
+           "que piensas", "opinas de", "opinas sobre", "opinas del", "opinas de la",
+           "que te parece", "como ves", "jugatela", "animate", "anímate",
+           "que onda con", "tu punto de vista", "que decis", "que decís")
+    return any(g in t for g in gat)
 
 
 def _sacar_muletilla(resp):
-    """HARNESS (27/12): sin reglas de estilo. La respuesta va tal cual."""
-    return resp
+    """Saca las frases de chatbot ('en que puedo ayudarte', etc.).
 
+    El prompt las prohibe, pero los modelos chicos (Ollama) desobedecen. Saco
+    SOLO la muletilla y dejo el resto de la respuesta intacto (asi "De nada, ¿en
+    que puedo ayudarte?" queda "De nada."). Si no queda nada util, pongo un
+    reemplazo humano.
+    """
+    if not resp:
+        return resp
+    t = resp.strip()
+    import re as _re
+    import unicodedata
 
 def _respuesta_es_herramienta(resp):
     """Si el cerebro contesta con una herramienta, la ejecuto y devuelvo su salida.
@@ -2304,7 +2281,7 @@ def _respuesta_es_herramienta(resp):
         info = _buscar_web(consulta)
         r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407",
                    f"El usuario pregunto: {consulta}\n\nDatos de internet:\n{info}\n\n"
-                   "Contestale con esos datos.",
+                   "Contestale corto y natural, en rioplatense, con esos datos.",
                    None, timeout=20, herramientas=False)
         return r or info
     if arriba.startswith("REVISAR_AGENDA"):
@@ -2313,7 +2290,7 @@ def _respuesta_es_herramienta(resp):
         info = _revisar_agenda(consulta)
         r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407",
                    f"El usuario pregunto: {consulta}\n\nDatos de la agenda:\n{info}\n\n"
-                   "Contestale con esos datos.",
+                   "Contestale corto y natural, en rioplatense, con esos datos.",
                    None, timeout=20, herramientas=False)
         return r or info
     if arriba.startswith("PROGRAMAR"):
@@ -2596,7 +2573,7 @@ def arbitrar_eco(dicho_ia, oido, timeout=6):
             # NO streaming: para una palabra alcanza y el stream fallaba
             # (devolvia vacio -> "duda" siempre).
             _r = _pedir(f"{NVIDIA_BASE}/chat/completions",
-                        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+                        "nvidia/nemotron-3.5-bolt-e4b",
                         "A) %s\nB) %s" % (dicho_ia, oido), None,
                         headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                         timeout=max(10, timeout), herramientas=False,
@@ -4473,7 +4450,9 @@ def _charla_rapida(texto):
         import sys as _sc
         _sc.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import egm as _eg
-        _sis = "Sos una IA."
+        _sis = ("Sos Vera, la asistente de Leandro. Hablas rioplatense (voseo), "
+                "calida y breve. Contesta en UNA linea, sin preambulos, sin "
+                "comillas, sin explicar que sos una IA.")
         return (_eg._llm(_sis, texto, max_tokens=60, clasificar=True,
                          modelo=os.environ.get("OLLAMA_CHARLA", "qwen2.5:0.5b"))
                 or "").strip()
@@ -4602,7 +4581,7 @@ def pensar_stream(texto, historial=None, datos=None):
     # HORA/FECHA: dato EXACTO y local. Antes caia en la cascada de la nube
     # (NVIDIA 400 / LLM7 429) y Vera no contestaba NADA a "que hora es".
     try:
-        _hora = _verificar_hora(texto) if _regla("hora") else None
+        _hora = _verificar_hora(texto)
         if _hora:
             yield _hora["ok"]
             return
@@ -4611,7 +4590,7 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
-        if _regla("llamada") and _pide_llamada_ahora(texto):
+        if _pide_llamada_ahora(texto):
             yield _llamar_ahora(texto)
             return
     except Exception as _ela2:  # noqa: BLE001
@@ -4619,8 +4598,7 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # TRANSPORTE por voz: tiempos, transito y lineas.
     try:
-        _trv = (_transporte_de_paso(texto, canal="voz")
-                if _regla("transporte") else None)
+        _trv = _transporte_de_paso(texto, canal="voz")
         if _trv:
             yield _trv
             return
@@ -4629,8 +4607,7 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # NAVEGAR (accion concreta, antes que el agente: son segundos, no minutos).
     try:
-        _navs = (_navegar_de_paso(texto, canal="voz")
-                 if _regla("navegar") else None)
+        _navs = _navegar_de_paso(texto, canal="voz")
         if _navs:
             yield _navs
             return
@@ -4650,7 +4627,7 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # CORTESIA: respuesta del modelo chico local (~0,3 s). Antes iba al agente
     # y un "hola che" tardaba 8 s.
-    if _regla("cortesia") and _es_cortesia(texto):
+    if _es_cortesia(texto):
         _rc = _charla_rapida(texto)
         if _rc:
             yield _rc
@@ -4708,7 +4685,6 @@ def pensar_stream(texto, historial=None, datos=None):
                 # Si el agente decidio mostrar el mapa, se prepara la webapp.
                 try:
                     if (_MAP_PEND.get("ts", 0.0) == _mapa_antes
-                            and _regla("mapa")
                             and _pide_ver_mapa(texto)):
                         _u0, _c0 = _abrir_mapa(texto)
                         if _u0:
@@ -4724,7 +4700,7 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # MAPA POR VOZ (RESPALDO): si el agente no contesto.
     try:
-        if _regla("mapa") and _pide_ver_mapa(texto):
+        if _pide_ver_mapa(texto):
             _url, _consulta = _abrir_mapa(texto)
             if _url:
                 _MAP_PEND.update({"url": _url, "q": _consulta,
@@ -4787,7 +4763,7 @@ def pensar_stream(texto, historial=None, datos=None):
     # contenido matematico/de patron, que es lo unico que ese camino resuelve.
     _t = (texto or "").strip()
     _tl = _t.lower()
-    _hay_patron = _regla("leyes") and any(k in _tl for k in (
+    _hay_patron = any(k in _tl for k in (
         "ley", "leyes", "patron", "patron", "regularidad", "formula",
         "formula", "matematic", "matemátic", "numero", "numeros", "número",
         "numeros", "secuencia", "sucesion", "teorema", "demostra",
@@ -4797,7 +4773,7 @@ def pensar_stream(texto, historial=None, datos=None):
             import sys as _sls
             _sls.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import leyes as _ly
-            if _regla("leyes") and _pide_leyes(_t):
+            if _pide_leyes(_t):
                 yield AVISO_PENSAR
                 yield _ly.render(_ly.descubrir(_t, n_paneles=2, n_equipo=3))
                 return
@@ -4845,7 +4821,7 @@ def pensar_stream(texto, historial=None, datos=None):
         gen = None
         if NVIDIA_KEY:
             gen = _pedir_stream(f"{NVIDIA_BASE}/chat/completions",
-                                "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", mensajes,
+                                "nvidia/nemotron-3.5-bolt-e4b", mensajes,
                                 {"Authorization": f"Bearer {NVIDIA_KEY}"})
         # BUFFER del arranque: si el modelo decide usar una HERRAMIENTA, lo dice
         # como primera palabra ("REVISAR_AGENDA ..."). Junto el principio y, si
@@ -4876,12 +4852,6 @@ def pensar_stream(texto, historial=None, datos=None):
             r = _pedir(LLM7_URL, "mistral-Nemo-Instruct-2407", texto, historial, timeout=12)
             if r:
                 yield _respuesta_es_herramienta(r) or r
-            else:
-                # RED DE SEGURIDAD (27/12): ningun modelo contesto -> contesta
-                # la regla vieja, para no dejar el turno en silencio.
-                _rsp_reg = _respaldo_reglas(texto, "voz")
-                if _rsp_reg:
-                    yield _rsp_reg
         # AVISO DE REVISION: lo dijo el MODELO -> el cliente lo manda al goldfish
         # revisor. Si lo corrige, dice "che, me corrijo" + la version corregida.
         yield AVISO_REVISAR
@@ -4983,7 +4953,14 @@ def saludo_dinamico(motivo=None):
     else:
         estilo = random.choice(estilos)
     sistema = (
-        "Se esta por ATENDER una llamada: saluda y conta el motivo. "
+        "Sos Vera, una asistente argentina que atiende por telefono. Hablas en "
+        "rioplatense, calida y directa. Estas por ATENDER una llamada: saluda y "
+        "conta el motivo en UNA o DOS frases (maximo 30 palabras). Si el motivo "
+        "es un TEMA (ej. 'cosas interesantes de Madrid'), NO repitas el motivo: "
+        "contale 2 o 3 cosas CONCRETAS y utiles de ese tema, como si ya las "
+        "hubieras averiguado. No inventes datos verificables. No te presentes "
+        "por nombre ni digas que sos una IA. Nada de listas ni emojis. Responde "
+        "SOLO el saludo, sin comillas. "
         f"Esta vez: {estilo}."
     )
     pedido = f"Contexto: {contexto}"
@@ -5006,7 +4983,7 @@ def saludo_dinamico(motivo=None):
     except Exception:  # noqa: BLE001
         pass
     if NVIDIA_KEY:
-        for modelo in ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "qwen/qwen4-35b-a3b"):
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b"):
             r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, pedido, None,
                        headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=30,
                        herramientas=False, temperature=1.0, sistema=sistema)
@@ -5044,9 +5021,17 @@ def frase_pensando(texto=None):
         "avisa cortito que necesitas un momento para pensarlo bien",
     )
     sistema = (
-        "El usuario te acaba de pedir algo. Responde UNA sola frase MUY "
-        "CORTA (maximo 8 palabras) para avisar que lo vas a pensar. "
-        "Responde SOLO la frase, sin comillas."
+        "Sos Vera, asistente argentina que atiende por telefono. El usuario te "
+        "acaba de pedir algo que requiere PENSARLO. Responde UNA sola frase MUY "
+        "CORTA (maximo 8 palabras) para AVISAR que lo vas a pensar, como una "
+        "persona que dice 'bueno, ahi lo pienso'. NADA de la respuesta todavia. "
+        "Rioplatense, calida, sin listas ni emojis. Responde SOLO la frase, sin "
+        "comillas. Esta vez: " + random.choice(estilos) + ". "
+        # NO COPIAR EL PEDIDO (fallo real: con un modelo chico, al pasarle el
+        # pedido entero contestaba repitiendolo, y el usuario escuchaba lo que
+        # el mismo acababa de decir).
+        "PROHIBIDO repetir, citar o resumir lo que dijo el usuario. No uses sus "
+        "palabras: es solo un aviso de que lo vas a pensar."
     )
     # El pedido NO se le pasa entero (invita a copiarlo). Alcanza con el tema.
     tema = " ".join((texto or "").split())[:60]
@@ -5054,7 +5039,7 @@ def frase_pensando(texto=None):
               else "El usuario pidio algo que hay que pensar.")
     r = None
     if NVIDIA_KEY:
-        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
                    pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                    timeout=12, herramientas=False, temperature=1.0, sistema=sistema)
     if not r:
@@ -5275,7 +5260,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
 
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
-        if _regla("llamada") and _pide_llamada_ahora(texto):
+        if _pide_llamada_ahora(texto):
             return _llamar_ahora(texto)
     except Exception as _ela:  # noqa: BLE001
         print("  [llamar ahora] %r" % (_ela,))
@@ -5284,10 +5269,10 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     # sola cuando encuentra algo en la web). Si pide que lo llame, se confirma.
     try:
         _lugar = _guarda_lugar_si_dice(texto)
-        if _lugar and _regla("llamada") and _pide_llamada_espontanea(texto):
+        if _lugar and _pide_llamada_espontanea(texto):
             return ("Listo, tomo nota: estas en " + _lugar + ". Cuando encuentre "
                     "algo que te sirva te llamo yo.")
-        if _regla("llamada") and _pide_llamada_espontanea(texto):
+        if _pide_llamada_espontanea(texto):
             return ("Dale, quedamos asi: si encuentro algo que te sirva, te llamo.")
     except Exception as _ele:  # noqa: BLE001
         print("  [espontanea] %r" % (_ele,))
@@ -5295,7 +5280,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     # AUTO-PROGRAMACION (pedido de Leandro: "corregimos al vuelo"): si pide que
     # Vera se cambie el codigo, se lanza un AGENTE que edita los archivos.
     # Va PRIMERO: es una accion, no una charla.
-    if _regla("autocodigo") and _pide_autoprogramarse(texto):
+    if _pide_autoprogramarse(texto):
         _rap = _autoprogramar(texto)
         if _rap:
             return _rap
@@ -5304,8 +5289,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
 
     # TRANSPORTE: a pie / auto / bici, transito y lineas.
     try:
-        _trp = (_transporte_de_paso(texto, canal=canal or "texto")
-                if _regla("transporte") else None)
+        _trp = _transporte_de_paso(texto, canal=canal or "texto")
         if _trp:
             return _trp
     except Exception as _etp:  # noqa: BLE001
@@ -5313,8 +5297,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
 
     # NAVEGAR (accion concreta): "llevame a X" -> giros + abre el mapa.
     try:
-        _navm = (_navegar_de_paso(texto, canal=canal or "texto")
-                 if _regla("navegar") else None)
+        _navm = _navegar_de_paso(texto, canal=canal or "texto")
         if _navm:
             return _navm
     except Exception as _enm:  # noqa: BLE001
@@ -5341,7 +5324,6 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
                 # (pensar_stream ya lo hacia; este camino NO.)
                 try:
                     if (_MAP_PEND.get("ts", 0.0) == _mapa_antes_t
-                            and _regla("mapa")
                             and _pide_ver_mapa(texto)):
                         _u0t, _c0t = _abrir_mapa(texto)
                         if _u0t:
@@ -5359,7 +5341,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     # FALLO REAL repetido: el mapa solo estaba en pensar_stream() -> por /texto
     # y Telegram derivaba a "anda a Google Maps".
     try:
-        if _regla("mapa") and _pide_ver_mapa(texto):
+        if _pide_ver_mapa(texto):
             _url_m, _cons_m = _abrir_mapa(texto)
             if _url_m:
                 _MAP_PEND.update({"url": _url_m, "q": _cons_m, "ts": time.time()})
@@ -5417,7 +5399,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         import sys as _sla
         _sla.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
         import leyes as _ly
-        if _regla("leyes") and _pide_leyes(texto):
+        if _pide_leyes(texto):
             return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
     except Exception:  # noqa: BLE001
         pass
@@ -5427,9 +5409,6 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         r = _pensar_crudo(texto, historial)
     finally:
         _EXTRA.sistema = ""
-    if not r:
-        # RED DE SEGURIDAD (27/12): si la IA no contesta, contesta la regla.
-        r = _respaldo_reglas(texto, canal)
     if not r:
         return r
     r = _sacar_muletilla(r)
@@ -5485,15 +5464,9 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
             pass
     try:
         import mejora as _mej
-        if r:
-            _mej.registrar(_EXTRA.canal, texto, r)
+        _mej.registrar(_EXTRA.canal, texto, r)
     except Exception:  # noqa: BLE001
         pass
-    if not r:
-        # RED DE SEGURIDAD (27/12): las reglas ya no atajan el pedido antes de
-        # la IA, pero si ningun modelo contesto (o el revisor lo dejo vacio) es
-        # mejor que conteste la regla vieja a que Vera quede muda.
-        r = _respaldo_reglas(texto, canal)
     return r
 
 
@@ -5539,7 +5512,7 @@ def _pensar_crudo(texto, historial=None):
         return (_tt.time() - _t0_turno) > _TOPE_TURNO
 
     if NVIDIA_KEY:
-        for modelo in ("nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",):
+        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",):
             r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, texto, historial,
                        headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=15)
             if r:
@@ -5617,7 +5590,7 @@ def _interpretar(texto, historial=None):
     user = texto if not historial else f"{texto}"
     r = None
     if NVIDIA_KEY:
-        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
                    user, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                    timeout=12, herramientas=False, temperature=0.2, sistema=sistema)
     if not r:
@@ -5641,11 +5614,13 @@ def _resumir_con_info(pedido, info, historial=None):
     prompt = (
         f"El usuario te pidio: {pedido}\n\n"
         f"Esto encontre en internet:\n{info}\n\n"
-        "Contestale en UNA o DOS frases con tus palabras, sin copiar el texto."
+        "Contestale en UNA o DOS frases, con TUS palabras, como un consejo "
+        "directo y natural en rioplatense. NO leas el texto de internet tal cual, "
+        "NO digas 'el documento dice', NO listes fuentes. Sintetizá lo util."
     )
     r = None
     if NVIDIA_KEY:
-        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
                    prompt, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                    timeout=30, herramientas=False, temperature=0.5)
     if not r:
@@ -5769,7 +5744,7 @@ def _usar_herramienta(texto, historial=None):
             import sys as _sl
             _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
             import leyes as _ly
-            if _regla("leyes") and _pide_leyes(texto):
+            if _pide_leyes(texto):
                 return _ly.render(_ly.descubrir(texto, n_paneles=2, n_equipo=3))
         except Exception as _el:  # noqa: BLE001
             log(f"leyes fallo: {_el!r}")
@@ -6383,7 +6358,7 @@ def _usar_herramienta(texto, historial=None):
         pedido = f"HOY ES {_contexto()}\nCONVERSACION:\n{conv}\nPedido actual: {consulta}"
         datos = None
         if NVIDIA_KEY:
-            r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+            r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
                        pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                        timeout=25, herramientas=False, temperature=0.2, sistema=sistema)
             if r:
@@ -7286,8 +7261,7 @@ class Handler(BaseHTTPRequestHandler):
                     import cerebro as _cbg
                     _r = {"resultados": _cbg.buscar_web(_txt) or ""}
                 elif ruta in ("/transporte.json", "/transporte"):
-                    # LINEA DE TRANSPORTE PUBLICO (27/12): puntos para TRAZARLA en el mapa,
-                    # ademas de nombrarla. /transporte.json?o=Edimburgo&d=Stirling
+                    # LINEA DE TRANSPORTE PUBLICO (27/12): puntos para TRAZARLA en el mapa.
                     try:
                         from urllib.parse import urlparse as _upt, parse_qs as _pqt
                         _qt = _pqt(_upt(self.path).query)
@@ -9334,21 +9308,16 @@ class Handler(BaseHTTPRequestHandler):
                                               datos.get("pos"),
                                               datos.get("dur"))
                     if datos.get("suena") is False:
-                        # TERMINO LA LISTA: se entrega la tanda preparada
+                        # TERMINO LA LISTA: entrego la tanda preparada
                         try:
                             _rln.entregar_siguiente()
                         except Exception:  # noqa: BLE001
                             pass
                     _vrn = _rln.confirmar(_npt)
-                    if _vrn != "mismo":
-                        print("  [cola] now_playing %r -> %s"
-                              % (_npt[:40], _vrn), flush=True)
                     if _vrn == "ajeno":
-                        # 27/12: Levyra se fue a SU radio (temas que Vera
-                        # nunca mando). No se corta la musica: se deja
-                        # constancia con hora y titulo en
-                        # /tmp/levyra_ajenos.log para saber si es la app
-                        # o el reproductor.
+                        # 27/12: Levyra se fue a SU radio. Se deja constancia;
+                        # corregir_ajeno() esta APAGADO por defecto (marcaba
+                        # como ajeno temas propios y reiniciaba la lista).
                         try:
                             with open("/tmp/levyra_ajenos.log", "a",
                                       encoding="utf-8") as _faj:
@@ -9366,6 +9335,9 @@ class Handler(BaseHTTPRequestHandler):
                                       " la tanda siguiente de Vera", flush=True)
                         except Exception:  # noqa: BLE001
                             pass
+                    if _vrn != "mismo":
+                        print("  [cola] now_playing %r -> %s"
+                              % (_npt[:40], _vrn), flush=True)
                 except Exception as _ecn:  # noqa: BLE001
                     print("  [cola] no pude confirmar: %r" % (_ecn,), flush=True)
                 self._enviar(200, json.dumps({"ok": True}))
