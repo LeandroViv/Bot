@@ -1050,31 +1050,10 @@ public class MainActivity extends Activity implements RecognitionListener {
         // webview al abrir la app. Primero intenta media3 (sin UI).
         _m3Conectar();
         if (_m3Encolar(q)) return;
-        runOnUiThread(() -> {
-            for (String pkg : _pkgsLevyra()) {
-                Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
-                i.setPackage(pkg);
-                i.putExtra(SearchManager.QUERY, q);
-                i.putExtra("levyra.autoplay", false);
-                i.putExtra("levyra.enqueue", true);   // AGREGAR A LA COLA
-                i.putExtra("levyra.auto", false);
-                // CRITERIO DEL SERVER: Levyra pregunta a esta URL
-                // que tema sigue y ENCOLA sola (parche 6).
-                i.putExtra("levyra.server",
-                           (url == null) ? "" : url.trim());
-                i.putExtra("android.intent.extra.focus", "v:music");
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
-                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                try {
-                    startActivity(i);
-                    _logRemoto("encolado en Levyra: " + q);
-                    return;
-                } catch (Exception e) {
-                    Log.w(TAG, "encolar levyra " + pkg, e);
-                }
-            }
-        });
+        // 29/12: SIN fallback por intent. `MEDIA_PLAY_FROM_SEARCH` ARRANCA el tema
+        // y corta el que esta sonando (era el salto). Si media3 no puede, se
+        // registra y listo: se prefiere no sumar antes que interrumpir.
+        _logRemoto("no pude encolar con media3: " + q);
     }
 
     /**
