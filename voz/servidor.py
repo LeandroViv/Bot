@@ -3188,6 +3188,26 @@ def _navegar_de_paso(texto, canal=None):
         return ""
 
 
+def _precalentar_transporte(o, d):
+    """Deja el trazado de transporte CALIENTE antes de que la pagina lo pida.
+
+    El primer pedido a Overpass tarda 10-12 s y la pagina espera eso antes de
+    dibujar: con esto, cuando pregunta, ya esta en cache."""
+    try:
+        nom_o = (o or {}).get("nombre") if isinstance(o, dict) else o
+        nom_d = (d or {}).get("nombre") if isinstance(d, dict) else d
+        if not nom_o or not nom_d:
+            return
+        import sys as _spt
+        _spt.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _mpt2
+        import threading as _tht
+        _tht.Thread(target=_mpt2.puntos_transporte, args=(nom_o, nom_d),
+                    daemon=True).start()
+    except Exception as _ept:  # noqa: BLE001
+        print("  [mapas] precalentado fallo: %r" % (_ept,), flush=True)
+
+
 def _html_ahora():
     """Webapp minima: QUE SUENA AHORA (la alimenta el celular)."""
     return """<!doctype html><html lang="es"><head><meta charset="utf-8">
@@ -7953,6 +7973,12 @@ class Handler(BaseHTTPRequestHandler):
                         _des = {"lat": _dlat, "lon": _dlon,
                                 "nombre": _mpgeo.que_hay_en(_dlat, _dlon) or _txt}
                         _rr = _mpgeo.ruta(_origen, _des, "driving")
+                        # 30/12: precalentar el transporte mientras la pagina pide /geo
+                        # (Overpass tarda 10-12 s; asi cuando pregunta ya esta en cache).
+                        try:
+                            _precalentar_transporte(_origen, _des)
+                        except Exception:  # noqa: BLE001
+                            pass
                         if _rr:
                             _r["km"] = _rr["km"]
                             _r["min"] = _rr["min"]
