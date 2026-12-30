@@ -3245,7 +3245,24 @@ async function paso(){
     try{
       const _av = document.getElementById('av');
       if(_av){
-        _av.textContent = d.pedir_lista ? 'cierra la lista: la app suma los temas' : '';
+        _av.textContent = d.pedir_lista ? 'cierra la lista: aviso enviado a Levyra' : '';
+      }
+      // 30/12: EL AVISO SALE DE ACA. Al ver el cierre se arma y se entrega
+      // la tanda siguiente (una sola vez por cierre).
+      if(d.pedir_lista && !window._avisoHecho){
+        window._avisoHecho = true;
+        fetch('/playlist_link?guardar=1').then(r=>r.json()).then(m=>{
+          if(m && m.ok){
+            const n = String(m.link||'').split('#EXTINF').length - 1;
+            _av.textContent = 'aviso a Levyra listo (' + n + ' temas)';
+            // SI ESTAMOS DENTRO DE LA APP, se manda en el acto a Levyra.
+            try{ if(window.VeraOido && VeraOido.playlist){
+              VeraOido.playlist(m.link);
+              _av.textContent = 'aviso enviado a Levyra (' + n + ' temas)';
+            } }catch(e){}
+          }
+        }).catch(()=>{});
+        setTimeout(()=>{ window._avisoHecho = false; }, 120000);
       }
     }catch(e){}
   }catch(e){ document.getElementById('t').textContent = 'sin conexion'; }
