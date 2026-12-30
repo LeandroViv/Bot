@@ -214,3 +214,20 @@ trigger") y el workflow aparece con el nombre del archivo. Validar con pyyaml.
 - Rotado el 30/12: `d9565a861730` -> **`b132e27adf5d`** (misma sandbox, sin crear
   otra). Medido después: `agente_general.resolver()` contesta 100 chars y
   `cerebro_llm.responder()` -> `[cerebro] contesta: agente`.
+
+## "🚏 Transporte cerca" — AHORA ANDA (30/12)
+- El panel (`agenda/mapa.html`, servido por la voz en `/mapa.html`) pide
+  `GET /transporte?lat=&lon=` y espera `{paradas:[...], fuente}`.
+- **Antes**: caía a Overpass (504) → `paradas: []` → "No encontré paradas cerca".
+- **Ahora**: `/transporte` en modo paradas usa **primero el GTFS local**
+  (`gtfs.Gtfs.stops`, radio 1,5 km, tipo "tren") y sólo si no hay nada va a
+  Overpass. `fuente` lo dice en el panel: `(gtfs)` u `(overpass)`.
+- `gtfs.py`: `stop_times.txt` (565k viajes) es **perezoso** (`_st()`), así el modo
+  paradas responde al instante; `cargar()` tiene **candado** para que la precarga
+  y un pedido no carguen dos veces; la precarga de `voz/servidor.py` calienta
+  paradas+shapes y después `stop_times` en segundo plano.
+- **Medido tras reiniciar**: `panel t:0,003 s | fuente:gtfs | paradas:2`
+  (Edinburgh Rail Station, Princes Street Gardens) y
+  `trazado t:0,397 s | 855 puntos`.
+- Trampa: el atributo es **`Gtfs.stops`** (no `.paradas`) y el `getattr` también
+  lo pedía mal (quedaba muerto y caía siempre a Overpass).

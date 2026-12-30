@@ -43,7 +43,7 @@ class Gtfs:
         self._leer_routes()
         self._leer_trips()
         self._leer_shapes()
-        self._leer_stop_times()
+        self._st_listo = False
 
     # -- lectura ---------------------------------------------------------
     def _abrir(self, nombre):
@@ -103,6 +103,17 @@ class Gtfs:
         for t in self.trips.values():
             t["paradas"].sort()
 
+    def _st(self):
+        """Carga stop_times la PRIMERA vez que hace falta (trazar).
+
+        565k viajes: el modo 'paradas cerca' no lo necesita, asi el
+        panel contesta al instante apenas arranca el server.
+        """
+        if getattr(self, '_st_listo', False):
+            return
+        self._st_listo = True
+        self._leer_stop_times()
+
     # -- busqueda --------------------------------------------------------
     def _parada_cerca(self, lat, lon, radio_km=5.0):
         mejor, dist = None, radio_km
@@ -130,16 +141,33 @@ class Gtfs:
         return [], ""
 
 
+def _desde_env_voz():
+    """GTFS_FEED desde /workspace/.env.voz (el server no hereda ese entorno)."""
+    try:
+        with open("/workspace/.env.voz", encoding="utf-8", errors="replace") as f:
+            for linea in f:
+                linea = linea.strip()
+                if linea.startswith("GTFS_FEED="):
+                    return linea.split("=", 1)[1].strip().strip("'\"")
+    except OSError:
+        pass
+    return ""
+
+
 _CACHE = {}
+_LOCK_CARGA = __import__('threading').Lock()
 
 
 def cargar(ruta=None):
     """Carga (y cachea) el feed. Devuelve None si no hay feed configurado."""
-    ruta = ruta or os.environ.get("GTFS_FEED") or ""
+    ruta = ruta or os.environ.get("GTFS_FEED") or _desde_env_voz()
     if not ruta:
         return None
     if ruta in _CACHE:
         return _CACHE[ruta]
+    with _LOCK_CARGA:
+        if ruta in _CACHE:
+            return _CACHE[ruta]
     try:
         g = Gtfs(ruta)
         print("  [gtfs] feed cargado: %d paradas, %d viajes, %d trazas"
