@@ -634,7 +634,26 @@ def _auditar_puntos(pts, origen, destino, tope=3.0):
     return pts
 
 
+_TR_CACHE = {}   # 29/12: Overpass tarda 30-40 s y el proxy corta el pedido
+
+
 def puntos_transporte(origen, destino, medios=("train", "bus"), max_puntos=600):
+    """Con CACHE: el trazado se pide una vez y se repite al instante.
+
+    Por que: Overpass tarda 30-40 s y el proxy del celular corta el pedido,
+    asi que en la app la linea no se dibujaba nunca (en curl si andaba).
+    """
+    clave = (str(origen), str(destino))
+    c = _TR_CACHE.get(clave)
+    if c and time.time() - c[0] < 21600:
+        return c[1], c[2]
+    pts, nom = _puntos_transporte_calc(origen, destino, medios, max_puntos)
+    if pts:
+        _TR_CACHE[clave] = (time.time(), pts, nom)
+    return pts, nom
+
+
+def _puntos_transporte_calc(origen, destino, medios=("train", "bus"), max_puntos=600):
     """TRAZA la linea de transporte publico entre origen y destino.
 
     Pide a OSM (Overpass) las relaciones `route=train|bus` que pasan cerca de
