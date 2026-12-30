@@ -1259,7 +1259,36 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
     return {}
 
 
+_PARADAS_CACHE = {}
+
+
 def _paradas_overpass(lat, lon, radio, limite=10):
+    """Paradas cerca, CON REINTENTO y CACHE.
+
+    Overpass devuelve 504 muy seguido (y sin reintento la busqueda quedaba
+    vacia: "No encontre paradas cerca"). Dos pasadas con 2 s de pausa y una
+    hora de cache por zona.
+    """
+    clave = (round(float(lat), 3), round(float(lon), 3), int(radio))
+    _c = _PARADAS_CACHE.get(clave)
+    if _c and time.time() - _c[0] < 3600:
+        return _c[1][:limite]
+    for _intento in range(2):
+        try:
+            _res = _paradas_overpass_una(lat, lon, radio, limite)
+        except Exception:  # noqa: BLE001
+            _res = []
+        if _res:
+            _PARADAS_CACHE[clave] = (time.time(), _res)
+            print('  [mapas] paradas: %d (intento %d)'
+                  % (len(_res), _intento + 1), flush=True)
+            return _res[:limite]
+        time.sleep(2)
+    print('  [mapas] paradas: sin respuesta de Overpass', flush=True)
+    return []
+
+
+def _paradas_overpass_una(lat, lon, radio, limite=10):
     """Paradas por Overpass (RESPALDO de `lineas_transporte`).
 
     Se separo en su propia funcion (29/11) para poder llamarla con TOPE DE
