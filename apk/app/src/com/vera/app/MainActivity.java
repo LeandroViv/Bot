@@ -1437,6 +1437,9 @@ public class MainActivity extends Activity implements RecognitionListener {
                                         if (ps == null) return;
                                         int st = ps.getState();
                                         if (st == android.media.session.PlaybackState.STATE_STOPPED) {
+                                            // 30/12: INMEDIATO. Cuando termina el tema se pide el siguiente YA,
+                                            // sin esperar el ciclo de 15 s (era la demora del agregado).
+                                            try { _colaSondearRemoto(); } catch (Exception e) { }
                                             _logRemoto("radio: tema terminado");
                                             _colaSiguiente();
                                         }

@@ -52,7 +52,7 @@ public class ServicioCola extends Service {
             @Override public void run() {
                 try { MainActivity.sondeoDesdeServicio(); }
                 catch (Exception e) { Log.w("VeraCola", "sondeo", e); }
-                hilo.postDelayed(this, 15000);
+                hilo.postDelayed(this, 5000);
             }
         };
         hilo.postDelayed(tarea, 5000);
