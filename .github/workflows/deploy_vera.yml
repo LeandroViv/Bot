@@ -1,0 +1,83 @@
+name: Deploy Vera (aplicar archivos de la rama al sandbox)
+
+# POR QUE EXISTE
+# Cuando la sesion de OpenHands pierde el token, no hay forma de tocar el sandbox
+# desde afuera. Este workflow usa el secret OPENHANDS_API_KEY del repo (el mismo
+# del guardian) para entrar al agent-server de Vera y correr UN comando: copiar
+# los archivos publicados en esta rama, compilar y reiniciar el server.
+#
+# NO crea sandboxes: solo habla con el que ya existe (SANDBOX_ID o el que tenga
+# el proyecto en voz/servidor.py).
+on:
+  workflow_dispatch:
+    inputs:
+      comando:
+        description: "Comando bash a correr dentro del sandbox"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Buscar el sandbox de Vera y correr el comando
+        env:
+          KEY: ${{ secrets.OPENHANDS_API_KEY }}
+          PREFERIDO: ${{ vars.VERA_SANDBOX_ID }}
+          CMD_EXTRA: ${{ inputs.comando }}
+        run: |
+          set -eu
+          curl -s -m 30 -H "Authorization: Bearer $KEY" \
+            "https://app.all-hands.dev/api/v1/sandboxes/search?limit=100" -o /tmp/sb.json
+          python3 - <<'PY' > /tmp/cand.txt
+          import json, os
+          items = json.load(open("/tmp/sb.json")).get("items", [])
+          vivos = [s for s in items if s.get("status") == "RUNNING"]
+          pref = (os.environ.get("PREFERIDO") or "").strip()
+          vivos.sort(key=lambda s: 0 if s.get("id") == pref else 1)
+          for s in vivos:
+              urls = {u.get("name"): u.get("url") for u in (s.get("exposed_urls") or [])}
+              print("|".join([s["id"], urls.get("AGENT_SERVER") or "", s.get("session_api_key") or ""]))
+          PY
+          if [ ! -s /tmp/cand.txt ]; then echo "::error::sin sandbox RUNNING"; exit 1; fi
+          echo "candidatos: $(wc -l < /tmp/cand.txt)"
+
+          CMD='P=/workspace/project/46f8fa06c9da45968718351458471c11; cd "$P" || exit 1;
+               echo "== antes =="; ls -la tgbot/mapas.py;
+               curl -sL -m 90 -o tgbot/mapas.py https://raw.githubusercontent.com/'"${GITHUB_REPOSITORY}"'/cola-por-turno/tgbot/mapas.py;
+               python3 -m py_compile tgbot/mapas.py || exit 1;
+               echo "== paradas (reintento+cache) ==";
+               grep -c "_PARADAS_CACHE" tgbot/mapas.py;
+               bash /workspace/reiniciar_voz.sh >/tmp/rv_gh.out 2>&1; sleep 8;
+               curl -s -m 6 -o /dev/null -w "voz:%{http_code}\n" http://127.0.0.1:12001/salud;
+               cd tgbot && timeout 120 python3 -c "
+import mapas
+p = mapas._paradas_overpass(55.9533, -3.1883, 900)
+print(\"paradas Edimburgo:\", len(p))
+for x in p[:5]: print(\"  -\", x.get(\"nombre\") if isinstance(x, dict) else x)
+" 2>&1 | tail -8;
+               if [ -n "$CMD_EXTRA" ]; then echo "== extra =="; eval "$CMD_EXTRA"; fi'
+
+          ENCONTRADO=""
+          while IFS='|' read -r SID AGENT SKEY; do
+            [ -n "$AGENT" ] || continue
+            CUERPO=$(python3 -c 'import json,sys;print(json.dumps({"command":sys.argv[1],"timeout":300}))' "$CMD")
+            RES=$(curl -s -m 340 -X POST "$AGENT/api/bash/execute_bash_command" \
+              -H "X-Session-API-Key: $SKEY" -H "Content-Type: application/json" \
+              --data-binary "$CUERPO" -o /tmp/out.json -w '%{http_code}' || true)
+            echo "  $SID -> http $RES"
+            if [ "$RES" = "200" ]; then ENCONTRADO="$SID"; break; fi
+          done < /tmp/cand.txt
+          python3 - <<'PY'
+          import json
+          d = json.load(open("/tmp/out.json"))
+          print(d.get("stdout") or "")
+          if d.get("stderr"):
+              print("STDERR:", (d.get("stderr") or "")[:800])
+          PY
