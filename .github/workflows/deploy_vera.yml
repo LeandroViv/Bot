@@ -1,25 +1,31 @@
 name: Deploy Vera
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: Comando bash (vacio = deploy de mapas.py)
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Correr el deploy dentro del sandbox de Vera
+      - name: Correr dentro del sandbox de Vera
         env:
           KEY: ${{ secrets.OPENHANDS_API_KEY }}
+          CMD_EXTRA: ${{ inputs.cmd }}
         run: |
           set -eu
-          SB=https://app.all-hands.dev/api/v1/sandboxes/search?limit=100
-          curl -s -m 30 -H "Authorization: Bearer $KEY" "$SB" -o /tmp/sb.json
+          curl -s -m 30 -H "Authorization: Bearer $KEY" "https://app.all-hands.dev/api/v1/sandboxes/search?limit=100" -o /tmp/sb.json
           python3 -c "import json;d=json.load(open('/tmp/sb.json'));s=[x for x in d['items'] if x['id']=='35CpDXuFywkAhCicgP9sSs'][0];u={y['name']:y['url'] for y in s['exposed_urls']};open('/tmp/ag','w').write(u['AGENT_SERVER']+' '+s['session_api_key']);print('estado:',s['status'])"
           A=$(cut -d' ' -f1 /tmp/ag)
           K=$(cut -d' ' -f2 /tmp/ag)
-          echo "agent: $A"
-          RAW=https://raw.githubusercontent.com/LeandroViv/Bot/cola-por-turno/tgbot/mapas.py
-          CMD="P=/workspace/project/46f8fa06c9da45968718351458471c11; cd \$P; cp tgbot/mapas.py /tmp/mapas.bak; curl -sL -m 90 -o tgbot/mapas.py $RAW; python3 -m py_compile tgbot/mapas.py || exit 1; grep -c _PARADAS_CACHE tgbot/mapas.py; bash /workspace/reiniciar_voz.sh >/tmp/rv_gh.out 2>&1; sleep 8; curl -s -m 6 -o /dev/null -w 'voz:%{http_code}\n' http://127.0.0.1:12001/salud; cd tgbot; timeout 120 python3 -c 'import mapas; p=mapas._paradas_overpass(55.9533,-3.1883,900); print(\"paradas:\",len(p)); [print(\" -\",x.get(\"nombre\") if isinstance(x,dict) else x) for x in p[:5]]'"
-          python3 -c "import json,sys;open('/tmp/body.json','w').write(json.dumps({'command':sys.argv[1],'timeout':300}))" "$CMD"
-          curl -s -m 340 -X POST "$A/api/bash/execute_bash_command" -H "X-Session-API-Key: $K" -H "Content-Type: application/json" --data-binary @/tmp/body.json -o /tmp/out.json -w 'bash_http:%{http_code}\n'
-          python3 -c "import json;d=json.load(open('/tmp/out.json'));print(d.get('stdout') or '');e=d.get('stderr') or '';print('ERR:',e[:400]) if e else None"
+          DEF="P=/workspace/project/46f8fa06c9da45968718351458471c11; cd \$P; curl -sL -m 90 -o tgbot/mapas.py https://raw.githubusercontent.com/LeandroViv/Bot/cola-por-turno/tgbot/mapas.py; python3 -m py_compile tgbot/mapas.py || exit 1; bash /workspace/reiniciar_voz.sh >/tmp/rv_gh.out 2>&1; sleep 8; curl -s -m 6 -o /dev/null -w 'voz:%{http_code}\n' http://127.0.0.1:12001/salud"
+          if [ -n "$CMD_EXTRA" ]; then CMD="$CMD_EXTRA"; else CMD="$DEF"; fi
+          echo "cmd: $(echo "$CMD" | head -c 120)"
+          python3 -c "import json,sys;open('/tmp/body.json','w').write(json.dumps({'command':sys.argv[1],'timeout':600}))" "$CMD"
+          curl -s -m 640 -X POST "$A/api/bash/execute_bash_command" -H "X-Session-API-Key: $K" -H "Content-Type: application/json" --data-binary @/tmp/body.json -o /tmp/out.json -w 'bash_http:%{http_code}\n'
+          python3 -c "import json;d=json.load(open('/tmp/out.json'));print(d.get('stdout') or '');e=d.get('stderr') or '';print('ERR:',e[:600]) if e else None"
