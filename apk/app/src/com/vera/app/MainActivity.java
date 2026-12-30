@@ -51,6 +51,7 @@ import java.util.ArrayList;
 public class MainActivity extends Activity implements RecognitionListener {
     static MainActivity viva;  // 28/12: la usa el ServicioCola
     static long _bloqueoLevyraHasta = 0;  // 29/12: llamada en curso
+    static boolean _bloqueoResume = false;
 
     private static final String TAG = "Vera";
     private static final String URL_DEF =
@@ -346,6 +347,14 @@ public class MainActivity extends Activity implements RecognitionListener {
     /** Al volver del segundo plano: si quedo en blanco, recargar. */
     @Override
     protected void onResume() {
+        // 29/12: al volver a la app se bloquea Levyra 15 s. La pagina pide
+        // musica al cargar y abria Levyra sin que Leandro la pida.
+        if (!_bloqueoResume) {
+            _bloqueoLevyraHasta = Math.max(_bloqueoLevyraHasta,
+                    System.currentTimeMillis() + 15000L);
+            _bloqueoResume = true;
+            ui.postDelayed(() -> { _bloqueoResume = false; }, 16000L);
+        }
         super.onResume();
         if (web != null && web.getUrl() == null) {
             cargar();
@@ -1998,7 +2007,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         public boolean levyra(final String consulta) {
             if (consulta == null || consulta.trim().isEmpty()) return false;
             if (System.currentTimeMillis() < _bloqueoLevyraHasta) {
-                _logRemoto("levyra() bloqueado: estamos en una llamada");
+                _logRemoto("levyra() bloqueado: sin pedido explicito");
                 return false;
             }
             final String q = consulta.trim();
