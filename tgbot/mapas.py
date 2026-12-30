@@ -643,7 +643,9 @@ def puntos_transporte(origen, destino, medios=("train", "bus"), max_puntos=600):
     Por que: Overpass tarda 30-40 s y el proxy del celular corta el pedido,
     asi que en la app la linea no se dibujaba nunca (en curl si andaba).
     """
-    clave = (str(origen), str(destino))
+    # 30/12: la fuente va en la clave. Si no, el cache devolvia lo de Overpass
+    # y nunca se probaba GTFS.
+    clave = (str(origen), str(destino), bool(os.environ.get("GTFS_FEED")))
     c = _TR_CACHE.get(clave)
     if c and time.time() - c[0] < 21600:
         return c[1], c[2]
@@ -669,6 +671,18 @@ def _puntos_transporte_calc(origen, destino, medios=("train", "bus"), max_puntos
     d = geocodificar(destino) if isinstance(destino, str) else destino
     if not o or not d:
         return [], ""
+
+    # 30/12: GTFS PRIMERO (trazas y horarios reales del operador). Si no hay
+    # feed configurado o no encuentra la linea, sigue con Overpass.
+    try:
+        import gtfs as _gtfs
+        _feed = _gtfs.cargar()
+        if _feed:
+            _gp, _gn = _feed.trazar(o["lat"], o["lon"], d["lat"], d["lon"])
+            if _gp:
+                return _gp, _gn
+    except Exception as _egt:  # noqa: BLE001
+        print("  [gtfs] fallo: %r" % (_egt,), flush=True)
     for medio in medios:
         consulta = (
             '[out:json][timeout:45];'
