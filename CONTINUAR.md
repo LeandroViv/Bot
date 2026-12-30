@@ -91,3 +91,59 @@ la voz clonada de Leandro, pero es mucho más lento.
 - `pkill -f "bot_vibe.py"` se auto-mata: usar `bot_vib[e].py`.
 - Antes de dar algo por hecho: correr `_regresion.py` (65 OK).
 - Leandro quiere honestidad, no humo. Si algo no sirve, decirlo.
+
+---
+
+# 2026-12-30 — estado y contexto (leer esto primero)
+
+## Canal de deploy (no depende de la sesión de OpenHands)
+`Deploy Vera` (`.github/workflows/deploy_vera.yml`, en **main** porque GitHub sólo
+dispara `workflow_dispatch` de workflows de la rama por defecto):
+
+```
+POST /repos/LeandroViv/Bot/actions/workflows/deploy_vera.yml/dispatches {"ref":"main"}
+```
+
+Corre bash **dentro** del sandbox de Vera con el secret `OPENHANDS_API_KEY` del
+repo. No crea sandboxes. Sirve cuando el token de la sesión da 401.
+Trampa: si el YAML no parsea, el dispatch da 422 ("does not have workflow_dispatch
+trigger") y el workflow aparece con el nombre del archivo. Validar con pyyaml.
+
+## Qué quedó andando (verificado 30/12)
+- **Música**: `COLA_BUFFER=5` en `/workspace/.env.voz`; una sola fuente (`cola`);
+  `_colaTick` desactivado (no corta por silencio); pedido inmediato al terminar el
+  tema + ciclo de 5 s; el agregado lo hace media3 (`addMediaItem`) desde
+  `ServicioCola` (foreground service, notificación fija).
+- **Levyra**: `/pendiente` acepta a Levyra sin `?v=2` (User-Agent `levyra` o
+  `?levyra=1`); la APK vieja sigue recibiendo `vieja`.
+- **Nada se dispara sin pedido**: `arranque()` vence a los 120 s; la página sólo
+  genera/abre si `arranque.hay`; `_quizasGuardar` y `_colaChequear` neutralizados
+  por JS desde la APK.
+- **Llamadas**: `tgbot/llamar_contenido.py` genera 2-3 frases del tema y las usa
+  como motivo (antes leía el TÍTULO de la tarea).
+- **Mapas**: Edimburgo→Glasgow 73,6 km / 64 min. Transporte por Overpass (814
+  puntos) con espejos + cache + precalentado en `/geo`. `_paradas_overpass` con 2
+  pasadas y cache de 1 h (probado: 2 paradas en Edimburgo).
+- **APK**: release `vera-apk`; la firma cambia por build → desinstalar antes.
+
+## Pendiente
+1. **GTFS/TXC de Escocia**: no hay feed público. BODS (data.bus-data.dft.gov.uk)
+   es **sólo Inglaterra** y entrega TransXChange (XML), no GTFS. Traveline TNDS
+   devuelve 403 sin registro. `traveline.app` es la app (no datos) y
+   `traffic.gov.scot` es DATEX II de tráfico. Lectores YA listos:
+   `tgbot/gtfs.py` y `tgbot/txc.py`; falta el archivo → `GTFS_FEED=` / `TXC_FEED=`.
+2. Panel "🚏 Transporte cerca": `/paradas`, `/cerca`, `/transporte_cerca` → 404.
+   Falta ver qué ruta pide (`grep -i parada /tmp/requests.log`).
+3. Agenda: guard por puerto + supervisor propio (se cayó 3 veces; corre en 12000
+   y 12010).
+
+## Trampas aprendidas (caro)
+- No editar con heredocs que lleven comillas o triples comillas: rompió
+  `servidor.py`, `radio_levyra.py`, `mapas.py` y `llamar.py`. Editar por índice de
+  línea o con file_editor, y **compilar antes de reiniciar**; si falla, restaurar
+  el archivo del commit bueno con `curl raw.githubusercontent.com/.../<sha>/...`.
+- `pkill -f <patrón>` se mata a sí mismo si el patrón está en el propio comando.
+- El shell del agent-server es **dash**: no usar `<<<`.
+- `/tmp` del runtime del agente se borra seguido: recrear helpers y refrescar la
+  lista de sandboxes.
+- `work-N` puede dar 502/503 aunque por dentro esté todo 200: es el ruteo público.
