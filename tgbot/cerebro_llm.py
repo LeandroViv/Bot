@@ -24,13 +24,8 @@ ENV_VOZ = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 PROXY = "https://llm-proxy.app.all-hands.dev"
 NVIDIA = "https://integrate.api.nvidia.com/v1"
 
-SISTEMA = (
-    "Tu nombre es Vera: sos la asistente personal de Leandro (argentino, rioplatense). "
-    "Contestas corto, claro y al hueso, en una o dos oraciones. "
-    "Si no sabes algo, lo decis. Nunca inventas datos. "
-    "La fecha y la hora actuales vienen en el contexto que te paso: si te las "
-    "preguntan, usalas (no digas que no tenes acceso)."
-)
+# HARNESS (27/12): sin reglas de conducta. Vera es una IA y nada mas.
+SISTEMA = "Sos una IA."
 
 
 def _env_archivo(ruta):
@@ -133,8 +128,8 @@ def _openhands(texto, historial):
         except urllib.error.HTTPError as exc:
             if exc.code == 401:
                 clave = _clave_openhands(forzar=True)
-            # 402 = sin credito en el proxy (openrouter): se salta el proveedor
-            # en vez de repetir y tirar traceback en cada turno.
+            # 402 = sin credito en el proxy (openrouter). Se salta el
+            # proveedor en vez de repetir y tirar traceback en cada turno.
             if exc.code in (401, 402, 403, 429):
                 _marcar_salto("HTTP %s" % exc.code)
                 return ""
@@ -196,7 +191,12 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL") or "http://127.0.0.1:11434"
 
 
 def _ollama(texto, historial):
-    """ULTIMO RECURSO: el modelo local (ollama). No gasta cuota ni claves."""
+    """ULTIMO RECURSO: el modelo local (ollama). No gasta cuota ni claves.
+
+    Por que existe: el 27/12 `quien_contesta()` devolvia [] (nvidia con slugs
+    muertos, sin clave de OpenHands) y el cerebro contestaba saludos genericos
+    mientras ollama estaba arriba en 127.0.0.1:11434 con llama3.2:1b cargado.
+    """
     modelo = os.environ.get("VOZ_OLLAMA_MODELO") or "llama3.2:3b"
     msgs = ([{"role": "system", "content": SISTEMA}] + list(historial or [])
             + [{"role": "user", "content": texto}])
@@ -257,14 +257,7 @@ def responder(texto, historial=None, orden=None):
     texto = (texto or "").strip()
     if not texto:
         return ""
-    reglas_ctx = _contexto_reglas(texto)
-    if reglas_ctx:
-        historial = [{"role": "user", "content": reglas_ctx},
-                     {"role": "assistant", "content": "Aplicado."}] + list(historial or [])
-    acervo_ctx = _contexto_acervo()
-    if acervo_ctx:
-        historial = [{"role": "user", "content": acervo_ctx},
-                     {"role": "assistant", "content": "Entendido, lo tengo presente."}] + list(historial or [])
+    # HARNESS (27/12): no se inyectan bloques de reglas ni de acervo.
     diario_ctx = _contexto_diario()
     if diario_ctx:
         historial = [{"role": "user", "content": diario_ctx},
@@ -273,7 +266,7 @@ def responder(texto, historial=None, orden=None):
     # (si no, quedaba el default y la cascada ignoraba la configuracion).
     orden = (orden or os.environ.get("VOZ_LLM")
              or _env_archivo(ENV_VOZ).get("VOZ_LLM")
-             or "agente,openhands,nvidia,ollama")
+             or "openhands,agente,nvidia,ollama")
     for paso in [p.strip() for p in orden.split(",") if p.strip()]:
         if paso == "openhands":
             salida = _openhands(texto, historial)
@@ -338,7 +331,7 @@ def estado():
     return {"disponibles": quien_contesta(),
             "harness_saltado": _en_salto(),
             "salto_seg": SALTO_SEG,
-            "orden": os.environ.get("VOZ_LLM") or "openhands,nvidia"}
+            "orden": os.environ.get("VOZ_LLM") or "openhands,agente,nvidia,ollama"}
 
 
 def quien_contesta():

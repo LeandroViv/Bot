@@ -70,8 +70,18 @@ _CACHE_MAX = 400
 # --- TOPES (429): reintentos + rotacion de modelo/proveedor + tandas ---
 # Modelos de NVIDIA que se rotan (los topes son POR MODELO). Si uno topa, el
 # siguiente. Si TODOS topan, se cae a los proveedores gratis (LLM7, OpenRouter).
-_NV_MODELOS = ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b",
-               "openai/gpt-oss-20b")
+# VERIFICADOS EN VIVO el 27/12/2026 contra /v1/models y una llamada real:
+#   nemotron-3-ultra-550b-a55b -> 404 "not found for account"
+#   openai/gpt-oss-20b         -> 410 end of life (2026-11-18)
+#   nemotron-3.5-bolt-e4b      -> TimeoutError a los 40-60 s (no sirve para voz)
+# Los tres se sacaron: eran el 100% de los "[egm] ... fallo" del log.
+# qwen primero: respondio en ~1-3 s y respeta max_tokens; nano-omni razona y
+# con paneles largos se pasaba del timeout; lightning devuelve vacio (finish=length).
+_NV_MODELOS = ("qwen/qwen4-35b-a3b",
+               "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
+# Slugs que el proveedor da por muertos (404/410): no se reintentan en esta
+# corrida; se recuerda en memoria para no gastar un timeout por pedido.
+_NV_MUERTOS = set()
 _LLM7 = "https://api.llm7.io/v1/chat/completions"
 _LLM7_MODELO = "mistral-Nemo-Instruct-2407"
 _OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
@@ -144,6 +154,33 @@ def _pedir_llm(url, modelo, sistema, user, max_tokens, headers, timeout=45):
 def _ruta_tope():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "memoria", "nvidia_tope.txt")
+
+
+def _ruta_tope_llm7():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        "memoria", "llm7_tope.txt")
+
+
+def _leer_epoch(ruta):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return float(f.read().strip() or 0)
+    except (OSError, ValueError):
+        return 0.0
+
+
+def _escribir_epoch(ruta, hasta):
+    try:
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write("%.0f" % hasta)
+    except OSError:
+        pass
+
+
+def _llm7_topado():
+    """True si LLM7 dio 429 hace poco. Sin esto, cada pedido del panel gastaba
+    un 429 mas y el log se llenaba de "[egm] llm7 fallo: HTTPError 429"."""
+    return time.time() < _leer_epoch(_ruta_tope_llm7())
 
 
 def _tope_guardado():
@@ -263,33 +300,54 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None,
         # 1) NVIDIA rotando modelos (si no esta topado).
         if nv:
             for m in _NV_MODELOS:
+                if m in _NV_MUERTOS:
+                    continue
                 try:
                     _r = _pedir_llm(
                         "https://integrate.api.nvidia.com/v1/chat/completions", m,
                         sistema, user, max_tokens,
                         {"Content-Type": "application/json",
-                         "Authorization": f"Bearer {nv}"})
+                         "Authorization": f"Bearer {nv}"}, timeout=70)
                     if _r:
                         return _guardar(_r)
                 except Exception as exc:  # noqa: BLE001
-                    _tope = "429" in str(exc) or "Too Many" in str(exc)
-                    print(f"  [egm] {m} {'TOPE' if _tope else 'fallo'}: {exc!r}")
+                    txt = str(exc)
+                    _tope = "429" in txt or "Too Many" in txt
+                    _muerto = "404" in txt or "410" in txt or "Gone" in txt
+                    print(f"  [egm] {m} {'TOPE' if _tope else 'MUERTO' if _muerto else 'fallo'}: {exc!r}")
+                    if _muerto:
+                        # 404/410: el slug no existe o fue retirado. Reintentarlo
+                        # solo gasta tiempo; se salta el resto de la corrida.
+                        _NV_MUERTOS.add(m)
+                        continue
                     if _tope:
                         _TOPE_HASTA = time.time() + 300
                         _guardar_tope(_TOPE_HASTA)
                         _nv_topado = True
                         print("  [egm] NVIDIA topado: salto al respaldo 5 min")
                         break
-        # 2) LLM7 (mejor esfuerzo: hoy exige cuenta paga -> 400).
+                    if "timed out" in txt or "TimeoutError" in txt:
+                        # Lento con este prompt: se pasa al siguiente modelo, pero
+                        # NO se marca muerto (un timeout puntual no invalida el slug).
+                        continue
+        # 2) LLM7 (mejor esfuerzo: hoy exige cuenta paga -> 400/429).
         if clasificar:
             continue
-        try:
-            _r = _pedir_llm(_LLM7, _LLM7_MODELO, sistema, user, min(max_tokens, 200),
-                            {"Content-Type": "application/json"}, timeout=20)
-            if _r:
-                return _guardar(_r)
-        except Exception as exc:  # noqa: BLE001
-            print(f"  [egm] llm7 fallo: {exc!r}")
+        if _llm7_topado():
+            # Cortacircuitos: ya dio 429 hace poco, no se insiste.
+            pass
+        else:
+            try:
+                _r = _pedir_llm(_LLM7, _LLM7_MODELO, sistema, user,
+                                min(max_tokens, 200),
+                                {"Content-Type": "application/json"}, timeout=10)
+                if _r:
+                    return _guardar(_r)
+            except Exception as exc:  # noqa: BLE001
+                txt = str(exc)
+                print(f"  [egm] llm7 fallo: {exc!r}")
+                if "429" in txt or "Too Many" in txt:
+                    _escribir_epoch(_ruta_tope_llm7(), time.time() + 900)
         # 3) OpenRouter (si hay key).
         ork = _env("OPENROUTER_API_KEY")
         if ork:

@@ -49,9 +49,6 @@ import java.util.ArrayList;
  * puente `window.VeraOido` / `window.veraOidoResultado`.
  */
 public class MainActivity extends Activity implements RecognitionListener {
-    static MainActivity viva;  // 28/12: la usa el ServicioCola
-    static long _bloqueoLevyraHasta = 0;  // 29/12: llamada en curso
-    static boolean _bloqueoResume = false;
 
     private static final String TAG = "Vera";
     private static final String URL_DEF =
@@ -208,12 +205,6 @@ public class MainActivity extends Activity implements RecognitionListener {
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
-        viva = this;
-        // 28/12: servicio en primer plano para que el sondeo siga de fondo.
-        try { startForegroundService(new Intent(this, ServicioCola.class)); }
-        catch (Exception e) {
-            try { startService(new Intent(this, ServicioCola.class)); } catch (Exception e2) { }
-        }
         // NOW PLAYING desde el arranque: si ya hay musica sonando (Levyra), se
         // engancha su sesion y se lee el tema sin esperar a un pedido.
         try {
@@ -229,14 +220,6 @@ public class MainActivity extends Activity implements RecognitionListener {
         String delLink = urlDeIntent(getIntent());
         if (delLink != null) {
             url = delLink;
-            // 29/12: nos abrieron para una LLAMADA: Levyra queda bloqueada 90 s.
-            // La pagina al cargar pedia musica y terminaba abriendo Levyra.
-            try {
-                if (delLink != null && delLink.contains("saluda=1")) {
-                    _bloqueoLevyraHasta = System.currentTimeMillis() + 90000L;
-                    _logRemoto("llamada: Levyra bloqueada 90 s");
-                }
-            } catch (Exception ignored) { }
         }
         // RT: publicar el tema REAL de Levyra cada 5 s (cubre los salteos).
         try {
@@ -254,7 +237,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         // SIN SONDEO AUTOMATICO (24/12): antes la app pedia temas sola cada
         // 15 s y abria Levyra con la importacion. Ahora el encolado lo maneja
         // /ahora (la pagina) y el unico que abre Levyra es un pedido de musica.
-        try { _colaSondeoArrancar(); } catch (Exception ignored) { }  // 27/12: activado
+        // try { _colaSondeoArrancar(); } catch (Exception ignored) { }
 
         FrameLayout raiz = new FrameLayout(this);
         web = new WebView(this);
@@ -347,14 +330,6 @@ public class MainActivity extends Activity implements RecognitionListener {
     /** Al volver del segundo plano: si quedo en blanco, recargar. */
     @Override
     protected void onResume() {
-        // 29/12: al volver a la app se bloquea Levyra 15 s. La pagina pide
-        // musica al cargar y abria Levyra sin que Leandro la pida.
-        if (!_bloqueoResume) {
-            _bloqueoLevyraHasta = Math.max(_bloqueoLevyraHasta,
-                    System.currentTimeMillis() + 15000L);
-            _bloqueoResume = true;
-            ui.postDelayed(() -> { _bloqueoResume = false; }, 16000L);
-        }
         super.onResume();
         if (web != null && web.getUrl() == null) {
             cargar();
@@ -956,13 +931,8 @@ public class MainActivity extends Activity implements RecognitionListener {
      */
     final Runnable colaSondeo = new Runnable() {
         @Override public void run() {
-        // 27/12: reactivado (estaba en if(true) return desde el 25/12):
-        // sin esto el telefono no pedia /pendiente y no se agregaban temas.
+        // 27/12: reactivado (estaba en if(true) return desde el 25/12)
             _colaSondearRemoto();
-            // 29/12: SIN aviso por M3U. Importarlo con ACTION_VIEW hacia que
-            // Levyra ARRANCARA la playlist sin pedido. El agregado lo hace
-            // /pendiente (addToQueue), que no reproduce nada.
-            _desactivarImportWeb();
             ui.postDelayed(this, 15000);
         }
     };
@@ -1063,15 +1033,34 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     void _levyraEncolarTema(final String q) {
-        // 29/12: REACTIVADO. Estaba en `if (true) return;` desde el 25/12, asi
-        // que el tema que pedia el sondeo nativo se TIRABA: solo sumaba el
-        // webview al abrir la app. Primero intenta media3 (sin UI).
+        if (true) return;  // COLA PROPIA ELIMINADA: la cola la maneja Levyra (25/12)
         _m3Conectar();
         if (_m3Encolar(q)) return;
-        // 29/12: SIN fallback por intent. `MEDIA_PLAY_FROM_SEARCH` ARRANCA el tema
-        // y corta el que esta sonando (era el salto). Si media3 no puede, se
-        // registra y listo: se prefiere no sumar antes que interrumpir.
-        _logRemoto("no pude encolar con media3: " + q);
+        runOnUiThread(() -> {
+            for (String pkg : _pkgsLevyra()) {
+                Intent i = new Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH");
+                i.setPackage(pkg);
+                i.putExtra(SearchManager.QUERY, q);
+                i.putExtra("levyra.autoplay", false);
+                i.putExtra("levyra.enqueue", true);   // AGREGAR A LA COLA
+                i.putExtra("levyra.auto", false);
+                // CRITERIO DEL SERVER: Levyra pregunta a esta URL
+                // que tema sigue y ENCOLA sola (parche 6).
+                i.putExtra("levyra.server",
+                           (url == null) ? "" : url.trim());
+                i.putExtra("android.intent.extra.focus", "v:music");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                         | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                try {
+                    startActivity(i);
+                    _logRemoto("encolado en Levyra: " + q);
+                    return;
+                } catch (Exception e) {
+                    Log.w(TAG, "encolar levyra " + pkg, e);
+                }
+            }
+        });
     }
 
     /**
@@ -1159,74 +1148,15 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     private String _npRealUltimo = "";
 
-    /** 28/12: lo llama el ServicioCola cada 15 s (sirve de fondo). */
-    public static void sondeoDesdeServicio() {
-        MainActivity a = viva;
-        if (a != null) {
-            try { a._colaSondearRemoto(); } catch (Exception e) { }
-        }
-    }
-
-    /** 29/12: ENTRAR A LA APP NO IMPORTA NADA. El agregado lo hace el
-     *  sondeo nativo; el webview solo importa si tocas el boton manual.
-     *  Se inyecta en la pagina porque el index.html lo sirve el server. */
-    void _desactivarImportWeb() {
-        final WebView v = web;
-        if (v == null) return;
-        try {
-            v.evaluateJavascript(
-                "try{ if(typeof _quizasGuardar==='function'){" +
-                "window._quizasGuardar=function(){return;}; }" +
-                " if(typeof _colaChequear==='function'){" +
-                "window._colaChequear=function(){return;}; } }catch(e){}", null);
-        } catch (Exception e) { }
-    }
-
-    /** 29/12: EL AVISO VA DIRECTO A LEVYRA. Cuando el server tiene la tanda
-     *  siguiente lista (guardar_pendiente hay+listo), se le manda el M3U a
-     *  Levyra por el puente nativo, sin pasar por el webview. */
-    void _avisarSiguienteALevyra() {
-        final String base = (url == null) ? "" : url.trim();
-        if (base.isEmpty()) return;
-        new Thread(() -> {
-            try {
-                String b = base.replaceAll("/+$", "");
-                java.net.URL u1 = new java.net.URL(b + "/guardar_pendiente");
-                java.net.HttpURLConnection c1 = (java.net.HttpURLConnection) u1.openConnection();
-                c1.setConnectTimeout(5000); c1.setReadTimeout(8000);
-                java.io.ByteArrayOutputStream b1 = new java.io.ByteArrayOutputStream();
-                byte[] buf = new byte[4096]; int n1;
-                java.io.InputStream is1 = c1.getInputStream();
-                while ((n1 = is1.read(buf)) > 0) b1.write(buf, 0, n1);
-                org.json.JSONObject j1 = new org.json.JSONObject(b1.toString("UTF-8"));
-                if (!(j1.optBoolean("hay") && j1.optBoolean("listo"))) return;
-                java.net.URL u2 = new java.net.URL(b + "/playlist_link?guardar=1");
-                java.net.HttpURLConnection c2 = (java.net.HttpURLConnection) u2.openConnection();
-                c2.setConnectTimeout(5000); c2.setReadTimeout(15000);
-                java.io.ByteArrayOutputStream b2 = new java.io.ByteArrayOutputStream();
-                java.io.InputStream is2 = c2.getInputStream();
-                while ((n1 = is2.read(buf)) > 0) b2.write(buf, 0, n1);
-                org.json.JSONObject j2 = new org.json.JSONObject(b2.toString("UTF-8"));
-                final String link = j2.optString("link", "");
-                if (link.isEmpty()) return;
-                ui.post(() -> {
-                    try { _enviarPlaylist(link);
-                        _logRemoto("aviso a Levyra: " + j1.optInt("n", 0) + " temas");
-                    } catch (Exception e) { }
-                });
-            } catch (Exception e) {
-                Log.w(TAG, "aviso levyra", e);
-            }
-        }).start();
-    }
-
     void _colaSondearRemoto() {
-        // 27/12: reactivado. Solo AGREGA el tema siguiente; no genera listas.
+        // 27/12: REACTIVADO. Estuvo en  desde el 25/12 y por eso
+        // el telefono nunca pedia /pendiente: no se agregaban temas de fondo.
         // a) sin lista viva -> GENERA la playlist (importador de Levyra);
         // b) con lista sonando -> ENCOLA el siguiente con la API estandar
         //    (media3 addMediaItem -> onAddMediaItems de Levyra).
-        // 28/12: SIN esta condicion. Antes solo polleaba en 'modo lista', asi que
-        // estando en Levyra (app de fondo) NO pedia /pendiente y no sumaba nada.
+        if (!_modoLista || _listaRestantes <= 0) return;  // 27/12: no genero listas solo
+            return;
+        }
         final String base = (url == null) ? "" : url.trim();
         if (base.isEmpty()) return;
         new Thread(() -> {
@@ -1290,11 +1220,6 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     /** Cada 5 s: si Levyra dejo de sonar 12 s, pasa al siguiente. */
     void _colaTick() {
-        // 30/12: NO CORTA NUNCA. Este vigilante saltaba el tema si detectaba
-        // 12 s de silencio: en pasajes suaves o mientras bufferea, cortaba la
-        // musica al pedo. El colchon lo mantiene el server (COLA_BUFFER=20) y
-        // Levyra avanza sola; aca no hay nada que forzar.
-        if (true) return;
         if (colaEsperando) {
             if (System.currentTimeMillis() - colaEsperaDesde > 90000) {
                 Log.i(TAG, "cola levyra: no vinieron mas temas, corto");
@@ -1442,9 +1367,6 @@ public class MainActivity extends Activity implements RecognitionListener {
                                         if (ps == null) return;
                                         int st = ps.getState();
                                         if (st == android.media.session.PlaybackState.STATE_STOPPED) {
-                                            // 30/12: INMEDIATO. Cuando termina el tema se pide el siguiente YA,
-                                            // sin esperar el ciclo de 15 s (era la demora del agregado).
-                                            try { _colaSondearRemoto(); } catch (Exception e) { }
                                             _logRemoto("radio: tema terminado");
                                             _colaSiguiente();
                                         }
@@ -2016,10 +1938,6 @@ public class MainActivity extends Activity implements RecognitionListener {
         @JavascriptInterface
         public boolean levyra(final String consulta) {
             if (consulta == null || consulta.trim().isEmpty()) return false;
-            if (System.currentTimeMillis() < _bloqueoLevyraHasta) {
-                _logRemoto("levyra() bloqueado: sin pedido explicito");
-                return false;
-            }
             final String q = consulta.trim();
             // UNO POR UNO (15/12): se lanza ESTE tema y se arma el vigilante.
             // Cuando Levyra se calla, se avisa a la PWA (`veraColaFin`) y ella
