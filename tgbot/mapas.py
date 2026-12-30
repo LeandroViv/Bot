@@ -31,6 +31,11 @@ OSRM = "https://router.project-osrm.org/route/v1"
 # "colgara buscando transporte".
 OVERPASS_MIRRORES = (
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    # 29/12: respaldos. El principal devuelve 504 seguido y sin esto el
+    # transporte publico no se trazaba (quedaba en 0 puntos).
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 )
 UA = "vera-asistente-personal/1.0 (uso propio)"
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memoria")
