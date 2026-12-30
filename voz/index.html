@@ -2489,19 +2489,11 @@ async function turno(texto){
             // LEVYRA DE A UNO: el server avisa que el turno es de Levyra; se
             // pide UN tema y se manda. El orden es exacto (Leandro: *"si de a
             // uno"*). El boton de playlist queda para cuando lo pida.
-            if(d.levyraLista){ try{ _mandarListaAuto(); }catch(e){} }
-            else if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
-            if(d.tema){
-              if(window.VeraOido && VeraOido.levyra){
-                try{
-                  const ok = VeraOido.levyra(d.tema);
-                  log("levyra(" + d.tema + ") -> " + ok);
-                }catch(e){ log("levyra fallo: " + e.message); }
-              }else{
-                // sin el puente (navegador): se intenta aca.
-                tocarTemaEnLaApp(d.tema);
-              }
-            }
+            // 30/12: SIN DISPARO AUTOMATICO. Si el server marcaba levyraLista o
+            // tema, esta pagina ABRIA Levyra e importaba la lista sin pedido.
+            // El agregado lo hace el sondeo nativo (media3); abrir Levyra, solo
+            // por pedido (boton o "poneme").
+            if(false && d.levyraLista){ try{ _mandarListaAuto(); }catch(e){} }
           }
         }
       }
@@ -3048,9 +3040,8 @@ async function _mandarListaAuto(){
 // es lo que esta sonando.
 let _pendienteGuardar = 0;
 async function _quizasGuardar(){
-  // 29/12: ENTRAR A LA APP YA NO IMPORTA NADA. El agregado lo hace el
-  // sondeo nativo (ServicioCola -> /pendiente -> media3); el webview solo
-  // importa si tocas el boton 'Mandar playlist a Levyra'.
+  // 30/12: ENTRAR A LA APP YA NO IMPORTA. El agregado lo hace el sondeo
+  // nativo; el webview solo importa con el boton manual.
   return;
   try{
     let pend = 0, ts = 0;
@@ -3172,8 +3163,8 @@ window._colaChequear = async function(){
   if(d && d.ts){ _colaTs = d.ts; localStorage.setItem("colaTs", String(d.ts)); }
 }catch(e){} })();
 setInterval(()=>{ try{ _colaChequear(); }catch(e){}
-  // CORTE POR AJENO (27/12): si el server marca `parar`, se corta la
-  // radio de Levyra desde el puente nativo.
+  // CORTE POR AJENO (27/12): el server marca  cuando sono un tema
+  // que no es de Vera; se corta la radio desde el puente nativo.
   try{
     fetch("/cola_levyra", {cache:"no-store"}).then(r=>r.json()).then(d=>{
       const t = Number((d||{}).parar || 0);
@@ -3240,7 +3231,7 @@ setInterval(()=>{
   }catch(e){}
 }, 3000);
 // LATIDO DE PRESENCIA (27/12): el server entrega la tanda siguiente SOLO
-// si estas en la app de voz. Al cambiar de visibilidad y cada 15 s.
+// si estas en la app de voz. Se manda al cambiar de visibilidad y cada 15 s.
 function _latir(){
   try{
     fetch("/latido", {method:"POST", headers:{"Content-Type":"application/json"},
