@@ -7098,7 +7098,12 @@ class Handler(BaseHTTPRequestHandler):
                 # lleva los temas para TOCARLOS (no los encola), cortando la
                 # lista. Si no trae v=2 se le contesta "sonando" y no se le da
                 # nada (sigue viva pero no rompe la radio).
-                if (_qp2.get("v") or [""])[0] != "2":
+                # 30/12: LEVYRA (parche 6, extra `levyra.server`) pregunta SIN
+                # `v=2` y se la trataba como APK vieja -> nunca recibia el tema.
+                _uac = (self.headers.get("User-Agent") or "").lower()
+                _es_levyra = ("levyra" in _uac
+                              or (_qp2.get("levyra") or [""])[0] == "1")
+                if (_qp2.get("v") or [""])[0] != "2" and not _es_levyra:
                     self._enviar(200, json.dumps({"ok": False, "hay": False,
                                                   "sonando": True, "vieja": True}))
                     return
