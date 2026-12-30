@@ -185,3 +185,16 @@ trigger") y el workflow aparece con el nombre del archivo. Validar con pyyaml.
   agenda**; la agenda del 12000 se levanta aparte:
   `cd /workspace/agenda && setsid env PUERTO=12000 python3 servidor.py &`
   y hay que relanzar `bash /workspace/latido.sh` (si no, nada se auto-repara).
+
+## Cascada del cerebro (30/12) — pedido: "openhands chat agente"
+- Orden: **`openhands,agente,nvidia,ollama`** (`tgbot/cerebro_llm.py`, default del
+  `responder()` y del `estado()`). `/salud` lo muestra como
+  `openhands(chat)->agente(openhands-deepseek)->nvidia->llm7->ollama->openrouter`.
+- **Estado medido**: `quien_contesta()` -> `['agente','ollama']` (openhands no
+  figura: no hay clave del proxy). Al pedir una respuesta, `openhands` no
+  contesta, `agente` devuelve **vacío** ("[agente] respondio vacio", el proxy de
+  DeepSeek en 402) y contesta **ollama** (llama3.2:3b). O sea: el orden es el
+  pedido, pero la calidad la está dando el modelo local.
+- Para que `openhands`/`agente` contesten hace falta crédito en el proxy o
+  `VOZ_OH_MODELO` apuntando a un modelo con fallback (`qwen3-coder-480b`,
+  `glm-4.5`).
