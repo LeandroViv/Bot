@@ -198,3 +198,19 @@ trigger") y el workflow aparece con el nombre del archivo. Validar con pyyaml.
 - Para que `openhands`/`agente` contesten hace falta crédito en el proxy o
   `VOZ_OH_MODELO` apuntando a un modelo con fallback (`qwen3-coder-480b`,
   `glm-4.5`).
+
+## El chat del agente tiraba 400 (30/12) — RESUELTO
+- Error: `400 maximum context length is 1048576 tokens ... requested about 2914244`.
+  No era OpenRouter ni la cuenta: la conversación del agente (creada el 28/12)
+  tenía **11.032.496 prompt tokens acumulados** y cada turno mandaba todo el
+  historial.
+- Dos causas en `tgbot/agente_conv.py`:
+  1. `_token()` leía `os.environ["OPENHANDS_API_KEY"]`, que el server **no hereda**
+     -> `_meta()` devolvía `(None,0)` -> "no pude verificar" -> nunca rotaba.
+     Ahora cae a `/workspace/.env.voz` (ojo: la línea es `export OPENHANDS_API_KEY=`,
+     hay que sacar el `export`).
+  2. El tope miraba sólo `per_turn_token` (210k) e ignoraba el **acumulado**.
+     Se agregó `TOPE_ACUM` (2M por defecto) y se rota si cualquiera se pasa.
+- Rotado el 30/12: `d9565a861730` -> **`b132e27adf5d`** (misma sandbox, sin crear
+  otra). Medido después: `agente_general.resolver()` contesta 100 chars y
+  `cerebro_llm.responder()` -> `[cerebro] contesta: agente`.
