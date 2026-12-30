@@ -164,3 +164,24 @@ trigger") y el workflow aparece con el nombre del archivo. Validar con pyyaml.
   cuando responde). Para que sea determinístico hace falta el feed GTFS/TXC local.
 - Se disparó `Respaldo Vera` (workflow) para que el estado del sandbox quede en
   **`vera-backup`**.
+
+## GTFS de UK rail ANDANDO (30/12)
+- **Fuente**: `catenarytransit/uk-rail-gtfs-hosted` -> release `gtfs_atoc.zip` (111 MB)
+  bajado a **`/workspace/gtfs/uk_rail.zip`** y `GTFS_FEED` en `/workspace/.env.voz`.
+  Se encontró buscando en GitHub "gtfs uk" (las fuentes oficiales piden registro:
+  BODS es sólo Inglaterra y TNDS da 403).
+- `tgbot/gtfs.py` elige el **servicio más directo** (menor extensión) y
+  **precarga** el feed en segundo plano. El arranque de la precarga se agregó en
+  `voz/servidor.py` **antes** de `if __name__ == "__main__"` (si va después, no
+  corre) y usa `import sys as _syp` (no hay `sys` global en ese archivo).
+- **Medido**: `[gtfs] feed cargado: 2797 paradas, 565565 viajes, 14284 trazas`;
+  `GET /transporte.json?o=Edimburgo&d=Glasgow` -> **0,185 s** y 855 puntos
+  (`Edinburgh Rail Station -> Glasgow Queen Street`). Antes: 51 s (y el proxy
+  cortaba a los 30 -> "Bad Gateway").
+- **Cuidado**: el feed vive en `/workspace/gtfs/` (sobrevive reciclados), pero
+  **no** está en el repo por tamaño. Si se pierde, se vuelve a bajar del release.
+- **Recuperación tras reciclado del sandbox** (pasó hoy): `/tmp` se borra y no
+  queda nada corriendo. `bash /workspace/arrancar.sh` levanta **voz pero no la
+  agenda**; la agenda del 12000 se levanta aparte:
+  `cd /workspace/agenda && setsid env PUERTO=12000 python3 servidor.py &`
+  y hay que relanzar `bash /workspace/latido.sh` (si no, nada se auto-repara).
