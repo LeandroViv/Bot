@@ -1290,6 +1290,11 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     /** Cada 5 s: si Levyra dejo de sonar 12 s, pasa al siguiente. */
     void _colaTick() {
+        // 30/12: NO CORTA NUNCA. Este vigilante saltaba el tema si detectaba
+        // 12 s de silencio: en pasajes suaves o mientras bufferea, cortaba la
+        // musica al pedo. El colchon lo mantiene el server (COLA_BUFFER=20) y
+        // Levyra avanza sola; aca no hay nada que forzar.
+        if (true) return;
         if (colaEsperando) {
             if (System.currentTimeMillis() - colaEsperaDesde > 90000) {
                 Log.i(TAG, "cola levyra: no vinieron mas temas, corto");
