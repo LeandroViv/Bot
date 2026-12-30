@@ -8801,7 +8801,18 @@ class Handler(BaseHTTPRequestHandler):
             # generalidad ni lo copia como si fuera un tema.
             if motivo:
                 _mot = motivo.strip().rstrip(".")
-                s = ("Hola, ¿cómo estás? Te llamo para contarte: %s." % _mot)
+                # 30/12: el llamador manda el TITULO de la tarea ("Compartir
+                # consejos de cocina...") y Vera lo LEIA tal cual. Si empieza con un
+                # verbo en infinitivo es una consigna: se presenta como TEMA.
+                _INFI = ("compartir", "contar", "hablar", "explicar", "recomendar",
+                         "dar", "avisar", "conversar", "preguntar")
+                _p0 = (_mot.split() or [""])[0].lower().strip(",:")
+                if _p0 in _INFI:
+                    _tema = " ".join(_mot.split()[1:]).strip(" .:")
+                    s = ("Hola, ¿cómo estás? Te llamo para contarte algo de %s."
+                         % _tema) if _tema else "Hola, ¿cómo estás? ¿Tenés un minuto?"
+                else:
+                    s = ("Hola, ¿cómo estás? Te llamo para contarte: %s." % _mot)
             else:
                 s = saludo_dinamico(motivo) or "Hola, ¿qué tal? Decime."
             self._enviar(200, json.dumps({
