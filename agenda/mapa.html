@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>/* ACA_VA_A_VOZ (30/12): las rutas de mapas las sirve la VOZ (12001). */
+(function () {
+  var VZ = '';
+  if (location.hostname.indexOf('work-1') === 0) {
+    VZ = location.origin.replace('work-1', 'work-2');
+  } else if (location.port === '12000') {
+    VZ = location.protocol + '//' + location.hostname + ':12001';
+  }
+  if (!VZ) return;                     // ya estamos en la voz: rutas relativas
+  var _f = window.fetch.bind(window);
+  var RE = /^\/(transporte|direccion|inversa|geo|mapa|sugerir|quehacer|navegar|ruta_dir|direcciones)([\/?#]|$)/;
+  window.fetch = function (u, o) {
+    try { if (typeof u === 'string' && RE.test(u)) u = VZ + u; } catch (e) {}
+    return _f(u, o);
+  };
+  window._VERA_VOZ = VZ;
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mapa de Vera</title>
@@ -619,7 +638,17 @@ async function verTransporte(destino, esReintento) {
       if (gd && gd.lat) u += '&dlat=' + gd.lat + '&dlon=' + gd.lon;
     }
     if (_cSel) u += '&ciudad=' + encodeURIComponent(_cSel);
-    const r = await fetch(u);
+    // 30/12: NUNCA queda en Buscando. Timeout + mensaje visible.
+    let r;
+    try {
+      const _ctl = new AbortController();
+      const _tid = setTimeout(function () { _ctl.abort(); }, 12000);
+      r = await fetch(u, { signal: _ctl.signal });
+      clearTimeout(_tid);
+      if (!r.ok) return mostrarInfo("El server contesto " + r.status + " (" + u + ")");
+    } catch (e) {
+      return mostrarInfo("No pude consultar el transporte: " + (e && e.message ? e.message : e));
+    }
     const d = await r.json();
     if (d.error) return mostrarInfo('No pude: ' + d.error);
     // 1) Las PARADAS en el mapa, con su color por tipo.
@@ -801,14 +830,14 @@ async function verTransporte(destino, esReintento) {
       });
       _fila += '</div>';
       html = _fila + html;
-    } else {
-      // TODAVIA NO HAY LINEAS NI RECORRIDOS (29/11): el servidor ya NO espera
-      // a Overpass, los calcula atras. El mapa REINTENTA SOLO hasta que
-      // aparezcan, asi el usuario no tiene que tocar nada.
-      if ((d.alternativas || []).length || (d.paradas || []).length) {
-        html = '<div style="font-size:11.5px;color:#f0c04a;margin:2px 0 6px">' +
-          '⏳ buscando las lineas de colectivo… (aparecen solos)</div>' + html;
-      }
+    } else if (dest && ((d.lineas_directas || []).length ||
+                        (d.alternativas || []).length ||
+                        (d.viajes || []).length)) {
+      // Solo hay algo que TRAZAR si hay DESTINO y hay lineas/viajes que
+      // trazar. Sin destino (boton 🚏 "Transporte cerca") ya estan las
+      // paradas y sus lineas: no se reintenta ni queda "buscando" para siempre.
+      html = '<div style="font-size:11.5px;color:#f0c04a;margin:2px 0 6px">' +
+        '⏳ buscando las lineas de colectivo… (aparecen solos)</div>' + html;
       _recReintentar(destino);
     }
 

@@ -12,10 +12,27 @@ VERBOS_CONSIGNA = (
 
 
 def es_consigna(texto):
-    """True si el motivo es una ORDEN y no un dato concreto."""
-    palabras = str(texto or "").split()
-    primera = (palabras[0].lower().strip(",:") if palabras else "")
-    return primera in VERBOS_CONSIGNA
+    """True si el motivo es un TEMA/TITULO (hay que generar el contenido).
+
+    Un motivo YA es contenido si es una oracion (termina en . ! ? ...)
+    o es largo. Un titulo corto ("El Prado y el Palacio Real"), un
+    infinitivo ("Compartir ...", "Explorar ...") o una frase nominal es
+    un TEMA: hay que generar lo que Vera tiene que DECIR.
+    """
+    t = str(texto or "").strip()
+    if not t:
+        return False
+    palabras = t.split()
+    primera = palabras[0].lower().strip(",:;¡¿!\"'()")
+    # verbo en infinitivo al inicio (compartir, explorar, hacer, resumir...)
+    if len(primera) > 3 and primera.endswith(("ar", "er", "ir")):
+        return True
+    if primera in VERBOS_CONSIGNA:
+        return True
+    # titulo/frase nominal corta sin punto final: es un TEMA
+    if len(palabras) <= 12 and not t.endswith((".", "!", "?", "…")):
+        return True
+    return False
 
 
 def contenido_de(tema, frases=3, responder=None):

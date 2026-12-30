@@ -21,6 +21,14 @@ import os
 import zipfile
 
 
+def nombre_corto(nombre):
+    """Nombre de linea para mostrar: 'From A to B' -> '-> B'."""
+    n = (nombre or "").strip()
+    if " to " in n:
+        return "\u2192 " + n.rsplit(" to ", 1)[1].strip()
+    return n or "linea"
+
+
 def _dist_km(la1, lo1, la2, lo2):
     r = 6371.0
     p1, p2 = math.radians(la1), math.radians(la2)
@@ -37,8 +45,10 @@ class Gtfs:
         self._dir = None if self._zip else ruta
         self.stops = {}
         self.routes = {}
+        self.route_corto = {}
         self.trips = {}
         self.shapes = {}
+        self.stop_routes = {}
         self._leer_stops()
         self._leer_routes()
         self._leer_trips()
@@ -74,7 +84,9 @@ class Gtfs:
         for r in self._filas("routes.txt"):
             nombre = (r.get("route_short_name") or "").strip()
             largo = (r.get("route_long_name") or "").strip()
-            self.routes[r.get("route_id")] = (nombre + " " + largo).strip() or "linea"
+            rid = r.get("route_id")
+            self.routes[rid] = (nombre + " " + largo).strip() or "linea"
+            self.route_corto[rid] = nombre or largo or "linea"
 
     def _leer_trips(self):
         for r in self._filas("trips.txt"):
@@ -92,14 +104,23 @@ class Gtfs:
             self.shapes.setdefault(r.get("shape_id"), []).append((seq, la, lo))
 
     def _leer_stop_times(self):
+        # stop_id -> set(nombres de linea) para poder decir QUE pasa por cada
+        # parada sin volver a leer los 565k stop_times en cada pedido.
+        sr = self.stop_routes
         for r in self._filas("stop_times.txt"):
             t = self.trips.get(r.get("trip_id"))
             if t is None:
                 continue
             try:
-                t["paradas"].append((int(float(r["stop_sequence"])), r.get("stop_id")))
+                seq = int(float(r["stop_sequence"]))
             except (KeyError, ValueError):
                 continue
+            sid = r.get("stop_id")
+            t["paradas"].append((seq, sid))
+            if sid is not None:
+                sr.setdefault(sid, set()).add(
+                    self.route_corto.get(t["route"])
+                    or self.routes.get(t["route"]) or "linea")
         for t in self.trips.values():
             t["paradas"].sort()
 
@@ -108,11 +129,17 @@ class Gtfs:
 
         565k viajes: el modo 'paradas cerca' no lo necesita, asi el
         panel contesta al instante apenas arranca el server.
+        `_st_listo` pasa a True RECIEN al terminar: mientras carga, los
+        pedidos NO leen `stop_routes` a medio armar (evita el set mutando
+        durante la iteracion).
         """
         if getattr(self, '_st_listo', False):
             return
-        self._st_listo = True
-        self._leer_stop_times()
+        with _LOCK_ST:
+            if getattr(self, '_st_listo', False):
+                return
+            self._leer_stop_times()
+            self._st_listo = True
 
     # -- busqueda --------------------------------------------------------
     def _parada_cerca(self, lat, lon, radio_km=5.0):
@@ -123,17 +150,36 @@ class Gtfs:
                 mejor, dist = (sid, nom, d), d
         return mejor
 
-    def trazar(self, lat1, lon1, lat2, lon2, radio_km=5.0):
+    def trazar(self, lat1, lon1, lat2, lon2, radio_km=5.0, tope_s=6.0):
+        import time as _t
+        _t0 = _t.time()
         a = self._parada_cerca(lat1, lon1, radio_km)
         b = self._parada_cerca(lat2, lon2, radio_km)
         if not a or not b or a[0] == b[0]:
             return [], ""
         for tid, t in self.trips.items():
+            if tope_s and (_t.time() - _t0) > tope_s:
+                break
             ids = [s for _, s in t["paradas"]]
             if a[0] in ids and b[0] in ids and ids.index(a[0]) < ids.index(b[0]):
                 pts = [(la, lo) for _, la, lo in
                        sorted(self.shapes.get(t["shape"], []))]
                 if len(pts) >= 2:
+                    # RECORTAR al tramo origen->destino (30/12): antes
+                    # devolvia TODO el recorrido del viaje (Edimburgo->Glasgow
+                    # dibujaba hasta Fort William). Se corta entre los puntos
+                    # de la traza mas cercanos al origen y al destino.
+                    def _cerca_idx(_la, _lo):
+                        _bi, _bd = 0, None
+                        for _i, (_pla, _plo) in enumerate(pts):
+                            _dd = _dist_km(_la, _lo, _pla, _plo)
+                            if _bd is None or _dd < _bd:
+                                _bd, _bi = _dd, _i
+                        return _bi
+                    _i0 = _cerca_idx(lat1, lon1)
+                    _i1 = _cerca_idx(lat2, lon2)
+                    if _i1 > _i0 + 1:
+                        pts = pts[_i0:_i1 + 1]
                     nombre = self.routes.get(t["route"], "linea")
                     print("  [gtfs] %r: %s -> %s (%d puntos de traza)"
                           % (nombre[:40], a[1][:24], b[1][:24], len(pts)), flush=True)
@@ -156,6 +202,7 @@ def _desde_env_voz():
 
 _CACHE = {}
 _LOCK_CARGA = __import__('threading').Lock()
+_LOCK_ST = __import__('threading').Lock()
 
 
 def cargar(ruta=None):

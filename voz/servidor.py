@@ -7311,6 +7311,127 @@ class Handler(BaseHTTPRequestHandler):
                     try:
                         from urllib.parse import urlparse as _upt, parse_qs as _pqt
                         _qt = _pqt(_upt(self.path).query)
+                        # MODO PARADAS: agenda/mapa.html pide /transporte?lat=&lon= y espera
+                        # {paradas:[{nombre,tipo,lat,lon}]}. PRIMERO el GTFS local (2797 paradas,
+                        # instantaneo y sin depender de Overpass); si no hay, Overpass.
+                        _qlat = (_qt.get("lat") or [""])[0]
+                        _qlon = (_qt.get("lon") or [""])[0]
+                        if _qlat and _qlon:
+                            _fuente = "gtfs"
+                            _par = []
+                            _lineas_cerca = []
+                            _recs = []
+                            _feed = None
+                            _st_ok = False
+                            try:
+                                import gtfs as _gtp
+                                _feed = _gtp.cargar()
+                                if _feed and getattr(_feed, "stops", None):
+                                    _v = []
+                                    _sr = getattr(_feed, "stop_routes", None) or {}
+                                    _st_ok = bool(getattr(_feed, "_st_listo", False))
+                                    if not _st_ok:
+                                        try:
+                                            import threading as _thgt
+                                            _thgt.Thread(target=_feed._st, daemon=True).start()
+                                        except Exception:  # noqa: BLE001
+                                            pass
+                                    for _sid, _pv in _feed.stops.items():
+                                        _d = _gtp._dist_km(float(_qlat), float(_qlon), _pv[0], _pv[1])
+                                        if _d <= 1.5:
+                                            _lns = ""
+                                            if _st_ok and _sr.get(_sid):
+                                                _rts = sorted({_gtp.nombre_corto(_x)
+                                                               for _x in _sr.get(_sid, ())})
+                                                _lns = " \u00b7 ".join(_rts[:8])
+                                            _v.append((_d, {"nombre": _pv[2] or "parada", "tipo": "tren",
+                                                            "lat": _pv[0], "lon": _pv[1], "lineas": _lns}))
+                                    _v.sort(key=lambda x: x[0])
+                                    _par = [x[1] for x in _v[:14]]
+                            except Exception as _egp:  # noqa: BLE001
+                                print("  [transporte] gtfs paradas: %r" % (_egp,), flush=True)
+                            if not _par:
+                                _fuente = "overpass"
+                                try:
+                                    import sys as _smp
+                                    _smp.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                                    import mapas as _mpt
+                                    _ps = _mpt._paradas_overpass(float(_qlat), float(_qlon), 900, 14)
+                                except Exception as _eps:  # noqa: BLE001
+                                    print("  [transporte] overpass fallo: %r" % (_eps,), flush=True)
+                                    _ps = []
+                                for _p in (_ps or []):
+                                    if isinstance(_p, dict):
+                                        _par.append({"nombre": _p.get("nombre") or _p.get("name") or "",
+                                                     "tipo": _p.get("tipo") or "parada",
+                                                     "lat": _p.get("lat"), "lon": _p.get("lon"),
+                                                     "lineas": _p.get("lineas") or ""})
+                                    else:
+                                        _t = list(_p) + ["", "", None, None, ""]
+                                        _par.append({"nombre": str(_t[0]), "tipo": str(_t[1] or "parada"),
+                                                     "lat": _t[2], "lon": _t[3],
+                                                     "lineas": str(_t[4] or "")})
+                            _vistos = []
+                            for _pp in _par:
+                                for _l in (_pp.get("lineas") or "").split(" \u00b7 "):
+                                    _l = _l.strip()
+                                    if _l and _l not in _vistos:
+                                        _vistos.append(_l)
+                            _lineas_cerca = [{"linea": _l, "tipo": "tren"}
+                                             for _l in _vistos[:12]]
+                            # TRAZAR EL RECORRIDO si hay DESTINO (30/12): con el feed UK local
+                            # (gtfs.trazar), instantaneo en el caso normal. Devuelve el trazado
+                            # para que el mapa dibuje la linea y los pines 'toma aca / bajate aca'.
+                            try:
+                                _dtxt = (_qt.get("texto") or _qt.get("q") or [""])[0].strip()
+                                try:
+                                    _dlat = float((_qt.get("dlat") or [""])[0])
+                                    _dlon = float((_qt.get("dlon") or [""])[0])
+                                except (TypeError, ValueError):
+                                    _dlat = _dlon = None
+                                if (_dtxt or _dlat is not None) and _feed is not None and _st_ok:
+                                    if _dlat is None and _dtxt:
+                                        try:
+                                            import mapas as _mtp
+                                            _dgeo = _mtp.direccion(_dtxt)
+                                            if _dgeo and _dgeo.get("lat"):
+                                                _dlat = float(_dgeo["lat"])
+                                                _dlon = float(_dgeo["lon"])
+                                        except Exception:  # noqa: BLE001
+                                            pass
+                                    if _dlat is not None and _dlon is not None:
+                                        _pts, _nom = _feed.trazar(float(_qlat), float(_qlon),
+                                            float(_dlat), float(_dlon), tope_s=6.0)
+                                        if _pts and len(_pts) >= 2:
+                                            _km = 0.0
+                                            for _i in range(len(_pts) - 1):
+                                                _km += _gtp._dist_km(_pts[_i][0], _pts[_i][1],
+                                                    _pts[_i + 1][0], _pts[_i + 1][1])
+                                            def _nodo(_la, _lo):
+                                                _c = _feed._parada_cerca(float(_la), float(_lo), 5.0)
+                                                if not _c:
+                                                    return {}
+                                                _sv = _feed.stops.get(_c[0])
+                                                return {"lat": (_sv[0] if _sv else float(_la)),
+                                                    "lon": (_sv[1] if _sv else float(_lo)),
+                                                    "nombre": _c[1], "dist_m": _c[2] * 1000.0}
+                                            _recs = [{"linea": _gtp.nombre_corto(_nom),
+                                                "tipo": "tren", "km": round(_km, 1),
+                                                "puntos": [[_p[0], _p[1]] for _p in _pts],
+                                                "sube": _nodo(_qlat, _qlon),
+                                                "baja": _nodo(_dlat, _dlon)}]
+                                            print("  [transporte] trazado: %s (%d puntos)"
+                                                % (_recs[0]["linea"], len(_pts)), flush=True)
+                            except Exception as _etr:  # noqa: BLE001
+                                print("  [transporte] trazar: %r" % (_etr,), flush=True)
+                            print("  [transporte] paradas cerca: %d (%s) lineas: %d"
+                                  % (len(_par), _fuente, len(_lineas_cerca)), flush=True)
+                            self._enviar(200, json.dumps({"paradas": _par, "fuente": _fuente,
+                                                          "lineas_cerca": _lineas_cerca,
+                                                          "recorridos": _recs,
+                                                          "recorrido": (_recs[0] if _recs else None),
+                                                          "alternativas": []}, ensure_ascii=False))
+                            return
                         _o = (_qt.get("o") or _qt.get("origen") or [""])[0]
                         _d = (_qt.get("d") or _qt.get("destino") or [""])[0]
                         import sys as _sgt
@@ -8826,19 +8947,23 @@ class Handler(BaseHTTPRequestHandler):
             # 2 cosas); el saludo lo presenta, no lo reemplaza por una
             # generalidad ni lo copia como si fuera un tema.
             if motivo:
-                _mot = motivo.strip().rstrip(".")
-                # 30/12: el llamador manda el TITULO de la tarea ("Compartir
-                # consejos de cocina...") y Vera lo LEIA tal cual. Si empieza con un
-                # verbo en infinitivo es una consigna: se presenta como TEMA.
-                _INFI = ("compartir", "contar", "hablar", "explicar", "recomendar",
-                         "dar", "avisar", "conversar", "preguntar")
-                _p0 = (_mot.split() or [""])[0].lower().strip(",:")
-                if _p0 in _INFI:
-                    _tema = " ".join(_mot.split()[1:]).strip(" .:")
-                    s = ("Hola, ¿cómo estás? Te llamo para contarte algo de %s."
-                         % _tema) if _tema else "Hola, ¿cómo estás? ¿Tenés un minuto?"
-                else:
-                    s = ("Hola, ¿cómo estás? Te llamo para contarte: %s." % _mot)
+                # 30/12: se DICE EL CONTENIDO, no una frase de resumen. Si el
+                # motivo ya es contenido (2 o 3 frases) se dice tal cual; si es
+                # un TITULO/consigna se genera el contenido antes de hablar.
+                _dicho = motivo
+                try:
+                    import sys as _sys_s
+                    _sys_s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                    import llamar_contenido as _lc_s
+                    if _lc_s.es_consigna(motivo):
+                        _dicho = _lc_s.contenido_de(motivo) or motivo
+                except Exception as _esl:  # noqa: BLE001
+                    print("  [saludo] contenido: %r" % (_esl,))
+                _dicho = " ".join(str(_dicho).split()).strip().strip('"')
+                if _dicho and _dicho[-1] not in ".!?…":
+                    _dicho += "."
+                s = (("Hola, ¿cómo estás? " + _dicho)
+                     if _dicho else "Hola, ¿qué tal? Decime.")
             else:
                 s = saludo_dinamico(motivo) or "Hola, ¿qué tal? Decime."
             self._enviar(200, json.dumps({
@@ -9090,7 +9215,7 @@ class Handler(BaseHTTPRequestHandler):
                 _agente_conv = ""
             self._enviar(200, json.dumps({
                 "ok": True,
-                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "agente(openhands-deepseek)->openhands->nvidia->llm7->ollama->openrouter",
+                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "openhands(chat)->agente(openhands-deepseek)->nvidia->llm7->ollama->openrouter",
                 # El flag tiene que reflejar el motor REAL: con VOZ_MOTOR=edge
                 # (el default) la voz sale de edge-tts y NO necesita el .onnx de
                 # Piper. Mirar solo VOZ_PATH hacia que la PWA dijera "sin voz"
@@ -9828,6 +9953,26 @@ def _wav_de_silencio(seg=1.0):
         w.writeframes(b"\x00\x00" * int(16000 * seg))
     return buf.getvalue()
 
+
+# PRECARGA GTFS (30/12): el feed de UK rail tarda ~50 s en cargar. Se lanza en
+# segundo plano ANTES del loop principal (si va despues de main() no corre).
+def _precargar_gtfs():
+    try:
+        import threading as _thp
+        import sys as _syp; _syp.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import gtfs as _gtp
+        def _cargar_todo():
+            f = _gtp.cargar()
+            try:
+                if f:
+                    f._st()   # stop_times para el trazado, fuera del pedido
+            except Exception:
+                pass
+        _thp.Thread(target=_cargar_todo, daemon=True).start()
+    except Exception as _epg:  # noqa: BLE001
+        print("  [gtfs] precarga fallo: %r" % (_epg,), flush=True)
+
+_precargar_gtfs()
 
 if __name__ == "__main__":
     print(f"voz: http://0.0.0.0:{PUERTO}/  (cerebro={'si' if OPENROUTER_KEY else 'NO'}, "
