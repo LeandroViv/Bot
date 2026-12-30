@@ -147,3 +147,20 @@ trigger") y el workflow aparece con el nombre del archivo. Validar con pyyaml.
 - `/tmp` del runtime del agente se borra seguido: recrear helpers y refrescar la
   lista de sandboxes.
 - `work-N` puede dar 502/503 aunque por dentro esté todo 200: es el ruteo público.
+
+## Punto 2 RESUELTO (30/12): panel "🚏 Transporte cerca"
+- El panel vive en **`agenda/mapa.html`**, pero lo sirve la **VOZ** en `/mapa.html`
+  (mismo archivo). Llama a `GET /transporte?lat=&lon=[&texto=&dlat=&dlon=&ciudad=]`
+  y espera `{paradas:[{nombre,tipo,lat,lon,lineas}], fuente}`. El server devolvía
+  `{ok,linea,puntos}` -> `d.paradas` vacío -> "No encontré paradas cerca".
+- **Hecho**: `/transporte` ahora tiene **modo paradas** (usa
+  `mapas._paradas_overpass`, con 2 reintentos y cache de 1 h) y el modo trazado
+  (`?o=&d=`) sigue igual.
+- En `agenda/mapa.html` se agregó un wrapper de `fetch` (marca `ACA_VA_A_VOZ`) que
+  manda `/transporte /direccion /geo /mapa /sugerir /quehacer /navegar …` al host
+  de la voz cuando la página se abre desde la agenda (work-1 -> work-2). La voz
+  manda `Access-Control-Allow-Origin: *`.
+- **Cuidado**: si Overpass está en 504, `paradas` viene vacío (probado: 2 paradas
+  cuando responde). Para que sea determinístico hace falta el feed GTFS/TXC local.
+- Se disparó `Respaldo Vera` (workflow) para que el estado del sandbox quede en
+  **`vera-backup`**.
