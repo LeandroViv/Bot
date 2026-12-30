@@ -1176,7 +1176,9 @@ public class MainActivity extends Activity implements RecognitionListener {
         try {
             v.evaluateJavascript(
                 "try{ if(typeof _quizasGuardar==='function'){" +
-                "window._quizasGuardar=function(){return;}; } }catch(e){}", null);
+                "window._quizasGuardar=function(){return;}; }" +
+                " if(typeof _colaChequear==='function'){" +
+                "window._colaChequear=function(){return;}; } }catch(e){}", null);
         } catch (Exception e) { }
     }
 
