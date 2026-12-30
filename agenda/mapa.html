@@ -2021,11 +2021,24 @@ const _conOrigen = params.get('olat') && params.get('dlat');
 // origen: Leandro veia el mapa sin saber de donde salia. Ahora se completan los
 // DOS campos con el nombre real del lugar (lo manda el servidor en oNombre /
 // dNombre; si no viene, se usa el texto del link).
-const _oNom = params.get('oNombre') || params.get('q') || '';
+const _oNom = params.get('oNombre') || '';
 const _dNom = params.get('dNombre') || params.get('q') || '';
 if(params.get('q')){
   const _desdeEl = document.getElementById('desde');
-  if(_desdeEl && params.get('olat')){ _desdeEl.value = _oNom; }
+  if(_desdeEl && params.get('olat')){
+    if(_oNom){ _desdeEl.value = _oNom; }
+    else {
+      // SIN oNombre: NO poner el destino en 'Desde'. Se resuelve el
+      // nombre real del origen por coordenadas (si falla, queda vacio).
+      const _oLa = parseFloat(params.get('olat'));
+      const _oLo = parseFloat(params.get('olon'));
+      if(!isNaN(_oLa) && !isNaN(_oLo)){
+        fetch('/inversa?lat='+_oLa+'&lon='+_oLo).then(r=>r.json())
+          .then(dd=>{ const n=dd&&(dd.direccion||dd.nombre); if(n) _desdeEl.value=n; })
+          .catch(()=>{});
+      }
+    }
+  }
   document.getElementById('q').value = _dNom;
   if(_conOrigen){
     // NAVEGACION desde el link. OJO (08/12): antes se llamaba SOLO a

@@ -3170,9 +3170,12 @@ def _navegar_de_paso(texto, canal=None):
                 "MAPA_PUB",
                 "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
             _u = ("%s/mapa.html?q=%s&olat=%.6f&olon=%.6f&dlat=%.6f&dlon=%.6f"
+                  "&oNombre=%s&dNombre=%s"
                   "%s"
                   % (_base, _q(_dest.get("nombre") or _dest_txt),
                      _org["lat"], _org["lon"], _dest["lat"], _dest["lon"],
+                     _q(_org.get("nombre") or "Origen"),
+                     _q(_dest.get("nombre") or _dest_txt or "Destino"),
                      (("&perfil=" + str(_nav.get("perfil")))
                       if _nav.get("perfil") else "")))
             _MAP_PEND.update({"url": _u, "q": _dest.get("nombre") or _dest_txt,
