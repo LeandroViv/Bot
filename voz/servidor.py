@@ -7107,15 +7107,10 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, json.dumps({"ok": False, "hay": False,
                                                   "sonando": True, "vieja": True}))
                     return
-                # 30/12: SI PREGUNTA LEVYRA, la tanda armada va primero (sin buffer).
-                if _es_levyra:
-                    try:
-                        _ta = _rlp2.tanda_armada()
-                        if _ta:
-                            self._enviar(200, json.dumps(_ta, ensure_ascii=False))
-                            return
-                    except Exception:  # noqa: BLE001
-                        pass
+                # 30/12: UNA SOLA FUENTE. Antes se servia  y
+                # esos mismos temas seguian en , asi que Levyra los
+                # recibia duplicados/desordenados y SALTABA temas. Ahora todo
+                # sale de la cola, en orden, con el buffer como unico tope.
                 _suena2 = (_qp2.get("suena") or [""])[0].strip().lower()
                 if _suena2 in ("0", "no", "false"):
                     # El cliente dice que NO suena nada (adelanto a mano, barra
