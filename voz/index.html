@@ -2493,7 +2493,16 @@ async function turno(texto){
             // tema, esta pagina ABRIA Levyra e importaba la lista sin pedido.
             // El agregado lo hace el sondeo nativo (media3); abrir Levyra, solo
             // por pedido (boton o "poneme").
-            if(false && d.levyraLista){ try{ _mandarListaAuto(); }catch(e){} }
+            // 30/12: POR PEDIDO. Solo se genera/abre si hay un ARRANQUE fresco
+            // (lo pone el server cuando decis "poneme ...", vence a los 120 s).
+            fetch("/arranque").then(r=>r.json()).then(function(_a){
+              if(!_a || !_a.hay) return;   // nadie lo pidio: no se toca nada
+              if(d.levyraLista){ try{ _mandarListaAuto(); }catch(e){} }
+              else if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
+              if(d.tema && window.VeraOido && VeraOido.levyra){
+                try{ VeraOido.levyra(d.tema); }catch(e){}
+              }
+            }).catch(function(){});
           }
         }
       }
