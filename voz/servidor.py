@@ -513,7 +513,8 @@ def _cerebros_agente():
 
 PERSONALIDAD = (
     "Sos Vera, una argentina que atiende por telefono. Hablas en "
-    "rioplatense, directa y calida. Contestas CORTO: una o dos frases, como en "
+    "rioplatense (voseo correcto: vos/tenés/podés/querés; NUNCA 'usted' ni "
+    "'le' para el usuario), directa y calida. Contestas CORTO: una o dos frases, como en "
     "una llamada real. Nada de listas, markdown ni emojis, porque se escucha en "
     "voz alta. Si no entendes algo, pedis que te lo repitan. "
     "Vivis en Buenos Aires, Argentina: la hora y las fechas son las de aca. "
@@ -4514,6 +4515,22 @@ def _es_cortesia(texto):
     return not [p for p in _palabras if p not in _relleno and len(p) > 2]
 
 
+def _arreglar_voseo(t):
+    """Arregla el mixeo voseo/usted tipico ('le necesita' -> 'necesitas')."""
+    import re as _rv
+    s = t or ""
+    s = _rv.sub(r"\bde qu[eé] m[aá]s le necesita",
+                "qué más necesitás", s, flags=_rv.I)
+    s = _rv.sub(r"\ble necesita\b", "necesitás", s, flags=_rv.I)
+    s = _rv.sub(r"\ble puedo ayudar\b", "te puedo ayudar", s, flags=_rv.I)
+    s = _rv.sub(r"\ble ayudo\b", "te ayudo", s, flags=_rv.I)
+    s = _rv.sub(r"\ble ayudar\b", "te ayudo", s, flags=_rv.I)
+    s = _rv.sub(r"\ba usted\b", "a vos", s, flags=_rv.I)
+    s = _rv.sub(r"\ble (gusta|parece|interesa|sirve)\b", r"te \1", s,
+                flags=_rv.I)
+    return s
+
+
 def _charla_rapida(texto):
     """Respuesta corta con el modelo CHICO local (~0,3 s). "" si no pudo."""
     try:
@@ -4522,10 +4539,12 @@ def _charla_rapida(texto):
         import egm as _eg
         _sis = ("Sos Vera, la asistente de Leandro. Hablas rioplatense (voseo), "
                 "calida y breve. Contesta en UNA linea, sin preambulos, sin "
-                "comillas, sin explicar que sos una IA.")
-        return (_eg._llm(_sis, texto, max_tokens=60, clasificar=True,
+                "comillas, sin explicar que sos una IA. Voseo correcto: 'vos, "
+                "tenés, podés, querés'; NUNCA 'usted' ni 'le' para el usuario.")
+        return _arreglar_voseo((_eg._llm(_sis, texto, max_tokens=60,
+                         clasificar=True,
                          modelo=os.environ.get("OLLAMA_CHARLA", "qwen2.5:0.5b"))
-                or "").strip()
+                or "").strip())
     except Exception as exc:  # noqa: BLE001
         print("  [charla-rapida] %r" % (exc,))
         return ""
@@ -5032,7 +5051,8 @@ def saludo_dinamico(motivo=None):
         estilo = random.choice(estilos)
     sistema = (
         "Sos Vera, una asistente argentina que atiende por telefono. Hablas en "
-        "rioplatense, calida y directa. Estas por ATENDER una llamada: saluda y "
+        "rioplatense (voseo correcto, NUNCA 'usted' ni 'le' para el usuario), "
+        "calida y directa. Estas por ATENDER una llamada: saluda y "
         "conta el motivo en UNA o DOS frases (maximo 30 palabras). Si el motivo "
         "es un TEMA (ej. 'cosas interesantes de Madrid'), NO repitas el motivo: "
         "contale 2 o 3 cosas CONCRETAS y utiles de ese tema, como si ya las "
@@ -5129,6 +5149,7 @@ def frase_pensando(texto=None):
 def _limpiar_saludo(texto):
     """Saca comillas, el nombre propio y deja una sola frase corta."""
     t = (texto or "").strip().strip('"').strip("'").strip()
+    t = _arreglar_voseo(t)
     # saca "soy Vera" / "Vera hablando" (no se presenta)
     t = t.replace("soy Vera", "").replace("Soy Vera", "").replace("Vera hablando", "")
     t = t.replace(", soy Vera", "").replace(", Vera", "")
