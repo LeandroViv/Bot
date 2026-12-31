@@ -13162,3 +13162,56 @@
 - Antes de contestar un mensaje raro, cortá ahí y llamá vos al número oficial del banco o de la empresa: no uses el teléfono ni el link que te pasaron.
 - Activá hoy la verificación en dos pasos en WhatsApp, mail y home banking, y guardá los códigos de recuperación impresos en un cajón, no en el celular.
 - Si te ofrecen algo por WhatsApp que no pediste, no respondas ni para decir "no": bloqueá, reportá y avisale a un familiar mayor, que es el blanco típico.
+
+## [Tecnologia y Software] Seguridad en internet: cómo armar una contraseña fuerte, activar el doble factor (2026-12-31)
+- Contraseña larga antes que "rara": el largo manda sobre la complejidad, así que una frase de 4 o 5 palabras al azar supera a un "P4ssw0rd!" corto con símbolos.
+- Ya no se recomienda cambiarla cada tres meses: la práctica actual (NIST) es cambiarla solo si hubo filtración o sospecha, y una distinta por servicio.
+- El 2FA más seguro es el que no depende del SMS: app de códigos (TOTP) o llave física (FIDO2/WebAuthn); el SMS queda para lo que no ofrezca otra cosa, porque es vulnerable al SIM swapping.
+- Activá el 2FA primero en el correo principal, porque desde ahí se resetean casi todas las demás cuentas.
+- Un gestor de contraseñas resuelve el problema de memoria: contraseñas únicas y largas por sitio, y solo tenés que recordar una maestra fuerte (más el 2FA del gestor).
+
+## [Tecnologia y Software] Consejos sobre Seguridad en internet: cómo armar una contraseña fuerte, activar el doble factor (2026-12-31)
+- Armá la clave con 4 o 5 palabras al azar que no formen una frase lógica y no le agregues símbolos raros al final: te va a resultar más larga y más fácil de recordar que un "P4ssw0rd!".
+- Entrá hoy a la configuración de tu correo principal y prendé el doble factor con app de códigos o llave física; si solo te ofrece SMS, dejalo pero sumá la app si aparece la opción.
+- Dejá de cambiar la clave cada tres meses: cambiala solo si te avisan de una filtración o si sospechás algo, y probá un gestor de contraseñas para no repetir la misma en todos lados.
+- Evitá reusar la misma clave en el banco, el correo y las redes: si se filtra una, se te abren todas las demás.
+
+## [Historia y Geografia] Historia argentina: del Grito de Alcorta al peronismo — qué pasó en 1912 con el  (2026-12-31)
+- El Grito de Alcorta fue una huelga de arrendatarios rurales iniciada en junio de 1912 en Alcorta, sur de Santa Fe, con centro en esa localidad y extensión a toda la pampa; la mayoría eran inmigrantes italianos y españoles.
+- Ese mismo año, bajo la presidencia de Roque Sáenz Peña, se sancionó la Ley 8871 (Ley Sáenz Peña): voto secreto, universal y obligatorio para varones mayores de 18, que se estrenó en las elecciones de 1916 y llevó a Hipólito Yrigoyen al gobierno.
+- De la huelga chaqueña salió la Federación Agraria Argentina, fundada en Rosario en agosto de 1912, primera organización nacional de chacareros.
+- El malestar chacarero se explica por los contratos de arrendamiento verbales y cortos, el pago en grano al comerciante del pueblo y la falta de crédito cuando se cortó la financiación en 1912.
+- El peronismo arranca con el 17 de octubre de 1945 y se legitima en las elecciones del 24 de febrero de 1946, cuando Perón gana la presidencia: el puente entre Alcorta y ese punto es el paso de la protesta rural a la política de masas urbanas.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: del Grito de Alcorta al peronismo — qué pasó en 1912 con el  (2026-12-31)
+- El Grito de Alcorta fue una huelga de arrendatarios rurales iniciada en junio de 1912 en Alcorta, sur de Santa Fe, con centro en esa localidad y extensión a toda la pampa; la mayoría eran inmigrantes italianos y españoles.
+- Ese mismo año, bajo la presidencia de Roque Sáenz Peña, se sancionó la Ley 8871 (Ley Sáenz Peña): voto secreto, universal y obligatorio para varones mayores de 18, que se estrenó en las elecciones de 1916 y llevó a Hipólito Yrigoyen al gobierno.
+- De la huelga chaqueña salió la Federación Agraria Argentina, fundada en Rosario en agosto de 1912, primera organización nacional de chacareros.
+- El malestar chacarero se explica por los contratos de arrendamiento verbales y cortos, el pago en grano al comerciante del pueblo y la falta de crédito cuando se cortó la financiación en 1912.
+- El peronismo arranca con el 17 de octubre de 1945 y se legitima en las elecciones del 24 de febrero de 1946, cuando Perón gana la presidencia: el puente entre Alcorta y ese punto es el paso de la protesta rural a la política de masas urbanas.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-31)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto: se mide sobre una canasta, no sobre casos puntuales.
+- Se mide con índices de precios: IPC/INPC (canasta de consumo), IAPC (armonizado, para comparar entre países) y el deflactor del PIB (precios de todo lo producido, no solo lo que consume el hogar).
+- La tasa de inflación de un período es la variación porcentual del índice entre dos fechas: mismo índice, misma canasta, mismas fechas, si no la comparación no vale.
+- Efecto directo: si los precios suben más que tu ingreso nominal, cae el poder adquisitivo; para comparar dos años hay que pasar los valores a moneda constante (descontar por el índice).
+- Causas que se distinguen en la práctica: inflación de demanda (gasto agregado por encima de la capacidad de producir), de costos (insumos, salarios, tipo de cambio) e inercial (expectativas y contratos indexados que trasladan la suba al período siguiente).
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-31)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto: se mide sobre una canasta, no sobre casos puntuales.
+- Se mide con índices de precios: IPC/INPC (canasta de consumo), IAPC (armonizado, para comparar entre países) y el deflactor del PIB (precios de todo lo producido, no solo lo que consume el hogar).
+- La tasa de inflación de un período es la variación porcentual del índice entre dos fechas: mismo índice, misma canasta, mismas fechas, si no la comparación no vale.
+- Efecto directo: si los precios suben más que tu ingreso nominal, cae el poder adquisitivo; para comparar dos años hay que pasar los valores a moneda constante (descontar por el índice).
+- Causas que se distinguen en la práctica: inflación de demanda (gasto agregado por encima de la capacidad de producir), de costos (insumos, salarios, tipo de cambio) e inercial (expectativas y contratos indexados que trasladan la suba al período siguiente).
+
+## [Economia y Finanzas] inflacion y precios (2026-12-31)
+- La inflación se mide sobre una canasta fija y ponderada (IPC), no sobre precios sueltos: lo que sube un producto no es inflación si no se generaliza al resto de la canasta.
+- IPC y deflactor del PIB no son lo mismo: el IPC cubre el consumo de los hogares (incluye bienes importados) y el deflactor cubre todo lo producido dentro del país (incluye inversión y exportaciones); para comparar entre países se usa el índice armonizado (IAPC).
+- Toda cifra en pesos de distintos años se compara en moneda constante: valor real = valor nominal deflactado por el índice del período; sin ese ajuste, comparar dos años es comparar peras con manzanas.
+- Para decidir si un ahorro rinde, mirá la tasa real (tasa nominal menos inflación), no la nominal: una tasa del 40% con inflación del 50% es pérdida de poder de compra.
+- Los contratos y sueldos atados a un índice (IPC, ICL, CER) trasladan la inflación al período siguiente: eso es la parte inercial, y explica por qué un shock de precios se sigue sintiendo aunque la causa original desaparezca.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-31)
+- Antes de poner plata en un plazo fijo o bono, restá la inflación esperada a la tasa que te ofrecen: si el resultado da negativo o casi cero, estás prestando tu plata gratis o perdiendo, y conviene otra cosa (dólar, activos ajustables, adelantar compras durables).
+- Cuando negocies sueldo o alquiler, pedí el ajuste por el mismo índice que usa la otra parte y revisá la fecha de actualización: si te indexan por un índice que ya quedó viejo, cobrás siempre con un período de atraso.
+- Guardá los comprobantes de precios de lo que comprás seguido (súper, farmacia, transporte) y compará mes a mes: te sirve para reclamar aumentos, para ajustar el presupuesto y para distinguir si tu inflación personal va por encima del promedio.

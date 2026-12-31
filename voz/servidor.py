@@ -3473,7 +3473,7 @@ def _sacar_eco_del_pedido(pedido, respuesta):
     return r
 
 
-def _agente_general(texto, canal=None, corto=True, espera=90):
+def _agente_general(texto, canal=None, corto=True, espera=90, saludo=False):
     """IA PRINCIPAL: manda el pedido al AGENTE GENERAL (mismo mecanismo que la
     agenda). El agente CORRE comandos y contesta con datos reales.
 
@@ -3491,7 +3491,8 @@ def _agente_general(texto, canal=None, corto=True, espera=90):
         _r = _ag.resolver(texto, canal=canal, corto=corto, espera=espera,
                           intencion=_intencion(texto),
                           hora=getattr(_EXTRA, "hora_cli", ""),
-                          fecha=getattr(_EXTRA, "fecha_cli", ""))
+                          fecha=getattr(_EXTRA, "fecha_cli", ""),
+                          saludo=saludo)
         if _r:
             # Si arranco repitiendo el pedido, se le saca ese arranque: es lo
             # que el usuario escuchaba como "eco" en su propia voz.
@@ -4611,7 +4612,9 @@ def _charla_rapida(texto):
         _sis = ("Sos Vera, la asistente de Leandro. Hablas rioplatense (voseo), "
                 "calida y breve. Contesta en UNA linea, sin preambulos, sin "
                 "comillas, sin explicar que sos una IA. Voseo correcto: 'vos, "
-                "tenés, podés, querés'; NUNCA 'usted' ni 'le' para el usuario.")
+                "tenés, podés, querés'; NUNCA 'usted' ni 'le' para el usuario. "
+                "NUNCA digas 'en qué puedo ayudarte' ni frases de asistente; "
+                "saludá corto y natural.")
         return _arreglar_voseo((_eg._llm(_sis, texto, max_tokens=60,
                          clasificar=True,
                          modelo=os.environ.get("OLLAMA_CHARLA", "qwen2.5:0.5b"))
@@ -4671,8 +4674,8 @@ def _amerita_agente(texto):
     #   - si se pone CORTESIA_RAPIDA=1, la cortesia va al camino rapido (1.3 s)
     #     en vez de esperar 5-15 s al agente.
     if _es_cortesia(texto):
-        print("  [charla] cortesia: la contesta el modelo chico (rapido)")
-        return False
+        print("  [charla] cortesia: la contesta el AGENTE (directo, sin analizar)")
+        return True
     # AGENTE POR DEFECTO (pedido de Leandro: *"Openhands principio de cascada"*).
     # Si no es un tramite ni charla obvia, VA AL AGENTE. El agente decide y, si
     # no puede, la cascada sigue. El agente corre con DeepSeek free de OpenHands.
@@ -4794,13 +4797,9 @@ def pensar_stream(texto, historial=None, datos=None):
     except Exception as _eg:  # noqa: BLE001
         print("  [generar] %r" % (_eg,))
 
-    # CORTESIA: respuesta del modelo chico local (~0,3 s). Antes iba al agente
-    # y un "hola che" tardaba 8 s.
-    if _es_cortesia(texto):
-        _rc = _charla_rapida(texto)
-        if _rc:
-            yield _rc
-            return
+    # CORTESIA: la contesta el AGENTE (pedido de Leandro), con un encargo
+    # 'es un saludo: directo, menos thinking, una linea, gramatica correcta'.
+    # Si el agente no contesta, mas abajo cae al modelo chico como respaldo.
 
     # ─── AGENTE PRIMERO (tiene PRIORIDAD sobre las herramientas) ───
     # Pedido de Leandro: "el agente se tiene que anticipar para revisar; tiene
@@ -4832,7 +4831,8 @@ def pensar_stream(texto, historial=None, datos=None):
                     except Exception:  # noqa: BLE001
                         pass
                     _caja_ag["r"] = _agente_general(texto, canal="voz",
-                                                    corto=True)
+                                                    corto=True,
+                                                    saludo=_es_cortesia(texto))
                 except Exception as _eag:  # noqa: BLE001
                     _caja_ag["e"] = _eag
 
@@ -4840,7 +4840,10 @@ def pensar_stream(texto, historial=None, datos=None):
             _hilo_ag.start()
             _hilo_ag.join(1.5)
             if _hilo_ag.is_alive():
-                yield _aviso_rapido()
+                # Para un SALUDO no decimos 'ya te digo' (queda raro antes
+                # del 'hola'); solo keepalive. Para el resto, aviso hablado.
+                if not _es_cortesia(texto):
+                    yield _aviso_rapido()
                 # KEEPALIVE (31/12): el agente puede tardar 30-40 s. Sin datos
                 # en ese lapso, el proxy/cliente corta la conexion y la
                 # respuesta NO llega (Leandro: *'dice ya te digo y no dice
@@ -4882,6 +4885,13 @@ def pensar_stream(texto, historial=None, datos=None):
                 return
         except Exception as _eag0:  # noqa: BLE001
             print("  [agente-prioridad] %r" % (_eag0,))
+
+    # RESPALDO de cortesia: si el agente no contesto, modelo chico local.
+    if _es_cortesia(texto):
+        _rc = _charla_rapida(texto)
+        if _rc:
+            yield _rc
+            return
 
     # MAPA POR VOZ (RESPALDO): si el agente no contesto.
     try:

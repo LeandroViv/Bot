@@ -392,7 +392,7 @@ _LUGARES_CABA = ("obelisco", "retiro", "palermo", "recoleta", "belgrano",
 
 
 def _encargo(mensaje, canal=None, corto=False, intencion=None,
-             hora=None, fecha=None):
+             hora=None, fecha=None, saludo=False):
     """El texto que se le manda al agente: el pedido + los comandos utiles.
 
     HARNESS (27/12): sin persona, sin estilo, sin narracion obligatoria y sin
@@ -408,6 +408,11 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None,
     _ped = _json.dumps((mensaje or "").strip(), ensure_ascii=False)
     V = VOZ_PUB
     A = AGENDA_PUB
+    _saludo_txt = ("Es un SALUDO o charla corta: contest\u00e1 DIRECTO, en UNA "
+                   "l\u00ednea, c\u00e1lido, SIN usar herramientas, SIN buscar, "
+                   "SIN analizar de m\u00e1s. Gram\u00e1tica correcta (voseo, con "
+                   "tildes: and\u00e1s, ten\u00e9s, and\u00e1, ven\u00ed). Nada de "
+                   "'en qu\u00e9 puedo ayudarte'.\n\n") if saludo else ""
     _hora_txt = (("La hora local AHORA del usuario es %s (%s); usala si te "
                   "preguntan la hora o si el pedido depende de la hora.\n\n"
                   % (hora, fecha)) if hora else "")
@@ -415,6 +420,7 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None,
         f"PEDIDO DEL USUARIO: {mensaje}\n"
         f"Hoy es {hoy}.\n\n"
         f"{_hora_txt}"
+        f"{_saludo_txt}"
         "Respondé en castellano rioplatense con voseo correcto "
         "(vos/tenés/podés/querés); NUNCA 'usted' ni 'le' para el "
         "usuario. Gramática correcta.\n\n"
@@ -451,7 +457,7 @@ def _encargo_codigo(mensaje, canal=None, corto=False):
 
 
 def resolver(mensaje, canal=None, corto=False, espera=120, progreso=None,
-             intencion=None, hora=None, fecha=None):
+             intencion=None, hora=None, fecha=None, saludo=False):
     """Resuelve el pedido con el agente y se AUTO-CORRIGE si el harness lo encorseto.
 
     Pedido de Leandro: "que la ia evalue automaticamente el harness en cada
@@ -475,7 +481,7 @@ def resolver(mensaje, canal=None, corto=False, espera=120, progreso=None,
         return mandar(_encargo_codigo(mensaje, canal, corto),
                       espera=max(espera, 240), progreso=progreso)
     encargo = _encargo(mensaje, canal, corto, intencion,
-                       hora=hora, fecha=fecha)
+                       hora=hora, fecha=fecha, saludo=saludo)
     r1 = mandar(encargo, espera=espera, progreso=progreso)
     try:
         import harness as _hn
