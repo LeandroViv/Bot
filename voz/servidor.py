@@ -1435,8 +1435,47 @@ def _pausas(a, sr, texto, coma_ms=0, punto_ms=0):
     return _np.concatenate([x for x in out if len(x)]) if out else a
 
 
+_ACENTO_VOSEO = {
+    "andas": "andás", "tenes": "tenés", "podes": "podés",
+    "queres": "querés", "sabes": "sabés", "decis": "decís",
+    "venis": "venís", "salis": "salís", "pones": "ponés",
+    "vivis": "vivís", "comes": "comés", "seguis": "seguís",
+    "sentis": "sentís", "entendes": "entendés",
+    "aprendes": "aprendés", "corres": "corrés", "moves": "movés",
+    "resolves": "resolvés", "necesitas": "necesitás",
+    "hablas": "hablás", "llevas": "llevás", "pensas": "pensás",
+    "llegas": "llegás", "trabajas": "trabajás", "dejas": "dejás",
+    "escuchas": "escuchás",
+    "veni": "vení", "sali": "salí", "segui": "seguí",
+    "subi": "subí", "abri": "abrí", "escribi": "escribí",
+    "pedi": "pedí", "repeti": "repetí", "elegi": "elegí",
+    "deci": "decí",
+}
+
+
+def _acento_voseo(texto):
+    """Repone la tilde de voseo/imperativos para que la TTS acentue bien.
+
+    La voz es-AR-Tomas distingue "andás" de "andas", pero si el modelo
+    escribe "andas" (sin tilde) lo lee "ÁN-das". Solo toco palabras
+    inequívocas (no "estas", "para", "hace", etc.). Es SOLO para el audio:
+    no cambia el texto que se muestra.
+    """
+    import re as _ra
+
+    def _sub(m):
+        w = m.group(0)
+        r = _ACENTO_VOSEO.get(w.lower())
+        if not r:
+            return w
+        return r[0].upper() + r[1:] if w[:1].isupper() else r
+
+    return _ra.sub(r"[A-Za-zÁÉÍÓÚáéíóúÑñ]+", _sub, texto or "")
+
+
 def sintetizar_edge(texto, voz=None, aj_override=None):
     """Voz edge-tts: acento ARGENTINO real, ~0.4s, gratis."""
+    texto = _acento_voseo(texto)
     try:
         import asyncio
         import edge_tts
@@ -1829,6 +1868,7 @@ def sintetizar(texto, ronco=None):
 
     Si `ronco` es True, le aplica el efecto de voz ronca (pitch bajo + aspereza).
     """
+    texto = _acento_voseo(texto)
     if ronco is None:
         ronco = os.environ.get("VOZ_RONCA", "").strip() in ("1", "si", "true", "yes")
     v = cargar_voz()
