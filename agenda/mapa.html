@@ -172,6 +172,7 @@
       <option value="">🚌 Auto (mi ubicación)</option>
       <option value="ba">Buenos Aires</option>
       <option value="madrid">Madrid</option>
+      <option value="edimburgo">Edimburgo</option>
     </select>
   </div>
 </div>
@@ -614,7 +615,8 @@ async function verTransporte(destino, esReintento) {
   if (!_origen && _cSel) {
     // Sin GPS y sin "Desde": se usa un punto conocido de la ciudad elegida.
     const _CENTRO = {ba: {lat: -34.6037, lon: -58.3816, nombre: 'Obelisco'},
-                     madrid: {lat: 40.4168, lon: -3.7038, nombre: 'Puerta del Sol'}};
+                     madrid: {lat: 40.4168, lon: -3.7038, nombre: 'Puerta del Sol'},
+                     edimburgo: {lat: 55.9533, lon: -3.1883, nombre: 'Edimburgo'}};
     _origen = _CENTRO[_cSel] || null;
     if (_origen) {
       document.getElementById('desde').value = _origen.nombre;
@@ -1202,7 +1204,9 @@ async function navegar(destino) {
     const _cs = (document.getElementById('ciudad') || {}).value || '';
     const _CENTRO = {ba: {lat: -34.6037, lon: -58.3816, nombre: 'Obelisco'},
                      madrid: {lat: 40.4168, lon: -3.7038,
-                              nombre: 'Puerta del Sol'}};
+                              nombre: 'Puerta del Sol'},
+                     edimburgo: {lat: 55.9533, lon: -3.1883,
+                                 nombre: 'Edimburgo'}};
     if (_cs && _CENTRO[_cs]) {
       o = Object.assign({}, _CENTRO[_cs]);
       document.getElementById('desde').value = o.nombre;

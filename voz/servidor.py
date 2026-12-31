@@ -7797,6 +7797,7 @@ class Handler(BaseHTTPRequestHandler):
                             _centros = {
                                 "madrid": {"lat": 40.4168, "lon": -3.7038},
                                 "ba": {"lat": -34.6037, "lon": -58.3816},
+                                "edimburgo": {"lat": 55.9533, "lon": -3.1883},
                             }
                             _cerca = _centros.get((_ciudad_s or "").lower(),
                                                   {"lat": -34.6037,
@@ -7917,6 +7918,8 @@ class Handler(BaseHTTPRequestHandler):
                                        "nombre": "Puerta del Sol, Madrid"},
                             "ba": {"lat": -34.6037, "lon": -58.3816,
                                    "nombre": "Obelisco, Buenos Aires"},
+                            "edimburgo": {"lat": 55.9533, "lon": -3.1883,
+                                          "nombre": "Edimburgo, Escocia"},
                         }
                         _o = dict(_CENTROS.get(_ciudad_q) or {}) or None
                     if _hs:
