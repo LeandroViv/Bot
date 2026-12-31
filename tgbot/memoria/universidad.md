@@ -13150,3 +13150,15 @@
 - Hacé pan un domingo y freezalo en rodajas ya cortadas: en la semana lo sacás y lo tostás, y dejás de comprar pan de molde.
 - Antes de ir al super, mirá qué hay en la alacena y armá el menú de la semana con eso; comprá lo que falta solo para esos platos y evitá lo que ya tenés repetido.
 - Etiquetá cada frasco y táper con fecha y contenido antes de guardarlo en el freezer: lo que no está rotulado se olvida, se congela dos veces y se tira.
+
+## [Tecnologia y Software] Seguridad en internet: cómo detectar una estafa por WhatsApp o mail, qué es el p (2026-12-31)
+- Señales típicas de estafa por WhatsApp: número desconocido con foto robada, urgencia ("se vence hoy"), pedido de plata o de un código de 6 dígitos, oferta de trabajo fácil con sueldo alto, y links acortados para "verificar la cuenta"; si el mensaje pide un código de verificación, es robo de cuenta seguro.
+- El "cuento del tío" digital: nadie legítimo te pide el código de 6 dígitos que llega por SMS, ni siquiera quien dice ser de WhatsApp, del banco o de Mercado Pago; activá la verificación en dos pasos por app (no por SMS) en WhatsApp y en el mail.
+- Phishing por mail: mirá el dominio real del remitente (después de la @, no el nombre que muestra), que el link lleve al dominio oficial y no a uno parecido con guión o letra cambiada; ante la duda no cliques, entrá a la web escribiendo la dirección a mano.
+- Reglas de claves: una clave distinta y larga por servicio (mejor frase de varias palabras), gestor de contraseñas y verificación en dos pasos en mail, banco y redes; el mail es la llave maestra, si te lo toman recuperan todo lo demás.
+- Si ya caíste: cortá el contacto, cambiá la clave desde otro dispositivo, avisá al banco para bloquear y desconectá los dispositivos vinculados (WhatsApp Web), y denunciá en la fiscalía de delitos informáticos o en la unidad de ciberdelito de tu provincia.
+
+## [Tecnologia y Software] Consejos sobre Seguridad en internet: cómo detectar una estafa por WhatsApp o mail, qué es el p (2026-12-31)
+- Antes de contestar un mensaje raro, cortá ahí y llamá vos al número oficial del banco o de la empresa: no uses el teléfono ni el link que te pasaron.
+- Activá hoy la verificación en dos pasos en WhatsApp, mail y home banking, y guardá los códigos de recuperación impresos en un cajón, no en el celular.
+- Si te ofrecen algo por WhatsApp que no pediste, no respondas ni para decir "no": bloqueá, reportá y avisale a un familiar mayor, que es el blanco típico.
