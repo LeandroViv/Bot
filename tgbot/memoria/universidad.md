@@ -13266,3 +13266,22 @@
 - **Compositor semilla 898092950**: `{"titulo":"mate lavado en la terraza", ...}` (ambient-trip-hop, 71 bpm, 28 compases).
 - **Buscar en internet**: NO.
 - **Elephant**: tema nuevo de olla a presión.
+
+## [Ingenieria] Electricidad básica en casa: qué es el tablero, para qué sirve la térmica y el d (2026-12-31)
+- El tablero domiciliario es el punto donde entra la energía de la red y se reparte en circuitos; cada circuito sale protegido por su propia llave, y ahí está la llave general de corte.
+- La llave térmica (interruptor automático, MCB) protege los cables contra sobrecarga y cortocircuito: corta cuando pasa más corriente que la que el cable aguanta, evitando que se recaliente y provoque incendio. Se elige por amperaje según la sección del cable del circuito.
+- El disyuntor diferencial (RCD) protege a las personas: detecta corriente que se escapa a tierra (por ejemplo, alguien tocando un cable pelado o un artefacto con falla) y corta en milisegundos. No reemplaza a la térmica: son protecciones distintas y complementarias.
+- Orden de instalación recomendado: primero el disyuntor diferencial y después las térmicas de cada circuito, para que el diferencial cubra todo lo que viene abajo; la práctica y las normas argentinas (Reglamento AEA 90364) fijan esta disposición.
+- Antes de tocar cualquier tomacorriente o artefacto: bajar la térmica de ese circuito en el tablero (y la general si hay dudas), verificar que no haya tensión y recién ahí trabajar; el tablero conviene rotulado por circuito, ordenado y ventilado.
+
+## [Historia y Geografia] Historia argentina: la década del 90 — convertibilidad, privatizaciones y el 200 (2026-12-31)
+- La convertibilidad fue la Ley 23.928, sancionada el 27 de marzo de 1991 bajo Menem con Cavallo en Economía: fijó desde el 1 de abril de 1991 una paridad cambiaria fija (un peso = un dólar) y rigió casi 11 años, hasta su derogación el 6 de enero de 2002.
+- Ese esquema se sostuvo con venta de empresas públicas y endeudamiento: sin poder devaluar, la única salida ante un déficit externo era tomar deuda o vender activos, así que el programa de privatizaciones fue parte del mismo mecanismo, no un capítulo aparte.
+- La crisis se fecha 1998-2002: el PBI real empieza a caer en 1998 y el ciclo se cierra en 2001 con el fin de la convertibilidad; el régimen llegó agotado por recesión, desempleo y una deuda que ya no se podía refinanciar.
+- El límite lógico del sistema: con tipo de cambio fijo y déficit fiscal, la salida es ajuste o devaluación; cuando el mercado dejó de prestar, la paridad se volvió insostenible y la salida fue el default y la devaluación de 2002.
+- Para estudiar el período conviene separar tres planos que suelen mezclarse: la regla monetaria (paridad 1 a 1), la política de privatizaciones y apertura, y el conflicto distributivo (salarios reales, desocupación), que es lo que explica el estallido social de diciembre de 2001.
+
+## [Historia y Geografia] Consejos sobre Historia argentina: la década del 90 — convertibilidad, privatizaciones y el 200 (2026-12-31)
+- Si tenés que estudiar el período para un examen o una exposición, armá tres columnas (regla monetaria, privatizaciones, conflicto distributivo) y ubicá cada hecho en una: así no mezclás causas con consecuencias ni fechas de una etapa con la otra.
+- Cuando leas una nota o un discurso sobre "el modelo de los 90", fijate qué variable te están mostrando (tipo de cambio, deuda, desempleo, salarios): casi siempre el argumento se sostiene solo en una y deja las otras afuera.
+- Antes de opinar sobre privatizaciones, buscá qué pasó con el servicio después (precio, inversión, empleo) y no solo el monto de la venta: la venta fue el instrumento, no el resultado.
