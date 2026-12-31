@@ -277,3 +277,5 @@
 {"k": "dir:obelisco, buenos aires", "v": {"lat": -34.6037093, "lon": -58.3816296, "nombre": "Obelisco, Avenida Corrientes, Microcentro, San Nicolás, Buenos Aires, Comuna 1, Ciudad Autónoma de Buenos Aires, C1043AAJ, Argentina", "tipo": "attraction", "clase": "tourism"}, "t": 1798716311.6031814}
 {"k": "geo:obelisco de buenos aires|buenos aires, argentina", "v": {"lat": -34.6037093, "lon": -58.3816296, "nombre": "Obelisco, Avenida Corrientes, Microcentro, San Nicolás, Buenos Aires, Comuna 1, Ciudad Autónoma de Buenos Aires, C1043AAJ, Argentina"}, "t": 1798716930.8737454}
 {"k": "partiria:buenos aires, argentina|mostrame el mapa del obelisco de buenos aires", "v": {"o": "obelisco de buenos aires", "d": ""}, "t": 1798716931.7328987}
+{"k": "rev:-34.60371,-58.38163", "v": "Obelisco, Avenida Corrientes, Microcentro, San Nicolás, Buenos Aires, Comuna 1, Ciudad Autónoma de Buenos Aires, C1043AAJ, Argentina", "t": 1798717101.2267125}
+{"k": "partiria:buenos aires, argentina|obelisco a retiro", "v": {"o": "", "d": "retiro"}, "t": 1798717141.2600505}
