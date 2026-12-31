@@ -94,7 +94,9 @@ function abrir(){
   // YA EN LA APK (puente nativo VeraOido): arrancar la llamada aca, sin intent.
   if(window.VeraOido || EN_APP){ location.replace(DEST); return; }
   if(APP_MODE){ aLaApp(); return; }               // en Chrome (?app=1): abro la app
-  aLaApp();  // intent:// DIRECTO a la APK (usa el gesto del toque)
+  var t=tg();
+  if(t && t.openLink){ t.openLink(URL_APP); return; } // webview: salta a Chrome (intent:// daria ERR_UNKNOWN_URL_SCHEME)
+  aLaApp();  // Chrome: intent:// directo -> APK
 }
 
 $abrir.href = APP_MODE ? DEST : URL_APP;
@@ -117,10 +119,17 @@ if(window.VeraOido || EN_APP){
   $estado.textContent="Abriendo la app de Vera…";
   setTimeout(aLaApp,150);
 } else {
-  // Abrir la APK por intent:// directo. Android exige GESTO: se intenta al
-  // cargar y, si no dispara, cualquier toque en la pantalla lo abre (sin boton).
-  $estado.textContent="Tocá la pantalla para abrir Vera…";
-  setTimeout(aLaApp,150);
+  var _t=tg();
+  if(_t && _t.openLink){
+    // Webview de Telegram: intent:// da ERR_UNKNOWN_URL_SCHEME -> salto a Chrome.
+    $estado.textContent="Abriendo en Chrome…";
+    setTimeout(aChrome,150);
+    let n=0; const iv=setInterval(()=>{ n++; if(aChrome()||n>8) clearInterval(iv); }, 400);
+  }else{
+    // Chrome: intent:// abre la APK (si pide gesto, el toque la abre).
+    $estado.textContent="Tocá la pantalla para abrir Vera…";
+    setTimeout(aLaApp,120);
+  }
 }
 </script>
 </body></html>

@@ -13337,3 +13337,17 @@
 - Contá el líquido, no lo estimes: pone la medida de 250 ml en la olla antes de agregar la comida, así nunca arrancás con fondo seco.
 - Poné un timer con el tiempo del alimento y no lo estires "por las dudas": si queda crudo, se vuelve a cerrar y se suman minutos, pero pasarse arruina todo.
 - Para destapar, apagá el fuego primero y esperá: si tenés apuro, abrí la válvula de a poco, nunca fuerces la tapa ni la mojes.
+
+## [Ingenieria] Primeros auxilios básicos: RCP, maniobra de Heimlich y cómo actuar ante una quem (2026-12-31)
+- RCP adulto: compresiones en el centro del pecho con talón de ambas manos, 100 a 120 por minuto, hundiendo 5-6 cm, y ciclo de 30 compresiones por 2 ventilaciones hasta que llegue ayuda o un DEA.
+- Si no querés o no sabés dar ventilaciones, hacé solo compresiones continuas ("RCP de solo manos"): es mejor que no hacer nada.
+- Heimlich en adulto consciente que se atraganta y no puede toser ni hablar: ponerte detras, puño arriba del ombligo, agarralo con la otra mano y hacé compresiones hacia adentro y arriba hasta que espulse el objeto.
+- Quemadura: enfriar con agua a temperatura ambiente (no helada) 15-20 minuto, sacar aniyos y ropa que no esté pegada, y no aplicar hielo, pasta de dientes ni manteca.
+- Ante qualseir emergencia: primero llamá al servico de emergencias (107 en Argentina), y no muevas a un herido grave salvo que esté en peligro.
+
+## [Ingenieria] Consejos sobre Primeros auxilios básicos: RCP, maniobra de Heimlich y cómo actuar ante una quem (2026-12-31)
+- RCP adulto: compresiones en el centro del pecho con talón de ambas manos, 100 a 120 por minuto, hundiendo 5-6 cm, y ciclo de 30 compresiones por 2 ventilaciones hasta que llegue ayuda o un DEA.
+- Si no querés o no sabés dar ventilaciones, hacé solo compresiones continuas ("RCP de solo manos"): es mejor que no hacer nada.
+- Heimlich en adulto consciente que se atraganta y no puede toser ni hablar: ponerte detras, puño arriba del ombligo, agarralo con la otra mano y hacé compresiones hacia adentro y arriba hasta que espulse el objeto.
+- Quemadura: enfriar con agua a temperatura ambiente (no helada) 15-20 minuto, sacar aniyos y ropa que no esté pegada, y no aplicar hielo, pasta de dientes ni manteca.
+- Ante qualseir emergencia: primero llamá al servico de emergencias (107 en Argentina), y no muevas a un herido grave salvo que esté en peligro.
