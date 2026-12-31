@@ -2401,7 +2401,12 @@ async function turno(texto){
         signal:_streamCtl.signal,
         body:JSON.stringify({texto, historial:historial.slice(-8,-1),
           // `app: true` cuando la APK puede abrir Levyra por el puente nativo.
-          app: !!(window.VeraOido && VeraOido.levyra)})});
+          app: !!(window.VeraOido && VeraOido.levyra),
+          // HORA DEL CELULAR (31/12): el server estaba adelantado respecto
+          // del lugar donde esta Leandro. Le paso hora/zona del telefono.
+          tz:(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"";}catch(e){return "";}})(),
+          hora:(function(){try{return new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false});}catch(e){return "";}})(),
+          fecha:(function(){try{return new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});}catch(e){return "";}})()})});
       const lector=r.body.getReader();
       const dec=new TextDecoder();
       let buf="";

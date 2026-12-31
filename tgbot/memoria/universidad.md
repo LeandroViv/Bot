@@ -13046,3 +13046,107 @@
 - Antes de comprar nada, fijate qué gasto querés bajar: si es agua caliente, andá por termotanque solar; si es la luz de la casa, por fotovoltaico. Elegir mal es tirar la plata.
 - Mirá el techo a distintas horas del día antes de decidir: si hay árboles, tanque de agua o un edificio que te hace sombra, el FV pierde casi todo; el termotanque solar aguanta mejor los días nublados.
 - No saques el sistema viejo: dejá el termotanque a gas o eléctrico como respaldo y calculá el ahorro según lo que pagás hoy (gas de red, garrafa o luz), porque donde no hay gas de red el solar se paga mucho más rápido.
+
+## [Tecnologia y Software] Seguridad informática personal: contraseñas y gestor, doble factor, cómo reconoc (2026-12-31)
+- Ya no se recomienda cambiar la contraseña cada 3 meses: la práctica actual es una contraseña larga y única por sitio (mejor frase de paso de 4+ palabras) y cambiarla solo si hubo filtración.
+- Gestor de contraseñas: genera y guarda una clave distinta y aleatoria por servicio y solo tenés que memorizar una maestra fuerte; el riesgo real no es el gestor sino reutilizar la misma clave en varios sitios (un sitio filtrado compromete todos).
+- 2FA = segundo factor además de la contraseña, en dos etapas: algo que sabés (clave) + algo que tenés (código). Los tipos: app de códigos TOTP (Authenticator), llave física/passkey (FIDO2) y SMS (el más débil, vulnerable a SIM swapping).
+- Prioridad de activación: correo principal primero (con el mail se resetean todas las demás cuentas), después banco/billeteras y redes sociales.
+- Guardá los códigos de recuperación del 2FA fuera del celular (impresos o en el gestor): si perdés el teléfono, sin ellos quedás afuera de tu propia cuenta.
+
+## [Tecnologia y Software] Consejos sobre Seguridad informática personal: contraseñas y gestor, doble factor, cómo reconoc (2026-12-31)
+- Poné el 2FA en el correo principal ANTES que nada: desde ahí se resetean todas tus otras cuentas, así que si te lo hackean lo demás cae solo.
+- Instalá un gestor de contraseñas y dejá de reutilizar la misma clave; cambiá ya las contraseñas repetidas de banco, correo y redes, que son las que te pueden costar plata.
+- Elegí app de códigos (Authenticator) o passkey antes que SMS cuando el sitio lo permita: el SMS se puede robar clonando la línea.
+- Anotá los códigos de recuperación impresos y guardalos fuera del celular: si se te rompe o te lo roban, sin eso no entrás a tu cuenta.
+- No cambies las claves cada tres meses por rutina: cambiá solo la de un servicio si te avisan que hubo filtración ahí.
+
+## [Ingenieria] Electricidad básica en casa: qué es un disyuntor y una térmica, por qué no hay q (2026-12-31)
+- La térmica (interruptor automático) protege los cables contra sobrecarga y cortocircuito: corta cuando pasa más corriente de la que el cable aguanta, y se elige por amperaje según la sección del cable.
+- El disyuntor diferencial protege a las personas: detecta una fuga a tierra de 30 mA (típico en vivienda) y corta en milisegundos; no reemplaza a la térmica ni al revés, van los dos.
+- Orden en el tablero: entra la línea, después el disyuntor diferencial y recién después las térmicas de cada circuito; el reglamento que se usa es el AEA 90364.
+- El protector de tensión es otro aparato: corta ante subas o bajas de tensión de la red y protege heladera y electrónica, no hace de térmica ni de diferencial.
+- Nunca toques el tablero con las manos mojadas ni con el piso húmedo: bajá la llave general, verificá que no haya tensión con un buscapolo o tester y recién ahí trabajás; si dudás, llamá a un electricista matriculado.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: qué es un disyuntor y una térmica, por qué no hay q (2026-12-31)
+- Antes de tocar nada, apretá el botón de prueba del disyuntor una vez por mes: si no salta, está fallando y hay que cambiarlo ya.
+- Si el tablero salta seguido, no lo vuelvas a subir a ciegas: desenchufá lo que estaba andando en ese circuito y, si vuelve a saltar con todo desconectado, es problema de la instalación, no del aparato.
+- No pongas un alargue ni un "ladrón" para colgar muchos artefactos de un mismo tomacorriente; si el cable se calienta al tacto, estás pasado de carga.
+- Si vas a hacer una reforma o comprar una casa, pedí el plano eléctrico y confirmá que haya disyuntor además de térmicas: sin disyuntor no hay protección para las personas, por más que todo "funcione bien".
+
+## [Tecnologia y Software] Inseguridad y estafas digitales: phishing, el cuento del tío por WhatsApp y cómo (2026-12-31)
+- Regla de oro: ninguna entidad legítima te pide por WhatsApp ni por mail la clave del homebanking, el token o el código de 6 dígitos; si te lo piden, es estafa, aunque el mensaje muestre el logo del banco.
+- El "cuento del tío 2.0" ahora se hace por chat: te ofrecen trabajo fácil y bien pago o te dicen que un familiar tuvo un problema, y el objetivo es que transfieras o instales una app de acceso remoto; no pagues, no instales y bloqueá al contacto.
+- Si te extorsionan con una foto o video (por ejemplo, una foto efímera que ya abriste), no respondas, no pagues y no sigas la conversación: pagar no hace que desaparezca el material y sí confirma que sos víctima rentable.
+- Verificá siempre por otro canal: si "tu hijo" o "tu banco" te escribe, cortá y llamá al número que ya tenías guardado, nunca al que te pasan en el chat.
+- Activá la verificación en dos pasos en WhatsApp (Ajustes > Cuenta > Verificación en dos pasos) y usá claves distintas en el correo y el banco: es lo que evita que con un solo dato te abran todas las cuentas.
+
+## [Tecnologia y Software] Consejos sobre Inseguridad y estafas digitales: phishing, el cuento del tío por WhatsApp y cómo (2026-12-31)
+- Regla de oro: ninguna entidad legítima te pide por WhatsApp ni por mail la clave del homebanking, el token o el código de 6 dígitos; si te lo piden, es estafa, aunque el mensaje muestre el logo del banco.
+- El "cuento del tío 2.0" ahora se hace por chat: te ofrecen trabajo fácil y bien pago o te dicen que un familiar tuvo un problema, y el objetivo es que transfieras o instales una app de acceso remoto; no pagues, no instales y bloqueá al contacto.
+- Si te extorsionan con una foto o video (por ejemplo, una foto efímera que ya abriste), no respondas, no pagues y no sigas la conversación: pagar no hace que desaparezca el material y sí confirma que sos víctima rentable.
+- Verificá siempre por otro canal: si "tu hijo" o "tu banco" te escribe, cortá y llamá al número que ya tenías guardado, nunca al que te pasan en el chat.
+- Activá la verificación en dos pasos en WhatsApp (Ajustes > Cuenta > Verificación en dos pasos) y usá claves distintas en el correo y el banco: es lo que evita que con un solo dato te abran todas las cuentas.
+
+## [Turismo y Viajes] Historia argentina: la inmigración masiva 1880-1930 y cómo cambió las ciudades y (2026-12-31)
+- Entre 1860 y 1930 llegaron unos 6 millones de personas, casi todas europeas; fue la segunda ola migratoria más grande del mundo después de la de EE.UU., y cerca de la mitad se quedó de forma definitiva.
+- Los grupos más numerosos fueron italianos y españoles, con minorías de franceses, rusos-judíos, polacos, sirios y libaneses; la ley de inmigración de 1876 (ley Avellaneda) y el Hotel de Inmigrantes fueron las herramientas estatales para atraerlos y alojarlos al llegar.
+- En las ciudades el impacto fue directo: conventillos y casas de inquilinato en Buenos Aires y Rosario, crecimiento explosivo de barrios obreros y de la construcción, y una población urbana que se multiplicó en pocas décadas.
+- Cambió el trabajo y la política: mano de obra para puertos, ferrocarriles y talleres, nacimiento del movimiento sindical y de partidos como el Socialista, y una clase media urbana nueva formada por hijos de inmigrantes.
+- En lo cultural dejó marcas visibles: sociedades de socorros mutuos por colectividad, escuelas y periódicos en italiano o ídish, y la cocina porteña actual (pizza, fainá, pasta) que sale de esa mezcla.
+
+## [Turismo y Viajes] Consejos sobre Historia argentina: la inmigración masiva 1880-1930 y cómo cambió las ciudades y (2026-12-31)
+- Entre 1860 y 1930 llegaron unos 6 millones de personas, casi todas europeas; fue la segunda ola migratoria más grande del mundo después de la de EE.UU., y cerca de la mitad se quedó de forma definitiva.
+- Los grupos más numerosos fueron italianos y españoles, con minorías de franceses, rusos-judíos, polacos, sirios y libaneses; la ley de inmigración de 1876 (ley Avellaneda) y el Hotel de Inmigrantes fueron las herramientas estatales para atraerlos y alojarlos al llegar.
+- En las ciudades el impacto fue directo: conventillos y casas de inquilinato en Buenos Aires y Rosario, crecimiento explosivo de barrios obreros y de la construcción, y una población urbana que se multiplicó en pocas décadas.
+- Cambió el trabajo y la política: mano de obra para puertos, ferrocarriles y talleres, nacimiento del movimiento sindical y de partidos como el Socialista, y una clase media urbana nueva formada por hijos de inmigrantes.
+- En lo cultural dejó marcas visibles: sociedades de socorros mutuos por colectividad, escuelas y periódicos en italiano o ídish, y la cocina porteña actual (pizza, fainá, pasta) que sale de esa mezcla.
+
+## [Ingenieria] Electricidad básica en casa: qué es el tablero, cómo se cambia un térmico y por  (2026-12-31)
+- El tablero domiciliario tiene dos protecciones distintas que no se reemplazan entre sí: la llave térmica (magneto-térmica, curva C) corta por sobrecarga y cortocircuito del circuito, y el interruptor diferencial (de 30 mA para personas) corta por fuga a tierra; el diferencial no protege contra sobrecarga.
+- Un tablero típico se divide en circuitos: iluminación con térmica de 10 A y cable de 1,5 mm², tomas con térmica de 16 A y cable de 2,5 mm², y circuitos especiales (aire, cocina, termotanque) con térmica y cable propios; los números 12, 18 o 24 polos indican cuántos módulos entran, no cuántos circuitos tenés.
+- Para cambiar una térmica: bajá la llave general y el diferencial, verificá con tester o lámpara que no haya tensión en los bornes, sacá la térmica vieja, poné una del mismo amperaje y misma curva, reapretá bien los bornes (un borne flojo es causa típica de recalentamiento) y volvé a rotular el circuito.
+- Señales de que hay que llamar a un electricista matriculado y no tocarlo vos: térmica que salta seguido sin motivo, olor a quemado o plástico derretido, bornes negros, cables pelados o tablero caliente al tacto.
+- Reglas prácticas: nunca puentear ni "calzar" una térmica con un clavo o alambre, no poner una térmica de más amperaje para que "no salte", y dejar el tablero ventilado, cerrado y con los circuitos rotulados.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: qué es el tablero, cómo se cambia un térmico y por  (2026-12-31)
+- Antes de tocar el tablero, sacale una foto con el celular y anotá qué térmica va en cada circuito: te sirve para volver a dejarlo igual y para no confundirte cuando estés con las manos ocupadas.
+- Probá el diferencial una vez por mes apretando su botón de test con la casa sin cargas grandes: si no salta, está fallando y hay que cambiarlo aunque parezca que anda.
+- Si en tu casa no hay diferencial o hay uno de 30 mA solo para toda la casa, pedí que te agreguen uno por circuito húmedo (baño, cocina, lavadero) antes que cualquier otra mejora: es la protección que evita la descarga eléctrica.
+
+## [Ingenieria] Primeros auxilios básicos: RCP, maniobra de Heimlich y qué hacer ante una quemad (2026-12-31)
+- RCP: pecho arriba, manos entrelazadas en el centro del esternón, compresiones de 5-6 cm de profundidad a 100-120 por minuto, brazos rectos; si no sabés respirar boca a boca, hacé solo compresiones sin parar hasta que llegue ayuda o la persona reaccione.
+- Cada minuto sin RCP baja la supervivencia cerca de un 10%; aplicada en los primeros 4 minutos las chances suben alrededor del 50%, así que primero llamá al 107 (SAME) o 911 y empezá a comprimir enseguida, sin esperar indicaciones.
+- Antes de tocar a alguien, verificá que el lugar sea seguro y que la persona no respire con normalidad: si responde o se mueve, no hagas RCP; si hay un DEA cerca, mandá a alguien a buscarlo y usalo siguiendo las instrucciones de voz del aparato.
+- Heimlich en adulto consciente: te parás detrás, puño con el pulgar hacia adentro entre ombligo y esternón, la otra mano encima y hacés compresiones bruscas hacia adentro y arriba hasta que expulse el objeto; si pierde el conocimiento, bajalo al piso y empezás RCP.
+- Quemadura: enfriar con agua a temperatura ambiente 10-20 minutos, sacar anillos o ropa que no esté pegada, no reventar ampollas ni poner pasta de dientes ni aceite, y cubrir con un paño limpio; ir a guardia si es extensa, en cara/manos/genitales o si es eléctrica o química.
+
+## [Ingenieria] Consejos sobre Primeros auxilios básicos: RCP, maniobra de Heimlich y qué hacer ante una quemad (2026-12-31)
+- Anotá en el celular los números de emergencia de tu zona y el de la guardia más cercana, y guardá el teléfono fijo de un vecino: en una emergencia no vas a estar buscando nada.
+- Hacé un curso presencial corto de RCP y uso de DEA (Cruz Roja, Defensa Civil o tu club/bomberos): leerlo no alcanza, la técnica se corrige con las manos en el muñeco.
+- Antes de auxiliar a alguien, mirá si el lugar es peligroso (cables, tránsito, humo) y decile en voz alta a una persona concreta "vos, llamá al 107": si no señalás a alguien, nadie llama.
+
+## [Turismo y Viajes] Gimnasio y entrenamiento: cómo armar una rutina de fuerza en casa, cuántas serie (2026-12-31)
+- Para armar una rutina en casa dividí por patrón de movimiento, no por músculo: empuje (flexiones), tracción (remo con mochila o toalla en la puerta), sentadilla, bisagra de cadera (peso muerto a una pierna) y core (plancha); con eso cubrís todo el cuerpo.
+- Volumen mínimo razonable para empezar: 3 series de 8-12 repeticiones por ejercicio, 2-3 días por semana con un día de descanso entre sesiones del mismo grupo; si no llegás a 8, bajá la dificultad (rodillas apoyadas, menos peso en la mochila).
+- Progresá por dificultad antes que por peso: más repeticiones, más series, tempo más lento, pausa abajo o una variante más dura (flexión declinada, sentadilla búlgara). Si podés hacer 15 repeticiones cómodas, ya toca cambiar la variante.
+- Equipo mínimo que rinde: una banda elástica, una mochila que puedas cargar con botellas o libros y una barra de dominadas de puerta; las mancuernas ajustables son lo único que conviene comprar si vas en serio.
+- Lo que evita lesiones es la técnica y el calentamiento, no el peso: 5-10 minutos de movilidad y series livianas antes, espalda neutra y rodillas siguiendo la punta del pie; si un dolor es punzante o en la columna, parás y consultás.
+
+## [Turismo y Viajes] Consejos sobre Gimnasio y entrenamiento: cómo armar una rutina de fuerza en casa, cuántas serie (2026-12-31)
+- Antes de empezar, filmate una serie de cada ejercicio de costado y mirala: vas a ver la espalda curvada o la rodilla para adentro que en el momento no sentís.
+- Dejá anotado en el celular qué hiciste cada día (ejercicio, series, repeticiones): sin ese registro no sabés si estás progresando o dando vueltas.
+- Fijate un día y horario fijo y armá la rutina entera antes de empezar; si vas decidiendo en el momento, a la tercer semana la dejas.
+- Dormí y comé proteína suficiente (huevo, pollo, legumbres, lácteos) los días que entrenás: sin descanso y comilda el músculo no crece, solo te cansás.
+
+## [Gastronomia] Cocina de fondo de alacena: cómo hacer pan casero, guisos y conservas con lo que (2026-12-31)
+- Pan casero básico con harina común: proporción de referencia 100 de harina, 60-65 de agua, 2 de sal y 1 de levadura seca; el agua tibia (no caliente, que mate la levadura) y una fermentación larga en lugar de mucha levadura es lo que da miga y sabor.
+- El error típico al amasar es agregar harina a lo loco: la masa se pega al principio y se alisa sola con los minutos de amasado o con pliegues cada media hora; medí la harina con balanza, no con taza.
+- Un fondo casero (huesos o carcasas de pollo, cebolla, zanahoria, apio, laurel, agua fría que arranca fría) es la base que levanta guisos, salsas y arroces: se hace de a mucho, se cuela y se congela en porciones, y rinde más que cualquier cubito.
+- Para guisos de alacena: sofreír cebolla y morrón, sumar tomate o conserva, la legumbre o el corte duro, y cocinar lento y tapado; el guiso mejora al día siguiente y congela bien en porciones.
+- Conservas seguras: los encurtidos y escabeches ácidos (vinagre) van en frascos esterilizados en heladera, pero los vegetales al natural o las salsas con carne solo se conservan fuera de la heladera con esterilización en agua hirviendo y recipientes herméticos; si el frasco se abomba, huele raro o la tapa no hace vacío, se tira.
+
+## [Gastronomia] Consejos sobre Cocina de fondo de alacena: cómo hacer pan casero, guisos y conservas con lo que (2026-12-31)
+- Hacé pan un domingo y freezalo en rodajas ya cortadas: en la semana lo sacás y lo tostás, y dejás de comprar pan de molde.
+- Antes de ir al super, mirá qué hay en la alacena y armá el menú de la semana con eso; comprá lo que falta solo para esos platos y evitá lo que ya tenés repetido.
+- Etiquetá cada frasco y táper con fecha y contenido antes de guardarlo en el freezer: lo que no está rotulado se olvida, se congela dos veces y se tira.
