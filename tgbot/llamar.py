@@ -67,7 +67,8 @@ def _teclado(motivo=None):
             destino += "?motivo_id=" + _mid
         else:
             destino += "?motivo=" + urllib.parse.quote(motivo)
-    puente = base + "/llamar?destino=" + urllib.parse.quote(destino, safe="")
+    puente = (base + "/llamar?destino=" + urllib.parse.quote(destino, safe="") +
+              "&saliente=1")
     # `url` (NO `web_app`): abre en CHROME (recuerda el permiso de microfono).
     filas = [[{"text": "\U0001F4DE Atender llamada de Vera", "url": puente}]]
     filas.append([{"text": "\u2B07\uFE0F Instalar la app de Vera",

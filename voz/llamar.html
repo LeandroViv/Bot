@@ -30,7 +30,7 @@
 <body>
 <div class="caja">
   <div class="aro">📞</div>
-  <h1>Vera te está llamando…</h1>
+  <h1 id="titulo">Conectando la llamada…</h1>
   <p id="estado">Abriendo la llamada…</p>
   <a class="boton" id="abrir" href="#" target="_blank" rel="noopener">Tocar para atender</a>
   <div class="nota">Si no abre sola, tocá el botón.</div>
@@ -44,6 +44,18 @@
 //      la APK DE VERA (la del oido nativo) o cae solo al destino (nunca queda
 //      pagina de error).
 const QS=new URLSearchParams(location.search);
+// DIRECCION (31/12): "Vera te esta llamando" SOLO si la llamada la
+// inicia Vera (saliente=1, lo pone la tecla "Atender" del bot). Si
+// llamas VOS, no corresponde decir que te esta llamando.
+if(QS.get("saliente")==="1" || QS.get("destino")){
+  var _ti=document.getElementById("titulo");
+  if(_ti) _ti.textContent="Vera te está llamando…";
+  var _bt=document.getElementById("abrir");
+  if(_bt) _bt.textContent="Tocar para atender";
+}else{
+  var _bt2=document.getElementById("abrir");
+  if(_bt2) _bt2.textContent="Tocar para entrar";
+}
 const BASE=QS.get("destino")||(location.origin+"/");
 const DEST=BASE+(BASE.includes("?")?"&":"?")+"saluda=1";
 const APP_MODE=QS.get("app")==="1";
