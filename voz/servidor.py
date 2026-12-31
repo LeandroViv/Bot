@@ -7781,27 +7781,30 @@ class Handler(BaseHTTPRequestHandler):
                         #   2) la ultima ubicacion reportada a /ubicacion,
                         #   3) el centro de la ciudad elegida,
                         #   4) Buenos Aires (donde vive Leandro).
+                        _centros = {
+                            "madrid": {"lat": 40.4168, "lon": -3.7038},
+                            "ba": {"lat": -34.6037, "lon": -58.3816},
+                            "edimburgo": {"lat": 55.9533, "lon": -3.1883},
+                        }
                         _cerca = None
-                        try:
-                            _la_s = float((_q.get("lat") or [""])[0])
-                            _lo_s = float((_q.get("lon") or [""])[0])
-                            _cerca = {"lat": _la_s, "lon": _lo_s}
-                        except (TypeError, ValueError):
-                            _cerca = None
+                        # CIUDAD ELEGIDA A MANO: manda (sirve para buscar en UK
+                        # aunque el mapa este centrado en Buenos Aires).
+                        if (_ciudad_s or "").lower() in _centros:
+                            _cerca = dict(_centros[(_ciudad_s or "").lower()])
+                        if not _cerca:
+                            try:
+                                _la_s = float((_q.get("lat") or [""])[0])
+                                _lo_s = float((_q.get("lon") or [""])[0])
+                                _cerca = {"lat": _la_s, "lon": _lo_s}
+                            except (TypeError, ValueError):
+                                _cerca = None
                         if not _cerca:
                             try:
                                 _cerca = _ubicacion_reciente()
                             except Exception:  # noqa: BLE001
                                 _cerca = None
                         if not _cerca:
-                            _centros = {
-                                "madrid": {"lat": 40.4168, "lon": -3.7038},
-                                "ba": {"lat": -34.6037, "lon": -58.3816},
-                                "edimburgo": {"lat": 55.9533, "lon": -3.1883},
-                            }
-                            _cerca = _centros.get((_ciudad_s or "").lower(),
-                                                  {"lat": -34.6037,
-                                                   "lon": -58.3816})
+                            _cerca = {"lat": -34.6037, "lon": -58.3816}
                         try:
                             _sg = _mps.buscar_direcciones(
                                 _txt_s, _ciudad_s, n=8, cerca=_cerca)

@@ -3176,6 +3176,22 @@ def que_hay_en(lat, lon):
         return ""
 
 
+def _cc_de_coords(lat, lon):
+    """Codigo ISO de pais (para Nominatim countrycodes) segun lat/lon."""
+    try:
+        la = float(lat)
+        lo = float(lon)
+    except (TypeError, ValueError):
+        return ""
+    if 49.8 <= la <= 61.0 and -8.3 <= lo <= 2.0:   # Reino Unido
+        return "gb"
+    if -55.5 <= la <= -21.0 and -73.6 <= lo <= -53.0:  # Argentina
+        return "ar"
+    if 27.5 <= la <= 44.0 and -19.0 <= lo <= 5.0:   # Espana
+        return "es"
+    return ""
+
+
 def buscar_direcciones(consulta, ciudad=None, n=5, cerca=None):
     """VARIAS coincidencias, ACOTADAS a la zona del usuario (tipo Google Maps).
 
@@ -3190,6 +3206,27 @@ def buscar_direcciones(consulta, ciudad=None, n=5, cerca=None):
     t = (consulta or "").strip()
     if len(t) < 3:
         return []
+    # Nombres reales de las ciudades-clave del panel (evita "obel, ba" -> PUER).
+    if ciudad:
+        ciudad = {"ba": "Buenos Aires, Argentina", "madrid": "Madrid, España",
+                  "cordoba": "Cordoba, Argentina",
+                  "edimburgo": "Edinburgh, United Kingdom"}.get(
+                      str(ciudad).lower(), ciudad)
+    # REINO UNIDO (30/12): buscar en TODO el pais (por relevancia) para que
+    # "Glasgow" aparezca desde Edimburgo; el recuadro de ~90 km lo dejaba afuera.
+    _cc_uk = _cc_de_coords(cerca.get("lat"), cerca.get("lon")) if cerca else ""
+    if _cc_uk == "gb":
+        _p = {"q": t, "format": "json", "limit": max(n * 4, 16),
+              "addressdetails": 1, "countrycodes": "gb"}
+        try:
+            _esperar()
+            _res = _get(NOMINATIM_SEARCH + "?" + urllib.parse.urlencode(_p))
+        except Exception:  # noqa: BLE001
+            _res = []
+        _out = [{"lat": float(r["lat"]), "lon": float(r["lon"]),
+                 "nombre": str(r.get("display_name") or "")[:180],
+                 "tipo": r.get("type") or ""} for r in (_res or [])]
+        return _out[:n]
     _ciudad = ciudad or ciudad_del_texto(t, "")
     # CIUDAD DEDUCIDA DEL GPS (08/12): si el texto no nombra ciudad, se saca de
     # la lat/lon del usuario (`ciudad_de`). Sin esto, buscar "puer" en Madrid
