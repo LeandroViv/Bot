@@ -4603,6 +4603,27 @@ def _arreglar_voseo(t):
     return s
 
 
+def _saludo_natural(t):
+    """Convierte un saludo frio/de asistente ('Buenas tardes, \u00bfpuedo hacerle
+    algo hoy?') en uno rioplatense natural; deja los saludos buenos como estan."""
+    txt = (t or "").strip()
+    if not txt:
+        return txt
+    import re as _r
+    _cli = (r"puedo (?:hacerte|hacerle|ayudarte|ayudarle)|en qu\u00e9 (?:te |le )?"
+            r"puedo ayudar|qu\u00e9 necesit|en qu\u00e9 te (?:doy una mano|ayudo)")
+    if _r.search(_cli, txt, _r.I):
+        m = _r.match(r"^\s*(buenas(?:\s+tardes|\s+noches|\s+d[i\u00ed]as)?|"
+                     r"buen d[i\u00ed]a|hola|ey|qu\u00e9 tal)", txt, _r.I)
+        _ini = m.group(1).strip() if m else "Hola"
+        return _ini + ", \u00bfc\u00f3mo and\u00e1s?"
+    # voseo: 'le' -> 'te' en verbos comunes (por si queda alguno)
+    txt = _r.sub(r"\b(hacer|ayudar|decir|contar|mostrar|pasar|traer|llevar|dar)le\b",
+                 r"\1te", txt, flags=_r.I)
+    txt = _r.sub(r"\ble puedo\b", "te puedo", txt, flags=_r.I)
+    return txt
+
+
 def _charla_rapida(texto):
     """Respuesta corta con el modelo CHICO local (~0,3 s). "" si no pudo."""
     try:
@@ -4854,6 +4875,8 @@ def pensar_stream(texto, historial=None, datos=None):
                     if _hilo_ag.is_alive():
                         yield AVISO_PENSAR
             _rag0 = _caja_ag.get("r") or ""
+            if _rag0 and _es_cortesia(texto):
+                _rag0 = _saludo_natural(_rag0)
             if _rag0:
                 # AUDITOR EN EL MOMENTO (09/12): el agente inventaba lugares
                 # ("Congreso de Tucuman a ATOCHA" cuando pidio Puente Saavedra).
@@ -4888,7 +4911,7 @@ def pensar_stream(texto, historial=None, datos=None):
 
     # RESPALDO de cortesia: si el agente no contesto, modelo chico local.
     if _es_cortesia(texto):
-        _rc = _charla_rapida(texto)
+        _rc = _saludo_natural(_charla_rapida(texto))
         if _rc:
             yield _rc
             return
