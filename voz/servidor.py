@@ -3600,6 +3600,29 @@ def _rotular_aeropuerto(pedido, nombre):
     return (nombre or "")[i:]
 
 
+def _es_comando_no_lugar(t):
+    """True si el pedido es una ORDEN ('poneme el mapa') y no un lugar."""
+    import re as _re
+    import unicodedata as _ud
+    s = (t or "").strip()
+    if not s:
+        return True
+    n = "".join(c for c in _ud.normalize("NFD", s.lower())
+                if _ud.category(c) != "Mn")
+    n = " ".join(_re.sub(r"[.,!?;:\u00a1\u00bf]", " ", n).split())
+    _orden = bool(_re.match(
+        r"^(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|"
+        r"traeme|llevame|anda|vamos)\b", n))
+    _mapa = bool(_re.search(r"\bmapas?\b", n)) or bool(
+        _re.search(r"\b(ruta|recorrido|trayecto)\b", n))
+    _resto = _re.sub(
+        r"\b(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|"
+        r"traeme|llevame|anda|vamos|por|favor|gracias|el|la|los|las|un|una|"
+        r"mapas?|ruta|recorrido|trayecto|ahi|aca|hasta|desde|en|de|a|al|que|"
+        r"me|lo|mi|che|dale)\b", " ", n)
+    return (_orden or _mapa) and len(_resto.replace(" ", "")) < 3
+
+
 def _abrir_mapa(texto):
     """Devuelve (url_del_mapa, consulta) para abrir la webapp con el recorrido.
 
@@ -3680,12 +3703,19 @@ def _abrir_mapa(texto):
                 _q = (_solo.get("nombre") or "").split(",")[0]
                 _coords = "&plat=%.6f&plon=%.6f" % (_solo["lat"], _solo["lon"])
             else:
-                # sin lugar reconocido: se manda el pedido limpio (el mapa
-                # muestra lo que pueda resolver, igual que Vera).
-                _q = re.sub(r"\b(por favor|gracias|che|dale)\b", " ", t,
-                            flags=re.I)
-                _q = " ".join(_q.split()).strip(" ,.:;")
-                _coords = ""
+                if _es_comando_no_lugar(t):
+                    # Es una ORDEN ("poneme el mapa"), no un lugar: se abre
+                    # el mapa igual (el aviso dice "Mapa listo"), pero NO se
+                    # manda la frase como destino.
+                    _q = ""
+                    _coords = ""
+                else:
+                    # sin lugar reconocido: se manda el pedido limpio (el mapa
+                    # muestra lo que pueda resolver, igual que Vera).
+                    _q = re.sub(r"\b(por favor|gracias|che|dale)\b", " ", t,
+                                flags=re.I)
+                    _q = " ".join(_q.split()).strip(" ,.:;")
+                    _coords = ""
 
         from urllib.parse import quote
         _base = os.environ.get(
