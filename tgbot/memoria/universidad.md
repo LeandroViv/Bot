@@ -13006,3 +13006,43 @@
 - Orden en el tablero: primero entra el disyuntor diferencial y después las térmicas de cada circuito, nunca al revés; el diferencial es la llave general de la casa.
 - Térmica y disyuntor no se reemplazan entre sí: hacen falta los dos, y un diferencial de 30 mA es el valor exigido para protección de personas en viviendas (Reglamento AEA 90364 en Argentina).
 - Si el diferencial salta solo, no lo vuelvas a subir a ciegas: desenchufá los artefactos de ese circuito uno por uno; si sigue saltando sin nada conectado, hay fuga en la instalación y hay que llamar a un electricista matriculado.
+
+## [Derecho y Legal] Alquiler en Argentina: qué dice el contrato, cómo se ajusta por índice (ICL o IP (2026-12-31)
+- El DNU 70/2023 (derogó la Ley de Alquileres) dejó libre el mecanismo de ajuste: las partes pueden pactar ICL, IPC, UVA o Casa Propia, y también la periodicidad del ajuste.
+- El ICL (Índice para Contratos de Locación) lo publica el BCRA; se aplica como cociente entre el índice del momento del ajuste y el del inicio del período, y se multiplica por el alquiler vigente.
+- El IPC lo publica el INDEC: mide inflación general y suele ser más previsible de seguir mes a mes; el ICL es un índice compuesto, con fórmula propia.
+- La UVA (Unidad de Vivienda, también del BCRA) sigue la inflación y se usa sobre todo en créditos hipotecarios; encarece el alquiler en partidas con inflación alta pero se licúa mejor que el ICL.
+- Cláusulas a revisar en el contrato: plazo, periodicidad (mensual, trimestral, cuatrimestral), índice exacto y fecha de ajuste, garantía (propietaria, seguro de caución), depósito y destino del inmueble.
+- Regla práctica: guardá el índice del día de la firma y del día de cada ajuste; sin esa serie el cálculo queda a criterio del locador.
+
+## [Derecho y Legal] Consejos sobre Alquiler en Argentina: qué dice el contrato, cómo se ajusta por índice (ICL o IP (2026-12-31)
+- Antes de firmar, pedí que el contrato diga con nombre y apellido qué índice se usa (ICL del BCRA o IPC del INDEC), cada cuántos meses se ajusta y en qué fecha exacta; si no lo dice, no firmes.
+- Anotá el valor del índice el día de la firma y el de cada ajuste, y sacale captura de la publicación oficial: es tu único respaldo si el locador te pasa otro número.
+- Elegí la periodicidad pensando en tu bolsillo: ajuste mensual te acompaña mejor si tu sueldo se actualiza seguido; cuatrimestral te da meses planos pero con saltos más grandes.
+- Revisá que el depósito y la garantía estén escritos con monto y condiciones de devolución, y evitá aceptar ajustes "a criterio de las partes" o fórmulas que no puedas verificar vos mismo.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-31)
+- Inflación = aumento sostenido y generalizado del nivel de precios en un período; si sube un solo producto (ej. tomate por sequía) no es inflación, es un cambio de precios relativos.
+- Se mide con índices: IPC (canasta de consumo, INDEC en Argentina), inflación núcleo (excluye estacionales y precios regulados) y deflactor del PIB (cubre toda la producción, no solo el consumo).
+- El FMI publica series comparables de inflación por país y por año, útiles para comparar con el mundo sin mezclar metodologías nacionales distintas.
+- El dato que decide el futuro es la expectativa: cuando los agentes prevén más inflación, remarcan y negocian salarios por adelantado, y el aumento se autoconfirma (inercia e indexación).
+- Regla práctica para el bolsillo: el aumento de precios erosiona el poder adquisitivo y complica planificar el presupuesto hogareño cuando suben primero los esenciales (alimentos, energía, transporte); compará siempre tu sueldo nominal contra el IPC interanual.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-31)
+- Inflación = aumento sostenido y generalizado del nivel de precios en un período; si sube un solo producto (ej. tomate por sequía) no es inflación, es un cambio de precios relativos.
+- Se mide con índices: IPC (canasta de consumo, INDEC en Argentina), inflación núcleo (excluye estacionales y precios regulados) y deflactor del PIB (cubre toda la producción, no solo el consumo).
+- El FMI publica series comparables de inflación por país y por año, útiles para comparar con el mundo sin mezclar metodologías nacionales distintas.
+- El dato que decide el futuro es la expectativa: cuando los agentes prevén más inflación, remarcan y negocian salarios por adelantado, y el aumento se autoconfirma (inercia e indexación).
+- Regla práctica para el bolsillo: el aumento de precios erosiona el poder adquisitivo y complica planificar el presupuesto hogareño cuando suben primero los esenciales (alimentos, energía, transporte); compará siempre tu sueldo nominal contra el IPC interanual.
+
+## [Gastronomia] Paneles solares y termotanques solares en casa: cómo funciona la instalación, qu (2026-12-31)
+- Termotanque solar y panel fotovoltaico hacen cosas distintas: el termotanque calienta agua (colector + acumulador, por termosifón o con bomba), el panel FV genera electricidad con células de silicio y la pasa por un inversor de continua a alterna.
+- Si el objetivo es bajar el gas o la electricidad de calentar agua, el termotanque solar es el que ataca ese gasto; el FV no calienta agua, alimenta la casa o inyecta a red.
+- El termotanque solar rinde incluso con cielo parcialmente nublado porque capta radiación difusa; el FV cae fuerte con sombra o nubes, así que la orientación y la ausencia de sombras mandan más en el FV.
+- Se pueden combinar: FV para consumo eléctrico y termotanque solar para agua caliente, con el termotanque a gas o eléctrico como respaldo para días de poco sol.
+- El cálculo de conveniencia en Argentina depende del costo de la energía que reemplazás (red eléctrica vs. gas de red vs. garrafa): donde no hay gas de red el ahorro del termotanque solar es mucho más claro.
+
+## [Gastronomia] Consejos sobre Paneles solares y termotanques solares en casa: cómo funciona la instalación, qu (2026-12-31)
+- Antes de comprar nada, fijate qué gasto querés bajar: si es agua caliente, andá por termotanque solar; si es la luz de la casa, por fotovoltaico. Elegir mal es tirar la plata.
+- Mirá el techo a distintas horas del día antes de decidir: si hay árboles, tanque de agua o un edificio que te hace sombra, el FV pierde casi todo; el termotanque solar aguanta mejor los días nublados.
+- No saques el sistema viejo: dejá el termotanque a gas o eléctrico como respaldo y calculá el ahorro según lo que pagás hoy (gas de red, garrafa o luz), porque donde no hay gas de red el solar se paga mucho más rápido.

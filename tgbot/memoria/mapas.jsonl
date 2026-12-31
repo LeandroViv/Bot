@@ -270,3 +270,10 @@
 {"k": "dir:obelisco", "v": {"lat": -34.6037093, "lon": -58.3816296, "nombre": "Obelisco, Avenida Corrientes, Microcentro, San Nicolás, Buenos Aires, Comuna 1, Ciudad Autónoma de Buenos Aires, C1043AAJ, Argentina", "tipo": "attraction", "clase": "tourism"}, "t": 1798712031.8032439}
 {"k": "ruta:driving:-34.6206,-58.4414->-34.6037,-58.3816", "v": {"km": 7.6, "min": 14, "resumen": "7.6 km, ~14 min"}, "t": 1798712032.368855}
 {"k": "rev:55.95000,-3.18000", "v": "Paterson's Land, Holyrood Road, Holyrood, Abbeyhill, Old Town, City of Edinburgh, Alba / Scotland, EH8 8AQ, United Kingdom", "t": 1798712183.9351292}
+{"k": "dir:edimburgo", "v": {"lat": 55.9533456, "lon": -3.1883749, "nombre": "City of Edinburgh, Alba / Scotland, United Kingdom", "tipo": "administrative", "clase": "boundary"}, "t": 1798713174.6780872}
+{"k": "partiria:buenos aires, argentina|desde edimburgo a glasgow", "v": {"o": "Edimburgo", "d": "Glasgow"}, "t": 1798713182.5676138}
+{"k": "geo:city of edinburgh|", "v": {"lat": 55.9533456, "lon": -3.1883749, "nombre": "City of Edinburgh, Alba / Scotland, United Kingdom"}, "t": 1798713213.5330873}
+{"k": "dir:caballito, buenos aires", "v": {"lat": -34.6205897, "lon": -58.4413922, "nombre": "Primera Junta, Avenida Rivadavia, Caballito, Buenos Aires, Comuna 6, Ciudad Autónoma de Buenos Aires, C1424CEJ, Argentina", "tipo": "station", "clase": "railway"}, "t": 1798716309.4523792}
+{"k": "dir:obelisco, buenos aires", "v": {"lat": -34.6037093, "lon": -58.3816296, "nombre": "Obelisco, Avenida Corrientes, Microcentro, San Nicolás, Buenos Aires, Comuna 1, Ciudad Autónoma de Buenos Aires, C1043AAJ, Argentina", "tipo": "attraction", "clase": "tourism"}, "t": 1798716311.6031814}
+{"k": "geo:obelisco de buenos aires|buenos aires, argentina", "v": {"lat": -34.6037093, "lon": -58.3816296, "nombre": "Obelisco, Avenida Corrientes, Microcentro, San Nicolás, Buenos Aires, Comuna 1, Ciudad Autónoma de Buenos Aires, C1043AAJ, Argentina"}, "t": 1798716930.8737454}
+{"k": "partiria:buenos aires, argentina|mostrame el mapa del obelisco de buenos aires", "v": {"o": "obelisco de buenos aires", "d": ""}, "t": 1798716931.7328987}
