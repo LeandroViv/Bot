@@ -1051,7 +1051,12 @@ function _decirPiperEntera(txt, t, res){
             // estimacion de `terminar` ya haya vencido).
             src.onended=()=>{ const i=_vozFuentes.indexOf(src); if(i>=0) _vozFuentes.splice(i,1); terminar(); };
             _vozFuentes.push(src);
-            _vozFin=Math.max(_vozFin, ctx.currentTime+ab.duration);
+            // SERIALIZAR: arranco DESPUES del audio ya agendado (wav del
+            // server). Antes `src.start(0)` arrancaba YA y se ENCIMABA con
+            // otra frase ("se enciman ambas frases"). Mismo criterio que
+            // _reproducirBuffer.
+            const _t0=Math.max(ctx.currentTime+0.02, _vozFin||0);
+            _vozFin=_t0+ab.duration;
             _durVozMs=ab.duration*1000;
             vozActual=src;                    // <-- para poder CORTARLO al interrumpir
             _hablandoOn();
@@ -1060,11 +1065,11 @@ function _decirPiperEntera(txt, t, res){
             // saludo LARGO vencia la ventana mientras sonaba y el micro captaba su
             // final -> el eco aparecia justo al arrancar.
             try{
-              const _ms=Math.max(0, ab.duration)*1000;
+              const _ms=Math.max(0, (_vozFin-ctx.currentTime))*1000;
               sordoHasta=Math.max(sordoHasta, Date.now()+_ms+350);
               _dichoMarca=Math.max(_dichoMarca, Date.now()+_ms+400);
             }catch(e){}
-            src.start(0);
+            src.start(_t0);
             setTimeout(terminar, Math.min(60000, 4000 + txt.length*120));
             return;
           }catch(e){ log("voz: no pude arrancar ("+e.message+")"); }
