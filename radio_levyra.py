@@ -681,8 +681,12 @@ def armar(vibe, n=10):
     cola = _lista(vibe, max(3, min(MAX, int(n or 10))))
     if not cola:
         return {"ok": False, "error": "la IA no devolvio temas"}
+    # 31/12: `armar` es REPOSICION/generar la cola -> NO setea "arranque".
+    # Setearlo hacia que la app re-iniciara la lista y SALTARA de tema. El
+    # arranque lo pone SOLO el pedido explicito (fijar_vibe). Se mantiene `ts`
+    # para refrescar la lista sin reiniciar la reproduccion.
     _guardar({"vibe": vibe, "cola": cola, "modo": "nueva",
-              "ts": time.time(), "arranque": time.time()})
+              "ts": time.time()})
     return {"ok": True, "vibe": vibe, "cola": cola}
 
 
