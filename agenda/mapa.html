@@ -1116,6 +1116,20 @@ async function _ficha(lugar) {
 // ===== DICTAR EL DESTINO (por voz) =====
 // Boton 🎤 en la barra: usa el reconocimiento del navegador y llena el buscador.
 let _dictando = false;
+// VETO DEL 🎤 (30/12): si lo dictado es una ORDEN ('poneme el mapa ahi',
+// 'abrime el mapa') y NO un lugar, no se usa como destino.
+function _esComandoNoLugar(txt) {
+  let t = String(txt || '').toLowerCase();
+  try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  t = t.replace(/[.,!?;:\u00a1\u00bf]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return true;
+  const _orden = /^(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|traeme|llevame|anda|vamos)\b/.test(t);
+  const _mapa = /\bmapas?\b/.test(t) || /\b(ruta|recorrido|trayecto)\b/.test(t);
+  let _resto = t.replace(/\b(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|traeme|llevame|anda|vamos|por|favor|el|la|los|las|un|una|mapas?|ruta|recorrido|trayecto|ahi|aca|hasta|desde|en|de|a|al|que|me|lo|mi)\b/g, ' ');
+  _resto = _resto.replace(/\s+/g, ' ').trim();
+  return (_orden || _mapa) && _resto.replace(/\s/g, '').length < 3;
+}
+
 const _btnMic = document.createElement('button');
 _btnMic.id = 'micBtn';
 _btnMic.textContent = '🎤';
@@ -1133,6 +1147,16 @@ _btnMic.onclick = () => {
   rec.onresult = (ev) => {
     let txt = '';
     for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+    // VETO: una ORDEN no es un destino. No se mete en 'Hasta' ni se busca.
+    if (_esComandoNoLugar(txt)) {
+      if (ev.results[ev.results.length - 1].isFinal) {
+        _dictando = false; _btnMic.style.background = '#333';
+        try { rec.stop(); } catch (e) {}
+        mostrarInfo('<b>\ud83c\udfa4</b> Eso no es un lugar. El mapa ya esta ' +
+                    'abierto; decime a donde queres ir (ej. "Glasgow").');
+      }
+      return;
+    }
     document.getElementById('q').value = txt;
     if (ev.results[ev.results.length - 1].isFinal) {
       _sugBuscar(txt);              // despliega los resultados
