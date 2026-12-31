@@ -12992,3 +12992,17 @@
 - Legumbres remojadas y sin sal al principio: se cocinan en unos 20 minutos desde que empiesa a silbar, contra 60-90 en olla común; la sal y el ácido (vinagre, tomate) van al final porque endurecen la cáscara.
 - Despresurisá siempre por vapor y no por agua fría: bajá el fuego, esperá que deje de silbar, girá la válvula a la posición de liberasión y apartá la cara y las manos del chorro.
 - Antes de cada uso revisá la junta de goma (que no esté reseca ni rajada) y que la válvula de seguridá se mueva libre; si la junta está dura o la válvula tapada, no la uses.
+
+## [Ingenieria] Electricidad básica en casa: qué es un térmico y un disyuntor diferencial, por q (2026-12-31)
+- La térmica (interruptor automático magnetotérmico) protege el cable y los artefactos de sobrecarga y cortocircuito: si pasa más corriente que la que aguanta el circuito, corta. Se elige por amperaje según el cable (ej. 10 A para 1,5 mm², 16 A para 2,5 mm²).
+- El disyuntor diferencial protege a las personas: detecta una fuga a tierra de 30 mA y corta en milisegundos; una térmica no salva a nadie de una descarga.
+- Orden en el tablero: primero entra el disyuntor diferencial y después las térmicas de cada circuito, nunca al revés; el diferencial es la llave general de la casa.
+- Térmica y disyuntor no se reemplazan entre sí: hacen falta los dos, y un diferencial de 30 mA es el valor exigido para protección de personas en viviendas (Reglamento AEA 90364 en Argentina).
+- Si el diferencial salta solo, no lo vuelvas a subir a ciegas: desenchufá los artefactos de ese circuito uno por uno; si sigue saltando sin nada conectado, hay fuga en la instalación y hay que llamar a un electricista matriculado.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: qué es un térmico y un disyuntor diferencial, por q (2026-12-31)
+- La térmica (interruptor automático magnetotérmico) protege el cable y los artefactos de sobrecarga y cortocircuito: si pasa más corriente que la que aguanta el circuito, corta. Se elige por amperaje según el cable (ej. 10 A para 1,5 mm², 16 A para 2,5 mm²).
+- El disyuntor diferencial protege a las personas: detecta una fuga a tierra de 30 mA y corta en milisegundos; una térmica no salva a nadie de una descarga.
+- Orden en el tablero: primero entra el disyuntor diferencial y después las térmicas de cada circuito, nunca al revés; el diferencial es la llave general de la casa.
+- Térmica y disyuntor no se reemplazan entre sí: hacen falta los dos, y un diferencial de 30 mA es el valor exigido para protección de personas en viviendas (Reglamento AEA 90364 en Argentina).
+- Si el diferencial salta solo, no lo vuelvas a subir a ciegas: desenchufá los artefactos de ese circuito uno por uno; si sigue saltando sin nada conectado, hay fuga en la instalación y hay que llamar a un electricista matriculado.
