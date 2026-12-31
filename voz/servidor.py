@@ -4734,7 +4734,15 @@ def pensar_stream(texto, historial=None, datos=None):
             _hilo_ag.join(1.5)
             if _hilo_ag.is_alive():
                 yield _aviso_rapido()
-                _hilo_ag.join()
+                # KEEPALIVE (31/12): el agente puede tardar 30-40 s. Sin datos
+                # en ese lapso, el proxy/cliente corta la conexion y la
+                # respuesta NO llega (Leandro: *'dice ya te digo y no dice
+                # nada'*). Se manda el centinela cada ~8 s para mantener
+                # viva la conexion y el indicador de 'pensando'.
+                while _hilo_ag.is_alive():
+                    _hilo_ag.join(8)
+                    if _hilo_ag.is_alive():
+                        yield AVISO_PENSAR
             _rag0 = _caja_ag.get("r") or ""
             if _rag0:
                 # AUDITOR EN EL MOMENTO (09/12): el agente inventaba lugares
