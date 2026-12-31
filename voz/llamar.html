@@ -91,7 +91,8 @@ function aChrome(){
   return false;
 }
 function abrir(){
-  if(EN_APP){ location.replace(DEST); return; }   // ya en la app: a la llamada
+  // YA EN LA APK (puente nativo VeraOido): arrancar la llamada aca, sin intent.
+  if(window.VeraOido || EN_APP){ location.replace(DEST); return; }
   if(APP_MODE){ aLaApp(); return; }               // en Chrome (?app=1): abro la app
   var t=tg();
   if(t && t.openLink){ t.openLink(URL_APP); return; } // webview Telegram: salto a Chrome
@@ -100,8 +101,19 @@ function abrir(){
 
 $abrir.href = APP_MODE ? DEST : URL_APP;
 $abrir.addEventListener("click",(e)=>{ e.preventDefault(); abrir(); });
+// SIN BOTON VISIBLE: en el webview de Telegram, `openLink` (para abrir la APK)
+// necesita un GESTO. Entonces cualquier toque en la pantalla abre la APK.
+// No hay boton; el usuario solo toca la pantalla (natural).
+function _toque(){ if(window.VeraOido || EN_APP) return; try{ abrir(); }catch(e){} }
+document.addEventListener("click", _toque, {once:true});
+document.addEventListener("touchstart", _toque, {once:true});
+try{ var _e=document.getElementById("estado");
+  if(_e && !(window.VeraOido||EN_APP)) _e.textContent="Tocá la pantalla para abrir Vera…";
+}catch(e){}
 
-if(EN_APP){
+
+if(window.VeraOido || EN_APP){
+  // En la APK (VeraOido) o standalone: arrancar la llamada directo (sin hop).
   location.replace(DEST);
 } else if(APP_MODE){
   $estado.textContent="Abriendo la app de Vera…";
