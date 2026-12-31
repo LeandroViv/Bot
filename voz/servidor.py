@@ -3449,7 +3449,9 @@ def _agente_general(texto, canal=None, corto=True, espera=90):
         # Los pasos (comandos + salidas) se ven en EL CHAT DEL AGENTE, que es
         # su propia conversacion en OpenHands. La PWA da solo la respuesta.
         _r = _ag.resolver(texto, canal=canal, corto=corto, espera=espera,
-                          intencion=_intencion(texto))
+                          intencion=_intencion(texto),
+                          hora=getattr(_EXTRA, "hora_cli", ""),
+                          fecha=getattr(_EXTRA, "fecha_cli", ""))
         if _r:
             # Si arranco repitiendo el pedido, se le saca ese arranque: es lo
             # que el usuario escuchaba como "eco" en su propia voz.
@@ -4020,7 +4022,10 @@ def _verificar_hora(texto):
     if not _rh.search(r"\b(que hora|hora es|qué hora|que dia|qué día|"
                       r"que fecha|fecha de hoy)\b", _norm_txt_aud(texto)):
         return None
-    _h, _f = _hora_ba()
+    _h = getattr(_EXTRA, "hora_cli", "") or ""
+    _f = getattr(_EXTRA, "fecha_cli", "") or ""
+    if not (_h and _f):
+        _h, _f = _hora_ba()
     return {"ok": "Son las %s del %s." % (_h, _f), "hora": _h, "fecha": _f}
 
 
@@ -4667,6 +4672,15 @@ def pensar_stream(texto, historial=None, datos=None):
     Si el pedido va a tardar, emite PRIMERO `AVISO_PENSAR` para que el cliente
     diga "bueno, ahi lo pienso" al instante (latencia percibida baja).
     """
+    # HORA DEL CELULAR: el PWA manda su hora/zona; la uso para la hora y el
+    # saludo (antes el server estaba adelantado respecto del lugar real).
+    try:
+        _d_cli = datos or {}
+        _EXTRA.hora_cli = str(_d_cli.get("hora") or "")
+        _EXTRA.fecha_cli = str(_d_cli.get("fecha") or "")
+        _EXTRA.tz_cli = str(_d_cli.get("tz") or "")
+    except Exception:  # noqa: BLE001
+        pass
     # HORA/FECHA: dato EXACTO y local. Antes caia en la cascada de la nube
     # (NVIDIA 400 / LLM7 429) y Vera no contestaba NADA a "que hora es".
     try:
@@ -4741,8 +4755,16 @@ def pensar_stream(texto, historial=None, datos=None):
             import threading as _thag
             _caja_ag = {}
 
+            _hc_local = getattr(_EXTRA, "hora_cli", "") or ""
+            _fc_local = getattr(_EXTRA, "fecha_cli", "") or ""
+
             def _correr_agente():
                 try:
+                    try:
+                        _EXTRA.hora_cli = _hc_local
+                        _EXTRA.fecha_cli = _fc_local
+                    except Exception:  # noqa: BLE001
+                        pass
                     _caja_ag["r"] = _agente_general(texto, canal="voz",
                                                     corto=True)
                 except Exception as _eag:  # noqa: BLE001
@@ -5002,8 +5024,13 @@ def _contexto():
     except Exception:  # noqa: BLE001
         ahora = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=1)))
     dias = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
-    partes = [f"Ahora es {dias[ahora.weekday()]} {ahora.day}/{ahora.month} "
-              f"a las {ahora.hour}:{ahora.minute:02d} ({_lbl})."]
+    _hc = getattr(_EXTRA, "hora_cli", "") or ""
+    _fc = getattr(_EXTRA, "fecha_cli", "") or ""
+    if _hc and _fc:
+        partes = ["Ahora es %s a las %s (hora del celular)." % (_fc, _hc)]
+    else:
+        partes = [f"Ahora es {dias[ahora.weekday()]} {ahora.day}/{ahora.month} "
+                  f"a las {ahora.hour}:{ahora.minute:02d} ({_lbl})."]
     # Eventos de la agenda (si esta).
     ruta = os.path.join(BASE_PROYECTO, "agenda", "eventos.json")
     try:

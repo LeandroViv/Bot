@@ -391,7 +391,8 @@ _LUGARES_CABA = ("obelisco", "retiro", "palermo", "recoleta", "belgrano",
                  "lanús", "lanus", "morón", "moron")
 
 
-def _encargo(mensaje, canal=None, corto=False, intencion=None):
+def _encargo(mensaje, canal=None, corto=False, intencion=None,
+             hora=None, fecha=None):
     """El texto que se le manda al agente: el pedido + los comandos utiles.
 
     HARNESS (27/12): sin persona, sin estilo, sin narracion obligatoria y sin
@@ -407,9 +408,13 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None):
     _ped = _json.dumps((mensaje or "").strip(), ensure_ascii=False)
     V = VOZ_PUB
     A = AGENDA_PUB
+    _hora_txt = (("La hora local AHORA del usuario es %s (%s); usala si te "
+                  "preguntan la hora o si el pedido depende de la hora.\n\n"
+                  % (hora, fecha)) if hora else "")
     return (
         f"PEDIDO DEL USUARIO: {mensaje}\n"
         f"Hoy es {hoy}.\n\n"
+        f"{_hora_txt}"
         "Respondé en castellano rioplatense con voseo correcto "
         "(vos/tenés/podés/querés); NUNCA 'usted' ni 'le' para el "
         "usuario. Gramática correcta.\n\n"
@@ -446,7 +451,7 @@ def _encargo_codigo(mensaje, canal=None, corto=False):
 
 
 def resolver(mensaje, canal=None, corto=False, espera=120, progreso=None,
-             intencion=None):
+             intencion=None, hora=None, fecha=None):
     """Resuelve el pedido con el agente y se AUTO-CORRIGE si el harness lo encorseto.
 
     Pedido de Leandro: "que la ia evalue automaticamente el harness en cada
@@ -469,7 +474,8 @@ def resolver(mensaje, canal=None, corto=False, espera=120, progreso=None,
     if intencion == "autocodigo":
         return mandar(_encargo_codigo(mensaje, canal, corto),
                       espera=max(espera, 240), progreso=progreso)
-    encargo = _encargo(mensaje, canal, corto, intencion)
+    encargo = _encargo(mensaje, canal, corto, intencion,
+                       hora=hora, fecha=fecha)
     r1 = mandar(encargo, espera=espera, progreso=progreso)
     try:
         import harness as _hn
