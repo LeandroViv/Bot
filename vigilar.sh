@@ -2,7 +2,7 @@
 # VIGILANTE del stack: si agenda o voz dejan de contestar /salud, los levanta.
 # Corre en loop cada 20 s. No hace pip install (eso es de arrancar.sh).
 set -u
-AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+AQUI="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 LOG=/tmp/vigilar.log
 CADA="${VIGILAR_CADA:-20}"
 

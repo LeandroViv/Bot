@@ -18,7 +18,7 @@
 # corre en la infra de GitHub. Este script es el camino corto (cada 2 h); el de
 # GitHub es la red de seguridad (cada 6 h).
 set -u
-AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+AQUI="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 CADA="${RESPALDO_CADA:-900}"        # chequeo: 15 min
 MINUTOS="${RESPALDO_MINUTOS:-120}"  # push real: cada 2 h como minimo
 # El log va al PROYECTO, no a /tmp: el reciclado del sandbox se lleva /tmp y

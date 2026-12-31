@@ -6,7 +6,7 @@
 # repo vivia en /workspace). Si esos caminos no existen, `arrancar.sh` "andaba"
 # pero vigilante.sh y latido.sh NUNCA arrancaban: el sandbox se reciclaba y todo
 # se caia. Se recrean los symlinks al arranque.
-AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+AQUI="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 for _n in agenda tgbot voz vigilante.sh latido.sh supervisor_voz.sh arrancar.sh \
           urls.sh podar_charlas.sh reiniciar_voz.sh ver_resolver.py vera_musica.js \
           termux_musica2.sh ollama2 ver_audio_url.py descargar.sh \

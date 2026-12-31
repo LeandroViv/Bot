@@ -1,7 +1,7 @@
 #!/bin/bash
 # Vigilante: revisa que todo este arriba y levanta lo que falte.
 # Pensado para correr en loop (o por cron). Idempotente.
-AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+AQUI="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 LOG=/tmp/vigilante.log
 # CANDADO: arrancar.sh lo lanza desde varios lados (el latido, el guardian, un
 # reinicio a mano, el propio server) y cada uno veia "no hay vigilante" -> se

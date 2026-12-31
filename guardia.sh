@@ -10,7 +10,7 @@
 # esperara, el run de la automatizacion se comeria el timeout y encima el
 # proximo chequeo llegaria tarde.
 set -u
-AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+AQUI="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 LOG=/tmp/guardia.log
 
 _code() { curl -s -m 4 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$1/salud" 2>/dev/null; }
