@@ -1845,9 +1845,11 @@ def arranque():
         ts = float(d.get("arranque") or 0)
     except (TypeError, ValueError):
         ts = 0.0
-    # POR PEDIDO (27/12): la marca vence a los 2 minutos. Si no, al abrir la app
-    # disparaba la playlist sola; ahora solo arranca cuando pedis musica.
-    hay = ts > 0 and (time.time() - ts) <= 120
+    # OPCION 2 (31/12): RETOMAR AL ABRIR. Si hay COLA PENDIENTE, hay=true
+    # aunque haya pasado mas de 2 min (antes vencia a 120 s y la lista quedaba
+    # armada sin sonar). Al vaciarse la cola vuelve al criterio por tiempo.
+    # El flujo de AGREGAR temas (tanda/pendiente/generar_cola) queda IGUAL.
+    hay = bool(d.get("cola")) or (ts > 0 and (time.time() - ts) <= 120)
     return {"ok": True, "hay": hay, "ts": ts,
             "vibe": (d.get("vibe") or "")}
 
