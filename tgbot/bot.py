@@ -952,12 +952,15 @@ async def al_arrancar(app: Application):
         # openLink -> ahi el permiso de microfono se recuerda (se pide UNA vez).
         # Asi "Llamar" queda a UN toque, siempre en Chrome, sin el webview que
         # re-pide permiso (bug Telegram Android PR#1947).
-        # 31/12: el boton de MENU con `web_app` abria en el WEBVIEW de Telegram
-        # (permiso de micro por turno). Para abrir en CHROME EXTERNO, el menu
-        # muestra COMANDOS: el usuario toca /llamar y el bot manda el boton
-        # `url` (abre Chrome -> /llamar -> intent:// -> APK, permiso persistente).
-        await app.bot.set_chat_menu_button(menu_button=MenuButtonCommands())
-        print("boton de menu: comandos (Atender abre en Chrome externo)")
+        puente = _url_puente_menu()
+        if puente:
+            await app.bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(text="\U0001F4DE Llamar",
+                                             web_app=WebAppInfo(url=puente)))
+            print(f"boton de menu: puente -> {puente} (salta a Chrome)")
+        else:
+            await app.bot.set_chat_menu_button(menu_button=MenuButtonCommands())
+            print("boton de menu: comandos (falta MINIAPP_URL para la puente)")
         await app.bot.set_my_commands([
             BotCommand("llamar", "Atender la llamada (abre en tu navegador)"),
             BotCommand("critica", "Critica mutua: te critico y me contestas"),
