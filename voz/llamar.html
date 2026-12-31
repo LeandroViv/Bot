@@ -53,8 +53,19 @@ if(QS.get("saliente")==="1" || QS.get("destino")){
   var _bt=document.getElementById("abrir");
   if(_bt) _bt.textContent="Tocar para atender";
 }else{
+  // ENTRADA (llamas VOS): abrir la APK DIRECTO, sin boton "Tocar para
+  // entrar". El auto-open (openLink->Chrome->intent) lo hace solo; el boton
+  // queda escondido y solo aparece de RESPALDO si a los 2,5 s no abrio.
   var _bt2=document.getElementById("abrir");
-  if(_bt2) _bt2.textContent="Tocar para entrar";
+  if(_bt2) _bt2.style.display="none";
+  setTimeout(function(){
+    try{
+      if(document.visibilityState==="visible"){
+        var _b=document.getElementById("abrir");
+        if(_b){ _b.style.display=""; _b.textContent="Tocar para entrar"; }
+      }
+    }catch(e){}
+  }, 2500);
 }
 const BASE=QS.get("destino")||(location.origin+"/");
 const DEST=BASE+(BASE.includes("?")?"&":"?")+"saluda=1";
