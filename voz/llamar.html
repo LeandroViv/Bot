@@ -53,20 +53,9 @@ if(QS.get("saliente")==="1" || QS.get("destino")){
   var _bt=document.getElementById("abrir");
   if(_bt) _bt.textContent="Tocar para atender";
 }else{
-  // ENTRADA (llamas VOS): abrir la APK DIRECTO, sin boton "Tocar para
-  // entrar". El auto-open (openLink->Chrome->intent) lo hace solo; el boton
-  // queda escondido y solo aparece de RESPALDO si a los 2,5 s no abrio.
-  var _bt2=document.getElementById("abrir");
-  if(_bt2) _bt2.style.display="none";
-  setTimeout(function(){
-    try{
-      if(document.visibilityState==="visible"){
-        // Si NO abrio la APK en 2,5 s, ENTRAR IGUAL a la llamada (web),
-        // sin boton "Tocar para entrar". El usuario pidio entrar directo.
-        location.replace(DEST);
-      }
-    }catch(e){}
-  }, 2500);
+  // ENTRADA (llamas VOS): oculto el boton. El auto-open de abajo abre la APK
+  // (webview Telegram: openLink->Chrome->intent://; Chrome: intent:// directo).
+  // SIN fallback a webapp (la web pide permiso de micro por turno) ni al boton.
 }
 const BASE=QS.get("destino")||(location.origin+"/");
 const DEST=BASE+(BASE.includes("?")?"&":"?")+"saluda=1";
