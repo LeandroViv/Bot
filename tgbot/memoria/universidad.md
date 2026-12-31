@@ -13310,3 +13310,30 @@
 - Apretá el botón de test del diferencial una vez por mes: si no salta, está roto y hay que cambiarlo (no esperes a que falle de verdad).
 - Si salta el diferencial, no lo puentees ni lo cambies por uno más grande: desenchufá los artefactos uno por uno hasta que deje de saltar y así encontrás el que tiene fuga.
 - No cambies una térmica por otra de más amperes "para que no corte": el cable se recalentaría igual y podés provocar un incendio; llamá a un electricista matriculado.
+
+## [Historia y Geografia] Historia argentina reciente: la convertibilidad de los 90, el corralito de 2001  (2026-12-31)
+- La Ley de Convertibilidad del Austral (23.928) se sancionó el 27 de marzo de 1991, bajo Menem con Cavallo en Economía, fijó 1 peso = 1 dólar desde el 1 de abril de 1991 y rigió casi 11 años, hasta su derogación el 6 de enero de 2002.
+- El esquema ataba la enmisión monetaria a las reservas del Banco Central: si entraben dólares podía emitir pesos, si salían tenía que contrar; por eso cada fuga de capitales obligava a ajuste o a más deuda, y los shocks externos de los 90 (tequila, Brasil 1999) mostraron el límite.
+- El corralito lo anunsió Cavallo el 1 de diciembre de 2001: limitó los retiros en efectivo a 250 pesos por semana por persona, congeló los depósitos a plazo y dejó la economía casi sin circulante; el nombre lo puso el periodista Antonio Laje.
+- El 19 y 20 de diciembre de 2001 la protesta social y los saqueos terminaron con el estado de sitio y la renunsia de Fernando de la Rúa (que había asumido el 10 de diciembre de 1999); le siguieron Duhalde, Saa y luego Duhalde otra vez en pocos días.
+- El default de la deuda soberana se declaró a fin de diciembre de 2001 (más de 100.000 millónes de dólares), y la salida del esquema fue con pesificación asimétrica: los depósitos se convirtieron a 1,40 pesos por dólar y las deudas a 1 a 1.
+
+## [Historia y Geografia] Consejos sobre Historia argentina reciente: la convertibilidad de los 90, el corralito de 2001  (2026-12-31)
+- La Ley de Convertibilidad del Austral (23.928) se sancionó el 27 de marzo de 1991, bajo Menem con Cavallo en Economía, fijó 1 peso = 1 dólar desde el 1 de abril de 1991 y rigió casi 11 años, hasta su derogación el 6 de enero de 2002.
+- El esquema ataba la enmisión monetaria a las reservas del Banco Central: si entraben dólares podía emitir pesos, si salían tenía que contrar; por eso cada fuga de capitales obligava a ajuste o a más deuda, y los shocks externos de los 90 (tequila, Brasil 1999) mostraron el límite.
+- El corralito lo anunsió Cavallo el 1 de diciembre de 2001: limitó los retiros en efectivo a 250 pesos por semana por persona, congeló los depósitos a plazo y dejó la economía casi sin circulante; el nombre lo puso el periodista Antonio Laje.
+- El 19 y 20 de diciembre de 2001 la protesta social y los saqueos terminaron con el estado de sitio y la renunsia de Fernando de la Rúa (que había asumido el 10 de diciembre de 1999); le siguieron Duhalde, Saa y luego Duhalde otra vez en pocos días.
+- El default de la deuda soberana se declaró a fin de diciembre de 2001 (más de 100.000 millónes de dólares), y la salida del esquema fue con pesificación asimétrica: los depósitos se c
+
+## [Gastronomia] Cocina de olla a presión: tiempos por alimento, qué no cerrar nunca y cómo desta (2026-12-31)
+- Nunca llenar más de 2/3 de la olla (y 1/2 si es un guiso que espuma o hincha, como legumbres): el vapor necesita cámara libre.
+- Líquido mínimo: siempre al menos 1/2 taza / 250 ml, porque sin líquido no hay vapor y se quema el fondo.
+- No cerrar nunca con la válvula tapada ni la junta rota: revisar la junta de goma y que la válvula se mueva libre antes de cerrar.
+- Tiempos de referencia: legumbres remojadas ~20 min (garbanzos), carnes en trozos 25-30 min, arroz 8-10 min, gambas 2-3 min, caldos ~30 min.
+- Liberar presión: apagar el fuego y esperar el vapor solo, o abrir la válvula en pasos; nunca abrir la tapa a la fuerza ni meter la olla bajo el agua si es de presión con cierre.
+
+## [Gastronomia] Consejos sobre Cocina de olla a presión: tiempos por alimento, qué no cerrar nunca y cómo desta (2026-12-31)
+- Antes de cerrar, hace la revisión de 10 segundos: junta de goma entera y en su lugar, válvula que se mueve y agujero libre. Si algo falla, no cocines.
+- Contá el líquido, no lo estimes: pone la medida de 250 ml en la olla antes de agregar la comida, así nunca arrancás con fondo seco.
+- Poné un timer con el tiempo del alimento y no lo estires "por las dudas": si queda crudo, se vuelve a cerrar y se suman minutos, pero pasarse arruina todo.
+- Para destapar, apagá el fuego primero y esperá: si tenés apuro, abrí la válvula de a poco, nunca fuerces la tapa ni la mojes.
