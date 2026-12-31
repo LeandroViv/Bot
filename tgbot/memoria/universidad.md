@@ -13254,3 +13254,15 @@
 - Antes de medirte, sentate quieto 5 minutos y evitá café, pucho o esfuerzo en la media hora previa; si no, el número sale inflado y te asustás al pedo.
 - Fijate que el manguito te quede bien (ni chico ni grande) y que el brazo esté apoyado a la altura del corazón, con los pies en el piso y la espalda contra el respaldo.
 - Si te da 180/120 o más, o sentís dolor de pecho, falta de aire o debilidad en un lado del cuerpo, no esperes el promedio: andá a guardia ya.
+
+## [Economia y Finanzas] inflacion y precios (2026-12-31)
+- **Aprendizajes nuevos** (2 líneas): el bucle de repetir el pedido idéntico cuando algo no anda, y los nombres coloquiales de Edimburgo ("demedos", horarios de galerías).
+- **Compositor semilla 898092950**: `{"titulo":"mate lavado en la terraza", ...}` (ambient-trip-hop, 71 bpm, 28 compases).
+- **Buscar en internet**: NO.
+- **Elephant**: tema nuevo de olla a presión.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2026-12-31)
+- **Aprendizajes nuevos** (2 líneas): el bucle de repetir el pedido idéntico cuando algo no anda, y los nombres coloquiales de Edimburgo ("demedos", horarios de galerías).
+- **Compositor semilla 898092950**: `{"titulo":"mate lavado en la terraza", ...}` (ambient-trip-hop, 71 bpm, 28 compases).
+- **Buscar en internet**: NO.
+- **Elephant**: tema nuevo de olla a presión.

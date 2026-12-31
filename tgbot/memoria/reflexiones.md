@@ -518,3 +518,9 @@
 ## 2026-12-31 12:10
 - Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; su opuesto es la deflación, y una desaceleración sin caída de precios es desinflación.
 - Se mide con un índice de precios al consumidor (IPC del INDEC en Argentina) sobre una canasta fija contra un período base; el resultado es un promedio ponderado, así que tu inflación personal depende de cómo pesa cada rubro en tu canasta (alquiler, transporte y alimentos pesan distinto que en el promedio).
+
+## 2026-12-31 19:15
+- **Aprendizajes nuevos** (2 líneas): el bucle de repetir el pedido idéntico cuando algo no anda, y los nombres coloquiales de Edimburgo ("demedos", horarios de galerías).
+- **Compositor semilla 898092950**: `{"titulo":"mate lavado en la terraza", ...}` (ambient-trip-hop, 71 bpm, 28 compases).
+- **Buscar en internet**: NO.
+- **Elephant**: tema nuevo de olla a presión.

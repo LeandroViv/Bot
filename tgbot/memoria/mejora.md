@@ -8903,3 +8903,13 @@
 - (Consejo/Arte y Cultura: Presión arterial: qué miden los dos números, cómo se toma bien en casa y cuándo ) Antes de medirte, sentate quieto 5 minutos y evitá café, pucho o esfuerzo en la media hora previa; si no, el número sale inflado y te asustás al pedo.
 - (Consejo/Arte y Cultura: Presión arterial: qué miden los dos números, cómo se toma bien en casa y cuándo ) Fijate que el manguito te quede bien (ni chico ni grande) y que el brazo esté apoyado a la altura del corazón, con los pies en el piso y la espalda contra el respaldo.
 - (Consejo/Arte y Cultura: Presión arterial: qué miden los dos números, cómo se toma bien en casa y cuándo ) Si te da 180/120 o más, o sentís dolor de pecho, falta de aire o debilidad en un lado del cuerpo, no esperes el promedio: andá a guardia ya.
+
+## 2026-12-31 19:15
+- (Universidad/Economia y Finanzas: inflacion y precios) **Aprendizajes nuevos** (2 líneas): el bucle de repetir el pedido idéntico cuando algo no anda, y los nombres coloquiales de Edimburgo ("demedos", horarios de galerías).
+- (Universidad/Economia y Finanzas: inflacion y precios) **Compositor semilla 898092950**: `{"titulo":"mate lavado en la terraza", ...}` (ambient-trip-hop, 71 bpm, 28 compases).
+- (Universidad/Economia y Finanzas: inflacion y precios) **Buscar en internet**: NO.
+- (Universidad/Economia y Finanzas: inflacion y precios) **Elephant**: tema nuevo de olla a presión.
+- (Consejo/Economia y Finanzas: inflacion y precios) **Aprendizajes nuevos** (2 líneas): el bucle de repetir el pedido idéntico cuando algo no anda, y los nombres coloquiales de Edimburgo ("demedos", horarios de galerías).
+- (Consejo/Economia y Finanzas: inflacion y precios) **Compositor semilla 898092950**: `{"titulo":"mate lavado en la terraza", ...}` (ambient-trip-hop, 71 bpm, 28 compases).
+- (Consejo/Economia y Finanzas: inflacion y precios) **Buscar en internet**: NO.
+- (Consejo/Economia y Finanzas: inflacion y precios) **Elephant**: tema nuevo de olla a presión.

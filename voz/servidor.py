@@ -4515,8 +4515,24 @@ def _generar_por_voz(texto):
             except Exception:  # noqa: BLE001
                 pass
             print("  [generar] Levyra: LISTA para %r" % (vibe,))
-            return ("Dale: te armo la lista de %s en Levyra. Arranca ya."
-                    % vibe)
+            # CONTESTAR CON LA COLA REAL (31/12): el texto fijo hacia que
+            # Leandro repitiera el pedido seis veces sin saber si sonaba.
+            _st = {}
+            try:
+                _st = _rlv3.estado() or {}
+            except Exception:  # noqa: BLE001
+                _st = {}
+            _n = len(_st.get("cola") or [])
+            _enc = _st.get("en_curso") or {}
+            _q = (_enc.get("q") or "").strip()
+            if _q and _n:
+                return ("Dale: suena %s en Levyra, %d temas en la cola."
+                        % (_q, _n))
+            if _n:
+                return ("Te armé la lista de %s en Levyra: %d temas, arranca "
+                        "cuando el celu enganche." % (vibe, _n))
+            return ("Te armé la lista de %s, pero la cola vino vacía: no la "
+                    "pude traer." % vibe)
         except Exception as _egl:  # noqa: BLE001
             print("  [generar] cola levyra fallo: %r" % (_egl,))
     auto = bool(__import__("re").search(
