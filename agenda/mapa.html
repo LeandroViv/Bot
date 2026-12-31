@@ -1375,7 +1375,12 @@ function _panelAplicar() {
   }
   // El panel escala desde su esquina inferior izquierda para no salirse.
   el.style.transformOrigin = 'left bottom';
-  el.style.transform = _panelEsc === 1 ? '' : 'scale(' + _panelEsc.toFixed(2) + ')';
+  // Al MINIMIZAR no se escala: la barra de una linea tiene que entrar ENTERA.
+  // Con escala grande el boton para restaurar se iba fuera de pantalla y no
+  // habia forma de volver a maximizar.
+  const _minz = el.dataset.minimizado === '1';
+  el.style.transform = (_panelEsc === 1 || _minz) ? ''
+    : 'scale(' + _panelEsc.toFixed(2) + ')';
   // En EXPANDIDO el alto maximo tambien crece (si no, el texto se corta).
   // El panel FLOTANTE (transporte, etc.) define su propio alto en el cuerpo
   // (`flCuerpo`): si se le pusiera 38vh aca, se agrandaria y taparia el mapa.
@@ -1474,7 +1479,7 @@ function _panelFlotante(html, opciones) {
     '</div>' +
     '<button id="flMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
     '<button id="flMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
-    '<button id="flMin" class="chip" style="margin:0">▼</button>' +
+    '<button type="button" id="flMin" class="chip" style="margin:0;touch-action:manipulation">▼</button>' +
     '</div>' +
     '<div id="flCuerpo" style="max-height:' + _alto + 'vh;overflow-y:auto;' +
     '-webkit-overflow-scrolling:touch">' + html + '</div>');
@@ -1488,11 +1493,23 @@ function _panelFlotante(html, opciones) {
   _panelArrastrable(document.getElementById(_id));
   _panelPinza(_el);
   let _min = false;
-  document.getElementById('flMin').onclick = () => {
-    _min = !_min;
-    document.getElementById('flCuerpo').style.display = _min ? 'none' : '';
-    document.getElementById('flMin').textContent = _min ? '▲' : '▼';
+  const _flMin = document.getElementById('flMin');
+  const _flCab = document.getElementById(_id);
+  const _flAplicarMin = () => {
+    const _c = document.getElementById('flCuerpo');
+    if (_c) _c.style.display = _min ? 'none' : '';
+    if (_flMin) _flMin.textContent = _min ? '▲' : '▼';
+    _el.dataset.minimizado = _min ? '1' : '';
+    _panelAplicar();
   };
+  if (_flMin) _flMin.onclick = () => { _min = !_min; _flAplicarMin(); };
+  // Restaurar tocando la barra minimizada (no solo el boton): en touch el
+  // click del boton a veces no entra y quedaba minimizado para siempre.
+  if (_flCab) _flCab.addEventListener('pointerup', (ev) => {
+    if (!_min) return;
+    if (ev.target && ev.target.tagName === 'BUTTON') return;
+    _min = false; _flAplicarMin();
+  });
   document.getElementById('flMenos').onclick = () => {
     _panelEsc = Math.round(Math.max(0.6, _panelEsc - 0.15) * 100) / 100;
     _panelAplicar(); _panelGuardar();
@@ -1536,6 +1553,7 @@ function _navPintarPanel() {
   // El panel de NAVEGACION si quiere el tope de 38vh: se limpia la marca que
   // deja `_panelFlotante` (si no, quedaria sin tope y taparia todo).
   delete _est.dataset.altoPropio;
+  _est.dataset.minimizado = _navMin ? '1' : '';
   if (_navMin) {
     // BARRA DE UNA SOLA LINEA: no tapa el mapa.
     mostrarInfo(
@@ -1545,7 +1563,7 @@ function _navPintarPanel() {
       '</div>' +
       '<button id="navMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
       '<button id="navMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
-      '<button id="navAbrir" class="chip" style="margin:0">▲</button>' +
+      '<button type="button" id="navAbrir" class="chip" style="margin:0;touch-action:manipulation">▲</button>' +
       '</div>');
     _panelAplicar();
     _panelArrastrable(document.getElementById('navAsa'));
@@ -1553,6 +1571,11 @@ function _navPintarPanel() {
     document.getElementById('navAbrir').onclick = () => {
       _navMin = false; _navPintarPanel();
     };
+    const _cabN = document.getElementById('navAsa');
+    if (_cabN) _cabN.addEventListener('pointerup', (ev) => {
+      if (ev.target && ev.target.tagName === 'BUTTON') return;
+      _navMin = false; _navPintarPanel();
+    });
     document.getElementById('navMenos').onclick = () => {
       _panelEsc = Math.round(Math.max(0.6, _panelEsc - 0.15) * 100) / 100;
       _panelAplicar(); _panelGuardar();
@@ -1569,7 +1592,7 @@ function _navPintarPanel() {
     _navTextoDest + '</span></div>' +
     '<button id="navMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
     '<button id="navMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
-    '<button id="navMin" class="chip" style="margin:0">▼</button></div>';
+    '<button type="button" id="navMin" class="chip" style="margin:0;touch-action:manipulation">▼</button></div>';
   // SELECTOR DE LINEAS: un chip por colectivo que te lleva directo, con sus
   // minutos. Tocar uno cambia los pasos del mapa y del panel.
   if (_navViajes.length > 1) {
