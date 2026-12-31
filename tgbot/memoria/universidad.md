@@ -13215,3 +13215,28 @@
 - Antes de poner plata en un plazo fijo o bono, restá la inflación esperada a la tasa que te ofrecen: si el resultado da negativo o casi cero, estás prestando tu plata gratis o perdiendo, y conviene otra cosa (dólar, activos ajustables, adelantar compras durables).
 - Cuando negocies sueldo o alquiler, pedí el ajuste por el mismo índice que usa la otra parte y revisá la fecha de actualización: si te indexan por un índice que ya quedó viejo, cobrás siempre con un período de atraso.
 - Guardá los comprobantes de precios de lo que comprás seguido (súper, farmacia, transporte) y compará mes a mes: te sirve para reclamar aumentos, para ajustar el presupuesto y para distinguir si tu inflación personal va por encima del promedio.
+
+## [Gastronomia] Gastronomía: el asado paso a paso — corte, fuego, punto de la carne y por qué no (2026-12-31)
+- El corte manda: tira de asado o vacío para cocción larga a fuego medio, ojo de bife y entraña para fuego fuerte y rápido; no hay técnica que salve un corte mal elegido para la brasa que tenés.
+- El fuego se arma antes y se lee: brasas encendidas con llama ya apagada y cubiertas de ceniza gris son el punto; si todavía hay llama, la carne se ahuma y se quema por fuera antes de cocinarse adentro.
+- El dorado que buscás es la reacción de Maillard: necesita superficie seca y calor alto; la carne húmeda o recién sacada de la heladera hierve en su jugo en vez de dorarse, así que secá la superficie y dejá que tome temperatura antes de ponerla.
+- El chorizo no se pincha porque la grasa y el jugo que pierde por el agujero lo dejan seco: se cocina a fuego suave, girándolo, y se corta en la mesa, no en la parrilla.
+- Sal gruesa y a tiempo según el corte, y dejá reposar la pieza unos minutos fuera del fuego antes de cortarla: si la cortás caliente, el jugo se va al plato y no a tu boca.
+
+## [Gastronomia] Consejos sobre Gastronomía: el asado paso a paso — corte, fuego, punto de la carne y por qué no (2026-12-31)
+- Armá las brasas y esperá a que no haya llama antes de poner la carne: si te apurás, afuera queda quemada y adentro cruda.
+- Sacá la carne de la heladera 20-30 minutos antes y secale la superficie con papel: así se dora en vez de hervirse en su jugo.
+- No pinches ni cortes la carne en la parrilla: girá con pinza, y una vez afuera dejá que repose unos minutos antes de cortar para que no se te escape el jugo.
+
+## [Estudios Generales] Frenos y ABS del auto: cómo funciona el sistema, cada cuánto cambiar el líquido  (2026-12-31)
+- El ABS no reemplaza al freno común: se suma a los circuitos hidráulicos con una bomba y sensores que vigilan las revoluciones de cada rueda.
+- Si en una frenada brusca una rueda baja de golpe sus revoluciones, el sistema lo lee como bloqueo inminente y suelta/reaplica presión para que la rueda siga girando y no patine.
+- En el auto con ABS el pedido correcto es pisar el freno a fondo y mantenerlo; el pedal puede vibrar o golpear, eso es el sistema trabajando, no una falla.
+- Si se enciende el testigo de ABS en el tablero, los frenos siguen funcionando pero sin antibloqueo: hay que revisar sensores y cableado antes de exigirlo.
+- El líquido de freno es higroscópico (absorbe humedad) y la mayoría de los fabricantes pide cambiarlo cada 2 años o ~40.000-60.000 km; se revisa nivel, color y punto de ebullición junto con el espesor de pastillas y discos.
+
+## [Estudios Generales] Consejos sobre Frenos y ABS del auto: cómo funciona el sistema, cada cuánto cambiar el líquido  (2026-12-31)
+- En una frenada de emergencia, pisá a fondo y no bombees ni sueltes por la vibración del pedal: eso es el ABS actuando, soltar alarga la frenada.
+- Si se prende la luz de ABS, no lo ignores ni sigas manejando exigido (ruta, lluvia, ripio): andá al taller a revisar sensores y cableado, porque el auto frena pero sin antibloqueo.
+- Anotá la fecha del último cambio de líquido de freno y no lo estires más de 2 años: pedí que midan el punto de ebullición o el porcentaje de humedad, no solo que miren el nivel.
+- Cuando cambies pastillas, hacé revisar también el espesor de discos y el estado del líquido en la misma visita, así no pagás dos veces la mano de obra.
