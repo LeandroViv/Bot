@@ -2073,7 +2073,11 @@ const _conOrigen = params.get('olat') && params.get('dlat');
 // DOS campos con el nombre real del lugar (lo manda el servidor en oNombre /
 // dNombre; si no viene, se usa el texto del link).
 const _oNom = params.get('oNombre') || '';
-const _dNom = params.get('dNombre') || params.get('q') || '';
+let _dNom = params.get('dNombre') || params.get('q') || '';
+// VETO (30/12): si el 'destino' que llega es una ORDEN ('poneme el mapa por
+// favor') y no un lugar, NO se pone en Hasta ni se rutea: se pide el lugar.
+const _dEsComando = _esComandoNoLugar(_dNom);
+if(_dEsComando){ _dNom = ''; }
 if(params.get('q')){
   const _desdeEl = document.getElementById('desde');
   if(_desdeEl && params.get('olat')){
@@ -2091,7 +2095,10 @@ if(params.get('q')){
     }
   }
   document.getElementById('q').value = _dNom;
-  if(_conOrigen){
+  if(_dEsComando){
+    mostrarInfo('<b>\ud83d\uddfa\ufe0f</b> El mapa esta abierto. Decime a ' +
+                'donde queres ir (por ejemplo: "Glasgow").');
+  } else if(_conOrigen){
     // NAVEGACION desde el link. OJO (08/12): antes se llamaba SOLO a
     // `/navegar` y se pintaba el PRIMER viaje ("6 min en total (linea 10)"),
     // sin dibujar la ruta y sin mostrar las otras lineas. Leandro: "le digo
