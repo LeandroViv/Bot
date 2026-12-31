@@ -31,6 +31,11 @@ OSRM = "https://router.project-osrm.org/route/v1"
 # "colgara buscando transporte".
 OVERPASS_MIRRORES = (
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    # 29/12: respaldos. El principal devuelve 504 seguido y sin esto el
+    # transporte publico no se trazaba (quedaba en 0 puntos).
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 )
 UA = "vera-asistente-personal/1.0 (uso propio)"
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "memoria")
@@ -629,7 +634,28 @@ def _auditar_puntos(pts, origen, destino, tope=3.0):
     return pts
 
 
+_TR_CACHE = {}   # 29/12: Overpass tarda 30-40 s y el proxy corta el pedido
+
+
 def puntos_transporte(origen, destino, medios=("train", "bus"), max_puntos=600):
+    """Con CACHE: el trazado se pide una vez y se repite al instante.
+
+    Por que: Overpass tarda 30-40 s y el proxy del celular corta el pedido,
+    asi que en la app la linea no se dibujaba nunca (en curl si andaba).
+    """
+    # 30/12: la fuente va en la clave. Si no, el cache devolvia lo de Overpass
+    # y nunca se probaba GTFS.
+    clave = (str(origen), str(destino), bool(os.environ.get("GTFS_FEED")))
+    c = _TR_CACHE.get(clave)
+    if c and time.time() - c[0] < 21600:
+        return c[1], c[2]
+    pts, nom = _puntos_transporte_calc(origen, destino, medios, max_puntos)
+    if pts:
+        _TR_CACHE[clave] = (time.time(), pts, nom)
+    return pts, nom
+
+
+def _puntos_transporte_calc(origen, destino, medios=("train", "bus"), max_puntos=600):
     """TRAZA la linea de transporte publico entre origen y destino.
 
     Pide a OSM (Overpass) las relaciones `route=train|bus` que pasan cerca de
@@ -645,6 +671,18 @@ def puntos_transporte(origen, destino, medios=("train", "bus"), max_puntos=600):
     d = geocodificar(destino) if isinstance(destino, str) else destino
     if not o or not d:
         return [], ""
+
+    # 30/12: GTFS PRIMERO (trazas y horarios reales del operador). Si no hay
+    # feed configurado o no encuentra la linea, sigue con Overpass.
+    try:
+        import gtfs as _gtfs
+        _feed = _gtfs.cargar()
+        if _feed:
+            _gp, _gn = _feed.trazar(o["lat"], o["lon"], d["lat"], d["lon"])
+            if _gp:
+                return _gp, _gn
+    except Exception as _egt:  # noqa: BLE001
+        print("  [gtfs] fallo: %r" % (_egt,), flush=True)
     for medio in medios:
         consulta = (
             '[out:json][timeout:45];'
@@ -690,7 +728,6 @@ def puntos_transporte(origen, destino, medios=("train", "bus"), max_puntos=600):
                 print("  [mapas] transporte fallo (%s): %r" % (url[:28], exc),
                       flush=True)
     return [], ""
-
 def puntos_ruta(origen, destino, perfil="driving"):
     """La ruta como LISTA de [lat,lon] para dibujarla en un mapa (Leaflet).
 
@@ -1222,7 +1259,36 @@ def lineas_transporte(origen, destino=None, radio=400, limite=10):
     return {}
 
 
+_PARADAS_CACHE = {}
+
+
 def _paradas_overpass(lat, lon, radio, limite=10):
+    """Paradas cerca, CON REINTENTO y CACHE.
+
+    Overpass devuelve 504 muy seguido (y sin reintento la busqueda quedaba
+    vacia: "No encontre paradas cerca"). Dos pasadas con 2 s de pausa y una
+    hora de cache por zona.
+    """
+    clave = (round(float(lat), 3), round(float(lon), 3), int(radio))
+    _c = _PARADAS_CACHE.get(clave)
+    if _c and time.time() - _c[0] < 3600:
+        return _c[1][:limite]
+    for _intento in range(2):
+        try:
+            _res = _paradas_overpass_una(lat, lon, radio, limite)
+        except Exception:  # noqa: BLE001
+            _res = []
+        if _res:
+            _PARADAS_CACHE[clave] = (time.time(), _res)
+            print('  [mapas] paradas: %d (intento %d)'
+                  % (len(_res), _intento + 1), flush=True)
+            return _res[:limite]
+        time.sleep(2)
+    print('  [mapas] paradas: sin respuesta de Overpass', flush=True)
+    return []
+
+
+def _paradas_overpass_una(lat, lon, radio, limite=10):
     """Paradas por Overpass (RESPALDO de `lineas_transporte`).
 
     Se separo en su propia funcion (29/11) para poder llamarla con TOPE DE
@@ -3110,6 +3176,22 @@ def que_hay_en(lat, lon):
         return ""
 
 
+def _cc_de_coords(lat, lon):
+    """Codigo ISO de pais (para Nominatim countrycodes) segun lat/lon."""
+    try:
+        la = float(lat)
+        lo = float(lon)
+    except (TypeError, ValueError):
+        return ""
+    if 49.8 <= la <= 61.0 and -8.3 <= lo <= 2.0:   # Reino Unido
+        return "gb"
+    if -55.5 <= la <= -21.0 and -73.6 <= lo <= -53.0:  # Argentina
+        return "ar"
+    if 27.5 <= la <= 44.0 and -19.0 <= lo <= 5.0:   # Espana
+        return "es"
+    return ""
+
+
 def buscar_direcciones(consulta, ciudad=None, n=5, cerca=None):
     """VARIAS coincidencias, ACOTADAS a la zona del usuario (tipo Google Maps).
 
@@ -3124,6 +3206,27 @@ def buscar_direcciones(consulta, ciudad=None, n=5, cerca=None):
     t = (consulta or "").strip()
     if len(t) < 3:
         return []
+    # Nombres reales de las ciudades-clave del panel (evita "obel, ba" -> PUER).
+    if ciudad:
+        ciudad = {"ba": "Buenos Aires, Argentina", "madrid": "Madrid, España",
+                  "cordoba": "Cordoba, Argentina",
+                  "edimburgo": "Edinburgh, United Kingdom"}.get(
+                      str(ciudad).lower(), ciudad)
+    # REINO UNIDO (30/12): buscar en TODO el pais (por relevancia) para que
+    # "Glasgow" aparezca desde Edimburgo; el recuadro de ~90 km lo dejaba afuera.
+    _cc_uk = _cc_de_coords(cerca.get("lat"), cerca.get("lon")) if cerca else ""
+    if _cc_uk == "gb":
+        _p = {"q": t, "format": "json", "limit": max(n * 4, 16),
+              "addressdetails": 1, "countrycodes": "gb"}
+        try:
+            _esperar()
+            _res = _get(NOMINATIM_SEARCH + "?" + urllib.parse.urlencode(_p))
+        except Exception:  # noqa: BLE001
+            _res = []
+        _out = [{"lat": float(r["lat"]), "lon": float(r["lon"]),
+                 "nombre": str(r.get("display_name") or "")[:180],
+                 "tipo": r.get("type") or ""} for r in (_res or [])]
+        return _out[:n]
     _ciudad = ciudad or ciudad_del_texto(t, "")
     # CIUDAD DEDUCIDA DEL GPS (08/12): si el texto no nombra ciudad, se saca de
     # la lat/lon del usuario (`ciudad_de`). Sin esto, buscar "puer" en Madrid
@@ -3690,7 +3793,9 @@ def _geocodificar_entendiendo(frase, ciudad=""):
               "universidad", "estadio", "catedral", "iglesia", "puerto")
     _quiere_tipo = next((x for x in _tipos if x in _sin_acentos_txt(f)), "")
     _basura = ("hotel", "parking", "apartamento", "hostal", "garaje",
-               "restaurante", "bar ", "cafeteria", "tienda", "gasolinera")
+               "restaurante", "bar ", "cafeteria", "tienda", "gasolinera",
+               "college", "school", "colegio", "instituto", "academia",
+               "campus", "sede")
 
     def _sirve(g):
         if not g:
@@ -3702,10 +3807,9 @@ def _geocodificar_entendiendo(frase, ciudad=""):
             try:
                 _cc = geocodificar(ciudad)
                 if _cc and _dist_km(_cc, g) > 300:
-                    # 27/12: el pedido NOMBRA el lugar -> vale aunque este lejos
-                    # de la ciudad asumida. "Stirling / Edimburgo" se descartaba
-                    # por estar a 11.340 km de Buenos Aires y el viaje quedaba
-                    # sin datos (Vera contestaba "Ya te digo." y silencio).
+                    # 27/12: si el pedido NOMBRA el lugar vale aunque este lejos
+                    # de la ciudad asumida ("Stirling desde Edimburgo" se
+                    # descartaba por estar a 11.340 km de Buenos Aires).
                     _nom = _sin_acentos_txt(g.get("nombre") or "")
                     _fr = _sin_acentos_txt(f)
                     if any(p in _nom for p in _fr.split() if len(p) >= 4):
@@ -3719,6 +3823,11 @@ def _geocodificar_entendiendo(frase, ciudad=""):
             except Exception:  # noqa: BLE001
                 pass
         _n = _sin_acentos_txt(g.get("nombre") or "")
+        # 29/12: un COLEGIO/ESCUELA con nombre de ciudad no es la ciudad.
+        # "de Edimburgo a Glasgow" traia "Glasgow College" de Bella Vista (BA).
+        if any(b in _n for b in _basura) and not any(
+                b in _sin_acentos_txt(f) for b in _basura):
+            return False
         if _quiere_tipo and _quiere_tipo not in _n:
             # El usuario hablaba de un aeropuerto y le devolvieron un hotel.
             if any(b in _n for b in _basura):
@@ -4118,6 +4227,24 @@ def tramo(texto, ciudad=None):
                 print("  [mapas] destino por IA: %s"
                       % (_l.get("nombre") or "")[:50])
         # Si el origen quedo igual al destino, el origen es la ubicacion real.
+        # 29/12: si origen y destino quedaron en PAISES DISTINTOS es un sesgo
+        # local ("Edimburgo" de Asuncion + "Glasgow" de Escocia). Se reintenta
+        # sin sesgo y, si ahora coinciden de pais, se usan esos.
+        try:
+            if origen and destino:
+                _p1 = (origen.get("nombre") or "").split(",")[-1].strip().lower()
+                _p2 = (destino.get("nombre") or "").split(",")[-1].strip().lower()
+                if _p1 and _p2 and _p1 != _p2:
+                    _o2 = _geocodificar_entendiendo(_o_txt, "")
+                    _d2 = _geocodificar_entendiendo(_d_txt, "")
+                    if _o2 and _d2:
+                        _q1 = (_o2.get("nombre") or "").split(",")[-1].strip().lower()
+                        _q2 = (_d2.get("nombre") or "").split(",")[-1].strip().lower()
+                        if _q1 and _q1 == _q2:
+                            origen, destino = _o2, _d2
+                            print("  [mapas] reintento sin sesgo OK: %s" % _q1)
+        except Exception:
+            pass
         if origen and destino and _dist_km(origen, destino) < 0.3:
             origen = None
 

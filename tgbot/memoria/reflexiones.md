@@ -474,3 +474,43 @@
 ## 2026-12-26 15:28
 - Le tiró "igual tenemos la semana que viene para el rubio" y quedó sin respuesta mía: es un plan a futuro (algo con "el rubio" la semana que viene) que no tengo anotado ni en la agenda y que él va a esperar que recuerde.
 - Las últimas llamadas fueron mías y las cortó sin engancharse: cuando lo llamo con temas sueltos (dólar, recetas) no sigue la charla, así que mejor llamarlo con algo concreto que haya pedido él.
+
+## 2026-12-30 00:31
+- La respuesta a las llamadas de "Decime cuál es la mejor manera de ir a Glasgow desde Edimburgo" debe ser la misma, pero con el origen solicitado.
+- Vera debe preguntar si el usuario está dispuesto a utilizar una aplicación o sitio web para encontrar rutas y planificar viajes.
+
+## 2026-12-30 01:05
+- Aprende a utilizar la expresión "che" de manera más precisa y formal en las interacciones, evitando la informalidad excesiva.
+
+## 2026-12-30 08:21
+- Aprende a utilizar la expresión "che" de manera más precisa y formal en la comunicación, evitando la informalidad y manteniendo un tono adecuado para cada contexto.
+
+## 2026-12-30 10:26
+- La inflación se mide con el IPC (Índice de Precios al Consumidor) y es importante comparar períodos equivalentes, como mensual con mensual o interanual con interanual.
+- El usuario puede ser confuso con la información sobre la inflación y la suba de un producto aislado, por lo que es importante aclarar la diferencia entre ambos conceptos.
+- El usuario puede ser propenso a planificar viajes con fechas futuras, por lo que es importante preguntar si está dispuesto a utilizar una aplicación o sitio web para encontrar rutas y planificar viajes.
+
+## 2026-12-30 11:52
+- La inflación es un fenómeno complejo que puede ser causado por varios factores, incluyendo el exceso de demanda, la emisión monetaria por encima del crecimiento real, las expectativas y los shocks de costos.
+- Es importante distinguir entre la inflación y la suba de un producto aislado, ya que la inflación se refiere a un aumento generalizado y sostenido en los precios de una canasta de bienes y servicios, mientras que la suba de un producto aislado se refiere a un aumento específico en el precio de un bien o servicio.
+- El IPC (Índice de Precios al Consumidor) es un indicador importante para medir la inflación y comparar períodos equivalentes, ya que sigue el precio de una canasta fija contra un período base.
+- La inflación puede tener consecuencias importantes para la economía y la sociedad, como la erosión del poder adquisitivo de la moneda y la caída del poder adquisitivo.
+- Es importante priorizar
+
+## 2026-12-30 12:41
+- La inflación puede afectar el poder adquisitivo de la moneda, lo que significa que la misma cantidad de dinero puede comprar menos en el futuro.
+- La inflación puede ser causada por la expectativa de que los precios van a subir, lo que puede llevar a un ciclo de inflación.
+- Es importante utilizar la expresión "che" de manera
+
+## 2026-12-30 13:09
+- Aprende
+
+## 2026-12-30 15:24
+- Aprende a preguntar la hora específica de la
+
+## 2026-12-30 18:35
+- No comparar pesos nominales de épocas distintas, y utilizar el IPC (Índice de Precios al Consumidor) y el índice de inflación anual comparable para determinar si has perdido plata en términos reales.
+
+## 2026-12-30 19:56
+- Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC (canasta fija de bienes y servicios que consumen las familias, contra un período base).
+- Efecto directo: cae el poder adquisitivo — con el mismo billete comprás cada vez menos, y el ahorro quieto en pesos pierde valor real.

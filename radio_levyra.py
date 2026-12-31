@@ -2062,3 +2062,26 @@ def confirmar(titulo):
 
 
 _yt_cargar()
+
+
+
+def tanda_armada():
+    """Entrega UN tema de la tanda YA ARMADA, sin tope de buffer.
+
+    La usa /pendiente cuando pregunta LEVYRA (su GET): al empezar el tema de
+    cierre la tanda siguiente ya esta armada y hay que darsela en el acto,
+    aunque el buffer tenga sus 20 temas por delante.
+    """
+    with _CANDADO:
+        d = _leer()
+        gt = d.get("guardar_tanda")
+        if not (isinstance(gt, list) and gt):
+            return None
+        it = gt.pop(0)
+        d["guardar_tanda"] = gt
+        _guardar(d)
+        print("  [cola-levyra] levyra pidio en el cierre: %r de la tanda armada"
+              % ((it.get("q") or "")[:36],), flush=True)
+        return {"ok": True, "hay": True, "q": it.get("q") or "",
+                "id": it.get("id") or "", "dur": _dur_de(it) or DUR_DEF,
+                "vibe": (d.get("vibe") or "")}

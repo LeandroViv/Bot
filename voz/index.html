@@ -2489,19 +2489,20 @@ async function turno(texto){
             // LEVYRA DE A UNO: el server avisa que el turno es de Levyra; se
             // pide UN tema y se manda. El orden es exacto (Leandro: *"si de a
             // uno"*). El boton de playlist queda para cuando lo pida.
-            if(d.levyraLista){ try{ _mandarListaAuto(); }catch(e){} }
-            else if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
-            if(d.tema){
-              if(window.VeraOido && VeraOido.levyra){
-                try{
-                  const ok = VeraOido.levyra(d.tema);
-                  log("levyra(" + d.tema + ") -> " + ok);
-                }catch(e){ log("levyra fallo: " + e.message); }
-              }else{
-                // sin el puente (navegador): se intenta aca.
-                tocarTemaEnLaApp(d.tema);
+            // 30/12: SIN DISPARO AUTOMATICO. Si el server marcaba levyraLista o
+            // tema, esta pagina ABRIA Levyra e importaba la lista sin pedido.
+            // El agregado lo hace el sondeo nativo (media3); abrir Levyra, solo
+            // por pedido (boton o "poneme").
+            // 30/12: POR PEDIDO. Solo se genera/abre si hay un ARRANQUE fresco
+            // (lo pone el server cuando decis "poneme ...", vence a los 120 s).
+            fetch("/arranque").then(r=>r.json()).then(function(_a){
+              if(!_a || !_a.hay) return;   // nadie lo pidio: no se toca nada
+              if(d.levyraLista){ try{ _mandarListaAuto(); }catch(e){} }
+              else if(d.levyra){ try{ _levyraSiguiente(); }catch(e){} }
+              if(d.tema && window.VeraOido && VeraOido.levyra){
+                try{ VeraOido.levyra(d.tema); }catch(e){}
               }
-            }
+            }).catch(function(){});
           }
         }
       }
@@ -3048,6 +3049,9 @@ async function _mandarListaAuto(){
 // es lo que esta sonando.
 let _pendienteGuardar = 0;
 async function _quizasGuardar(){
+  // 30/12: ENTRAR A LA APP YA NO IMPORTA. El agregado lo hace el sondeo
+  // nativo; el webview solo importa con el boton manual.
+  return;
   try{
     let pend = 0, ts = 0;
     try{

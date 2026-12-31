@@ -3170,9 +3170,12 @@ def _navegar_de_paso(texto, canal=None):
                 "MAPA_PUB",
                 "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
             _u = ("%s/mapa.html?q=%s&olat=%.6f&olon=%.6f&dlat=%.6f&dlon=%.6f"
+                  "&oNombre=%s&dNombre=%s"
                   "%s"
                   % (_base, _q(_dest.get("nombre") or _dest_txt),
                      _org["lat"], _org["lon"], _dest["lat"], _dest["lon"],
+                     _q(_org.get("nombre") or "Origen"),
+                     _q(_dest.get("nombre") or _dest_txt or "Destino"),
                      (("&perfil=" + str(_nav.get("perfil")))
                       if _nav.get("perfil") else "")))
             _MAP_PEND.update({"url": _u, "q": _dest.get("nombre") or _dest_txt,
@@ -3186,6 +3189,26 @@ def _navegar_de_paso(texto, canal=None):
     except Exception as _exc:  # noqa: BLE001
         print("  [navegar] %r" % (_exc,))
         return ""
+
+
+def _precalentar_transporte(o, d):
+    """Deja el trazado de transporte CALIENTE antes de que la pagina lo pida.
+
+    El primer pedido a Overpass tarda 10-12 s y la pagina espera eso antes de
+    dibujar: con esto, cuando pregunta, ya esta en cache."""
+    try:
+        nom_o = (o or {}).get("nombre") if isinstance(o, dict) else o
+        nom_d = (d or {}).get("nombre") if isinstance(d, dict) else d
+        if not nom_o or not nom_d:
+            return
+        import sys as _spt
+        _spt.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import mapas as _mpt2
+        import threading as _tht
+        _tht.Thread(target=_mpt2.puntos_transporte, args=(nom_o, nom_d),
+                    daemon=True).start()
+    except Exception as _ept:  # noqa: BLE001
+        print("  [mapas] precalentado fallo: %r" % (_ept,), flush=True)
 
 
 def _html_ahora():
@@ -3245,7 +3268,24 @@ async function paso(){
     try{
       const _av = document.getElementById('av');
       if(_av){
-        _av.textContent = d.pedir_lista ? 'cierra la lista: la app suma los temas' : '';
+        _av.textContent = d.pedir_lista ? 'cierra la lista: aviso enviado a Levyra' : '';
+      }
+      // 30/12: EL AVISO SALE DE ACA. Al ver el cierre se arma y se entrega
+      // la tanda siguiente (una sola vez por cierre).
+      if(d.pedir_lista && !window._avisoHecho){
+        window._avisoHecho = true;
+        fetch('/playlist_link?guardar=1').then(r=>r.json()).then(m=>{
+          if(m && m.ok){
+            const n = String(m.link||'').split('#EXTINF').length - 1;
+            _av.textContent = 'aviso a Levyra listo (' + n + ' temas)';
+            // SI ESTAMOS DENTRO DE LA APP, se manda en el acto a Levyra.
+            try{ if(window.VeraOido && VeraOido.playlist){
+              VeraOido.playlist(m.link);
+              _av.textContent = 'aviso enviado a Levyra (' + n + ' temas)';
+            } }catch(e){}
+          }
+        }).catch(()=>{});
+        setTimeout(()=>{ window._avisoHecho = false; }, 120000);
       }
     }catch(e){}
   }catch(e){ document.getElementById('t').textContent = 'sin conexion'; }
@@ -7081,10 +7121,19 @@ class Handler(BaseHTTPRequestHandler):
                 # lleva los temas para TOCARLOS (no los encola), cortando la
                 # lista. Si no trae v=2 se le contesta "sonando" y no se le da
                 # nada (sigue viva pero no rompe la radio).
-                if (_qp2.get("v") or [""])[0] != "2":
+                # 30/12: LEVYRA (parche 6, extra `levyra.server`) pregunta SIN
+                # `v=2` y se la trataba como APK vieja -> nunca recibia el tema.
+                _uac = (self.headers.get("User-Agent") or "").lower()
+                _es_levyra = ("levyra" in _uac
+                              or (_qp2.get("levyra") or [""])[0] == "1")
+                if (_qp2.get("v") or [""])[0] != "2" and not _es_levyra:
                     self._enviar(200, json.dumps({"ok": False, "hay": False,
                                                   "sonando": True, "vieja": True}))
                     return
+                # 30/12: UNA SOLA FUENTE. Antes se servia  y
+                # esos mismos temas seguian en , asi que Levyra los
+                # recibia duplicados/desordenados y SALTABA temas. Ahora todo
+                # sale de la cola, en orden, con el buffer como unico tope.
                 _suena2 = (_qp2.get("suena") or [""])[0].strip().lower()
                 if _suena2 in ("0", "no", "false"):
                     # El cliente dice que NO suena nada (adelanto a mano, barra
@@ -7265,6 +7314,127 @@ class Handler(BaseHTTPRequestHandler):
                     try:
                         from urllib.parse import urlparse as _upt, parse_qs as _pqt
                         _qt = _pqt(_upt(self.path).query)
+                        # MODO PARADAS: agenda/mapa.html pide /transporte?lat=&lon= y espera
+                        # {paradas:[{nombre,tipo,lat,lon}]}. PRIMERO el GTFS local (2797 paradas,
+                        # instantaneo y sin depender de Overpass); si no hay, Overpass.
+                        _qlat = (_qt.get("lat") or [""])[0]
+                        _qlon = (_qt.get("lon") or [""])[0]
+                        if _qlat and _qlon:
+                            _fuente = "gtfs"
+                            _par = []
+                            _lineas_cerca = []
+                            _recs = []
+                            _feed = None
+                            _st_ok = False
+                            try:
+                                import gtfs as _gtp
+                                _feed = _gtp.cargar()
+                                if _feed and getattr(_feed, "stops", None):
+                                    _v = []
+                                    _sr = getattr(_feed, "stop_routes", None) or {}
+                                    _st_ok = bool(getattr(_feed, "_st_listo", False))
+                                    if not _st_ok:
+                                        try:
+                                            import threading as _thgt
+                                            _thgt.Thread(target=_feed._st, daemon=True).start()
+                                        except Exception:  # noqa: BLE001
+                                            pass
+                                    for _sid, _pv in _feed.stops.items():
+                                        _d = _gtp._dist_km(float(_qlat), float(_qlon), _pv[0], _pv[1])
+                                        if _d <= 1.5:
+                                            _lns = ""
+                                            if _st_ok and _sr.get(_sid):
+                                                _rts = sorted({_gtp.nombre_corto(_x)
+                                                               for _x in _sr.get(_sid, ())})
+                                                _lns = " \u00b7 ".join(_rts[:8])
+                                            _v.append((_d, {"nombre": _pv[2] or "parada", "tipo": "tren",
+                                                            "lat": _pv[0], "lon": _pv[1], "lineas": _lns}))
+                                    _v.sort(key=lambda x: x[0])
+                                    _par = [x[1] for x in _v[:14]]
+                            except Exception as _egp:  # noqa: BLE001
+                                print("  [transporte] gtfs paradas: %r" % (_egp,), flush=True)
+                            if not _par:
+                                _fuente = "overpass"
+                                try:
+                                    import sys as _smp
+                                    _smp.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                                    import mapas as _mpt
+                                    _ps = _mpt._paradas_overpass(float(_qlat), float(_qlon), 900, 14)
+                                except Exception as _eps:  # noqa: BLE001
+                                    print("  [transporte] overpass fallo: %r" % (_eps,), flush=True)
+                                    _ps = []
+                                for _p in (_ps or []):
+                                    if isinstance(_p, dict):
+                                        _par.append({"nombre": _p.get("nombre") or _p.get("name") or "",
+                                                     "tipo": _p.get("tipo") or "parada",
+                                                     "lat": _p.get("lat"), "lon": _p.get("lon"),
+                                                     "lineas": _p.get("lineas") or ""})
+                                    else:
+                                        _t = list(_p) + ["", "", None, None, ""]
+                                        _par.append({"nombre": str(_t[0]), "tipo": str(_t[1] or "parada"),
+                                                     "lat": _t[2], "lon": _t[3],
+                                                     "lineas": str(_t[4] or "")})
+                            _vistos = []
+                            for _pp in _par:
+                                for _l in (_pp.get("lineas") or "").split(" \u00b7 "):
+                                    _l = _l.strip()
+                                    if _l and _l not in _vistos:
+                                        _vistos.append(_l)
+                            _lineas_cerca = [{"linea": _l, "tipo": "tren"}
+                                             for _l in _vistos[:12]]
+                            # TRAZAR EL RECORRIDO si hay DESTINO (30/12): con el feed UK local
+                            # (gtfs.trazar), instantaneo en el caso normal. Devuelve el trazado
+                            # para que el mapa dibuje la linea y los pines 'toma aca / bajate aca'.
+                            try:
+                                _dtxt = (_qt.get("texto") or _qt.get("q") or [""])[0].strip()
+                                try:
+                                    _dlat = float((_qt.get("dlat") or [""])[0])
+                                    _dlon = float((_qt.get("dlon") or [""])[0])
+                                except (TypeError, ValueError):
+                                    _dlat = _dlon = None
+                                if (_dtxt or _dlat is not None) and _feed is not None and _st_ok:
+                                    if _dlat is None and _dtxt:
+                                        try:
+                                            import mapas as _mtp
+                                            _dgeo = _mtp.direccion(_dtxt)
+                                            if _dgeo and _dgeo.get("lat"):
+                                                _dlat = float(_dgeo["lat"])
+                                                _dlon = float(_dgeo["lon"])
+                                        except Exception:  # noqa: BLE001
+                                            pass
+                                    if _dlat is not None and _dlon is not None:
+                                        _pts, _nom = _feed.trazar(float(_qlat), float(_qlon),
+                                            float(_dlat), float(_dlon), tope_s=6.0)
+                                        if _pts and len(_pts) >= 2:
+                                            _km = 0.0
+                                            for _i in range(len(_pts) - 1):
+                                                _km += _gtp._dist_km(_pts[_i][0], _pts[_i][1],
+                                                    _pts[_i + 1][0], _pts[_i + 1][1])
+                                            def _nodo(_la, _lo):
+                                                _c = _feed._parada_cerca(float(_la), float(_lo), 5.0)
+                                                if not _c:
+                                                    return {}
+                                                _sv = _feed.stops.get(_c[0])
+                                                return {"lat": (_sv[0] if _sv else float(_la)),
+                                                    "lon": (_sv[1] if _sv else float(_lo)),
+                                                    "nombre": _c[1], "dist_m": _c[2] * 1000.0}
+                                            _recs = [{"linea": _gtp.nombre_corto(_nom),
+                                                "tipo": "tren", "km": round(_km, 1),
+                                                "puntos": [[_p[0], _p[1]] for _p in _pts],
+                                                "sube": _nodo(_qlat, _qlon),
+                                                "baja": _nodo(_dlat, _dlon)}]
+                                            print("  [transporte] trazado: %s (%d puntos)"
+                                                % (_recs[0]["linea"], len(_pts)), flush=True)
+                            except Exception as _etr:  # noqa: BLE001
+                                print("  [transporte] trazar: %r" % (_etr,), flush=True)
+                            print("  [transporte] paradas cerca: %d (%s) lineas: %d"
+                                  % (len(_par), _fuente, len(_lineas_cerca)), flush=True)
+                            self._enviar(200, json.dumps({"paradas": _par, "fuente": _fuente,
+                                                          "lineas_cerca": _lineas_cerca,
+                                                          "recorridos": _recs,
+                                                          "recorrido": (_recs[0] if _recs else None),
+                                                          "alternativas": []}, ensure_ascii=False))
+                            return
                         _o = (_qt.get("o") or _qt.get("origen") or [""])[0]
                         _d = (_qt.get("d") or _qt.get("destino") or [""])[0]
                         import sys as _sgt
@@ -7611,26 +7781,30 @@ class Handler(BaseHTTPRequestHandler):
                         #   2) la ultima ubicacion reportada a /ubicacion,
                         #   3) el centro de la ciudad elegida,
                         #   4) Buenos Aires (donde vive Leandro).
+                        _centros = {
+                            "madrid": {"lat": 40.4168, "lon": -3.7038},
+                            "ba": {"lat": -34.6037, "lon": -58.3816},
+                            "edimburgo": {"lat": 55.9533, "lon": -3.1883},
+                        }
                         _cerca = None
-                        try:
-                            _la_s = float((_q.get("lat") or [""])[0])
-                            _lo_s = float((_q.get("lon") or [""])[0])
-                            _cerca = {"lat": _la_s, "lon": _lo_s}
-                        except (TypeError, ValueError):
-                            _cerca = None
+                        # CIUDAD ELEGIDA A MANO: manda (sirve para buscar en UK
+                        # aunque el mapa este centrado en Buenos Aires).
+                        if (_ciudad_s or "").lower() in _centros:
+                            _cerca = dict(_centros[(_ciudad_s or "").lower()])
+                        if not _cerca:
+                            try:
+                                _la_s = float((_q.get("lat") or [""])[0])
+                                _lo_s = float((_q.get("lon") or [""])[0])
+                                _cerca = {"lat": _la_s, "lon": _lo_s}
+                            except (TypeError, ValueError):
+                                _cerca = None
                         if not _cerca:
                             try:
                                 _cerca = _ubicacion_reciente()
                             except Exception:  # noqa: BLE001
                                 _cerca = None
                         if not _cerca:
-                            _centros = {
-                                "madrid": {"lat": 40.4168, "lon": -3.7038},
-                                "ba": {"lat": -34.6037, "lon": -58.3816},
-                            }
-                            _cerca = _centros.get((_ciudad_s or "").lower(),
-                                                  {"lat": -34.6037,
-                                                   "lon": -58.3816})
+                            _cerca = {"lat": -34.6037, "lon": -58.3816}
                         try:
                             _sg = _mps.buscar_direcciones(
                                 _txt_s, _ciudad_s, n=8, cerca=_cerca)
@@ -7747,6 +7921,8 @@ class Handler(BaseHTTPRequestHandler):
                                        "nombre": "Puerta del Sol, Madrid"},
                             "ba": {"lat": -34.6037, "lon": -58.3816,
                                    "nombre": "Obelisco, Buenos Aires"},
+                            "edimburgo": {"lat": 55.9533, "lon": -3.1883,
+                                          "nombre": "Edimburgo, Escocia"},
                         }
                         _o = dict(_CENTROS.get(_ciudad_q) or {}) or None
                     if _hs:
@@ -7927,6 +8103,12 @@ class Handler(BaseHTTPRequestHandler):
                         _des = {"lat": _dlat, "lon": _dlon,
                                 "nombre": _mpgeo.que_hay_en(_dlat, _dlon) or _txt}
                         _rr = _mpgeo.ruta(_origen, _des, "driving")
+                        # 30/12: precalentar el transporte mientras la pagina pide /geo
+                        # (Overpass tarda 10-12 s; asi cuando pregunta ya esta en cache).
+                        try:
+                            _precalentar_transporte(_origen, _des)
+                        except Exception:  # noqa: BLE001
+                            pass
                         if _rr:
                             _r["km"] = _rr["km"]
                             _r["min"] = _rr["min"]
@@ -8774,8 +8956,23 @@ class Handler(BaseHTTPRequestHandler):
             # 2 cosas); el saludo lo presenta, no lo reemplaza por una
             # generalidad ni lo copia como si fuera un tema.
             if motivo:
-                _mot = motivo.strip().rstrip(".")
-                s = ("Hola, ¿cómo estás? Te llamo para contarte: %s." % _mot)
+                # 30/12: se DICE EL CONTENIDO, no una frase de resumen. Si el
+                # motivo ya es contenido (2 o 3 frases) se dice tal cual; si es
+                # un TITULO/consigna se genera el contenido antes de hablar.
+                _dicho = motivo
+                try:
+                    import sys as _sys_s
+                    _sys_s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+                    import llamar_contenido as _lc_s
+                    if _lc_s.es_consigna(motivo):
+                        _dicho = _lc_s.contenido_de(motivo) or motivo
+                except Exception as _esl:  # noqa: BLE001
+                    print("  [saludo] contenido: %r" % (_esl,))
+                _dicho = " ".join(str(_dicho).split()).strip().strip('"')
+                if _dicho and _dicho[-1] not in ".!?…":
+                    _dicho += "."
+                s = (("Hola, ¿cómo estás? " + _dicho)
+                     if _dicho else "Hola, ¿qué tal? Decime.")
             else:
                 s = saludo_dinamico(motivo) or "Hola, ¿qué tal? Decime."
             self._enviar(200, json.dumps({
@@ -9027,7 +9224,7 @@ class Handler(BaseHTTPRequestHandler):
                 _agente_conv = ""
             self._enviar(200, json.dumps({
                 "ok": True,
-                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "agente(openhands-deepseek)->openhands->nvidia->llm7->ollama->openrouter",
+                "cerebro": True, "ollama": OLLAMA_MODELO, "cascada": "openhands(chat)->agente(openhands-deepseek)->nvidia->llm7->ollama->openrouter",
                 # El flag tiene que reflejar el motor REAL: con VOZ_MOTOR=edge
                 # (el default) la voz sale de edge-tts y NO necesita el .onnx de
                 # Piper. Mirar solo VOZ_PATH hacia que la PWA dijera "sin voz"
@@ -9765,6 +9962,26 @@ def _wav_de_silencio(seg=1.0):
         w.writeframes(b"\x00\x00" * int(16000 * seg))
     return buf.getvalue()
 
+
+# PRECARGA GTFS (30/12): el feed de UK rail tarda ~50 s en cargar. Se lanza en
+# segundo plano ANTES del loop principal (si va despues de main() no corre).
+def _precargar_gtfs():
+    try:
+        import threading as _thp
+        import sys as _syp; _syp.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import gtfs as _gtp
+        def _cargar_todo():
+            f = _gtp.cargar()
+            try:
+                if f:
+                    f._st()   # stop_times para el trazado, fuera del pedido
+            except Exception:
+                pass
+        _thp.Thread(target=_cargar_todo, daemon=True).start()
+    except Exception as _epg:  # noqa: BLE001
+        print("  [gtfs] precarga fallo: %r" % (_epg,), flush=True)
+
+_precargar_gtfs()
 
 if __name__ == "__main__":
     print(f"voz: http://0.0.0.0:{PUERTO}/  (cerebro={'si' if OPENROUTER_KEY else 'NO'}, "

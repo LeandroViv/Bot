@@ -138,6 +138,13 @@ def llamar(chat=None, motivo=None, seco=False, exigir_celu=False):
             except Exception as exc:  # noqa: BLE001
                 print(f"  [presencia] {exc!r}")
             return False
+    # 30/12: si el motivo es una CONSIGNA se genera el CONTENIDO antes de llamar.
+    try:
+        import llamar_contenido as _lc
+        if motivo and _lc.es_consigna(motivo):
+            motivo = _lc.contenido_de(motivo) or motivo
+    except Exception as _elc:
+        print("  [llamar] contenido: %r" % (_elc,))
     if motivo:
         texto = (f"\U0001F4DE *Vera te está llamando…*\n\n_{motivo}_\n\n"
                  "Tocá *Atender* y te saluda por voz.")

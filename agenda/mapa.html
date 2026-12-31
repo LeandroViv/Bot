@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>/* ACA_VA_A_VOZ (30/12): las rutas de mapas las sirve la VOZ (12001). */
+(function () {
+  var VZ = '';
+  if (location.hostname.indexOf('work-1') === 0) {
+    VZ = location.origin.replace('work-1', 'work-2');
+  } else if (location.port === '12000') {
+    VZ = location.protocol + '//' + location.hostname + ':12001';
+  }
+  if (!VZ) return;                     // ya estamos en la voz: rutas relativas
+  var _f = window.fetch.bind(window);
+  var RE = /^\/(transporte|direccion|inversa|geo|mapa|sugerir|quehacer|navegar|ruta_dir|direcciones)([\/?#]|$)/;
+  window.fetch = function (u, o) {
+    try { if (typeof u === 'string' && RE.test(u)) u = VZ + u; } catch (e) {}
+    return _f(u, o);
+  };
+  window._VERA_VOZ = VZ;
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mapa de Vera</title>
@@ -153,6 +172,7 @@
       <option value="">🚌 Auto (mi ubicación)</option>
       <option value="ba">Buenos Aires</option>
       <option value="madrid">Madrid</option>
+      <option value="edimburgo">Edimburgo</option>
     </select>
   </div>
 </div>
@@ -595,7 +615,8 @@ async function verTransporte(destino, esReintento) {
   if (!_origen && _cSel) {
     // Sin GPS y sin "Desde": se usa un punto conocido de la ciudad elegida.
     const _CENTRO = {ba: {lat: -34.6037, lon: -58.3816, nombre: 'Obelisco'},
-                     madrid: {lat: 40.4168, lon: -3.7038, nombre: 'Puerta del Sol'}};
+                     madrid: {lat: 40.4168, lon: -3.7038, nombre: 'Puerta del Sol'},
+                     edimburgo: {lat: 55.9533, lon: -3.1883, nombre: 'Edimburgo'}};
     _origen = _CENTRO[_cSel] || null;
     if (_origen) {
       document.getElementById('desde').value = _origen.nombre;
@@ -619,7 +640,17 @@ async function verTransporte(destino, esReintento) {
       if (gd && gd.lat) u += '&dlat=' + gd.lat + '&dlon=' + gd.lon;
     }
     if (_cSel) u += '&ciudad=' + encodeURIComponent(_cSel);
-    const r = await fetch(u);
+    // 30/12: NUNCA queda en Buscando. Timeout + mensaje visible.
+    let r;
+    try {
+      const _ctl = new AbortController();
+      const _tid = setTimeout(function () { _ctl.abort(); }, 12000);
+      r = await fetch(u, { signal: _ctl.signal });
+      clearTimeout(_tid);
+      if (!r.ok) return mostrarInfo("El server contesto " + r.status + " (" + u + ")");
+    } catch (e) {
+      return mostrarInfo("No pude consultar el transporte: " + (e && e.message ? e.message : e));
+    }
     const d = await r.json();
     if (d.error) return mostrarInfo('No pude: ' + d.error);
     // 1) Las PARADAS en el mapa, con su color por tipo.
@@ -801,14 +832,14 @@ async function verTransporte(destino, esReintento) {
       });
       _fila += '</div>';
       html = _fila + html;
-    } else {
-      // TODAVIA NO HAY LINEAS NI RECORRIDOS (29/11): el servidor ya NO espera
-      // a Overpass, los calcula atras. El mapa REINTENTA SOLO hasta que
-      // aparezcan, asi el usuario no tiene que tocar nada.
-      if ((d.alternativas || []).length || (d.paradas || []).length) {
-        html = '<div style="font-size:11.5px;color:#f0c04a;margin:2px 0 6px">' +
-          '⏳ buscando las lineas de colectivo… (aparecen solos)</div>' + html;
-      }
+    } else if (dest && ((d.lineas_directas || []).length ||
+                        (d.alternativas || []).length ||
+                        (d.viajes || []).length)) {
+      // Solo hay algo que TRAZAR si hay DESTINO y hay lineas/viajes que
+      // trazar. Sin destino (boton 🚏 "Transporte cerca") ya estan las
+      // paradas y sus lineas: no se reintenta ni queda "buscando" para siempre.
+      html = '<div style="font-size:11.5px;color:#f0c04a;margin:2px 0 6px">' +
+        '⏳ buscando las lineas de colectivo… (aparecen solos)</div>' + html;
       _recReintentar(destino);
     }
 
@@ -1085,6 +1116,20 @@ async function _ficha(lugar) {
 // ===== DICTAR EL DESTINO (por voz) =====
 // Boton 🎤 en la barra: usa el reconocimiento del navegador y llena el buscador.
 let _dictando = false;
+// VETO DEL 🎤 (30/12): si lo dictado es una ORDEN ('poneme el mapa ahi',
+// 'abrime el mapa') y NO un lugar, no se usa como destino.
+function _esComandoNoLugar(txt) {
+  let t = String(txt || '').toLowerCase();
+  try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  t = t.replace(/[.,!?;:\u00a1\u00bf]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return true;
+  const _orden = /^(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|traeme|llevame|anda|vamos)\b/.test(t);
+  const _mapa = /\bmapas?\b/.test(t) || /\b(ruta|recorrido|trayecto)\b/.test(t);
+  let _resto = t.replace(/\b(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|traeme|llevame|anda|vamos|por|favor|el|la|los|las|un|una|mapas?|ruta|recorrido|trayecto|ahi|aca|hasta|desde|en|de|a|al|que|me|lo|mi)\b/g, ' ');
+  _resto = _resto.replace(/\s+/g, ' ').trim();
+  return (_orden || _mapa) && _resto.replace(/\s/g, '').length < 3;
+}
+
 const _btnMic = document.createElement('button');
 _btnMic.id = 'micBtn';
 _btnMic.textContent = '🎤';
@@ -1102,6 +1147,16 @@ _btnMic.onclick = () => {
   rec.onresult = (ev) => {
     let txt = '';
     for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+    // VETO: una ORDEN no es un destino. No se mete en 'Hasta' ni se busca.
+    if (_esComandoNoLugar(txt)) {
+      if (ev.results[ev.results.length - 1].isFinal) {
+        _dictando = false; _btnMic.style.background = '#333';
+        try { rec.stop(); } catch (e) {}
+        mostrarInfo('<b>\ud83c\udfa4</b> Eso no es un lugar. El mapa ya esta ' +
+                    'abierto; decime a donde queres ir (ej. "Glasgow").');
+      }
+      return;
+    }
     document.getElementById('q').value = txt;
     if (ev.results[ev.results.length - 1].isFinal) {
       _sugBuscar(txt);              // despliega los resultados
@@ -1173,7 +1228,9 @@ async function navegar(destino) {
     const _cs = (document.getElementById('ciudad') || {}).value || '';
     const _CENTRO = {ba: {lat: -34.6037, lon: -58.3816, nombre: 'Obelisco'},
                      madrid: {lat: 40.4168, lon: -3.7038,
-                              nombre: 'Puerta del Sol'}};
+                              nombre: 'Puerta del Sol'},
+                     edimburgo: {lat: 55.9533, lon: -3.1883,
+                                 nombre: 'Edimburgo'}};
     if (_cs && _CENTRO[_cs]) {
       o = Object.assign({}, _CENTRO[_cs]);
       document.getElementById('desde').value = o.nombre;
@@ -1342,7 +1399,12 @@ function _panelAplicar() {
   }
   // El panel escala desde su esquina inferior izquierda para no salirse.
   el.style.transformOrigin = 'left bottom';
-  el.style.transform = _panelEsc === 1 ? '' : 'scale(' + _panelEsc.toFixed(2) + ')';
+  // Al MINIMIZAR no se escala: la barra de una linea tiene que entrar ENTERA.
+  // Con escala grande el boton para restaurar se iba fuera de pantalla y no
+  // habia forma de volver a maximizar.
+  const _minz = el.dataset.minimizado === '1';
+  el.style.transform = (_panelEsc === 1 || _minz) ? ''
+    : 'scale(' + _panelEsc.toFixed(2) + ')';
   // En EXPANDIDO el alto maximo tambien crece (si no, el texto se corta).
   // El panel FLOTANTE (transporte, etc.) define su propio alto en el cuerpo
   // (`flCuerpo`): si se le pusiera 38vh aca, se agrandaria y taparia el mapa.
@@ -1441,7 +1503,7 @@ function _panelFlotante(html, opciones) {
     '</div>' +
     '<button id="flMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
     '<button id="flMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
-    '<button id="flMin" class="chip" style="margin:0">▼</button>' +
+    '<button type="button" id="flMin" class="chip" style="margin:0;touch-action:manipulation">▼</button>' +
     '</div>' +
     '<div id="flCuerpo" style="max-height:' + _alto + 'vh;overflow-y:auto;' +
     '-webkit-overflow-scrolling:touch">' + html + '</div>');
@@ -1455,11 +1517,23 @@ function _panelFlotante(html, opciones) {
   _panelArrastrable(document.getElementById(_id));
   _panelPinza(_el);
   let _min = false;
-  document.getElementById('flMin').onclick = () => {
-    _min = !_min;
-    document.getElementById('flCuerpo').style.display = _min ? 'none' : '';
-    document.getElementById('flMin').textContent = _min ? '▲' : '▼';
+  const _flMin = document.getElementById('flMin');
+  const _flCab = document.getElementById(_id);
+  const _flAplicarMin = () => {
+    const _c = document.getElementById('flCuerpo');
+    if (_c) _c.style.display = _min ? 'none' : '';
+    if (_flMin) _flMin.textContent = _min ? '▲' : '▼';
+    _el.dataset.minimizado = _min ? '1' : '';
+    _panelAplicar();
   };
+  if (_flMin) _flMin.onclick = () => { _min = !_min; _flAplicarMin(); };
+  // Restaurar tocando la barra minimizada (no solo el boton): en touch el
+  // click del boton a veces no entra y quedaba minimizado para siempre.
+  if (_flCab) _flCab.addEventListener('pointerup', (ev) => {
+    if (!_min) return;
+    if (ev.target && ev.target.tagName === 'BUTTON') return;
+    _min = false; _flAplicarMin();
+  });
   document.getElementById('flMenos').onclick = () => {
     _panelEsc = Math.round(Math.max(0.6, _panelEsc - 0.15) * 100) / 100;
     _panelAplicar(); _panelGuardar();
@@ -1503,6 +1577,7 @@ function _navPintarPanel() {
   // El panel de NAVEGACION si quiere el tope de 38vh: se limpia la marca que
   // deja `_panelFlotante` (si no, quedaria sin tope y taparia todo).
   delete _est.dataset.altoPropio;
+  _est.dataset.minimizado = _navMin ? '1' : '';
   if (_navMin) {
     // BARRA DE UNA SOLA LINEA: no tapa el mapa.
     mostrarInfo(
@@ -1512,7 +1587,7 @@ function _navPintarPanel() {
       '</div>' +
       '<button id="navMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
       '<button id="navMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
-      '<button id="navAbrir" class="chip" style="margin:0">▲</button>' +
+      '<button type="button" id="navAbrir" class="chip" style="margin:0;touch-action:manipulation">▲</button>' +
       '</div>');
     _panelAplicar();
     _panelArrastrable(document.getElementById('navAsa'));
@@ -1520,6 +1595,11 @@ function _navPintarPanel() {
     document.getElementById('navAbrir').onclick = () => {
       _navMin = false; _navPintarPanel();
     };
+    const _cabN = document.getElementById('navAsa');
+    if (_cabN) _cabN.addEventListener('pointerup', (ev) => {
+      if (ev.target && ev.target.tagName === 'BUTTON') return;
+      _navMin = false; _navPintarPanel();
+    });
     document.getElementById('navMenos').onclick = () => {
       _panelEsc = Math.round(Math.max(0.6, _panelEsc - 0.15) * 100) / 100;
       _panelAplicar(); _panelGuardar();
@@ -1536,7 +1616,7 @@ function _navPintarPanel() {
     _navTextoDest + '</span></div>' +
     '<button id="navMenos" class="chip" style="margin:0;padding:2px 7px">A-</button>' +
     '<button id="navMas" class="chip" style="margin:0;padding:2px 7px">A+</button>' +
-    '<button id="navMin" class="chip" style="margin:0">▼</button></div>';
+    '<button type="button" id="navMin" class="chip" style="margin:0;touch-action:manipulation">▼</button></div>';
   // SELECTOR DE LINEAS: un chip por colectivo que te lleva directo, con sus
   // minutos. Tocar uno cambia los pasos del mapa y del panel.
   if (_navViajes.length > 1) {
@@ -1992,11 +2072,24 @@ const _conOrigen = params.get('olat') && params.get('dlat');
 // origen: Leandro veia el mapa sin saber de donde salia. Ahora se completan los
 // DOS campos con el nombre real del lugar (lo manda el servidor en oNombre /
 // dNombre; si no viene, se usa el texto del link).
-const _oNom = params.get('oNombre') || params.get('q') || '';
+const _oNom = params.get('oNombre') || '';
 const _dNom = params.get('dNombre') || params.get('q') || '';
 if(params.get('q')){
   const _desdeEl = document.getElementById('desde');
-  if(_desdeEl && params.get('olat')){ _desdeEl.value = _oNom; }
+  if(_desdeEl && params.get('olat')){
+    if(_oNom){ _desdeEl.value = _oNom; }
+    else {
+      // SIN oNombre: NO poner el destino en 'Desde'. Se resuelve el
+      // nombre real del origen por coordenadas (si falla, queda vacio).
+      const _oLa = parseFloat(params.get('olat'));
+      const _oLo = parseFloat(params.get('olon'));
+      if(!isNaN(_oLa) && !isNaN(_oLo)){
+        fetch('/inversa?lat='+_oLa+'&lon='+_oLo).then(r=>r.json())
+          .then(dd=>{ const n=dd&&(dd.direccion||dd.nombre); if(n) _desdeEl.value=n; })
+          .catch(()=>{});
+      }
+    }
+  }
   document.getElementById('q').value = _dNom;
   if(_conOrigen){
     // NAVEGACION desde el link. OJO (08/12): antes se llamaba SOLO a

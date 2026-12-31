@@ -37,7 +37,7 @@ TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
 [ -z "$TOKEN" ] && { echo "falta GH_TOKEN (token con permiso de escritura)"; exit 1; }
 REPO="${REPO:-LeandroViv/Bot}"
 RAMA="${RAMA:-vera-backup}"
-URL="https://${TOKEN}@github.com/${REPO}.git"
+URL="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
 
 # Copia limpia: nada de ollama2 (6.9 GB), apks, GTFS, audios ni .git.
 # Se usa tar con exclusiones explicitas; rsync puede no estar y el fallback de

@@ -266,7 +266,7 @@ def responder(texto, historial=None, orden=None):
     # (si no, quedaba el default y la cascada ignoraba la configuracion).
     orden = (orden or os.environ.get("VOZ_LLM")
              or _env_archivo(ENV_VOZ).get("VOZ_LLM")
-             or "agente,openhands,nvidia,ollama")
+             or "openhands,agente,nvidia,ollama")
     for paso in [p.strip() for p in orden.split(",") if p.strip()]:
         if paso == "openhands":
             salida = _openhands(texto, historial)
@@ -331,7 +331,7 @@ def estado():
     return {"disponibles": quien_contesta(),
             "harness_saltado": _en_salto(),
             "salto_seg": SALTO_SEG,
-            "orden": os.environ.get("VOZ_LLM") or "openhands,nvidia"}
+            "orden": os.environ.get("VOZ_LLM") or "openhands,agente,nvidia,ollama"}
 
 
 def quien_contesta():

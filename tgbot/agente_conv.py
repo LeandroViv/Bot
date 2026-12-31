@@ -31,6 +31,9 @@ TOPE_TOKENS = int(os.environ.get("AGENTE_TOPE_TOKENS", "600000"))
 # Cuanto se cachea la verificacion (seg): no se consulta la API en cada pedido.
 TTL_CHEQUEO = int(os.environ.get("AGENTE_TTL_CHEQUEO", "300"))
 _ULT_CHEQUEO = 0.0
+# 30/12: el historial ACUMULADO es lo que revienta el pedido
+# (11M de prompt tokens -> 2,8M por turno -> 400).
+TOPE_ACUM = int(os.environ.get("AGENTE_TOPE_ACUM", "2000000"))
 _AVISOS_ROTAR = 0
 _ULT_CONV = ""
 
@@ -40,8 +43,28 @@ _ARCHIVO = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "memoria", "agente_conv.json")
 
 
+def _env_voz_token():
+    """La API key desde /workspace/.env.voz (el server no la hereda).
+
+    Sin esto  devolvia (None, 0), el rotador decia no pude verificar y
+    la conversacion crecia hasta 2,9M tokens -> 400 del proxy.
+    """
+    try:
+        with open("/workspace/.env.voz", encoding="utf-8", errors="replace") as f:
+            for linea in f:
+                linea = linea.strip()
+                if linea.startswith("export "):
+                    linea = linea[7:].lstrip()
+                if linea.startswith("OPENHANDS_API_KEY="):
+                    return linea.split("=", 1)[1].strip().strip(chr(34)).strip(chr(39))
+    except OSError:
+        pass
+    return ""
+
+
 def _token():
-    return os.environ.get("OPENHANDS_API_KEY", "").strip()
+    return (os.environ.get("OPENHANDS_API_KEY", "").strip()
+            or _env_voz_token())
 
 
 def _leer():
@@ -75,7 +98,7 @@ def _meta(conv):
     """(sandbox_id, tokens_por_turno) de una app-conversation, o (None, 0)."""
     tok = _token()
     if not tok:
-        return None, 0
+        return None, 0, 0
     try:
         r = urllib.request.Request("%s?ids=%s" % (API, conv),
                                    headers={"Authorization": "Bearer " + tok})
@@ -83,9 +106,11 @@ def _meta(conv):
             d = json.loads(resp.read().decode("utf-8", "replace") or "[]")
         c = (d[0] if isinstance(d, list) and d else None) or {}
         uso = (c.get("metrics") or {}).get("accumulated_token_usage") or {}
-        return c.get("sandbox_id"), int(uso.get("per_turn_token") or 0)
+        return (c.get("sandbox_id"),
+            int(uso.get("per_turn_token") or 0),
+            int(uso.get("prompt_tokens") or 0))
     except Exception:  # noqa: BLE001
-        return None, 0
+        return None, 0, 0
 
 
 def _resolver_tarea(tarea, intentos=20):
@@ -200,7 +225,7 @@ def rotar_si_hace_falta(forzar=False):
             and ahora - _ULT_CHEQUEO < TTL_CHEQUEO):
         return conv
 
-    sandbox, tokens = _meta(conv)
+    sandbox, tokens, acum = _meta(conv)
     _ULT_CHEQUEO, _ULT_CONV = ahora, conv
     if not sandbox:
         # OJO: aca NO se puede volver a CONV_DEF. Si `_meta` falla por red o
@@ -209,10 +234,11 @@ def rotar_si_hace_falta(forzar=False):
         # usando la guardada: es la ultima que se verifico sana.
         print("  [conv] no pude verificar %s; la uso igual" % conv[:12])
         return conv
-    if not forzar and tokens < TOPE_TOKENS:
+    if not forzar and tokens < TOPE_TOKENS and acum < TOPE_ACUM:
         return conv
-    print("  [conv] %s tiene %d tokens (tope %d): ROTO la conversacion"
-          % (conv[:12], tokens, TOPE_TOKENS))
+    print("  [conv] %s tiene %d por turno / %d acumulados (topes %d/%d):"
+               " ROTO la conversacion"
+          % (conv[:12], tokens, acum, TOPE_TOKENS, TOPE_ACUM))
     nueva = _crear(sandbox)
     if not nueva:
         # El candado de `_crear` (VERA_PERMITIR_SANDBOX_NUEVO) esta apagado a
