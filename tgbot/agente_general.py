@@ -410,6 +410,9 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None):
     return (
         f"PEDIDO DEL USUARIO: {mensaje}\n"
         f"Hoy es {hoy}.\n\n"
+        "Respondé en castellano rioplatense con voseo correcto "
+        "(vos/tenés/podés/querés); NUNCA 'usted' ni 'le' para el "
+        "usuario. Gramática correcta.\n\n"
         "COMANDOS DISPONIBLES (corre el que corresponda al pedido):\n"
         f"- RUTA/MAPA: curl -s -X POST {V}/mapa -H 'Content-Type: "
         f"application/json' -d '{{\"texto\":{_ped}}}'\n"
