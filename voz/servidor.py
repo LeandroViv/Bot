@@ -3957,14 +3957,36 @@ def _norm_txt_aud(t):
     return " ".join(_s.split())
 
 
-def _hora_ba():
-    """(hora, fecha) ACTUALES de Buenos Aires, ya formateadas."""
+def _tz_lugar():
+    """Zona horaria segun la ULTIMA ubicacion conocida (por pais)."""
+    try:
+        _u = _ubicacion_reciente()
+        if _u:
+            import sys as _sz
+            _sz.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import mapas as _mz
+            _cc = ""
+            try:
+                _cc = _mz._cc_de_coords(_u.get("lat"), _u.get("lon")) or ""
+            except Exception:  # noqa: BLE001
+                _cc = ""
+            return {"gb": "Europe/London",
+                    "ar": "America/Argentina/Buenos_Aires",
+                    "es": "Europe/Madrid"}.get(
+                        _cc, "America/Argentina/Buenos_Aires")
+    except Exception:  # noqa: BLE001
+        pass
+    return "America/Argentina/Buenos_Aires"
+
+
+def _hora_tz(tz):
+    """(hora, fecha) ACTUALES en la zona `tz`, ya formateadas."""
     import datetime as _dt
     try:
         from zoneinfo import ZoneInfo
-        _a = _dt.datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
+        _a = _dt.datetime.now(ZoneInfo(tz))
     except Exception:  # noqa: BLE001
-        _a = _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=-3)))
+        _a = _dt.datetime.now(_dt.timezone.utc)
     _dias = ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado",
              "domingo")
     _meses = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
@@ -3972,6 +3994,10 @@ def _hora_ba():
     return (_a.strftime("%H:%M"),
             "%s %d de %s de %d" % (_dias[_a.weekday()], _a.day,
                                    _meses[_a.month - 1], _a.year))
+
+
+def _hora_ba():
+    return _hora_tz("America/Argentina/Buenos_Aires")
 
 
 def _respuesta_verificada(tr):
@@ -4025,7 +4051,7 @@ def _verificar_hora(texto):
     _h = getattr(_EXTRA, "hora_cli", "") or ""
     _f = getattr(_EXTRA, "fecha_cli", "") or ""
     if not (_h and _f):
-        _h, _f = _hora_ba()
+        _h, _f = _hora_tz(_tz_lugar())
     return {"ok": "Son las %s del %s." % (_h, _f), "hora": _h, "fecha": _f}
 
 
@@ -5006,18 +5032,10 @@ def _contexto():
     # El server corre en UTC. La hora que diga tiene que ser la del LUGAR
     # donde esta Leandro (por defecto Madrid; si el GPS/diario dice Buenos
     # Aires, se usa esa).
-    _tz = "Europe/Madrid"
-    _lbl = "hora de Madrid, España"
-    try:
-        _u = _ubicacion_reciente()
-        if _u:
-            import mapas as _m
-            _c = (_m.ciudad_de(_u["lat"], _u["lon"]) or "").lower()
-            if _c and "madrid" not in _c:
-                _tz = "America/Argentina/Buenos_Aires"
-                _lbl = "hora de Buenos Aires, Argentina"
-    except Exception:  # noqa: BLE001
-        pass
+    _tz = _tz_lugar()
+    _lbl = {"Europe/London": "hora de Reino Unido",
+            "America/Argentina/Buenos_Aires": "hora de Buenos Aires, Argentina",
+            "Europe/Madrid": "hora de Madrid, España"}.get(_tz, "hora local")
     try:
         from zoneinfo import ZoneInfo
         ahora = _dt.datetime.now(ZoneInfo(_tz))
