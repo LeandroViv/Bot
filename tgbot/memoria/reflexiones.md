@@ -514,3 +514,7 @@
 ## 2026-12-30 19:56
 - Se mide con un índice de precios al consumidor: en Argentina el IPC del INDEC, en México el INPC (canasta fija de bienes y servicios que consumen las familias, contra un período base).
 - Efecto directo: cae el poder adquisitivo — con el mismo billete comprás cada vez menos, y el ahorro quieto en pesos pierde valor real.
+
+## 2026-12-31 12:10
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; su opuesto es la deflación, y una desaceleración sin caída de precios es desinflación.
+- Se mide con un índice de precios al consumidor (IPC del INDEC en Argentina) sobre una canasta fija contra un período base; el resultado es un promedio ponderado, así que tu inflación personal depende de cómo pesa cada rubro en tu canasta (alquiler, transporte y alimentos pesan distinto que en el promedio).
