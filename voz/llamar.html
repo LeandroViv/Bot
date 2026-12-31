@@ -102,9 +102,10 @@ function aChrome(){
 }
 function abrir(){
   if(EN_APP){ location.replace(DEST); return; }   // ya en la app: a la llamada
-  if(APP_MODE){ aLaApp(); return; }               // en Chrome: abro la app
-  // En el WEBVIEW: salgo a Chrome. Si el SDK no cargo, target=_blank es la red.
-  if(!aChrome()){ try{ window.open(URL_APP,"_blank"); }catch(e){ location.href=URL_APP; } }
+  if(APP_MODE){ aLaApp(); return; }               // en Chrome (?app=1): abro la app
+  var t=tg();
+  if(t && t.openLink){ t.openLink(URL_APP); return; } // webview Telegram: salto a Chrome
+  aLaApp();  // Chrome normal: intent:// abre la APK DIRECTO (sin tocar nada)
 }
 
 $abrir.href = APP_MODE ? DEST : URL_APP;
@@ -116,9 +117,16 @@ if(EN_APP){
   $estado.textContent="Abriendo la app de Vera…";
   setTimeout(aLaApp,150);
 } else {
-  $estado.textContent="Si no se abre sola, tocá el botón.";
-  setTimeout(aChrome,250);
-  let n=0; const t=setInterval(()=>{ n++; if(aChrome()||n>12) clearInterval(t); }, 400);
+  var _t=tg();
+  if(_t && _t.openLink){
+    $estado.textContent="Si no se abre sola, tocá el botón.";
+    setTimeout(aChrome,200);
+    let n=0; const iv=setInterval(()=>{ n++; if(aChrome()||n>10) clearInterval(iv); }, 400);
+  }else{
+    // Chrome normal: abro la APK DIRECTO con intent:// (sin botón, sin tocar).
+    $estado.textContent="Abriendo Vera…";
+    setTimeout(aLaApp,120);
+  }
 }
 </script>
 </body></html>
