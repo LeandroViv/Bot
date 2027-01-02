@@ -116,6 +116,8 @@ _APPS = {
     "calculadora": "com.android.calculator2",
     "reloj": "com.android.deskclock",
     "mapas": "com.google.android.apps.maps",
+    "maps": "com.google.android.apps.maps",
+    "google maps": "com.google.android.apps.maps",
     "gmail": "com.google.android.gm",
     "vera": "com.vera.app.v2",
 }
@@ -226,6 +228,34 @@ def _celu_escribir(t):
     return "Escribi." if r == "ok" else "No pude escribir (%s)." % (r or "?")
 
 
+# Nombres de cosas que ESTAN en la pantalla: lo que se toca/activa en Ajustes
+# o en cualquier app. Es la unica forma de distinguir "toca enviar" (boton) de
+# "toca un blues" (musica) sin preguntarle al modelo.
+_UI_OBJETIVOS = (
+    "boton", "botón", "icono", "ícono", "opcion", "opción", "menu", "menú",
+    "pestaña", "pestana", "campo", "casilla", "interruptor", "barra", "item",
+    "bateria", "batería", "wifi", "wi fi", "bluetooth", "datos", "modo avion",
+    "modo avión", "avion", "avión", "pantalla", "sonido", "notificaciones",
+    "almacenamiento", "aplicaciones", "apps", "seguridad", "ubicacion",
+    "ubicación", "cuentas", "accesibilidad", "linterna", "brillo", "vibracion",
+    "vibración", "red", "redes", "conexiones", "ahorro de energia",
+    "ahorro de energía", "hotspot", "nfc", "rotacion", "rotación", "idioma",
+    "hora", "fecha", "buscar", "siguiente", "atras", "atrás", "cerrar",
+    "guardar", "aceptar", "cancelar", "confirmar", "comprar", "pagar",
+    "inicio", "perfil", "cuenta", "ajustes",
+)
+
+
+def _es_objetivo_de_pantalla(qn):
+    """True si `qn` (normalizado) nombra algo que existe DENTRO de la pantalla."""
+    if not qn or len(qn.split()) > 6:
+        return False
+    if any(k in qn for k in _UI_OBJETIVOS):
+        return True
+    # "tocá whatsapp" / "tocá levyra": el nombre de una app tambien es un item.
+    return any(k in qn for k in _APPS)
+
+
 def _celu_paso(paso):
     """Ejecuta UN paso. Devuelve (mensaje, es_riesgoso)."""
     import re as _rp
@@ -241,31 +271,53 @@ def _celu_paso(paso):
     _m = _rp.search(r"^(abrime|abri|abre|abrime la|abri la)\s+(?:la\s+|el\s+)?"
                     r"([a-z0-9 ]{2,30}?)(?:\s+(?:y|para|en|con)\s+|,|$)", tn)
     if _m:
+        _app = _norm_txt_aud(_m.group(2))
+        # "abrime el mapa de Madrid" es el camino del MAPA, no abrir una app
+        # (Google Maps se abre igual, con la ruta): si se contesta aca, el mapa
+        # nunca se abre.
+        if any(k in _app for k in ("mapa", "ruta", "recorrido", "como llego")):
+            return "", False
         return _celu_abrir(_m.group(2)), False
 
+    # "TOCA X": solo si X es algo de la PANTALLA (boton, item de Ajustes,
+    # enviar/pagar...). Si no, "tocá un blues" o "tocá los Stones" son MUSICA y
+    # este camino las convertiria en un toque al aire.
     _m = _rp.search(r"^(toca|tocá|tocale|presiona|apreta|apretá)\s+(?:el\s+|la\s+|en\s+)?(.{2,40})$", t, _rp.I)
     if _m:
         q = _m.group(2).strip()
-        riesgoso = any(x in _norm_txt_aud(q) for x in _RIESGO)
+        qn = _norm_txt_aud(q)
+        riesgoso = any(x in qn for x in _RIESGO)
         if riesgoso:
             return q, True
-        return _celu_tocar(q), False
+        if _es_objetivo_de_pantalla(qn):
+            return _celu_tocar(q), False
+        return "", False
 
+    # "ACTIVA/PRENDE/APAGA X": interruptores. NO incluye "pone/poné" (eso es
+    # musica: "poné un blues" terminaba tocando la palabra "musica").
     _m = _rp.search(r"^(activa|activá|prende|prendé|apaga|apagá|desactiva|"
-                    r"desactivá|pone|poné|poner)\s+(?:el\s+|la\s+)?(.{2,40})$", t, _rp.I)
+                    r"desactivá)\s+(?:el\s+|la\s+)?(.{2,40})$", t, _rp.I)
     if _m:
         q = _m.group(2).strip().rstrip(".,;")
-        return _celu_tocar(q), False
+        if _es_objetivo_de_pantalla(_norm_txt_aud(q)):
+            return _celu_tocar(q), False
+        return "", False
 
     _m = _rp.search(r"^(escribi|escribí|escribe|tipea|tipeá)\s+(.{1,200})$", t, _rp.I)
     if _m:
         return _celu_escribir(_m.group(2).strip()), False
 
-    if _rp.search(r"\b(volve|volvé|atras|atrás|volver)\b", tn):
+    # ATRAS / INICIO / BAJAR: la frase ENTERA tiene que ser la orden. Antes se
+    # buscaba la palabra en cualquier lado y "poneme el tema de inicio" mandaba
+    # la pantalla al HOME en vez de poner musica.
+    if _rp.match(r"^(volve|volvé|volver|atras|atrás|volve atras|volvé atrás|"
+                 r"volver atras|volver atrás)$", tn):
         return ("Volvi." if _celu_cmd("volver") == "ok" else "No pude volver."), False
-    if _rp.search(r"\b(inicio|home|pantalla principal)\b", tn):
+    if _rp.match(r"^((anda|andá|ir|vamos|volve|volvé)\s+)?(al\s+|a la\s+)?"
+                 r"(inicio|home|pantalla principal)$", tn):
         return ("Listo." if _celu_cmd("home") == "ok" else "No pude ir al inicio."), False
-    if _rp.search(r"\b(desliza|deslizá|scrollea|baja)\b", tn):
+    if _rp.match(r"^(desliza|deslizá|scrollea|scrolleá|baja|bajá)(\s+(la pantalla|"
+                 r"un poco|un toque|la pagina|la página))?$", tn):
         return ("Baje." if _celu_cmd("deslizar 540,1600 540,900") == "ok"
                 else "No pude deslizar."), False
     return "", False
@@ -288,19 +340,26 @@ def _celu_pedido(texto):
         return ""
     tn = _norm_txt_aud(t)
 
-    # 1) CONFIRMACION PENDIENTE: "si" / "dale" / "mandale" -> se ejecuta
+    # 1) CONFIRMACION PENDIENTE: "si" / "dale" -> se ejecuta; "no" -> se cancela.
+    # SOLO si la frase es una respuesta corta. Si pide OTRA cosa ("abri
+    # Ajustes", "para la musica") no es una respuesta: se suelta el pendiente y
+    # sigue el pedido nuevo. Antes el pendiente se comia todo 2 minutos y ademas
+    # tiraba UnboundLocalError (`cmd` sin asignar cuando la frase no era ni si
+    # ni no) -> el comando caia al modelo, que contestaba "no tengo manos".
     if _CONFIRMA.get("cmd") and (time.time() - float(_CONFIRMA.get("ts") or 0)) < 120:
-        if _rc.match(r"^(si|sí|dale|ok|de una|mandale|mandá|manda|hacelo|confirmo)\b", tn):
-            cmd = _CONFIRMA["cmd"]
-            que = _CONFIRMA["que"]
+        _que = _CONFIRMA.get("que") or ""
+        _corto = len(tn.split()) <= 4
+        if _corto and _rc.match(r"^(si|sí|dale|ok|de una|mandale|mandá|manda|"
+                                r"hacelo|confirmo|confirmado)\b", tn):
             _CONFIRMA.update({"cmd": "", "que": "", "ts": 0.0})
-            r = _celu_cmd("tocar " + que)
-            return ("Listo, toque %s." % que) if r == "ok" else ("No pude tocar %s." % que)
-        if _rc.match(r"^(no|nada|dejalo|cancelar|cancelá|para)\b", tn):
+            r = _celu_cmd("tocar " + _que)
+            return ("Listo, toque %s." % _que) if r == "ok" else ("No pude tocar %s." % _que)
+        if _corto and _rc.match(r"^(no|nada|dejalo|dejala|olvidalo|cancelar|"
+                                r"cancela|cancelá|cancelalo)\b", tn):
             _CONFIRMA.update({"cmd": "", "que": "", "ts": 0.0})
             return "Listo, no toco nada."
-        if cmd:
-            return "Te estaba esperando: ¿toco %s? Decime si o no." % _CONFIRMA.get("que")
+        print("  [celu] suelto la confirmacion de %r: pidio otra cosa" % (_que,))
+        _CONFIRMA.update({"cmd": "", "que": "", "ts": 0.0})
 
     # 2) partir en PASOS ("y", "despues", "luego", ",")
     partes = [p.strip() for p in _rc.split(
@@ -474,6 +533,24 @@ def _comando_directo(texto, datos=None):
     return None
 
 
+def _ultimo_volumen():
+    """Ultimo volumen que reporto el celu (0-100), o None si nunca reporto.
+
+    Lo escribe el script del celu en `voz/memoria/reportes.json` al aplicar un
+    `__volumen__N`. Se usa para que "subi el volumen" tenga de donde partir.
+    """
+    try:
+        with open(os.path.join(BASE_PROYECTO, "voz", "memoria", "reportes.json"),
+                  encoding="utf-8") as _f:
+            _r = (json.load(_f) or {}).get("volumen") or {}
+        _d = str(_r.get("detalle") or "").strip()
+        if _d.isdigit():
+            return max(0, min(100, int(_d)))
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def _musica_control(texto):
     """REANUDAR / REINICIAR por voz. Devuelve el mensaje, o None si no es eso."""
     try:
@@ -486,8 +563,11 @@ def _musica_control(texto):
     try:
         # PAUSA (distinta de silencio: se puede reanudar). El script del celu la
         # marca como MANUAL para que el vigilante no la deshaga.
-        # VOLUMEN: "volumen 60". mpv lo aplica por socket.
-        _vol = _cm.es_volumen(texto) if getattr(_cm, "es_volumen", None) else None
+        # VOLUMEN: "volumen 60" o "subi/baja el volumen" (un paso sobre el
+        # ultimo valor que reporto el celu). mpv lo aplica por socket.
+        _vol = None
+        if getattr(_cm, "es_volumen", None):
+            _vol = _cm.es_volumen(texto, actual=_ultimo_volumen())
         if _vol is not None:
             _m3.encolar_comando("__volumen__%d" % _vol, consulta="__volumen__")
             return "Listo, volumen al %d." % _vol
@@ -528,7 +608,10 @@ def _es_pedido_silencio(texto):
     t = (texto or "").strip().lower()
     t = "".join(c for c in _ud.normalize("NFD", t) if _ud.category(c) != "Mn")
     frases = ("silencio", "parala", "paralo", "cortala", "callate", "callese",
-              "apaga la radio", "apaga la musica", "baja la musica", "silencio total")
+              "apaga la radio", "apaga la musica", "baja la musica", "silencio total",
+              # "pará la música" es STOP, no una respuesta "no" a la confirmacion
+              # de una accion del celu (02/01: contestaba "no toco nada").
+              "para la musica", "corta la musica", "apagala")
     if t in frases:
         return True
     # "poneme silencio", "un poco de silencio", "silencia"
@@ -5359,6 +5442,23 @@ def pensar_stream(texto, historial=None, datos=None):
     except Exception as _eg:  # noqa: BLE001
         print("  [generar] %r" % (_eg,))
 
+    # COMANDOS PRIMERO: "silencio", "pausa", "abrime Ajustes", "toca enviar",
+    # "que dice la pantalla"... los resuelve el server, NO el modelo.
+    # POR QUE ACA (02/01): la PWA y la APK entran por /texto_stream, y aca el
+    # AGENTE corria antes que este chequeo -> "abri Ajustes y activa el modo
+    # avion" se lo llevaba el LLM y contestaba "no tengo manos" / "dale, dame un
+    # segundo" (medido en la charla del 01/01 23:00). En `pensar()` el celu ya
+    # va primero; el stream tenia que hacer lo mismo.
+    # Va DESPUES de navegar/transporte/mapa: "abrime el mapa de Madrid" es el
+    # camino del MAPA, no una accion del telefono.
+    try:
+        _cmd_msg = _comando_directo(texto, datos)
+        if _cmd_msg:
+            yield _cmd_msg
+            return
+    except Exception as _ec:  # noqa: BLE001
+        print("  [comando directo] %r" % (_ec,))
+
     # CORTESIA: la contesta el AGENTE (pedido de Leandro), con un encargo
     # 'es un saludo: directo, menos thinking, una linea, gramatica correcta'.
     # Si el agente no contesta, mas abajo cae al modelo chico como respaldo.
@@ -5480,17 +5580,6 @@ def pensar_stream(texto, historial=None, datos=None):
                         ". Ya te lo abro aparte.")
     except Exception as _emv:  # noqa: BLE001
         print("  [mapa] %r" % (_emv,))
-
-    # COMANDOS DE MUSICA PRIMERO: la PWA entra por aca (no por pensar()), asi
-    # que sin esto "silencio" se lo llevaba el modelo y la musica seguia.
-    try:
-        _cmd_msg = _comando_directo(texto, datos)
-        if _cmd_msg:
-            yield _cmd_msg
-            return
-    except Exception as _ec:  # noqa: BLE001
-        print("  [comando directo] %r" % (_ec,))
-
 
     # PANELES DE GOLDFISH CON ARBOL: A PEDIDO (pedido de Leandro).
     # *"los paneles de goldfish espontaneos con arbol mantenerlos pero a pedido

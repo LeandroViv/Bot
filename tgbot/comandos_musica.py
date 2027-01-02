@@ -39,21 +39,33 @@ _PAUSAR = (
 )
 
 
-_VOLUMEN = ("volumen", "volumen al", "subi el volumen", "baja el volumen",
-            "poneme el volumen")
+PASO_VOLUMEN = 10
+
+_VOLUMEN = ("volumen", "volumen al", "subi el volumen", "subí el volumen",
+            "baja el volumen", "bajá el volumen", "poneme el volumen",
+            "mas volumen", "más volumen", "menos volumen")
 
 
-def es_volumen(texto):
-    """True si pide cambiar el VOLUMEN (y devuelve el numero)."""
+def es_volumen(texto, actual=None):
+    """None si no pide volumen; si pide, el valor ABSOLUTO (0-100).
+
+    Con numero ("volumen 60") usa ese. Sin numero ("subi el volumen") mueve un
+    paso sobre `actual`, el ultimo valor que reporto el celu: si no, la frase
+    caia al modelo, que contestaba cualquier cosa y el volumen no cambiaba.
+    """
     import re
     t = _norm(texto)
     if not any(v in t for v in _VOLUMEN):
         return None
     m = re.search(r"(\d{1,3})", texto or "")
-    if not m:
-        return None
-    v = max(0, min(100, int(m.group(1))))
-    return v
+    if m:
+        return max(0, min(100, int(m.group(1))))
+    base = 80 if actual is None else int(actual)
+    if re.search(r"\b(subi|subir|mas|alto|arriba)\b", t):
+        return min(100, base + PASO_VOLUMEN)
+    if re.search(r"\b(baja|bajar|menos|bajo|abajo)\b", t):
+        return max(0, base - PASO_VOLUMEN)
+    return None
 
 
 def es_pausar(texto):

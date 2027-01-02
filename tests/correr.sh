@@ -5,6 +5,9 @@ rc=0
 echo "== logica del encolado (sin celular) =="
 python3 tests/test_encolado.py || rc=1
 echo
+echo "== comandos de voz (sin celular, sin modelo) =="
+python3 tests/test_comandos_voz.py || rc=1
+echo
 echo "== contrato HTTP del server =="
 python3 tests/test_servidor.py || rc=1
 echo
