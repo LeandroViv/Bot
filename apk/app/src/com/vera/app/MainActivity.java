@@ -57,6 +57,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     private static final int PEDIR_MIC = 7;
     // Codigo PROPIO: con 7 (el del micro) se pisaban las respuestas.
     private static final int PEDIR_UBI = 8;
+    private static final int PEDIR_NOTI = 9;
 
     private WebView web;
     private String url;
@@ -111,6 +112,15 @@ public class MainActivity extends Activity implements RecognitionListener {
     private String _geoOrigen = null;
     private GeolocationPermissions.Callback _geoCallback = null;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private static MainActivity _instancia;
+
+    /** Lo llama ServicioCola (servicio de fondo) para sumar temas a la lista. */
+    public static void sondeoDesdeServicio() {
+        final MainActivity a = _instancia;
+        if (a != null) {
+            a.ui.post(() -> a._colaSondearRemoto());
+        }
+    }
     private int _intentosError = 0;   // reintentos ante 502 sin molestar
     private android.media.AudioManager audioMgr;
     private int audioModePrevio = -1;
@@ -205,6 +215,67 @@ public class MainActivity extends Activity implements RecognitionListener {
     @Override
     protected void onCreate(Bundle estado) {
         super.onCreate(estado);
+        _instancia = this;
+        // COLA DE FONDO (01/01): la Activity sola se congela cuando el
+        // celu se queda en Levyra y los temas no se sumaban hasta volver.
+        // PERMISO DE "MOSTRAR SOBRE OTRAS APPS" (01/01): sin esto Android NO deja
+        // que la app se abra sola cuando esta en segundo plano (Leandro: "quiero
+        // que la abra aunque la tenga sin abrir"). Se pide UNA vez.
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 23
+                    && !android.provider.Settings.canDrawOverlays(this)) {
+                boolean _yaPedi = getSharedPreferences(PREFS, MODE_PRIVATE)
+                        .getBoolean("pedi_overlay", false);
+                if (!_yaPedi) {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                            .putBoolean("pedi_overlay", true).apply();
+                    Intent ov = new Intent(
+                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:" + getPackageName()));
+                    ov.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(ov);
+                    Toast.makeText(this,
+                            "Activá Vera en \"Aparecer encima\" para que se abra sola",
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "overlay", e);
+        }
+        // SIN OPTIMIZACION DE BATERIA (01/01): Android la duerme y el sondeo de
+        // llamadas se corta. Se pide una vez.
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager)
+                    getSystemService(POWER_SERVICE);
+            if (pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName())
+                    && !getSharedPreferences(PREFS, MODE_PRIVATE)
+                            .getBoolean("pedi_bateria", false)) {
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                        .putBoolean("pedi_bateria", true).apply();
+                Intent b = new Intent(
+                        android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        android.net.Uri.parse("package:" + getPackageName()));
+                b.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(b);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "bateria", e);
+        }
+        try {
+            Intent svc = new Intent(this, ServicioCola.class);
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
+            else startService(svc);
+        } catch (Exception e) {
+            Log.w(TAG, "no pude arrancar la cola de fondo", e);
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS}, PEDIR_NOTI);
+            }
+        } catch (Exception ignored) { }
         // NOW PLAYING desde el arranque: si ya hay musica sonando (Levyra), se
         // engancha su sesion y se lee el tema sin esperar a un pedido.
         try {
@@ -304,6 +375,15 @@ public class MainActivity extends Activity implements RecognitionListener {
             return null;
         }
         String u = datos.toString();
+        if (u.startsWith("vera://")) {
+            // vera://open?path=%2F%3Fsaluda%3D1  ->  <base>/?saluda=1
+            String path = datos.getQueryParameter("path");
+            if (path == null || path.isEmpty()) path = "/";
+            if (!path.startsWith("/")) path = "/" + path;
+            String base = (url == null) ? "" : url.trim().replaceAll("/+$", "");
+            Log.i(TAG, "abierta por vera://: " + base + path);
+            return base + path;
+        }
         if (!u.startsWith("http://") && !u.startsWith("https://")) {
             return null;
         }
@@ -320,6 +400,30 @@ public class MainActivity extends Activity implements RecognitionListener {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        // LLAMADA (01/01): el servicio de fondo la trae al frente; hay que
+        // arrancar la charla y que Vera salude.
+        if (intent != null && intent.getBooleanExtra("llamada", false)) {
+            try {
+                String b = (url == null ? URL_DEF : url).trim()
+                        .replaceAll("/+$", "");
+                String _mot = "";
+                try {
+                    _mot = intent.getStringExtra("motivo");
+                } catch (Exception ignored) { }
+                String u = b + "/?saluda=1&v=" + System.currentTimeMillis();
+                if (_mot != null && !_mot.trim().isEmpty()) {
+                    try {
+                        u += "&motivo=" + java.net.URLEncoder.encode(
+                                _mot.trim(), "UTF-8");
+                    } catch (Exception ignored) { }
+                }
+                Log.i(TAG, "llamada: abro " + u);
+                if (web != null) web.loadUrl(u);
+                return;
+            } catch (Exception e) {
+                Log.w(TAG, "llamada onNewIntent", e);
+            }
+        }
         String u = urlDeIntent(intent);
         if (u != null && web != null) {
             u += (u.contains("?") ? "&" : "?") + "v=" + System.currentTimeMillis();
@@ -351,6 +455,17 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     /** Carga con cache-buster: el WebView se queda con el HTML viejo si no. */
+    /** URL base guardada (la usa ServicioCola para consultar la llamada). */
+    static String urlBaseSeguro(android.content.Context c) {
+        try {
+            String u = c.getSharedPreferences(PREFS, MODE_PRIVATE)
+                    .getString("url", URL_DEF);
+            return (u == null || u.trim().isEmpty()) ? URL_DEF : u.trim();
+        } catch (Exception e) {
+            return URL_DEF;
+        }
+    }
+
     private void cargar() {
         String u = url;
         u += (u.contains("?") ? "&" : "?") + "v=" + System.currentTimeMillis();
@@ -1014,7 +1129,25 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     /** AGREGA el tema a la cola de Levyra con la API estandar (addMediaItem). */
     boolean _m3Encolar(String q) {
-        if (_m3 == null) return false;
+        return _m3Encolar(q, 0);
+    }
+
+    /**
+     * El controller puede no estar conectado todavia (o haberse caido cuando
+     * Levyra se reinicia). Antes se devolvia false en el acto y el tema se
+     * perdia con el log "no pude encolar con media3": ahora se reconecta y se
+     * reintenta, y recien despues se avisa.
+     */
+    boolean _m3Encolar(String q, int intento) {
+        if (_m3 == null) {
+            _m3Conectar();
+            if (intento < 2) {
+                ui.postDelayed(() -> _m3Encolar(q, intento + 1), 900);
+                return false;
+            }
+            _logRemoto("media3: no pude encolar, sin controller: " + q);
+            return false;
+        }
         try {
             androidx.media3.common.MediaItem mi =
                     new androidx.media3.common.MediaItem.Builder()
@@ -1027,7 +1160,14 @@ public class MainActivity extends Activity implements RecognitionListener {
             _logRemoto("media3: encolado " + q);
             return true;
         } catch (Exception e) {
+            // Controller muerto (Levyra se cerro/reinicio): se descarta para
+            // que la proxima llamada reconecte de cero.
             _logRemoto("media3: addMediaItem fallo " + e.getMessage());
+            _m3 = null;
+            if (intento < 2) {
+                _m3Conectar();
+                ui.postDelayed(() -> _m3Encolar(q, intento + 1), 900);
+            }
             return false;
         }
     }
@@ -1155,8 +1295,6 @@ public class MainActivity extends Activity implements RecognitionListener {
         // b) con lista sonando -> ENCOLA el siguiente con la API estandar
         //    (media3 addMediaItem -> onAddMediaItems de Levyra).
         if (!_modoLista || _listaRestantes <= 0) return;  // 27/12: no genero listas solo
-            return;
-        }
         final String base = (url == null) ? "" : url.trim();
         if (base.isEmpty()) return;
         new Thread(() -> {
@@ -1900,11 +2038,79 @@ public class MainActivity extends Activity implements RecognitionListener {
                             am.dispatchMediaKeyEvent(new KeyEvent(
                                     KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
                         } else if ("silencio".equals(a)) {
-                            // STOP: corta la reproduccion (no solo pausa).
-                            am.dispatchMediaKeyEvent(new KeyEvent(
-                                    KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_STOP));
-                            am.dispatchMediaKeyEvent(new KeyEvent(
-                                    KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_STOP));
+                            // STOP DE VERDAD (01/01). Leandro: "el comando
+                            // silencio seria un stop, o sea retrotraer tema 0.0".
+                            // La tecla MEDIA_STOP sola no alcanza: media3/Levyra
+                            // la ignora o deja la posicion donde estaba. Se pausa
+                            // y se vuelve a 0.0 por el MediaController; si no hay
+                            // controller, se manda la tecla STOP como respaldo.
+                            boolean _hecho = false;
+                            long _pos = -1;
+                            try {
+                                if (_m3 == null) _m3Conectar();
+                                if (_m3 != null) {
+                                    try { _pos = _m3.getCurrentPosition(); }
+                                    catch (Exception ignored) { }
+                                    _m3.pause();
+                                    _m3.seekTo(0);
+                                    _hecho = true;
+                                }
+                            } catch (Exception e) {
+                                Log.w(TAG, "silencio media3", e);
+                            }
+                            // VOLVER A 0.0 CON LA TECLA "ANTERIOR" (01/01).
+                            // Leandro: "con que pueda darle play y arranque de cero
+                            // me alcanza". La mayoria de los players ignoran el seek
+                            // del controller, pero ANTERIOR a mitad de tema SIEMPRE
+                            // vuelve a 0.0. Solo si ya pasaron 3 s (si no, salta al
+                            // tema anterior de la cola).
+                            if (_pos > 3000) {
+                                am.dispatchMediaKeyEvent(new KeyEvent(
+                                        KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+                                am.dispatchMediaKeyEvent(new KeyEvent(
+                                        KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+                                Log.i(TAG, "silencio: ANTERIOR para volver a 0.0 (pos=" + _pos + ")");
+                                // ANTERIOR vuelve a 0.0 PERO TAMBIEN LE DA PLAY (lo reporto
+                                // Leandro: "va a 0 pero arranca"). Se pausa de nuevo enseguida,
+                                // dos veces por si el play llega tarde.
+                                for (long _ms : new long[]{450L, 1200L}) {
+                                    ui.postDelayed(() -> {
+                                        try {
+                                            if (_m3 != null) {
+                                                _m3.pause();
+                                            } else {
+                                                am.dispatchMediaKeyEvent(new KeyEvent(
+                                                        KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE));
+                                                am.dispatchMediaKeyEvent(new KeyEvent(
+                                                        KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE));
+                                            }
+                                            Log.i(TAG, "silencio: pausa final");
+                                        } catch (Exception e3) {
+                                            Log.w(TAG, "silencio pausa final", e3);
+                                        }
+                                    }, _ms);
+                                }
+                            }
+                            if (!_hecho) {
+                                am.dispatchMediaKeyEvent(new KeyEvent(
+                                        KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_STOP));
+                                am.dispatchMediaKeyEvent(new KeyEvent(
+                                        KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_STOP));
+                                // La conexion con Levyra es ASINCRONICA: si todavia no
+                                // habia MediaController, se reintenta a los 800 ms (si no,
+                                // el primer "silencio" despues de abrir la app no hace nada).
+                                ui.postDelayed(() -> {
+                                    try {
+                                        if (_m3 != null) {
+                                            _m3.pause();
+                                            _m3.seekTo(0);
+                                            Log.i(TAG, "control(silencio) reintentado");
+                                        }
+                                    } catch (Exception e2) {
+                                        Log.w(TAG, "silencio reintento", e2);
+                                    }
+                                }, 800);
+                            }
                         }
                         Log.i(TAG, "control(" + a + ") enviado");
                     }
@@ -2157,6 +2363,18 @@ public class MainActivity extends Activity implements RecognitionListener {
         @JavascriptInterface
         public String plataforma() {
             return "android";
+        }
+
+        /** Version instalada: para saber desde el log que APK tiene el celu. */
+        @JavascriptInterface
+        public String versionApp() {
+            try {
+                android.content.pm.PackageInfo pi = getPackageManager()
+                        .getPackageInfo(getPackageName(), 0);
+                return pi.versionName + " (" + pi.versionCode + ")";
+            } catch (Exception e) {
+                return "?";
+            }
         }
     }
 }

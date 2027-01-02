@@ -1123,6 +1123,8 @@ function _esComandoNoLugar(txt) {
   try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
   t = t.replace(/[.,!?;:\u00a1\u00bf]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!t) return true;
+  // PEDIDO DE MUSICA/PLAYLIST (01/01): no es un lugar.
+  if(/\b(playlist|playlists|lista|listas|tema|temas|cancion|canciones|musica|radio|levyra|spotify|youtube|volumen|sonando|siguiente|reproducir|reproducime|pausa|pausala|cumbia|cuarteto|rock|blues|jazz|tango|bachata|reggaeton|folklore|trap|reggae|salsa|merengue|clasica|electronica)\b/.test(t)) return true;
   const _orden = /^(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|traeme|llevame|anda|vamos)\b/.test(t);
   const _mapa = /\bmapas?\b/.test(t) || /\b(ruta|recorrido|trayecto)\b/.test(t);
   let _resto = t.replace(/\b(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|traeme|llevame|anda|vamos|por|favor|el|la|los|las|un|una|mapas?|ruta|recorrido|trayecto|ahi|aca|hasta|desde|en|de|a|al|que|me|lo|mi)\b/g, ' ');

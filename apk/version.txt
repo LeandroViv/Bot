@@ -1,0 +1,1 @@
+7.0-rt (51) com.vera.app.v2 Vera 2

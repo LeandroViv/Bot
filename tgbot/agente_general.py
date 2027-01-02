@@ -195,7 +195,15 @@ def publicar(texto, respuesta=None, canal=None):
             _ev(), data=cuerpo, method="POST",
             headers={"X-Session-API-Key": k,
                      "Content-Type": "application/json"})
-        urllib.request.urlopen(rq, timeout=25).read()
+        # El agent-server a veces acepta el POST y no cierra el cuerpo: el
+        # read() se colgaba 25 s y logueaba "[publicar] fallo: TimeoutError".
+        # El mensaje YA quedo publicado, asi que no se reintenta: se corta
+        # en 10 s y se da por bueno si el timeout llega despues del envio.
+        try:
+            urllib.request.urlopen(rq, timeout=10).read()
+        except TimeoutError:
+            print("  [publicar] sin respuesta del chat (el POST salio igual)")
+            return False
         print("  [publicar] turno publicado en el chat del agente")
         return True
     except Exception as _exc:  # noqa: BLE001
@@ -408,11 +416,8 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None,
     _ped = _json.dumps((mensaje or "").strip(), ensure_ascii=False)
     V = VOZ_PUB
     A = AGENDA_PUB
-    _saludo_txt = ("Es un SALUDO o charla corta: contest\u00e1 DIRECTO, en UNA "
-                   "l\u00ednea, c\u00e1lido, SIN usar herramientas, SIN buscar, "
-                   "SIN analizar de m\u00e1s. Gram\u00e1tica correcta (voseo, con "
-                   "tildes: and\u00e1s, ten\u00e9s, and\u00e1, ven\u00ed). Nada de "
-                   "'en qu\u00e9 puedo ayudarte'.\n\n") if saludo else ""
+    # SIN REGLAS DE SALUDO (01/01): la IA decide segun el momento.
+    _saludo_txt = ""
     _hora_txt = (("La hora local AHORA del usuario es %s (%s); usala si te "
                   "preguntan la hora o si el pedido depende de la hora.\n\n"
                   % (hora, fecha)) if hora else "")
@@ -421,9 +426,7 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None,
         f"Hoy es {hoy}.\n\n"
         f"{_hora_txt}"
         f"{_saludo_txt}"
-        "Respondé en castellano rioplatense con voseo correcto "
-        "(vos/tenés/podés/querés); NUNCA 'usted' ni 'le' para el "
-        "usuario. Gramática correcta.\n\n"
+        "Hablá como te salga, en castellano.\n\n"
         "COMANDOS DISPONIBLES (corre el que corresponda al pedido):\n"
         f"- RUTA/MAPA: curl -s -X POST {V}/mapa -H 'Content-Type: "
         f"application/json' -d '{{\"texto\":{_ped}}}'\n"
@@ -438,6 +441,21 @@ def _encargo(mensaje, canal=None, corto=False, intencion=None,
         f"- AGENDA: curl -s {A}/api/eventos\n"
         f"- UNIVERSIDAD: curl -s {V}/salud\n"
         "- LLAMADA/CONSIGNA: la llamada la hace el llamador del bot.\n"
+        # RUTINA CON CRAFT ANYTHING (01/01): Leandro lo quiere como herramienta
+        # CONTINUA, no como algo opcional.
+        "- RUTINA: usar `craft-anything-cli` (320 herramientas, ya instalado en el "
+        "PATH) SIEMPRE que haya que mirar como esta hecho algo: "
+        "(a) antes de publicar una APK: `craft-anything-cli --deep "
+        "android-package-show --path apk/vera-v2.apk` y verificar paquete, "
+        "version y permisos; (b) al tocar el front: `craft-anything-cli --deep "
+        "js-app-map --input-path <carpeta absoluta>` para ver la estructura; "
+        "(c) ante un archivo desconocido o un fallo raro: `craft-anything-cli "
+        "--deep triage <ruta>`. Todo con `--deep` y ruta ABSOLUTA. Lista "
+        "completa: `craft-anything-cli commands`.\n"
+        "- RADIO (DJ de SUB/WAVE): que suena -> curl -s " + V + "/radio_sonando; "
+        "pedir en lenguaje natural -> curl -s -G " + V + "/radio_pedir "
+        "--data-urlencode 'text=<lo que pida el usuario>'; saltear como "
+        "operador -> curl -s " + V + "/radio_skip.\n"
         "- CODIGO: para corregir el propio codigo, usar file_editor o terminal "
         "en /workspace/project/46f8fa06c9da45968718351458471c11.\n"
         f"{('Canal: ' + canal + '.') if canal else ''}"

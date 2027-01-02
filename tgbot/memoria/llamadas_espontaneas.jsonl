@@ -22,3 +22,6 @@
 {"t": 1798362541.9304595, "dia": "2026-12-27", "lugar": "no me pongo en contacto con terceros", "motivo": "Estuve pensando en eso, pero lo que me apareció es sobre contacto cero con un ex, nada útil del lugar."}
 {"t": 1798370071.2196124, "dia": "2026-12-27", "lugar": "Asado con salsa", "motivo": "sin fix — mismo 429 de `llm7` ya respondido (backoff exponencial con jitter, respetar `Retry-After` y circuit breaker ~5 min tras 3 seguidos, rotando al siguiente modelo); el panel reinyecta su propia salida, no hay error nuevo."}
 {"t": 1798378361.7178109, "dia": "2026-12-27", "lugar": "Asado con salsa", "motivo": "Llegaste a tiempo, Leandro, encontré conciertos en El Salvador para noviembre y diciembre de 2026."}
+{"t": 1798805927.4899483, "dia": "2027-01-01", "lugar": "Edimburgo", "motivo": "Che, estuve viendo qué hay en Edimburgo en enero: podes engancharte con shows de teatro y música en vivo que salen en la cartelera del What's On."}
+{"t": 1798813189.706315, "dia": "2027-01-01", "lugar": "Edimburgo", "motivo": "Che, estuve mirando qué hay en Edimburgo en enero y hay un montón de shows y música en vivo, ¿querés que te arme un plan para hoy?"}
+{"t": 1798821831.9813535, "dia": "2027-01-01", "lugar": "Edimburgo", "motivo": "Llegué a encontrar una lista de eventos en Edimburgo para enero de 2026."}

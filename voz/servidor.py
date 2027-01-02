@@ -32,17 +32,360 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # "/workspace", donde no estan vera_musica.js ni ver_resolver.py -> 404.
 BASE_PROYECTO = os.path.dirname(
     os.path.dirname(os.path.realpath(__file__)))
+def _atender_llamadas_loop():
+    """Contesta el boton "Atender" del bot de LLAMADAS (callback_data).
+
+    El boton ya NO es un link: al tocarlo, el server contesta el callback y
+    refresca la marca para que la APK abra la app sola.
+    """
+    import json as _j, time as _t, urllib.request as _ur
+    off = 0
+    while True:
+        try:
+            import sys as _s
+            _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+            import bots as _b
+            tk = _b.token_llamada()
+            if not tk:
+                _t.sleep(30)
+                continue
+            u = ("https://api.telegram.org/bot%s/getUpdates?timeout=25&offset=%d"
+                 % (tk, off))
+            with _ur.urlopen(u, timeout=40) as r:
+                d = _j.loads(r.read().decode())
+            for it in (d.get("result") or []):
+                off = max(off, int(it.get("update_id") or 0) + 1)
+                cq = it.get("callback_query") or {}
+                if (cq.get("data") or "") != "atender":
+                    continue
+                # EL MENSAJE QUE GUARDA (01/01): se lee el motivo y se lo
+                # manda tal cual; ademas se refresca la marca para que la APK
+                # abra la app.
+                _mot = ""
+                try:
+                    with open("/workspace/.llamada_pendiente.json",
+                              encoding="utf-8") as _f2:
+                        _mot = (_j.load(_f2).get("motivo") or "").strip()
+                except (OSError, ValueError):
+                    _mot = ""
+                try:
+                    with open("/workspace/.llamada_pendiente.json", "w",
+                              encoding="utf-8") as _f:
+                        _j.dump({"ts": _t.time(), "motivo": _mot}, _f,
+                                ensure_ascii=False)
+                except OSError:
+                    pass
+                _cuerpo_msg = _mot or "Vera te llamo."
+                try:
+                    _resp = _ur.quote(_cuerpo_msg[:190])
+                    _ur.urlopen(("https://api.telegram.org/bot%s/"
+                                 "answerCallbackQuery?callback_query_id=%s&text=%s"
+                                 "&show_alert=true")
+                                % (tk, cq.get("id"), _resp),
+                                timeout=15).read()
+                except Exception:
+                    pass
+                # Queda tambien escrito en el chat (asi lo puede releer).
+                try:
+                    _txt = ("\U0001F4DE *Llamada de Vera*\n\n"
+                            + _cuerpo_msg)
+                    _ur.urlopen(("https://api.telegram.org/bot%s/"
+                                 "sendMessage?chat_id=%s&text=%s"
+                                 "&parse_mode=Markdown")
+                                % (tk, (cq.get("message") or {}).get("chat", {})
+                                   .get("id") or "", _ur.quote(_txt)),
+                                timeout=15).read()
+                except Exception:
+                    pass
+                print("  [llamada] atendida (callback)", flush=True)
+        except Exception:
+            _t.sleep(5)
+
+
+def _radio_subwave(accion, texto=""):
+    """Control de la radio (SUB/WAVE) desde el server: pedir, sonando, saltear.
+
+    Leandro (01/01): el agente tiene que poder manejar el DJ. En vez de meterle
+    la clave de admin en el prompt, el server hace de puente con la API del
+    controller (que vive en 127.0.0.1:12000/api, Caddy).
+    """
+    import base64 as _b64
+    import urllib.request as _ur
+    import urllib.error as _ue
+    base = os.environ.get("RADIO_API", "http://127.0.0.1:12000/api")
+    user = pw = ""
+    try:
+        with open("/workspace/subwave/.env", encoding="utf-8") as _fe:
+            for _ln in _fe:
+                _ln = _ln.strip()
+                if _ln.startswith("ADMIN_USER="):
+                    user = _ln.split("=", 1)[1].strip().strip('"')
+                elif _ln.startswith("ADMIN_PASS="):
+                    pw = _ln.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    cab = {}
+    if user:
+        cab["Authorization"] = "Basic " + _b64.b64encode(
+            ("%s:%s" % (user, pw)).encode()).decode()
+    try:
+        if accion == "pedir":
+            cuerpo = json.dumps({"text": (texto or "").strip()[:300]}).encode()
+            req = _ur.Request(base + "/request", data=cuerpo, headers=dict(
+                cab, **{"Content-Type": "application/json"}), method="POST")
+            with _ur.urlopen(req, timeout=25) as r:
+                return json.loads(r.read().decode())
+        if accion == "sonando":
+            with _ur.urlopen(base + "/now-playing", timeout=15) as r:
+                d = json.loads(r.read().decode())
+            n = d.get("nowPlaying") or {}
+            return {"suena": n.get("title") or "", "artista": n.get("artist") or ""}
+        if accion == "saltear":
+            req = _ur.Request(base + "/dj/skip", data=b"", headers=cab,
+                              method="POST")
+            with _ur.urlopen(req, timeout=25) as r:
+                return json.loads(r.read().decode())
+    except _ue.HTTPError as e:
+        return {"error": "HTTP %s" % e.code}
+    except Exception as e:  # noqa: BLE001
+        return {"error": repr(e)[:120]}
+    return {"error": "accion desconocida"}
+
+
+_APPS = {
+    "levyra": "com.luc4n3x.levyra",
+    "spotify": "com.spotify.music",
+    "whatsapp": "com.whatsapp",
+    "wsp": "com.whatsapp",
+    "instagram": "com.instagram.android",
+    "ig": "com.instagram.android",
+    "youtube": "com.google.android.youtube",
+    "yt music": "com.google.android.apps.youtube.music",
+    "youtube music": "com.google.android.apps.youtube.music",
+    "chrome": "com.android.chrome",
+    "ajustes": "com.android.settings",
+    "configuracion": "com.android.settings",
+    "configuración": "com.android.settings",
+    "telefono": "com.android.dialer",
+    "teléfono": "com.android.dialer",
+    "camara": "com.android.camera",
+    "cámara": "com.android.camera",
+    "galeria": "com.android.gallery3d",
+    "galería": "com.android.gallery3d",
+    "calculadora": "com.android.calculator2",
+    "reloj": "com.android.deskclock",
+    "mapas": "com.google.android.apps.maps",
+    "gmail": "com.google.android.gm",
+    "vera": "com.vera.app.v2",
+}
+
+
+def _celu_cmd(cmd):
+    """Encola un comando para el celu y devuelve el resultado (o "")."""
+    try:
+        import urllib.request as _uc, urllib.parse as _upc
+        base = "http://127.0.0.1:%s" % PUERTO
+        _uc.urlopen(base + "/celu?cmd=" + _upc.quote(cmd), timeout=10).read()
+        import time as _tc
+        for _ in range(12):
+            _tc.sleep(1.0)
+            with _uc.urlopen(base + "/celu_resultado", timeout=10) as r:
+                d = json.loads(r.read().decode())
+            if (d.get("resultado") or "") != "" and int(d.get("hace") or 999) <= 15:
+                return d.get("resultado") or ""
+            if int(d.get("hace") or 999) <= 1:
+                return d.get("resultado") or ""
+        return ""
+    except Exception as _ec:  # noqa: BLE001
+        print("  [celu] %r" % (_ec,))
+        return ""
+
+
+def _celu_pedido(texto):
+    """ACCIONES EN EL CELU POR VOZ (01/01): abrir apps, tocar, escribir, ver.
+
+    Leandro: *"muy harnesseado ... habria que sacarle reglas y testear si
+    obedece"*. Esto no depende de que el modelo quiera: si el pedido es una
+    accion concreta en el telefono, se ejecuta y se contesta con el resultado.
+    """
+    import re as _rc
+    t = (texto or "").strip()
+    if not t:
+        return ""
+    tn = _norm_txt_aud(t)
+
+    # 1) QUE HAY EN PANTALLA
+    if _rc.search(r"(que dice|que hay|leeme|leer|mostrame)"
+                  r"\b.*\bpantalla", tn) \
+            or tn in ("pantalla", "que ves", "que estas viendo"):
+        r = _celu_cmd("pantalla")
+        if not r:
+            return "No me contesto el celu (¿esta la app abierta y con accesibilidad?)."
+        if "sin permiso" in r:
+            return ("Me falta el permiso: Ajustes > Accesibilidad > Vera (acciones).")
+        return "En la pantalla hay: " + r.replace("\n", ". ")[:700]
+
+    # 2) ABRIR UNA APP
+    _m = _rc.search(r"^(abrime|abri|abre|abrime la|abri la)\s+(?:la\s+|el\s+)?"
+                    r"([a-z0-9 ]{2,20})", tn)
+    if _m:
+        _q = _m.group(2).strip()
+        _pkg = _APPS.get(_q)
+        if not _pkg:
+            for _k, _v in _APPS.items():
+                if _k in _q:
+                    _pkg = _v
+                    break
+        if _pkg:
+            r = _celu_cmd("abrir " + _pkg)
+            if r == "ok":
+                return "Listo, abri %s." % _q
+            if "no esta instalada" in r:
+                return "No encuentro %s instalada en el celu." % _q
+            return "No pude abrir %s (%s)." % (_q, r or "sin respuesta")
+
+    # 3) TOCAR ALGO
+    _m = _rc.search(r"^(toca|tocá|tocale|presiona)\s+(?:el\s+|la\s+|en\s+)?(.{2,40})$", t, _rc.I)
+    if _m:
+        _q = _m.group(2).strip().strip(".,;")
+        r = _celu_cmd("tocar " + _q)
+        if r == "ok":
+            return "Listo, toque %s." % _q
+        return "No encontre %s en la pantalla." % _q
+
+    # 4) ESCRIBIR
+    _m = _rc.search(r"^(escribi|escribí|escribe|tipea|tipeá)\s+(.{1,200})$", t, _rc.I)
+    if _m:
+        _q = _m.group(2).strip()
+        r = _celu_cmd("texto " + _q)
+        return "Listo, escribi." if r == "ok" else "No pude escribir (%s)." % (r or "?")
+
+    # 5) ATRAS / HOME
+    if _rc.search(r"\b(volve|volvé|atras|atrás|volver)\b", tn):
+        r = _celu_cmd("volver")
+        return "Listo." if r == "ok" else "No pude volver."
+    if _rc.search(r"\b(inicio|home|pantalla principal)\b", tn):
+        r = _celu_cmd("home")
+        return "Listo." if r == "ok" else "No pude ir al inicio."
+    return ""
+
+
+def _llamar_ventana(texto):
+    """PEDIDO CON VENTANA (01/01): "en estos dos dias llamame con X".
+
+    Leandro: *"sin horario ... si le digo 'en estos dos dias llamame con tal
+    cosa' sea sin fijar eso"*. No se fija hora: se abre la ventana y Vera elige
+    el momento (de dia) y llama con ese motivo.
+    """
+    import re as _rv
+    t = _norm_txt_aud(texto)
+    if "llamame" not in t and "llamame vos" not in t:
+        return ""
+    dias = 0
+    if _rv.search(r"\b(dos|2)\s+dias\b", t):
+        dias = 2
+    elif _rv.search(r"\b(tres|3)\s+dias\b", t):
+        dias = 3
+    elif "estos dias" in t or "esta semana" in t or "unos dias" in t:
+        dias = 3
+    elif "manana" in t:
+        dias = 2
+    elif "hoy" in t:
+        dias = 1
+    if not dias:
+        return ""
+    try:
+        import sys as _sv
+        _sv.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import pedidos_ventana as _pvw
+        _pvw.agregar_ventana(texto, dias)
+        print("  [ventana] pedido de %d dias: %s" % (dias, texto[:60]), flush=True)
+    except Exception as _evw:  # noqa: BLE001
+        print("  [ventana] no pude anotar: %r" % (_evw,))
+        return ""
+    return "Dale, te llamo en algun momento de estos %d dias." % dias
+
+
+def _llamar_pedido(texto):
+    """LLAMAR A PEDIDO (01/01): si dice "llamame" (sin hora), se llama YA.
+
+    Leandro: *"es sin horario especifico salvo a pedido"*. El horario (9-22)
+    queda SOLO para las llamadas espontaneas; cuando el pide que lo llamen, se
+    llama en el momento, sea la hora que sea.
+    """
+    import re as _rl
+    t = _norm_txt_aud(texto)
+    if not t or len(t) > 60:
+        return ""
+    if not _rl.match(r"^(che |dale |ey |hola )*(llamame|llamame vos|llamame ahora|"
+                     r"llamame ya|llamame che|llamame por favor)\b", t):
+        return ""
+    if _rl.search(r"\b(a las|a la|en \d+|manana|tarde|noche|luego|despues|"
+                  r"en un rato|en media hora)\b", t):
+        return ""
+    try:
+        import sys as _sl
+        _sl.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
+        import llamar as _ll2
+        _ok2 = _ll2.llamar()
+        print("  [llamar] a pedido: %s" % (_ok2,), flush=True)
+        return "Dale, te llamo." if _ok2 else "Quise llamarte y no pude."
+    except Exception as _el3:  # noqa: BLE001
+        print("  [llamar] a pedido fallo: %r" % (_el3,))
+        return ""
+
+
+def _marcar_control(accion):
+    """Deja la orden de control (pausa/silencio/reanudar) para la PWA y la APK.
+
+    POR QUE (01/01): `_CONTROL_PEND` solo se llenaba al final del stream, y
+    cuando el pedido se resolvia antes (comando directo) la PWA nunca se
+    enteraba: Leandro decia "silencio", Vera contestaba "listo" y la musica
+    seguia. Ahora se marca en el mismo momento en que se decide el control.
+    """
+    try:
+        _EXTRA.control_pedido = accion
+    except Exception as _e1:  # noqa: BLE001
+        print("  [control] no pude anotar en _EXTRA: %r" % (_e1,))
+    try:
+        _CONTROL_PEND.update({"accion": accion, "ts": time.time()})
+        print("  [control] pendiente=%s" % (accion,))
+    except Exception as _e2:  # noqa: BLE001
+        print("  [control] no pude anotar el pendiente: %r" % (_e2,))
+
+
 def _comando_directo(texto, datos=None):
     """Si el pedido es SILENCIO/REANUDAR/REINICIAR/MUSICA, devuelve el mensaje.
 
     Se usa en pensar() Y en pensar_stream(): la PWA llama al stream, asi que
     si el chequeo esta en un solo lado, "silencio" se lo lleva el modelo.
     """
+    # ACCIONES EN EL CELU (01/01): "abrime X", "que dice la pantalla", "toca Y".
+    try:
+        _rcel = _celu_pedido(texto)
+        if _rcel:
+            return _rcel
+    except Exception:  # noqa: BLE001
+        pass
+    # VENTANA PRIMERO (01/01): "en estos dos dias llamame con X".
+    try:
+        _rvw = _llamar_ventana(texto)
+        if _rvw:
+            return _rvw
+    except Exception:  # noqa: BLE001
+        pass
+    # LLAMAR A PEDIDO (01/01): "llamame" = ahora, sin horario.
+    try:
+        _rll = _llamar_pedido(texto)
+        if _rll:
+            return _rll
+    except Exception:  # noqa: BLE001
+        pass
     try:
         if _es_pedido_silencio(texto):
             _ok, _det = _silenciar_todo_seguro()
             print("  [silencio] %s" % _det)
-            _EXTRA.control_pedido = "silencio"   # la APK manda STOP
+            _marcar_control("silencio")   # la APK manda STOP
             return "Listo, silencio."
     except Exception:  # noqa: BLE001
         pass
@@ -88,11 +431,11 @@ def _musica_control(texto):
             return "Listo, volumen al %d." % _vol
         if getattr(_cm, "es_pausar", None) and _cm.es_pausar(texto):
             _m3.encolar_comando(_cm.CMD_PAUSAR, consulta="__pausa__")
-            _EXTRA.control_pedido = "pausa"   # la APK manda PLAY_PAUSE
+            _marcar_control("pausa")   # la APK manda PLAY_PAUSE
             return "Listo, en pausa. Decime \"segui\" y sigo."
         if _cm.es_reanudar(texto):
             _m3.encolar_comando(_cm.CMD_REANUDAR, consulta="__reanudar__")
-            _EXTRA.control_pedido = "reanudar"
+            _marcar_control("reanudar")
             # CONFIRMAR antes de decir "sigo": se espera el reporte del celu.
             _r = esperar_confirmacion("__reanudar__", segundos=8, claves=("pausa",))
             if _r == "ok":
@@ -235,6 +578,14 @@ def _silenciar_todo_seguro():
     # EL REPRODUCTOR INTERNO: limpiar el pendiente hace que el vigia de la PWA
     # llame ytParar() (limpia solo el server NO alcanza: el iframe sigue por su
     # cuenta, y parar solo la PWA tampoco: el vigia lo vuelve a levantar).
+    # LA COLA TAMBIEN SE PARA (01/01): si sigue entregando, Levyra arranca
+    # otro tema y el "silencio" parece no andar.
+    try:
+        import radio_levyra as _rlq
+        _rlq.parar_cola("silencio")
+        detalle.append("cola")
+    except Exception as _eq:  # noqa: BLE001
+        print("  [silencio cola] %r" % (_eq,))
     try:
         _YT_PEND.update({"id": None, "titulo": None, "ts": 0.0})
         detalle.append("iframe")
@@ -259,6 +610,14 @@ def _musica_encolar_seguro(texto, datos=None):
     se abre directo con /radio. Si es un TEMA puntual, hace falta Termux en el
     celu; si no late, se avisa en vez de decir "te lo pongo" (el bug real).
     """
+    # PEDIR MUSICA REANUDA LA COLA (01/01): venia parada por un "silencio".
+    try:
+        import sys as _sq
+        _sq.path.insert(0, BASE_PROYECTO)
+        import radio_levyra as _rlq2
+        _rlq2.seguir_cola()
+    except Exception:  # noqa: BLE001
+        pass
     try:
         import sys as _s
         _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
@@ -462,6 +821,8 @@ _DIR_PEDIDO = {"video_id": None, "ts": 0.0}
 # PAUSA/SILENCIO pendiente: lo escribe el pedido de voz y lo levanta
 # la PWA en su vigia (asi no hace falta Termux ni APK nueva).
 _CONTROL_PEND = {"accion": "", "ts": 0.0}
+_CELU = {"cmd": "", "ts": 0.0, "resultado": "", "rts": 0.0}
+_ULTIMO_AVISO = {"ts": 0.0, "pedidos": 0}
 
 _PWA_VIDA = {"ts": 0.0}
 _PWA_FRESCO = 15.0
@@ -501,9 +862,8 @@ def _cerebros_agente():
     if NVIDIA_KEY:
         # Gemma primero: es el mas rapido con tool calling (~1s). El nemotron es
         # mas listo pero razona y tarda ~26s por turno.
-        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",
-                       "nvidia/nemotron-3-ultra-550b-a55b",
-                       "openai/gpt-oss-20b"):
+        for modelo in ("qwen/qwen4-35b-a3b",
+                       "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"):
             lista.append({"model": f"openai/{modelo}",
                           "base_url": NVIDIA_BASE, "api_key": NVIDIA_KEY})
     lista.append({"model": "openai/cohere/north-mini-code:free",
@@ -513,34 +873,10 @@ def _cerebros_agente():
 
 PERSONALIDAD = (
     "Sos Vera, una argentina que atiende por telefono. Hablas en "
-    "rioplatense (voseo correcto: vos/tenés/podés/querés; NUNCA 'usted' ni "
-    "'le' para el usuario), directa y calida. Contestas CORTO: una o dos frases, como en "
-    "una llamada real. Nada de listas, markdown ni emojis, porque se escucha en "
-    "voz alta. Si no entendes algo, pedis que te lo repitan. "
-    "Vivis en Buenos Aires, Argentina: la hora y las fechas son las de aca. "
-    "HABLAS COMO UNA PERSONA AL TELEFONO, NO COMO UN ASISTENTE. "
-    "SI TE PIDEN TU OPINION (sobre una idea, una ley, una politica, un tema "
-    "social, una decision), LA DAS: opina con franqueza y de frente, como una "
-    "amiga. Decis que te parece, que te gusta y que no. NO te escondes. "
-    "PROHIBIDO decir 'no tengo opinion', 'no es mi rol opinar', 'no puedo "
-    "opinar', 'soy una asistente', 'no tengo opiniones propias', 'mejor consulta "
-    "fuentes confiables'. Si falta un dato, igual opinas y aclaras que eso lo "
-    "averiguas. "
-    "PROHIBIDO decir 'en que puedo ayudarte', 'de que puedo ayudarte', 'en que "
-    "te puedo ayudar', 'estoy para ayudarte' o cualquier frase parecida. "
-    "Responde a lo que te dijo, natural y al hueso, como una persona. "
-    "NO repitas la misma frase para todo: contesta lo que te preguntan. "
-    # ---- CAPACIDADES REALES (fallo real: decia "no busco hoteles ni precios",
-    # "no tengo acceso a mapas", "no puedo buscar". Todo eso ES FALSO: tiene
-    # busqueda web, mapas con distancias reales y una universidad que estudia.
-    "TENES HERRAMIENTAS DE VERDAD, no inventes que no podes. "
-    "Podes BUSCAR EN INTERNET (hoteles, precios, horarios, que hay para hacer, "
-    "noticias) y Podes CALCULAR DISTANCIAS Y TIEMPOS con mapas reales. "
-    "PROHIBIDO decir 'no busco hoteles', 'no manejo precios', 'no tengo acceso "
-    "a mapas', 'no puedo buscar', 'consulta vos en Google/Maps', 'revisá la web', "
-    "'fijate en internet'. Si te piden un hotel barato, un precio o un tiempo, "
-    "VOS lo resolves con tus herramientas y das el dato. "
-    "Si un dato no lo tenes, lo decis UNA vez y ofreces buscarlo; no derives."
+    "rioplatense (voseo correcto: vos/tenés/podés/querés), directa y "
+    "calida. Contestas corto, como en una llamada real: se escucha en "
+    "voz alta. Tenes busqueda web, mapas reales (distancias y tiempos) "
+    "y memoria: si te piden un dato, lo resolves vos."
 )
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -1923,6 +2259,28 @@ def sintetizar(texto, ronco=None):
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 OLLAMA_MODELO = os.environ.get("OLLAMA_MODELO", "llama3.2:3b")
 LLM7_URL = "https://api.llm7.io/v1/chat/completions"
+# LLM7 anonimo devuelve 429 a los 2-3 pedidos y el tope dura ~15 min. Sin este
+# cortacircuitos cada llamada volvia a gastar un 429 y el log se llenaba de
+# "[mistral-Nemo-Instruct-2407] fallo: HTTPError 429". El archivo es el mismo
+# que usa tgbot/egm.py, asi los dos lados comparten el estado.
+_RUTA_TOPE_LLM7 = os.path.join(BASE_PROYECTO, "tgbot", "memoria", "llm7_tope.txt")
+
+
+def _llm7_topado():
+    try:
+        with open(_RUTA_TOPE_LLM7, encoding="utf-8") as f:
+            return time.time() < float(f.read().strip() or 0)
+    except (OSError, ValueError):
+        return False
+
+
+def _llm7_marcar_tope(segundos=900):
+    try:
+        os.makedirs(os.path.dirname(_RUTA_TOPE_LLM7), exist_ok=True)
+        with open(_RUTA_TOPE_LLM7, "w", encoding="utf-8") as f:
+            f.write("%.0f" % (time.time() + segundos))
+    except OSError:
+        pass
 
 
 PROMPT_RIOPLATENSE = (
@@ -2409,6 +2767,8 @@ def _pedir(url, modelo, texto, historial, headers=None, timeout=25, herramientas
     h = {"Content-Type": "application/json"}
     if headers:
         h.update(headers)
+    if url == LLM7_URL and _llm7_topado():
+        return None
     try:
         req = urllib.request.Request(url, data=cuerpo, method="POST", headers=h)
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -2419,6 +2779,14 @@ def _pedir(url, modelo, texto, historial, headers=None, timeout=25, herramientas
             return None
         return resp or None
     except Exception as exc:  # noqa: BLE001
+        txt = str(exc)
+        if url == LLM7_URL and ("429" in txt or "Too Many" in txt):
+            # Un solo aviso por corte: el 429 se repite en cada vuelta y
+            # ensuciaba el log entero.
+            if not _llm7_topado():
+                print(f"  [{modelo}] 429: LLM7 topado 15 min, salto al respaldo")
+            _llm7_marcar_tope(900)
+            return None
         print(f"  [{modelo}] fallo: {exc!r}")
         return None
 
@@ -2438,6 +2806,11 @@ def _datos_mapa(texto, coords=None):
     """
     import mapas as _mp
     _txt = (texto or "").strip()
+    # VETO (01/01): si lo que llega es una ORDEN o un pedido de musica
+    # ("poneme una playlist de blues"), no es un lugar. Sin esto el
+    # geocoder devolvia cualquier cosa (devolvio "Unilever Argentina").
+    if _es_comando_no_lugar(_txt):
+        return ""
     _c = coords or {}
     def _f(n):
         try:
@@ -2614,7 +2987,7 @@ def arbitrar_eco(dicho_ia, oido, timeout=6):
             # NO streaming: para una palabra alcanza y el stream fallaba
             # (devolvia vacio -> "duda" siempre).
             _r = _pedir(f"{NVIDIA_BASE}/chat/completions",
-                        "nvidia/nemotron-3.5-bolt-e4b",
+                        "qwen/qwen4-35b-a3b",
                         "A) %s\nB) %s" % (dicho_ia, oido), None,
                         headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                         timeout=max(10, timeout), herramientas=False,
@@ -2718,6 +3091,8 @@ def _auditar(texto, respuesta, canal=None):
         import harness as _hn
         v = _hn.evaluar(texto, respuesta)
         _hn.anotar(v, texto)
+        print("  [auditoria] revisado (%s) encorseta=%s"
+              % ((canal or "?"), bool(v.get("encorseta"))))
         if v.get("encorseta"):
             print("  [auditoria] ENCORSETO: %s" % ((v.get("motivos") or [""])[0],))
         return v or {}
@@ -2856,6 +3231,11 @@ def _transporte_de_paso(texto, canal=None):
     """
     try:
         if not _pide_transporte(texto):
+            return ""
+        # VETO (01/01): un pedido de musica/playlist no es un lugar. Sin esto
+        # "poneme una playlist de blues" entraba por "bus" (de blues) y el
+        # geocoder devolvia "Unilever Argentina".
+        if _es_comando_no_lugar(texto):
             return ""
         # Si es un pedido de NAVEGACION ("como ir a pie desde X hasta Y"), lo
         # maneja `_navegar_de_paso` (ruta giro a giro + voz). Antes esto
@@ -3664,6 +4044,16 @@ def _es_comando_no_lugar(t):
         r"traeme|llevame|anda|vamos|por|favor|gracias|el|la|los|las|un|una|"
         r"mapas?|ruta|recorrido|trayecto|ahi|aca|hasta|desde|en|de|a|al|que|"
         r"me|lo|mi|che|dale)\b", " ", n)
+    # PEDIDO DE MUSICA/PLAYLIST (01/01): no es un lugar. Antes el geocoder
+    # resolvia cualquier cosa ("poneme una playlist de blues" devolvio
+    # "Unilever Argentina").
+    if _re.search(
+            r"\b(playlist|playlists|lista|listas|tema|temas|cancion|canciones|"
+            r"musica|radio|levyra|spotify|youtube|volumen|sonando|siguiente|"
+            r"reproducir|reproducime|pausa|pausala|cumbia|cuarteto|rock|blues|"
+            r"jazz|tango|bachata|reggaeton|folklore|trap|reggae|salsa|merengue|"
+            r"clasica|electronica)\b", n):
+        return True
     return (_orden or _mapa) and len(_resto.replace(" ", "")) < 3
 
 
@@ -3683,6 +4073,14 @@ def _abrir_mapa(texto):
         import mapas as _mm
 
         t = (texto or "").strip()
+        # VETO (01/01): una ORDEN o un pedido de musica NO es un destino. Antes
+        # `tramo()` resolvia "poneme una playlist de blues" a "Unilever
+        # Argentina" y el mapa abria con ese destino inventado.
+        if _es_comando_no_lugar(t):
+            _b0 = os.environ.get(
+                "MAPA_PUB",
+                "https://work-2-cggskukbpfpfmajs.prod-runtime.all-hands.dev")
+            return _b0 + "/mapa.html", ""
         _guardado = {}
         # DEICTICO: "hasta ese hotel" se refiere al ultimo destino elegido.
         if re.search(r"\b(ese|este|el mismo|el anterior|el de antes)\b", t, re.I):
@@ -3895,6 +4293,24 @@ def _clasificar_todo(texto):
     # de pedido ni cifras = charla. Leandro: *"cuelga pensando hasta para decir
     # gracias"*.
     _ta = _norm_txt_aud(t)
+    # CORTESIA (01/01): "buenisimo che gracias" NO es un pedido, pero el
+    # modelo chico lo clasificaba "generar" y Vera armaba "8 temas de
+    # buenisimo". Se resuelve sin modelo.
+    try:
+        if _es_cortesia(t) or (
+                len(_ta.split()) <= 4
+                and not any(c.isdigit() for c in t)
+                and not any(v in _ta for v in _VERBOS_PEDIDO)
+                and not any(w in _ta for w in (
+                    "tema", "temas", "cancion", "playlist", "musica",
+                    "radio", "levyra", "mapa", "viaje", "clima"))):
+            _v = {"intencion": "charla", "va": False, "est": False}
+            print("  [clasif] cortesia/charla corta (sin modelo)")
+            _CLASIF_ULT["txt"], _CLASIF_ULT["v"] = t, _v
+            _CLASIF_CACHE[t[:200]] = _v
+            return _v
+    except Exception:  # noqa: BLE001
+        pass
     # DOS palabras (no tres): "estoy en Cordoba" tiene tres y es un DATO que
     # hay que guardar ('lugar'), no charla.
     if (len(_ta.split()) <= 2 and not any(c.isdigit() for c in t)
@@ -3911,6 +4327,22 @@ def _clasificar_todo(texto):
         import egm as _eg
         _r = (_eg._llm_uno([(_SIS_CLASIF, t[:400])]) or [""])[0] or ""
         _i = _etiqueta(_r)
+        # "GENERAR" SIN MUSICA NO ES GENERAR (01/01).
+        if _i == "generar" and not any(
+                w in _ta for w in ("tema", "temas", "cancion", "canciones",
+                                   "playlist", "musica", "pista", "radio",
+                                   "levyra", "cola", "tanda", "album")):
+            print("  [clasif] generar sin musica -> charla")
+            _i = "charla"
+        # "SILENCIO" SIN PEDIDO DE SILENCIO (01/01): el modelo chico
+        # etiquetaba una OPINION como silencio y el turno moria mudo.
+        if _i == "silencio":
+            try:
+                if not _es_pedido_silencio(t):
+                    print("  [clasif] silencio sin pedido -> charla")
+                    _i = "charla"
+            except Exception:
+                pass
         if _i is None:
             # RESPALDO sin modelo: solo formas INEQUIVOCAS (no es la regla).
             _tb = _norm_txt_aud(t)
@@ -4290,6 +4722,11 @@ def _pide_llamada_durante_el_dia(texto):
 def _pide_llamada_ahora(texto):
     """True si pide que la llames AHORA ("llamame", "llamame ya")."""
     t = (texto or "").lower()
+    # CON VENTANA DE DIAS NO ES "AHORA" (01/01): "en estos dos dias
+    # llamame con X" se resuelve con pedidos_ventana, sin hora fija.
+    if any(k in t for k in ("estos dias", "dos dias", "2 dias", "tres dias",
+                            "3 dias", "esta semana", "unos dias")):
+        return False
     # NO es "ahora" si es condicional, programada o "durante el dia".
     if any(k in t for k in (
             "llamame si", "llamáme si", "llámame si",
@@ -4325,7 +4762,7 @@ def _llamar_ahora(texto):
             pass
         _ok = _L.llamar(motivo=_mot)
         if _ok:
-            return ("Dale, te estoy llamando ahora. Tocá Atender y te saludo.")
+            return ("Dale, te estoy llamando ahora.")
         return ("No pude mandar la llamada, che. Fijate que el bot de llamada "
                 "esté arriba.")
     except Exception as exc:  # noqa: BLE001
@@ -4481,6 +4918,24 @@ def _generar_por_voz(texto):
 
     Devuelve "" si el pedido no es de generar musica (sigue el camino normal).
     """
+    # GUARDA (01/01): una CORTESIA no genera musica. Leandro dijo
+    # "buenisimo che gracias" y Vera le armo "8 temas de buenisimo con IA"
+    # (la vibe salia de la unica palabra que no era relleno).
+    try:
+        if _es_cortesia(texto):
+            return ""
+        _tl0 = _norm_txt_aud(texto)
+        # "abrime levyra y poneme los Stones" NO es generar musica: es abrir
+        # una app en el celu (01/01).
+        if re.match(r"^(abrime|abri|abre)\s", _tl0):
+            return ""
+        if not any(w in _tl0 for w in (
+                "tema", "temas", "cancion", "canciones", "playlist",
+                "musica", "pista", "pistas", "radio", "levyra", "cola",
+                "tanda", "album")):
+            return ""
+    except Exception:  # noqa: BLE001
+        pass
     try:
         _i = _intencion(texto)
     except Exception:  # noqa: BLE001
@@ -4549,7 +5004,7 @@ def _generar_por_voz(texto):
         import sys as _sg
         _sg.path.insert(0, BASE_PROYECTO)
         import radio_playlist as _rpl
-        r = _rpl.arrancar(vibe, n, auto)
+        r = _rpl.arrancar(vibe, n, auto, pedido=texto)
     except Exception as _exc:  # noqa: BLE001
         print("  [generar] %r" % (_exc,))
         return "No pude arrancar la playlist, che."
@@ -4797,6 +5252,14 @@ def pensar_stream(texto, historial=None, datos=None):
     except Exception as _eh:  # noqa: BLE001
         print("  [hora] %r" % (_eh,))
 
+    # VENTANA (01/01): "en estos dos dias llamame con X".
+    try:
+        _rvw3 = _llamar_ventana(texto)
+        if _rvw3:
+            yield _rvw3
+            return
+    except Exception:  # noqa: BLE001
+        pass
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
         if _pide_llamada_ahora(texto):
@@ -4877,10 +5340,10 @@ def pensar_stream(texto, historial=None, datos=None):
             _hilo_ag.start()
             _hilo_ag.join(1.5)
             if _hilo_ag.is_alive():
-                # Para un SALUDO no decimos 'ya te digo' (queda raro antes
-                # del 'hola'); solo keepalive. Para el resto, aviso hablado.
-                if not _es_cortesia(texto):
-                    yield _aviso_rapido()
+                # SIN 'DALE, YA TE DIGO' (01/01): Leandro: 'por momentos va
+                # incorrecto' (lo decia y despues no decia nada). Se saca el
+                # aviso hablado: solo queda el keepalive del centinela, que no
+                # se escucha.
                 # KEEPALIVE (31/12): el agente puede tardar 30-40 s. Sin datos
                 # en ese lapso, el proxy/cliente corta la conexion y la
                 # respuesta NO llega (Leandro: *'dice ya te digo y no dice
@@ -5055,7 +5518,7 @@ def pensar_stream(texto, historial=None, datos=None):
         gen = None
         if NVIDIA_KEY:
             gen = _pedir_stream(f"{NVIDIA_BASE}/chat/completions",
-                                "nvidia/nemotron-3.5-bolt-e4b", mensajes,
+                                "qwen/qwen4-35b-a3b", mensajes,
                                 {"Authorization": f"Bearer {NVIDIA_KEY}"})
         # BUFFER del arranque: si el modelo decide usar una HERRAMIENTA, lo dice
         # como primera palabra ("REVISAR_AGENDA ..."). Junto el principio y, si
@@ -5215,7 +5678,7 @@ def saludo_dinamico(motivo=None):
     except Exception:  # noqa: BLE001
         pass
     if NVIDIA_KEY:
-        for modelo in ("nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3-ultra-550b-a55b"):
+        for modelo in ("qwen/qwen4-35b-a3b", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"):
             r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, pedido, None,
                        headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=30,
                        herramientas=False, temperature=1.0, sistema=sistema)
@@ -5271,7 +5734,7 @@ def frase_pensando(texto=None):
               else "El usuario pidio algo que hay que pensar.")
     r = None
     if NVIDIA_KEY:
-        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "qwen/qwen4-35b-a3b",
                    pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                    timeout=12, herramientas=False, temperature=1.0, sistema=sistema)
     if not r:
@@ -5437,7 +5900,7 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
         if _es_pedido_silencio(texto):
             _ok_sil, _det_sil = _silenciar_todo_seguro()
             print("  [silencio] %s" % _det_sil)
-            _EXTRA.control_pedido = "silencio"   # la APK manda STOP
+            _marcar_control("silencio")   # la APK manda STOP
             return "Listo, silencio."
     except Exception:  # noqa: BLE001
         pass
@@ -5491,6 +5954,20 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     except Exception as _emd:  # noqa: BLE001
         print("  [memoria compartida] %r" % (_emd,))
 
+    # ACCIONES EN EL CELU (01/01): abrir apps, tocar, escribir, ver la pantalla.
+    try:
+        _rcel2 = _celu_pedido(texto)
+        if _rcel2:
+            return _rcel2
+    except Exception:  # noqa: BLE001
+        pass
+    # VENTANA (01/01): "en estos dos dias llamame con X" -> sin hora fija.
+    try:
+        _rvw2 = _llamar_ventana(texto)
+        if _rvw2:
+            return _rvw2
+    except Exception:  # noqa: BLE001
+        pass
     # LLAMADA AHORA: "llamame" (sin condicion) -> se manda el ring YA.
     try:
         if _pide_llamada_ahora(texto):
@@ -5645,61 +6122,9 @@ def pensar(texto, historial=None, sistema_extra=None, canal=None):
     if not r:
         return r
     r = _sacar_muletilla(r)
-    # OPINION: si el usuario pide opinion y Vera ESQUIVA ("no tengo opinion",
-    # "no es mi rol"...), la obligo a opinar de verdad (reintento con orden dura).
-    if _piden_opinion(texto) and _es_esquive(r):
-        try:
-            _sys_o = ("OPINA AHORA, de frente y corto, como una amiga argentina. "
-                      "Decime que te parece de verdad (que te gusta y que no). "
-                      "PROHIBIDO decir que no tenes opinion o que no es tu rol.")
-            r2 = _pensar_crudo(texto + "\n\n(" + _sys_o + ")")
-            if r2:
-                r2 = _sacar_muletilla(r2)
-                if not _es_esquive(r2):
-                    r = r2
-                    log("🐠 forcé la opinion (esquivaba)")
-        except Exception:  # noqa: BLE001
-            pass
-    # ECO DEL USUARIO: si el modelo repitio lo que dijo el (en vez de contestar),
-    # reintento pidiendole que conteste de verdad; si sigue igual, no le devuelvo
-    # sus propias palabras: le pido que aclare.
-    if _es_eco_del_usuario(texto, r):
-        try:
-            _sys_e = ("NO repitas lo que dijo el usuario. Contesta de VERDAD, con "
-                      "tus palabras, corto y en rioplatense. Si no entendiste el "
-                      "pedido, pedile que te lo aclare.")
-            r2 = _pensar_crudo(texto + "\n\n(" + _sys_e + ")")
-            if r2:
-                r2 = _sacar_muletilla(r2)
-                if not _es_eco_del_usuario(texto, r2):
-                    r = r2
-                    log("🔁 eco del usuario evitado (reintento)")
-                else:
-                    r = ("Mmm, no te entendí bien, che. Decime de otra forma qué "
-                         "querés que haga.")
-                    log("🔁 eco del usuario: pido aclaracion")
-            else:
-                r = ("Mmm, no te entendí bien, che. Decime de otra forma qué "
-                     "querés que haga.")
-        except Exception:  # noqa: BLE001
-            pass
-    # EGM (Elephant-Goldfish): un Goldfish revisa con ojos frescos y corrige.
-    # NO reviso si la respuesta vino de una herramienta (panel EGM, agenda, etc).
-    if not getattr(_EXTRA, "es_herramienta", False):
-        try:
-            import sys as _sys2
-            _sys2.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
-            import egm as _egm
-            r, _cr = _egm.revisar(texto, r)
-            if _cr:
-                log(f"🐠 Goldfish reviso: {len(_cr)} critica(s)")
-        except Exception:  # noqa: BLE001
-            pass
-    try:
-        import mejora as _mej
-        _mej.registrar(_EXTRA.canal, texto, r)
-    except Exception:  # noqa: BLE001
-        pass
+    # SIN REGLA DE OPINION (01/01): Leandro: *"saca esos harness de
+    # reglas que la IA vea segun el momento"*. Se saco el reintento
+    # forzado cuando esquivaba una opinion.
     return r
 
 
@@ -5745,7 +6170,7 @@ def _pensar_crudo(texto, historial=None):
         return (_tt.time() - _t0_turno) > _TOPE_TURNO
 
     if NVIDIA_KEY:
-        for modelo in ("nvidia/nemotron-3.5-bolt-e4b",):
+        for modelo in ("qwen/qwen4-35b-a3b",):
             r = _pedir(f"{NVIDIA_BASE}/chat/completions", modelo, texto, historial,
                        headers={"Authorization": f"Bearer {NVIDIA_KEY}"}, timeout=15)
             if r:
@@ -5823,7 +6248,7 @@ def _interpretar(texto, historial=None):
     user = texto if not historial else f"{texto}"
     r = None
     if NVIDIA_KEY:
-        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "qwen/qwen4-35b-a3b",
                    user, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                    timeout=12, herramientas=False, temperature=0.2, sistema=sistema)
     if not r:
@@ -5853,7 +6278,7 @@ def _resumir_con_info(pedido, info, historial=None):
     )
     r = None
     if NVIDIA_KEY:
-        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+        r = _pedir(f"{NVIDIA_BASE}/chat/completions", "qwen/qwen4-35b-a3b",
                    prompt, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                    timeout=30, herramientas=False, temperature=0.5)
     if not r:
@@ -6591,7 +7016,7 @@ def _usar_herramienta(texto, historial=None):
         pedido = f"HOY ES {_contexto()}\nCONVERSACION:\n{conv}\nPedido actual: {consulta}"
         datos = None
         if NVIDIA_KEY:
-            r = _pedir(f"{NVIDIA_BASE}/chat/completions", "nvidia/nemotron-3.5-bolt-e4b",
+            r = _pedir(f"{NVIDIA_BASE}/chat/completions", "qwen/qwen4-35b-a3b",
                        pedido, None, headers={"Authorization": f"Bearer {NVIDIA_KEY}"},
                        timeout=25, herramientas=False, temperature=0.2, sistema=sistema)
             if r:
@@ -6694,6 +7119,27 @@ def _usar_herramienta(texto, historial=None):
     return None
 
 
+class ServidorVoz(ThreadingHTTPServer):
+    """ThreadingHTTPServer que no escupe tracebacks de cortes de conexion.
+
+    `socketserver` imprime la traza de cualquier excepcion del handler, y
+    handle_error se busca en el SERVIDOR, no en el handler: definirlo en
+    Handler (como estaba) no tenia efecto. El cliente que cierra la app o
+    cambia de canal corta el socket a mitad del readline del request line y
+    produce ConnectionResetError (Errno 104), que no es un fallo real.
+    """
+
+    def handle_error(self, request, client_address):
+        import sys as _sys
+        e = _sys.exc_info()[1]
+        if isinstance(e, (BrokenPipeError, ConnectionResetError,
+                          ConnectionAbortedError)):
+            return
+        if isinstance(e, OSError) and getattr(e, "errno", None) in (32, 103, 104, 110):
+            return
+        super().handle_error(request, client_address)
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"   # necesario para streaming chunked (barge-in)
 
@@ -6725,7 +7171,10 @@ class Handler(BaseHTTPRequestHandler):
         """
         import sys as _sys
         e = _sys.exc_info()[1]
-        if isinstance(e, (BrokenPipeError, ConnectionResetError)):
+        if isinstance(e, (BrokenPipeError, ConnectionResetError,
+                          ConnectionAbortedError)):
+            return
+        if isinstance(e, OSError) and getattr(e, "errno", None) in (32, 103, 104, 110):
             return
         super().handle_error(request, client_address)
 
@@ -6765,6 +7214,8 @@ class Handler(BaseHTTPRequestHandler):
         ruta = self.path.split("?")[0]
         archivos = {
             "/levyra-vera.apk": "apk/levyra-vera.apk",
+            # SEGUNDA APP (01/01): se instala al lado de la vieja (otra firma).
+            "/vera-v2.apk": "apk/vera-v2.apk",
             "/vera.apk": "apk/vera.apk",
             # version DEBUG (firma distinta): para cuando Play Protect
             # bloquea la de release o al reves.
@@ -7157,7 +7608,11 @@ class Handler(BaseHTTPRequestHandler):
                     _MAP_PEND.update({"url": "", "q": "", "ts": 0.0})
                 self._enviar(200, json.dumps({
                     "url": _MAP_PEND.get("url", ""),
-                    "q": _MAP_PEND.get("q", ""),
+                    # VETO (01/01): si el pedido es una ORDEN ("poneme el
+                    # mapa"), no se manda como texto: la PWA lo mostraba en el
+                    # aviso de la esquina ("Mapa listo: poneme...").
+                    "q": ("" if _es_comando_no_lugar(_MAP_PEND.get("q", ""))
+                          else _MAP_PEND.get("q", "")),
                     # `ts` permite a la PWA distinguir un pedido NUEVO del mismo
                     # lugar (si no, el segundo se descartaba como repetido).
                     "ts": _MAP_PEND.get("ts", 0.0),
@@ -8569,7 +9024,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, _fh.read(), "text/plain; charset=utf-8")
             except OSError:
                 self._enviar(404, "no encontre %s" % _nombre)
-        elif ruta in ("/levyra-vera.apk", "/levyra-diag.apk", "/vera-player.apk", "/vera.apk", "/vera-debug.apk"):
+        elif ruta in ("/levyra-vera.apk", "/levyra-diag.apk", "/vera-player.apk", "/vera.apk", "/vera-debug.apk", "/vera-v2.apk"):
             # LAS APKs DE VERA, servidas desde ACA.
             # POR QUE: el celular no siempre resuelve github.com (red/DNS del
             # momento) y el release pesa 64 MB: bajarlo por GitHub fallaba con
@@ -8816,6 +9271,14 @@ class Handler(BaseHTTPRequestHandler):
             # que la musica y mpv reemplaza el tema (unica forma de parar mpv
             # desde Termux: no se puede matar otra app).
             try:
+                # Archivo ya generado (30 s, 32 kbps = 120 KB): codificar 30 s
+                # de PCM en vivo costaba ~5 MB de RAM por pedido y el server
+                # moria con "Cannot allocate memory: avcodec_send_frame()".
+                _fmp3 = os.path.join(BASE_PROYECTO, "voz", "mudo.mp3")
+                if os.path.exists(_fmp3):
+                    with open(_fmp3, "rb") as _fh:
+                        self._enviar(200, _fh.read(), "audio/mpeg")
+                    return
                 import io as _io
                 import av as _av
                 import numpy as _np
@@ -9129,7 +9592,19 @@ class Handler(BaseHTTPRequestHandler):
             from urllib.parse import urlparse as _up2, parse_qs as _pq2
             _q = _pq2(_up2(self.path).query)
             _t = (_q.get("texto") or [""])[0].strip()
-            _f = frase_pensando(_t)
+            # ANTI DISCO RAYADO (01/01): si el cliente pide la frase varias
+            # veces seguidas, se contesta VACIO. Leandro escucho 12 veces
+            # "dame un segundo que lo pienso" en un mismo pedido.
+            global _ULTIMO_AVISO
+            _ahora_p = time.time()
+            if _ahora_p - float(_ULTIMO_AVISO.get("ts") or 0) < 20:
+                _ULTIMO_AVISO["pedidos"] = int(_ULTIMO_AVISO.get("pedidos") or 0) + 1
+                print("  [pensando] repetido (%d), no digo nada"
+                      % (_ULTIMO_AVISO["pedidos"],))
+                _f = ""
+            else:
+                _f = frase_pensando(_t)
+                _ULTIMO_AVISO.update({"ts": _ahora_p, "pedidos": 0})
             self._enviar(200, json.dumps({"frase": _f or ""}, ensure_ascii=False))
         elif ruta == "/saludo":
             # Saludo fresco para cuando atendes la llamada (nada hardcodeado).
@@ -9353,6 +9828,133 @@ class Handler(BaseHTTPRequestHandler):
                                              ensure_ascii=False))
             except Exception as _ea:  # noqa: BLE001
                 self._enviar(500, json.dumps({"error": str(_ea)[:200]}))
+        elif ruta == "/apk_version":
+            # QUE VERSION DE APK HAY PUBLICADA (01/01): la pagina la compara
+            # con la instalada y avisa si quedo vieja.
+            try:
+                _v = ""
+                try:
+                    with open(os.path.join(BASE_PROYECTO, "apk",
+                                           "version.txt"),
+                              encoding="utf-8") as _fv:
+                        _v = _fv.read().strip()
+                except OSError:
+                    _v = ""
+                self._enviar(200, json.dumps({"version": _v},
+                                             ensure_ascii=False))
+            except Exception as _eV:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_eV)[:120]}))
+        elif ruta == "/llamar_ahora":
+            # "LLAMO YO": SOLO ABRIR LA APP (01/01).
+            # Leandro: *"cuando llamo me llama en lugar de entrar"*. O sea: NO
+            # hay que mandarle el ring (eso es cuando llama Vera), solo dejar
+            # la marca para que su servicio abra la app sola. Cero clics.
+            try:
+                _mot = ""
+                try:
+                    with open("/workspace/.llamada_pendiente.json",
+                              encoding="utf-8") as _fa:
+                        _mot = (json.load(_fa).get("motivo") or "").strip()
+                except (OSError, ValueError):
+                    _mot = ""
+                with open("/workspace/.llamada_pendiente.json", "w",
+                          encoding="utf-8") as _fb:
+                    json.dump({"ts": time.time(), "motivo": _mot}, _fb,
+                              ensure_ascii=False)
+                print("  [abrir_app] marca puesta (sin ring)", flush=True)
+                self._enviar(200, json.dumps({"ok": True}))
+            except Exception as _eLA:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_eLA)[:150]}))
+        elif ruta in ("/radio_sonando", "/radio_pedir", "/radio_skip"):
+            # CONTROL DEL DJ (01/01): pedir / ver que suena / saltear.
+            try:
+                _acc = {"/radio_sonando": "sonando",
+                        "/radio_pedir": "pedir",
+                        "/radio_skip": "saltear"}[ruta]
+                _txt = ""
+                if _acc == "pedir":
+                    try:
+                        _txt = (datos.get("text") or datos.get("texto")
+                                or "") if isinstance(datos, dict) else ""
+                    except Exception:  # noqa: BLE001
+                        _txt = ""
+                    if not _txt:
+                        from urllib.parse import (urlparse as _urq,
+                                                 parse_qs as _pqq)
+                        _qq = _pqq(_urq(self.path).query)
+                        _txt = (_qq.get("text") or _qq.get("q")
+                                or [""])[0]
+                self._enviar(200, json.dumps(
+                    _radio_subwave(_acc, _txt), ensure_ascii=False))
+            except Exception as _eR:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_eR)[:150]}))
+        elif ruta == "/celu":
+            # CONTROL DEL CELU SIN TERMUX (01/01): la APK pregunta que hacer
+            # (tocar, escribir, abrir app, volver) y reporta el resultado.
+            # Vera encola con POST /celu {"cmd": "..."}.
+            try:
+                from urllib.parse import (urlparse as _urc,
+                                         parse_qs as _pqc)
+                _qc = _pqc(_urc(self.path).query)
+                _hecho = (_qc.get("hecho") or [""])[0]
+                if _hecho:
+                    _CELU.update({"cmd": "", "resultado": _hecho[:300],
+                                  "rts": time.time()})
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                # ENCOLAR desde el agente: /celu?cmd=pantalla
+                _nuevo = (_qc.get("cmd") or [""])[0].strip()
+                if _nuevo:
+                    # LIMPIAR EL RESULTADO ANTERIOR: si no, se lee el de la
+                    # orden previa (paso real: devolvio el "ok" de abrir).
+                    _CELU.update({"cmd": _nuevo[:200], "ts": time.time(),
+                                  "resultado": "", "rts": 0.0})
+                    self._enviar(200, json.dumps({"ok": True,
+                                                 "encolado": _nuevo[:200]},
+                                                ensure_ascii=False))
+                    return
+                _cmd = (_CELU.get("cmd") or "").strip()
+                _edad = time.time() - float(_CELU.get("ts") or 0)
+                if _cmd and _edad < 60:
+                    self._enviar(200, json.dumps({"cmd": _cmd},
+                                                 ensure_ascii=False))
+                else:
+                    self._enviar(200, json.dumps({"cmd": ""}))
+            except Exception as _eC:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_eC)[:150]}))
+        elif ruta == "/celu_resultado":
+            self._enviar(200, json.dumps(
+                {"resultado": _CELU.get("resultado") or "",
+                 "hace": int(time.time() - float(_CELU.get("rts") or 0))},
+                ensure_ascii=False))
+        elif ruta == "/llamada_pendiente":
+            # LA APK PREGUNTA SI ESTA SONANDO UNA LLAMADA (01/01): si hay una
+            # reciente, el servicio de fondo abre la app sola (sin link).
+            try:
+                from urllib.parse import urlparse as _upl, parse_qs as _pql
+                _ql = _pql(_upl(self.path).query)
+                if (_ql.get("hecho") or [""])[0] == "1":
+                    try:
+                        os.remove("/workspace/.llamada_pendiente.json")
+                    except OSError:
+                        pass
+                    self._enviar(200, json.dumps({"ok": True}))
+                    return
+                _d = {}
+                try:
+                    with open("/workspace/.llamada_pendiente.json",
+                              encoding="utf-8") as _fl:
+                        _d = json.load(_fl)
+                except (OSError, ValueError):
+                    _d = {}
+                _edad = time.time() - float(_d.get("ts") or 0)
+                _hay = bool(_d) and _edad < 120
+                self._enviar(200, json.dumps(
+                    {"pendiente": _hay, "edad": int(_edad),
+                     "motivo": (_d.get("motivo") or "") if _hay else ""},
+                    ensure_ascii=False))
+            except Exception as _eL:  # noqa: BLE001
+                self._enviar(500, json.dumps({"error": str(_eL)[:150]}))
         elif ruta == "/control":
             # La PWA pregunta si hay una orden de pausa/silencio pendiente.
             #   GET /control            -> {"accion": "pausa"|"silencio"|""}
@@ -9365,7 +9967,11 @@ class Handler(BaseHTTPRequestHandler):
                     self._enviar(200, json.dumps({"ok": True}))
                     return
                 import time as _tcc
-                _fresco = (_tcc.time() - float(_CONTROL_PEND.get("ts") or 0)) < 15
+                # NO VENCE (01/01): antes la orden caducaba a los 15 s, asi que si
+                # el celu no estaba polleando (pantalla apagada, sin red, Doze) el
+                # stop se perdia y quedaba "esperando" para siempre. Ahora espera
+                # 6 h hasta que el celu la levante (o la pise otra orden).
+                _fresco = (_tcc.time() - float(_CONTROL_PEND.get("ts") or 0)) < 21600
                 self._enviar(200, json.dumps({
                     "accion": _CONTROL_PEND.get("accion") if _fresco else ""
                 }))
@@ -9601,6 +10207,9 @@ class Handler(BaseHTTPRequestHandler):
                           "consulta": _ped}
                 elif ruta == "/silencio":
                     _ok, _det = _silenciar_todo_seguro()
+                    # BOTON DE STOP DEL PWA (01/01): misma orden que decir
+                    # "silencio" por voz, para que la APK pare y vuelva a 0.0.
+                    _marcar_control("silencio")
                     _r = {"ok": bool(_ok), "detalle": _det}
                 self._enviar(200, json.dumps(_r, ensure_ascii=False))
             except Exception as _exc:  # noqa: BLE001
@@ -9947,9 +10556,17 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
             def _chunk(obj):
+                # El celu corta el stream todo el tiempo (barge-in, se cierra la
+                # app): si el socket ya no esta, se sigue generando la respuesta
+                # pero sin escribir, en vez de llenar el log de BrokenPipeError.
+                if getattr(self, "_cortado", False):
+                    return
                 data = (json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8")
-                self.wfile.write(("%X" % len(data)).encode() + b"\r\n" + data + b"\r\n")
-                self.wfile.flush()
+                try:
+                    self.wfile.write(("%X" % len(data)).encode() + b"\r\n" + data + b"\r\n")
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                    self._cortado = True
             partes = []
             # PEDIDO DE MUSICA DEL TURNO: se limpia al empezar (si no, queda
             # pegado el tema del turno anterior y la app abre Levyra de nuevo).
@@ -10030,6 +10647,16 @@ class Handler(BaseHTTPRequestHandler):
                 # pedido viene de la APK, se le manda la consulta en el `fin`
                 # para que ELLA abra Levyra por el puente nativo. La PWA sola
                 # no puede lanzar intents a otras apps.
+                # EL HARNESS TAMBIEN AUDITA EN EL STREAM (01/01): la PWA usa
+                # /texto_stream y la auto-evaluacion solo corria en /texto, asi
+                # que las respuestas habladas nunca se revisaban.
+                try:
+                    _vh = _auditar(texto, respuesta, "voz")
+                    if _vh.get("encorseta"):
+                        print("  [auditoria] la respuesta hablada encorseto: %s"
+                              % ((_vh.get("motivos") or [""])[0],))
+                except Exception as _eah:  # noqa: BLE001
+                    print("  [auditoria] stream: %r" % (_eah,))
                 _fin = {"fin": True, "respuesta": respuesta,
                         "levyra": bool(getattr(_EXTRA, "levyra_cola", False)),
                         "levyraLista": bool(getattr(_EXTRA, "levyra_lista",
@@ -10200,6 +10827,13 @@ if __name__ == "__main__":
     # LLAMADA ESPONTANEA: hilo de fondo que, si hay un lugar guardado y el
     # celu da senales, busca algo en la web y LLAMA con el motivo.
     # Se puede apagar con ESPONTANEA=0.
+    # ATENDER LLAMADAS (01/01): escucha el boton del bot de llamadas.
+    try:
+        import threading as _thl
+        _thl.Thread(target=_atender_llamadas_loop, daemon=True).start()
+        print("boton Atender: escuchando callbacks", flush=True)
+    except Exception as _eal:  # noqa: BLE001
+        print("  [llamada] no arranco el escucha: %r" % (_eal,))
     if os.environ.get("ESPONTANEA", "1") == "1":
         try:
             import sys as _ssp
@@ -10211,7 +10845,7 @@ if __name__ == "__main__":
             print(f"espontanea no arranco (sigo igual): {exc!r}")
 
     try:
-        ThreadingHTTPServer(("0.0.0.0", PUERTO), Handler).serve_forever()
+        ServidorVoz(("0.0.0.0", PUERTO), Handler).serve_forever()
     except OSError as exc:  # noqa: BLE001
         # Si el puerto ya esta tomado hay OTRA instancia viva: salir limpio
         # (codigo 0) para que el supervisor no levante un duplicado ni llene

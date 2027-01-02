@@ -13351,3 +13351,826 @@
 - Heimlich en adulto consciente que se atraganta y no puede toser ni hablar: ponerte detras, puño arriba del ombligo, agarralo con la otra mano y hacé compresiones hacia adentro y arriba hasta que espulse el objeto.
 - Quemadura: enfriar con agua a temperatura ambiente (no helada) 15-20 minuto, sacar aniyos y ropa que no esté pegada, y no aplicar hielo, pasta de dientes ni manteca.
 - Ante qualseir emergencia: primero llamá al servico de emergencias (107 en Argentina), y no muevas a un herido grave salvo que esté en peligro.
+
+## [Salud] Etiquetado frontal de alimentos en Argentina: cómo leer los sellos de octógonos  (2026-12-31)
+- Los sellos son octógonos negros con la palabra "EXCESO EN": azúcares, grasas totales, grasas saturadas, sodio y calorías; además hay leyendas rectangulares para cafeína y edulcorantes.
+- Marco legal: Ley 27.642 de Promoción de la Alimentación Saludable, reglamentada por el Decreto 151/22 (Anexo II fija la normativa gráfica de octógonos y leyendas).
+- Se aplica a alimentos y bebidas sin alcohol envasados; el sello indica que el producto supera los límites del Sistema de Perfil de Nutrientes de la OPS/OMS, no que sea "prohibido".
+- La forma correcta de leerlos es por grupo de alimentos: dos productos con el mismo sello no son comparables entre sí (un yogur con "exceso en azúcares" no equivale a una gaseosa).
+- Regla práctica: compará por 100 g/100 ml entre productos del mismo rubro y elegí el que tenga menos sellos; los sellos no informan sobre porciones ni sobre el aporte total de la dieta.
+
+## [Salud] Consejos sobre Etiquetado frontal de alimentos en Argentina: cómo leer los sellos de octógonos  (2026-12-31)
+- Compará siempre contra otro producto del mismo estante (dos yogures, dos galletitas) y llevá el que tenga menos octógonos, en vez de descartar el producto por tener un sello.
+- Mirá la tabla de abajo por 100 g/100 ml y calculá lo que realmente vas a comer: si el envase trae 3 porciones y te lo comés entero, multiplicá los sellos por esa porción.
+- Ojo con los productos "light" o "sin azúcar": pueden tener sello de sodio, grasas o edulcorantes, así que revisá los cuatro octógonos y no solo el de azúcares.
+
+## [Ingenieria] Primeros auxilios básicos: cómo hacer RCP, la maniobra de Heimlich y qué hacer a (2026-12-31)
+- Antes de tocar a nadie: asegurá la escena (tráfico, cables, agua), comprobá si responde y si respira, y llamá al 107 (SAME) o 911 mientras alguien empiesa la RCP — el material de las Cruces Rojas insiste en esos tres pasos.
+- RCP en adulto: talón de la mano en el centro del pecho, braso recto, comprimí 5-6 cm a 100-120 por minuto, sin cortar entre compresiones; si sabés aser ventilasiones, 30 compresiones por 2 ventilasiones.
+- El DEA (desfibrilador) se usa apenas llega: se pegan los parches y se sigue la vos del aparato; no se deja de comprimir mientras se coloca.
+- MATERIAL INSUFISIENTE para Heimlich y quemaduras/hemorragias: el material solo abló de RCP, DEA y cursos acreditados, no de esas maniobras.
+
+## [Ingenieria] Consejos sobre Primeros auxilios básicos: cómo hacer RCP, la maniobra de Heimlich y qué hacer a (2026-12-31)
+- Antes de tocar a nadie: asegurá la escena (tráfico, cables, agua), comprobá si responde y si respira, y llamá al 107 (SAME) o 911 mientras alguien empiesa la RCP — el material de las Cruces Rojas insiste en esos tres pasos.
+- RCP en adulto: talón de la mano en el centro del pecho, braso recto, comprimí 5-6 cm a 100-120 por minuto, sin cortar entre compresiones; si sabés aser ventilasiones, 30 compresiones por 2 ventilasiones.
+- El DEA (desfibrilador) se usa apenas llega: se pegan los parches y se sigue la vos del aparato; no se deja de comprimir mientras se coloca.
+- MATERIAL INSUFISIENTE para Heimlich y quemaduras/hemorragias: el material solo abló de RCP, DEA y cursos acreditados, no de esas maniobras.
+
+## [Arte y Cultura] Presión arterial y control de la hipertensión: qué números son normales, cómo me (2026-12-31)
+- El tema no es de Arte y Cultura (es salud), pero el material alcanza; van los datos concretos: en adultos se considera normal una presión de 120-129 / 80-84 mmHg.
+- El número de arriba es la sistólica (cuando el corazón se contrae) y el de abajo la diastólica (cuando se relaja); para la mayoría, 140 o más de sistólica sostenida ya es hipertensión.
+- Hipertensión = fuerza alta y constante contra las paredes de las arterias: el corazón trabaja de más y eso daña arterias, riñón, vista y cerebro (ACV).
+- Para medirse bien: sentado, espalda apoyada, brazo a la altura del corazón, 5 minutos de reposo antes, sin café ni cigarrillo en los 30 minutos previos, y dos tomas separadas por 1-2 minutos.
+- Suele no dar síntomas: se detecta midiendo. Un valor aislado alto no es diagnóstico; hace falta registro de varios días y confirmación médica.
+
+## [Arte y Cultura] Consejos sobre Presión arterial y control de la hipertensión: qué números son normales, cómo me (2026-12-31)
+- Anotá en un papel o el celular fecha, hora y los dos números cada vez que te midas, y llevá ese registro al médico: sin la serie de varios días no se puede decidir nada.
+- No cambies ni suspendas la medicación por tu cuenta aunque la presión te dé bien: el valor normal suele ser porque la pastilla está funcionando.
+- Si te da muy alto (por ejemplo 180/110 o más) y además tenés dolor de pecho, falta de aire, dolor de cabeza fuerte o visión borrosa, andá a la guardia en el momento en vez de esperar.
+- Antes de medirte, sentate tranquilo 5 minutos, sin café ni pucho media hora antes, y no hables durante la toma; repetí a los 2 minutos y quedate con el promedio.
+
+## [Ingenieria] Primeros auxilios en casa: RCP básico, maniobra de Heimlich y qué tener en el bo (2026-12-31)
+- RCP adulto: 30 compresiones torácicas en el centro del pecho, con el talón de la mano, a unos 5-6 cm de profundidad y a 100-120 por minuto, seguidas de 2 ventilaciones; en niños y bebés las compresiones son más suaves y con menos profundidad.
+- Antes de ventilar, abrí la vía aérea inclinando la cabeza y levantando el mentón; si no querés o no sabés dar respiración boca a boca, hacé solo compresiones (RCP de manos solas) sin cortar el ritmo.
+- Heimlich en adulto consciente: te parás atrás, puño cerrado justo arriba del ombligo y debajo del esternón, y tirás hacia adentro y arriba en golpes secos; en bebés, en cambio, 5 golpes en la espalda y 5 compresiones en el pecho, boca abajo sobre el antebrazo.
+- Botiquín mínimo: guantes de látex, gasas y vendas estériles, cinta adhesiva, antiséptico (povidona), tijera, termómetro, analgésico y suero, más los números de emergencia (107 SAME en CABA, 911) a mano.
+- Un manual de la Cruz Roja Americana o de Tua Saúde no reemplaza un curso práctico: la RCP y la Heimlich se aprenden con instructor y muñeco, no leyendo.
+
+## [Ingenieria] Consejos sobre Primeros auxilios en casa: RCP básico, maniobra de Heimlich y qué tener en el bo (2026-12-31)
+- RCP adulto: 30 compresiones torácicas en el centro del pecho, con el talón de la mano, a unos 5-6 cm de profundidad y a 100-120 por minuto, seguidas de 2 ventilaciones; en niños y bebés las compresiones son más suaves y con menos profundidad.
+- Antes de ventilar, abrí la vía aérea inclinando la cabeza y levantando el mentón; si no querés o no sabés dar respiración boca a boca, hacé solo compresiones (RCP de manos solas) sin cortar el ritmo.
+- Heimlich en adulto consciente: te parás atrás, puño cerrado justo arriba del ombligo y debajo del esternón, y tirás hacia adentro y arriba en golpes secos; en bebés, en cambio, 5 golpes en la espalda y 5 compresiones en el pecho, boca abajo sobre el antebrazo.
+- Botiquín mínimo: guantes de látex, gasas y vendas estériles, cinta adhesiva, antiséptico (povidona), tijera, termómetro, analgésico y suero, más los números de emergencia (107 SAME en CABA, 911) a mano.
+- Un manual de la Cruz Roja Americana o de Tua Saúde no reemplaza un curso práctico: la RCP y la Heimlich se aprenden con instructor y muñeco, no leyendo.
+
+## [Economia y Finanzas] Cómo leer una factura de luz y de gas: qué es el cargo fijo, la potencia y por q (2027-01-01)
+- La factura de luz se divide en cargos FIJOS (potencia contratada, peajes de transporte y distribución, alquiler del medidor) y VARIABLES (kWh consumidos, y encima el reparto por periodos horarios punta/llano/valle).
+- "Potencia" (luz) y "caudal" (gas) son la parte fija: se pagan aunque no consumas nada; bajarlos es la palanca de ahorro más rápida si la casa está vacía o sobra capacidad.
+- La energía reactiva solo se factura cuando el factor de potencia baja de 0,95 (típico de comercios con motores); en una vivienda casi nunca aparece y si aparece es señal de algo mal dimensionado.
+- El subtotal por consumo no es lo que pagás: encima van impuestos y recargos (IVA, impuesto eléctrico, alumbrado público, alquiler de equipos), que pueden ser un cuarto o un tercio del total.
+- El material consultado es del mercado español (potencia contratada en kW, peajes regulados, mercado libre vs regulado): sirve como esquema de lectura, pero los nombres de los cargos en Argentina son otros (cargo fijo, cargo variable por kWh, cargo por potencia).
+
+## [Economia y Finanzas] Consejos sobre Cómo leer una factura de luz y de gas: qué es el cargo fijo, la potencia y por q (2027-01-01)
+- La factura de luz se divide en cargos FIJOS (potencia contratada, peajes de transporte y distribución, alquiler del medidor) y VARIABLES (kWh consumidos, y encima el reparto por periodos horarios punta/llano/valle).
+- "Potencia" (luz) y "caudal" (gas) son la parte fija: se pagan aunque no consumas nada; bajarlos es la palanca de ahorro más rápida si la casa está vacía o sobra capacidad.
+- La energía reactiva solo se factura cuando el factor de potencia baja de 0,95 (típico de comercios con motores); en una vivienda casi nunca aparece y si aparece es señal de algo mal dimensionado.
+- El subtotal por consumo no es lo que pagás: encima van impuestos y recargos (IVA, impuesto eléctrico, alumbrado público, alquiler de equipos), que pueden ser un cuarto o un tercio del total.
+- El material consultado es del mercado español (potencia contratada en kW, peajes regulados, mercado libre vs regulado): sirve como esquema de lectura, pero los nombres de los cargos en Argentina son otros (cargo fijo, cargo variable por kWh, cargo por potencia).
+
+## [Ingenieria] Electricidad básica en la casa: cómo leer una factura de luz, qué es el consumo  (2027-01-01)
+- El consumo se factura por kWh (kilovatio-hora): es la potencia que usás multiplicada por el tiempo; un equipo de 1000 W andando 1 hora consume 1 kWh, y el medidor acumula esos kWh durante el período de lectura.
+- La factura se arma por bloques: cargo fijo (conexión, medidor, mantenimiento) que pagás aunque no consumas + cargo variable por kWh + impuestos y tasas; por eso dos casas con el mismo consumo pueden pagar distinto según la categoría tarifaria.
+- Antes de discutir el monto, mirá tres datos: los kWh facturados del período, la lectura anterior y la actual del medidor, y el precio unitario del kWh; si la lectura no sierra con el medidor, el problema es de lectura o de medidor, no de precio.
+- El disyuntor y la llave térmica protejen de dos cosas distintas: el térmico corta por sobrecarga sostenida (munchos aparatos en el mismo circuito) y el disyuntor por fuga a tierra; si salta el disyuntor hay fuga o humedad, y no se deve insistir en resetealo sin revisar.
+- Antes de tocar un enchufe o una llave: cortá la llave térmica y verificá que no quede tensión (con busca-polo o tester) en el punto donde vas a trabajar; cambiar un toma sin cortar la luz es la causa más común de electrocución doméstica.
+
+## [Ingenieria] Consejos sobre Electricidad básica en la casa: cómo leer una factura de luz, qué es el consumo  (2027-01-01)
+- El consumo se factura por kWh (kilovatio-hora): es la potencia que usás multiplicada por el tiempo; un equipo de 1000 W andando 1 hora consume 1 kWh, y el medidor acumula esos kWh durante el período de lectura.
+- La factura se arma por bloques: cargo fijo (conexión, medidor, mantenimiento) que pagás aunque no consumas + cargo variable por kWh + impuestos y tasas; por eso dos casas con el mismo consumo pueden pagar distinto según la categoría tarifaria.
+- Antes de discutir el monto, mirá tres datos: los kWh facturados del período, la lectura anterior y la actual del medidor, y el precio unitario del kWh; si la lectura no sierra con el medidor, el problema es de lectura o de medidor, no de precio.
+- El disyuntor y la llave térmica protejen de dos cosas distintas: el térmico corta por sobrecarga sostenida (munchos aparatos en el mismo circuito) y el disyuntor por fuga a tierra; si salta el disyuntor hay fuga o humedad, y no se deve insistir en resetealo sin revisar.
+- Antes de tocar un enchufe o una llave: cortá la llave térmica y verificá que no quede tensión (con busca-polo o tester) en el punto donde vas a trabajar; cambiar un toma sin cortar la luz es la causa más común de elect
+
+## [Gastronomia] Cocina de olla a presión: tiempos por alimento, qué cantidades no hay que pasar  (2027-01-01)
+- Los tiempos dependen de tres cosas y no de un número solo: nivel de presión (la Magefesa Practika Plus trabaja en I = 60 kPa y II = 100 kPa), tamaño del alimento y preparación; una cifra aislada de tabla puede dejarte una papa dura o una verdura pasada.
+- Referencias del material para calibrar: gambas ~2 minutos, legumbres ~20 minutos, guisos a la mitad de tiempo que en olla común, y callos de ternera hasta ~30 minutos.
+- No llenes la olla hasta el borde: el vapor necesita espacio y la válvula no puede quedar tapada; el material pone el llenado y el líquido entre las tres cosas que hay que respetar (junto con la presión y las válvulas) para que no arruines la comida.
+- El líquido es parte de la técnica, no un detalle: sin suficiente agua no hay vapor ni presión y se quema; con guisos espesos o legumbres que espuman, el nivel se controla más bajo que en un caldo.
+- Liberá el vapor con método antes de abrir (válvula o espera de despresurización): abrir antes es el error más común y el que provoca accidentes; cada olla trae su instructivo con la posición de presión y el modo de despresurizado.
+
+## [Gastronomia] Consejos sobre Cocina de olla a presión: tiempos por alimento, qué cantidades no hay que pasar  (2027-01-01)
+- Antes de estrenar la olla, leé el manual y anotá en un papel qué posición de presión tiene y cuántos minutos pide tu modelo para legumbres, carne y verdura: no uses la tabla de internet de otra marca.
+- La primera vez que cocines algo, poné 5 minutos menos de lo que dice la tabla y probá el punto abriendo con el vapor ya liberado; si falta, cierra y sumá 3-5 minutos. Es más fácil agregar cocción que deshacerla.
+- Nunca llenes más de dos tercios (y menos aún si es un guiso espeso o legumbres): dejá aire para el vapor y verificá que la válvula quede libre antes de cerrar.
+- Apagá el fuego y esperá a que baje la presión sola antes de abrir; si tenés apuro, usá la liberación de vapor siguiendo el instructivo, nunca fuerces la tapa.
+- Después de cada uso revisá la junta de goma y la válvula: si la goma está reseca, dura o rajada, cambiala antes de volver a usarla.
+
+## [Arte y Cultura] Presión arterial: cómo medirla bien en casa, qué valores son normales y cuándo c (2027-01-01)
+- El tema es de salud, no de arte ni cultura: el material sirve, pero el departamento que corresponde es Salud, no Arte (Historiador de Arte, Crítico de Cine y Musicólogo no tienen nada que aportar acá).
+- En adultos, el rango normal de referencia es sistólica 120-129 mmHg y diastólica 80-84 mmHg; por encima de eso ya es "elevada" y el diagnóstico de hipertensión lo confirma el médico, no una sola toma.
+- Para que la medición sirva: 5 minutos de reposo sentado, espalda apoyada, pies en el piso, brazo desnudo apoyado a la altura del corazón y sin hablar; nada de café, cigarrillo ni ejercicio en los 30 minutos previos.
+- Hacé dos tomas separadas por 1-2 minutos y anotá el promedio, no la primera; el tensiómetro de brazo (no de muñeca) se compra sin receta y conviene validarlo contra el del consultorio.
+- Protocolo de 7 días: dos tomas a la mañana y dos a la noche, se descarta el primer día y se promedian los seis restantes; ese promedio es el que el médico usa para ajustar el tratamiento.
+
+## [Arte y Cultura] Consejos sobre Presión arterial: cómo medirla bien en casa, qué valores son normales y cuándo c (2027-01-01)
+- El tema es de salud, no de arte ni cultura: el material sirve, pero el departamento que corresponde es Salud, no Arte (Historiador de Arte, Crítico de Cine y Musicólogo no tienen nada que aportar acá).
+- En adultos, el rango normal de referencia es sistólica 120-129 mmHg y diastólica 80-84 mmHg; por encima de eso ya es "elevada" y el diagnóstico de hipertensión lo confirma el médico, no una sola toma.
+- Para que la medición sirva: 5 minutos de reposo sentado, espalda apoyada, pies en el piso, brazo desnudo apoyado a la altura del corazón y sin hablar; nada de café, cigarrillo ni ejercicio en los 30 minutos previos.
+- Hacé dos tomas separadas por 1-2 minutos y anotá el promedio, no la primera; el tensiómetro de brazo (no de muñeca) se compra sin receta y conviene validarlo contra el del consultorio.
+- Protocolo de 7 días: dos tomas a la mañana y dos a la noche, se descarta el primer día y se promedian los seis restantes; ese promedio es el que el médico usa para ajustar el tratamiento.
+
+## [Salud] Rotulado de alimentos: cómo leer la etiqueta, qué es el listado de ingredientes  (2027-01-01)
+- La etiqueta tiene dos partes distintas: el panel de información nutricional (calorías, porciones, nutrientes por porción) y la lista de ingredientes, que va en orden de mayor a menor cantidad.
+- Empezá por la porción: todos los números (calorías, azúcares, sodio, grasas) son POR PORCIÓN, no por paquete; si el paquete trae 3 porciones, multiplicá.
+- En la lista de ingredientes los primeros 3-4 son los que más pesan: si azúcar, jarabe de glucosa o aceite aparecen ahí, el producto es mayormente eso, aunque diga "integral" o "light".
+- Los azúcares agregados figuran con muchos nombres (jarabe de maíz de alta fructosa, dextrosa, maltodextrina, sucrosa); contarlos todos juntos es lo que importa, no el nombre.
+- Regla práctica de góndola: compará dos productos del mismo rubro por cada 100 g (o 100 ml) y no por porción, así la comparación es justa.
+
+## [Salud] Consejos sobre Rotulado de alimentos: cómo leer la etiqueta, qué es el listado de ingredientes  (2027-01-01)
+- La etiqueta tiene dos partes distintas: el panel de información nutricional (calorías, porciones, nutrientes por porción) y la lista de ingredientes, que va en orden de mayor a menor cantidad.
+- Empezá por la porción: todos los números (calorías, azúcares, sodio, grasas) son POR PORCIÓN, no por paquete; si el paquete trae 3 porciones, multiplicá.
+- En la lista de ingredientes los primeros 3-4 son los que más pesan: si azúcar, jarabe de glucosa o aceite aparecen ahí, el producto es mayormente eso, aunque diga "integral" o "light".
+- Los azúcares agregados figuran con muchos nombres (jarabe de maíz de alta fructosa, dextrosa, maltodextrina, sucrosa); contarlos todos juntos es lo que importa, no el nombre.
+- Regla práctica de góndola: compará dos productos del mismo rubro por cada 100 g (o 100 ml) y no por porción, así la comparación es justa.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- Inflación es el aumento sostenido y generalizado del nivel de precios, no la suba de un producto puntual; se mide con un índice de precios al consumidor (en Argentina, el IPC del INDEC) sobre una canasta representativa.
+- Causas que se suelen distinguir: monetaria (emisión), de demanda (gasto agregado por encima de la capacidad), de costos (insumos, salarios, tipo de cambio) e inercia (expectativas y contratos indexados).
+- Regla práctica para el ahorro: la tasa real manda, no la nominal; tasa real ≈ tasa nominal − inflación esperada, así que un plazo fijo al 40% con inflación del 50% rinde negativo.
+- Efecto central: pérdida de poder adquisitivo del dinero quieto; quien cobra ingresos fijos o alquila con contrato desactualizado queda rezagado frente a quien puede indexar precios.
+- Señal de que la inflación se está frenando: caída sostenida de la inflación mensual e interanual y de las expectativas relevadas, no un solo mes con baja.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- Inflación es el aumento sostenido y generalizado del nivel de precios, no la suba de un producto puntual; se mide con un índice de precios al consumidor (en Argentina, el IPC del INDEC) sobre una canasta representativa.
+- Causas que se suelen distinguir: monetaria (emisión), de demanda (gasto agregado por encima de la capacidad), de costos (insumos, salarios, tipo de cambio) e inercia (expectativas y contratos indexados).
+- Regla práctica para el ahorro: la tasa real manda, no la nominal; tasa real ≈ tasa nominal − inflación esperada, así que un plazo fijo al 40% con inflación del 50% rinde negativo.
+- Efecto central: pérdida de poder adquisitivo del dinero quieto; quien cobra ingresos fijos o alquila con contrato desactualizado queda rezagado frente a quien puede indexar precios.
+- Señal de que la inflación se está frenando: caída sostenida de la inflación mensual e interanual y de las expectativas relevadas, no un solo mes con baja.
+
+## [Ingenieria] Electricidad básica en casa: cómo leer el tablero, qué hace el disyuntor y la té (2027-01-01)
+- El tablero domiciliario recibe la alimentación del medidor y la reparte en circuitos independientes; cada circuito lleva su propia protección, así una falla en uno no corta toda la casa.
+- La térmica (interruptor automático, MCB) protege contra sobrecarga y cortocircuito: actúa por exceso de corriente. El disyuntor diferencial (RCD) protege a las personas: detecta corriente que se escapa a tierra y corta ante una descarga, no ante una sobrecarga.
+- Regla práctica: el diferencial va aguas arriba de las térmicas (protege a varios circuitos a la vez), y no se debe puentear ni anular: si salta seguido, hay una fuga real en algún artefacto o en la instalación.
+- En Argentina la referencia normativa es el Reglamento AEA 90364; las marcas habituales de aparatos son ABB y Siemens, y la elección de cada protección depende del circuito (iluminación, tomas, cocina, aire) y del cable que alimenta.
+- Antes de rearmar: cortar la llave general, rotular cada circuito en el tablero y mantenerlo ordenado y ventilado; probar el diferencial con su botón de test es la única forma de saber que sigue funcionando.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: cómo leer el tablero, qué hace el disyuntor y la té (2027-01-01)
+- Una vez por mes, apretá el botón de test del disyuntor con la mano en seco y sin tocar nada metálico: si no salta, está roto y hay que cambiarlo, no esperar a que falle en una descarga.
+- Si salta el disyuntor, no lo rearmes a ciegas: desenchufá todo lo que estaba andando en esa zona y volvé a subirlo; si aguanta, el problema es un artefacto (heladera, pava, lavarropas) y se busca de a uno. Si salta igual con todo desenchufado, no insistas: llamá a un electricista matriculado.
+- Antes de tocar el tablero, cortá la llave general y verificá que quedó sin tensión con un busca-polo o lámpara de prueba; y etiquetá con cinta o rotulito qué circuito es cada térmica, para no apagar la heladera cuando querés cortar sólo la pieza.
+
+## [Historia y Geografia] Golpe de estado de 1930 y la Década Infame: por qué cambió la política argentina (2027-01-01)
+- El 6 de septiembre de 1930 el general José Félix Uriburu derrocó a Hipólito Yrigoyen (segundo gobierno radical, 1928-1930); fue el primer golpe de Estado exitoso contra un gobierno constitucional en Argentina.
+- No fue solo un golpe militar: el movimiento tuvo apoyo civil (radicales antipersonalistas, conservadores, socialistas independientes, la Liga Patriótica y diarios como Crítica), por eso se lo llama "golpe cívico-militar".
+- Se interrumpió el orden constitucional completo: además del presidente, Uriburu disolvió el Congreso e intervino 12 de los 14 gobiernos provinciales (solo quedaron San Luis y Entre Ríos).
+- La Corte Suprema legitimó el golpe con la doctrina de los gobiernos de facto (acordada del 10 de septiembre de 1930): aceptó el gobierno surgido de la fuerza y validó sus actos administrativos, criterio que se repitió en 1943, 1955, 1966 y 1976.
+- El período cierra el 4 de junio de 1943 con el golpe militar que derrocó a Ramón S. Castillo: entre 1930 y 1943 gobernaron Uriburu (1930-1932, régimen corporativista frustrado) y Agustín P. Justo, Roberto Ortiz y Castillo (Concordancia), con fraude electoral sistemático ("fraude patriótico"), el pacto Roca-Runciman (1933) y la sustitución de importaciones por la crisis de 1929.
+
+## [Historia y Geografia] Consejos sobre Golpe de estado de 1930 y la Década Infame: por qué cambió la política argentina (2027-01-01)
+- El 6 de septiembre de 1930 el general José Félix Uriburu derrocó a Hipólito Yrigoyen (segundo gobierno radical, 1928-1930); fue el primer golpe de Estado exitoso contra un gobierno constitucional en Argentina.
+- No fue solo un golpe militar: el movimiento tuvo apoyo civil (radicales antipersonalistas, conservadores, socialistas independientes, la Liga Patriótica y diarios como Crítica), por eso se lo llama "golpe cívico-militar".
+- Se interrumpió el orden constitucional completo: además del presidente, Uriburu disolvió el Congreso e intervino 12 de los 14 gobiernos provinciales (solo quedaron San Luis y Entre Ríos).
+- La Corte Suprema legitimó el golpe con la doctrina de los gobiernos de facto (acordada del 10 de septiembre de 1930): aceptó el gobierno surgido de la fuerza y validó sus actos administrativos, criterio que se repitió en 1943, 1955, 1966 y 1976.
+- El período cierra el 4 de junio de 1943 con el golpe militar que derrocó a Ramón S. Castillo: entre 1930 y 1943 gobernaron Uriburu (1930-1932, régimen corporativista frustrado) y Agustín P. Justo, Roberto Ortiz y Castillo (Concordancia), con fraude electoral sistemático ("fraude patriótico"), el pacto Roca-Runciman (1933)
+
+## [Gastronomia] Café de especialidad en casa: molienda por método, ratio agua-café y temperatura (2027-01-01)
+- Los cuatro parámetros que definen la taza son ratio café-agua, molienda, temperatura del agua y tiempo de contacto: si cambiás uno solo, cambia el resultado.
+- Regla de molienda: más fina para métodos cortos y con presión (espresso, moka) y más gruesa para los largos por goteo (V60, Chemex, prensa francesa), porque la molienda fija cuánto tiempo el agua está en contacto con el café.
+- Ratio de partida por método: espresso muy concentrado (aprox. 1:2 café/agua), V60 y AeroPress alrededor de 1:15-1:17, prensa francesa más diluida (1:15-1:18) y cold brew por inmersión larga.
+- El agua manda: usá agua filtrada a unos 90-96 °C (menos para tuestes oscuros, más para claros); si el café sale amargo, molienda más gruesa o menos tiempo; si sale ácido o aguado, al revés.
+- No hace falta espresso: con V60, Chemex, AeroPress o prensa francesa ya se saca café de especialidad en casa, sin equipamiento caro.
+
+## [Gastronomia] Consejos sobre Café de especialidad en casa: molienda por método, ratio agua-café y temperatura (2027-01-01)
+- Elegí un método y un ratio fijo, y anotá gramos y temperatura: cambiá una sola variable por vez para saber qué mejoró la taza.
+- Si sale amargo, aflojá la molienda (más gruesa) o acortá el tiempo; si sale ácido o aguado, al revés: molienda más fina o más tiempo.
+- Empezá con agua filtrada a 92-94 °C y ajustá según el tueste: menos temperatura para oscuros, más para claros; evitá el agua de canilla muy dura.
+- Para arrancar sin gastar, comprá balanza de 0,1 g y un V60 o una prensa francesa: molienda fresca y agua medida pesan más que una máquina cara.
+
+## [Ingenieria] Electricidad básica de la casa: qué es un térmico y una llave diferencial, por q (2027-01-01)
+- La llave térmica (termomagnética) protege el CABLE: corta cuando pasa más corriente de la que el cable aguanta (sobrecarga o cortocircuito); tiene dos disparos, uno térmico (lento, por sobrecarga sostenida) y uno magnético (instantáneo, por cortocircuito).
+- El interruptor diferencial (disyuntor) protege a las PERSONAS: corta cuando detecta que parte de la corriente se va por un camino indebido —por ejemplo el cuerpo de alguien o una fuga a tierra—; el valor típico de disparo es 30 mA, pensado para no producir fibrilación.
+- No se reemplazan entre sí: un tablero con diez térmicas y ningún diferencial deja pasar las descargas; uno con solo diferencial no evita que se queme el cable por sobrecarga. Van los dos, y el diferencial solo protege de verdad si hay puesta a tierra en los tomacorrientes.
+- Si al enchufar la pava o el microondas "salta la térmica", es sobrecarga: ese circuito comparte demasiada corriente (electrodomésticos de calor consumen mucho); la solución es repartir las cargas en circuitos distintos o subir la sección del cable y su térmica, no poner una térmica más grande sobre el mismo cable.
+- Si salta el diferencial en vez de la térmica, el problema es una fuga a tierra (electrodoméstico con humedad, cable pelado, enchufe en mal estado): ahí hay que buscar el artefacto o el tramo que fuga, no anular el diferencial.
+- Señales de que hay que revisar el tablero: térmicas que se calientan o huelen a quemado, cables con aislación resquebrajada, tableros viejos de fusibles a rosca o sin diferencial, y palanquitas que "saltan" cada vez más seguido.
+
+## [Ingenieria] Consejos sobre Electricidad básica de la casa: qué es un térmico y una llave diferencial, por q (2027-01-01)
+- La llave térmica (termomagnética) protege el CABLE: corta cuando pasa más corriente de la que el cable aguanta (sobrecarga o cortocircuito); tiene dos disparos, uno térmico (lento, por sobrecarga sostenida) y uno magnético (instantáneo, por cortocircuito).
+- El interruptor diferencial (disyuntor) protege a las PERSONAS: corta cuando detecta que parte de la corriente se va por un camino indebido —por ejemplo el cuerpo de alguien o una fuga a tierra—; el valor típico de disparo es 30 mA, pensado para no producir fibrilación.
+- No se reemplazan entre sí: un tablero con diez térmicas y ningún diferencial deja pasar las descargas; uno con solo diferencial no evita que se queme el cable por sobrecarga. Van los dos, y el diferencial solo protege de verdad si hay puesta a tierra en los tomacorrientes.
+- Si al enchufar la pava o el microondas "salta la térmica", es sobrecarga: ese circuito comparte demasiada corriente (electrodomésticos de calor consumen mucho); la solución es repartir las cargas en circuitos distintos o subir la sección del cable y su térmica, no poner una térmica más grande sobre el mismo cable.
+- Si salta el diferencial en vez de la térmica, el problema es una fuga a t
+
+## [Ingenieria] Gas en la casa: diferencia entre gas natural de red y garrafa, qué hace el regul (2027-01-01)
+- Gas natural de red: llega por cañería subterránea y se mide con un medidor propio de cada vivienda; es metano y, al ser más liviano que el aire, una fuga sube y se disipa. La garrafa (gas envasado) es GLP —propano/butano—, se guarda líquido a presión dentro del envase y, al ser más pesado que el aire, una fuga se junta abajo, en el piso o en sótanos.
+- El regulador de la garrafa no es un adorno: baja la presión alta del envase a la presión de trabajo de los artefactos y la mantiene estable; si está viejo, congelado o de mala calidad, la llama baja o el artefacto no enciende bien. En gas de red esa función la cumple el regulador de la acometida/medidor, no hay que tocarlo.
+- Llama amarilla o anaranjada, con hollín y olor raro = combustión incompleta por falta de aire: quema mal y genera monóxido de carbono (inodoro, incoloro, no avisa). La llama sana es azul y firme; si está amarilla, cortá el artefacto y hacelo revisar, no "esperes a ver".
+- Nunca tapar ni achicar las rejillas de ventilación de cocina, baño o calefactor: el aire que entra es lo que permite la combustión y la salida de humos. En la normativa española lo que manda es el RD 919/2006 (reglamento de combustibles gaseosos) más UNE 60670 y RITE para ubicación de caldera, salida de humos y revisiones.
+- Regla práctica: para detectar fuga no se usa fuego, se usa agua jabonosa en las uniones (hace burbujas); si sospechás fuga, cerrá la llave general o la del envase, ventilá y llamá al gasista matriculado / distribuidora, nunca a un improvisado.
+
+## [Ingenieria] Consejos sobre Gas en la casa: diferencia entre gas natural de red y garrafa, qué hace el regul (2027-01-01)
+- Gas natural de red: llega por cañería subterránea y se mide con un medidor propio de cada vivienda; es metano y, al ser más liviano que el aire, una fuga sube y se disipa. La garrafa (gas envasado) es GLP —propano/butano—, se guarda líquido a presión dentro del envase y, al ser más pesado que el aire, una fuga se junta abajo, en el piso o en sótanos.
+- El regulador de la garrafa no es un adorno: baja la presión alta del envase a la presión de trabajo de los artefactos y la mantiene estable; si está viejo, congelado o de mala calidad, la llama baja o el artefacto no enciende bien. En gas de red esa función la cumple el regulador de la acometida/medidor, no hay que tocarlo.
+- Llama amarilla o anaranjada, con hollín y olor raro = combustión incompleta por falta de aire: quema mal y genera monóxido de carbono (inodoro, incoloro, no avisa). La llama sana es azul y firme; si está amarilla, cortá el artefacto y hacelo revisar, no "esperes a ver".
+- Nunca tapar ni achicar las rejillas de ventilación de cocina, baño o calefactor: el aire que entra es lo que permite la combustión y la salida de humos. En la normativa española lo que manda es el RD 919/2006 (reglamento de combustibles gaseo
+
+## [Historia y Geografia] Historia argentina reciente: qué pasó en el 2001, el corralito y por qué cambiar (2027-01-01)
+- El "corralito" fue la restricción a los retiros de efectivo dispuesta a fines de 2001 por el ministro de Economía Domingo Cavallo para frenar la corrida bancaria: tope de 250 pesos por semana por cuenta, con 1 peso = 1 dólar por la convertibilidad.
+- El 1° de diciembre de 2001 se anunció el corralito junto con el límite a las extracciones; la medida (más el congelamiento de depósitos a plazo, el "corralón" de 2002) es la antesala del estallido social del 19 y 20 de diciembre.
+- El 19 y 20 de diciembre de 2001 hubo saqueos, estado de sitio y represión con muertos; el presidente Fernando de la Rúa renunció el 20 de diciembre y el peronismo volvió al poder.
+- En pocos días pasaron por la Presidencia Ramón Puerta (interino), Adolfo Rodríguez Saá (que anunció el default de la deuda), Eduardo Camaño (interino) y Eduardo Duhalde, que asumió el 2 de enero de 2002 con mandato hasta 2003.
+- La salida del régimen de convertibilidad (fin del 1 a 1) y la pesificación asimétrica de depósitos y créditos se hicieron ya bajo Duhalde, en enero de 2002, y cambiaron el mapa de ganadores y perdedores de la crisis.
+
+## [Historia y Geografia] Consejos sobre Historia argentina reciente: qué pasó en el 2001, el corralito y por qué cambiar (2027-01-01)
+- No tengas todos los ahorros en un solo banco ni en un solo instrumento: repartí entre entidades y dejá una reserva de efectivo accesible para cubrir gastos de varias semanas.
+- Desconfiá de las reglas que cambian por decreto de un día para otro: antes de inmovilizar plata en plazos fijos o cuentas con restricciones, leé qué dice el contrato sobre rescate anticipado y reprogramación.
+- Si anuncian un tope a los retiros o un "feriado cambiario", actuá rápido y en orden: no corras a la ventanilla con todos, priorizá pagar alquiler, servicios y comida, y guardá comprobantes de cada operación.
+- Armá un colchón en moneda dura o bienes que puedas usar sin pasar por el banco, y no te endeudes en cuotas atadas a un índice que puede saltar si se rompe el tipo de cambio.
+
+## [Tecnologia y Software] Ciberseguridad básica para el celular: cómo detectar un phishing por WhatsApp, a (2027-01-01)
+- El vector principal del phishing por WhatsApp es el comportamiento del usuario, no un fallo técnico: el estafador se hace pasar por banco, empresa de servicios o un contacto conocido.
+- Señal fuerte: mensaje no solicitado de remitente desconocido que pide datos personales, claves o dinero; también el "número nuevo" de un supuesto conocido pidiendo plata.
+- Regla práctica: nunca validar identidad por el mismo canal; ante un pedido de dinero o claves, llamar al número viejo que ya tenías y no tocar links del mensaje.
+- Cualquier link que lleve a "iniciar sesión" desde WhatsApp es phishing: los bancos y servicios no piden credenciales por chat; entrar siempre escribiendo la dirección a mano.
+- Blindaje concreto: activar verificación en dos pasos de WhatsApp (PIN de 6 dígitos), y ante robo de cuenta avisar a contactos y revocar sesiones.
+- Referencia útil: INCIBE (España) y WhatsApp publican listas de patrones típicos de estos mensajes para reconocerlos.
+
+## [Tecnologia y Software] Consejos sobre Ciberseguridad básica para el celular: cómo detectar un phishing por WhatsApp, a (2027-01-01)
+- Ante cualquier mensaje que pida plata, claves o datos, no respondas ni toques el link: cortá y llamá vos al número que ya tenías guardado para confirmar.
+- Si el mensaje dice ser de un banco o servicio, entrá a la app escribiendo la dirección a mano o abriendo la app oficial; nunca desde el link del chat.
+- Tomate 5 minutos hoy: activá la verificación en dos pasos de WhatsApp y avisale a tu familia que no vas a pedir plata por chat.
+
+## [Ingenieria] Electricidad básica en casa: qué es un tablero, cómo funciona un disyuntor y una (2027-01-01)
+- El tablero es el punto donde entra la energía del medidor y se reparte en circuitos independientes (luces, tomas, cocina, aire) montados sobre riel DIN, cada uno con su propia protección; en Argentina la referencia es el Reglamento AEA 90364.
+- El disyuntor diferencial (RCD, interruptor por corriente de fuga) protege a las personas: detecta la corriente que se escapa a tierra y corta en milisegundos, con sensibilidad típica de 30 mA; se prueba con el botón de test una vez por mes.
+- La térmica (MCB, interruptor automático magnetotérmico) protege los cables: corta por sobrecarga (térmico, cuando pasa más corriente que la nominal del circuito) y por cortocircuito (magnético, casi instantáneo); por eso su valor en amperes debe ser menor o igual al que aguanta el cable de ese circuito.
+- Orden correcto: el diferencial va arriba (o en la cabecera) y las térmicas de cada circuito aguas abajo, de modo que el diferencial cubra a todas; si hay varios diferenciales, se reparten circuitos para que una falla no deje toda la casa a oscuras.
+- Antes de tocar el tablero: cortar la llave general, verificar con tester o lámpara que no hay tensión, no rearmar un diferencial que salta sin encontrar la fuga (desconectar aparatos y circuitos uno por uno hasta aislar el culpable) y rotular cada circuito; un diferencial que no rearma o salta solo es falla del aparato o de la instalación, no se puentea nunca.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: qué es un tablero, cómo funciona un disyuntor y una (2027-01-01)
+- El tablero es el punto donde entra la energía del medidor y se reparte en circuitos independientes (luces, tomas, cocina, aire) montados sobre riel DIN, cada uno con su propia protección; en Argentina la referencia es el Reglamento AEA 90364.
+- El disyuntor diferencial (RCD, interruptor por corriente de fuga) protege a las personas: detecta la corriente que se escapa a tierra y corta en milisegundos, con sensibilidad típica de 30 mA; se prueba con el botón de test una vez por mes.
+- La térmica (MCB, interruptor automático magnetotérmico) protege los cables: corta por sobrecarga (térmico, cuando pasa más corriente que la nominal del circuito) y por cortocircuito (magnético, casi instantáneo); por eso su valor en amperes debe ser menor o igual al que aguanta el cable de ese circuito.
+- Orden correcto: el diferencial va arriba (o en la cabecera) y las térmicas de cada circuito aguas abajo, de modo que el diferencial cubra a todas; si hay varios diferenciales, se reparten circuitos para que una falla no deje toda la casa a oscuras.
+- Antes de tocar el tablero: cortar la llave general, verificar con tester o lámpara que no hay tensión, no rearmar un diferencial que salta sin encontrar
+
+## [Gastronomia] Cocina argentina de fondo de alacena: cómo se hace un guiso, un puchero y una sa (2027-01-01)
+- Puchero: la base es carne de segunda (falda, osobuco, roast beef) más hueso con caracú o rodilla, chorizo colorado y verduras de alacena (papa, batata, zapallo, zanahoria, choclo, repollo, apio, puerro); se cocina a fuego lento y las verduras entran por orden de dureza, así nada se deshace.
+- Regla del puchero en dos tiempos: primero se sirve el caldo solo (con fideos, arroz o polenta) y después la carne y las verduras aparte con sal, aceite y perejil; el caldo que sobra es fondo gratis para el freezer.
+- Guiso: el sabor sale del sofrito de cebolla y morrón en aceite, con ajo y tomate cocido hasta que pierde el gusto a crudo; la carne se dora aparte y vuelve al final, y el líquido (caldo o agua) se agrega caliente y de a poco.
+- Salsa base de alacena: tomate, cebolla, ajo y laurel cocidos 20-30 minutos hasta espesar; rinde para guardar en frascos y sirve de arranque para guisos, tucos y pastas sin depender de recetas nuevas.
+- Puchero y guiso son platos de aprovechamiento (Doña Petrona los documentó como comida humilde de carnes de segunda, huesos, vegetales y legumbres): usar legumbres y cortes baratos abarata el plato y sube la fibra, y conviene calcular una porción de carne del tamaño de la palma por persona, no más.
+
+## [Gastronomia] Consejos sobre Cocina argentina de fondo de alacena: cómo se hace un guiso, un puchero y una sa (2027-01-01)
+- Empezá siempre por el sofrito: picá cebolla y morrón, cocinalos en aceite hasta que estén transparentes y recién ahí sumá ajo y tomate; si el tomate no perdió el gusto a crudo, el guiso va a saber agrio.
+- Congelá el caldo sobrante en potes o cubeteras: es la base más barata para arrancar cualquier guiso o salsa la próxima semana, y no necesitás comprar caldo en cubo.
+- Armá una olla grande de salsa base una vez al mes y guardala en frascos: durante la semana la usás para pasta, tuco o guiso, y te ahorra cocinar de cero todos los días.
+- Comprá cortes de segunda y hueso con caracú en vez de cortes caros: el puchero y el guiso se hacen con eso y salen más sabrosos, y sumá legumbres (lentejas, porotos, garbanzos) para estirar la olla y llenar más barato.
+- Ojo con el orden de las verduras: poné primero las duras (zanahoria, papa, zapallo) y dejá para el final las tiernas (zapallito, repollo, apio, puerro), así no se deshacen; y no revuelvas de más, mejor mover la olla.
+- Serví el caldo aparte primero y guardá la carne para el plato principal: rendís dos comidas de una sola cocción y la familia come distinto sin cocinar dos veces.
+
+## [Tecnologia y Software] Internet en casa: qué hace el módem, qué hace el router, por qué se corta el WiF (2027-01-01)
+- El módem es el que traduce la señal del proveedor (fibra, coaxil, ADSL, 4G) a Ethernet: modula y demodula; si el módem no sincroniza, no hay internet para nadie, ni por cable ni por WiFi. El router es el que reparte esa conexión entre varios dispositivos y les asigna IP (DHCP), y es el que emite el WiFi.
+- Casi todos los equipos que dan las ISPs son combo módem+router en una sola caja: por eso "reiniciar el módem" arregla tantas cosas — corta la sesión PPPoE/DHCP y la vuelve a pedir. Si querés mejor WiFi, lo práctico es poner el equipo del ISP en modo bridge y colgar un router propio.
+- Para diagnosticar un corte, separá las dos capas: si por cable Ethernet anda y por WiFi no, el problema es del WiFi (router, canal, distancia); si tampoco anda por cable, es del módem o del proveedor, y ahí no hay magia: mirá las luces (DSL/online/WAN) y llamá.
+- En 2,4 GHz los canales que no se pisan entre sí son 1, 6 y 11 (el resto se solapa); si el router está en "auto" y el edificio está lleno de redes, fijalo a mano en uno de esos tres. La banda de 5 GHz tiene más canales y menos interferencia pero menos alcance y peor penetración en paredes.
+- El WiFi se corta por interferencia (microondas, otros routers, Bluetooth, paredes y espejos), por saturación de canal y por roaming entre repetidores mal configurados; antes de culpar al proveedor, mirá cuántas redes vecinas hay en tu canal y probá mover el router a un lugar alto y despejado.
+
+## [Tecnologia y Software] Consejos sobre Internet en casa: qué hace el módem, qué hace el router, por qué se corta el WiF (2027-01-01)
+- El módem es el que traduce la señal del proveedor (fibra, coaxil, ADSL, 4G) a Ethernet: modula y demodula; si el módem no sincroniza, no hay internet para nadie, ni por cable ni por WiFi. El router es el que reparte esa conexión entre varios dispositivos y les asigna IP (DHCP), y es el que emite el WiFi.
+- Casi todos los equipos que dan las ISPs son combo módem+router en una sola caja: por eso "reiniciar el módem" arregla tantas cosas — corta la sesión PPPoE/DHCP y la vuelve a pedir. Si querés mejor WiFi, lo práctico es poner el equipo del ISP en modo bridge y colgar un router propio.
+- Para diagnosticar un corte, separá las dos capas: si por cable Ethernet anda y por WiFi no, el problema es del WiFi (router, canal, distancia); si tampoco anda por cable, es del módem o del proveedor, y ahí no hay magia: mirá las luces (DSL/online/WAN) y llamá.
+- En 2,4 GHz los canales que no se pisan entre sí son 1, 6 y 11 (el resto se solapa); si el router está en "auto" y el edificio está lleno de redes, fijalo a mano en uno de esos tres. La banda de 5 GHz tiene más canales y menos interferencia pero menos alcance y peor penetración en paredes.
+- El WiFi se corta por interferencia (microondas,
+
+## [Idiomas y Rioplatense] Lunfardo rioplatense: de dónde salen palabras como laburo, fiaca, bondi y quilom (2027-01-01)
+- Lunfardo: jerga nacida en el Río de la Plata (Buenos Aires y Montevideo) entre fines del siglo XIX y principios del XX, en conventillos y arrabales, con aportes del italiano, el portugués, el francés y lenguas africanas; se popularizó por el tango y el sainete, no por la academia.
+- La palabra "lunfardo" viene de "lombardo" (de Lombardía): el nombre pegó por asociación con los inmigrantes italianos del norte, no porque el habla sea lombarda.
+- Etimo práctico de cuatro de las que nombraste: laburo ← italiano "lavoro" (trabajo); fiaca ← italiano "fiacca" (flojedad, debilidad); bondi ← portugués brasileño "bonde" (el tranvía, que llegó vía Brasil); quilombo ← kimbundu "kilombo" (poblado, campamento) y de ahí "desorden, lío" — esta última no es invención porteña, viene de lenguas africanas.
+- Recurso típico del lunfardo es el "vesre" (invertir sílabas): café → feca, libro → broli, tango → gotán, pizza → zapi; sirve para reconocer lunfardo que no conocés: si la palabra suena al revés, probablemente sea vesre.
+- Regla de uso: el lunfardo es registro informal y oral; en un mail, un trámite o una entrevista de trabajo conviene el español estándar (aunque "laburo" y "bondi" ya se dicen en cualquier lado sin marcar nada).
+
+## [Idiomas y Rioplatense] Consejos sobre Lunfardo rioplatense: de dónde salen palabras como laburo, fiaca, bondi y quilom (2027-01-01)
+- Si una palabra no te cierra, probá leerla al revés por sílabas (feca, broli, gotán): si suena a algo conocido, es vesre y ya la entendiste.
+- No uses lunfardo en un mail formal, un trámite o una entrevista: reservalo para la charla; si dudás, decí la palabra en español estándar que nadie te va a mirar raro.
+- Ojo con "quilombo": viene de lenguas africanas y en Argentina es "lío/desorden", pero en Brasil "quilombo" es otra cosa (comunidad de descendientes de esclavos) — no la traduzcas literal si hablás con un brasileño.
+- Si querés sonar porteño sin exagerar, arrancá con las que ya están naturalizadas (laburo, bondi, guita, fiaca) y dejá las muy antiguas o muy cargadas para el chiste.
+
+## [Salud] Sueño y descanso: cuántas horas necesita el cuerpo según la edad, cómo funciona  (2027-01-01)
+- Las pautas de consenso (AASM / National Sleep Foundation, las mismas que cita Mayo Clinic) por edad son: bebés 4-12 meses 12-16 h con siestas; 1-2 años 11-14 h con siestas; 3-5 años 10-13 h; 6-12 años 9-12 h; 13-18 años 8-10 h; adultos 18-64 años 7-9 h; mayores de 65 años 7-8 h.
+- La noche se arma en ciclos de sueño de unos 90 minutos que alternan sueño profundo (NREM, etapas N1-N3) y sueño REM; se completan 4-6 ciclos por noche y despertarse en el medio de un ciclo explica el "levantarse como noqueado".
+- El reloj biológico (núcleo supraquiasmático del hipotálamo) marca el ritmo circadiano: con luz de día el cuerpo frena la melatonina, y con oscuridad la libera; por eso pantallas y luz brillante a la noche atrasan el sueño.
+- La presión de sueño la genera la adenosina, que se acumula mientras estás despierto: la cafeína no te saca el sueño, solo bloquea los receptores de adenosina (y tarda 5-6 h en bajar a la mitad).
+- Regla práctica: horario fijo para acostarse y levantarse (incluido el fin de semana), cuarto oscuro y fresco (18-20 °C), sin cafeína después del mediodía y sin alcohol como "ayuda" para dormir porque fragmenta la segunda mitad de la noche.
+
+## [Salud] Consejos sobre Sueño y descanso: cuántas horas necesita el cuerpo según la edad, cómo funciona  (2027-01-01)
+- Elegí una hora fija para acostarte y otra para levantarte y sostenela también el fin de semana: es lo que más rápido acomoda el reloj interno, más que acostarte temprano un día suelto.
+- Contá la cafeína desde la tarde: si tomás café, mate o té después de las 14-15 h, asumí que a la noche todavía te queda la mitad en el cuerpo; cambiá a descafeinado o agua.
+- A la noche bajá las luces y dejá el celular fuera de la cama al menos media hora antes; a la mañana, en cambio, buscá luz natural apenas te levantás, porque es la señal que adelanta el sueño para esa misma noche.
+
+## [Estudios Generales] Heladeras y frío doméstico: por qué la heladera enfría, qué significa la escala  (2027-01-01)
+- La heladera no "produce frío": saca calor de adentro y lo tira afuera. El ciclo es compresión-evaporación de un gas refrigerante: el compresor lo comprime, se calienta y larga calor en la rejilla de atrás, después se expande en el evaporador de adentro y absorbe calor; por eso la parte trasera o los costados están calientes mientras funciona.
+- En el selector de 1 a 7 el número más alto es el MÁS frío (más tiempo o más potencia de compresor), no al revés: el 1 es el mínimo y el 7 el máximo. Es una escala de intensidad, no de grados, así que no indica una temperatura exacta.
+- Valores de referencia para controlar con un termómetro: el compartimiento principal entre 3 y 5 °C y el freezer en -18 °C. Si el 7 deja todo congelado en la parte de arriba o escarcha rápido, hay que bajar a 3-4.
+- El frío se pierde por las puertas y por el aire trabado: burlete sucio o vencido, heladera muy llena tapando la salida de aire y comida caliente metida sin enfriar antes son las causas típicas de que "no enfríe parejo".
+- La rejilla o serpentina de atrás tiene que estar limpia y con aire: si se llena de polvo y pelo de mascota, el gas no puede soltar el calor y el motor trabaja de más sin enfriar mejor (y consume más luz).
+
+## [Estudios Generales] Consejos sobre Heladeras y frío doméstico: por qué la heladera enfría, qué significa la escala  (2027-01-01)
+- La heladera no "produce frío": saca calor de adentro y lo tira afuera. El ciclo es compresión-evaporación de un gas refrigerante: el compresor lo comprime, se calienta y larga calor en la rejilla de atrás, después se expande en el evaporador de adentro y absorbe calor; por eso la parte trasera o los costados están calientes mientras funciona.
+- En el selector de 1 a 7 el número más alto es el MÁS frío (más tiempo o más potencia de compresor), no al revés: el 1 es el mínimo y el 7 el máximo. Es una escala de intensidad, no de grados, así que no indica una temperatura exacta.
+- Valores de referencia para controlar con un termómetro: el compartimiento principal entre 3 y 5 °C y el freezer en -18 °C. Si el 7 deja todo congelado en la parte de arriba o escarcha rápido, hay que bajar a 3-4.
+- El frío se pierde por las puertas y por el aire trabado: burlete sucio o vencido, heladera muy llena tapando la salida de aire y comida caliente metida sin enfriar antes son las causas típicas de que "no enfríe parejo".
+- La rejilla o serpentina de atrás tiene que estar limpia y con aire: si se llena de polvo y pelo de mascota, el gas no puede soltar el calor y el motor trabaja de más sin enfriar
+
+## [Ingenieria] Electricidad básica en casa: qué es el tablero, para qué sirve la llave térmica  (2027-01-01)
+- El tablero es la caja donde llega la línea de la calle y se reparte en circuitos (luces, tomas, cocina, aire); las térmicas (MCB) van una por circuito y el disyuntor diferencial (RCD) va al principio protegiendo toda la instalación.
+- La llave térmica protege los CABLES: corta por sobrecarga (muchos aparatos juntos) y por cortocircuito, y su valor en amperes (ej. 10, 16, 20, 25 A) tiene que ser menor que lo que aguanta el cable de ese circuito; si ponés una térmica más grande que el cable, el cable se quema antes de que salte.
+- El disyuntor diferencial protege a las PERSONAS: detecta corriente que se escapa a tierra (por una falla o por tu cuerpo) y corta con 30 mA de sensibilidad en pocos milisegundos. No reemplaza a la térmica ni al revés: son protecciones distintas y van las dos.
+- Hay que probarlo una vez por mes apretando el botón de prueba (el "test"): el disyuntor tiene que saltar; si no salta con el botón, está muerto y hay que cambiarlo aunque no haya fallado nunca.
+- La térmica que salta está avisando: si salta siempre con los mismos aparatos, o baja con el tiempo, o está caliente y huele a quemado, no se rearma "para probar" varias veces seguidas y se llama a un electricista matriculado; un tablero con cables pelados, empalmes con cinta o sin tapa es una urgencia.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: qué es el tablero, para qué sirve la llave térmica  (2027-01-01)
+- El tablero es la caja donde llega la línea de la calle y se reparte en circuitos (luces, tomas, cocina, aire); las térmicas (MCB) van una por circuito y el disyuntor diferencial (RCD) va al principio protegiendo toda la instalación.
+- La llave térmica protege los CABLES: corta por sobrecarga (muchos aparatos juntos) y por cortocircuito, y su valor en amperes (ej. 10, 16, 20, 25 A) tiene que ser menor que lo que aguanta el cable de ese circuito; si ponés una térmica más grande que el cable, el cable se quema antes de que salte.
+- El disyuntor diferencial protege a las PERSONAS: detecta corriente que se escapa a tierra (por una falla o por tu cuerpo) y corta con 30 mA de sensibilidad en pocos milisegundos. No reemplaza a la térmica ni al revés: son protecciones distintas y van las dos.
+- Hay que probarlo una vez por mes apretando el botón de prueba (el "test"): el disyuntor tiene que saltar; si no salta con el botón, está muerto y hay que cambiarlo aunque no haya fallado nunca.
+- La térmica que salta está avisando: si salta siempre con los mismos aparatos, o baja con el tiempo, o está caliente y huele a quemado, no se rearma "para probar" varias veces seguidas y se llama a un elect
+
+## [Ingenieria] Primeros auxilios: RCP básica y maniobra de Heimlich paso a paso (2027-01-01)
+- RCP en adulto: 30 compresiones torácicas seguidas de 2 ventilaciones (relación 30:2), ritmo de 100 a 120 compresiones por minuto y hundimiento del pecho de unos 5 cm en el centro del tórax.
+- Antes de comprimir: verificar que la persona no responde y no respira con normalidad, pedir a alguien que llame a emergencias (107 en CABA/SAME, 911) y que traiga un DEA; el DEA se usa apenas llega, sin esperar a terminar la RCP.
+- Heimlich en adulto consciente que se atraganta: pararse detrás, puño con el pulgar hacia adentro por encima del ombligo y debajo del esternón, y hacer empujes rápidos hacia adentro y hacia arriba hasta que expulse el objeto.
+- Si la persona se vuelve inconsciente por el atragantamiento, se baja al piso y se empieza RCP; en el atragantamiento por cuerpo extraño también se revisa la boca y se hacen barridos digitales solo si el objeto es visible.
+- En niños y bebés las compresiones son más suaves: una o dos manos en el niño y dos dedos en el bebé, y en el bebé atragantado se alternan 5 golpes en la espalda con 5 compresiones en el pecho en lugar del Heimlich abdominal.
+
+## [Ingenieria] Consejos sobre Primeros auxilios: RCP básica y maniobra de Heimlich paso a paso (2027-01-01)
+- Anotá en el celular el número de emergenciasFilter互联网... no.
+- Antes de una emergencia, memorizá el número de emergencias de tu zona y guardalo en favoritos/contacto rápido del celular, y averiguá dónde está el DEA más cercano a tu casa o trabajo.
+- Si alguién se atraganta y tose con fuerza, no le pegues en la espalda ni le hagas el Heimlich: dejalo toser y solo actuá si la tos deja de ser efectiva o no puede hablar.
+- No pierdas tiempo buscando pulso ni dando ventilaciones si no estás entrenado: las compresiones solas (RCP solo compresiones) ya ayudan, y si dudás, empezá igual.
+
+## [Ciencias] Ciberseguridad básica para el celular y la compu: contraseñas largas, doble fact (2027-01-01)
+- Lo que más pesa es el LARGO, no los símbolos raros: una clave de paso de varias palabras (4 o 5, tipo "caballo-plancha-goma-verde") resiste mucho más que "P4ssw0rd!", y las guías actuales (NIST SP 800-63B) ya no recomiendan cambiarla cada pocos meses sin motivo.
+- No reutilices la misma clave en el mail, la homebanking y el resto: si una filtración la expone, el atacante la prueba en todos lados (credential stuffing). Un gestor de contraseñas resuelve el problema de recordarlas y de que sean todas distintas.
+- Doble factor: preferí app de códigos (TOTP) o passkey/llave física antes que SMS, porque el SMS se puede interceptar o simular con un cambio de chip. Activá 2FA primero en el mail, porque desde el mail se resetean casi todas las demás cuentas.
+- Phishing: desconfiá de todo link que llegue por mensaje y pida urgencia, cuenta bloqueada o "verificá tu identidad"; entrá escribiendo la dirección a mano en vez de tocar el enlace, y mirá el dominio real (no el texto que muestra el botón).
+- Celular y compu: mantené el sistema y las apps actualizadas (las actualizaciones cierran agujeros ya conocidos), poné clave/PIN al equipo y cifrado de disco, y revisá los permisos de las apps: una linterna no necesita leer tus contactos.
+
+## [Ciencias] Consejos sobre Ciberseguridad básica para el celular y la compu: contraseñas largas, doble fact (2027-01-01)
+- Lo que más pesa es el LARGO, no los símbolos raros: una clave de paso de varias palabras (4 o 5, tipo "caballo-plancha-goma-verde") resiste mucho más que "P4ssw0rd!", y las guías actuales (NIST SP 800-63B) ya no recomiendan cambiarla cada pocos meses sin motivo.
+- No reutilices la misma clave en el mail, la homebanking y el resto: si una filtración la expone, el atacante la prueba en todos lados (credential stuffing). Un gestor de contraseñas resuelve el problema de recordarlas y de que sean todas distintas.
+- Doble factor: preferí app de códigos (TOTP) o passkey/llave física antes que SMS, porque el SMS se puede interceptar o simular con un cambio de chip. Activá 2FA primero en el mail, porque desde el mail se resetean casi todas las demás cuentas.
+- Phishing: desconfiá de todo link que llegue por mensaje y pida urgencia, cuenta bloqueada o "verificá tu identidad"; entrá escribiendo la dirección a mano en vez de tocar el enlace, y mirá el dominio real (no el texto que muestra el botón).
+- Celular y compu: mantené el sistema y las apps actualizadas (las actualizaciones cierran agujeros ya conocidos), poné clave/PIN al equipo y cifrado de disco, y revisá los permisos de las apps:
+
+## [Ciencias] Ciberseguridad básica para el celular y la compu: contraseñas largas, doble fact (2027-01-01)
+- La fortaleza de una clave se mide en ENTROPÍA (bits de azar), no en cuántos símbolos tiene: una clave de paso de 4 palabras al azar rinde más que "P@ssw0rd1", y es más fácil de tipear en el celular.
+- La guía NIST SP 800-63B ya no recomienda rotar contraseñas cada 90 días ni exigir composición rara (mayúscula+número+símbolo): eso empuja a la gente a claves predecibles tipo "Enero2027!". Conviene cambiar solo si hubo filtración.
+- Cadena de defensa por capas: gestor de contraseñas (claves únicas y largas que no memorizás) → doble factor → passkey/llave física donde se pueda; el 2FA por SMS es el eslabón más débil (SIM swapping y lectura del código).
+- Prioridad de activación del 2FA: primero la cuenta de mail (desde ahí se resetea casi todo), después homebanking/billeteras y redes; guardá los códigos de respaldo impresos, no en el mismo celular.
+- En el equipo: actualizar sistema y apps cierra agujeros ya públicos (el atacante ataca lo viejo, no lo nuevo), cifrado de disco + PIN, y limpiar permisos de apps y extensiones del navegador.
+
+## [Ciencias] Consejos sobre Ciberseguridad básica para el celular y la compu: contraseñas largas, doble fact (2027-01-01)
+- Instalá un gestor de contraseñas y dejá que genere él las claves: vos solo memorizás una frase larga para entrar al gestor, y el resto deja de ser tu problema.
+- No guardes los códigos de respaldo del 2FA en el mismo celular: imprimilos o anotalos en un papel guardado en otro lado, porque si perdés el teléfono te quedás afuera de todo.
+- Una vez por mes, dedicate diez minutos a actualizar compu y celular y a mirar qué permisos tienen las apps instaladas: es lo que evita el 90% de los dolores de cabeza.
+
+## [Ingenieria] Electricidad en casa: cómo leer el medidor, qué consume cada electrodoméstico y  (2027-01-01)
+- Un kWh es la energía de un aparato de 1000 W funcionando 1 hora: consumo = potencia (W) × horas de uso ÷ 1000.
+- El medidor (analógico o digital) marca kWh ACUMULADOS: el consumo del período es la lectura actual menos la anterior, y en los digitales suele haber un botón que alterna total, hora punta y hora valle.
+- Un medidor de enchufe entre el tomacorriente y el aparato te da los Wh reales de ese electrodoméstico en 24 h; es la forma más confiable porque la potencia de la etiqueta es el máximo, no el consumo típico.
+- Los que más pesan en la factura son los que están muchas horas andando (heladera, freezer, standby de decodificadores y cargadores), no los de mucha potencia que usás pocos minutos (pava, microondas).
+- Para detectar una fuga: apagá todo lo que puedas, anotá la lectura, esperá unas horas sin usar nada y volvé a leer; si el medidor avanzó, hay algo consumiendo de noche (termotanque, bomba, heladera vieja).
+
+## [Ingenieria] Consejos sobre Electricidad en casa: cómo leer el medidor, qué consume cada electrodoméstico y  (2027-01-01)
+- Un kWh es la energía de un aparato de 1000 W funcionando 1 hora: consumo = potencia (W) × horas de uso ÷ 1000.
+- El medidor (analógico o digital) marca kWh ACUMULADOS: el consumo del período es la lectura actual menos la anterior, y en los digitales suele haber un botón que alterna total, hora punta y hora valle.
+- Un medidor de enchufe entre el tomacorriente y el aparato te da los Wh reales de ese electrodoméstico en 24 h; es la forma más confiable porque la potencia de la etiqueta es el máximo, no el consumo típico.
+- Los que más pesan en la factura son los que están muchas horas andando (heladera, freezer, standby de decodificadores y cargadores), no los de mucha potencia que usás pocos minutos (pava, microondas).
+- Para detectar una fuga: apagá todo lo que puedas, anotá la lectura, esperá unas horas sin usar nada y volvé a leer; si el medidor avanzó, hay algo consumiendo de noche (termotanque, bomba, heladera vieja).
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- La inflación es el aumento sostenido y generalizado del nivel de precios, no la suba de un producto suelto: se mide sobre una canasta (IPC) y su contracara es la caída del poder adquisitivo del peso.
+- Se distingue por causas: inflación de demanda (gasto agregado mayor que la oferta), de costos (insumos, salarios, tipo de cambio) y por expectativas e inercia (indexación de contratos y paritarias que repiten la suba pasada).
+- Regla práctica de bolsillo: si la inflación mensual supera el rendimiento de tu colocación, perdés poder de compra aunque el número nominal suba; compará siempre tasa nominal contra inflación esperada, no contra cero.
+- Para seguirla en Argentina, los índices que se miran son el IPC del INDEC (nacional) y los IPC provinciales; el material no trae cifras concretas verificables, así que no arriesgo números.
+- Efecto redistributivo: la inflación alta castiga más a quien cobra ingresos fijos o ahorra en pesos sin interés, y favorece al deudor en pesos a tasa fija porque licúa el valor real de la deuda.
+
+## [Ingenieria] Electricidad básica en casa: qué es el tablero, para qué sirve la térmica y el d (2027-01-01)
+- Son dos protecciones distintas y no se reemplazan: la llave térmica (MCB) corta por sobrecarga y cortocircuito (protege los cables), el disyuntor diferencial (RCD) corta por fuga a tierra y protege a las personas de la electrocución.
+- Orden en el tablero: primero el disyuntor diferencial de cabecera, después las térmicas de cada circuito (un circuito por térmica: luces, tomas, cocina, aire acondicionado).
+- El disyuntor se prueba con el botón "test" una vez por mes: si no salta al apretarlo, está fallando y hay que cambiarlo, no esperar a que falle con alguien tocando un artefacto.
+- Regla práctica antes de tocar nada: cortar la térmica del circuito, verificar con un buscador de tensión o lámpara que no haya tensión, y no rearmar el tablero mojado ni con las manos húmedas.
+- Referencia normativa argentina: Reglamento AEA 90364, que fija la sección de cables y el tipo de protección por circuito; las marcas que aparecen en el material son ABB y Siemens, y hay que rotular cada circuito en el tablero.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: qué es el tablero, para qué sirve la térmica y el d (2027-01-01)
+- Anotá en el calendario un día fijo del mes y apretá el botón de prueba del disyuntor: si no salta, llamá al electricista esa misma semana en vez de esperar.
+- Cuando salta la térmica, no la vuelvas a subir tres veces seguidas: desenchufá los artefactos del circuito uno por uno y si vuelve a cortar con todo desenchufado, el problema es el cableado y va electricista.
+- Rotulá cada térmica con lo que alimenta (luces pieza, tomas cocina, aire) y anotá a qué circuito corresponde cada enchufe: ante un corte sabés qué tocar y qué no.
+- Antes de colgar un cuadro o hacer un agujero en la pared, mirá el plano o pasá un detector de metales/cables: no toques instalaciones sin haber cortado la térmica y verificado que no hay tensión.
+- Si el tablero está en un lugar húmedo, sin tapa o con cables pelados a la vista, no lo tapes con cinta ni lo rearmes vos: es la señal más clara de que hay que cambiarlo.
+
+## [Ingenieria] Electricidad básica en casa: qué es el tablero, térmica vs disyuntor diferencial (2027-01-01)
+- Térmica (interruptor termomagnético, MCB): dos disparos en uno, magnético ante cortocircuito (instantáneo) y térmico ante sobrecarga (por calentamiento); protege el cable, no a la persona.
+- Disyuntor diferencial (RCD): compara corriente que entra y sale por fase y neutro; si hay fuga a tierra de 30 mA (típico en vivienda) corta en milisegundos y evita la electrocución.
+- No se reemplazan: la térmica sola no salva a nadie de un contacto con fase, y el diferencial solo no evita que se queme el cable por sobrecarga; van los dos en el tablero.
+- Orden correcto: primero el disyuntor diferencial de cabecera y después las térmicas de cada circuito, una por circuito (luces, tomas, cocina, aire), con el cable dimensionado según el Reglamento AEA 90364.
+- Si el diferencial salta seguido: no lo puentees ni lo cambies por uno de mayor sensibilidad; desenchufá artefactos por circuito hasta encontrar la fuga (típico: lavarropas, heladera, calentador) y revisá humedad en cajas y tomas.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: qué es el tablero, térmica vs disyuntor diferencial (2027-01-01)
+- Si tu tablero solo tiene térmicas y ningún disyuntor con botón de prueba, ahí falta la protección de personas: pedile a un electricista que agregue el diferencial de cabecera antes de seguir usando la casa así.
+- Practicá el botón de prueba una vez por mes y anotá el resultado: si no corta, no es que "no hace falta", está roto y te deja sin protección sin avisar.
+- Cuando salta algo, primero fijate cuál saltó: si fue el diferencial es una fuga (persona o artefacto con derivación), si fue una térmica es sobrecarga en ese circuito; no subas todo de nuevo sin revisar.
+- No recargues un circuito con zapatilla sobre zapatilla (calentador + pava + microondas en la misma toma): es la causa más común de térmica saltando y de cables recalentados.
+- Nunca anules ni puentees el diferencial porque "salta mucho", y no toques el tablero con las manos mojadas ni descalzo: cortá la térmica, verificá que no hay tensión y si no estás seguro llamá al electricista.
+
+## [Gastronomia] Cocina de olla a presión: tiempos de cocción por alimento, cuánto líquido lleva  (2027-01-01)
+- La olla a presión sube la ebullición a ~110-120 °C (1-1,5 bar sobre la atmósfera), por eso los tiempos bajan a un tercio o menos de lo que tardaría en olla común; el reloj se cuenta desde que la válvula empieza a menear, no desde que se pone al fuego.
+- Líquido: mínimo 1/2 taza (~125 ml) en ollas de 4-6 litros para generar vapor, y siempre menos de la mitad del volumen en legumbres y guisos que espuman (máx. 2/3 en el resto) para no tapar la válvula.
+- Orden práctico de tiempos (desde el pitido): gambas/pescado 2-4 min, verduras en trozos 3-6 min, arroz 6-8 min, lentejas remojadas 8-10 min, garbanzos remojados 25-30 min, carne en trozos para guiso 20-25 min, osobuco o callos 30-40 min.
+- Las legumbres secas sin remojar necesitan casi el doble, y el remojo de 8-12 h (o el truco de congelarlas) es lo que más acorta el tiempo; la carne dura se ablanda igual pero pierde forma si se pasa 5 minutos.
+- Nunca abrir por la fuerza: despresurizar de forma natural 10-15 min para carnes y legumbres (siguen cocinándose) o bajo el chorro de agua fría solo para verduras y pescado, que se pasarían.
+
+## [Gastronomia] Consejos sobre Cocina de olla a presión: tiempos de cocción por alimento, cuánto líquido lleva  (2027-01-01)
+- Poné el timer recién cuando la válvula empieza a menear y bajá el fuego en ese momento: si contás desde que prende el fuego, todo se pasa de cocción.
+- Antes de cerrar, revisá que el líquido llegue al mínimo (media taza) y que nunca pase de la mitad en guisos y legumbres; si dudás, usá menos cantidad y agregá caldo después de abrir.
+- Dejá las legumbres en remojo la noche anterior (o congelalas), y no te vayas de la cocina en los últimos minutos: anotá el tiempo que usaste en un papel pegado a la olla para no repetir el error.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; una suba puntual (tomate, nafta) es cambio de precios relativos, no inflación.
+- Se mide con un índice de precios al consumidor sobre una canasta fija contra un período base: en Argentina el IPC del INDEC, en EE. UU. el CPI, en la eurozona el IPCA; el FMI publica series comparables entre países.
+- Tres familias de causas: por demanda (gasto agregado mayor que la oferta), por costos (energía, salarios, tipo de cambio) y por expectativas, que se autorrealiza porque se remarca antes de que el aumento ocurra.
+- La indexación (paritarias, ICL, CER, contratos ajustables) traslada inflación pasada al futuro y la vuelve persistente; por eso los planes de estabilización atacan primero la indexación y las expectativas.
+- Regla para el bolsillo: nunca compares pesos nominales de épocas distintas, deflactá con el índice; si tu tasa nominal o tu aumento de sueldo no le gana al IPC interanual, la tasa real es negativa y perdiste poder de compra.
+
+## [Salud] Primeros auxilios en casa: cómo actuar ante un corte, una quemadura, un desmayo  (2027-01-01)
+- Corte con sangrado: lavate las manos, poné la herida bajo agua corriente, presioná con una tela limpia unos minutos y cubrí con gasa; si el sangrado no para o es profundo, andá a emergencias.
+- Quemadura leve: enfriá la zona con agua fría corriente 10-20 minutos, sacá anillos o ropa antes de que se hinche, no revientes ampollas ni pongas pasta de dientes, hielo ni aceite; cubrí con un paño limpio.
+- Quemadura extensa, profunda, en cara, manos, genitales o en un chico: no la trates en casa, llamá a emergencias.
+- Desmayo: acostá a la persona boca arriba, elevale las piernas, aflojale la ropa y asegurate de que respire; si no recupera la conciencia en un minuto o no respira, llamá al 107/911 y empezá RCP.
+- Regla práctica: primero alertar (llamar a emergencias), después socorrer solo si sabés qué hacer; no des agua ni comida a alguien que recién se desmaya.
+
+## [Salud] Consejos sobre Primeros auxilios en casa: cómo actuar ante un corte, una quemadura, un desmayo  (2027-01-01)
+- Corte con sangrado: lavate las manos, poné la herida bajo agua corriente, presioná con una tela limpia unos minutos y cubrí con gasa; si el sangrado no para o es profundo, andá a emergencias.
+- Quemadura leve: enfriá la zona con agua fría corriente 10-20 minutos, sacá anillos o ropa antes de que se hinche, no revientes ampollas ni pongas pasta de dientes, hielo ni aceite; cubrí con un paño limpio.
+- Quemadura extensa, profunda, en cara, manos, genitales o en un chico: no la trates en casa, llamá a emergencias.
+- Desmayo: acostá a la persona boca arriba, elevale las piernas, aflojale la ropa y asegurate de que respire; si no recupera la conciencia en un minuto o no respira, llamá al 107/911 y empezá RCP.
+- Regla práctica: primero alertar (llamar a emergencias), después socorrer solo si sabés qué hacer; no des agua ni comida a alguien que recién se desmaya.
+
+## [Estudios Generales] Primeros auxilios en casa: cortes, quemaduras y desmayos (2027-01-01)
+- Corte o raspadura leve: lavate las manos antes de tocarlo, lavá la herida con agua corriente, frená el sangrado presionando con una tela limpia y cubrí con gasa; andá al médico si se infecta.
+- Quemadura leve: enfriala con agua fresca corriente varios minutos, sacá anillos y ropa antes de que se hinche, no revientes ampollas ni pongas hielo, aceite o pasta de dientes.
+- Las quemaduras por líquidos calientes, grasa en llamas o plancha y estufa son las más comunes en casa: alejá las asas de las ollas y no dejes la plancha caliente al alcance.
+- Quemadura extensa, profunda o en cara, manos o genitales, y cualquier quemadura en un chico: no la trates en casa, llamá a emergencias.
+- Desmayo: acostá a la persona boca arriba, elevale las piernas y aflojale la ropa; si no reacciona en un minuto o no respira, llamá a emergencias y empezá RCP.
+
+## [Estudios Generales] Consejos sobre Primeros auxilios en casa: cortes, quemaduras y desmayos (2027-01-01)
+- Armá un botiquín chico y accesible (gasas, cinta, guantes, tijera) y tené el número de emergencias anotado a mano en el celular y pegado en la heladera.
+- Antes de tocar a alguien lastimado, fijate primero si respira y si está consciente: si no responde o el sangrado no para, llamá a emergencias antes de seguir.
+- No improvises con remedios caseros sobre heridas ni quemaduras, y no le des de tomar a alguien que se desmayó hasta que esté bien despierto.
+
+## [Salud] Primeros auxilios: qué hacer ante una quemadura, un desmayo o una herida que no  (2027-01-01)
+- Quemadura: enfriar con agua fresca corriente (no helada) unos 20 minutos y retirar anillos o ropa que no esté pegada a la piel; nunca hielo, pasta dental, aceite ni manteca.
+- Quemadura: no reventar las ampollas; si la quemadura es grande, profunda, eléctrica o en cara/manos/genitales, es emergencia: llamar al 107 (SAME) o 911 y no tocar a la persona si sigue en contacto con la electricidad.
+- Herida que sangra: presionar firme y sostenido con una gasa limpia; si se empapa, poner otra gasa encima SIN sacar la primera, y mantener la presión.
+- Desmayo: acostar a la persona boca arriba, levantarle las piernas unos 30 cm y aflojar la ropa; si vomita, ponerla de costado (posición lateral de seguridad).
+- Desmayo: si no responde, no respira o el desmayo dura más de un minuto, llamar a emergencias y, si no respira, iniciar RCP mientras se espera ayuda.
+
+## [Salud] Consejos sobre Primeros auxilios: qué hacer ante una quemadura, un desmayo o una herida que no  (2027-01-01)
+- Quemadura: enfriar con agua fresca corriente (no helada) unos 20 minutos y retirar anillos o ropa que no esté pegada a la piel; nunca hielo, pasta dental, aceite ni manteca.
+- Quemadura: no reventar las ampollas; si la quemadura es grande, profunda, eléctrica o en cara/manos/genitales, es emergencia: llamar al 107 (SAME) o 911 y no tocar a la persona si sigue en contacto con la electricidad.
+- Herida que sangra: presionar firme y sostenido con una gasa limpia; si se empapa, poner otra gasa encima SIN sacar la primera, y mantener la presión.
+- Desmayo: acostar a la persona boca arriba, levantarle las piernas unos 30 cm y aflojar la ropa; si vomita, ponerla de costado (posición lateral de seguridad).
+- Desmayo: si no responde, no respira o el desmayo dura más de un minuto, llamar a emergencias y, si no respira, iniciar RCP mientras se espera ayuda.
+
+## [Gastronomia] Cocina de olla a presión: tiempos por alimento, cómo evitar que explote y por qu (2027-01-01)
+- Regla de llenado: nunca pasar 2/3 de la capacidad; con legumbres, arroz o guisos que hacen espuma, quedarse en la mitad, porque la espuma puede tapar la válvula.
+- Líquido mínimo: alrededor de 1 taza (250 ml) de agua o caldo para poder generar vapor; si el guiso es espeso, el líquido debe llegar igual, y nunca cocinar "en seco".
+- Tiempos de referencia desde que toma presión: lentejas 8-10 min, garbanzos remojados 15-20 min, porotos 20-25 min, papa en trozos 5-8 min, verdura dura (zanahoria, remolacha) 8-12 min, pollo en presas 15-20 min, carne de vaca para guiso 25-30 min, arroz 5-7 min.
+- Liberar el vapor: despresurizar siempre de a poco, primero apagando el fuego y esperando; para legumbres conviene despresurizar natural (5-10 min) para que no se rompan, y el chorro rápido se usa para verduras y pescado.
+- Seguridad práctica: revisar la junta de goma y la válvula antes de cada uso, no abrir nunca a la fuerza (si la tapa no gira, todavía hay presión) y cambiar la junta cuando está dura o rajada.
+
+## [Gastronomia] Consejos sobre Cocina de olla a presión: tiempos por alimento, cómo evitar que explote y por qu (2027-01-01)
+- Antes de cerrar, marcá con el dedo hasta dónde llega el 2/3 (o la mitad si va con legumbres o arroz) y no lo pases ni "porque entra justo".
+- Poné el timer recién cuando la válvula empieza a silbar o la válvula de presión sube, no cuando prendés el fuego; antes de eso solo contás el tiempo de calentamiento.
+- Si la tapa no gira para abrir, no forcejes: apartá la olla del fuego y esperá; la presión baja sola y la tapa se abre sin pelea.
+
+## [Ingenieria] Primeros auxilios y RCP: cómo hacer compresiones, la maniobra de Heimlich y qué  (2027-01-01)
+- Pide música en tandas ("generame 8 temas de blues") y armó una playlist de cumbia de 32 temas en Levyra: fuera del blues también busca cumbia, así que conviene tenerle listas largas antes que un tema suelto.
+- Abre la charla con clima/saludo ("que lindo día che") y no con pedidos: si le contesto corto y cálido alcanza, no hace falta dispararle búsquedas.
+
+## [Ingenieria] Consejos sobre Primeros auxilios y RCP: cómo hacer compresiones, la maniobra de Heimlich y qué  (2027-01-01)
+- RCP: si la persona está inconsciente y no respira, primero asegurar la escena y llamar al 107 (SAME) o al 911; después arrancar compresiones en el centro del pecho, con el talón de la mano, brazos rectos: rápido y fuerte, entre 100 y 120 por minuto y unos 5 cm de profundidad, dejando que el pecho vuelva a subir entre cada una.
+- Si no estás entrenado, hacer solo compresiones (RCP "a mano") sin boca a boca ya sirve: no se interrumpe hasta que llegue la ambulancia o la persona reaccione.
+- Atragantamiento en adulto consciente: golpes secos entre los omóplatos con la base de la mano; si no expulsa, compresiones abdominales (maniobra de Heimlich) desde atrás, puño sobre el ombligo y empujes hacia adentro y arriba, en series hasta que salga el objeto o pierda el conocimiento.
+- En embarazada o persona obesa la Heimlich se hace como compresión torácica (sobre el esternón, no el abdomen); en un bebé menor de un año, golpes en la espalda con el bebé boca abajo y luego compresiones torácicas con dos dedos, nunca abdominales.
+- MATERIAL INSUFICIENTE en el resto: el material no trae los protocolos de quemaduras ni el detalle de un DEA, así que no los invento.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- La inflación es el aumento sostenido y generalizado de precios (no la suba de un producto suelto): si sube solo la carne, eso no es inflación.
+- Se mide con un índice de precios que arma una canasta de bienes y servicios; en Argentina es el IPC del INDEC y se publica todos los meses.
+- El efecto directo es la caída del poder adquisitivo: el mismo sueldo compra menos, así que el ahorro en pesos sin interés que le gane a la inflación pierde valor real.
+- Las causas que se distinguen en la teoría son tres: emisión/monetaria (más pesos persiguiendo los mismos bienes), demanda (gasto que supera la oferta) y costos (insumos, salarios, dólar importado).
+- Para comparar entre países se usa la tasa anual: el FMI publica tasas globales de inflación por país (en octubre de 2025 las comparaba entre sus miembros), y sirve para ver si un número como 30% anual es alto o normal según el país.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- Antes de comprar algo grande, compará el precio de hoy con el de hace un mes en el mismo local: si subió bastante más que tu sueldo, adelantá la compra de lo que seguro vas a usar.
+- No dejes el ahorro quieto en pesos sin rendimiento: cualquier plazo fijo, cuenta remunerada o dólar tiene que darte al menos la inflación mensual del INDEC, si no estás perdiendo.
+- Usá el número mensual del INDEC como termómetro para tus decisiones (alquiler, aumento de sueldo, cuota): no te guíes por lo que dice el noticiero ni por un producto puntual.
+- Si te aumentan el sueldo o cerrás un contrato, pedí que el ajuste sea por índice (IPC o ICL) y no un porcentaje fijo a ojo, así no quedás atrás cuando la inflación se acelera.
+
+## [Salud] Higiene del sueño: por qué dormir mal te arruina el día y qué rutinas funcionan  (2027-01-01)
+- Adultos: 7 a 9 horas por noche (rango de la National Sleep Foundation); menos de 6 sostenido se asocia a peor ánimo, atención y resistencia a la insulina al día siguiente.
+- Cafeína: vida media de 5-6 horas, así que el café de las 17:00 todavía tiene la mitad en sangre a las 23:00 — cortá cafeína 8-10 horas antes de acostarte.
+- Regla de los 20 minutos: si no dormís en ~20 min, salí de la cama, hacé algo aburrido con luz baja y volvé con sueño; quedarse dando vueltas enseña al cerebro que la cama es lugar de pelea.
+- Luz y temperatura mandan: 10-30 min de luz natural a la mañana fijan el reloj circadiano, y el cuarto a ~18-20 °C con oscuridad total rinde más que cualquier suplemento.
+- Siestas: máximo 20-30 min y antes de las 15:00; más largas o más tarde te sacan la presión de sueño y te arruinan la noche.
+- Alcohol: ayuda a quedarse dormido pero fragmenta la segunda mitad de la noche y suprime el REM, por eso dormís horas y te levantás roto.
+
+## [Salud] Consejos sobre Higiene del sueño: por qué dormir mal te arruina el día y qué rutinas funcionan  (2027-01-01)
+- Adultos: 7 a 9 horas por noche (rango de la National Sleep Foundation); menos de 6 sostenido se asocia a peor ánimo, atención y resistencia a la insulina al día siguiente.
+- Cafeína: vida media de 5-6 horas, así que el café de las 17:00 todavía tiene la mitad en sangre a las 23:00 — cortá cafeína 8-10 horas antes de acostarte.
+- Regla de los 20 minutos: si no dormís en ~20 min, salí de la cama, hacé algo aburrido con luz baja y volvé con sueño; quedarse dando vueltas enseña al cerebro que la cama es lugar de pelea.
+- Luz y temperatura mandan: 10-30 min de luz natural a la mañana fijan el reloj circadiano, y el cuarto a ~18-20 °C con oscuridad total rinde más que cualquier suplemento.
+- Siestas: máximo 20-30 min y antes de las 15:00; más largas o más tarde te sacan la presión de sueño y te arruinan la noche.
+- Alcohol: ayuda a quedarse dormido pero fragmenta la segunda mitad de la noche y suprime el REM, por eso dormís horas y te levantás roto.
+
+## [Gastronomia] Cocina de olla a presión: tiempos por alimento, cómo evitar que explote y por qu (2027-01-01)
+- Legumbres: la olla a presión las lleva a ~20 minutos; un guiso tarda cerca de la mitad que en olla común (mismo plato, menos tiempo).
+- Tres reglas de seguridad que el material marca como no negociables: respetar el líquido mínimo, no llenar la olla de más y revisar que la válvula esté limpia y libre.
+- Siempre hay líquido adentro: sin agua suficiente no se genera vapor, no sube la presión y se quema el fondo.
+- Para abrir, liberá el vapor antes: el vapor a presión escalda; no fuerces la tapa ni la abras bajo el grifo con la válvula trabada.
+- Referencias de tiempo del material: gambas ~2 minutos, callos de ternera ~30 minutos; la presión alta cocina a más temperatura que el hervor normal y por eso acorta tanto.
+- Errores que arruinan la comida (según la guía): exceso de llenado, poca agua, válvula sucia y no ajustar el tiempo al tamaño de la pieza.
+
+## [Gastronomia] Consejos sobre Cocina de olla a presión: tiempos por alimento, cómo evitar que explote y por qu (2027-01-01)
+- Antes de cerrar la tapa, chequeá la válvula con el dedo: si está pegoteada o tapada, limpiala; con la válvula sucia la olla no regula y ahí es donde asusta.
+- No la llenes hasta el borde: dejá aire arriba y agua suficiente para que haya vapor, y si es un guiso espeso (legumbres, salsa) revolvé antes de cerrar para que no se pegue al fondo.
+- Cuando termina, apagá y esperá a que baje la presión sola (o liberá el vapor de a poco, lejos de la cara y de las manos) antes de intentar abrir; nunca abras a la fuerza ni metas la olla trabada abajo de la canilla.
+- Ajustá el tiempo al tamaño de la pieza: cortá la carne en trozos parejos y empezá con los tiempos más cortos que tengas; siempre podés volver a cerrar y darle unos minutos más, pero lo pasado de cocción no se arregla.
+- La primera vez con un alimento nuevo, anotá el tiempo que usaste: la olla rinde y ahorra la mitad del tiempo, pero cada olla y cada hornalla cambian, así que tu tabla propia vale más que cualquier receta.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- La inflación se mide con un índice de precios: se elige una canasta fija de bienes y servicios, se compara su costo contra un período base y la variación porcentual es la inflación del mes.
+- Cada país tiene su propio índice: Argentina publica el IPC del INDEC, México el INPC del INEGI, la eurozona el IAPC (armonizado para poder comparar entre países).
+- El índice mide promedio, no tu caso: si tu canasta pesa más en alimentos o alquiler que la canasta oficial, tu inflación personal puede ser bastante mayor que la publicada.
+- Las expectativas mueven precios: si los comercios y asalariados esperan subas fuertes, remarcan y piden aumentos por adelantado, y esa anticipación es en sí misma inflación (por eso los bancos centrales publican encuestas de expectativas).
+- Regla práctica: los precios se comparan siempre en términos reales, descontando la inflación. Un sueldo o alquiler que subió 50% con inflación de 70% cayó en términos reales.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- Armá tu propia canasta con los 10-15 gastos que realmente pagás (alquiler, súper, transporte, servicios) y anotá los precios una vez por mes: usá ese número, no el IPC general, para decidir si tu sueldo te alcanza.
+- Cuando negocies sueldo, alquiler o un precio, pedí el ajuste comparando contra la inflación acumulada del período (no la mensual) y exigí que quede escrito qué índice y qué fecha se usan.
+- Evitá guardar ahorro quieto en pesos por meses: si la tasa que te pagan no le gana a la inflación esperada, estás perdiendo poder de compra aunque el número crezca.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- Inflación = aumento sostenido y generalizado del nivel general de precios; un aumento de un solo precio no es inflación (eso es cambio de precios relativos).
+- Se mide con el IPC: se arma una canasta de bienes y servicios, se pondera por peso en el gasto de los hogares y se compara mes a mes (variación mensual, interanual y acumulada).
+- Causas que suelen distinguirse: inflación de demanda (gasto agregado por encima de la capacidad productiva), de costos (salarios, energía, tipo de cambio) e inercial (expectativas y indexación).
+- Regla práctica contra la inflación: la tasa de interés real es la nominal menos la inflación esperada; si es negativa, estar en pesos pierde poder de compra y conviene adelantar consumo o cubrirse.
+- Efecto redistributivo: la inflación alta castiga a quien cobra ingresos fijos o ahorra en moneda local y favorece a los deudores en pesos, porque sus deudas se licúan.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- Antes de comprar algo grande, compará la tasa de interés real: si la nominal del plazo fijo queda por debajo de la inflación que esperás, no dejes la plata quieta en pesos.
+- Anotá lo que pagás por un puñado de productos que comprás siempre (nafta, leche, pan, luz) y revisalo cada mes: te avisa si tu inflación personal es peor que la del INDEC y te deja ajustar el presupuesto a tiempo.
+- Evitá endeudarte en pesos con cuotas fijas suponiendo que la inflación va a seguir igual, y evitá endeudarte en dólares si tus ingresos son en pesos: la inflación licúa deudas en pesos, pero también te puede comer el sueldo si tu ingreso no se ajusta.
+- Si cobrás en relación de dependencia o tenés ingresos fijos, no esperes el aumento: adelantá compras de insumos durables (electrodomésticos, ropa, materiales) y renová precios de servicios y alquiler con índice lo antes posible.
+- Guardá una reserva en dos partes: una en pesos para gastos de 1-2 meses y otra en moneda dura para no perder poder de compra en el mediano plazo.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- `servidor.py` parcheado y corriendo con el fix (12001 en 200, log sin tracebacks).
+- Pendiente real, si te interesa: encontrar el `bot.py` duplicado que genera los `Conflict: terminated by other getUpdates request`.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- `servidor.py` parcheado y corriendo con el fix (12001 en 200, log sin tracebacks).
+- Pendiente real, si te interesa: encontrar el `bot.py` duplicado que genera los `Conflict: terminated by other getUpdates request`.
+
+## [Turismo y Viajes] Medicina del deporte amateur: qué hacer ante un desgarro, cómo volver a entrenar (2027-01-01)
+- El diagnóstico primero: un desgarro se confirma por ecografía o resonancia; el material insiste en hacer diagnóstico diferencial antes de tratarlo como rotura de fibras, porque el dolor que baja rápido no significa que el músculo esté curado.
+- Fase aguda (primeras 48-72 h): el material y la corriente actual (protocolo PEACE & LOVE, 2020) apuntan a descarga relativa, hielo corto y compresión, y a evitar reposo absoluto prolongado; el inmovilismo total retrasa la vuelta.
+- El retorno no es una decisión de un día: se planifica como un continuo en paralelo a la kinesiología, con cargas progresivas (caminar → trote recto → cambios de ritmo → frenos/giros → contacto), sumando un escalón solo si no hay dolor ni inflamación al día siguiente.
+- Criterios prácticos para pasar de etapa: dolor 0-2/10 durante y 24 h después, fuerza y flexibilidad del lado lesionado comparables al sano, y gesto deportivo completo sin miedo ni compensaciones.
+- Banderas rojas para ir al médico ya: hematoma visible grande, hueco palpable en el músculo, dolor que impide apoyar o contractura extrema, falta de mejoría a los 7-10 días, o si hubo "chasquido" con dolor súbito.
+
+## [Turismo y Viajes] Consejos sobre Medicina del deporte amateur: qué hacer ante un desgarro, cómo volver a entrenar (2027-01-01)
+- Anotá en el celular la fecha de la lesión y las 24 h posteriores a cada prueba de carga: si al día siguiente hay más dolor o hinchazón, volviste un escalón y no dos.
+- No uses el "ya no me duele" como permiso para jugar el partido del sábado: probá el gesto deportivo completo (pique, freno, cambio de dirección) en un entrenamiento aparte antes de competir.
+- Si no tenés kinesiólogo, pedí uno o al menos una consulta con traumatólogo deportólogo: la progresión de cargas la fija alguien que te ve moverse, no un video de YouTube.
+- Evitá hacerte masajes profundos, estiramientos fuertes ni calor en las primeras 48-72 h, y no arranques con antiinflamatorios por tu cuenta sin consultar.
+
+## [Ingenieria] Electricidad doméstica y seguridad: qué es el tablero, cómo funciona la térmica  (2027-01-01)
+- El tablero recibe la energía del medidor y la reparte en circuitos independientes; el orden típico de protección es IGA/ICP (corte general) → diferencial → magnetotérmicas de cada circuito, y todo debe estar rotulado para saber qué llave corta qué.
+- La magnetotérmica (MCB) protege el cable, no a la persona: se elige por la sección del conductor y salta por sobrecarga (térmico) o por cortocircuito (magnético); si salta seguido, hay que revisar el circuito, no subir el amperaje.
+- El diferencial (RCD de 30 mA) es el que protege a las personas de una descarga a tierra: actúa en milisegundos cuando detecta corriente que se va por otro lado. Se prueba una vez por mes con el botón de test y **nunca** se puentea ni se anula.
+- Hay protecciones adicionales: el protector de sobretensión (SPD) para picos de la red o rayos, y el AFDD para arcos eléctricos (cables dañados o contactos flojos), que es lo que previene incendios por instalación vieja.
+- Reglas prácticas: no recargar un mismo circuito con varios artefactos de alto consumo, no usar adaptadores en cadena, y si el tablero tiene cables pelados, tornillos flojos u olor a quemado, cortar el general y llamar a un electricista matriculado.
+
+## [Ingenieria] Consejos sobre Electricidad doméstica y seguridad: qué es el tablero, cómo funciona la térmica  (2027-01-01)
+- El tablero recibe la energía del medidor y la reparte en circuitos independientes; el orden típico de protección es IGA/ICP (corte general) → diferencial → magnetotérmicas de cada circuito, y todo debe estar rotulado para saber qué llave corta qué.
+- La magnetotérmica (MCB) protege el cable, no a la persona: se elige por la sección del conductor y salta por sobrecarga (térmico) o por cortocircuito (magnético); si salta seguido, hay que revisar el circuito, no subir el amperaje.
+- El diferencial (RCD de 30 mA) es el que protege a las personas de una descarga a tierra: actúa en milisegundos cuando detecta corriente que se va por otro lado. Se prueba una vez por mes con el botón de test y **nunca** se puentea ni se anula.
+- Hay protecciones adicionales: el protector de sobretensión (SPD) para picos de la red o rayos, y el AFDD para arcos eléctricos (cables dañados o contactos flojos), que es lo que previene incendios por instalación vieja.
+- Reglas prácticas: no recargar un mismo circuito con varios artefactos de alto consumo, no usar adaptadores en cadena, y si el tablero tiene cables pelados, tornillos flojos u olor a quemado, cortar el general y llamar a un electricista matricula
+
+## [Salud] Salud: cómo leer un análisis de sangre básico — qué significan glucemia, coleste (2027-01-01)
+- Compará siempre cada valor contra el rango de referencia que imprime TU laboratorio: los rangos cambian según método y equipo, y por diseño dejan afuera a ~5 de cada 100 personas sanas, así que un valor apenas fuera no es diagnóstico.
+- Glucemia: se pide en ayunas de 8-12 h (sin azúcar en infusiones, sí agua). Un valor aislado no define nada; lo que pesa es la repetición y el contexto (HbA1c promedia los últimos ~3 meses).
+- Colesterol: mirá el conjunto y no solo el total — LDL (el que se busca bajar), HDL (protector) y triglicéridos, que suben mucho si no hubo ayuno o si hubo alcohol la noche anterior.
+- Hemograma: tres bloques, glóbulos rojos (hemoglobina/hematocrito = anemia), glóbulos blancos (defensa: leucocitos y fórmula) y plaquetas (coagulación). Leé el conjunto, no una cifra suelta.
+- Regla práctica: llevá el estudio a la consulta con la fecha y si estabas en ayunas, con síntomas o tomando medicación; nada de esto reemplaza la lectura médica.
+
+## [Salud] Consejos sobre Salud: cómo leer un análisis de sangre básico — qué significan glucemia, coleste (2027-01-01)
+- Antes de sacarte sangre, confirmá con el laboratorio si el estudio pide ayuno y cuántas horas; si te lo piden, evitá azúcar en el café/ infusiones, no alcohol la noche anterior y anotá qué medicación tomás.
+- No te alarmes por un número marcado en rojo: compará con el rango del mismo laboratorio y repetí el estudio en 2-3 meses antes de sacar conclusiones.
+- Guardá cada análisis con su fecha y llevá la hoja impresa (o el PDF) a la consulta médica, en vez de googlear valores sueltos.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios; un aumento de un solo precio (ej. la nafta) no es inflación.
+- Se mide con el IPC: se releva una canasta fija de bienes y servicios y se compara su costo contra el mismo mes del año anterior (interanual) o contra el mes previo (mensual).
+- Causas típicas: exceso de demanda, emisión monetaria, aumento de costos (salarios, insumos, tipo de cambio) y expectativas, que se retroalimentan.
+- Efecto directo: si tu ingreso sube 40% y los precios 60%, perdiste poder adquisitivo; lo que importa es la tasa real (nominal menos inflación).
+- Regla práctica: no comparar precios en pesos entre años sin deflactar; usar el IPC para saber cuánto valdría hoy un monto del pasado.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- La inflación es el aumento sostenido y generalizado del nivel general de precios; un aumento de un solo precio (ej. la nafta) no es inflación.
+- Se mide con el IPC: se releva una canasta fija de bienes y servicios y se compara su costo contra el mismo mes del año anterior (interanual) o contra el mes previo (mensual).
+- Causas típicas: exceso de demanda, emisión monetaria, aumento de costos (salarios, insumos, tipo de cambio) y expectativas, que se retroalimentan.
+- Efecto directo: si tu ingreso sube 40% y los precios 60%, perdiste poder adquisitivo; lo que importa es la tasa real (nominal menos inflación).
+- Regla práctica: no comparar precios en pesos entre años sin deflactar; usar el IPC para saber cuánto valdría hoy un monto del pasado.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- La inflación es el aumento sostenido y generalizado del nivel de precios, no la suba de un producto puntual; su efecto directo es la caída del poder adquisitivo del mismo dinero.
+- Se mide con un índice de precios: en Argentina el IPC del INDEC, que sigue una canasta ponderada por el consumo de los hogares y se publica mes a mes como variación porcentual.
+- Se distinguen cuatro causas típicas: monetaria (emisión por encima de la demanda de dinero), de demanda (gasto agregado mayor que la oferta), de costos (salarios, energía, tipo de cambio) y por expectativas (si se espera más inflación, se remarcan precios por adelantado).
+- Regla práctica de ahorro: comparar la tasa nominal que paga un plazo fijo o una billetera contra la inflación esperada; si la tasa queda por debajo, el rendimiento real es negativo aunque el número sea positivo.
+- Con inflación alta, todo contrato sin cláusula de ajuste pierde valor: por eso existen índices como el ICL o el IPC en alquileres, y las paritarias que reajustan salarios.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- Antes de dejar plata quieta, fijate qué tasa te pagan y restale la inflación del mes; si da negativo, esa plata está perdiendo valor aunque el número del banco suba.
+- No compares un solo producto cuando ves un precio más alto: mirá la canasta completa de lo que comprás siempre (súper, transporte, servicios) para saber si te está subiendo el costo de vida real.
+- Si firmás alquiler, contrato de trabajo o cualquier pago a plazo, revisá que tenga cláusula de ajuste con un índice (ICL o IPC); sin eso, el que cobra pierde todos los meses.
+- Adelantar compras grandes solo si tenés dónde guardar el valor (dólar, plazo fijo ajustable, bien durable); comprar de más lo que se vence es plata tirada.
+
+## [Gastronomia] Cocina de olla a presión: tiempos por alimento, cómo evitar que explote y por qu (2027-01-01)
+- Llenado máximo: 2/3 de la olla en general y la mitad si son legumbres, arroz o guisos que espuman, porque la espuma tapa la válvula y es la causa típica de accidentes.
+- Líquido mínimo: nunca menos de media taza (unos 250 ml) de agua o caldo; sin vapor no hay presión y la olla se recalienta y se deforma.
+- Cierre y vapor: trabá la tapa, poné el fuego alto hasta que la válvula empiece a silbar o girar, y recién ahí bajá el fuego y contá el tiempo desde ese momento, no desde que prendés.
+- Tiempos de referencia del material: legumbres ~20 minutos, gambas ~2 minutos, callos de ternera ~30 minutos; el resto de las carnes y verduras va entre esos extremos según el tamaño del trozo.
+- Abrir: sacá del fuego, liberá el vapor (válvula o chorro de agua fría en ollas de presión viejas) y esperá a que baje el indicador; nunca abras forzando la tapa ni con la válvula tapada.
+
+## [Gastronomia] Consejos sobre Cocina de olla a presión: tiempos por alimento, cómo evitar que explote y por qu (2027-01-01)
+- Llenado máximo: 2/3 de la olla en general y la mitad si son legumbres, arroz o guisos que espuman, porque la espuma tapa la válvula y es la causa típica de accidentes.
+- Líquido mínimo: nunca menos de media taza (unos 250 ml) de agua o caldo; sin vapor no hay presión y la olla se recalienta y se deforma.
+- Cierre y vapor: trabá la tapa, poné el fuego alto hasta que la válvula empiece a silbar o girar, y recién ahí bajá el fuego y contá el tiempo desde ese momento, no desde que prendés.
+- Tiempos de referencia del material: legumbres ~20 minutos, gambas ~2 minutos, callos de ternera ~30 minutos; el resto de las carnes y verduras va entre esos extremos según el tamaño del trozo.
+- Abrir: sacá del fuego, liberá el vapor (válvula o chorro de agua fría en ollas de presión viejas) y esperá a que baje el indicador; nunca abras forzando la tapa ni con la válvula tapada.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- Inflación = aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto; su contracara es la caída del poder adquisitivo (con el mismo billete comprás cada vez menos).
+- Se mide con un índice de precios al consumidor (en Argentina el IPC del INDEC) sobre una canasta fija contra un período base, y el resultado es un promedio ponderado: tu inflación personal depende del peso de cada rubro en tu canasta.
+- Distinguí siempre tres números distintos: mensual, interanual (12 meses) y acumulada del año; los porcentajes se componen, no se suman (10% + 10% = 21%, no 20%).
+- Causas que hay que separar: exceso de demanda, emisión por encima del crecimiento real, shocks de costos (energía, tipo de cambio, sequía) y expectativas/indexación, que trasladan inflación pasada al futuro y la vuelven persistente.
+- Regla práctica: nunca compares pesos nominales de épocas distintas, deflactá con el índice; si tu tasa nominal o tu aumento de sueldo no le gana al IPC interanual, la tasa real es negativa y perdiste poder de compra.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- Armá tu propia canasta con los 8-10 gastos que realmente pagás (alquiler, transporte, comida, servicios), anotá precios una vez por mes y calculá tu porcentaje; así sabés si tu inflación es más alta que la del INDEC y ajustás por donde duele.
+- Antes de aceptar un aumento o elegir dónde poner la plata, compará siempre contra el IPC interanual: si te ofrecen 40% y la inflación fue 60%, estás perdiendo; pedí el número anual, no el mensual, y hacé la cuenta en tasa real, no nominal.
+- Evitá decisiones con el número nominal: no digas "gano más que el año pasado" sin deflactar, y si tenés pesos quietos o a tasa fija, revisá cada mes si le ganan a la inflación; si no, se te están licuando.
+
+## [Estudios Generales] Primeros auxilios básicos: cómo hacer RCP y qué hacer ante un atragantamiento (2027-01-01)
+- RCP en adulto: compresiones en el centro del pecho, 5-6 cm de profundidad, a 100-120 por minuto, en ciclos de 30 compresiones y 2 ventilaciones (si no estás entrenado, hacé solo compresiones sin parar).
+- El DEA (desfibrilador externo automático) se usa apenas llega: encendelo, pegá los parches donde indica el dibujo y no toques a la persona mientras analiza o descarga.
+- Atragantamiento en adulto consciente: si tose fuerte, dejalo toser; si no puede toser, hablar ni respirar, alterná 5 golpes en la espalda (entre los omóplatos) con 5 compresiones abdominales (maniobra de Heimlich).
+- En bebés menores de 1 año la maniobra es distinta: 5 golpes en la espalda boca abajo y 5 compresiones con dos dedos en el pecho, nunca abdominales.
+- Lo primero es activar la emergencia (107 SAME en Argentina, 911) y pedir en voz alta que alguien traiga un DEA; la Cruz Roja Americana tiene app gratuita de primeros auxilios y sus manuales de RCP/DEA son de consulta libre.
+
+## [Estudios Generales] Consejos sobre Primeros auxilios básicos: cómo hacer RCP y qué hacer ante un atragantamiento (2027-01-01)
+- RCP en adulto: compresiones en el centro del pecho, 5-6 cm de profundidad, a 100-120 por minuto, en ciclos de 30 compresiones y 2 ventilaciones (si no estás entrenado, hacé solo compresiones sin parar).
+- El DEA (desfibrilador externo automático) se usa apenas llega: encendelo, pegá los parches donde indica el dibujo y no toques a la persona mientras analiza o descarga.
+- Atragantamiento en adulto consciente: si tose fuerte, dejalo toser; si no puede toser, hablar ni respirar, alterná 5 golpes en la espalda (entre los omóplatos) con 5 compresiones abdominales (maniobra de Heimlich).
+- En bebés menores de 1 año la maniobra es distinta: 5 golpes en la espalda boca abajo y 5 compresiones con dos dedos en el pecho, nunca abdominales.
+- Lo primero es activar la emergencia (107 SAME en Argentina, 911) y pedir en voz alta que alguien traiga un DEA; la Cruz Roja Americana tiene app gratuita de primeros auxilios y sus manuales de RCP/DEA son de consulta libre.
+
+## [Ingenieria] Primeros auxilios básicos: cómo hacer RCP y la maniobra de Heimlich paso a paso (2027-01-01)
+- Antes de tocar a la víctima: verificar que la escena sea segura (tráfico, cables, agua, gas) y confirmar inconsciencia y ausencia de respiración normal; si respira, no se hace RCP, se la pone de costado (posición lateral de seguridad).
+- RCP adulto: compresiones en el centro del pecho (esternón, línea entre pezones), talón de la mano, brazos rectos, 100-120 por minuto, hundiendo unos 5-6 cm, con 30 compresiones por 2 ventilaciones.
+- RCP pediátrico: en niños y bebés las compresiones son más suaves y con una sola mano (niños) o dos dedos (bebés), y se empieza con 5 ventilaciones de rescate antes del ciclo 30:2; en el adulto se arranca directo con compresiones.
+- Heimlich en adulto consciente que se ahoga: pararse detrás, puño con el pulgar hacia el abdomen justo arriba del ombligo y debajo del esternón, agarrarlo con la otra mano y hacer compresiones abdominales rápidas hacia adentro y arriba hasta que expulse el objeto.
+- Si la persona ya está inconsciente, no se hace Heimlich: se la baja al piso y se empieza RCP (las compresiones también ayudan a desobstruir); y ante cualquier caso real, llamar al 107/911 y pedir un desfibrilador (DEA) mientras se hacen las compresiones.
+
+## [Ingenieria] Consejos sobre Primeros auxilios básicos: cómo hacer RCP y la maniobra de Heimlich paso a paso (2027-01-01)
+- Antes de tocar a la víctima: verificar que la escena sea segura (tráfico, cables, agua, gas) y confirmar inconsciencia y ausencia de respiración normal; si respira, no se hace RCP, se la pone de costado (posición lateral de seguridad).
+- RCP adulto: compresiones en el centro del pecho (esternón, línea entre pezones), talón de la mano, brazos rectos, 100-120 por minuto, hundiendo unos 5-6 cm, con 30 compresiones por 2 ventilaciones.
+- RCP pediátrico: en niños y bebés las compresiones son más suaves y con una sola mano (niños) o dos dedos (bebés), y se empieza con 5 ventilaciones de rescate antes del ciclo 30:2; en el adulto se arranca directo con compresiones.
+- Heimlich en adulto consciente que se ahoga: pararse detrás, puño con el pulgar hacia el abdomen justo arriba del ombligo y debajo del esternón, agarrarlo con la otra mano y hacer compresiones abdominales rápidas hacia adentro y arriba hasta que expulse el objeto.
+- Si la persona ya está inconsciente, no se hace Heimlich: se la baja al piso y se empieza RCP (las compresiones también ayudan a desobstruir); y ante cualquier caso real, llamar al 107/911 y pedir un desfibrilador (DEA) mientras se hacen las compresiones.
+
+## [Gastronomia] Gastronomía argentina: el asado — cortes, punto de cocción y manejo del fuego (2027-01-01)
+- Los cortes que estructuran la parrilla argentina: asado de tira y vacío como base, entraña y bife de chorizo para quien quiere algo más rápido, y achuras (chinchulines, mollejas, riñón) como entrada.
+- La brasa manda, no la llama: se espera el carbón hasta que esté encendido y gris, y se cocina lento y a distancia, sin tapa ni apuro, porque el fuego alto quema afuera y deja crudo adentro.
+- Orden de servicio clásico: primero chorizo y morcilla (y provoleta), después las achuras y al final los cortes de vaca; así el asador gana tiempo de brasa mientras la mesa ya come.
+- El punto se juzga por tacto y color del jugo, no por reloj: la tabla de tiempos sirve de referencia por corte y grosor, pero el mismo corte cambia según el grosor y la temperatura de la brasa.
+- Los errores que más se repiten: carne recién sacada de la heladera, salar demasiado antes,Ordinary dar vuelta la carne muchas veces y no dejar reposar el corte antes de cortarlo.
+
+## [Gastronomia] Consejos sobre Gastronomía argentina: el asado — cortes, punto de cocción y manejo del fuego (2027-01-01)
+- Sacá la carne de la heladera 30-60 minutos antes de ponerla y salala justo antes de la parrilla: evitás que quede fría en el centro y que pierda jugo.
+- Armá el fuego con anticipación y no empieces a cocinar hasta tener brasa gris y sin llama; si hay llama, esperá o apartá el carbón a un costado.
+- Empezá por chorizo, morcilla y provoleta para que la mesa coma mientras se hacen los cortes, y dejá el vacío y la tira para el final, tranquilos y lejos del fuego.
+- Pinchá o presioná la carne con la pinza para tantear el punto en vez de mirar el reloj, y dá vuelta el corte una sola vez.
+- Dejá reposar el corte 5-10 minutos antes de cortarlo, y cortá contra la fibra para que quede tierno.
+
+## [Economia y Finanzas] Presupuesto familiar: cómo armarlo en el mes, la regla 50/30/20 y cómo ajustarlo (2027-01-01)
+- La regla 50/30/20: 50% del ingreso a necesidades (vivienda, comida, servicios, transporte, salud), 30% a gustos (salidas, delivery, suscripciones) y 20% a ahorro o pago de deudas.
+- Cómo armarlo en el mes: sumá el ingreso neto real (no el bruto), listá los gastos fijos por categoría con los últimos dos o tres resúmenes de tarjeta y extractos, y recién ahí asigná los porcentajes; revisá y ajustá una vez por mes.
+- Antes de repartir, cazá los gastos hormiga y las suscripciones olvidadas (streaming, apps, seguros): suelen ser el 10% del gasto y son lo primero que se recorta.
+- Cuándo NO aplica: con ingresos bajos o muy variables el 50% no cubre las necesidades; en ese caso se prioriza cubrir necesidades y armar un colchón mínimo, y el 20% de ahorro se busca recién después.
+- Ajuste por inflación: revisá el presupuesto cada mes contra los precios reales; si las necesidades se comen más del 50%, recortá primero de gustos (30%) y no del ahorro, para no perder el hábito.
+
+## [Economia y Finanzas] Consejos sobre Presupuesto familiar: cómo armarlo en el mes, la regla 50/30/20 y cómo ajustarlo (2027-01-01)
+- Antes de armar el presupuesto, anotá un mes entero de gastos reales (con resúmenes de tarjeta y extractos) y calculá el ingreso neto que efectivamente te entra: sin ese punto de partida el 50/30/20 es un dibujo.
+- Revisá la lista de débitos automáticos y suscripciones y dá de baja lo que no usaste el último mes: es el recorte más rápido y el que menos duele.
+- Si el mes viene mal, recortá de gustos antes que del ahorro: aunque sea poco, seguí separando el 20% para no perder el hábito.
+- Si tu ingreso es bajo o muy variable, no fuerces el 50/30/20: primero cubrí necesidades y armá un colchón chico, y el ahorro del 20% lo buscás cuando el ingreso se estabilice.
+- Anotá en el calendario un día fijo por mes para revisar el presupuesto contra los precios actuales y corregir los números, en vez de esperar a fin de año.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- Inflación es el aumento sostenido y generalizado del nivel general de precios, no la suba de un producto suelto: se mide con el IPC sobre una canasta representativa de bienes y servicios.
+- Causas típicas: emisión monetaria para financiar déficit fiscal, exceso de demanda, inflación de costos (salarios, energía, tipo de cambio) e inercia por indexación de contratos.
+- Efecto central: cae el poder adquisitivo; si tu ingreso nominal sube menos que el IPC, en términos reales perdés plata aunque "cobres más".
+- Regla práctica: compará siempre tasa nominal contra inflación (tasa real ≈ nominal − inflación); un plazo fijo al 40% con inflación del 50% rinde real negativo.
+- En Argentina la indexación es la norma (UVA en créditos, ICL en alquileres, IPC en paritarias): antes de firmar, mirá qué índice se usa y cada cuánto se ajusta.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- Antes de colocar plata en un plazo fijo o bono, restale la inflación esperada a la tasa: si te da negativo, no estás ahorrando, estás perdiendo poder de compra.
+- Si tenés ingresos fijos o en pesos sin ajuste, adelantá compras grandes y duraderas (electrodomésticos, insumos, materiales) en vez de dejar la plata quieta.
+- Antes de firmar alquiler, crédito o paritaria, fijate qué índice te ajusta (ICL, UVA, IPC) y cada cuánto: un ajuste mensual contra uno anual cambia todo el costo real del contrato.
+
+## [Estudios Generales] Debate (escuela): ley de alquileres y mercado (2027-01-01)
+- acuerdan: La regulación de alquileres afecta la oferta y el mantenimiento del stock, sea cual sea la escuela
+- acuerdan: El caso sueco es negociación colectiva, no un techo legal, y no sirve como prueba de ninguna de las dos posturas
+- discuten: Si la escasez la causa la ley o la oferta inelástica y concentrada
+- discuten: Si el regulador puede fijar precios sin ser capturado o si conviene el poder compensador (sindicatos, cooperativas)
+
+## [Estudios Generales] Debate (escuela): ley de alquileres y mercado (2027-01-01)
+- acuerdan: La regulación de alquileres afecta la oferta y el mantenimiento del stock, sea cual sea la escuela
+- acuerdan: El caso sueco es negociación colectiva, no un techo legal, y no sirve como prueba de ninguna de las dos posturas
+- discuten: Si la escasez la causa la ley o la oferta inelástica y concentrada
+- discuten: Si el regulador puede fijar precios sin ser capturado o si conviene el poder compensador (sindicatos, cooperativas)
+
+## [Economia y Finanzas] Presupuesto familiar: cómo armar uno con ingresos variables, separar gastos fijo (2027-01-01)
+- Con ingresos variables, el presupuesto no se arma con el mes que viene sino con el piso: tomá el ingreso más bajo de los últimos 3-6 meses como base presupuestable y tratá todo lo que exceda ese piso como extra (mitad a ahorro/reserva, mitad a gastos no esenciales).
+- El orden correcto es ingresos → gastos fijos → variables → ahorro, y no al revés: si dejás el ahorro como "lo que sobra", con ingresos irregulares nunca sobra.
+- Separar fijos de variables no es tecnicismo: los fijos (alquiler, servicios, colegio, cuotas) se comprometen de antemano y son la parte rígida del mes; los variables (comida, transporte, ocio) son los únicos sobre los que podés recortar cuando el mes viene flaco, así que tienen que estar medidos por separado y con un tope.
+- Armá un fondo de reserva equivalente a 3-6 meses de gastos fijos: con ingresos variables ese colchón es lo que evita endeudarte en el mes malo, y se llena en los meses buenos.
+- Involucrá a todos los que gastan en la casa (pareja, hijos) en el armado y fijá una revisión mensual corta, de 15 minutos, para comparar lo presupuestado contra lo real y corregir categorías; un presupuesto que nadie revisa se abandona en dos meses.
+
+## [Economia y Finanzas] Consejos sobre Presupuesto familiar: cómo armar uno con ingresos variables, separar gastos fijo (2027-01-01)
+- Presupuestá con el mes malo, no con el bueno: antes de anotar un solo gasto, mirá cuánto entró en los últimos 3 a 6 meses y usá el número más bajo como techo de gasto fijo.
+- Pagate primero: apartá el ahorro apenas cobrás, como si fuera otra cuenta que vence, en vez de esperar a ver qué sobra a fin de mes.
+- Poné un tope semanal en efectivo o en una cuenta aparte para los gastos variables (comida, salidas, transporte) y cuando se termina, se termina: así el recorte es automático y no una decisión diaria.
+- Antes de firmar una cuota o un plan en cuotas, preguntate si lo podés pagar también en el mes flaco; si la respuesta es no, no entra en la lista de fijos.
+- Sentá a todos los que gastan en la casa 15 minutos el primer día del mes, con los números a la vista, y anotá los desvíos: lo que no se revisa no se cumple.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- La inflación es el aumento sostenido y generalizado del nivel de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC) calculado sobre una canasta representativa de bienes y servicios.
+- Su efecto directo es la pérdida de poder adquisitivo: la plata quieta en pesos rinde menos, por eso lo que importa es la **tasa real** (tasa nominal menos inflación) y no la nominal.
+- Las causas se agrupan en tres: monetaria (emisión), de demanda (gasto agregado por encima de la capacidad de producir) y de costos (salarios, insumos, tipo de cambio); conviene distinguir un shock de oferta puntual de una inflación sostenida.
+- En Argentina los contratos de alquiler se ajustan por índice oficial (ICL, que combina inflación y salarios), así que el que firma queda atado a la publicación de ese índice, no a un porcentaje "de palabra".
+- Para el bolsillo, la inflación promedio no es la que uno vive: sirve comparar por precio unitario (por kilo, por litro) y revisar la canasta propia, porque los rubros que más suben no son los mismos para todos.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- La inflación es el aumento sostenido y generalizado del nivel de precios, no la suba de un producto suelto; se mide con un índice de precios al consumidor (IPC) calculado sobre una canasta representativa de bienes y servicios.
+- Su efecto directo es la pérdida de poder adquisitivo: la plata quieta en pesos rinde menos, por eso lo que importa es la **tasa real** (tasa nominal menos inflación) y no la nominal.
+- Las causas se agrupan en tres: monetaria (emisión), de demanda (gasto agregado por encima de la capacidad de producir) y de costos (salarios, insumos, tipo de cambio); conviene distinguir un shock de oferta puntual de una inflación sostenida.
+- En Argentina los contratos de alquiler se ajustan por índice oficial (ICL, que combina inflación y salarios), así que el que firma queda atado a la publicación de ese índice, no a un porcentaje "de palabra".
+- Para el bolsillo, la inflación promedio no es la que uno vive: sirve comparar por precio unitario (por kilo, por litro) y revisar la canasta propia, porque los rubros que más suben no son los mismos para todos.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-01)
+- Inflación no es que suba un producto: es el aumento sostenido del nivel general de precios, medido con una canasta representativa; un salto puntual (tomate, nafta) no es inflación.
+- En Argentina la mide el INDEC con el IPC nacional mensual, que se publica a mediados del mes siguiente; la variación interanual se calcula contra el mismo mes del año anterior, no sumando los doce meses.
+- La canasta básica alimentaria (CBA) marca la línea de indigencia y la canasta básica total (CBT) la de pobreza; un hogar es pobre si su ingreso no cubre la CBT según su composición.
+- El interés real es la tasa nominal menos la inflación esperada: si un plazo fijo paga 40% y la inflación proyectada es 45%, se pierde poder de compra aunque el número suba.
+- Los contratos de alquiler se ajustan por índice oficial (ICL, que combina salarios y precios, o IPC), y ese ajuste es anual según la ley vigente; el ICL lo publica el Banco Central.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-01)
+- Antes de aceptar cualquier colocación (plazo fijo, bono, préstamo a un familiar) restale la inflación esperada a la tasa: si el resultado da negativo, estás perdiendo plata aunque el número parezca bueno.
+- No tomes decisiones de gasto o ahorro por un solo precio que subió: mirá tu propio presupuesto mes a mes y compará contra la inflación del período, no contra el precio de la semana pasada.
+- Si vas a firmar o renovar un alquiler, fijate qué índice dice el contrato y cuándo se aplica; pedí que quede escrito el mecanismo exacto para no discutirlo después.
+- Guardá el comprobante de lo que pagás mes a mes (alquiler, servicios, comida): es lo único que te permite saber si tu ingreso real subió o bajó, y sirve para reclamar o renegociar.
+
+## [Derecho y Legal] Compraventa de autos usados: verificación dominial, transferencia, costos y cómo (2027-01-02)
+- Antes de pagar: pedí el **informe de dominio** (en el registro automotor, o por la app "Mi Argentina"/DNRPA), que muestra titulares, embargos, prendas y si el auto fue denunciado por robo.
+- **Verificación policial** (formulario 12, en la planta de verificación) es obligatoria antes de transferir: se revisan motor, chasis y numeración contra los papeles.
+- El **formulario 08** es el de transferencia; desde 2027 se puede iniciar 100% online con **RUNA Ciudadano** (4 de enero de 2027), con firma digital de ambas partes.
+- Pedí **libre deuda de patentes** (municipal/provincial) y **libre de deuda de multas** (en CABA, el sistema de infracciones); sin eso la transferencia no se cierra y las deudas quedan pegadas al dominio.
+- Los **costos** son: arancel del formulario 08 (se paga en el banco, ~1-2% del valor de tabla), verificación policial, informe de dominio y los honorarios del gestor si lo usás; además tenés que contratar el **seguro** antes de circular.
+
+## [Derecho y Legal] Consejos sobre Compraventa de autos usados: verificación dominial, transferencia, costos y cómo (2027-01-02)
+- Antes de pagar: pedí el **informe de dominio** (en el registro automotor, o por la app "Mi Argentina"/DNRPA), que muestra titulares, embargos, prendas y si el auto fue denunciado por robo.
+- **Verificación policial** (formulario 12, en la planta de verificación) es obligatoria antes de transferir: se revisan motor, chasis y numeración contra los papeles.
+- El **formulario 08** es el de transferencia; desde 2027 se puede iniciar 100% online con **RUNA Ciudadano** (4 de enero de 2027), con firma digital de ambas partes.
+- Pedí **libre deuda de patentes** (municipal/provincial) y **libre de deuda de multas** (en CABA, el sistema de infracciones); sin eso la transferencia no se cierra y las deudas quedan pegadas al dominio.
+- Los **costos** son: arancel del formulario 08 (se paga en el banco, ~1-2% del valor de tabla), verificación policial, informe de dominio y los honorarios del gestor si lo usás; además tenés que contratar el **seguro** antes de circular.
+
+## [Economia y Finanzas] inflacion y precios (2027-01-02)
+- La inflación es el aumento sostenido y generalizado del nivel de precios, no la suba de un producto puntual: se mide con un índice de canasta (IPC en Argentina, INPC en México) que compara mes contra mes y acumulado 12 meses.
+- Distinguí inflación núcleo (excluye precios regulados y estacionales) de la general: la núcleo muestra la tendencia, la general es la que siente el bolsillo.
+- Tasa real = tasa nominal menos inflación (ecuación de Fisher): un plazo fijo al 40% con inflación del 50% rinde negativo, aunque el número nominal parezca alto.
+- Cuando la inflación es alta y volátil, los contratos se indexan: en Argentina el alquiler usa ICL (promedio entre IPC y salario RIPTE) o IPC, según lo que diga el contrato, con ajuste anual o semestral.
+- Regla práctica: compará precios por unidad (por kilo, por litro, por metro) y no por envase, y adelantá compras de no perecederos cuando la inflación mensual supera tu tasa de ahorro.
+
+## [Economia y Finanzas] Consejos sobre inflacion y precios (2027-01-02)
+- Antes de aceptar un plazo fijo o cualquier ahorro, restale la inflación esperada: si el resultado es negativo, estás perdiendo plata aunque el banco te muestre un número grande.
+- En el supermercado compará precio por kilo o por litro (mirá la etiqueta chica), no el precio del paquete: los envases más chicos suelen salir más caros por unidad.
+- Si vas a firmar un alquiler, leé qué índice dice el contrato (ICL o IPC) y cada cuánto ajusta: cambia mucho el monto final; y adelantá la compra de lo no perecedero cuando la inflación mensual le gana a lo que te rinde el ahorro.
+
+## [Ingenieria] Primeros auxilios básicos: cómo hacer RCP y la maniobra de Heimlich en un atraga (2027-01-02)
+- Atragantamiento: primero distinguir si la persona tose o habla (obstrucción parcial: dejarla toser y NO intervenir) de si no puede toser, hablar ni respirar (obstrucción total: actuar ya).
+- Obstrucción total en adulto consciente: maniobra de Heimlich — pararse detrás, puño con el pulgar hacia adentro entre ombligo y esternón, agarrarlo con la otra mano y hacer compresiones rápidas hacia adentro y arriba hasta que expulse el objeto o pierda el conocimiento.
+- Si la persona pierde el conocimiento: acostarla, llamar al 107/911 y empezar RCP; en el paro las compresiones también ayudan a desobstruir.
+- RCP en adulto: centro del pecho, talón de una mano sobre la otra, brazos rectos, 100-120 compresiones por minuto, 5-6 cm de profundidad, permitiendo que el pecho vuelva a expandirse.
+- Bebés (menos de 1 año): NO Heimlich abdominal — 5 golpes en la espalda entre los omóplatos con el bebé boca abajo y luego 5 compresiones torácicas con dos dedos; en embarazadas u obesos, compresiones torácicas en vez de abdominales.
+
+## [Ingenieria] Consejos sobre Primeros auxilios básicos: cómo hacer RCP y la maniobra de Heimlich en un atraga (2027-01-02)
+- Ante alguien que se atraganta, primero preguntale "¿podés toser?" y esperá la respuesta: si tose o habla, acompañalo y no lo golpees ni le hagas Heimlich; si no puede emitir sonido, actuá en el momento.
+- Hacé un curso presencial acreditado de RCP y Heimlich antes de necesitarlo: practicar las compresiones en un muñeco es lo que hace que salgan bien bajo presión, y no se aprende leyendo.
+- Antes de intervenir, mandate a alguien a llamar al 107/911 (o llamá vos en altavoz) y no interrumpas las compresiones hasta que llegue ayuda o la persona respire; tené presente que en bebés, embarazadas y personas obesas la maniobra cambia y no se hace abdominal.

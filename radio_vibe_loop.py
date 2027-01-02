@@ -5,6 +5,7 @@ La receta la inventa la IA (`radio_vibe.receta_ia`). Si la IA falla, se usa una
 receta aleatoria (sin presets) para no cortar la musica. Despues de guardar,
 poda los mas viejos y dispara el rescan de Navidrome para que SUB/WAVE lo vea.
 """
+import json
 import os
 import sys
 import time
@@ -16,6 +17,21 @@ import radio_vibe as rv  # noqa: E402
 CADA = int(os.environ.get("CADA_SEG", "300"))
 TOPE = int(os.environ.get("TOPE_TEMAS", "40"))
 OUT = os.environ.get("SALIDA", "/workspace/subwave/musica")
+# DIRECCION VIGENTE (01/01): Leandro: *"lo que pido se aplique a todos los
+# temas que genere desde ese momento"*. El generador continuo lee el pedido
+# vigente de la radio y lo aplica a CADA tema nuevo.
+ARCH_DIRECCION = os.environ.get(
+    "DIRECCION", "/workspace/subwave/playlist_vibe.json")
+
+
+def direccion():
+    """El pedido vigente de la radio (lo ultimo que pidio Leandro)."""
+    try:
+        with open(ARCH_DIRECCION, encoding="utf-8") as f:
+            d = json.load(f)
+        return (d.get("pedido") or d.get("vibe") or "").strip()
+    except (OSError, ValueError):
+        return ""
 
 
 def log(msg):
@@ -27,7 +43,10 @@ def main():
     while True:
         t0 = time.time()
         try:
-            rec = rv.receta_ia()
+            _dir = direccion()
+            if _dir:
+                log("direccion vigente: %s" % _dir[:70])
+            rec = rv.receta_ia(_dir or None)
             if rec:
                 log("receta IA: %s" % (rec.get("titulo") or "?"))
             else:

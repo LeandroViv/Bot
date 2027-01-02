@@ -11,8 +11,8 @@
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 15,
-      "versionName": "3.3-now-playing",
+      "versionCode": 36,
+      "versionName": "5.4-rt",
       "outputFile": "AndroidManifest.xml"
     }
   ],

@@ -1,28 +1,6 @@
 [
  {
   "archivo": "oido_perfil.bin",
-  "dur": 5.88,
-  "db": -48.8,
-  "ritmo_palabras_seg": 0.0,
-  "ritmo_silabas_seg": 0.0,
-  "silabas": 0,
-  "armonicos_hz": [
-   6890,
-   6891,
-   6895,
-   6984,
-   7005,
-   7026,
-   7030,
-   7034
-  ],
-  "silabas_perfil": [],
-  "palabras_perfil": [],
-  "f0": 63.2,
-  "intencion": "afirmacion"
- },
- {
-  "archivo": "oido_perfil.bin",
   "dur": 6.96,
   "db": -54.7,
   "ritmo_palabras_seg": 0.0,
@@ -2532,5 +2510,358 @@
   ],
   "f0": 111.1,
   "intencion": "pregunta"
+ },
+ {
+  "archivo": "oido_perfil_1798762956180.bin",
+  "dur": 8.52,
+  "db": -41.0,
+  "ritmo_palabras_seg": 2.7,
+  "ritmo_silabas_seg": 4.23,
+  "silabas": 36,
+  "armonicos_hz": [
+   73,
+   77,
+   78,
+   79,
+   80,
+   82,
+   83,
+   84
+  ],
+  "silabas_perfil": [
+   {
+    "silaba": "extre",
+    "db": -91.8,
+    "dur_ms": 304.2,
+    "f0": 101.9
+   },
+   {
+    "silaba": "ma",
+    "db": -86.8,
+    "dur_ms": 304.2,
+    "f0": 219.2
+   },
+   {
+    "silaba": "co",
+    "db": -99.5,
+    "dur_ms": 304.2,
+    "f0": 89.9
+   },
+   {
+    "silaba": "nse",
+    "db": -90.4,
+    "dur_ms": 304.2,
+    "f0": 80.4
+   },
+   {
+    "silaba": "rva",
+    "db": -96.8,
+    "dur_ms": 304.2,
+    "f0": 85.6
+   },
+   {
+    "silaba": "to",
+    "db": -41.9,
+    "dur_ms": 304.2,
+    "f0": 381.0
+   },
+   {
+    "silaba": "rios",
+    "db": -61.2,
+    "dur_ms": 304.2,
+    "f0": 71.7
+   },
+   {
+    "silaba": "instrai",
+    "db": -66.7,
+    "dur_ms": 304.2,
+    "f0": 70.2
+   },
+   {
+    "silaba": "al",
+    "db": -70.6,
+    "dur_ms": 304.2,
+    "f0": 95.8
+   },
+   {
+    "silaba": "instrai",
+    "db": -63.4,
+    "dur_ms": 304.2,
+    "f0": 108.1
+   },
+   {
+    "silaba": "adj",
+    "db": -58.5,
+    "dur_ms": 304.2,
+    "f0": 83.3
+   },
+   {
+    "silaba": "con",
+    "db": -81.4,
+    "dur_ms": 304.2,
+    "f0": 87.4
+   },
+   {
+    "silaba": "el",
+    "db": -33.2,
+    "dur_ms": 304.2,
+    "f0": 85.1
+   },
+   {
+    "silaba": "instrai",
+    "db": -37.4,
+    "dur_ms": 304.2,
+    "f0": 74.8
+   },
+   {
+    "silaba": "con",
+    "db": -48.1,
+    "dur_ms": 304.2,
+    "f0": 71.1
+   },
+   {
+    "silaba": "el",
+    "db": -76.9,
+    "dur_ms": 304.2,
+    "f0": 301.9
+   },
+   {
+    "silaba": "distrai",
+    "db": -62.4,
+    "dur_ms": 304.2,
+    "f0": 80.4
+   },
+   {
+    "silaba": "con",
+    "db": -29.3,
+    "dur_ms": 304.2,
+    "f0": 400.0
+   },
+   {
+    "silaba": "el",
+    "db": -35.0,
+    "dur_ms": 304.2,
+    "f0": 80.4
+   },
+   {
+    "silaba": "instrai",
+    "db": -73.4,
+    "dur_ms": 304.2,
+    "f0": 91.4
+   },
+   {
+    "silaba": "con",
+    "db": -69.3,
+    "dur_ms": 304.2,
+    "f0": 72.4
+   },
+   {
+    "silaba": "el",
+    "db": -88.2,
+    "dur_ms": 304.2,
+    "f0": 63.5
+   },
+   {
+    "silaba": "instrai",
+    "db": -87.0,
+    "dur_ms": 304.2,
+    "f0": 168.4
+   },
+   {
+    "silaba": "con",
+    "db": -66.2,
+    "dur_ms": 304.2,
+    "f0": 73.7
+   },
+   {
+    "silaba": "el",
+    "db": -92.0,
+    "dur_ms": 304.2,
+    "f0": 95.2
+   },
+   {
+    "silaba": "instrai",
+    "db": -90.5,
+    "dur_ms": 304.2,
+    "f0": 85.6
+   },
+   {
+    "silaba": "con",
+    "db": -78.5,
+    "dur_ms": 304.2,
+    "f0": 69.6
+   },
+   {
+    "silaba": "el",
+    "db": -80.7,
+    "dur_ms": 305.2,
+    "f0": 175.8
+   }
+  ],
+  "palabras_perfil": [
+   {
+    "palabra": "extrema",
+    "db": -88.2,
+    "dur_ms": 370.4,
+    "sils": 3,
+    "f0": 88.4
+   },
+   {
+    "palabra": "conservatorios",
+    "db": -91.2,
+    "dur_ms": 370.4,
+    "sils": 5,
+    "f0": 207.8
+   },
+   {
+    "palabra": "instraí",
+    "db": -91.2,
+    "dur_ms": 370.4,
+    "sils": 2,
+    "f0": 80.4
+   },
+   {
+    "palabra": "al",
+    "db": -97.4,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 64.3
+   },
+   {
+    "palabra": "instraí",
+    "db": -42.7,
+    "dur_ms": 370.4,
+    "sils": 2,
+    "f0": 381.0
+   },
+   {
+    "palabra": "adj",
+    "db": -62.6,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 71.1
+   },
+   {
+    "palabra": "con",
+    "db": -68.2,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 90.9
+   },
+   {
+    "palabra": "el",
+    "db": -64.5,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 108.1
+   },
+   {
+    "palabra": "instraí",
+    "db": -59.4,
+    "dur_ms": 370.4,
+    "sils": 2,
+    "f0": 266.7
+   },
+   {
+    "palabra": "con",
+    "db": -71.9,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 271.2
+   },
+   {
+    "palabra": "el",
+    "db": -32.8,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 84.2
+   },
+   {
+    "palabra": "distraí",
+    "db": -44.4,
+    "dur_ms": 370.4,
+    "sils": 2,
+    "f0": 71.1
+   },
+   {
+    "palabra": "con",
+    "db": -76.6,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 301.9
+   },
+   {
+    "palabra": "el",
+    "db": -63.2,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 80.4
+   },
+   {
+    "palabra": "instraí",
+    "db": -29.2,
+    "dur_ms": 370.4,
+    "sils": 2,
+    "f0": 400.0
+   },
+   {
+    "palabra": "con",
+    "db": -60.9,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 60.4
+   },
+   {
+    "palabra": "el",
+    "db": -69.2,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 75.5
+   },
+   {
+    "palabra": "instraí",
+    "db": -85.9,
+    "dur_ms": 370.4,
+    "sils": 2,
+    "f0": 175.8
+   },
+   {
+    "palabra": "con",
+    "db": -87.3,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 166.7
+   },
+   {
+    "palabra": "el",
+    "db": -67.1,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 73.7
+   },
+   {
+    "palabra": "instraí",
+    "db": -91.1,
+    "dur_ms": 370.4,
+    "sils": 2,
+    "f0": 104.6
+   },
+   {
+    "palabra": "con",
+    "db": -79.3,
+    "dur_ms": 370.4,
+    "sils": 1,
+    "f0": 69.6
+   },
+   {
+    "palabra": "el",
+    "db": -81.5,
+    "dur_ms": 371.8,
+    "sils": 1,
+    "f0": 175.8
+   }
+  ],
+  "f0": 400.0,
+  "intencion": "afirmacion"
  }
 ]

@@ -111,19 +111,31 @@ def _llm(sistema, user, max_tokens=300):
                 "messages": [{"role": "system", "content": sistema},
                              {"role": "user", "content": user}],
                 "max_tokens": max_tokens, "temperature": 0.3}
-        try:
-            req = urllib.request.Request(
-                "https://integrate.api.nvidia.com/v1/chat/completions",
-                data=json.dumps(body).encode(),
-                headers={"Content-Type": "application/json",
-                         "Authorization": f"Bearer {key}"})
-            with urllib.request.urlopen(req, timeout=45) as r:
-                txt = (json.loads(r.read().decode())["choices"][0]
-                       ["message"].get("content") or "").strip()
-            if txt:
-                return txt
-        except Exception as exc:  # noqa: BLE001
-            print(f"  [abstraer] {modelo} fallo: {exc!r}")
+        # 45 s no alcanzaba: los modelos de razonamiento tardan mas y el
+        # TimeoutError se comia la vuelta entera. 120 s + un reintento por
+        # modelo, porque el timeout suele ser transitorio.
+        for intento in range(2):
+            try:
+                req = urllib.request.Request(
+                    "https://integrate.api.nvidia.com/v1/chat/completions",
+                    data=json.dumps(body).encode(),
+                    headers={"Content-Type": "application/json",
+                             "Authorization": f"Bearer {key}"})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    msg = json.loads(r.read().decode())["choices"][0]["message"]
+                # Los modelos de razonamiento a veces devuelven content vacio y
+                # todo el texto en reasoning_content: sin este fallback el
+                # modelo "contestaba" y `_llm` igual devolvia None.
+                txt = ((msg.get("content") or "").strip()
+                       or (msg.get("reasoning_content") or "").strip())
+                if txt:
+                    return txt
+                break
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [abstraer] {modelo} fallo "
+                      f"(intento {intento + 1}/2): {exc!r}")
+                if intento == 0:
+                    time.sleep(2)
     # Sin ningun modelo: se devuelve None una vez. La abstraccion es opcional,
     # asi que quien llama sigue sin cortar la vuelta.
     return None

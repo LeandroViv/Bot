@@ -13,7 +13,7 @@
     <sourceProvider
         manifests="AndroidManifest.xml"
         javaDirectories="src:src/release/java:src/main/java:src/main/kotlin:src/release/kotlin"
-        resDirectories="src/main/res:src/release/res"
+        resDirectories="res:src/release/res"
         assetsDirectories="src/main/assets:src/release/assets"/>
   </sourceProviders>
   <testSourceProviders>
@@ -23,7 +23,7 @@
   <artifact
       classOutputs="build/intermediates/javac/release/compileReleaseJavaWithJavac/classes:build/intermediates/compile_and_runtime_not_namespaced_r_class_jar/release/processReleaseResources/R.jar"
       type="MAIN"
-      applicationId="com.vera.app"
+      applicationId="com.vera.app.v2"
       generatedSourceFolders="build/generated/ap_generated_sources/release/out"
       generatedResourceFolders="build/generated/res/resValues/release"
       desugaredMethodsFiles="/workspace/.herramientas/gradle-home/caches/transforms-4/3871303805f30c778ea30e80ac54031b/transformed/D8BackportedDesugaredMethods.txt">

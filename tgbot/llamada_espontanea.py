@@ -222,6 +222,13 @@ def bucle(parar=None):
           f"(max {MAX_POR_DIA}/dia, anti-spam {ANTI_SPAM_SEG}s)")
     while not (parar and parar.is_set()):
         try:
+            # VENTANAS (01/01): "en estos dos dias llamame con X" -> sin hora
+            # fija; aca se elige el momento.
+            try:
+                import pedidos_ventana as _pv
+                _pv.revisar()
+            except Exception as _ev:  # noqa: BLE001
+                print("  [ventana] %r" % (_ev,))
             r = intentar_llamada()
             if r.get("ok"):
                 print(f"  [espontanea] LLAME: {r.get('motivo')}")

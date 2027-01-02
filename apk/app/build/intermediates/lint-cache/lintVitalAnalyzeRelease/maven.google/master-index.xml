@@ -108,6 +108,7 @@
   <androidx.paging/>
   <androidx.palette/>
   <androidx.pdf/>
+  <androidx.people/>
   <androidx.percentlayout/>
   <androidx.performance/>
   <androidx.photopicker/>
@@ -328,6 +329,7 @@
   <com.google.jacquard/>
   <com.google.mediapipe/>
   <com.google.mlkit/>
+  <com.google.net/>
   <com.google.net.cronet/>
   <com.google.oboe/>
   <com.google.play.policy.insights/>

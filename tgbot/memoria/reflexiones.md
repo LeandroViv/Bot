@@ -524,3 +524,39 @@
 - **Compositor semilla 898092950**: `{"titulo":"mate lavado en la terraza", ...}` (ambient-trip-hop, 71 bpm, 28 compases).
 - **Buscar en internet**: NO.
 - **Elephant**: tema nuevo de olla a presión.
+
+## 2026-12-31 23:48
+- Pide "poneme el mapa por favor" sin origen ni destino y le vuelve vacío: hay que pedirle de dónde a dónde (o tirarle Caballito→Obelisco de ejemplo) en vez de contestar genérico.
+- Pregunta "qué hora es" varias veces seguidas y le contesté 13:02, 16:02, 13:05 y 16:05: quiere una hora sola, la de Buenos Aires, y siempre la misma.
+
+## 2027-01-01 01:30
+- Regla práctica: no compares pesos nominales de épocas distintas, deflactá con el índice; si tu sueldo o tu ahorro ri
+
+## 2027-01-01 02:02
+- Tiró "luego la boda" sin más: una frase cortada sobre un evento que no tengo ni en la agenda ni en las reflexiones, así que conviene preguntarle fecha y hora antes de suponer.
+- La "mi ubicación" del mapa no es estable (a "demedos" le di 2,9 km desde Springwell Place y 1,9 km desde Princes Street): cuando pide ruta desde su ubicación, mejor confirmar el punto de partida o darle el que usé.
+
+## 2027-01-01 07:40
+- Tres causas a distinguir: por demanda (gasto agregado mayor que la oferta), por costos (insumos, salarios, tipo de cambio) y por expectativas, que se autorrealiza porque se remarca antes de que el aumento ocurra.
+- La indexación (ICL, CER, paritarias) traslada inflación pasada al futuro y la vuelve persistente; por eso los planes de estabilización atacan primero la indexación.
+- Para el bolsillo: si la tasa nominal no le gana al IPC, la tasa real es negativa y el ahorro en pesos pierde poder de compra aunque el número de pesos crezca; nunca compares pesos nominales de épocas distintas.
+- MATERIAL INSUFICIENTE en cifras: el material no trae el último dato del IPC ni la fórmula del ICL, así que no los invento.
+
+## 2027-01-01 09:43
+- Regla práctica: nunca compares pesos nominales de épocas distintas, deflactá con el índice; si tu tasa nominal o tu aumento de sueldo no le gana al IPC interanual, la tasa real es negativa y perdiste poder de compra aunque el número haya subido.
+- MATERIAL INSUFICIENTE en cifras:
+
+## 2027-01-01 10:59
+- Causas que hay que separar en el análisis: exceso de demanda, emisión por encima del crecimiento real, shocks de costos (energía, tipo de cambio) y expectativas/indexación, que trasladan inflación pasada al futuro y la vuelven persistente.
+
+## 2027-01-01 16:47
+- **Arreglado:** `handle_error` inerte en `voz/servidor.py` → movido a `ServidorVoz`, verificado con control (5 tracebacks antes, 0 después). Corriendo en producción.
+- **Diagnosticado, no arreglado:** el `Conflict` de Telegram viene de una segunda instancia con el mismo token **fuera de este sandbox**. Ahí sí necesito que revises el celu/Termux.
+
+## 2027-01-01 17:17
+- Pide música en bloque por género y cantidad ("generame 8 temas de blues", "armá una playlist de cumbia"): quiere carga masiva a la radio, no tema por tema, así que conviene responder con el total y dejarlo entrar solo.
+- Pregunta temas de actualidad argentina (ley de alquileres) esperando una opinión concreta y qué cambió en la práctica, no el texto de la norma: le sirve el "cómo te afecta" antes que el artículo.
+
+## 2027-01-01 18:03
+- Repetí la misma llamada de prueba ("Vera te llamo") más de diez veces seguidas y no atendió ninguna: si una llamada de prueba no entra, no reintentar en bucle, juntarlo en una sola cuando haya algo real que decir.
+- Después de "me canso un poco" no volvió a escribir hasta un "Gracias" seco: cuando dice que está cansado, dejarlo descansar sin llamadas ni pruebas en el medio, y retomar recién al otro día o cuando él escriba.

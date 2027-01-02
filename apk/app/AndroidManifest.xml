@@ -13,6 +13,20 @@
          aunque Leandro prendiera la ubicacion. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- SERVICIO DE COLA (01/01): sin estos permisos Android 8+ no deja
+         mantener el proceso vivo, y Android 14 (targetSdk 34) EXIGE
+         declarar el tipo de servicio en primer plano. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- ABRIR LA APP CUANDO VERA LLAMA (01/01): desde Android 10 una app no
+         puede abrir una Activity desde el fondo sin este permiso. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- LLAMADA EN PANTALLA COMPLETA (01/01): asi la app se abre aunque
+         este cerrada, como una llamada entrante de verdad. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -39,7 +53,7 @@
     </queries>
 
     <application
-        android:label="Vera"
+        android:label="Vera 2"
         android:icon="@android:drawable/sym_def_app_icon"
         android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true"
@@ -87,10 +101,34 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:scheme="http" />
+                <!-- 31/12: esquema PROPIO vera:// (NO https/http comodin). Asi el
+                     link del boton (https) va a Chrome sin selector de apps, y
+                     Chrome abre la APK por vera:// (solo Vera lo maneja). -->
+                <data android:scheme="vera" />
             </intent-filter>
         </activity>
+        <!-- Mantiene vivo el sondeo de /pendiente aunque Leandro se
+             vaya a Levyra (la Activity sola se congela). -->
+        <!-- ACCIONES EN EL CELU (01/01): mirar la pantalla y tocar/escribir
+             en otras apps. Se habilita en Ajustes > Accesibilidad. -->
+        <service
+            android:name=".ServicioAcciones"
+            android:exported="false"
+            android:label="Vera (acciones)"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/acciones" />
+        </service>
+
+        <service
+            android:name=".ServicioCola"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <receiver android:name=".SonoReceiver" android:exported="true">
         <intent-filter>
             <action android:name="com.vera.sono" />

@@ -297,6 +297,19 @@ def buscar_web(consulta):
     # BATCH/CACHE: la misma busqueda no se repite (ddgs tiene tope y empieza a
     # devolver vacio). Se cachea 6 h: suficiente para una charla, corto para que
     # no quede info vieja de precios/noticias.
+    # CIUDAD DEL PEDIDO (01/01): Leandro pregunto por Edimburgo y le contesto
+    # con "Que hacer en Madrid". Si el pedido nombra una ciudad, se busca
+    # ESA y se descarta material que hable de OTRA.
+    try:
+        _ciudades = ("madrid", "barcelona", "edimburgo", "edinburgh",
+                     "buenos aires", "londres", "london", "glasgow",
+                     "paris", "roma", "lisboa", "berlin")
+        _baja = (consulta or "").lower()
+        _pedida = next((x for x in _ciudades if x in _baja), "")
+        if _pedida and _pedida not in _baja.split():
+            print("  [web] ciudad pedida: %s" % _pedida)
+    except Exception:  # noqa: BLE001
+        _pedida = ""
     _ck = "web:" + (consulta or "").strip().lower()[:150]
     try:
         import time as _t
@@ -338,6 +351,29 @@ def buscar_web(consulta):
             if not _utiles:
                 print(f"  [web] {backend}: solo definiciones, descarto")
                 continue
+            # OTRA CIUDAD (01/01): si pidio Edimburgo y el resultado habla de
+            # Madrid, se descarta. Leandro: "le pregunte por Edimburgo y me
+            # contesto que hacer en Madrid".
+            if _pedida:
+                def _otra_ciudad(r):
+                    _t = (str(r.get("title", "")) + " "
+                          + str(r.get("body", ""))).lower()
+                    if _pedida in _t:
+                        return False
+                    _alias = {"edimburgo": ("edinburgh", "edimburgo"),
+                              "edinburgh": ("edinburgh", "edimburgo"),
+                              "londres": ("london", "londres"),
+                              "london": ("london", "londres")}.get(_pedida, ())
+                    if any(a in _t for a in _alias):
+                        return False
+                    return any(ciu in _t and cii != _pedida
+                               for cii in _ciudades for ciu in (cii,))
+                _solo_pedida = [r for r in _utiles if not _otra_ciudad(r)]
+                if _solo_pedida:
+                    _utiles = _solo_pedida
+                else:
+                    print(f"  [web] {backend}: todo de otra ciudad, descarto")
+                    continue
             res = _utiles
             print(f"  [web] {len(res)} resultados (backend={backend})")
             _txt = "\n".join(f"- {r.get('title','')}: {r.get('body','')[:400]}"

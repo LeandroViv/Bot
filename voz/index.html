@@ -187,8 +187,23 @@
     <button class="btn principal" id="principal" title="Hablar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
     </button>
-    <button class="btn" id="cortar" title="Cortar la voz de Vera" disabled>
+    <!-- BOCINITA APAGADA (01/01): Leandro la pidio sacar, no la usa. Se oculta,
+         no se borra: el JS le sigue tocando `.disabled`. -->
+    <button class="btn" id="cortar" title="Cortar la voz de Vera" disabled style="display:none">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M22 9l-5 6M17 9l5 6"/></svg>
+    </button>
+    <!-- PAUSA y REBOBINAR (01/01, pedido de Leandro): mandan la orden a la
+         APK; si no hay puente (navegador), se aplica al reproductor de la
+         propia pagina. -->
+    <!-- PAUSA/STOP AFUERA (01/01): Leandro los usa por voz ("pausa",
+         "silencio"). Se ocultan, no se borran. -->
+    <button class="btn" id="btnPausa" title="Pausa (sigue donde iba)" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
+    </button>
+    <!-- STOP: pausa Y rebobina a 0.0 de una. Es el mismo comando que decir
+         "silencio" por voz (pega en /silencio y avisa a la APK). -->
+    <button class="btn" id="btnStop" title="Parar: pausa y vuelve a 0.0 (silencio)" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M3 4v5h5"/></svg>
     </button>
     <button class="btn colgar" id="colgar" title="Colgar la llamada" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/><path d="M2 2l20 20"/></svg>
@@ -210,11 +225,11 @@
   <button id="enviar">Enviar</button>
 </div>
 
-<div class="escribir" style="margin-top:2px">
+<div class="escribir" style="margin-top:2px;display:none">
   <input id="promptMusica" placeholder="describí la playlist (ej: cumbia espacial para el mate)…" autocomplete="off">
   <button id="generarMusica">Generar playlist</button>
 </div>
-<div class="nota" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+<div class="nota" style="display:none;gap:10px;align-items:center;flex-wrap:wrap">
   <label>temas <select id="playlistN" style="background:#161a21;color:#eef1f6;border:1px solid #2a3140;border-radius:8px;padding:4px 6px">
     <option>4</option><option selected>8</option><option>12</option><option>16</option></select></label>
   <label><input type="checkbox" id="playlistAuto"> que siga generando sola</label>
@@ -222,7 +237,7 @@
 </div>
 <div class="nota" id="musicaEstado" style="min-height:16px"></div>
 <div class="nota" id="colaEnviados" style="min-height:14px;color:#8b93a1"></div>
-<div class="nota" style="display:flex;gap:8px;align-items:center">
+<div class="nota" style="display:none;gap:8px;align-items:center">
   <button id="colaSig" class="chip">⏭ Siguiente</button>
   <button id="colaStop" class="chip">⏹ Parar radio</button>
   <button id="colaMandar" class="chip">📤 Mandar playlist a Levyra</button>
@@ -272,6 +287,8 @@ const log=m=>{
 };
 const ahora=()=>performance.now();
 let activo=false, mudo=false, hablando=false, pensando=false, sordoHasta=0;
+// La llamada la inicio VERA (ring entrante): no repetir el tono saliente.
+let _llamadaEntrante=false;
 // VENTANA DE SORDERA (09/12). `sordoHasta` se escribia en 8 lugares y NO SE
 // LEIA EN NINGUNO. Es justo el hueco del eco: Vera TERMINA de hablar, pero su
 // audio sigue viajando (300-800 ms por la red y el buffer) y el micro lo capta.
@@ -832,6 +849,7 @@ function cargarVoces(){
 if(window.speechSynthesis){ cargarVoces(); speechSynthesis.onvoiceschanged=cargarVoces; }
 
 function decir(txt){
+  pararTonoSaliente();   // Vera empieza a hablar: se corta el ring de salida
   return new Promise(async res=>{
     decirFin=res;               // para poder RESOLVERLA si cortan (barge-in)
     _anotarDicho(txt);          // TODO lo que digo queda anotado (filtro de eco)
@@ -2666,6 +2684,12 @@ function medir(){
 async function iniciarLlamada(saludar){
   if(activo) return;
   activo=true;
+  // El APK SIEMPRE abre con ?saluda=1 (la URL guardada trae el saludo), asi
+  // que no sirve para distinguir quien llamo: el tono va siempre, salvo que
+  // la llamada venga de la pantalla de ring (ahi ya sono).
+  const _tono = !_llamadaEntrante;
+  try{ log("llamada: arranco (tono="+(_tono?1:0)+", qs='"+location.search+"')"); }catch(e){}
+  if(_tono) tonoSaliente();
   // Desbloquear el audio DENTRO del gesto (tocar Atender/Hablar). Asi despues
   // Web Audio suena cuando quiera (Android exige el gesto).
   desbloquearVoz();
@@ -2691,8 +2715,13 @@ async function iniciarLlamada(saludar){
   // diciendome lo que sea"): antes solo saludaba si `historial` estaba VACIO;
   // con el chat restaurado (localStorage) no saludaba nunca. Ahora saluda si
   // hace mas de 2 minutos que no hablamos, tenga o no historial.
-  if(saludar && (!historial.length || _haceRatoSinHablar(120000))){
+  // SI VIENE CON MOTIVO SE DICE SIEMPRE (01/01): Leandro: *"lo unico que me
+  // dijo"*. Antes, si habia hablado hace menos de 2 min, no saludaba y el
+  // motivo de la llamada se perdia. Con motivo, saluda igual.
+  const _hayMotivo = !!(QS.get("motivo") || QS.get("motivo_id"));
+  if(saludar && (_hayMotivo || !historial.length || _haceRatoSinHablar(120000))){
     pintar("hablando","hola…");
+    if(_tono){ await new Promise(r=>setTimeout(r,1400)); }
     // Saludo FRESCO: lo decide el modelo (no hay texto fijo).
     let saludo = "Hola, ¿qué tal?";
     try{
@@ -2727,6 +2756,7 @@ function terminarLlamada(){
   // 150 ms. Ese era el "tengo que apagar y prender el micro".
   // Re-pedirlo NO cuesta nada: el permiso ya esta concedido y `_autoArranque`
   // lo vuelve a abrir solo al reabrir la app.
+  pararTonoSaliente();
   try{ _oidoOff(); }catch(e){}
   try{ _soltarMicroFoco(); }catch(e){}
   pararOido();
@@ -2794,6 +2824,66 @@ function pararRing(){
   try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
 }
 
+// ---------------- TONO DE LLAMADA SALIENTE ----------------
+// Pedido de Leandro (01/01): "cuando llamo yo tambien suene un tono como el que
+// suena cuando me llama". Es el MISMO /ringtone.ogg del ring entrante, pero
+// mientras conecta: arranca al tocar el boton y se corta cuando Vera empieza a
+// hablar (o solo, a los 2 s, para que no quede pegado si ella tarda).
+let tonoTimer=null;
+
+// El APK pone el audio en MODE_IN_COMMUNICATION (audio de llamada) y ahi un
+// <audio> suelto queda MUDO: la voz de Vera si suena porque va por Web Audio.
+// Por eso el tono tambien va por Web Audio, mismo camino que la voz.
+let _tonoBuf=null, _tonoSrc=null, _tonoAudioViejo=null;
+
+function tonoSaliente(){
+  const ctx=desbloquearVoz();
+  const arrancar=(buf)=>{
+    try{
+      if(!ctx||!buf) return false;
+      const src=ctx.createBufferSource();
+      src.buffer=buf;
+      src.connect(ctx.destination);
+      _tonoSrc=src;
+      src.start(0);
+      log("tono saliente: sonando (web audio)");
+      return true;
+    }catch(e){ log("tono saliente: no arranco ("+e.message+")"); return false; }
+  };
+  const respaldo=()=>{
+    // Ultimo recurso: ring generado con Web Audio (440+480 Hz) o <audio>.
+    try{
+      if(ctx){ ringando=true; sonarRingWebAudio(); setTimeout(pararRing,1500); return; }
+      if(!_tonoAudioViejo){ _tonoAudioViejo=new Audio("/ringtone.ogg"); }
+      _tonoAudioViejo.loop=true; _tonoAudioViejo.volume=0.9;
+      const p=_tonoAudioViejo.play();
+      if(p && p.catch) p.catch(()=>{ log("tono saliente: sin audio"); });
+    }catch(e){ log("tono saliente: "+e.message); }
+  };
+  try{
+    if(ctx && ctx.state==="suspended"){ ctx.resume(); }
+    if(_tonoBuf){ if(!arrancar(_tonoBuf)) respaldo(); }
+    else{
+      fetch("/ringtone.ogg").then(r=>r.arrayBuffer())
+        .then(b=>ctx.decodeAudioData(b))
+        .then(buf=>{ _tonoBuf=buf; if(!arrancar(buf)) respaldo(); })
+        .catch(e=>{ log("tono saliente: no pude decodificar ("+e.message+")"); respaldo(); });
+    }
+  }catch(e){ log("tono saliente: "+e.message); respaldo(); }
+  // El micro ya esta abierto mientras suena: que el oido NO transcriba el ring.
+  sordoHasta=Math.max(sordoHasta, Date.now()+2000);
+  try{ if(navigator.vibrate) navigator.vibrate([400,200,400]); }catch(e){}
+  clearTimeout(tonoTimer);
+  tonoTimer=setTimeout(pararTonoSaliente, 2000);
+}
+
+function pararTonoSaliente(){
+  if(tonoTimer){ clearTimeout(tonoTimer); tonoTimer=null; }
+  try{ if(_tonoSrc){ _tonoSrc.stop(0); _tonoSrc=null; } }catch(e){}
+  try{ if(_tonoAudioViejo){ _tonoAudioViejo.pause(); _tonoAudioViejo.currentTime=0; } }catch(e){}
+  try{ if(navigator.vibrate) navigator.vibrate(0); }catch(e){}
+}
+
 function mostrarLlamada(){
   $('llamada').classList.remove('oculto');
   $('llamada').classList.add('sonando');
@@ -2811,6 +2901,7 @@ function rechazar(){
 }
 
 async function atender(){
+  _llamadaEntrante=true;
   pararRing();
   $('llamada').classList.remove('sonando');
   $('llamadaSt').textContent="●  conectando…";
@@ -2826,6 +2917,7 @@ $('probarRing').onclick=()=>mostrarLlamada();
 // Suena el RING y despues arranca la llamada (te saluda). Para el flujo del bot:
 // entras a la Mini App, suena el ring, y cuando termina Vera te saluda.
 function reproducirRingYEntrar(){
+  _llamadaEntrante=true;
   if(activo || ringando) return;
   pintar("hablando","☎ te está llamando…");
   asegurarCtx();
@@ -2856,6 +2948,7 @@ function reproducirRingYEntrar(){
 $('principal').onclick=async()=>{
   // El click SOLO inicia la llamada. Cuando esta activa, manda el push-to-talk
   // (mantener apretado); para cortar esta el boton "cortar".
+  // TONO AL LLAMAR (01/01): antes, cuando llamaba el, no sonaba nada.
   if(!activo){ await iniciarLlamada(true); }
 };
 
@@ -2957,6 +3050,30 @@ $('oidoSens').textContent = _textoBotonOido();
 
 $('cortar').onclick=()=>{ callar(); log("cortaste la voz de Vera"); };
 $('colgar').onclick=()=>{ terminarLlamada(); log("colgaste la llamada"); };
+
+// PAUSA / REBOBINAR (01/01). Rebobinar = stop en 0.0: la proxima vez que
+// le des play arranca de cero.
+function _musicaControl(accion){
+  try{
+    if(window.VeraOido && VeraOido.control){
+      VeraOido.control(accion);
+      log("boton " + accion + ": enviado a la APK");
+    }else{
+      log("boton " + accion + ": sin puente, lo hago en la pagina");
+    }
+  }catch(e){ log("boton " + accion + " fallo: " + e.message); }
+  try{
+    if(accion === "silencio"){ ytParar(); if(auTema){ auTema.pause(); auTema.currentTime = 0; } }
+    else if(accion === "pausa"){ if(auTema) auTema.pause(); }
+    else if(accion === "reanudar"){ if(auTema) auTema.play(); }
+  }catch(e){}
+}
+$('btnPausa').onclick = ()=>_musicaControl("pausa");
+// STOP del PWA: MISMO camino que el comando de voz "silencio".
+$('btnStop').onclick = ()=>{
+  try{ fetch("/silencio", {method:"POST"}).catch(()=>{}); }catch(e){}
+  _musicaControl("silencio");
+};
 $('enviar').onclick=()=>{ const t=$('texto').value.trim(); if(!t) return; $('texto').value=""; turno(t); };
 $('texto').addEventListener('keydown',e=>{ if(e.key==="Enter") $('enviar').click(); });
 
@@ -3360,6 +3477,23 @@ pintar("","tocá Hablar para empezar","dim");
   // pageshow: al volver del cache (bfcache) la pagina puede quedar dormida.
   window.addEventListener("pageshow", (e)=>{ if(e.persisted) setTimeout(_ultimoIntento, 300); });
 })();
+// QUE APK TIENE EL CELU (01/01): queda en el log del cliente, asi se sabe si
+// instalo la ultima o sigue con la vieja.
+// VERSION INSTALADA (01/01): solo al log, SIN cartel en pantalla.
+try{
+  const _mia = (window.VeraOido && VeraOido.versionApp) ? VeraOido.versionApp() : '';
+  log("APK: " + (_mia || "sin versionApp (build vieja)"));
+}catch(e){}
+// LLAMADA ENTRANTE: EL BOTON DE HABLAR NO HACE FALTA (01/01).
+// Leandro: *"cuando me llama el boton de play es al pedo si tiene el
+// ringtone"*. Si entro por una llamada (?saluda=1) la charla ya arranca
+// sola: se oculta el boton grande y queda solo colgar.
+try{
+  if(QS.has("saluda")){
+    const _bp=document.getElementById("principal");
+    if(_bp) _bp.style.display="none";
+  }
+}catch(e){}
 if(SR) pill($('pOido'),$('pOidoT'),"oído listo","ok");
 else pill($('pOido'),$('pOidoT'),"sin oído (usá el teclado)","err");
 // ARRANQUE AUTOMATICO SIN TOCAR NADA.
@@ -3683,11 +3817,28 @@ setInterval(()=>{
   fetch("/control").then(r=>r.json()).then(d=>{
     const a = d && d.accion;
     if(!a) return;
+    // LA MUSICA QUE SUENA ES DE LEVYRA, NO DE ESTA PAGINA (01/01): cortar
+    // el <audio> propio no la toca. Se le pasa la orden a la APK, que es la
+    // unica que puede pausar/rebobinar la sesion de media3 de Levyra.
     try{
-      if(a === "silencio" || a === "pausa"){
+      if(window.VeraOido && VeraOido.control){
+        VeraOido.control(a);
+        log("control(" + a + ") a la APK");
+      }else{
+        log("control(" + a + "): sin puente VeraOido (APK vieja)");
+      }
+    }catch(e){ log("control a la APK fallo: " + e.message); }
+    try{
+      if(a === "silencio"){
+        // STOP (01/01): no es pausa. Leandro: "silencio seria un stop, o sea
+        // retrotraer tema 0.0". Se corta y el tema vuelve al principio.
+        ytParar();
+        try{ if(auTema){ auTema.pause(); auTema.currentTime = 0; } }catch(e){}
+        log("control(silencio): stop + 0.0");
+      }else if(a === "pausa"){
         ytParar();                    // corta <audio> y el iframe
         try{ if(auTema) auTema.pause(); }catch(e){}
-        log("control(" + a + "): musica detenida");
+        log("control(pausa): musica en pausa");
       }else if(a === "reanudar"){
         reanudarTema();
         log("control(reanudar): musica reanudada");
@@ -3802,11 +3953,12 @@ async function _mapaChequear(){
     const _firma = d.url + "|" + (d.ts || "");
     if(_firma === _mapaAbierto) return;
     _mapaAbierto = _firma;
-    log("mapa pedido: " + d.q);
+    const _q = _esComandoNoLugar(d.q) ? "" : d.q;   // VETO: orden != lugar
+    log("mapa pedido: " + (_q || "(sin lugar)"));
     // NO se marca como hecho aca: se marca cuando el usuario LO ABRE. Asi el
     // aviso sobrevive a que se recargue la pagina o a volver del segundo plano.
     _mapaPend = d;
-    _mapaAviso(d.url, d.q);
+    _mapaAviso(d.url, _q);
   }catch(e){}
 }
 setInterval(_mapaChequear, 3000);
@@ -3920,6 +4072,23 @@ if (navigator.geolocation) {
 }
 
 // AVISO CHIQUITO (una sola linea, no tapa la llamada) con el boton para abrir.
+// VETO (01/01): una ORDEN no es un lugar. Misma regla que agenda/mapa.html y
+// que servidor.py: "poneme el mapa ahi" no se muestra como destino ni se dice
+// ("Mapa listo: poneme el mapa") en el aviso de la esquina.
+function _esComandoNoLugar(txt){
+  let t=String(txt||'').toLowerCase();
+  try{ t=t.normalize('NFD').replace(/[\u0300-\u036f]/g,''); }catch(e){}
+  t=t.replace(/[.,!?;:\u00a1\u00bf]/g,' ').replace(/\s+/g,' ').trim();
+  if(!t) return true;
+  // PEDIDO DE MUSICA/PLAYLIST (01/01): no es un lugar.
+  if(/\b(playlist|playlists|lista|listas|tema|temas|cancion|canciones|musica|radio|levyra|spotify|youtube|volumen|sonando|siguiente|reproducir|reproducime|pausa|pausala|cumbia|cuarteto|rock|blues|jazz|tango|bachata|reggaeton|folklore|trap|reggae|salsa|merengue|clasica|electronica)\b/.test(t)) return true;
+  const _orden=/^(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|traeme|llevame|anda|vamos)\b/.test(t);
+  const _mapa=/\bmapas?\b/.test(t)||/\b(ruta|recorrido|trayecto)\b/.test(t);
+  let _resto=t.replace(/\b(poneme|pone|abrime|abri|abre|mostrame|mostra|dame|decime|pasame|traeme|llevame|anda|vamos|por|favor|gracias|el|la|los|las|un|una|mapas?|ruta|recorrido|trayecto|ahi|aca|hasta|desde|en|de|a|al|que|me|lo|mi|che|dale)\b/g,' ');
+  _resto=_resto.replace(/\s+/g,' ').trim();
+  return (_orden||_mapa) && _resto.replace(/\s/g,'').length<3;
+}
+
 function _mapaAviso(url, consulta){
   try{
     let d = document.getElementById("avisoMapaBtn");

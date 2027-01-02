@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.vera.app"
-    android:versionCode="35"
-    android:versionName="5.3-link-levyra" >
+    package="com.vera.app.v2"
+    android:versionCode="51"
+    android:versionName="7.0-rt" >
 
     <uses-sdk
         android:minSdkVersion="24"
@@ -19,6 +19,26 @@
     -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!--
+         SERVICIO DE COLA (01/01): sin estos permisos Android 8+ no deja
+         mantener el proceso vivo, y Android 14 (targetSdk 34) EXIGE
+         declarar el tipo de servicio en primer plano.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+         ABRIR LA APP CUANDO VERA LLAMA (01/01): desde Android 10 una app no
+         puede abrir una Activity desde el fondo sin este permiso.
+    -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!--
+         LLAMADA EN PANTALLA COMPLETA (01/01): asi la app se abre aunque
+         este cerrada, como una llamada entrante de verdad.
+    -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!--
          ANDROID 11+: sin esto el sistema NO deja ver ni lanzar a Levyra, y el
@@ -48,11 +68,20 @@
         </intent>
     </queries>
 
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <permission
+        android:name="com.vera.app.v2.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="com.vera.app.v2.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+
     <application
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
         android:extractNativeLibs="false"
         android:hardwareAccelerated="true"
         android:icon="@android:drawable/sym_def_app_icon"
-        android:label="Vera"
+        android:label="Vera 2"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false" >
 
@@ -101,11 +130,47 @@
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="https" />
-                <data android:scheme="http" />
+                <!--
+                     31/12: esquema PROPIO vera:// (NO https/http comodin). Asi el
+                     link del boton (https) va a Chrome sin selector de apps, y
+                     Chrome abre la APK por vera:// (solo Vera lo maneja).
+                -->
+                <data android:scheme="vera" />
             </intent-filter>
         </activity>
+        <!--
+             Mantiene vivo el sondeo de /pendiente aunque Leandro se
+             vaya a Levyra (la Activity sola se congela).
+        -->
+        <!--
+             ACCIONES EN EL CELU (01/01): mirar la pantalla y tocar/escribir
+             en otras apps. Se habilita en Ajustes > Accesibilidad.
+        -->
+        <service
+            android:name="com.vera.app.ServicioAcciones"
+            android:exported="false"
+            android:label="Vera (acciones)"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/acciones" />
+        </service>
+        <service
+            android:name="com.vera.app.ServicioCola"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <receiver
+            android:name="com.vera.app.SonoReceiver"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="com.vera.sono" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

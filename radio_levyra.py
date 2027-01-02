@@ -110,6 +110,13 @@ def estado():
     d["en_curso"] = _en_vuelo(d)
     # UNICA FUENTE: now_playing. `pedir_lista` sale de confirmar()
     d["pedir_lista"] = _hace_falta_lista(d)
+    # PARADA (01/01): si se pidio silencio, no se le pide NADA al cliente
+    # (ni lista ni tema): si no, el celular re-importa la playlist y Levyra
+    # arranca de nuevo desde 0. Eso era el "va a 0 pero arranca".
+    if d.get("parada"):
+        d["pedir_lista"] = False
+        d["en_curso"] = {}
+        d["parada"] = True
     return d
 
 
@@ -1687,6 +1694,40 @@ def _buffer_limpio(d):
     return buf
 
 
+def parar_cola(motivo=""):
+    """STOP EN LA COLA (01/01): deja de entregar temas.
+
+    POR QUE: el sondeo del cliente (/pendiente) SIEMPRE entregaba el tema
+    siguiente, asi que al decir "silencio" Levyra seguia recibiendo temas
+    nuevos y parecia que el stop no funcionaba. La cola queda parada hasta
+    que se pida musica de nuevo.
+    """
+    try:
+        with _CANDADO:
+            d = _leer()
+            d["parada"] = True
+            d["parada_ts"] = time.time()
+            _guardar(d)
+        print("  [cola-levyra] PARADA (%s)" % (motivo or "stop"), flush=True)
+        return True
+    except Exception as _ep:  # noqa: BLE001
+        print("  [cola-levyra] no pude parar: %r" % (_ep,), flush=True)
+        return False
+
+
+def seguir_cola():
+    """Reanuda la cola despues de parar_cola() (lo pide musica de nuevo)."""
+    try:
+        with _CANDADO:
+            d = _leer()
+            if d.pop("parada", None) or d.pop("parada_ts", None):
+                _guardar(d)
+                print("  [cola-levyra] SIGO", flush=True)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def pendiente():
     """SONDEO del cliente: mantiene BUFFER temas por delante en la playlist.
 
@@ -1696,6 +1737,12 @@ def pendiente():
     """
     with _CANDADO:
         d = _leer()
+        # PARADA (01/01): despues de "silencio" no se entrega NADA hasta que
+        # se pida musica de nuevo. Sin esto Levyra recibia el tema siguiente
+        # y parecia que el stop no habia funcionado.
+        if d.get("parada"):
+            return {"ok": False, "hay": False, "sonando": False,
+                    "parada": True, "q": ""}
         # SIEMPRE SE LE DA UN TEMA (24/12): Levyra pide cada 20 s y lo AGREGA a
         # su cola con addToQueue. Antes se le contestaba "sonando" mientras
         # habia una tanda activa y por eso NUNCA encolaba nada. El unico tope es

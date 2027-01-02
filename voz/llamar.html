@@ -30,10 +30,11 @@
 <body>
 <div class="caja">
   <div class="aro">📞</div>
-  <h1 id="titulo">Conectando la llamada…</h1>
-  <p id="estado">Abriendo la llamada…</p>
-  <a class="boton" id="abrir" style="display:none" href="#" target="_blank" rel="noopener">Tocar para atender</a>
-  <div class="nota">Si no abre sola, tocá el botón.</div>
+  <h1 id="titulo">Vera</h1>
+  <p id="estado">Abriendo…</p>
+  <!-- BOTON A LA APK (01/01): el webview de Telegram NO deja saltar solo a
+       la app, asi que el boton es el que la abre. -->
+  <a class="boton" id="abrir" href="#">📲 Abrir Vera</a>
 </div>
 <script>
 // DOS SALTOS (Android):
@@ -44,19 +45,13 @@
 //      la APK DE VERA (la del oido nativo) o cae solo al destino (nunca queda
 //      pagina de error).
 const QS=new URLSearchParams(location.search);
-// DIRECCION (31/12): "Vera te esta llamando" SOLO si la llamada la
-// inicia Vera (saliente=1, lo pone la tecla "Atender" del bot). Si
-// llamas VOS, no corresponde decir que te esta llamando.
-if(QS.get("saliente")==="1" || QS.get("destino")){
+// SIN "TE ESTA LLAMANDO" (01/01): Leandro: *"sacale en el puente el te esta
+// llamando porque cuando llamo eso seria incorrecto"*. El titulo es neutro
+// siempre: este puente lo abre tanto ella como el.
+try{
   var _ti=document.getElementById("titulo");
-  if(_ti) _ti.textContent="Vera te está llamando…";
-  var _bt=document.getElementById("abrir");
-  if(_bt) _bt.textContent="Tocar para atender";
-}else{
-  // ENTRADA (llamas VOS): oculto el boton. El auto-open de abajo abre la APK
-  // (webview Telegram: openLink->Chrome->intent://; Chrome: intent:// directo).
-  // SIN fallback a webapp (la web pide permiso de micro por turno) ni al boton.
-}
+  if(_ti) _ti.textContent="Vera";
+}catch(e){}
 const BASE=QS.get("destino")||(location.origin+"/");
 const DEST=BASE+(BASE.includes("?")?"&":"?")+"saluda=1";
 const APP_MODE=QS.get("app")==="1";
@@ -72,6 +67,9 @@ const _U=new URL(DEST);
 const PATHY=_U.pathname+_U.search;
 const INTENT="intent://"+HOST+PATHY+"#Intent;scheme=https;package="+PKG+
              ";S.browser_fallback_url="+encodeURIComponent(DEST)+";end";
+// ESQUEMA PROPIO vera:// (31/12): solo la APK lo maneja -> abre directo, SIN
+// selector de apps. El webview/navegador lanza la app registrada para vera://.
+const VERA="vera://open?path="+encodeURIComponent(PATHY);
 const URL_APP=location.origin+"/llamar?app=1"+
   (QS.get("destino") ? "&destino="+encodeURIComponent(QS.get("destino")) : "");
 // Si YA estoy DENTRO de la app instalada (standalone), no hago intent (loop).
@@ -80,14 +78,33 @@ const EN_APP=(window.matchMedia && matchMedia("(display-mode: standalone)").matc
 
 const $abrir=document.getElementById("abrir");
 const $estado=document.getElementById("estado");
+// EL BOTON LLEVA A LA APK (esquema propio): se ve y se puede tocar.
+try{
+  var _btn=document.getElementById("abrir");
+  if(_btn){
+    _btn.href=VERA;
+    _btn.style.display="inline-block";
+    _btn.textContent="📲 Abrir Vera";
+  }
+}catch(e){}
 
 function tg(){ try{ return (window.Telegram&&window.Telegram.WebApp)||null; }catch(e){ return null; } }
 try{ const t=tg(); if(t){ t.ready(); t.expand&&t.expand(); } }catch(e){}
 
-function aLaApp(){ try{ location.href=INTENT; }catch(e){ location.href=DEST; } }
+function aLaApp(){ try{ location.href=VERA; }catch(e){ location.href=DEST; } }
 function aChrome(){
   const t=tg();
-  if(t && t.openLink){ t.openLink(URL_APP); return true; }
+  if(t && t.openLink){
+    // PRIMERO LA APP, SIN PASAR POR CHROME (01/01): Leandro: "cuando llamo
+    // yo continua pidiendome un clic". Telegram puede abrir el esquema
+    // propio `vera://` como intent EXTERNO: si la APK esta, abre directo y
+    // no hay segundo toque.
+    try{ t.openLink(VERA); }catch(e){}
+    // RED DE SEGURIDAD: si a los 1.4 s seguimos aca (no abrio), se va por
+    // el camino de Chrome, que es el que nunca falla.
+    setTimeout(()=>{ try{ t.openLink(URL_APP); }catch(e){} }, 1400);
+    return true;
+  }
   return false;
 }
 function abrir(){
@@ -104,17 +121,25 @@ $abrir.addEventListener("click",(e)=>{ e.preventDefault(); abrir(); });
 // SIN BOTON VISIBLE: en el webview de Telegram, `openLink` (para abrir la APK)
 // necesita un GESTO. Entonces cualquier toque en la pantalla abre la APK.
 // No hay boton; el usuario solo toca la pantalla (natural).
-function _toque(){ if(window.VeraOido || EN_APP) return; try{ abrir(); }catch(e){} }
+function _toque(){ if(window.VeraOido || EN_APP) return;
+  // LLAMO YO: NO saltar a Chrome (duplicaba el llamado, 01/01).
+  if(QS.get('saliente')==='1') return;
+  try{ abrir(); }catch(e){} }
 document.addEventListener("click", _toque, {once:true});
 document.addEventListener("touchstart", _toque, {once:true});
 try{ var _e=document.getElementById("estado");
-  if(_e && !(window.VeraOido||EN_APP)) _e.textContent="Tocá la pantalla para abrir Vera…";
+  if(_e && !(window.VeraOido||EN_APP)) _e.textContent="Abriendo Vera…";
 }catch(e){}
 
 
 if(window.VeraOido || EN_APP){
   // En la APK (VeraOido) o standalone: arrancar la llamada directo (sin hop).
   location.replace(DEST);
+} else if(QS.get("saliente")==="1"){
+  // LLAMO YO (boton azul): pido la llamada al server y la APK se abre SOLA
+  // por su servicio de fondo. Cero clics, sin Chrome, sin links (01/01).
+  try{ fetch("/llamar_ahora").catch(()=>{}); }catch(e){}
+  $estado.textContent="Llamando…";
 } else if(APP_MODE){
   $estado.textContent="Abriendo la app de Vera…";
   setTimeout(aLaApp,150);
@@ -127,7 +152,7 @@ if(window.VeraOido || EN_APP){
     let n=0; const iv=setInterval(()=>{ n++; if(aChrome()||n>8) clearInterval(iv); }, 400);
   }else{
     // Chrome: intent:// abre la APK (si pide gesto, el toque la abre).
-    $estado.textContent="Tocá la pantalla para abrir Vera…";
+    $estado.textContent="Abriendo Vera…";
     setTimeout(aLaApp,120);
   }
 }

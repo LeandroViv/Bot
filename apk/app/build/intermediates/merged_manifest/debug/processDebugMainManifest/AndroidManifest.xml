@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.vera.app"
-    android:versionCode="15"
-    android:versionName="3.3-now-playing" >
+    android:versionCode="36"
+    android:versionName="5.4-rt" >
 
     <uses-sdk
         android:minSdkVersion="24"
@@ -26,6 +26,21 @@
     -->
     <queries>
         <package android:name="com.luc4n3x.levyra" />
+        <!--
+             ANDROID 11+: para enganchar la MEDIA SESSION de Levyra hay que
+             declarar la accion; sin esto SessionToken falla con "Manifest
+             doesn't declare one of either MediaSessionService...".
+        -->
+        <intent>
+            <action android:name="androidx.media3.session.MediaSessionService" />
+        </intent>
+        <intent>
+            <action android:name="androidx.media3.session.MediaLibraryService" />
+        </intent>
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+
         <package android:name="com.luc4n3x.levyra.debug" />
 
         <intent>
@@ -62,6 +77,13 @@
             </intent-filter>
         </service>
 
+        <!-- Sirve el .m3u a Levyra (importador de playlists ordenadas). -->
+        <provider
+            android:name="com.vera.app.PlaylistProvider"
+            android:authorities="com.vera.app.playlist"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <activity
             android:name="com.vera.app.MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
@@ -89,11 +111,22 @@
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="https" />
-                <data android:scheme="http" />
+                <!--
+                     31/12: esquema PROPIO vera:// (NO https/http comodin). Asi el
+                     link del boton (https) va a Chrome sin selector de apps, y
+                     Chrome abre la APK por vera:// (solo Vera lo maneja).
+                -->
+                <data android:scheme="vera" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name="com.vera.app.SonoReceiver"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="com.vera.sono" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

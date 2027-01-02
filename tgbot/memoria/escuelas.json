@@ -1,0 +1,19 @@
+{
+ "esc:ley de alquileres y mercado": {
+  "items": [
+   {
+    "nombre": "Escuela de Chicago",
+    "persona": "Milton Friedman sostenía que el control de alquileres distorsiona la oferta y termina generando escasez y deterioro del stock."
+   },
+   {
+    "nombre": "Institucionalismo americano",
+    "persona": "John Kenneth Galbraith defendía la regulación de precios y salarios como contrapeso al poder de mercado de propietarios y grandes agentes."
+   },
+   {
+    "nombre": "Economía sueca de bienestar",
+    "persona": "Assar Lindbeck, socialdemócrata, llamó al control de alquileres 'la forma más eficaz de destruir una ciudad', en pugna con los defensores de la regulación."
+   }
+  ],
+  "t": 1798844649.6747496
+ }
+}

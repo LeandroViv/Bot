@@ -12,11 +12,11 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.vera.app"
+        applicationId "com.vera.app.v2"
         minSdk 24
         targetSdk 34
-        versionCode 36
-        versionName "5.4-rt"
+        versionCode 51
+        versionName "7.0-rt"
     }
 
     compileOptions {
@@ -61,6 +61,7 @@ android {
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
+            res.srcDirs = ['res']
             java.srcDirs = ['src']
         }
     }

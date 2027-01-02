@@ -168,6 +168,27 @@ def render(rec):
     perc = np.zeros(n, np.float32)
     mel = np.zeros(n, np.float32)
 
+    # SECCIONES (01/01): Leandro: *"los temas que inventa, pueden tener
+    # variedad interna?"*. Antes TODO el tema era el mismo loop de 4 acordes
+    # con la misma bateria de punta a punta. Ahora hay intro / A / B / outro:
+    # la armonia se mueve en B, la bateria entra por partes, hay fills y la
+    # melodia frasea con silencios.
+    _sec = []
+    for c in range(compases):
+        frac = c / max(1, compases - 1)
+        if frac < 0.14:
+            _sec.append(0)          # intro
+        elif frac < 0.46:
+            _sec.append(1)          # A
+        elif frac < 0.80:
+            _sec.append(2)          # B (sube)
+        elif frac < 0.92:
+            _sec.append(1)          # A de nuevo
+        else:
+            _sec.append(3)          # outro
+    _vol_sec = {0: 0.75, 1: 0.92, 2: 1.0, 3: 0.8}
+    _tras_sec = {0: 0, 1: 0, 2: 2, 3: 0}   # B: la armonia sube 2 grados
+
     acorde = pad_c.get("acorde") or [0, 2, 4]
     try:
         acorde = [int(x) for x in acorde][:6]
@@ -175,8 +196,10 @@ def render(rec):
         acorde = [0, 2, 4]
     for c in range(compases):
         t0 = c * compas
-        grado = prog[c % len(prog)]
+        grado = prog[c % len(prog)] + _tras_sec[_sec[c]]
         _ac = acordes_prog[c % len(acordes_prog)] or acorde
+        if _sec[c] == 2:
+            _ac = [k + 2 for k in _ac]   # B: acorde abierto, otra tension
         for k in _ac:
             f = nota(grado + k, int(pad_c.get("octava", 1)))
             x = (onda(f, compas * 1.05, pad_c.get("tipo", "saw"), 0.003)
@@ -185,7 +208,7 @@ def render(rec):
                       _f(pad_c, "decaimiento", 0.6),
                       _f(pad_c, "sostener", 0.55),
                       _f(pad_c, "release", 0.9))
-            x *= _f(pad_c, "vol", 0.10, 0, 0.3)
+            x *= _f(pad_c, "vol", 0.10, 0, 0.3) * _vol_sec[_sec[c]]
             mezclar(pad, x, t0)
 
     patron = bajo_c.get("patron") or [0, 2]
@@ -195,8 +218,13 @@ def render(rec):
         patron = [0, 2]
     for c in range(compases):
         t0 = c * compas
-        grado = prog[c % len(prog)]
-        for b in patron:
+        grado = prog[c % len(prog)] + _tras_sec[_sec[c]]
+        _pat = patron
+        if _sec[c] == 0:
+            _pat = [patron[0]] if patron else [0]      # intro: una nota
+        elif _sec[c] == 2:
+            _pat = [x for par in patron for x in (par, par + 0.5)]
+        for b in _pat:
             f = nota(grado, int(bajo_c.get("octava", -1)))
             largo = _f(bajo_c, "largo", 0.9, 0.1, 3.0)
             x = onda(f, beat * largo, bajo_c.get("tipo", "sine"))
@@ -213,16 +241,26 @@ def render(rec):
     paso16 = compas / 16.0
     for c in range(compases):
         t0 = c * compas
+        _sc = _sec[c]
+        # FILL: ultimo compas de cada seccion, redoble de tambor
+        _fill = c + 1 < compases and _sec[c + 1] != _sc
         for s in range(16):
             ts = t0 + s * paso16 + (swing * paso16 if s % 2 else 0)
-            if g_kick[s] in "xX":
+            # ENTRADA POR PARTES: intro solo hats, A sin "otro", B todo
+            _hay_kick = _sc != 0
+            _hay_snare = _sc in (1, 2)
+            _hay_hat = True
+            _hay_otro = _sc == 2
+            if _hay_kick and g_kick[s] in "xX":
                 mezclar(perc, kick(), ts)
-            if g_snare[s] in "xX":
+            if _hay_snare and g_snare[s] in "xX":
                 mezclar(perc, snare(semilla=7 + c), ts)
-            if g_hat[s] in "xX":
+            if _hay_hat and g_hat[s] in "xX":
                 mezclar(perc, hat(semilla=9 + s), ts)
-            if g_otro and g_otro[s] in "xX":
+            if _hay_otro and g_otro and g_otro[s] in "xX":
                 mezclar(perc, hat(0.12, semilla=20 + s), ts)
+            if _fill and s >= 12:
+                mezclar(perc, snare(semilla=30 + s), ts, )
 
     dens = _f(mel_c, "densidad", 0.5, 0, 1)
     if dens > 0:
@@ -230,6 +268,11 @@ def render(rec):
         grados = 4 + rnd.randint(0, 2)
         t = compas * _f(mel_c, "entra", 2.0, 0, 8)
         while t < compases * compas - compas:
+            _c_act = int(t // compas)
+            # FRASEO: no toca en intro/outro y descansa 1 de cada 3 compases
+            if _sec[min(_c_act, compases - 1)] in (0, 3) or (_c_act % 3 == 2):
+                t += compas
+                continue
             if rnd.random() < dens:
                 salto = mel_c.get("salto") or [-2, -1, -1, 0, 1, 1, 2]
                 try:
@@ -416,7 +459,18 @@ def receta_ia(prompt=None):
             "triangle, saw, square. TODOS los campos del esquema son "
             "obligatorios. "
             "Se creativo: modos raros, polirritmias, grids irregulares, "
-            "silencios. El titulo va en minusculas, rioplatense."
+            "silencios. El titulo va en minusculas, rioplatense. "
+            # TRADUCCION DEL PEDIDO (01/01): Leandro: *"pedidos en lenguaje
+            # natural ... en la fase de generacion"*. El pedido del oyente NO
+            # es decorativo: se traduce a parametros concretos.
+            "TRADUCCION DEL PEDIDO: si pide MAS MOVIDO / FIESTA / ARRIBA -> "
+            "bpm alto (120-150), hats densos, kick cuatro por compas, "
+            "snare en 2 y 4. Si pide TRANQUILO / RELAX / PARA DORMIR -> bpm "
+            "bajo (60-85), pad con ataque largo, percuacion minima. Si pide "
+            "TRISTE / MELANCOLICO -> escala menor, melodia lenta y espaciada. "
+            "Si nombra un INSTRUMENTO o genero (guitarra, piano, blues, cumbia, "
+            "jazz, electronica) -> elegi ondas y patrones que lo evoquen y "
+            "ponelo en el genero. El pedido MANDA sobre la creatividad."
         )
         pedido = (
             ("PEDIDO DEL OYENTE: %s\n" % prompt.strip()) if prompt else ""
@@ -515,8 +569,12 @@ def variar(rec, i=1):
     return out
 
 
-def playlist_ia(vibe, n=6):
+def playlist_ia(vibe, n=6, pedido=None):
     """La IA arma la PLAYLIST: N recetas DISTINTAS, todas de la misma vibra.
+
+    `pedido`: el pedido CRUDO del oyente en lenguaje natural. Se le pasa
+    al modelo para que traduzca ("mas movido", "con guitarra") a
+    parametros, no solo la vibra corta.
 
     Devuelve lo que pudo (lista vacia si el modelo no contesto nada usable); el
     que llama completa con `variar()`.
@@ -540,7 +598,13 @@ def playlist_ia(vibe, n=6):
             "Titulos en minusculas, rioplatenses y distintos entre si."
             % (n, n, n, _ESQUEMA_PLAYLIST)
         )
-        r = egm._llm(sis, "VIBRA: %s\nArmá la playlist de %d temas." % (vibe, n),
+        _extra = ""
+        if pedido and pedido.strip():
+            _extra = ("\nPEDIDO LITERAL DEL OYENTE: %s\nTraduci el pedido a "
+                      "parametros concretos (bpm, grillas, ondas, densidad, "
+                      "escala): el pedido MANDA." % pedido.strip()[:300])
+        r = egm._llm(sis, "VIBRA: %s\nArmá la playlist de %d temas.%s"
+                     % (vibe, n, _extra),
                      max_tokens=min(4000, 220 * n), _reintentos=1) or ""
         out = []
         for o in _objetos_json(r):

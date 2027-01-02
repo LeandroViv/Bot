@@ -2329,14 +2329,10 @@ while true; do
       log "-> silencio"
       detener_vigia
       if [ "${APP_ES_MPV:-0}" = "1" ]; then
-        # GUARDO DONDE IBA antes de matarlo: asi "reanudar" retoma ahi y no
-        # desde el principio. (`quit` mata mpv: sin esto se pierde la posicion.)
-        _p="$(mpv_cmd '["get_property","time-pos"]' 2>/dev/null | \
-              sed -n 's/.*"data":\([0-9.]*\).*/\1/p')"
-        if [ -n "$_p" ]; then
-          printf '%s\n' "$_p" > "$HOME/.vera_mpv.pos" 2>/dev/null
-          log "   posicion guardada: ${_p}s"
-        fi
+        # SILENCIO = STOP (01/01): Leandro quiere que el tema quede en 0.0.
+        # Guardar la posicion es lo que hace PAUSA, que es otro comando.
+        printf '%s\n' "0.0" > "$HOME/.vera_mpv.pos" 2>/dev/null
+        log "   posicion a 0.0 (stop, no pausa)"
         mpv_control parar >/dev/null 2>&1
         _est_set ""
         parar_reproduccion

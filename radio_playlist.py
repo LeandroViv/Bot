@@ -79,8 +79,13 @@ def estado():
     return e
 
 
-def arrancar(vibe, n=8, auto=False):
-    """Arranca (o reinicia) la playlist de esa vibra. Devuelve al toque."""
+def arrancar(vibe, n=8, auto=False, pedido=None):
+    """Arranca (o reinicia) la playlist de esa vibra. Devuelve al toque.
+
+    `pedido`: el pedido CRUDO en lenguaje natural ("algo mas movido, blues
+    con guitarra"). Se guarda y se le pasa al generador para que lo traduzca
+    a parametros (01/01).
+    """
     global _HILO, _PARAR
     vibe = (vibe or "").strip()
     if not vibe:
@@ -90,7 +95,8 @@ def arrancar(vibe, n=8, auto=False):
     except (TypeError, ValueError):
         n = 8
     with _LOCK:
-        _EST.update({"vibe": vibe, "n": n, "auto": bool(auto), "hechos": [],
+        _EST.update({"vibe": vibe, "n": n, "auto": bool(auto),
+                     "pedido": (pedido or vibe)[:300], "hechos": [],
                      "generando": True, "error": "",
                      "iniciada": time.strftime("%Y-%m-%d %H:%M"), "ultimo": ""})
         _guardar()
@@ -133,7 +139,8 @@ def _recetas(vibe, n, base=None, tanda=0):
                 for i in range(n)]
     recs = []
     try:
-        recs = rv.playlist_ia(vibe, n) or []
+        _ped = ((_EST or {}).get("pedido") or vibe)
+        recs = rv.playlist_ia(vibe, n, pedido=_ped) or []
     except Exception as exc:  # noqa: BLE001
         with _LOCK:
             _EST["error"] = "recetas: %r" % (exc,)

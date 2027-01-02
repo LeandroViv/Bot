@@ -24,19 +24,41 @@ set -u
 AQUI_TOKEN="$(cd "$(dirname "$0")" && pwd)"
 AQUI="${PROYECTO:-$AQUI_TOKEN}"
 
-# TRAMPA: el GITHUB_TOKEN del sandbox es un token OAuth de la app de OpenHands
-# (ghu_...) y es de SOLO LECTURA. El que escribe es el GH_TOKEN (ghp_...) que
-# vive en /workspace/.env.voz, que esta fuera del proyecto y no se respalda.
+# El token que escribe es el GH_TOKEN (ghp_...) de /workspace/.env.voz, que
+# esta fuera del proyecto y no se respalda. Ese token CADUCA: el 31/12 empezo a
+# dar 401 y el respaldo quedo 131 intentos fallando en silencio. Por eso abajo
+# se valida contra la API y, si no sirve, se usa el GITHUB_TOKEN del sandbox
+# (verificado 02/01: tiene push sobre este repo).
 for _env in "$AQUI_TOKEN/.env.voz" /workspace/.env.voz "$HOME/.config/vera/github.env"; do
   if [ -z "${GH_TOKEN:-}" ] && [ -f "$_env" ]; then
     GH_TOKEN="$(grep -m1 -E '^(export )?GH_TOKEN=' "$_env" | cut -d= -f2- | tr -d '"' )"
     export GH_TOKEN
   fi
 done
-TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
-[ -z "$TOKEN" ] && { echo "falta GH_TOKEN (token con permiso de escritura)"; exit 1; }
 REPO="${REPO:-LeandroViv/Bot}"
 RAMA="${RAMA:-vera-backup}"
+
+# El GH_TOKEN guardado en .env.voz se VENCE (paso el 31/12: 401 "Bad
+# credentials" y el respaldo fallo en loop sin que nadie se enterara). Se
+# prueba cada candidato contra la API y se usa el primero que pueda empujar.
+sirve_token() {  # sirve_token <token>
+  [ -z "$1" ] && return 1
+  curl -s -o /dev/null -m 15 -H "Authorization: Bearer $1" \
+    -w '%{http_code}' "https://api.github.com/repos/${REPO}" | grep -qx '200' || return 1
+  curl -s -m 15 -H "Authorization: Bearer $1" "https://api.github.com/repos/${REPO}" \
+    | grep -q '"push": *true'
+}
+TOKEN=""
+for _t in "${GH_TOKEN:-}" "${GITHUB_TOKEN:-}"; do
+  if sirve_token "$_t"; then TOKEN="$_t"; break; fi
+done
+if [ -z "$TOKEN" ]; then
+  echo "ningun token sirve para empujar a $REPO (GH_TOKEN vencido y GITHUB_TOKEN sin push)"
+  exit 1
+fi
+if [ -n "${GH_TOKEN:-}" ] && [ "$TOKEN" != "$GH_TOKEN" ]; then
+  echo "  AVISO: GH_TOKEN de .env.voz no sirve; uso el token del sandbox (hay que renovar GH_TOKEN)"
+fi
 URL="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
 
 # Copia limpia: nada de ollama2 (6.9 GB), apks, GTFS, audios ni .git.

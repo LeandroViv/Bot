@@ -327,8 +327,18 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None,
                         print("  [egm] NVIDIA topado: salto al respaldo 5 min")
                         break
                     if "timed out" in txt or "TimeoutError" in txt:
-                        # Lento con este prompt: se pasa al siguiente modelo, pero
-                        # NO se marca muerto (un timeout puntual no invalida el slug).
+                        # Timeout puntual: NO invalida el slug, pero se reintenta
+                        # una vez con mas margen antes de pasar al siguiente.
+                        try:
+                            _r = _pedir_llm(
+                                "https://integrate.api.nvidia.com/v1/chat/completions",
+                                m, sistema, user, max_tokens,
+                                {"Content-Type": "application/json",
+                                 "Authorization": f"Bearer {nv}"}, timeout=150)
+                            if _r:
+                                return _guardar(_r)
+                        except Exception as exc2:  # noqa: BLE001
+                            print(f"  [egm] {m} TIMEOUT (2do intento): {exc2!r}")
                         continue
         # 2) LLM7 (mejor esfuerzo: hoy exige cuenta paga -> 400/429).
         if clasificar:
