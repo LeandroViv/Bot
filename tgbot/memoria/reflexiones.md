@@ -565,3 +565,7 @@
 - La inflación es un aumento **sostenido y generalisado** del nivel de precios de una canasta de bienes y servícios, no la suba de um produto suelto: si solo sube la carne, eso es un aumiento relativo de precios, no inflación.
 - Causas que se repiten en la literatura: exceso de demanda, emisión monetária por encima del cresimiento real, espetativas (que se autorrealisan porque se remarca antes de que el aumiento ocurra) y chocs de custos (energía, tipo de canbio).
 - Regla práctica: no compares pesos nominales de épocas distíntas, deflactá con el índice; compará siempre periódos equivaléntes (mensual con mensual, interanual con interanual) y recordá que los porcentáges se componen, no se suman.
+
+## 2027-01-02 01:35
+- Cuando le digo "no tengo manos" me contradigo: en la misma sesión abrí Ajustes y le leí la pantalla. Si algo no lo puedo hacer, conviene decir qué falta (permiso, ruta en el menú) en vez de negar la capacidad.
+- En su celu el modo avión no está en la pantalla principal de Ajustes: hay que entrar a "Redes y conexión" o usar la cortina de notificaciones. Y "home banking" no es una app que tenga mapeada: hay que preguntarle el nombre exacto del banco.
