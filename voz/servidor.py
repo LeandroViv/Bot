@@ -32,74 +32,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # "/workspace", donde no estan vera_musica.js ni ver_resolver.py -> 404.
 BASE_PROYECTO = os.path.dirname(
     os.path.dirname(os.path.realpath(__file__)))
-def _atender_llamadas_loop():
-    """Contesta el boton "Atender" del bot de LLAMADAS (callback_data).
-
-    El boton ya NO es un link: al tocarlo, el server contesta el callback y
-    refresca la marca para que la APK abra la app sola.
-    """
-    import json as _j, time as _t, urllib.request as _ur
-    off = 0
-    while True:
-        try:
-            import sys as _s
-            _s.path.insert(0, os.path.join(BASE_PROYECTO, "tgbot"))
-            import bots as _b
-            tk = _b.token_llamada()
-            if not tk:
-                _t.sleep(30)
-                continue
-            u = ("https://api.telegram.org/bot%s/getUpdates?timeout=25&offset=%d"
-                 % (tk, off))
-            with _ur.urlopen(u, timeout=40) as r:
-                d = _j.loads(r.read().decode())
-            for it in (d.get("result") or []):
-                off = max(off, int(it.get("update_id") or 0) + 1)
-                cq = it.get("callback_query") or {}
-                if (cq.get("data") or "") != "atender":
-                    continue
-                # EL MENSAJE QUE GUARDA (01/01): se lee el motivo y se lo
-                # manda tal cual; ademas se refresca la marca para que la APK
-                # abra la app.
-                _mot = ""
-                try:
-                    with open("/workspace/.llamada_pendiente.json",
-                              encoding="utf-8") as _f2:
-                        _mot = (_j.load(_f2).get("motivo") or "").strip()
-                except (OSError, ValueError):
-                    _mot = ""
-                try:
-                    with open("/workspace/.llamada_pendiente.json", "w",
-                              encoding="utf-8") as _f:
-                        _j.dump({"ts": _t.time(), "motivo": _mot}, _f,
-                                ensure_ascii=False)
-                except OSError:
-                    pass
-                _cuerpo_msg = _mot or "Vera te llamo."
-                try:
-                    _resp = _ur.quote(_cuerpo_msg[:190])
-                    _ur.urlopen(("https://api.telegram.org/bot%s/"
-                                 "answerCallbackQuery?callback_query_id=%s&text=%s"
-                                 "&show_alert=true")
-                                % (tk, cq.get("id"), _resp),
-                                timeout=15).read()
-                except Exception:
-                    pass
-                # Queda tambien escrito en el chat (asi lo puede releer).
-                try:
-                    _txt = ("\U0001F4DE *Llamada de Vera*\n\n"
-                            + _cuerpo_msg)
-                    _ur.urlopen(("https://api.telegram.org/bot%s/"
-                                 "sendMessage?chat_id=%s&text=%s"
-                                 "&parse_mode=Markdown")
-                                % (tk, (cq.get("message") or {}).get("chat", {})
-                                   .get("id") or "", _ur.quote(_txt)),
-                                timeout=15).read()
-                except Exception:
-                    pass
-                print("  [llamada] atendida (callback)", flush=True)
-        except Exception:
-            _t.sleep(5)
+# (01/01) Aca vivia _atender_llamadas_loop(): un long-poll MANUAL a
+# getUpdates con el token del bot de LLAMADA, el MISMO con el que corre
+# tgbot/bot.py. Los dos procesos se peleaban por getUpdates -> "Conflict:
+# terminated by other getUpdates request" y el bot quedaba sordo (865 veces en
+# /tmp/tgbot.log). Ademas era codigo muerto: esperaba un callback_query con
+# data="atender" que NADIE manda (los botones "Atender" de llamar.py:132 y
+# bot.py:76 son botones `url`, no `callback_data`). La marca de llamada la
+# escribe llamar.py:232/272 en /workspace/.llamada_pendiente.json y la lee
+# /llamada_pendiente, asi que borrar el loop no rompe nada.
 
 
 def _radio_subwave(accion, texto=""):
@@ -201,12 +142,145 @@ def _celu_cmd(cmd):
         return ""
 
 
+# CONFIRMACION (01/01): antes de mandar, pagar, borrar o comprar, se pregunta.
+_CONFIRMA = {"cmd": "", "que": "", "ts": 0.0}
+_RIESGO = ("enviar", "manda", "mandá", "mandale", "pagar", "pago", "transferir",
+           "borrar", "eliminar", "comprar", "confirmar", "publicar", "aceptar")
+
+
+def _celu_ver():
+    r = _celu_cmd("pantalla")
+    if not r:
+        return "No me contesto el celu (¿app abierta y con accesibilidad?)."
+    if "sin permiso" in r:
+        return "Me falta el permiso: Ajustes > Accesibilidad > Vera (acciones)."
+    return "En la pantalla hay: " + r.replace("\n", ". ")[:700]
+
+
+def _celu_abrir(nombre):
+    import re as _ra
+    q = _norm_txt_aud(nombre or "")
+    pkg = _APPS.get(q)
+    if not pkg:
+        for k, v in _APPS.items():
+            if k in q:
+                pkg = v
+                break
+    if not pkg:
+        return "No se cual es la app %r." % (nombre,)
+    r = _celu_cmd("abrir " + pkg)
+    if r == "ok":
+        return "Abri %s." % q
+    if "no esta instalada" in r:
+        return "No encuentro %s instalada." % q
+    return "No pude abrir %s (%s)." % (q, r or "sin respuesta")
+
+
+def _celu_tocar(que):
+    """Toca por texto, con SINONIMOS y bajando la pantalla.
+
+    Leandro probo "activá el modo avión": en Ajustes el item puede decir
+    "Modo avión", "Conexiones", "Red e internet"… asi que se prueban varias
+    formas y se baja mas veces (01/01).
+    """
+    q = (que or "").strip()
+    if not q:
+        return "No me dijiste que tocar."
+    variantes = [q]
+    qn = _norm_txt_aud(q)
+    if "avion" in qn:
+        variantes += ["modo avion", "avion", "conexiones", "red e internet",
+                      "redes e internet"]
+    if "wifi" in qn or "wi fi" in qn:
+        variantes += ["wifi", "wi-fi", "red e internet"]
+    if "bluetooth" in qn:
+        variantes += ["bluetooth", "conexiones"]
+    # CONTENEDORES: si el item no esta a la vista, se entra al menu donde
+    # suele vivir (Ajustes > Conexiones / Red e internet) y se reintenta.
+    _cont = ("conexiones", "red e internet", "redes e internet", "mas conexiones")
+    vistos = []
+    for v in variantes[:3]:
+        if v in vistos:
+            continue
+        vistos.append(v)
+        for intento in range(2):
+            r = _celu_cmd("tocar " + v)
+            if r == "ok":
+                return "Toque %s." % v
+            if intento < 1:
+                _celu_cmd("deslizar 540,1600 540,900")
+    # SEGUNDA PASADA: entrar a un contenedor y buscar ahi adentro
+    for c in _cont:
+        r = _celu_cmd("tocar " + c)
+        if r != "ok":
+            continue
+        for v in variantes[:2]:
+            if _celu_cmd("tocar " + v) == "ok":
+                return "Toque %s." % v
+        _celu_cmd("volver")
+    return "No encontre %s en la pantalla." % q
+
+
+def _celu_escribir(t):
+    r = _celu_cmd("texto " + (t or ""))
+    return "Escribi." if r == "ok" else "No pude escribir (%s)." % (r or "?")
+
+
+def _celu_paso(paso):
+    """Ejecuta UN paso. Devuelve (mensaje, es_riesgoso)."""
+    import re as _rp
+    t = (paso or "").strip().rstrip(".,;")
+    if not t:
+        return "", False
+    tn = _norm_txt_aud(t)
+
+    if _rp.search(r"\b(que dice|que hay|leeme|leer|mostrame)\b.*\bpantalla\b", tn) \
+            or tn in ("pantalla", "que ves", "que estas viendo"):
+        return _celu_ver(), False
+
+    _m = _rp.search(r"^(abrime|abri|abre|abrime la|abri la)\s+(?:la\s+|el\s+)?"
+                    r"([a-z0-9 ]{2,30}?)(?:\s+(?:y|para|en|con)\s+|,|$)", tn)
+    if _m:
+        return _celu_abrir(_m.group(2)), False
+
+    _m = _rp.search(r"^(toca|tocá|tocale|presiona|apreta|apretá)\s+(?:el\s+|la\s+|en\s+)?(.{2,40})$", t, _rp.I)
+    if _m:
+        q = _m.group(2).strip()
+        riesgoso = any(x in _norm_txt_aud(q) for x in _RIESGO)
+        if riesgoso:
+            return q, True
+        return _celu_tocar(q), False
+
+    _m = _rp.search(r"^(activa|activá|prende|prendé|apaga|apagá|desactiva|"
+                    r"desactivá|pone|poné|poner)\s+(?:el\s+|la\s+)?(.{2,40})$", t, _rp.I)
+    if _m:
+        q = _m.group(2).strip().rstrip(".,;")
+        return _celu_tocar(q), False
+
+    _m = _rp.search(r"^(escribi|escribí|escribe|tipea|tipeá)\s+(.{1,200})$", t, _rp.I)
+    if _m:
+        return _celu_escribir(_m.group(2).strip()), False
+
+    if _rp.search(r"\b(volve|volvé|atras|atrás|volver)\b", tn):
+        return ("Volvi." if _celu_cmd("volver") == "ok" else "No pude volver."), False
+    if _rp.search(r"\b(inicio|home|pantalla principal)\b", tn):
+        return ("Listo." if _celu_cmd("home") == "ok" else "No pude ir al inicio."), False
+    if _rp.search(r"\b(desliza|deslizá|scrollea|baja)\b", tn):
+        return ("Baje." if _celu_cmd("deslizar 540,1600 540,900") == "ok"
+                else "No pude deslizar."), False
+    return "", False
+
+
 def _celu_pedido(texto):
-    """ACCIONES EN EL CELU POR VOZ (01/01): abrir apps, tocar, escribir, ver.
+    """ACCIONES EN EL CELU POR VOZ (01/01), con PASOS y CONFIRMACION.
 
     Leandro: *"muy harnesseado ... habria que sacarle reglas y testear si
-    obedece"*. Esto no depende de que el modelo quiera: si el pedido es una
-    accion concreta en el telefono, se ejecuta y se contesta con el resultado.
+    obedece"*. Esto no depende del modelo: si el pedido es una accion concreta
+    en el telefono, se ejecuta y se contesta con el resultado.
+
+    Cadenas: "abri Ajustes y activa el modo avion" se parte en pasos y se
+    ejecutan en orden. Riesgo: tocar algo de mandar/pagar/borrar/comprar NO se
+    ejecuta: se pide confirmacion y se hace cuando el usuario dice que si.
     """
     import re as _rc
     t = (texto or "").strip()
@@ -214,60 +288,48 @@ def _celu_pedido(texto):
         return ""
     tn = _norm_txt_aud(t)
 
-    # 1) QUE HAY EN PANTALLA
-    if _rc.search(r"(que dice|que hay|leeme|leer|mostrame)"
-                  r"\b.*\bpantalla", tn) \
-            or tn in ("pantalla", "que ves", "que estas viendo"):
-        r = _celu_cmd("pantalla")
-        if not r:
-            return "No me contesto el celu (¿esta la app abierta y con accesibilidad?)."
-        if "sin permiso" in r:
-            return ("Me falta el permiso: Ajustes > Accesibilidad > Vera (acciones).")
-        return "En la pantalla hay: " + r.replace("\n", ". ")[:700]
+    # 1) CONFIRMACION PENDIENTE: "si" / "dale" / "mandale" -> se ejecuta
+    if _CONFIRMA.get("cmd") and (time.time() - float(_CONFIRMA.get("ts") or 0)) < 120:
+        if _rc.match(r"^(si|sí|dale|ok|de una|mandale|mandá|manda|hacelo|confirmo)\b", tn):
+            cmd = _CONFIRMA["cmd"]
+            que = _CONFIRMA["que"]
+            _CONFIRMA.update({"cmd": "", "que": "", "ts": 0.0})
+            r = _celu_cmd("tocar " + que)
+            return ("Listo, toque %s." % que) if r == "ok" else ("No pude tocar %s." % que)
+        if _rc.match(r"^(no|nada|dejalo|cancelar|cancelá|para)\b", tn):
+            _CONFIRMA.update({"cmd": "", "que": "", "ts": 0.0})
+            return "Listo, no toco nada."
+        if cmd:
+            return "Te estaba esperando: ¿toco %s? Decime si o no." % _CONFIRMA.get("que")
 
-    # 2) ABRIR UNA APP
-    _m = _rc.search(r"^(abrime|abri|abre|abrime la|abri la)\s+(?:la\s+|el\s+)?"
-                    r"([a-z0-9 ]{2,20})", tn)
-    if _m:
-        _q = _m.group(2).strip()
-        _pkg = _APPS.get(_q)
-        if not _pkg:
-            for _k, _v in _APPS.items():
-                if _k in _q:
-                    _pkg = _v
-                    break
-        if _pkg:
-            r = _celu_cmd("abrir " + _pkg)
-            if r == "ok":
-                return "Listo, abri %s." % _q
-            if "no esta instalada" in r:
-                return "No encuentro %s instalada en el celu." % _q
-            return "No pude abrir %s (%s)." % (_q, r or "sin respuesta")
+    # 2) partir en PASOS ("y", "despues", "luego", ",")
+    partes = [p.strip() for p in _rc.split(
+        r"\s+y\s+(?:despues|después|luego|entonces|ahora)?\s*|\s*,\s*|\s+luego\s+",
+        t) if p.strip()]
+    # solo se parte si TODAS las partes parecen acciones
+    _verbos = ("abri", "abrí", "abre", "abrime", "toca", "tocá", "escribi",
+               "escribí", "volve", "volvé", "desliza", "deslizá", "que dice",
+               "leeme", "leé", "pantalla", "activa", "activá", "prende",
+               "prendé", "apaga", "apagá", "desactiva", "desactivá")
+    if len(partes) > 1:
+        ok_todas = all(any(_norm_txt_aud(p).startswith(v) for v in _verbos) for p in partes)
+        if not ok_todas:
+            partes = [t]
+    else:
+        partes = [t]
 
-    # 3) TOCAR ALGO
-    _m = _rc.search(r"^(toca|tocá|tocale|presiona)\s+(?:el\s+|la\s+|en\s+)?(.{2,40})$", t, _rc.I)
-    if _m:
-        _q = _m.group(2).strip().strip(".,;")
-        r = _celu_cmd("tocar " + _q)
-        if r == "ok":
-            return "Listo, toque %s." % _q
-        return "No encontre %s en la pantalla." % _q
-
-    # 4) ESCRIBIR
-    _m = _rc.search(r"^(escribi|escribí|escribe|tipea|tipeá)\s+(.{1,200})$", t, _rc.I)
-    if _m:
-        _q = _m.group(2).strip()
-        r = _celu_cmd("texto " + _q)
-        return "Listo, escribi." if r == "ok" else "No pude escribir (%s)." % (r or "?")
-
-    # 5) ATRAS / HOME
-    if _rc.search(r"\b(volve|volvé|atras|atrás|volver)\b", tn):
-        r = _celu_cmd("volver")
-        return "Listo." if r == "ok" else "No pude volver."
-    if _rc.search(r"\b(inicio|home|pantalla principal)\b", tn):
-        r = _celu_cmd("home")
-        return "Listo." if r == "ok" else "No pude ir al inicio."
-    return ""
+    dichos = []
+    for paso in partes:
+        msg, riesgoso = _celu_paso(paso)
+        if riesgoso:
+            _CONFIRMA.update({"cmd": paso, "que": msg, "ts": time.time()})
+            dichos.append("¿Toco %s? Decime si o no." % msg)
+            continue
+        if msg:
+            dichos.append(msg)
+    if not dichos:
+        return ""
+    return " ".join(dichos)
 
 
 def _llamar_ventana(texto):
@@ -5888,6 +5950,14 @@ def _pistas_extra(texto, sistema_extra=None):
 
 
 def pensar(texto, historial=None, sistema_extra=None, canal=None):
+    # CELU PRIMERO (01/01): "toca enviar" es una accion del telefono, no
+    # "toca" de musica. Si no va primero, se lo lleva el camino de musica.
+    try:
+        _rcel0 = _celu_pedido(texto)
+        if _rcel0:
+            return _rcel0
+    except Exception:  # noqa: BLE001
+        pass
     # SILENCIO PRIMERO: "silencio"/"parala"/"cortala" tiene que callar YA, no
     # irse al cerebro general (antes contestaba "¿Necesitás algo?").
     try:
@@ -10827,13 +10897,6 @@ if __name__ == "__main__":
     # LLAMADA ESPONTANEA: hilo de fondo que, si hay un lugar guardado y el
     # celu da senales, busca algo en la web y LLAMA con el motivo.
     # Se puede apagar con ESPONTANEA=0.
-    # ATENDER LLAMADAS (01/01): escucha el boton del bot de llamadas.
-    try:
-        import threading as _thl
-        _thl.Thread(target=_atender_llamadas_loop, daemon=True).start()
-        print("boton Atender: escuchando callbacks", flush=True)
-    except Exception as _eal:  # noqa: BLE001
-        print("  [llamada] no arranco el escucha: %r" % (_eal,))
     if os.environ.get("ESPONTANEA", "1") == "1":
         try:
             import sys as _ssp

@@ -378,11 +378,15 @@ def _llm(sistema, user, max_tokens=250, _reintentos=3, modelo=None,
     # ULTIMO RECURSO: OLLAMA LOCAL. Vive en este sandbox, no necesita clave ni
     # tiene 429. Tarda ~2-20 s, pero es mejor que devolver None (la radio se
     # quedaba sin temas: "no agrega").
+    # TIMEOUT 180 (02/01): medido con un prompt real (system 6000 + user 6000
+    # chars, 250 tokens) tarda 59 s en la CPU del sandbox. Con 90 s daba
+    # "[egm] ollama (ultimo) fallo: TimeoutError" y el pedido se perdia. Aca no
+    # importa la latencia (ya fallaron todos los demas proveedores).
     try:
         _r = _pedir_llm("http://127.0.0.1:11434/v1/chat/completions",
                         modelo or os.environ.get("OLLAMA_MODELO", "llama3.2:3b"),
                         sistema, user, max_tokens,
-                        {"Content-Type": "application/json"}, timeout=90)
+                        {"Content-Type": "application/json"}, timeout=180)
         if _r:
             print("  [egm] respondio OLLAMA (ultimo recurso)", flush=True)
             return _guardar(_r)

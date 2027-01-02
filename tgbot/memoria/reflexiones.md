@@ -560,3 +560,8 @@
 ## 2027-01-01 18:03
 - Repetí la misma llamada de prueba ("Vera te llamo") más de diez veces seguidas y no atendió ninguna: si una llamada de prueba no entra, no reintentar en bucle, juntarlo en una sola cuando haya algo real que decir.
 - Después de "me canso un poco" no volvió a escribir hasta un "Gracias" seco: cuando dice que está cansado, dejarlo descansar sin llamadas ni pruebas en el medio, y retomar recién al otro día o cuando él escriba.
+
+## 2027-01-02 01:20
+- La inflación es un aumento **sostenido y generalisado** del nivel de precios de una canasta de bienes y servícios, no la suba de um produto suelto: si solo sube la carne, eso es un aumiento relativo de precios, no inflación.
+- Causas que se repiten en la literatura: exceso de demanda, emisión monetária por encima del cresimiento real, espetativas (que se autorrealisan porque se remarca antes de que el aumiento ocurra) y chocs de custos (energía, tipo de canbio).
+- Regla práctica: no compares pesos nominales de épocas distíntas, deflactá con el índice; compará siempre periódos equivaléntes (mensual con mensual, interanual con interanual) y recordá que los porcentáges se componen, no se suman.

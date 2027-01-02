@@ -150,7 +150,15 @@ while True:
                 ultimo = time.time()
                 print("[vigia] cierre de lista: orden de agregado pendiente (%d temas)"
                       % gp.get("n", 0), flush=True)
-            elif time.time() - ultimo >= 20:
+            # BACKOFF + TOPE: si la app no toma la orden, se reintenta cada vez
+            # mas espaciado y a los 5 intentos se DEJA vencer. Antes era cada
+            # 20 s sin tope: 1525 reintentos de los mismos 9 temas. Peor: cada
+            # reintento refrescaba `guardar_ts`, asi que `guardar_pendiente`
+            # nunca la daba por vencida (900 s) y el bucle no terminaba nunca.
+            # Hoy nadie consume la orden (la PWA tiene `_quizasGuardar`
+            # desactivada y la APK guarda por el sondeo nativo), asi que lo
+            # correcto es dejar que venza.
+            elif intentos < 5 and time.time() - ultimo >= min(20 * (2 ** max(0, intentos - 1)), 300):
                 d = r._leer()
                 tanda = d.get("guardar_tanda") or []
                 if tanda:
@@ -163,6 +171,9 @@ while True:
                     if intentos >= 3 and not aviso:
                         aviso = True
                         print("[vigia] AVISO: la app no toma el agregado", flush=True)
+                    if intentos >= 5:
+                        print("[vigia] dejo vencer la orden: nadie la consume",
+                              flush=True)
         else:
             if ultimo:
                 print("[vigia] orden tomada por la app: ok", flush=True)

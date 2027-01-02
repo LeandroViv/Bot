@@ -14174,3 +14174,17 @@
 - Ante alguien que se atraganta, primero preguntale "¿podés toser?" y esperá la respuesta: si tose o habla, acompañalo y no lo golpees ni le hagas Heimlich; si no puede emitir sonido, actuá en el momento.
 - Hacé un curso presencial acreditado de RCP y Heimlich antes de necesitarlo: practicar las compresiones en un muñeco es lo que hace que salgan bien bajo presión, y no se aprende leyendo.
 - Antes de intervenir, mandate a alguien a llamar al 107/911 (o llamá vos en altavoz) y no interrumpas las compresiones hasta que llegue ayuda o la persona respire; tené presente que en bebés, embarazadas y personas obesas la maniobra cambia y no se hace abdominal.
+
+## [Ingenieria] Electricidad básica en casa: qué es un disyuntor y una térmica, por qué salta y  (2027-01-02)
+- La **térmica** (llave termomagnética) protege los cables y la instalación contra sobrecarga y cortocircuito: salta cuando pasa más corriente que la que aguanta el circuito (por eso se elige por amperaje: 10 A para luces, 16-20 A para tomas, 25-32 A para aire/termotanque).
+- El **disyuntor diferencial** protege a las personas: detecta que parte de la corriente se va a tierra (por un cuerpo, un artefacto con fuga o humedad) y corta en milisegundos con una sensibilidad de 30 mA. No le importa la sobrecarga; eso es de la térmica.
+- Van los dos, en ese orden desde el medidor: primero el diferencial, después las térmicas de cada circuito. Uno no reemplaza al otro: sin térmica se te quema el cable, sin diferencial te podés electrocutar sin que nada salte.
+- Si salta la **térmica**: hay sobrecarga o cortocircuito en ese circuito (muchos aparatos en la misma toma, un cable pelado, un artefacto en corto). Si salta el **diferencial**: hay fuga a tierra, típicamente humedad, un artefacto con masa mal aislada o una instalación sin puesta a tierra.
+- Reglas prácticas: el diferencial tiene un botón de prueba que conviene apretar una vez por mes para verificar que dispara; si salta seguido y volvés a subirlo sin buscar la causa, estás anulando la protección. Y nada de subir el amperaje de la térmica "para que no salte": eso es calentar el cable hasta que arda.
+
+## [Ingenieria] Consejos sobre Electricidad básica en casa: qué es un disyuntor y una térmica, por qué salta y  (2027-01-02)
+- La **térmica** (llave termomagnética) protege los cables y la instalación contra sobrecarga y cortocircuito: salta cuando pasa más corriente que la que aguanta el circuito (por eso se elige por amperaje: 10 A para luces, 16-20 A para tomas, 25-32 A para aire/termotanque).
+- El **disyuntor diferencial** protege a las personas: detecta que parte de la corriente se va a tierra (por un cuerpo, un artefacto con fuga o humedad) y corta en milisegundos con una sensibilidad de 30 mA. No le importa la sobrecarga; eso es de la térmica.
+- Van los dos, en ese orden desde el medidor: primero el diferencial, después las térmicas de cada circuito. Uno no reemplaza al otro: sin térmica se te quema el cable, sin diferencial te podés electrocutar sin que nada salte.
+- Si salta la **térmica**: hay sobrecarga o cortocircuito en ese circuito (muchos aparatos en la misma toma, un cable pelado, un artefacto en corto). Si salta el **diferencial**: hay fuga a tierra, típicamente humedad, un artefacto con masa mal aislada o una instalación sin puesta a tierra.
+- Reglas prácticas: el diferencial tiene un botón de prueba que conviene apretar una vez por mes para verificar que dispara; si salta seguido y vol
